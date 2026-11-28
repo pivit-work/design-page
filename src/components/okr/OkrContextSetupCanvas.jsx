@@ -925,7 +925,8 @@ export default function OkrContextSetupCanvas({
             {readOnly && (
               <div className="okr-wz-vision-card okr-ctx-readonly" data-testid="okr-context-readonly">
                 <LockGlyph size={16} />
-                <p className="okr-ctx-intro-desc">{L.readOnlyNotice}</p>
+                {/* 꼭 읽을 안내 — 소개 문구 class 의 흐린 회색(--text-tertiary) 대신 읽히는 회색(PW-3286 · 흐린 회색 금지) */}
+                <p className="okr-ctx-intro-desc" style={{ color: 'var(--text-secondary)' }}>{L.readOnlyNotice}</p>
               </div>
             )}
           </div>
