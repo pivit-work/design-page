@@ -30,13 +30,16 @@ const FIELD_KEYS = [
   'biz_type',
   'billing_contact_name',
   'billing_contact_email',
+  // 세금계산서 받을 이메일(선택 · pivit-work PW-3272 · settings policy «칸 — 세금계산서 받을 이메일» 행)
+  'tax_invoice_email',
 ];
 
 const EMPTY_FIELDS = {
   company_name: '', biz_reg_no: '', ceo_name: '',
   biz_address: '', biz_type: '',
-  billing_contact_name: '', billing_contact_email: '',
+  billing_contact_name: '', billing_contact_email: '', tax_invoice_email: '',
 };
+const EMAIL_KEYS = ['billing_contact_email', 'tax_invoice_email'];
 
 const DEFAULT_LABELS = {
   pageTitle: '청구 정보',
@@ -107,7 +110,11 @@ const DEFAULT_LABELS = {
     biz_type: { label: '업태 / 종목', required: false, placeholder: '예) 정보통신업 / 소프트웨어 개발' },
     billing_contact_name: { label: '청구 담당자 이름', required: false, placeholder: '예) 이담당' },
     billing_contact_email: { label: '청구 담당자 이메일', required: false, placeholder: 'billing@example.com' },
+    tax_invoice_email: { label: '세금계산서 받을 이메일', required: false, placeholder: 'tax@example.com',
+      note: '계좌로 결제하시면 세금계산서를 이 주소로 보내 드립니다. 비워 두시면 청구 담당자 이메일로 보냅니다.' },
   },
+  /** 대표자 칸 안내 끝 문장 — 계좌 결제가 열렸을 때만 붙인다(PW-3272 · settings policy «칸 안내 — 대표자(세금계산서)» 행) */
+  ceoTaxNote: '계좌로 결제하실 때 세금계산서에 들어갑니다.',
 };
 
 function mergeLabels(provided) {
@@ -248,6 +255,8 @@ export default function BillingSettingsCanvas({
   // 메일 칸을 앱의 공용 메일 검사로 판정 — 받을 수 없는 주소면 안내 문구, 아니면 null (앱 PW-2413).
   // EMAIL_PATTERN 은 모양만 봐서 한글이 섞인 주소를 받았다.
   emailError,
+  // 계좌 결제(회사 통장 송금)가 열렸다 — «세금계산서 받을 이메일» 칸과 대표자 칸 안내 끝 문장을 그린다 (pivit-work PW-3272)
+  taxInvoice = false,
   // 칸마다 글자 수 한도 { company_name: 100, ... } — 앱이 서버와 같은 값을 넘긴다(앱 PW-2472).
   // 넘기지 않은 칸은 한도 없이 받는다.
   fieldMaxLengths = null,
@@ -264,7 +273,7 @@ export default function BillingSettingsCanvas({
     if (key === 'biz_reg_no' && value.trim() && !BIZ_REG_PATTERN.test(value.trim())) {
       return labels.bizRegError;
     }
-    if (key === 'billing_contact_email' && value.trim()) {
+    if (EMAIL_KEYS.includes(key) && value.trim()) {
       const mailError = emailError?.(value.trim());
       if (mailError) return mailError;
       if (!EMAIL_PATTERN.test(value.trim())) return labels.emailError;
@@ -460,13 +469,17 @@ export default function BillingSettingsCanvas({
             <Panel.Section title={labels.bizSectionTitle}>
               {field('company_name')}
               {field('biz_reg_no', { hint: labels.bizRegHint })}
-              {field('ceo_name')}
+              {field('ceo_name', taxInvoice
+                ? { meta: { ...labels.fields.ceo_name, note: [labels.fields.ceo_name.note, labels.ceoTaxNote].filter(Boolean).join(' ') } }
+                : undefined)}
               {field('biz_address')}
               {field('biz_type')}
             </Panel.Section>
             <Panel.Section title={labels.contactSectionTitle}>
               {field('billing_contact_name')}
               {field('billing_contact_email')}
+              {/* 계좌 결제(회사 통장 송금)가 열린 뒤에만 — 열리기 전에는 세금계산서를 내지 않는다(PW-3272) */}
+              {taxInvoice && field('tax_invoice_email')}
             </Panel.Section>
           </Panel>
 

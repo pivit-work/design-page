@@ -71,6 +71,11 @@ const DEFAULT_LABELS = {
   deleteModalDefaultWarning: '기본 결제수단을 삭제하면 다른 카드가 기본으로 자동 지정됩니다.',
   cancel: '취소',
   confirmDelete: '삭제',
+  // 정기 결제 방법 (pivit-work PW-3272 · 기획 화면 billing-app.jsx MethodsScreen 4253행 글자)
+  regularTitle: '정기 결제 방법',
+  regularTitleAnnual: '정기 결제 방법 · 연간',
+  regularChange: '방법 바꾸기',
+  regularSave: '저장',
 
   addProcessing: '결제창을 여는 중...',
   addConfirming: '결제 확인 중... (잠시 기다려 주세요)',
@@ -141,6 +146,12 @@ const ROW_SUB_STYLE = {
 const ROW_HINT_STYLE = { ...ROW_SUB_STYLE, color: 'var(--text-secondary)' };
 const ROW_EXPIRED_HINT_STYLE = { color: 'var(--text-warning-primary)', marginLeft: 'var(--spacing-md)' };
 const ROW_ACTIONS_STYLE = { flex: 'none', display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)' };
+/** 정기 결제 방법 판 한 줄 (PW-3272) — 카드 목록 줄과 같은 줄 모양(위아래 여백만 판이 준다). */
+const REGULAR_ROW_STYLE = { display: 'flex', alignItems: 'center', gap: 'var(--spacing-lg)', minWidth: 0 };
+/** 고르기 창 라디오 목록 — 결제하기 «결제 방법» 줄과 같은 모양(라디오 + 이름 · 설명). */
+const PICKER_LIST_STYLE = { display: 'flex', flexDirection: 'column', gap: 'var(--spacing-lg)' };
+const PICKER_ROW_STYLE = { display: 'flex', gap: 'var(--spacing-md)', alignItems: 'flex-start' };
+const PICKER_RADIO_STYLE = { marginTop: 'var(--spacing-xxs)', width: 16, height: 16, flex: 'none', accentColor: 'var(--bg-brand-solid)' };
 
 /** 빈 화면 — 판 가운데 아이콘 + 안내 + [카드 추가]. 모양은 전과 같다(시안 ㉜ «그대로»). */
 const EMPTY_STYLE = { display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 'var(--spacing-md)' };
@@ -215,6 +226,12 @@ export default function BillingMethodsCanvas({
   onSetDefault,
   onDelete,
   onViewHistory,
+  /**
+   * 정기 결제 방법 카드 (pivit-work PW-3272) — `{ label, desc, nextBillingLabel, onChange }`. 없으면 그리지 않는다.
+   */
+  regularMethod = null,
+  /** 정기 결제 방법 고르기 창 — `{ methods:[{code,label,desc,blockedReason}], value, onPick, note, busy, onSave, onClose }` */
+  regularPicker = null,
 }) {
   const labels = mergeLabels(providedLabels);
   const [deleteTarget, setDeleteTarget] = useState(null); // 삭제 확인 모달 대상 card id (null=닫힘)
@@ -346,6 +363,25 @@ export default function BillingMethodsCanvas({
           </Panel>
         )}
 
+        {/* 정기 결제 방법 (pivit-work PW-3272 · methods policy «정기 결제 방법» 카드 행) — 연간 이용 중 · 열린 방법 2개 이상일 때 앱이 넘긴다 */}
+        {regularMethod && (
+          <Panel testId="billing-methods-regular">
+            <div style={REGULAR_ROW_STYLE}>
+              <div style={ROW_TEXT_STYLE}>
+                <div style={ROW_HINT_STYLE}>{labels.regularTitleAnnual}</div>
+                <div style={ROW_NAME_STYLE}>{regularMethod.label}</div>
+                <div style={ROW_HINT_STYLE}>{[regularMethod.nextBillingLabel, regularMethod.desc].filter(Boolean).join(' · ')}</div>
+              </div>
+              <div style={ROW_ACTIONS_STYLE}>
+                <Btn kind="secondary" size="sm" onClick={regularMethod.onChange} disabled={!canEdit}
+                  data-testid="billing-methods-regular-change">
+                  {labels.regularChange}
+                </Btn>
+              </div>
+            </div>
+          </Panel>
+        )}
+
         {/* 보안 안내 */}
         <div style={SECURITY_NOTE_STYLE}>
           {labels.securityNote}
@@ -374,6 +410,41 @@ export default function BillingMethodsCanvas({
           zIndex={1000}
           onCancel={() => setDeleteTarget(null)}
           onConfirm={handleConfirmDelete}
+        />
+      )}
+
+      {/* 정기 결제 방법 고르기 창 (PW-3272 · methods policy [방법 바꾸기] 행) — 라디오 줄은 결제하기 «결제 방법»과 같은 목록 · 같은 막힌 이유 */}
+      {regularPicker && (
+        <ConfirmModal
+          testId="billing-methods-regular-picker"
+          title={labels.regularTitle}
+          body={(
+            <div role="radiogroup" aria-label={labels.regularTitle} style={PICKER_LIST_STYLE}>
+              {regularPicker.methods.map((m) => {
+                const off = Boolean(m.blockedReason);
+                return (
+                  <label key={m.code} style={{ ...PICKER_ROW_STYLE, cursor: off ? 'not-allowed' : 'pointer' }}>
+                    <input type="radio" name="billing-regular-method" checked={regularPicker.value === m.code}
+                      disabled={off || regularPicker.busy} onChange={() => regularPicker.onPick?.(m.code)}
+                      style={PICKER_RADIO_STYLE} />
+                    <span style={{ minWidth: 0 }}>
+                      <span style={{ ...ROW_NAME_STYLE, color: off ? 'var(--text-tertiary)' : undefined }}>{m.label}</span>
+                      <span style={{ ...ROW_HINT_STYLE, display: 'block', color: off ? 'var(--text-tertiary)' : undefined }}>
+                        {off ? m.blockedReason : m.desc}
+                      </span>
+                    </span>
+                  </label>
+                );
+              })}
+              {regularPicker.note && <div style={ROW_HINT_STYLE}>{regularPicker.note}</div>}
+            </div>
+          )}
+          cancelLabel={labels.cancel}
+          confirmLabel={labels.regularSave}
+          busy={Boolean(regularPicker.busy)}
+          zIndex={1000}
+          onCancel={() => { if (!regularPicker.busy) regularPicker.onClose?.(); }}
+          onConfirm={() => { if (!regularPicker.busy) regularPicker.onSave?.(); }}
         />
       )}
 

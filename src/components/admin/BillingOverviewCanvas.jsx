@@ -541,6 +541,13 @@ export default function BillingOverviewCanvas({
    */
   recordingBanner = null,
   /**
+   * 결제 방법 띠 (pivit-work PW-3272) — 입금 대기 · 일부 받음 · 살펴보는 중 · 초과 갱신. 결제 실패 띠 바로 위에 쌓는다.
+   * `[{ key, tone: 'info'|'warn', title, body, actionLabel, onAction, noPermText?, testId }]`
+   */
+  paymentBanners = [],
+  /** 계좌로 내는 회사의 결제 실패 띠 버튼 `{ actionLabel, onAction }` — 없으면 [지금 갱신] 그대로 (PW-3272) */
+  dunningDeposit = null,
+  /**
    * 유료 AI 실행 배너 (PW-2191 · screen-billing-overview.policy.md 「유료 AI 실행 배너」 행).
    * Starter·Growth 회사가 이번 달 AI 실행 횟수를 80% 이상 썼거나 다 썼을 때만 채운다.
    * 모양·필드는 `recordingBanner` 와 같고, 둘 다 있으면 녹음 → AI 순으로 쌓는다.
@@ -874,6 +881,23 @@ export default function BillingOverviewCanvas({
         />
       )}
 
+      {/* 결제 방법 띠 (pivit-work PW-3272 · overview policy «입금 대기 띠» · «초과 갱신 띠» 행) — 문구는 앱이 상태마다 만든다 */}
+      {paymentBanners.map((b) => (
+        <BillingNotice
+          key={b.key}
+          tone={b.tone === 'warn' ? 'warn' : 'info'}
+          icon={b.tone === 'warn' ? <AlertTriangleGlyph size={ICON} /> : <InfoGlyph size={ICON} />}
+          testId={b.testId}
+          role="status"
+          title={b.title}
+          lines={sentences(b.body)}
+          fix={[!canEdit && b.noPermText]}
+          actions={b.actionLabel && (
+            <Btn kind="secondary" onClick={b.onAction} disabled={!canEdit}>{b.actionLabel}</Btn>
+          )}
+        />
+      ))}
+
       {/* 결제 실패(Dunning) 띠 — 유예가 지나 잠겼으면 잠금 문구 + [구성원 명부 내보내기 →] */}
       {sub.status === 'past_due' && (
         <BillingNotice
@@ -890,7 +914,10 @@ export default function BillingOverviewCanvas({
             ),
           ]}
           fix={[!canEdit && labels.dunningNoPerm]}
-          actions={<Btn kind="danger-ghost" onClick={onNavigateMethods} disabled={!canEdit}>{labels.dunningAction}</Btn>}
+          actions={dunningDeposit
+            // 계좌로 내는 회사 — [지금 갱신] 대신 [입금 안내 보기](같은 통장 · 같은 금액 · overview policy 166행 · PW-3272)
+            ? <Btn kind="danger-ghost" onClick={dunningDeposit.onAction} disabled={!canEdit}>{dunningDeposit.actionLabel}</Btn>
+            : <Btn kind="danger-ghost" onClick={onNavigateMethods} disabled={!canEdit}>{labels.dunningAction}</Btn>}
         />
       )}
 

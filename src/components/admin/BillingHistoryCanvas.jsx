@@ -38,7 +38,24 @@ const DEFAULT_LABELS = {
     open: '미결제',
     void: '취소됨',
     uncollectible: '수금불가',
+    // 회사 통장 송금 청구서 (pivit-work PW-3272 · history policy «상태 «입금 대기»·«만료»» 행)
+    awaiting: '입금 대기',
+    expired: '만료',
   },
+  depositPartialLine: (received, remaining) => `${won(received)} 받음 · ${won(remaining)} 남음`,
+  openDeposit: '입금 안내',
+  taxInvoiceLink: '세금계산서',
+  modifyTaxInvoiceLink: '수정 세금계산서',
+  taxInvoiceIssuing: '세금계산서 발급 중',
+  taxInvoiceContact: '세금계산서는 문의해 주세요',
+  taxInvoiceSupport: '고객지원',
+  approvalLine: (no) => `세금계산서 · 승인번호 ${no}`,
+  modifyApprovalLine: (no) => `수정 세금계산서 · 승인번호 ${no}`,
+  copyApproval: '복사',
+  refundBankNote: (bank) => `운영팀이 ${bank} 계좌로 송금해 드립니다. 요청하신 날부터 3영업일 안에 끝납니다.`,
+  refundBankNoteEdited: (bank) => `운영팀이 ${bank} 계좌로 송금해 드립니다. 고치신 날부터 3영업일 안에 끝납니다.`,
+  refundEditAccount: '계좌 고치기',
+  refundBankDone: (date) => `운영팀이 ${date} 송금해 드렸습니다.`,
 
   // 청구 사유 배지 — 무엇에 대한 청구인가(screen-billing-history.policy §2 · PW-324)
   billingReasons: {
@@ -192,6 +209,17 @@ const SMALL_STYLE = {
   color: 'var(--text-secondary)',
 };
 const NOTE_STYLE = { ...SMALL_STYLE, whiteSpace: 'normal', overflowWrap: 'break-word', wordBreak: 'keep-all', maxWidth: 220 };
+/** 글 사이 글자 단추 — [계좌 고치기] · 승인번호 [복사] (PW-3272). 같은 줄 글과 같은 크기 · 강조색 · 밑줄. */
+const TEXT_BUTTON_STYLE = {
+  background: 'none',
+  border: 'none',
+  padding: 0,
+  font: 'inherit',
+  fontWeight: 700,
+  color: 'var(--text-brand-tertiary)',
+  textDecoration: 'underline',
+  cursor: 'pointer',
+};
 const CELL_STACK_STYLE = { display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xs)', alignItems: 'flex-start', minWidth: 0 };
 const CELL_STACK_RIGHT_STYLE = { ...CELL_STACK_STYLE, alignItems: 'flex-end', gap: 'var(--spacing-xxs)' };
 
@@ -221,8 +249,10 @@ function refundReasonText(labels, reason) {
 }
 
 /** 상태 칸의 환불 한 건 — 딱지와 그 밑 안내(부분취소 전표 · 운영팀 연락 · 결제사 밖 환불). */
-function RefundStatusLines({ refund, labels }) {
+function RefundStatusLines({ refund, labels, onEditRefundAccount }) {
   const tone = REFUND_TONE[refundMetaKey(refund)] || REFUND_TONE.processing;
+  // 회사 통장 송금 결제의 환불 — 운영팀이 송금한다(pivit-work PW-3272 · history policy [계좌 고치기] 행 · 정본 §4-5)
+  const bank = refund.bankRefund;
   const rl = labels.refundLabels[refundMetaKey(refund)] || '';
   return (
     <>
@@ -238,8 +268,25 @@ function RefundStatusLines({ refund, labels }) {
       {refund.status === 'failed' && (
         <span style={NOTE_STYLE}>{labels.refundFailedNote}</span>
       )}
+      {/* 운영팀이 송금할 환불이 «처리 중»인 동안 늘 — 배지 밑 작은 글 + [계좌 고치기] (PW-3272) */}
+      {bank && refund.status !== 'completed' && refund.status !== 'failed' && (
+        <span data-testid="billing-history-refund-bank" style={NOTE_STYLE}>
+          {bank.edited ? labels.refundBankNoteEdited(bank.bankLabel) : labels.refundBankNote(bank.bankLabel)}{' '}
+          {onEditRefundAccount && (
+            <button type="button" onClick={() => onEditRefundAccount(refund)} style={TEXT_BUTTON_STYLE}
+              data-testid="billing-history-refund-edit-account">
+              {labels.refundEditAccount}
+            </button>
+          )}
+        </span>
+      )}
+      {bank && refund.status === 'completed' && (
+        <span data-testid="billing-history-refund-bank-done" style={NOTE_STYLE}>
+          {labels.refundBankDone(bank.paidAtLabel)}
+        </span>
+      )}
       {/* 결제사 밖에서 끝낸 환불 — 같은 자리·같은 모양(작은 회색). 결제사 취소가 아니라 취소 전표가 없다(PW-2476) */}
-      {refund.offPg && refund.status === 'completed' && (
+      {!bank && refund.offPg && refund.status === 'completed' && (
         <span data-testid="billing-history-refund-offpg" style={NOTE_STYLE}>
           {labels.refundOffPgNote(refund.offPg.paidAt)}
         </span>
@@ -333,6 +380,17 @@ export default function BillingHistoryCanvas({
   // 청구서 목록을 못 받음 — 갖고 있던 목록이 없을 때만 빈 안내 대신 실패 카드 + [다시 시도]
   loadFailed = false,
   onRetry,
+  /**
+   * 회사 통장 송금 (pivit-work PW-3272). 청구서 줄에 `collection_method: 'bank_transfer'` ·
+   * `deposit: { state: 'awaiting'|'expired'|'past_due', received_amount, remaining_amount }` ·
+   * `tax_invoices: [{ id, kind: 'normal'|'modify', status: 'issued'|'issuing'|'contact', document_url, approval_no }]` 가 실려 온다.
+   * 환불 줄에는 `bankRefund: { bankLabel, edited, paidAtLabel }`.
+   */
+  onOpenDeposit,
+  onOpenTaxInvoice,
+  onCopyApproval,
+  onEditRefundAccount,
+  onSupport,
 }) {
   const labels = mergeLabels(providedLabels);
   const [filterKey, setFilterKey] = useState('all');
@@ -395,6 +453,54 @@ export default function BillingHistoryCanvas({
     } finally {
       setDownloading((p) => ({ ...p, [key]: false }));
     }
+  };
+
+  // 회사 통장 송금 청구서의 증빙 칸 (pivit-work PW-3272 · history policy ««세금계산서» 링크» · «상태 «입금 대기»» 행).
+  // 카드사 전표 자리에 세금계산서 · 수정 세금계산서를 나란히(앞의 것을 숨기지 않는다). 입금 대기 · 기한 지난 줄은 [입금 안내].
+  const renderBankTransferProof = (inv) => {
+    const st = inv.deposit?.state;
+    const taxes = inv.tax_invoices ?? [];
+    const waiting = st === 'awaiting' || st === 'past_due';
+    if (!waiting && !taxes.length) return <span style={{ color: 'var(--text-tertiary)' }}>—</span>;
+    return (
+      <div style={CELL_STACK_RIGHT_STYLE} data-testid="billing-history-tax-cell">
+        {waiting && onOpenDeposit && (
+          <Btn size="sm" kind="secondary" onClick={() => onOpenDeposit(inv)}>{labels.openDeposit}</Btn>
+        )}
+        {taxes.map((t) => {
+          const modify = t.kind === 'modify';
+          if (t.status === 'issuing') {
+            return <span key={t.id} style={{ ...SMALL_STYLE, color: 'var(--text-tertiary)' }}>{labels.taxInvoiceIssuing}</span>;
+          }
+          if (t.status === 'contact') {
+            return (
+              <span key={t.id} style={NOTE_STYLE} data-testid="billing-history-tax-contact">
+                {labels.taxInvoiceContact}{' '}
+                {onSupport && (
+                  <button type="button" onClick={onSupport} style={TEXT_BUTTON_STYLE}>{labels.taxInvoiceSupport}</button>
+                )}
+              </span>
+            );
+          }
+          if (t.document_url) {
+            return (
+              <Btn key={t.id} size="sm" kind="secondary" href={t.document_url}
+                onClick={onOpenTaxInvoice ? () => onOpenTaxInvoice(inv, t) : undefined}>
+                {modify ? labels.modifyTaxInvoiceLink : labels.taxInvoiceLink}
+              </Btn>
+            );
+          }
+          return (
+            <span key={t.id} style={NOTE_STYLE} data-testid="billing-history-tax-approval">
+              {modify ? labels.modifyApprovalLine(t.approval_no) : labels.approvalLine(t.approval_no)}{' '}
+              {onCopyApproval && (
+                <button type="button" onClick={() => onCopyApproval(inv, t)} style={TEXT_BUTTON_STYLE}>{labels.copyApproval}</button>
+              )}
+            </span>
+          );
+        })}
+      </div>
+    );
   };
 
   const columns = [
@@ -473,8 +579,15 @@ export default function BillingHistoryCanvas({
       key: 'status',
       header: labels.tableHeaders.status,
       render: (inv) => {
-        const tone = STATUS_TONE[inv.status] || STATUS_TONE.void;
-        const statusLabel = labels.statusLabels[inv.status] || inv.status;
+        // 회사 통장 송금 — 입금 대기(앰버) · 만료(회색 · 미납이 아니다) · 기한 지난 갱신·구성원 추가는 «미결제» 그대로(PW-3272)
+        const depositState = inv.deposit?.state;
+        const statusKey = depositState === 'awaiting' ? 'awaiting' : depositState === 'expired' ? 'expired' : inv.status;
+        const tone = depositState === 'awaiting' ? 'warning'
+          : depositState === 'expired' ? 'neutral'
+            : STATUS_TONE[inv.status] || STATUS_TONE.void;
+        const statusLabel = labels.statusLabels[statusKey] || labels.statusLabels.open;
+        const partialReceived = inv.deposit && inv.deposit.received_amount > 0
+          && (depositState === 'awaiting' || depositState === 'past_due');
         // 전액 환불이 끝난 청구서는 «결제완료»를 그리지 않는다(PW-2213) — 돌려받은 돈이 결제된 것으로
         // 읽혔다. 부분환불·처리 중·실패는 결제완료 밑에 환불 딱지(policy §2: 부분환불 상태는 결제완료 그대로).
         const refunds = refundsOf(inv);
@@ -484,8 +597,14 @@ export default function BillingHistoryCanvas({
         return (
           <div style={CELL_STACK_STYLE}>
             {!fullyRefunded && <StatusBadge className="ono-done-badge bill-hist-badge" tone={tone}>{statusLabel}</StatusBadge>}
+            {partialReceived && (
+              <span data-testid="billing-history-deposit-partial" style={NOTE_STYLE}>
+                {labels.depositPartialLine(inv.deposit.received_amount, inv.deposit.remaining_amount)}
+              </span>
+            )}
             {refunds.map((r, i) => (
-              <RefundStatusLines key={i} refund={r} labels={labels} />
+              <RefundStatusLines key={i} refund={r} labels={labels}
+                onEditRefundAccount={role !== 'hr_admin' && onEditRefundAccount ? (ref) => onEditRefundAccount(inv, ref) : undefined} />
             ))}
             {/* 받기 전 «환불 승인» 딱지 + 안내 + [환불 받기] (PW-2525 · history policy §2·§4·§6).
                 버튼은 결제 권한자에게만, 같은 결제에 처리 중인 다른 환불이 있으면 꺼짐 + 말풍선 */}
@@ -520,6 +639,7 @@ export default function BillingHistoryCanvas({
       header: labels.tableHeaders.receipt,
       align: 'right',
       render: (inv) => {
+        if (inv.collection_method === 'bank_transfer') return renderBankTransferProof(inv);
         const isReceiptDownloading = !!downloading[`${inv.id}_receipt`];
         // 결제 뒤 전체환불로 취소된 청구서도 결제 때 받은 전표는 남긴다 — 환불 증빙도 그 전표다.
         // [청구서] 자리는 «—» (screen-billing-history.policy §2 · pivit-work PW-2206)

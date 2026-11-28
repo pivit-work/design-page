@@ -34,7 +34,9 @@ const T = {
 
 // 관심 기능 옵션 (Pro·Enterprise 차별 기능) — 다중 선택. 보내는 값은 id, 보이는 이름은 labels.interestOptions[id]
 // «고급 권한·가시성»(rbac)은 뺐다 — 접근 권한은 모든 요금제가 쓴다(앱 PW-3286). 이미 받은 문의의 값은 서버에 그대로 남는다.
-const INTEREST_IDS = ['sso', 'ai', 'aichat', 'eval', 'support', 'contract', 'etc'];
+// «계좌 송금 · 세금계산서»(invoice)는 결제 페이지 «돈을 보내기 전에 세금계산서가 필요하신가요?»에서 골라진 채 들어온다(앱 PW-3272 ·
+// contact-sales policy «관심 기능» 행). 앱이 `interestIds` 로 목록을 줄 수 있다 — 회사 통장 송금이 열리기 전에는 이 칩을 빼고 넘긴다.
+const INTEREST_IDS = ['sso', 'ai', 'aichat', 'eval', 'support', 'contract', 'invoice', 'etc'];
 
 // 희망 도입 시기 — 단일 선택. value 는 영업팀 문의에 그대로 저장되는 값이라 화면 언어와 상관없이 한국어로 둔다
 // (앱 PW-2548). 보이는 이름은 labels.timingOptions[id] — 영어 화면은 앱이 영어 이름을 넘긴다.
@@ -105,6 +107,7 @@ const DEFAULT_LABELS = {
     eval: '성과평가 운영',
     support: '전담 지원·온보딩',
     contract: '약정 할인·계약',
+    invoice: '계좌 송금 · 세금계산서',
     etc: '기타',
   },
   timingOptions: {
@@ -192,6 +195,10 @@ export default function BillingContactSalesCanvas({
    * 견적이 만료) / `null`. 어느 쪽이든 제출은 막지 않는다.
    */
   quoteNotice = null,
+  /** 보일 관심 기능 칩 id 목록(앱 PW-3272) — 없으면 전부. */
+  interestIds = null,
+  /** 처음 골라진 관심 기능(앱 PW-3272 · `?topic=invoice` → ['invoice']). 처음 열 때만 읽는다. */
+  initialInterests = null,
   /** [플랜에서 결제하기] — `quoteNotice === 'active'` 일 때만 쓴다. */
   onGoPlans,
   onSubmit,
@@ -210,7 +217,8 @@ export default function BillingContactSalesCanvas({
     message: '',
     timing: '1~3개월',
   });
-  const [interests, setInterests] = useState([]);
+  const shownInterestIds = INTEREST_IDS.filter((id) => !interestIds || interestIds.includes(id));
+  const [interests, setInterests] = useState(() => (initialInterests ?? []).filter((id) => shownInterestIds.includes(id)));
   const [touched, setTouched] = useState({});
   const [state, setState] = useState('form'); // form | submitting | success | error
 
@@ -330,7 +338,7 @@ export default function BillingContactSalesCanvas({
             <Field label={labels.interestsLabel}>
               {/* 여럿 고르는 칸 = 공용 체크박스. 줄 사이는 1on1 창 고르기 묶음 간격(12px) */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-lg)' }}>
-                {INTEREST_IDS.map((id) => (
+                {shownInterestIds.map((id) => (
                   <Checkbox key={id} label={labels.interestOptions[id]}
                     checked={interests.includes(id)}
                     onChange={() => toggleInterest(id)} />
