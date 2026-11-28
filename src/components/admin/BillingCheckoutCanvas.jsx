@@ -9,6 +9,7 @@ import { BILLING_PAGE_WIDTH } from './kit/billingPageWidth.js';
 import Spinner from '../shared/Spinner.jsx';
 import Button from '../shared/Button.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
+import ConfirmModal from '../shared/ConfirmModal.jsx';
 import { won } from '../shared/money.js';
 
 // ─────────────────────────────────────────────────────────────
@@ -93,6 +94,46 @@ const DEFAULT_LABELS = {
   cardLimitContactSales: '결제 방법은 영업팀에 문의해 주세요.',
   cardLimitContactCta: '영업팀 문의',
   payBlockedOverLimit: '결제할 수 없습니다',
+  // 회사 통장 송금 (pivit-work PW-3272 · checkout policy (결제수단) · (세금계산서) 행)
+  payMethodsTitle: '결제 방법',
+  cardLimitUsable: (names) => `쓰실 수 있는 결제 방법: ${names}`,
+  cardLimitAnnualWire: '연간 결제로 바꾸시면 회사 통장 송금으로 결제하실 수 있습니다. 월간 결제는 영업팀에 문의해 주세요.',
+  wireTaxLater: (email) => `입금이 확인되면 ${email}로 전자세금계산서를 보내 드립니다. 현금영수증은 발급되지 않습니다.`,
+  wireTaxPrepay: (email) => `청구서와 함께 ${email}로 전자세금계산서를 보내 드립니다.`,
+  wireEditEmail: '바꾸기',
+  wireAutoStart: '송금하시면 보통 30분 안에 자동으로 확인되어 바로 시작됩니다.',
+  wireAutoPlanChange: '송금하시면 보통 30분 안에 자동으로 확인되어 새 요금제로 바뀝니다.',
+  wireAskPrepay: '돈을 보내기 전에 세금계산서가 필요하신가요?',
+  wireAskPrepayCta: '영업팀 문의',
+  wireCeoMissing: '세금계산서를 내려면 대표자 이름이 필요합니다.',
+  wireCeoMissingCta: '청구 정보에서 입력',
+  payCtaWire: (total, prepay) => `${prepay ? '청구서와 세금계산서 받기' : '청구서 받기'} · ${won(total)}`,
+  payProcessingWire: '청구서를 만드는 중...',
+  // 아래 문장은 기획 화면 billing-app.jsx CheckoutScreen 의 manualPay · depositPay 갈래 글자 그대로(3344~3455행)
+  wireBillNotice: (renewDays) => `갱신일 ${renewDays}일 전에 청구서를 보내 드립니다.`,
+  intervalNoteWire: (renewDays) => `1년분을 선결제하며, 갱신일 ${renewDays}일 전에 청구서를 보내 드립니다.`,
+  seatBasisNoteWire: '금액은 청구서를 낸 날의 활성 구성원 수로 산정하고, 낸 뒤에는 금액이 바뀌지 않습니다.',
+  anchorNoteWire: (
+    <>입금이 확인된 날이 <b style={{ color: T.text }}>청구 기준일</b>이 되며, 이후 매년 같은 날에 갱신됩니다(갱신 때마다 다시 결제).</>
+  ),
+  firstCycleNoteWire: (
+    <>첫 결제 주기 안에 구성원을 추가하면 <b style={{ color: T.text }}>남은 기간분을 매월 한 번 모아 청구</b>합니다(일할 · 카드를 등록하시면 바로 결제). 2주기부터는 다음 청구일에 반영됩니다.</>
+  ),
+  termsChargeWire: (total, renewDays) => `입금이 확인되면 ${won(total)}으로 이용이 시작되고, 자동으로 결제되지 않습니다. 갱신일 ${renewDays}일 전에 청구서를 보내 드립니다.`,
+  termsChargePlanChangeWire: (total, date, renewDays) =>
+    `입금이 확인되면 차액 ${won(total)}이 반영되고 새 요금제로 바뀝니다. 다음 청구일(${date})부터 새 요금제 금액으로 청구됩니다. 갱신일 ${renewDays}일 전에 청구서를 보내 드립니다.`,
+  planChangeWireLead: (total) => `입금이 확인되면 차액 ${won(total)}이 반영되고 새 요금제로 바뀝니다. `,
+  termsAmountWire: '매 결제 금액은 청구서를 낸 날의 활성 구성원 수 × 좌석 단가이고, 낸 뒤에는 금액이 바뀌지 않습니다.',
+  termsFirstCycleWire: '첫 결제 주기 안에 구성원이 늘면 남은 기간분을 매월 한 번 모아 청구합니다(카드를 등록하시면 바로 결제).',
+  termsNoticeWire: (renewDays) => `갱신 30일 전에 안내하고, ${renewDays}일 전에 청구서를 보내 드립니다.`,
+  pendingDepositTitle: '입금을 기다리는 청구서가 있습니다',
+  pendingDepositView: '입금 안내 보기',
+  pendingDepositCancel: '입금 대기 취소',
+  pendingDepositCancelTitle: '입금 대기를 취소할까요?',
+  pendingDepositCancelBody: '이 계좌로는 더 입금하실 수 없습니다. 결제 화면에서 다른 방법을 고르실 수 있습니다.',
+  pendingDepositCancelPrepay: '보내 드린 세금계산서는 취소되고 수정 세금계산서를 보내 드립니다. 송금하셨다면 취소하지 말고 기다려 주세요.',
+  pendingDepositCancelPartial: (received) => `받은 ${won(received)}은 돌려 드립니다. 운영팀이 연락드리겠습니다.`,
+  pendingDepositClose: '닫기',
   payCta: (total) => `카드 등록하고 ${won(total)} 결제하기`,
   payCtaSavedCard: (card, total) => `등록된 카드(${card.brand} •••• ${card.last4})로 ${won(total)} 결제하기`,
   cardWindowNote: '카드 인증 창이 열립니다. 인증을 마치면 이 화면으로 돌아와 바로 결제됩니다.',
@@ -329,8 +370,33 @@ export default function BillingCheckoutCanvas({
    * 있으면 금액(`amounts`)은 오늘 결제할 차액이고, «오늘이 청구 기준일» 안내 대신 다음 청구 안내를 그린다.
    */
   planChange = null,
+  /**
+   * 결제 방법 고르기 (pivit-work PW-3272 · checkout policy «결제 방법» 행) — 앱이 열린 방법과 막힌 이유를 정해 넘긴다.
+   * `{ methods: [{ code: 'card'|'wire', label, desc, blockedReason: string|null }], selected, onSelect(code) }`.
+   * 두 줄 이상이면 동의 판과 버튼 사이에 판 하나를 그린다. 없으면(카드만 열림) 지금 화면 그대로다.
+   */
+  payMethods = null,
+  /**
+   * 회사 통장 송금 안내 값 `{ prepay, email, ceoMissing }` (PW-3272 · checkout policy «세금계산서 안내» · «대표자 없음» 행).
+   * 문장은 labels 가 만든다 — wireTaxLater(email) · wireTaxPrepay(email) · wireAutoStart · wireAutoPlanChange · wireAskPrepay · wireCeoMissing.
+   */
+  wire = null,
+  /** 세금계산서 받을 이메일 [바꾸기] · 대표자 [청구 정보에서 입력] — 청구 정보(결제 진행 모드)로 */
+  onEditTaxEmail,
+  /** «돈을 보내기 전에 세금계산서가 필요하신가요?» [영업팀 문의] — 관심 기능 «계좌 송금 · 세금계산서»가 골라진 채 */
+  onAskPrepay,
+  /** 실패 안내 버튼 `{ label, onClick }` — 카드 한도 초과 거절의 [회사 통장 송금으로 바꾸기] (PW-3272) */
+  failAction = null,
+  /**
+   * 입금을 기다리는 청구서가 있음 (PW-3272 · checkout policy 엣지 258행) — 결제 UI 대신 안내 판.
+   * `{ prepay, receivedAmount, cancelBusy }` + onViewDeposit · onCancelDeposit(약속을 돌려주면 끝난 뒤 창을 닫는다)
+   */
+  pendingDeposit = null,
+  onViewDeposit,
+  onCancelDeposit,
 }) {
   const labels = mergeLabels(providedLabels);
+  const [confirmCancelDeposit, setConfirmCancelDeposit] = useState(false);
 
   const [agreeRefund, setAgreeRefund] = useState(false);
   const [agreeCommitment, setAgreeCommitment] = useState(false);
@@ -392,12 +458,26 @@ export default function BillingCheckoutCanvas({
     : [0, 0, 0];
 
   const busy = payState === 'processing' || payState === 'confirming';
-  // 상한을 넘으면 결제창을 열지 않는다 — 지금 열린 결제 방법이 카드 자동결제뿐이라 결제할 길이 없다(TC-BILL-259).
+  // 결제 방법 (pivit-work PW-3272 · checkout policy «결제 방법» 행). 앱이 열린 방법 · 막힌 이유를 정해 넘긴다 — 두 줄 이상일 때만 판을 그린다.
+  const methodList = payMethods?.methods ?? [];
+  const showMethods = methodList.length > 1;
+  const usableMethods = methodList.filter((m) => !m.blockedReason);
+  const pickedMethod = showMethods
+    ? (usableMethods.find((m) => m.code === payMethods.selected) ?? usableMethods[0] ?? null)
+    : null;
+  const wirePicked = pickedMethod?.code === 'wire';
+  const wireCeoMissing = wirePicked && Boolean(wire?.ceoMissing);
+  // 갱신 청구서를 내는 때 — 연간 14일 전 · 먼저 발행을 켠 회사는 7일 전(계약서에 지급일을 적었으면 14일 전 · 정본 §5-3 «갱신»)
+  const renewDays = wire?.prepay && !wire?.contractDates ? 7 : 14;
+  // 상한을 넘으면 결제창을 열지 않는다. 고를 수 있는 다른 방법(회사 통장 송금)이 있으면 그 방법으로는 결제한다(PW-3272).
   const overCardLimit = cardPayLimit != null && total > cardPayLimit;
+  const noPayableMethod = overCardLimit && !(pickedMethod && pickedMethod.code !== 'card');
   const blocked = !hasProfile || !agreeRefund || busy
-    || (needCommitment && !agreeCommitment) || overCardLimit || Boolean(newPaymentBlockedHint);
+    || (needCommitment && !agreeCommitment) || noPayableMethod || wireCeoMissing || Boolean(newPaymentBlockedHint);
   // 동의와 상관없이 버튼이 꺼진 채인 이유 — 이때는 «동의해 주세요» 안내가 거짓 약속이 된다.
-  const consentCannotUnlock = overCardLimit || Boolean(newPaymentBlockedHint);
+  const consentCannotUnlock = noPayableMethod || wireCeoMissing || Boolean(newPaymentBlockedHint);
+  // 카드 상한 안내 — 토스페이먼츠 결제창이 열리는 방법(카드)을 골랐을 때 · 초과면 어느 방법이든(checkout policy 72행)
+  const showCardLimit = cardPayLimit != null && (!wirePicked || overCardLimit);
 
   if (!canEdit) {
     return <div style={{ fontFamily: T.font, padding: 40 }}>{labels.noPermission}</div>;
@@ -423,7 +503,50 @@ export default function BillingCheckoutCanvas({
 
         {/* 견적이 막힌 상태 (PW-344 ④) — 만료·대체. **결제 UI 를 아예 그리지 않는다.**
             옛 단가로 결제할 수 있다고 읽히면 안 된다. */}
-        {unpaidBlocked ? (
+        {pendingDeposit && payState !== 'success' ? (
+          /* 입금을 기다리는 청구서가 있음 — 결제 UI 대신 안내 (pivit-work PW-3272 · checkout policy 엣지 «입금 대기 청구서가 있는데 다시 들어옴») */
+          <>
+            <BillingNotice
+              tone="info"
+              icon={<InfoGlyph size={16} />}
+              testId="billing-checkout-pending-deposit"
+              role="status"
+              title={labels.pendingDepositTitle}
+              actions={(
+                <>
+                  <Button variant="primary" size="sm" onClick={onViewDeposit}>{labels.pendingDepositView}</Button>
+                  <Button variant="secondary" size="sm" onClick={() => setConfirmCancelDeposit(true)}
+                    data-testid="billing-checkout-pending-cancel">
+                    {labels.pendingDepositCancel}
+                  </Button>
+                </>
+              )}
+            />
+            {confirmCancelDeposit && (
+              <ConfirmModal
+                title={labels.pendingDepositCancelTitle}
+                body={(
+                  <NoticeLines lines={[
+                    labels.pendingDepositCancelBody,
+                    pendingDeposit.prepay && labels.pendingDepositCancelPrepay,
+                    pendingDeposit.receivedAmount > 0 && labels.pendingDepositCancelPartial(pendingDeposit.receivedAmount),
+                  ].filter(Boolean)} />
+                )}
+                confirmLabel={labels.pendingDepositCancel}
+                cancelLabel={labels.pendingDepositClose}
+                danger
+                busy={Boolean(pendingDeposit.cancelBusy)}
+                onCancel={() => { if (!pendingDeposit.cancelBusy) setConfirmCancelDeposit(false); }}
+                onConfirm={async () => {
+                  if (pendingDeposit.cancelBusy) return;
+                  const ok = (await onCancelDeposit?.()) !== false;
+                  if (ok) setConfirmCancelDeposit(false);
+                }}
+                testId="billing-checkout-pending-cancel-dialog"
+              />
+            )}
+          </>
+        ) : unpaidBlocked ? (
           <BillingNotice
             tone="warn"
             icon={<AlertTriangleGlyph size={16} />}
@@ -606,6 +729,7 @@ export default function BillingCheckoutCanvas({
                   <NoticeLines
                     testId="checkout-plan-change-next"
                     lines={[
+                      wirePicked && labels.planChangeWireLead(total),
                       nextAnnual
                         ? labels.planChangeNextAnnual(planChange.nextBillingDate, planChange.seats,
                           planChange.nextUnitPrice, nextMonth, nextDate)
@@ -626,17 +750,23 @@ export default function BillingCheckoutCanvas({
                     tone="muted"
                     lines={[(
                       <>
-                        {annual
-                          ? labels.intervalNoteAnnual
-                          : labels.intervalNoteMonthly}{' '}
-                        {quoteOk
-                          ? labels.negotiatedSeatBasisNote(minSeats)
-                          : labels.seatBasisNote}
+                        {wirePicked
+                          ? labels.intervalNoteWire(renewDays)
+                          : annual
+                            ? labels.intervalNoteAnnual
+                            : labels.intervalNoteMonthly}{' '}
+                        {wirePicked
+                          ? labels.seatBasisNoteWire
+                          : quoteOk
+                            ? labels.negotiatedSeatBasisNote(minSeats)
+                            : labels.seatBasisNote}
                       </>
                     )]}
                   />
-                  {/* 청구 기준일 — 첫 결제 성공일의 일자가 이후 청구 기준일이 된다 (PW-324). 바탕 없는 안내 줄 */}
-                  {anchor && (
+                  {/* 청구 기준일 — 첫 결제 성공일의 일자가 이후 청구 기준일이 된다 (PW-324). 회사 통장 송금은 «입금이 확인된 날»(PW-3272). */}
+                  {wirePicked ? (
+                    <NoticeLines testId="checkout-anchor-note" lines={[labels.anchorNoteWire]} />
+                  ) : anchor && (
                     <NoticeLines
                       testId="checkout-anchor-note"
                       lines={[annual
@@ -645,7 +775,9 @@ export default function BillingCheckoutCanvas({
                     />
                   )}
                   {/* 첫 주기 좌석 추가 = 즉시 일할 추가청구 (PW-324). 2주기 이후 재진입에는 없다. */}
-                  {anchor && anchor.firstCycle && (
+                  {wirePicked ? (
+                    <NoticeLines lines={[labels.firstCycleNoteWire]} />
+                  ) : anchor && anchor.firstCycle && (
                     <NoticeLines lines={[labels.firstCycleNote(anchor.anchorDay)]} />
                   )}
                 </>
@@ -680,6 +812,11 @@ export default function BillingCheckoutCanvas({
                 icon={<AlertCircleGlyph size={16} />}
                 title={labels.payFailTitle}
                 lines={[failReason]}
+                actions={failAction ? (
+                  <Button variant="secondary" size="sm" onClick={failAction.onClick} data-testid="checkout-fail-action">
+                    {failAction.label}
+                  </Button>
+                ) : undefined}
               />
             )}
 
@@ -699,12 +836,17 @@ export default function BillingCheckoutCanvas({
               <Stack gap="md">
               <NoticeLines lines={[labels.termsSubtitle]} tone="muted" />
               <ul data-testid="checkout-terms-summary" style={TERMS_LIST_STYLE}>
+                {/* 회사 통장 송금은 «자동 결제» 고지를 «청구서» 고지로 바꾼다 — ①②③⑥ (checkout policy «자동 갱신이 없는 방법의 고지» · PW-3272) */}
                 {planChange ? (
                   <li>
-                    {nextAnnual
-                      ? labels.termsChargePlanChangeAnnual(total, planChange.nextBillingDate, nextMonth, nextDate)
-                      : labels.termsChargePlanChangeMonthly(total, planChange.nextBillingDate, planChange.anchorDay)}
+                    {wirePicked
+                      ? labels.termsChargePlanChangeWire(total, planChange.nextBillingDate, renewDays)
+                      : nextAnnual
+                        ? labels.termsChargePlanChangeAnnual(total, planChange.nextBillingDate, nextMonth, nextDate)
+                        : labels.termsChargePlanChangeMonthly(total, planChange.nextBillingDate, planChange.anchorDay)}
                   </li>
+                ) : wirePicked ? (
+                  <li>{labels.termsChargeWire(total, renewDays)}</li>
                 ) : anchor && (
                   <li>
                     {annual
@@ -712,8 +854,8 @@ export default function BillingCheckoutCanvas({
                       : labels.termsChargeMonthly(total, anchor.anchorDay)}
                   </li>
                 )}
-                <li>{quoteOk ? labels.termsAmountNegotiated(minSeats) : labels.termsAmount}</li>
-                <li>{labels.termsFirstCycle}</li>
+                <li>{wirePicked ? labels.termsAmountWire : quoteOk ? labels.termsAmountNegotiated(minSeats) : labels.termsAmount}</li>
+                <li>{wirePicked ? labels.termsFirstCycleWire : labels.termsFirstCycle}</li>
                 <li>{labels.termsCancel}</li>
                 <li>
                   {termsAnnual ? labels.termsRefundAnnual : labels.termsRefundMonthly}{' '}
@@ -724,7 +866,7 @@ export default function BillingCheckoutCanvas({
                     {labels.termsViewRefund}
                   </button>
                 </li>
-                <li>{termsAnnual ? labels.termsNoticeAnnual : labels.termsNoticeMonthly}</li>
+                <li>{wirePicked ? labels.termsNoticeWire(renewDays) : termsAnnual ? labels.termsNoticeAnnual : labels.termsNoticeMonthly}</li>
               </ul>
               </Stack>
               </Panel.Section>
@@ -770,18 +912,81 @@ export default function BillingCheckoutCanvas({
             )}
             </Panel>
 
+            {/* 결제 방법 (pivit-work PW-3272 · checkout policy «결제 방법» 행) — 동의 판과 안내 상자 사이 판 하나 · 라디오 줄.
+                고를 수 없는 방법은 숨기지 않고 회색 + 이유 한 줄. 회사 통장 송금을 고르면 세금계산서 안내가 같은 판 아래 구역에 선다. */}
+            {showMethods && (
+              <Panel testId="checkout-pay-methods">
+                <Panel.Section title={labels.payMethodsTitle}>
+                  <Stack gap="md" role="radiogroup" aria-label={labels.payMethodsTitle}>
+                    {methodList.map((m) => {
+                      const off = Boolean(m.blockedReason);
+                      const on = pickedMethod?.code === m.code;
+                      return (
+                        <label key={m.code} style={{ ...AGREE_ROW_STYLE, cursor: off ? 'not-allowed' : 'pointer' }}
+                          data-testid={`checkout-pay-method-${m.code}`} data-blocked={off ? 'true' : undefined}>
+                          <input type="radio" name="checkout-pay-method" checked={on} disabled={off || busy}
+                            onChange={() => payMethods.onSelect?.(m.code)} style={METHOD_RADIO_STYLE} />
+                          <span style={{ minWidth: 0 }}>
+                            <span style={off ? METHOD_LABEL_OFF_STYLE : METHOD_LABEL_STYLE}>{m.label}</span>
+                            <span style={off ? METHOD_DESC_OFF_STYLE : METHOD_DESC_STYLE}>{off ? m.blockedReason : m.desc}</span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </Stack>
+                </Panel.Section>
+                {wirePicked && wire && (
+                  <Panel.Section testId="checkout-wire-notice">
+                    <Stack gap="sm">
+                      <div style={METHOD_NOTE_STYLE}>
+                        {wire.prepay ? labels.wireTaxPrepay(wire.email) : labels.wireTaxLater(wire.email)}{' '}
+                        <button type="button" onClick={onEditTaxEmail} style={INLINE_LINK_STYLE} data-testid="checkout-wire-edit-email">
+                          {labels.wireEditEmail}
+                        </button>
+                      </div>
+                      <div style={METHOD_NOTE_STYLE}>{planChange ? labels.wireAutoPlanChange : labels.wireAutoStart}</div>
+                      {!wire.prepay && (
+                        <div style={METHOD_NOTE_STYLE}>
+                          {labels.wireAskPrepay}{' '}
+                          <button type="button" onClick={onAskPrepay} style={INLINE_LINK_STYLE} data-testid="checkout-wire-ask-prepay">
+                            {labels.wireAskPrepayCta}
+                          </button>
+                        </div>
+                      )}
+                      {wireCeoMissing && (
+                        <div style={{ ...METHOD_NOTE_STYLE, color: 'var(--text-error-primary)' }} role="alert" data-testid="checkout-wire-ceo-missing">
+                          {labels.wireCeoMissing}{' '}
+                          <button type="button" onClick={onEditTaxEmail} style={INLINE_LINK_STYLE}>
+                            {labels.wireCeoMissingCta}
+                          </button>
+                        </div>
+                      )}
+                    </Stack>
+                  </Panel.Section>
+                )}
+              </Panel>
+            )}
+
             {/* 결제 버튼 — 공용 주 버튼. 동의 전 꺼짐은 디자이너 꺼진 버튼(같은 초록 50%) (pivit-work PW-3132) */}
             <Stack gap="md">
-            {/* 카드 1회 상한 안내 — 결제 버튼 바로 위 · 늘 보인다 (pivit-work PW-3259). 넘으면 결제 실패 안내와 같은 빨간 띠 */}
-            {cardPayLimit != null && (
+            {/* 카드 1회 상한 안내 — 결제 버튼 바로 위 (pivit-work PW-3259). 넘으면 결제 실패 안내와 같은 빨간 띠.
+                회사 통장 송금을 고르고 1,000만 원 이하면 토스페이먼츠 결제창을 쓰지 않아 그리지 않는다(PW-3272 · checkout policy 72행). */}
+            {showCardLimit && (
               <BillingNotice
                 tone={overCardLimit ? 'bad' : 'info'}
                 icon={overCardLimit ? <AlertCircleGlyph size={16} /> : <InfoGlyph size={16} />}
                 testId="checkout-card-limit"
                 role={overCardLimit ? 'alert' : undefined}
                 title={labels.cardLimitNote}
-                lines={overCardLimit ? [labels.cardLimitAmount(total), labels.cardLimitContactSales] : []}
-                actions={overCardLimit && onContactSales ? (
+                lines={overCardLimit ? [
+                  labels.cardLimitAmount(total),
+                  usableMethods.some((m) => m.code !== 'card')
+                    ? labels.cardLimitUsable(usableMethods.map((m) => m.label).join(' · '))
+                    : (!annual && methodList.some((m) => m.code === 'wire'))
+                      ? labels.cardLimitAnnualWire
+                      : labels.cardLimitContactSales,
+                ] : []}
+                actions={noPayableMethod && onContactSales ? (
                   <Button variant="secondary" size="sm" onClick={onContactSales}
                     data-testid="checkout-card-limit-contact">
                     {labels.cardLimitContactCta}
@@ -794,7 +999,9 @@ export default function BillingCheckoutCanvas({
               const payButton = (
                 <Button variant="primary" onClick={() => { if (!blocked) onPay?.(); }} disabled={blocked}
                   data-testid="checkout-pay" style={{ width: '100%' }}>
-                  {overCardLimit && !busy ? labels.payBlockedOverLimit
+                  {noPayableMethod && !busy ? labels.payBlockedOverLimit
+                    : wirePicked && payState === 'processing' ? labels.payProcessingWire
+                    : wirePicked && payState !== 'fail' ? labels.payCtaWire(total, Boolean(wire?.prepay))
                     : payState === 'processing' ? (opensCardWindow ? labels.payProcessing : labels.payProcessingSavedCard)
                     : payState === 'confirming' ? labels.payConfirming
                     : payState === 'fail' ? labels.payRetry
@@ -808,7 +1015,7 @@ export default function BillingCheckoutCanvas({
                 : payButton;
             })()}
             {/* 다음에 무엇이 일어나는지 (PW-2110) — 카드 인증 창은 페이지를 떠났다가 돌아온다 */}
-            {opensCardWindow && !consentCannotUnlock && (payState === 'idle' || payState === 'fail') && (
+            {opensCardWindow && !wirePicked && !consentCannotUnlock && (payState === 'idle' || payState === 'fail') && (
               <div data-testid="checkout-card-window-note" style={{ ...PAY_NOTE_STYLE, color: 'var(--text-secondary)' }}>
                 {labels.cardWindowNote}
               </div>
@@ -841,7 +1048,7 @@ export default function BillingCheckoutCanvas({
               <span className="dp-busy-inline">
                 <Spinner size={16} />
                 {payState === 'processing'
-                  ? (opensCardWindow ? labels.overlayProcessing : labels.overlayProcessingSavedCard)
+                  ? (wirePicked ? labels.payProcessingWire : opensCardWindow ? labels.overlayProcessing : labels.overlayProcessingSavedCard)
                   : returnedFromCardWindow ? labels.overlayConfirmingCardAdded : labels.overlayConfirming}
               </span>
             </div>
@@ -879,6 +1086,41 @@ const TERMS_LIST_STYLE = {
 };
 /** 동의 줄 — 네모 + 글. */
 const AGREE_ROW_STYLE = { display: 'flex', gap: 'var(--spacing-md)', alignItems: 'flex-start' };
+/** 결제 방법 라디오 줄 (PW-3272) — 동의 줄과 같은 줄 모양. 이름 14/700 · 설명 12 보조 글 · 막힌 줄은 꺼진 상태 회색. */
+const METHOD_RADIO_STYLE = { marginTop: 'var(--spacing-xxs)', width: 16, height: 16, flex: 'none', accentColor: 'var(--bg-brand-solid)' };
+const METHOD_LABEL_STYLE = {
+  display: 'block',
+  fontSize: 'var(--font-size-text-sm)',
+  lineHeight: 'var(--line-height-text-sm)',
+  fontWeight: 700,
+  color: 'var(--text-primary)',
+};
+const METHOD_LABEL_OFF_STYLE = { ...METHOD_LABEL_STYLE, color: 'var(--text-tertiary)' };
+const METHOD_DESC_STYLE = {
+  display: 'block',
+  marginTop: 'var(--spacing-xxs)',
+  fontSize: 'var(--font-size-text-xs)',
+  lineHeight: 'var(--line-height-text-xs)',
+  color: 'var(--text-secondary)',
+};
+const METHOD_DESC_OFF_STYLE = { ...METHOD_DESC_STYLE, color: 'var(--text-tertiary)' };
+/** 세금계산서 안내 — 13 보조 글(꼭 읽을 글이라 흐린 회색이 아니다). */
+const METHOD_NOTE_STYLE = {
+  fontSize: 'var(--font-size-text-sm)',
+  lineHeight: 'var(--line-height-text-sm)',
+  color: 'var(--text-secondary)',
+};
+/** 글 사이 글자 단추 — 약관 [이용약관 전문 보기] 단추와 같은 모양(밑줄 · 강조색 · 굵게). */
+const INLINE_LINK_STYLE = {
+  background: 'none',
+  border: 'none',
+  color: T.accentText,
+  fontWeight: 700,
+  fontSize: 'inherit',
+  cursor: 'pointer',
+  padding: 0,
+  textDecoration: 'underline',
+};
 /** 결제 버튼 아래 안내 — 가운데 12 글. */
 const PAY_NOTE_STYLE = {
   textAlign: 'center',

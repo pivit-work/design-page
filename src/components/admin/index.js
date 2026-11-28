@@ -41,6 +41,7 @@ export { default as BillingMethodsCanvas } from './BillingMethodsCanvas.jsx';
 export { default as BillingHistoryCanvas } from './BillingHistoryCanvas.jsx';
 export { default as BillingSettingsCanvas } from './BillingSettingsCanvas.jsx';
 export { default as BillingContactSalesCanvas } from './BillingContactSalesCanvas.jsx';
+export { default as BillingDepositCanvas, BILLING_DEPOSIT_LABELS } from './BillingDepositCanvas.jsx';
 export {
   TierGate,
   UpsellCard,
