@@ -3835,10 +3835,10 @@ function EmployeesListView({
     })),
     /* 회사 설정을 아직 못 받아 머리 거르기에 없는 직종 · 직함도 값이 남아 있으면 칩으로 보인다 — 보이지 않는 거르기 0. */
     ...(!headFilters.jobCategory && category !== LIST_ALL
-      ? [{ key: 'jobCategory', label: cl.jobCategory ?? labels.filters.jobCategory, valueText: category, onRemove: () => { setCategory(LIST_ALL); setPage(1); } }]
+      ? [{ key: 'jobCategory', label: cl.jobCategory ?? labels.filters.jobCategory, valueText: category === LIST_EMPTY ? labels.filters.emptyValue : category, onRemove: () => { setCategory(LIST_ALL); setPage(1); } }]
       : []),
     ...(!headFilters.businessTitle && bizTitle !== LIST_ALL
-      ? [{ key: 'businessTitle', label: cl.businessTitle ?? labels.filters.businessTitle, valueText: bizTitle, onRemove: () => { setBizTitle(LIST_ALL); setPage(1); } }]
+      ? [{ key: 'businessTitle', label: cl.businessTitle ?? labels.filters.businessTitle, valueText: bizTitle === LIST_EMPTY ? labels.filters.emptyValue : bizTitle, onRemove: () => { setBizTitle(LIST_ALL); setPage(1); } }]
       : []),
   ];
 
@@ -6939,13 +6939,16 @@ function EmployeesEditPanel({
       .map((f) => ({ field: f, before: member[f] ?? '', after: draft[f] ?? '' }))
     : [];
   const showAppointment = appointmentWired && (apptChanges.length > 0 || affilChanged);
-  /* 소속만 바뀌면 «소속이동»으로 정해진다. 아니면 사람이 고른 것, 안 골랐으면 바뀐 칸으로 미리 고른 것. */
-  const affilOnly = affilChanged && apptChanges.length === 0;
+  /* 직급만 빈 칸에서 처음 들어갔나(다른 발령 칸 그대로) — 아래 `firstLevelFill` · 소속도 바뀌었으면 그 칸(소속이동)으로 유형이 정해진다(PW-3299). */
+  const onlyFirstLevel = apptChanges.length === 1 && apptChanges[0].field === 'jobLevel'
+    && String(apptChanges[0].before ?? '').trim() === '' && String(apptChanges[0].after ?? '').trim() !== '';
+  /* 소속만 바뀌면 «소속이동»으로 정해진다(빈 직급 첫 값이 함께여도 — 승진 · 강등이 아니라 소속 칸이 유형을 정한다 · PW-3299).
+     아니면 사람이 고른 것, 안 골랐으면 바뀐 칸으로 미리 고른 것. */
+  const affilOnly = affilChanged && (apptChanges.length === 0 || onlyFirstLevel);
   /* 직급이 빈 칸에서 처음 들어갔고 다른 발령 칸 · 소속은 그대로 — 빈 값을 채운 것이라 승진 · 강등이 아니다(PW-3299 · 발령 정책서 E52 ·
      admin-spec §3.2-B). 유형을 미리 고르지 않고, [발령]을 끄고, 직급 칸 아래 안내 — [수정](사유 필수)으로 저장한다.
      다른 발령 칸도 바뀌었으면 그 칸으로 유형이 정해지고 직급은 함께 남는다(이 값은 false). */
-  const firstLevelFill = !affilChanged && apptChanges.length === 1 && apptChanges[0].field === 'jobLevel'
-    && String(apptChanges[0].before ?? '').trim() === '' && String(apptChanges[0].after ?? '').trim() !== '';
+  const firstLevelFill = !affilChanged && onlyFirstLevel;
   const autoApptType = apptChanges.length > 0 && !firstLevelFill ? (inferAppointmentType?.(apptChanges) ?? '') : '';
   const effectiveApptType = affilOnly ? 'transfer' : (apptType || autoApptType);
   const apptTypeMissing = showAppointment && !affilOnly && !firstLevelFill && !effectiveApptType;
