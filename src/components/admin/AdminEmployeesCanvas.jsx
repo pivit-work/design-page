@@ -5306,7 +5306,7 @@ function ContractHistoryLines({ memberId, load, L, pending }) {
       return { id: h.id || `${h.changedAt}-${before}-${after}`, text: fill(L.historyLine, { before, after: after || L.historyCleared, kind: L.kinds?.[kind] || kind }), meta };
     });
   return (
-    <span data-testid="employees-panel-contract-history">
+    <span className="admin-emp-contract-history" data-testid="employees-panel-contract-history">
       {pending && <div className="admin-emp-manager-note" data-testid="employees-panel-contract-history-pending">{pending}</div>}
       {state.status === 'loading' && <div className="admin-emp-manager-note">{L.historyLoading}</div>}
       {state.status === 'error' && <div className="admin-emp-manager-note" role="alert">{L.historyLoadError}</div>}

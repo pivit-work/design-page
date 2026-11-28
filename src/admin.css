@@ -1827,6 +1827,8 @@
 /* 값 칸 안의 종전 회색 상자(사진 · 자기소개 · 평가 이력 · 로그인 잠김)는 바탕 없이 글만 */
 .admin-emp-detail:not(.is-editing) .admin-emp-detail-body .admin-emp-field .admin-emp-manager-readonly { min-height: 0; padding: 0; background: none; }
 .admin-emp-detail:not(.is-editing) .admin-emp-detail-body .admin-emp-field .msc-pair-value .msc-pair-value { font-size: 16px; line-height: 24px; color: var(--text-secondary); }
+/* 수정 중 계약 연장 이력 줄 — 같은 칸 묶음의 입력값(14px · 본문색)과 같은 글자. 바탕 .msc-pair-value 13px 그대로면 입력값 14px · 칸 아래 안내 12px 어느 쪽과도 달라 보인다(pivit-work PW-3194 로컬 확인 33) */
+.admin-emp-detail.is-editing .admin-emp-contract-history .msc-pair-value { font-size: var(--font-size-text-sm); line-height: 20px; }
 .admin-emp-detail:not(.is-editing) .admin-emp-detail-body .admin-emp-field .admin-emp-manager-name { font-size: 16px; font-weight: 400; color: var(--text-secondary); }
 .admin-emp-detail:not(.is-editing) .admin-emp-detail-body .admin-emp-detail-value-row { flex: 1 1 auto; display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-lg); min-width: 0; }
 .admin-emp-detail:not(.is-editing) .admin-emp-detail-body .admin-emp-detail-person { display: inline-flex; align-items: center; gap: var(--spacing-md); }
