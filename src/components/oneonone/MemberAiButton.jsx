@@ -16,7 +16,7 @@ import Spinner from '../shared/Spinner.jsx';
  * @param {boolean} [aiWord=true]  그라디언트 「AI」 두 글자를 붙인다. 기획이 정한 버튼 글이 따로 있어 «AI» 를 덧붙이면
  *   글이 바뀌는 자리(평가 «개선 방향으로 다듬기» — pivit-work PW-2591)는 `false` — 모양(바탕·AI 마크·보라 글)은 그대로다.
  */
-export default function MemberAiButton({ label, onClick, disabled = false, pending = false, baseUrl = '', ariaLabel, className = '', testId, aiWord = true }) {
+export default function MemberAiButton({ label, onClick, disabled = false, pending = false, baseUrl = '', ariaLabel, className = '', testId, aiWord = true, style }) {
   return (
     <button
       type="button"
@@ -26,6 +26,8 @@ export default function MemberAiButton({ label, onClick, disabled = false, pendi
       aria-busy={pending || undefined}
       aria-label={ariaLabel}
       data-testid={testId}
+      // 부르는 쪽이 폭만 넓힐 때(pivit-work PW-3357 도면 맞추기 «폭 가득») — 모양 값은 그대로
+      style={style}
     >
       {pending ? <Spinner size={14} /> : <AiMark size={14} baseUrl={baseUrl} />}
       {aiWord && <span className="ono-my-ai-word" aria-hidden="true">AI</span>}
