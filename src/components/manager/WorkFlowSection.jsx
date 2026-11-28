@@ -101,7 +101,8 @@ export default function WorkFlowSection({ state, scopeOnly, staleIssues, reviewR
                       {i.name}
                     </button>
                   </span>
-                  <span className="mgr-krd-due">{i.countLabel}</span>
+                  {/* 이 줄에서 이름 다음 유일한 내용이라 흐린 회색 대신 보조 글자색(pivit-work 화면 규칙 «흐린 회색 금지») */}
+                  <span className="mgr-krd-due" style={{ color: 'var(--text-secondary)' }}>{i.countLabel}</span>
                 </>
               )}
             />
