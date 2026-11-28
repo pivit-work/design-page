@@ -384,6 +384,9 @@ export default function BillingCheckoutCanvas({
   const annual = billInterval === 'annual';
   // 연간 협의 계약은 해지·환불 동의와 따로 약정 동의를 받는다 (PW-344).
   const needCommitment = quoteOk && annual;
+  // 약관 요약 · 동의 글의 주기 (pivit-work PW-3295 · checkout.policy «같은 값(청구 주기)에서 그린다 · 월간 문구가 섞여 나오지 않는다»).
+  // 요금제 변경 모드는 첫 줄이 다음 청구 주기(nextAnnual)로 «매년/매월»을 말하므로 환불 · 갱신 안내 · 동의 글도 같은 값을 쓴다.
+  const termsAnnual = planChange ? nextAnnual : annual;
   const [, anchorMonth, anchorDate] = anchor
     ? anchor.chargeDate.split('-').map(Number)
     : [0, 0, 0];
@@ -713,7 +716,7 @@ export default function BillingCheckoutCanvas({
                 <li>{labels.termsFirstCycle}</li>
                 <li>{labels.termsCancel}</li>
                 <li>
-                  {annual ? labels.termsRefundAnnual : labels.termsRefundMonthly}{' '}
+                  {termsAnnual ? labels.termsRefundAnnual : labels.termsRefundMonthly}{' '}
                   {labels.termsRefundCooling}{' '}
                   <button type="button" onClick={onViewRefundPolicy}
                     style={{ background: 'none', border: 'none', color: T.accentText, fontWeight: 700,
@@ -721,7 +724,7 @@ export default function BillingCheckoutCanvas({
                     {labels.termsViewRefund}
                   </button>
                 </li>
-                <li>{annual ? labels.termsNoticeAnnual : labels.termsNoticeMonthly}</li>
+                <li>{termsAnnual ? labels.termsNoticeAnnual : labels.termsNoticeMonthly}</li>
               </ul>
               </Stack>
               </Panel.Section>
@@ -738,7 +741,7 @@ export default function BillingCheckoutCanvas({
                     style={{ marginTop: 2 }} />
                   <label htmlFor={refundId} style={{ fontSize: 13, color: T.text, lineHeight: 1.6, cursor: 'pointer' }}>
                     <b>{labels.refundAgreeIntro}</b>{labels.refundAgreeSuffix}{' '}
-                    {annual
+                    {termsAnnual
                       ? labels.refundTermsAnnual
                       : labels.refundTermsMonthly}{' '}
                     {labels.refundCoolingNote}{' '}
