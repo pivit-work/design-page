@@ -159,6 +159,17 @@ const DEFAULT_LABELS = {
     nameFunnelOn: '권한 · 추가된 날 거르기 — {value} 적용 중',
     nameFunnelTip: '권한 · 추가된 날로 거르기',
     optionsUnavailable: '선택지를 불러오지 못했어요 — 새로 고침해 주세요',
+    /* 칸이 빈(«—») 사람만 — 깔때기 목록 맨 아래 줄과 칩 값 (PW-3299 · admin-spec §3.1-G-2 «셋째 회차»).
+       `{count}` = 다른 거르기 · 검색은 그대로 둔 채 이 열을 «값 없음»으로 고르면 남을 사람 수. */
+    emptyOption: '값 없음 ({count}명)',
+    emptyValue: '값 없음',
+    /* 깔때기가 없던 6열 — «전체 · 값 없음» 둘만 있는 거르기의 이름(목록 이름표 · 칩은 열 이름을 쓴다). */
+    jobRank: '직위',
+    workSchedule: '근무 일정',
+    ftePercent: 'FTE',
+    hrbp: '담당 HRBP',
+    nameEn: '영문명',
+    hireDate: '입사일',
   },
   addedAtFilter: {
     start: '시작일',
@@ -550,6 +561,8 @@ const DEFAULT_LABELS = {
       type: '발령 유형',
       typePlaceholder: '유형을 골라 주세요',
       typeUnknownLevel: '직급이 목록 밖 값이라 승진·강등을 가를 수 없어 미리 고르지 않았어요. 유형을 골라야 저장할 수 있어요',
+      /* 직급이 빈 사람에게 처음 직급을 넣음(다른 발령 칸 그대로) — 직급 칸 아래 · [발령] 꺼짐 · [수정]으로 저장(PW-3299 · 발령 정책서 E52). */
+      firstLevelFill: '빈 직급에 처음 넣은 값은 발령으로 남지 않아요 — 수정으로 남겨 주세요',
       reason: '사유 (선택)',
       reasonPlaceholder: '발령 사유',
       scheduled: (date) => `적용일(${date})에 반영돼요. 그때까지 발령 이력에 예정으로 보이고, 발효 전에는 취소할 수 있어요`,
@@ -1518,13 +1531,16 @@ function FilterDropdown({ testId, label, value, options, onChange, searchable = 
  * (PW-1545 · admin-spec §3.1 «필터 자리» — «같은 선택 목록»). 둘이 따로 그리면 검색칸 · 묶음 머리 · 들여쓰기가 한쪽만 바뀐다. */
 function FilterOptionList({ testId, options, value, onPick, searchable = false, searchLabels }) {
   const [q, setQ] = useState('');
-  const opts = options.map((o) => (typeof o === 'object' ? o : { id: o, label: o }));
+  const all = options.map((o) => (typeof o === 'object' ? o : { id: o, label: o }));
+  /* 맨 아래 «값 없음» 줄(`tail` · PW-3299)은 검색과 상관없이 맨 아래에 남긴다 — 검색 목록에 넣으면 앞 묶음 머리(직군 이름)가 그 줄 위로 따라 붙는다. */
+  const opts = all.filter((o) => !o.tail);
+  const tail = all.filter((o) => o.tail);
   /* [PW-1879] 값이 수백 개인 회사도 이름 일부로 찾는다. 검색칸·「결과 없음」은 같은 화면 매니저 고르기의
      `admin-emp-select-search`·`-empty` 그대로. 「전체」 줄은 검색과 상관없이 남긴다. */
-  const shown = searchable
+  const shown = [...(searchable
     ? filterSearchOptions(opts.map((o) => (o.id === ALL || o.id === '전체' ? { ...o, keep: true } : o)), q)
-    : opts;
-  const noResult = searchable && q.trim() !== '' && !shown.some((o) => !o.group && !o.keep);
+    : opts), ...tail];
+  const noResult = searchable && q.trim() !== '' && !shown.some((o) => !o.group && !o.keep && !o.tail);
   return (
     <>
       {searchable && (
@@ -2017,6 +2033,27 @@ const LIST_DEFAULT_OPT_COLS = Object.fromEntries(
 
 /** 필터의 «전체» sentinel. 🔴 라벨(`'전체'`)을 쓰면 로케일을 바꾸는 순간 판정이 깨진다. */
 const LIST_ALL = ALL;
+
+/**
+ * 거르기의 «값 없음» sentinel — 칸이 비어 표에 «—»로 보이는 사람만 (PW-3299 · admin-spec §3.1-G-2 «셋째 회차»).
+ * 소비자는 이 글자 그대로 서버에 보낸다(서버 `FILTER_EMPTY` 와 같은 값). 소속 · 매니저의 빈 값은 종전 «미배정»이라 이 값을 쓰지 않는다.
+ */
+export const LIST_EMPTY = '__empty__';
+
+/** 칸이 빈 값인가 — null · undefined · 공백만. 0(FTE 0%)은 값이 있다. */
+function isBlankValue(v) {
+  return v === null || v === undefined || String(v).trim() === '';
+}
+
+/**
+ * 값 하나로 거르는 열(`valueAxes` 의 한 줄)이 값 `v` 로 이 사람을 남기는가 — «전체»면 늘, «값 없음»이면 칸이 빈 사람.
+ * 열 줄은 `get`(칸 값) 또는 `isEmpty` · `matches`(스쿼드처럼 값이 목록인 열)를 든다.
+ */
+function axisPasses(ax, m, v = ax.value) {
+  if (v === LIST_ALL) return true;
+  if (v === LIST_EMPTY) return ax.isEmpty ? ax.isEmpty(m) : isBlankValue(ax.get(m));
+  return ax.matches ? ax.matches(m, v) : ax.get(m) === v;
+}
 
 /**
  * 재직 상태 4종과 그 순서 (`admin-spec.md §3.2.1`).
@@ -3098,6 +3135,13 @@ function EmployeesListView({
   const [country, setCountry] = useState(initialFilters['workCountry'] ?? LIST_ALL);
   const [building, setBuilding] = useState(initialFilters['workBuilding'] ?? LIST_ALL);
   const [empType, setEmpType] = useState(initialFilters['employmentType'] ?? LIST_ALL);
+  /* 깔때기가 없던 6열의 거르기 (PW-3299 · «셋째 회차» 물음 2) — 값은 «전체» · «값 없음» 둘뿐이다. 키는 열 id. */
+  const [jobRankF, setJobRankF] = useState(initialFilters['jobRank'] ?? LIST_ALL);
+  const [scheduleF, setScheduleF] = useState(initialFilters['workSchedule'] ?? LIST_ALL);
+  const [fteF, setFteF] = useState(initialFilters['ftePercent'] ?? LIST_ALL);
+  const [hrbpF, setHrbpF] = useState(initialFilters['hrbp'] ?? LIST_ALL);
+  const [nameEnF, setNameEnF] = useState(initialFilters['nameEn'] ?? LIST_ALL);
+  const [hireDateF, setHireDateF] = useState(initialFilters['hireDate'] ?? LIST_ALL);
   // ALL 은 `'all'` 이다 — 라벨을 sentinel 로 쓰면(옛 `'전체'`) 로케일을 바꾸는 순간
   // 「필터 안 걸림」 판정이 깨진다.
   const [mgrFilter, setMgrFilter] = useState(
@@ -3257,6 +3301,8 @@ function EmployeesListView({
     [axis.families, members, allLabel, valueLabels],
   );
   const ladders = useMemo(() => {
+    // 직군 «값 없음»이면 이어 붙일 직렬이 없다 — «전체»만 두고 맨 아래 «값 없음»이 붙는다(§3.1-G-2 «셋째 회차» 연동).
+    if (family === LIST_EMPTY) return [{ id: LIST_ALL, label: allLabel }];
     const narrowed = family !== LIST_ALL
       ? narrowByParent(axis.ladders ?? [], axis.laddersByFamily, family)
       : axis.ladders;
@@ -3283,6 +3329,7 @@ function EmployeesListView({
     return [{ id: LIST_ALL, label: allLabel }, ...narrowed.map((v) => ({ id: v, label: v }))];
   }, [axis.ladders, axis.laddersByFamily, axis.families, family, members, allLabel]);
   const duties = useMemo(() => {
+    if (ladder === LIST_EMPTY) return [{ id: LIST_ALL, label: allLabel }];
     const narrowed = ladder !== LIST_ALL
       ? narrowByParent(axis.duties ?? [], axis.dutiesByLadder, ladder)
       : axis.duties;
@@ -3325,68 +3372,88 @@ function EmployeesListView({
     [leaderUnitIdsByMember],
   );
 
-  const filtered = useMemo(
-    () =>
-      members.filter((m) => {
-        const names = deptNamesOf(m);
-        if (q) {
-          /* 스쿼드명도 검색에 걸린다(§3.1 · SQ1) — 셀에 보이는 값은 검색으로도
-             닿아야 한다. 폐기된 스프레드시트 뷰에만 있던 규칙이라(PW-576) 목록만
-             남기면 스쿼드 이름으로 사람을 못 찾게 된다. 보이는 것(진행중·준비중)만
-             센다 — 셀에 안 나오는 종료 스쿼드로 검색되면 왜 걸렸는지 알 수 없다. */
-          const squadNames = squadNamesOf(m).join(' ');
-          const hay = `${m.name || ''} ${m.email || ''} ${names.join(' ')} ${squadNames}`.toLowerCase();
-          if (!hay.includes(q.toLowerCase())) return false;
-        }
-        // 소속은 선택 조직 + **하위 전체**(서브트리)를 포함한다 — id 판정이라 동명
-        // 조직·이름 접두 오탐이 없다. 트리를 못 받은 조직만 이름 폴백으로 남는다.
-        if (dept !== LIST_ALL) {
-          if (orgTree.length > 0) {
-            // 「미배정」 필터도 탭과 같은 판정을 쓴다(소비자가 판정을 주면 그것).
-            if (dept === ORG_FILTER_UNASSIGNED && typeof m.orgUnassigned === 'boolean') {
-              if (!m.orgUnassigned) return false;
-            } else if (!matchesOrgSubtree(deptIdsOf(m), dept, orgTree)) return false;
-          } else if (!names.includes(dept)) return false;
-        }
-        if (squad !== LIST_ALL
-          && !visibleSquadsOf(m).some((sq) => String(sq.id) === squad)) return false;
-        if (position !== LIST_ALL && m.jobPosition !== position) return false;
-        if (level !== LIST_ALL && m.jobLevel !== level) return false;
-        if (family !== LIST_ALL && m.jobFamily !== family) return false;
-        if (ladder !== LIST_ALL && m.jobTitle !== ladder) return false;
-        if (duty !== LIST_ALL && m.jobDuty !== duty) return false;
-        if (location !== LIST_ALL && m.workLocation !== location) return false;
-        if (category !== LIST_ALL && m.jobCategory !== category) return false;
-        if (bizTitle !== LIST_ALL && m.businessTitle !== bizTitle) return false;
-        if (country !== LIST_ALL && m.workCountry !== country) return false;
-        if (building !== LIST_ALL && m.workBuilding !== building) return false;
-        if (empType !== LIST_ALL && m.employmentType !== empType) return false;
-        if (mgrFilter === 'assigned' && !m.managerName) return false;
-        // 대표는 상급자를 가질 수 없으므로 「매니저 미배정」 대상이 아니다 — 넣으면
-        // 영원히 처리되지 않는 한 건이 목록에 남는다.
-        if (mgrFilter === 'unassigned' && (m.managerName || m.isCeo)) return false;
-        if (status !== 'all' && m.employmentStatus !== status) return false;
-        /* 권한 (PW-693). 값끼리 **배타가 아니다** — 어드민이면서 조직장인 사람은
-           「어드민」으로 걸러도 「조직장」으로 걸러도 나온다. 그래서 한 축으로 묶어
-           비교하지 않고 고른 값마다 따로 판정한다. */
-        if (roleFilter !== LIST_ALL) {
-          if (roleFilter === ROLE_FILTER_CEO) {
-            if (!m.isCeo) return false;
-          } else if (roleFilter === ROLE_FILTER_LEADER) {
-            if (!isOrgLeader(m)) return false;
-          } else if ((m.orgRole || 'member') !== roleFilter) return false;
-        }
-        if (addedRange && !inAddedAtRange(m.addedAt, addedRange)) return false;
-        // 가입 대기(`pending`)는 여기 목록에 세우지 않는다(§3.2.1 · PW-422). 탭 C(초대
-        // 관리)가 이미 담당하는데 두 곳에 뜨면 체크박스 선택·일괄 처리·페이지네이션의
-        // 단위가 「사람 수」와 어긋난다. (구 서술 「잔여 행은 스프레드시트 뷰에서
-        // 볼 수 있다」는 그 뷰가 폐기돼 성립하지 않는다 — PW-576.)
-        if (!isListedMember(m)) return false;
-        return true;
-      }),
-    // eslint 이 못 보는 의존: `orgTree`·`squadById` 가 소속·스쿼드 판정을 바꾼다.
-    [members, q, dept, squad, position, level, family, ladder, duty, category, bizTitle, location, country, building, empType, mgrFilter, status, roleFilter, addedRange, isOrgLeader, orgTree, visibleSquadsOf, squadNamesOf],
+  /* 값 하나로 거르는 열들 (PW-3299 · admin-spec §3.1-G-2 «셋째 회차»). 열마다 «값 없음»(칸이 «—»)을 고를 수 있고,
+     깔때기의 «값 없음 (N명)»은 이 목록에서 그 열만 «값 없음»으로 바꿔 센다 — 판정이 한 벌이라 목록과 수가 갈리지 않는다.
+     키는 열 id(= 깔때기 · 칩 · 반출 키). 소속 · 매니저 · 재직상태 · 권한 · 추가된 날은 «값 없음»이 없어 아래 `passesBase` 에 남는다. */
+  const valueAxes = useMemo(() => [
+    // 스쿼드 «값 없음» = 보이는 스쿼드(예정 · 활성)가 없는 사람 — 셀에 «—»로 보이는 사람(SQ5).
+    { key: 'squads', value: squad, isEmpty: (m) => visibleSquadsOf(m).length === 0, matches: (m, v) => visibleSquadsOf(m).some((sq) => String(sq.id) === v) },
+    { key: 'jobCategory', value: category, get: (m) => m.jobCategory },
+    { key: 'jobFamily', value: family, get: (m) => m.jobFamily },
+    // 직렬 · 직무의 «미등록 조합»은 값이 있어 «값 없음»에 들지 않는다 — 값으로만 본다.
+    { key: 'jobTitle', value: ladder, get: (m) => m.jobTitle },
+    { key: 'jobDuty', value: duty, get: (m) => m.jobDuty },
+    { key: 'jobPosition', value: position, get: (m) => m.jobPosition },
+    { key: 'jobLevel', value: level, get: (m) => m.jobLevel },
+    { key: 'jobRank', value: jobRankF, get: (m) => m.jobRank },
+    { key: 'businessTitle', value: bizTitle, get: (m) => m.businessTitle },
+    { key: 'employmentType', value: empType, get: (m) => m.employmentType },
+    { key: 'workSchedule', value: scheduleF, get: (m) => m.workSchedule },
+    { key: 'workCountry', value: country, get: (m) => m.workCountry },
+    { key: 'workLocation', value: location, get: (m) => m.workLocation },
+    { key: 'ftePercent', value: fteF, get: (m) => m.ftePercent },
+    { key: 'workBuilding', value: building, get: (m) => m.workBuilding },
+    // 담당 HRBP «값 없음» = 지정된 사람이 없는 사람 — 칸이 보이는 이름이 없어 «—»인 사람과 같다.
+    { key: 'hrbp', value: hrbpF, get: (m) => m.hrbpName },
+    { key: 'nameEn', value: nameEnF, get: (m) => m.nameEn },
+    { key: 'hireDate', value: hireDateF, get: (m) => m.hireDate },
+  ], [squad, category, family, ladder, duty, position, level, jobRankF, bizTitle, empType, scheduleF, country, location, fteF, building, hrbpF, nameEnF, hireDateF, visibleSquadsOf]);
+  /* 값 하나로 거르지 않는 조건 — 검색 · 소속 · 매니저 · 재직상태 · 권한 · 추가된 날 · 가입 대기 빼기. */
+  const passesBase = useCallback(
+    (m) => {
+      const names = deptNamesOf(m);
+      if (q) {
+        /* 스쿼드명도 검색에 걸린다(§3.1 · SQ1) — 셀에 보이는 값은 검색으로도
+           닿아야 한다. 폐기된 스프레드시트 뷰에만 있던 규칙이라(PW-576) 목록만
+           남기면 스쿼드 이름으로 사람을 못 찾게 된다. 보이는 것(진행중·준비중)만
+           센다 — 셀에 안 나오는 종료 스쿼드로 검색되면 왜 걸렸는지 알 수 없다. */
+        const squadNames = squadNamesOf(m).join(' ');
+        const hay = `${m.name || ''} ${m.email || ''} ${names.join(' ')} ${squadNames}`.toLowerCase();
+        if (!hay.includes(q.toLowerCase())) return false;
+      }
+      // 소속은 선택 조직 + **하위 전체**(서브트리)를 포함한다 — id 판정이라 동명
+      // 조직·이름 접두 오탐이 없다. 트리를 못 받은 조직만 이름 폴백으로 남는다.
+      if (dept !== LIST_ALL) {
+        if (orgTree.length > 0) {
+          // 「미배정」 필터도 탭과 같은 판정을 쓴다(소비자가 판정을 주면 그것).
+          if (dept === ORG_FILTER_UNASSIGNED && typeof m.orgUnassigned === 'boolean') {
+            if (!m.orgUnassigned) return false;
+          } else if (!matchesOrgSubtree(deptIdsOf(m), dept, orgTree)) return false;
+        } else if (!names.includes(dept)) return false;
+      }
+      if (mgrFilter === 'assigned' && !m.managerName) return false;
+      // 대표는 상급자를 가질 수 없으므로 「매니저 미배정」 대상이 아니다 — 넣으면
+      // 영원히 처리되지 않는 한 건이 목록에 남는다.
+      if (mgrFilter === 'unassigned' && (m.managerName || m.isCeo)) return false;
+      if (status !== 'all' && m.employmentStatus !== status) return false;
+      /* 권한 (PW-693). 값끼리 **배타가 아니다** — 어드민이면서 조직장인 사람은
+         「어드민」으로 걸러도 「조직장」으로 걸러도 나온다. 그래서 한 축으로 묶어
+         비교하지 않고 고른 값마다 따로 판정한다. */
+      if (roleFilter !== LIST_ALL) {
+        if (roleFilter === ROLE_FILTER_CEO) {
+          if (!m.isCeo) return false;
+        } else if (roleFilter === ROLE_FILTER_LEADER) {
+          if (!isOrgLeader(m)) return false;
+        } else if ((m.orgRole || 'member') !== roleFilter) return false;
+      }
+      if (addedRange && !inAddedAtRange(m.addedAt, addedRange)) return false;
+      // 가입 대기(`pending`)는 여기 목록에 세우지 않는다(§3.2.1 · PW-422). 탭 C(초대
+      // 관리)가 이미 담당하는데 두 곳에 뜨면 체크박스 선택·일괄 처리·페이지네이션의
+      // 단위가 「사람 수」와 어긋난다. (구 서술 「잔여 행은 스프레드시트 뷰에서
+      // 볼 수 있다」는 그 뷰가 폐기돼 성립하지 않는다 — PW-576.)
+      if (!isListedMember(m)) return false;
+      return true;
+    },
+    // eslint 이 못 보는 의존: `orgTree` 가 소속 판정을 바꾼다.
+    [q, dept, mgrFilter, status, roleFilter, addedRange, isOrgLeader, orgTree, squadNamesOf],
   );
+  const filtered = useMemo(
+    () => members.filter((m) => passesBase(m) && valueAxes.every((ax) => axisPasses(ax, m))),
+    [members, passesBase, valueAxes],
+  );
+  /** 깔때기 «값 없음 (N명)»의 N — 다른 거르기 · 검색은 그대로 두고 이 열만 «값 없음»으로 바꾸면 남을 사람 수(깔때기를 열 때 센다). */
+  const emptyCountOf = (key) => members.filter((m) => passesBase(m)
+    && valueAxes.every((ax) => (ax.key === key ? axisPasses(ax, m, LIST_EMPTY) : axisPasses(ax, m)))).length;
 
   // 대표 행은 필터·정렬과 무관하게 최상단 고정 (§3.1).
   // [실패 행만 보기]는 다른 필터와 무관하게 실패한 사람만 보인다 — 필터에 가려 실패 행이 안 보이면 안 된다.
@@ -3577,7 +3644,9 @@ function EmployeesListView({
     || category !== LIST_ALL || bizTitle !== LIST_ALL
     || location !== LIST_ALL || country !== LIST_ALL || building !== LIST_ALL
     || empType !== LIST_ALL || mgrFilter !== 'all' || status !== 'all'
-    || roleFilter !== LIST_ALL || addedRange !== null;
+    || roleFilter !== LIST_ALL || addedRange !== null
+    || jobRankF !== LIST_ALL || scheduleF !== LIST_ALL || fteF !== LIST_ALL
+    || hrbpF !== LIST_ALL || nameEnF !== LIST_ALL || hireDateF !== LIST_ALL;
 
   /* 선택 적용을 끈 항목의 거르기는 함께 푼다 (PW-3188 · admin-spec §3.1-G-2 E19). 끄면 열 · ⚙ 항목 · 깔때기가
      사라지는데 값만 남으면 «보이지 않는 거르기»로 목록이 좁혀진 채 이유가 안 보인다. 직종도 같은 꼴이라 함께 본다.
@@ -3594,17 +3663,20 @@ function EmployeesListView({
     setCountry(LIST_ALL); setBuilding(LIST_ALL);
     setEmpType(LIST_ALL); setMgrFilter('all'); setStatus('all');
     setRoleFilter(LIST_ALL); setAddedAt(LIST_ALL); setPage(1);
+    setJobRankF(LIST_ALL); setScheduleF(LIST_ALL); setFteF(LIST_ALL);
+    setHrbpF(LIST_ALL); setNameEnF(LIST_ALL); setHireDateF(LIST_ALL);
     setLadderCleared(false);
   }
 
   /** 직군을 바꾸면 그 밑에 속하지 않게 된 직렬·직무 필터를 푼다 — 안 풀면 0건인 채 이유가 안 보인다. */
   function changeFamily(v) {
     setFamily(v);
-    const cleared = v !== LIST_ALL && ladder !== LIST_ALL
+    /* 직렬 · 직무의 «값 없음»은 풀지 않는다 — 빈 값은 어느 짝과도 어긋나지 않는다(§3.1-G-2 «셋째 회차» E22). */
+    const cleared = v !== LIST_ALL && ladder !== LIST_ALL && ladder !== LIST_EMPTY
       && !narrowByParent(axis.ladders ?? [], axis.laddersByFamily, v).includes(ladder);
     if (cleared) {
       setLadder(LIST_ALL);
-      setDuty(LIST_ALL);
+      if (duty !== LIST_EMPTY) setDuty(LIST_ALL);
     }
     // 조용히 풀면 고른 직렬이 왜 사라졌는지 모른다 — 다음 조작까지 한 줄로 알린다(admin-spec §3.1).
     setLadderCleared(cleared);
@@ -3612,7 +3684,7 @@ function EmployeesListView({
   }
   function changeLadder(v) {
     setLadder(v);
-    if (v !== LIST_ALL && duty !== LIST_ALL
+    if (v !== LIST_ALL && duty !== LIST_ALL && duty !== LIST_EMPTY
       && !narrowByParent(axis.duties ?? [], axis.dutiesByLadder, v).includes(duty)) {
       setDuty(LIST_ALL);
     }
@@ -3694,26 +3766,34 @@ function EmployeesListView({
      머리에서 고른다(종전 «열이 안 보이는 필터는 필터 줄로 돌아온다»는 걷었다). 권한 · 추가된 날은 표에 열이 없어
      이름 머리 깔때기 한 목록에 두 묶음으로 간다(아래 `nameFilterChips` · «둘째 회차» 물음 1).
      🔴 적은 순서가 표의 열 순서다 — 칩 줄도 이 순서로 선다. 값 · 판정 · 1쪽 이동은 그대로다. */
+  /* 깔때기가 없던 6열(PW-3299)의 목록 — «전체»뿐이고 맨 아래에 «값 없음 (N명)»이 붙는다(`emptyOption`). */
+  const ONLY_ALL = [{ id: LIST_ALL, label: allLabel }];
   const headFilters = {
     dept: { testId: 'list-filter-dept', unavailable: orgUnitsFailed, menuLabel: labels.filters.dept, value: dept, all: LIST_ALL, options: depts, searchable: true, onChange: (v) => { setDept(v); setPage(1); } },
-    squads: { testId: 'list-filter-squads', unavailable: squadsFailed, menuLabel: labels.filters.squad, value: squad, all: LIST_ALL, options: squads, searchable: true, onChange: (v) => { setSquad(v); setPage(1); } },
+    squads: { testId: 'list-filter-squads', emptyOption: true, unavailable: squadsFailed, menuLabel: labels.filters.squad, value: squad, all: LIST_ALL, options: squads, searchable: true, onChange: (v) => { setSquad(v); setPage(1); } },
     ...(optionalFields.job_category === true
-      ? { jobCategory: { testId: 'list-filter-jobCategory', menuLabel: labels.filters.jobCategory, value: category, all: LIST_ALL, options: categories, searchable: true, onChange: (v) => { setCategory(v); setPage(1); } } }
+      ? { jobCategory: { testId: 'list-filter-jobCategory', emptyOption: true, menuLabel: labels.filters.jobCategory, value: category, all: LIST_ALL, options: categories, searchable: true, onChange: (v) => { setCategory(v); setPage(1); } } }
       : {}),
-    jobFamily: { testId: 'list-filter-jobFamily', unavailable: fieldOptionsFailed, menuLabel: labels.filters.family, value: family, all: LIST_ALL, options: families, searchable: true, onChange: changeFamily },
-    jobTitle: { testId: 'list-filter-jobTitle', unavailable: fieldOptionsFailed, menuLabel: labels.filters.ladder, value: ladder, all: LIST_ALL, options: ladders, searchable: true, onChange: (v) => { setLadderCleared(false); changeLadder(v); } },
-    jobDuty: { testId: 'list-filter-jobDuty', unavailable: fieldOptionsFailed, menuLabel: labels.filters.duty, value: duty, all: LIST_ALL, options: duties, searchable: true, onChange: (v) => { setDuty(v); setPage(1); } },
-    jobPosition: { testId: 'list-filter-jobPosition', menuLabel: labels.filters.position, value: position, all: LIST_ALL, options: positions, searchable: true, onChange: (v) => { setPosition(v); setPage(1); } },
-    jobLevel: { testId: 'list-filter-jobLevel', menuLabel: labels.filters.level, value: level, all: LIST_ALL, options: levels, searchable: true, onChange: (v) => { setLevel(v); setPage(1); } },
+    jobFamily: { testId: 'list-filter-jobFamily', emptyOption: true, unavailable: fieldOptionsFailed, menuLabel: labels.filters.family, value: family, all: LIST_ALL, options: families, searchable: true, onChange: changeFamily },
+    jobTitle: { testId: 'list-filter-jobTitle', emptyOption: true, unavailable: fieldOptionsFailed, menuLabel: labels.filters.ladder, value: ladder, all: LIST_ALL, options: ladders, searchable: true, onChange: (v) => { setLadderCleared(false); changeLadder(v); } },
+    jobDuty: { testId: 'list-filter-jobDuty', emptyOption: true, unavailable: fieldOptionsFailed, menuLabel: labels.filters.duty, value: duty, all: LIST_ALL, options: duties, searchable: true, onChange: (v) => { setDuty(v); setPage(1); } },
+    jobPosition: { testId: 'list-filter-jobPosition', emptyOption: true, menuLabel: labels.filters.position, value: position, all: LIST_ALL, options: positions, searchable: true, onChange: (v) => { setPosition(v); setPage(1); } },
+    jobLevel: { testId: 'list-filter-jobLevel', emptyOption: true, menuLabel: labels.filters.level, value: level, all: LIST_ALL, options: levels, searchable: true, onChange: (v) => { setLevel(v); setPage(1); } },
+    jobRank: { testId: 'list-filter-jobRank', emptyOption: true, menuLabel: labels.filters.jobRank ?? cl.jobRank, value: jobRankF, all: LIST_ALL, options: ONLY_ALL, searchable: false, onChange: (v) => { setJobRankF(v); setPage(1); } },
     ...(optionalFields.business_title === true
-      ? { businessTitle: { testId: 'list-filter-businessTitle', menuLabel: labels.filters.businessTitle, value: bizTitle, all: LIST_ALL, options: bizTitles, searchable: true, onChange: (v) => { setBizTitle(v); setPage(1); } } }
+      ? { businessTitle: { testId: 'list-filter-businessTitle', emptyOption: true, menuLabel: labels.filters.businessTitle, value: bizTitle, all: LIST_ALL, options: bizTitles, searchable: true, onChange: (v) => { setBizTitle(v); setPage(1); } } }
       : {}),
-    employmentType: { testId: 'list-filter-employmentType', menuLabel: labels.filters.employmentType, value: empType, all: LIST_ALL, options: empTypes, searchable: true, onChange: (v) => { setEmpType(v); setPage(1); } },
+    employmentType: { testId: 'list-filter-employmentType', emptyOption: true, menuLabel: labels.filters.employmentType, value: empType, all: LIST_ALL, options: empTypes, searchable: true, onChange: (v) => { setEmpType(v); setPage(1); } },
+    workSchedule: { testId: 'list-filter-workSchedule', emptyOption: true, menuLabel: labels.filters.workSchedule ?? cl.workSchedule, value: scheduleF, all: LIST_ALL, options: ONLY_ALL, searchable: false, onChange: (v) => { setScheduleF(v); setPage(1); } },
     employmentStatus: { testId: 'list-filter-employmentStatus', menuLabel: labels.filters.status, value: status, all: 'all', options: statusOpts, searchable: false, onChange: (v) => { setStatus(v); setPage(1); } },
-    workCountry: { testId: 'list-filter-workCountry', menuLabel: labels.filters.workCountry, value: country, all: LIST_ALL, options: countries, searchable: true, onChange: (v) => { setCountry(v); setPage(1); } },
-    workLocation: { testId: 'list-filter-workLocation', menuLabel: labels.filters.workLocation, value: location, all: LIST_ALL, options: locations, searchable: true, onChange: (v) => { setLocation(v); setPage(1); } },
-    workBuilding: { testId: 'list-filter-workBuilding', menuLabel: labels.filters.workBuilding, value: building, all: LIST_ALL, options: buildings, searchable: true, onChange: (v) => { setBuilding(v); setPage(1); } },
+    workCountry: { testId: 'list-filter-workCountry', emptyOption: true, menuLabel: labels.filters.workCountry, value: country, all: LIST_ALL, options: countries, searchable: true, onChange: (v) => { setCountry(v); setPage(1); } },
+    workLocation: { testId: 'list-filter-workLocation', emptyOption: true, menuLabel: labels.filters.workLocation, value: location, all: LIST_ALL, options: locations, searchable: true, onChange: (v) => { setLocation(v); setPage(1); } },
+    ftePercent: { testId: 'list-filter-ftePercent', emptyOption: true, menuLabel: labels.filters.ftePercent ?? cl.ftePercent, value: fteF, all: LIST_ALL, options: ONLY_ALL, searchable: false, onChange: (v) => { setFteF(v); setPage(1); } },
+    workBuilding: { testId: 'list-filter-workBuilding', emptyOption: true, menuLabel: labels.filters.workBuilding, value: building, all: LIST_ALL, options: buildings, searchable: true, onChange: (v) => { setBuilding(v); setPage(1); } },
     manager: { testId: 'list-filter-managerId', menuLabel: labels.filters.manager, value: mgrFilter, all: 'all', options: mgrOpts, searchable: true, onChange: (v) => { setMgrFilter(v); setPage(1); } },
+    hrbp: { testId: 'list-filter-hrbp', emptyOption: true, menuLabel: labels.filters.hrbp ?? cl.hrbp, value: hrbpF, all: LIST_ALL, options: ONLY_ALL, searchable: false, onChange: (v) => { setHrbpF(v); setPage(1); } },
+    nameEn: { testId: 'list-filter-nameEn', emptyOption: true, menuLabel: labels.filters.nameEn ?? cl.nameEn, value: nameEnF, all: LIST_ALL, options: ONLY_ALL, searchable: false, onChange: (v) => { setNameEnF(v); setPage(1); } },
+    hireDate: { testId: 'list-filter-hireDate', emptyOption: true, menuLabel: labels.filters.hireDate ?? cl.hireDate, value: hireDateF, all: LIST_ALL, options: ONLY_ALL, searchable: false, onChange: (v) => { setHireDateF(v); setPage(1); } },
   };
   /* ⚙ 메뉴의 작은 깔때기 — 거르기가 있는 열 항목에만(§3.1-G-2 «둘째 회차» 물음 3). */
   const filterableColIds = new Set(Object.keys(headFilters));
@@ -3737,6 +3817,8 @@ function EmployeesListView({
      나머지(근무지 · 직급 · 직함 …)는 값 자체가 이름이라 목록에 없어도 그대로 보인다 — 0명이어도 무엇으로 걸렀는지 안다. */
   const CODE_VALUED_FILTERS = new Set(['dept', 'squads', 'employmentStatus', 'manager']);
   function chipValueText(colId, f) {
+    // «값 없음» — 칩에 인원수를 싣지 않는다(§3.1-G-2 «셋째 회차» «칩»).
+    if (f.value === LIST_EMPTY) return labels.filters.emptyValue;
     const found = f.options.some((o) => (typeof o === 'object' ? !o.group && o.id === f.value : o === f.value));
     if (found) return filterOptionLabel(f.options, f.value);
     if (!CODE_VALUED_FILTERS.has(colId)) return f.value;
@@ -4338,7 +4420,7 @@ function EmployeesListView({
     const f = headFilters[c.id];
     if (!f) return null;
     const on = f.value !== f.all;
-    const valueText = on ? filterOptionLabel(f.options, f.value) : '';
+    const valueText = on ? chipValueText(c.id, f) : '';
     return (
       <HeadFunnel
         colId={c.id}
@@ -4359,7 +4441,10 @@ function EmployeesListView({
           <div role="listbox" aria-label={f.menuLabel} data-testid={`${f.testId}-menu`}>
             <FilterOptionList
               testId={f.testId}
-              options={f.options}
+              /* 맨 아래 «값 없음 (N명)» — N 은 이 목록을 그릴 때(= 깔때기를 열 때) 센다. 0명이어도 보인다. */
+              options={f.emptyOption
+                ? [...f.options, { id: LIST_EMPTY, tail: true, label: fill(labels.filters.emptyOption, { count: emptyCountOf(c.id) }) }]
+                : f.options}
               value={f.value}
               onPick={(v) => { f.onChange(v); close(); }}
               searchable={f.searchable}
@@ -4419,6 +4504,13 @@ function EmployeesListView({
   if (country !== LIST_ALL) exportFilters.workCountry = country;
   if (building !== LIST_ALL) exportFilters.workBuilding = building;
   if (empType !== LIST_ALL) exportFilters.employmentType = empType;
+  // 깔때기가 없던 6열(PW-3299) — 값은 «값 없음» 하나다.
+  if (jobRankF !== LIST_ALL) exportFilters.jobRank = jobRankF;
+  if (scheduleF !== LIST_ALL) exportFilters.workSchedule = scheduleF;
+  if (fteF !== LIST_ALL) exportFilters.ftePercent = fteF;
+  if (hrbpF !== LIST_ALL) exportFilters.hrbp = hrbpF;
+  if (nameEnF !== LIST_ALL) exportFilters.nameEn = nameEnF;
+  if (hireDateF !== LIST_ALL) exportFilters.hireDate = hireDateF;
   if (status !== 'all') exportFilters.employmentStatus = status;
   // 매니저는 사람 이름이 아니라 **상태 2종**이다(PW-300). 시트와 같은 sentinel 을 써야
   // 소비자의 번역표를 두 벌로 만들지 않는다.
@@ -6849,9 +6941,14 @@ function EmployeesEditPanel({
   const showAppointment = appointmentWired && (apptChanges.length > 0 || affilChanged);
   /* 소속만 바뀌면 «소속이동»으로 정해진다. 아니면 사람이 고른 것, 안 골랐으면 바뀐 칸으로 미리 고른 것. */
   const affilOnly = affilChanged && apptChanges.length === 0;
-  const autoApptType = apptChanges.length > 0 ? (inferAppointmentType?.(apptChanges) ?? '') : '';
+  /* 직급이 빈 칸에서 처음 들어갔고 다른 발령 칸 · 소속은 그대로 — 빈 값을 채운 것이라 승진 · 강등이 아니다(PW-3299 · 발령 정책서 E52 ·
+     admin-spec §3.2-B). 유형을 미리 고르지 않고, [발령]을 끄고, 직급 칸 아래 안내 — [수정](사유 필수)으로 저장한다.
+     다른 발령 칸도 바뀌었으면 그 칸으로 유형이 정해지고 직급은 함께 남는다(이 값은 false). */
+  const firstLevelFill = !affilChanged && apptChanges.length === 1 && apptChanges[0].field === 'jobLevel'
+    && String(apptChanges[0].before ?? '').trim() === '' && String(apptChanges[0].after ?? '').trim() !== '';
+  const autoApptType = apptChanges.length > 0 && !firstLevelFill ? (inferAppointmentType?.(apptChanges) ?? '') : '';
   const effectiveApptType = affilOnly ? 'transfer' : (apptType || autoApptType);
-  const apptTypeMissing = showAppointment && !affilOnly && !effectiveApptType;
+  const apptTypeMissing = showAppointment && !affilOnly && !firstLevelFill && !effectiveApptType;
   const apptScheduled = Boolean(today) && apptDate > today;
   const unitNames = (ids) => ids.map((id) => findOrgEntry(orgTree, id)?.name || id);
   const affilBeforeText = savedSelectedIds.length > 0 ? unitNames(savedSelectedIds).join(' · ') : labels.panel.appointment.unassigned;
@@ -7038,7 +7135,7 @@ function EmployeesEditPanel({
     if (!dirty && !(page && inlineDirty)) { if (page) cancelPage(); else onClose(); return; }
     forgetHrProfile(onLoadHrProfile, member?.id);
     if (terminationProblem || terminationRuleError || leaveStartMissing || leaveReasonMissing || contractBlocked) return;
-    if (apptTypeMissing || (showAppointment && !apptDate)) return;
+    if (apptTypeMissing || firstLevelFill || (showAppointment && !apptDate)) return;
     setSaving(true);
     setDateError('');
     setSaveError(null);
@@ -7583,6 +7680,12 @@ function EmployeesEditPanel({
             />
           )}
           {f.note && <span className="admin-emp-manager-note">{labels.panel[f.note]}</span>}
+          {f.key === 'jobLevel' && firstLevelFill && (
+            /* 같은 창 직군 칸 «미등록 조합» 경고와 같은 모양 */
+            <span className="admin-emp-manager-note admin-emp-axis-notice is-warn" role="status" data-testid="employees-panel-first-level-fill">
+              {labels.panel.appointment.firstLevelFill}
+            </span>
+          )}
           {f.key === 'workDesk' && seatFields && (deskRefused || seatFields.isRoom?.(draft.seatType)) && (
             <span className="admin-emp-manager-note" data-testid="employees-panel-workDesk-hint">
               {deskRefused ? labels.panel.seatDeskRefused : labels.panel.seatRoomHint}
@@ -8648,7 +8751,7 @@ function EmployeesEditPanel({
               type="button"
               className="admin-emp-btn is-primary admin-emp-btn-block"
               onClick={handleSave}
-              disabled={saving || !canEdit || !(dirty || (page && inlineDirty)) || Boolean(terminationProblem) || Boolean(terminationRuleError) || leaveStartMissing || leaveReasonMissing || contractBlocked || axisIncomplete || apptTypeMissing || (showAppointment && !apptDate) || Boolean(saveError?.retry) || inlineInvalid}
+              disabled={saving || !canEdit || !(dirty || (page && inlineDirty)) || Boolean(terminationProblem) || Boolean(terminationRuleError) || leaveStartMissing || leaveReasonMissing || contractBlocked || axisIncomplete || apptTypeMissing || firstLevelFill || (showAppointment && !apptDate) || Boolean(saveError?.retry) || inlineInvalid}
               data-testid="employees-panel-save"
             >
               {saving ? labels.panel.saving : flowWired ? labels.panel.appoint : labels.panel.save}
