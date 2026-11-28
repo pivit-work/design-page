@@ -6519,6 +6519,10 @@ button.evm-ai-source {
   font-weight: 700;
   color: var(--fg-primary);
 }
+/* PW-3246 — 공개 범위로 가려 낼 값이 없는 부서 «비공개»: 캘리브레이션 칩 «비공개»(.evs-cw-okr-hidden)와 같은 색 */
+.evs-ov-card .evs-rank-val.is-hidden {
+  color: var(--text-tertiary);
+}
 .evs-ov-card .evs-rank-cap {
   margin: var(--spacing-xs) 0 0;
   padding-top: var(--spacing-lg);

@@ -859,6 +859,7 @@ const DEFAULT_LABELS = {
   archivedExcluded: '퇴사 확정 {n}명 제외',
   /* PW-2298 · 정책 §2-A — 조직장이 본인 결과를 받기 전이라 모든 숫자에서 본인 1명을 뺐을 때 */
   selfExcludedNotice: '본인 결과가 아직 발송되지 않아 집계에서 본인을 뺐습니다.',
+  okrHiddenNotice: 'OKR 공개 범위 밖이라 볼 수 없는 {count}명은 평균 달성률에서 뺐습니다.',
   cwTrendPriorArchived: '이전 재직 구간 · 따로 보관 중',
   archivedNoticeTitle: '퇴사가 확정된 {n}명의 평가 결과는 따로 보관 중이라 이 화면에서 빠져 있습니다',
   archivedNoticeBody: '인원·등급 분포·비율·내보내기 파일이 모두 {n}명을 뺀 값이라, 처음 집계했을 때보다 인원이 적게 보일 수 있습니다.',
@@ -3044,6 +3045,9 @@ export default function EvalCycleSummaryCanvas({
   showArchivedRecordsPath = false,
   /* PW-2298 · 정책 §2-A — 보는 조직장 본인을 모든 숫자에서 뺀 응답이다. 서브헤더(조회 기간) 아래 회색 한 줄. */
   selfExcluded = false,
+  /* PW-3246 · 정책 §5.B.6 — 부서 평균 달성률에서 OKR 공개 범위로 뺀 사람 수(전 부서 합). 1 이상이면 탭 B · J1 맨 위 회색 한 줄.
+     그 부서에 남은 값이 없으면 `avgAchieve` 가 null 로 온다 — «비공개». */
+  okrHiddenCount = 0,
   onGenerate,
   onPublish,
   onSendReminders,
@@ -3798,7 +3802,20 @@ export default function EvalCycleSummaryCanvas({
   );
 
   // §5.B 부서별 — 달성률 내림차순 랭킹 + 히트맵 셀 명도.
-  const rankedDepts = [...deptStats].sort((a, b) => b.avgAchieve - a.avgAchieve);
+  // PW-3246 §5.B.6 — «비공개»(null) 부서는 맨 아래, 그런 부서끼리는 이름순.
+  const rankedDepts = [...deptStats].sort((a, b) => {
+    if (a.avgAchieve == null || b.avgAchieve == null) {
+      if (a.avgAchieve != null) return -1;
+      if (b.avgAchieve != null) return 1;
+      return String(a.dept).localeCompare(String(b.dept), 'ko');
+    }
+    return b.avgAchieve - a.avgAchieve;
+  });
+  const okrHiddenNotice = okrHiddenCount > 0 && (
+    <p className="evc-summary" role="status" data-testid="evs-okr-hidden-notice">
+      {fmt(L.okrHiddenNotice, { count: okrHiddenCount })}
+    </p>
+  );
   // PW-2691 — 히트맵 칸: 브랜드 연초록 네 단계(0 은 옅은 회색), 글은 늘 진한 색이라 숫자가 읽힌다.
   const heatStep = (pct) => (pct <= 0 ? 0 : pct < 25 ? 1 : pct < 50 ? 2 : pct < 75 ? 3 : 4);
   const segClass = (i, n) => (i === 0 ? 'seg-top' : i === n - 1 ? 'seg-bottom' : 'seg-mid');
@@ -4242,6 +4259,7 @@ export default function EvalCycleSummaryCanvas({
             <section className="evc-card"><p className="evc-empty-sub" data-testid="evs-dept-empty">{L.deptDataEmpty}</p></section>
           ) : (
             <>
+              {okrHiddenNotice}
               {/* Block 1 — 이상치 경고 배너 */}
               {deptOutliers.length > 0 && (
                 <div className="evs-dept-outlier" data-testid="evs-dept-outlier">
@@ -4295,12 +4313,18 @@ export default function EvalCycleSummaryCanvas({
                   <div className="evs-rank">
                     {rankedDepts.map((d, i) => (
                       <div className="evs-rank-row" key={d.dept} data-testid="evs-rank-row">
-                        <StatusBadge tone="neutral" className="evs-rank-badge">{i + 1}</StatusBadge>
+                        <StatusBadge tone="neutral" className="evs-rank-badge">{d.avgAchieve == null ? '—' : i + 1}</StatusBadge>
                         <span className="evs-rank-dept">{d.dept}</span>
                         <div className="evs-rank-bar">
-                          <span className={`evs-rank-fill${i === 0 ? ' is-first' : ''}`} style={{ width: `${d.avgAchieve}%` }} />
+                          {d.avgAchieve != null && (
+                            <span className={`evs-rank-fill${i === 0 ? ' is-first' : ''}`} style={{ width: `${d.avgAchieve}%` }} />
+                          )}
                         </div>
-                        <span className="evs-rank-val">{d.avgAchieve}%</span>
+                        {d.avgAchieve == null ? (
+                          <span className="evs-rank-val is-hidden">{L.cwOkrHidden}</span>
+                        ) : (
+                          <span className="evs-rank-val">{d.avgAchieve}%</span>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -4328,7 +4352,11 @@ export default function EvalCycleSummaryCanvas({
                       {d.gradeCounts.map((g, i) => (
                         <span className={`evs-leader-num${g.count > 0 ? ` ${segClass(i, d.gradeCounts.length)}-text` : ' is-muted'}`} key={g.gradeKey}>{g.count}{L.unit}</span>
                       ))}
-                      <span className="evs-leader-num">{d.avgAchieve}%</span>
+                      {d.avgAchieve == null ? (
+                        <span className="evs-leader-num is-muted">{L.cwOkrHidden}</span>
+                      ) : (
+                        <span className="evs-leader-num">{d.avgAchieve}%</span>
+                      )}
                       {/* PW-2691 — 가이드 대비 차이는 주황 딱지, 10%p 넘게 넘은 부서는 빨강 딱지(PW-1047 ② 구분 유지), 0 은 옅은 글 */}
                       <span className="evs-leader-num">
                         {d.deltaVsGuide === 0 ? (
@@ -4557,6 +4585,7 @@ export default function EvalCycleSummaryCanvas({
             {/* J1 — 전사 서머리 */}
             {execSection === 'j1' && (
               <>
+                {okrHiddenNotice}
                 <div className="evs-two-col">
                   <section className="evc-card evs-ov-card">
                     <div className="evs-ov-head">
@@ -4634,7 +4663,11 @@ export default function EvalCycleSummaryCanvas({
                           ))}
                           <span className="evs-leader-num">{d.competencyAvg != null ? d.competencyAvg.toFixed(1) : L.j1NoScore}</span>
                           <span className="evs-leader-num">{d.workAchievementAvg != null ? d.workAchievementAvg.toFixed(1) : L.j1NoScore}</span>
-                          <span className="evs-leader-num">{d.avgAchieve}%</span>
+                          {d.avgAchieve == null ? (
+                            <span className="evs-leader-num is-muted">{L.cwOkrHidden}</span>
+                          ) : (
+                            <span className="evs-leader-num">{d.avgAchieve}%</span>
+                          )}
                         </div>
                       ))}
                     </div>
