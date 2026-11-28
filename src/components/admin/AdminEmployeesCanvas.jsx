@@ -7548,7 +7548,8 @@ function EmployeesEditPanel({
                 <button
                   type="button"
                   className="admin-emp-btn is-ghost is-sm"
-                  onClick={onOpenFieldOptions}
+                  /* 어느 칸의 버튼인지 넘긴다 — 근무지 칸은 앱이 회사 설정 «근무지» 탭으로 보낸다(pivit-work PW-3346) */
+                  onClick={() => onOpenFieldOptions(f.key)}
                   data-testid={`employees-panel-${f.key}-go-field-options`}
                 >
                   {labels.panel.axisGoFieldOptions}

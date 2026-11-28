@@ -1304,7 +1304,7 @@ export default function AdminInviteModal({
      pivit-work PW-2695). 직렬·직무는 위 칸이 고른 값에 따라 비므로 사람 카드·일괄 지정 바마다 본다 —
      잠긴 칸(위 칸을 아직 안 고름)은 «먼저 선택하세요»를 말하므로 세지 않는다. 못 불러왔으면 [다시 시도] 가
      말하므로 빈 칸으로 세지 않는다. */
-  const emptyFieldNames = (() => {
+  const emptyFieldKeys = (() => {
     if (isCsv || fieldOptionsFailed) return [];
     const blank = (list) => !Array.isArray(list) || list.filter(Boolean).length === 0;
     const people = rows.length >= 2 ? [...rows, bulk] : rows;
@@ -1320,8 +1320,9 @@ export default function AdminInviteModal({
     add('workLocation', blank(fieldOptions.workLocation));
     add('jobRank', blank(fieldOptions.jobRank));
     if (jobCategoryEnabled) add('jobCategory', blank(fieldOptions.jobCategory));
-    return keys.map((k) => labels[k]);
+    return keys;
   })();
+  const emptyFieldNames = emptyFieldKeys.map((k) => labels[k]);
 
   /* 직군 › 직렬 › 직무 3단 — 직렬은 직군에, 직무는 직렬에 매달린다(INV-3 · INV-8).
      위 칸을 고르기 전에는 아래 칸을 잠그고 그 칸에서 이유를 말한다. */
@@ -1543,7 +1544,7 @@ export default function AdminInviteModal({
               <div className="admin-inv-banner is-neutral" role="status" data-testid="admin-invite-options-empty">
                 <span>{fmt(labels.optionsEmptyNotice, { fields: emptyFieldNames.join('·') })}</span>
                 {onOpenFieldOptions && (
-                  <Button variant="ghost" size="sm" data-testid="admin-invite-go-settings" onClick={onOpenFieldOptions}>
+                  <Button variant="ghost" size="sm" data-testid="admin-invite-go-settings" onClick={() => onOpenFieldOptions(emptyFieldKeys)}>
                     {labels.goFieldOptions}
                     <IconChevronRight size={14} />
                   </Button>
