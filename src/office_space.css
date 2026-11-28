@@ -262,6 +262,11 @@
 .osp-plan-area.is-zone { fill: var(--bg-primary); stroke-width: 1; stroke-dasharray: 5 4; }
 .osp-plan-area.is-on { stroke: var(--fg-brand-primary); stroke-width: 3; }
 .osp-plan-area-text { font-size: 12px; font-weight: 700; fill: var(--text-secondary); }
+/* 도면 맞추기를 한 층의 그은 벽 · 기둥(pivit-work PW-3357 · 정본 arch-office-space.md §3-A) — 바깥 벽 테두리와 같은 글자색 · 유리벽은 창 색 */
+.osp-plan-wall { stroke: var(--text-secondary); stroke-width: 3; stroke-linecap: round; }
+.osp-plan-wall.is-glass { stroke: var(--utility-blue-300); }
+.osp-plan-wall.is-low { stroke-dasharray: 4 3; stroke-width: 2; }
+.osp-plan-column { fill: var(--text-secondary); }
 .osp-plan-zone-text { font-size: 11px; font-weight: 700; fill: var(--text-tertiary); }
 .osp-plan-desk { fill: var(--bg-primary); stroke: var(--border-primary); stroke-width: 1; }
 .osp-plan-desk.is-room { fill: var(--bg-secondary); }

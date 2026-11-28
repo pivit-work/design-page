@@ -11,7 +11,7 @@ import { useChromeShiftRect } from './orgChrome.js';
 import { CloseGlyph, MinusGlyph, PlusGlyph } from '../shared/lineIcons.jsx';
 import {
   FOV, FS, GAP, M4, U, VS, WALK_FOV, blockedBy, boundsOf, buildScene, canDraw3d, centerOf, clampWalk, fitCam,
-  floorNo, homeWalk, mix, readRgb, rectOf, solidsOf, toWorld, toneSlots, toneVar, unionOf,
+  floorNo, homeWalk, mix, readRgb, rectOf, solidsOf, toWorld, toneSlots, toneVar, unionOf, crossesWall, walkGate, wallSegsOf, purposeColors,
 } from './officeSpaceScene.js';
 
 /**
@@ -171,7 +171,9 @@ export default function OfficeSpace({
     return fitCam(-0.5, 0.82, b3, 0, 2.5, asp());
   };
   const solids = solidsOf(floor);
-  const blocked = blockedBy(solids);
+  // 벽 너머 이름표 숨김은 그은 벽에도 같다(pivit-work PW-3357 · 정본 §3-A «둘러보기»)
+  const boxBlocked = blockedBy(solids), wallBlocked = crossesWall(wallSegsOf(floor));
+  const blocked = (ax, az, bx, bz) => boxBlocked(ax, az, bx, bz) || wallBlocked(ax, az, bx, bz);
   const kick = () => { if (!raf.current) raf.current = requestAnimationFrame(frame); };
   const eye = () => {
     const c = cam.current;
@@ -246,7 +248,10 @@ export default function OfficeSpace({
   const step = (f, s) => {
     const w = cam.current && cam.current.walk;
     if (!w || !b3) return;
-    w.e = clampWalk(b3, [w.e[0] - Math.sin(w.yaw) * f + Math.cos(w.yaw) * s, 1.6, w.e[2] - Math.cos(w.yaw) * f - Math.sin(w.yaw) * s]);
+    const next = clampWalk(b3, [w.e[0] - Math.sin(w.yaw) * f + Math.cos(w.yaw) * s, 1.6, w.e[2] - Math.cos(w.yaw) * f - Math.sin(w.yaw) * s]);
+    // 층 모양 · 그은 벽(문 자리로만) — 도면 맞추기를 한 층(pivit-work PW-3357 · 정본 §3-A «둘러보기»)
+    if (floor && floor.shape && !walkGate(floor)(w.e, next)) return;
+    w.e = next;
     kick();
   };
   // ── 장면 올리기
@@ -273,6 +278,7 @@ export default function OfficeSpace({
       glass: mix(card, tok('--utility-blue-200'), 0.6), room: mix(muted, bl, 0.35), open: mix(bd, card, 0.3), zone: mix(sub, strong, 0.38),
       desk: card, leg: bd, chair: mix(strong, sub, 0.5), screen: strong, shadow: strong,
     };
+    C.purpose = purposeColors(tok, C.room);
     g.bg = mix(bl, bd, 0.25);
     const brand = tok('--fg-brand-primary'), warn = tok('--fg-warning-primary'), toneCache = {};
     const toneRgb = (t) => { const n = toneVar(t); if (!toneCache[n]) toneCache[n] = tok(n); return toneCache[n]; };
@@ -364,7 +370,10 @@ export default function OfficeSpace({
         const r = wrap.current.getBoundingClientRect(), half = Math.tan(WALK_FOV / 2);
         const nx = (((ev.clientX - r.left) / r.width) * 2 - 1) * half * (r.width / r.height), ny = (1 - ((ev.clientY - r.top) / r.height) * 2) * half, w = c.walk;
         const pit = Math.atan(ny) + w.pitch;
-        if (pit < -0.03) { const dist = Math.min(9, 1.6 / Math.tan(-pit)), a = w.yaw - Math.atan(nx); fly({ e: clampWalk(b3, [w.e[0] - Math.sin(a) * dist, 1.6, w.e[2] - Math.cos(a) * dist]) }, 700); }
+        if (pit < -0.03) {
+          const dist = Math.min(9, 1.6 / Math.tan(-pit)), a = w.yaw - Math.atan(nx), to = clampWalk(b3, [w.e[0] - Math.sin(a) * dist, 1.6, w.e[2] - Math.cos(a) * dist]);
+          if (!floor || !floor.shape || walkGate(floor)(w.e, to)) fly({ e: to }, 700);
+        }
       } else setSel(null);
     };
     window.addEventListener('pointermove', mv);
@@ -416,7 +425,8 @@ export default function OfficeSpace({
   const spaceN = areas.filter((a) => a.kind !== 'zone').length;
   const zoneN = areas.length - spaceN;
   const kindName = { room: L('office.kindRoom'), open: L('office.kindOpen'), zone: L('office.kindZone') };
-  const labelOf = (a) => (a.kind === 'zone' ? L('office.zoneLabel', { name: a.name }) : a.name);
+  // 회의실 이름표 «{이름} · {정원}인»은 부르는 쪽이 label 로 준다(pivit-work PW-3357 · 정책서 §2-D)
+  const labelOf = (a) => (a.kind === 'zone' ? L('office.zoneLabel', { name: a.name }) : a.label || a.name);
   const emptyN = floor ? floor.desks.filter((d) => !d.seatId || !personOf(d.seatId)).length : 0;
   const looseN = floor ? (floor.loose || []).filter((x) => x.free && personOf(x.id)).length : 0;
   const byUnit = useMemo(() => {
@@ -790,18 +800,30 @@ function Plan2D({ floor, personOf, org, assetsOf, sel, dim, hitD, toneOf, L, onP
     window.addEventListener('pointerup', up);
   };
   const toneCls = (t) => (t == null ? 'osp-fill-muted' : `osp-fill-${((t % 8) + 8) % 8}`);
+  const sh = floor.shape || null;
+  const outline = sh && sh.outline && sh.outline.length >= 3 ? sh.outline : null;
+  const walls = (sh && sh.walls) || [];
+  const columns = (sh && sh.columns) || [];
+  const pts = (list) => list.map((p) => `${p[0] * G},${p[1] * G}`).join(' ');
   return (
     <div className="osp-plan">
       <svg ref={ref} className="osp-plan-svg" data-plan2d viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`} onPointerDown={down}>
-        <rect className="osp-plan-outline" x={b.x * G} y={b.y * G} width={b.w * G} height={b.h * G} rx={4} />
+        {outline
+          // 층 모양 · 다각형 방(pivit-work PW-3357 · 정본 §3-A) — 바깥 벽은 그 모양대로
+          ? <polygon className="osp-plan-outline" points={pts(outline)} />
+          : <rect className="osp-plan-outline" x={b.x * G} y={b.y * G} width={b.w * G} height={b.h * G} rx={4} />}
         {(floor.areas || []).map((a) => (
-          <g key={a.id} className="osp-plan-hit" data-area={a.name} onClick={() => onPick(a.id)}>
-            <rect className={`osp-plan-area is-${a.kind}${sel === a.id ? ' is-on' : ''}`} x={a.x * G} y={a.y * G} width={a.w * G} height={a.h * G} rx={3} />
+          <g key={a.id} className="osp-plan-hit" data-area={a.label || a.name} onClick={() => onPick(a.id)}>
+            {a.points && a.points.length >= 3
+              ? <polygon className={`osp-plan-area is-${a.kind}${sel === a.id ? ' is-on' : ''}`} points={pts(a.points)} />
+              : <rect className={`osp-plan-area is-${a.kind}${sel === a.id ? ' is-on' : ''}`} x={a.x * G} y={a.y * G} width={a.w * G} height={a.h * G} rx={3} />}
             {a.kind === 'zone'
               ? <text className="osp-plan-zone-text" x={a.x * G + 6} y={(a.y + a.h) * G - 6}>{L('office.zoneLabel', { name: a.name })}</text>
-              : <text className="osp-plan-area-text" x={(a.x + a.w / 2) * G} y={(a.y + a.h / 2) * G + 4} textAnchor="middle">{a.name}</text>}
+              : <text className="osp-plan-area-text" x={(a.x + a.w / 2) * G} y={(a.y + a.h / 2) * G + 4} textAnchor="middle">{a.label || a.name}</text>}
           </g>
         ))}
+        {walls.map((w) => <line key={w.id} className={`osp-plan-wall is-${w.kind}`} x1={w.a[0] * G} y1={w.a[1] * G} x2={w.b[0] * G} y2={w.b[1] * G} />)}
+        {columns.map((c) => <rect key={c.id} className="osp-plan-column" x={c.x * G} y={c.y * G} width={c.w * G} height={c.h * G} />)}
         {floor.desks.map((d) => {
           const r = rectOf(d), p = d.seatId ? personOf(d.seatId) : null, a = assetsOf ? assetsOf(d.id) : null;
           const off = org ? (p ? dim(p) : false) : !hitD(d), w = r.w * G - 4, h = r.h * G - 4;
