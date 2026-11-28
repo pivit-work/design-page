@@ -337,6 +337,7 @@ export {
   ManagerSummaryCard,
   ManagerStatTile,
   ManagerSectionHeading,
+  ManagerWorkFlowSection,
   ManagerKrDrilldown,
   ManagerKrMemberCard,
   ManagerKrContributionDetail,

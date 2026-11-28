@@ -5,6 +5,7 @@ export { default as ManagerStatusBadge } from './StatusBadge.jsx';
 export { default as ManagerSummaryCard } from './SummaryCard.jsx';
 export { default as ManagerStatTile } from './StatTile.jsx';
 export { default as ManagerSectionHeading } from './SectionHeading.jsx';
+export { default as ManagerWorkFlowSection } from './WorkFlowSection.jsx';
 export { default as ManagerProfileModal } from './ProfileModal.jsx';
 export { STATUS_COLORS as MANAGER_STATUS_COLORS } from './constants.js';
 export { default as ManagerKrDrilldown } from './KrDrilldown.jsx';
