@@ -107,7 +107,7 @@ const BASE_LABELS = {
     openFromCard: '권한 관리',
     needsAuth: '인증 필요',
   },
-  settingsPanel: { title: '{{name}} 수집 범위 설정', saved: '저장됨' },
+  settingsPanel: { title: '{{name}} 수집 범위 설정', saved: '저장됨', saving: '저장 중' },
   saveSettings: '설정 저장',
   error: {
     forbiddenTitle: '연동 설정 권한이 없습니다',
@@ -785,9 +785,16 @@ function SettingsModal({ modal, labels, baseUrl, onClose, onSave, onDisconnect, 
             onClick={save}
             disabled={!dirty || saving}
             aria-live="polite"
+            aria-busy={saving || undefined}
             data-testid="intg-settings-save"
           >
-            {savedFlash && !dirty ? (
+            {/* 저장이 늦으면 «저장됨»과 같은 자리에 «저장 중» (pivit-work PW-1149 확인 28 — 잠기기만 하고 표시가 없었다) */}
+            {saving ? (
+              <span className="intg-saved" data-testid="intg-settings-saving">
+                <Spinner size={14} />
+                {labels.settingsPanel.saving ?? '저장 중'}
+              </span>
+            ) : savedFlash && !dirty ? (
               <span className="intg-saved" data-testid="intg-settings-saved">
                 <CheckGlyph size={14} aria-hidden />
                 {labels.settingsPanel.saved}
