@@ -5312,7 +5312,8 @@ function ContractHistoryLines({ memberId, load, L, pending }) {
       {state.status === 'error' && <div className="admin-emp-manager-note" role="alert">{L.historyLoadError}</div>}
       {state.status === 'ready' && lines.length === 0 && !pending && <div>—</div>}
       {lines.map((ln) => (
-        <div key={ln.id} data-testid="employees-panel-contract-history-line">
+        // 줄 글자는 같은 패널 값 칸 모양(msc-pair-value) — 클래스가 없으면 바깥 글자(16px · 검정)를 물려받아 둘레 칸보다 커진다(pivit-work PW-3194 11-28 되돌림)
+        <div key={ln.id} className="msc-pair-value" data-testid="employees-panel-contract-history-line">
           {ln.text}
           {ln.meta && <span className="admin-emp-manager-note"> · {ln.meta}</span>}
         </div>
