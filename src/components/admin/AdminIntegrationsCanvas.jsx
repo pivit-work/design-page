@@ -564,6 +564,13 @@ function AppCard({ card, labels, baseUrl, onConnect, onDisconnect, onReconnect, 
 /* ── 설정 모달 (일반화된 fields view-model) ─────────────────────────── */
 
 /* 설정 창 칸 하나 — 디자이너 창 칸(FormModal.Field · 칸 이름 18/28 굵게 위 · 칸 전체 폭 · PW-3126) */
+/** 토글이 기대는 칸에서 그 값을 안 골랐나 — 고른 것이 없으면(빈 목록) 잠그지 않는다(수집기가 «전부»로 읽는다). */
+function isToggleLocked(field, draft) {
+  if (!field.requires) return false;
+  const cur = draft[field.requires.key];
+  return Array.isArray(cur) && cur.length > 0 && !cur.includes(field.requires.value);
+}
+
 function SettingRow({ label, hint, group, testId, children }) {
   return (
     <FormModal.Field label={label} hint={hint} group={group} testId={testId}>
@@ -710,7 +717,15 @@ function SettingsModal({ modal, labels, baseUrl, onClose, onSave, onDisconnect, 
       onMinSelectedBlocked?.(modal.app, field);
       return;
     }
-    setField(k, removing ? cur.filter((x) => x !== optionValue) : [...cur, optionValue]);
+    const next = removing ? cur.filter((x) => x !== optionValue) : [...cur, optionValue];
+    setDraft((p) => {
+      const out = { ...p, [k]: next };
+      // 그 값을 빼면 그것에 기대는 토글도 함께 끈다 — 저장하면 서버도 끈다(pivit-work PW-1149 · 정책서 §11).
+      for (const f of modal.fields ?? []) {
+        if (f.kind === 'toggle' && f.requires?.key === k && isToggleLocked(f, out)) out[f.key] = false;
+      }
+      return out;
+    });
   };
 
   const save = async () => {
@@ -799,7 +814,7 @@ function SettingsModal({ modal, labels, baseUrl, onClose, onSave, onDisconnect, 
           );
         }
         return (
-        <SettingRow key={field.key} label={field.label} group={field.kind === 'checkboxGroup'} testId={`intg-setting-${field.key}`}>
+        <SettingRow key={field.key} label={field.label} hint={field.hint} group={field.kind === 'checkboxGroup'} testId={`intg-setting-${field.key}`}>
           {field.kind === 'select' && (
             <SelectInput
               value={draft[field.key]}
@@ -820,13 +835,27 @@ function SettingsModal({ modal, labels, baseUrl, onClose, onSave, onDisconnect, 
               ))}
             </div>
           )}
-          {field.kind === 'toggle' && (
-            <Switch
-              checked={!!draft[field.key]}
-              onChange={(v) => setField(field.key, v)}
-              label={field.label}
-            />
-          )}
+          {field.kind === 'toggle' && (() => {
+            // `requires` — 다른 칸에서 그 값을 고른 동안만 켤 수 있다. 아니면 꺼진 채 잠그고 옆에 까닭 한 줄
+            // (pivit-work PW-1149 «블로커 이슈를 가져와야 켤 수 있습니다»).
+            const locked = isToggleLocked(field, draft);
+            return (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-md)' }}>
+                <Switch
+                  checked={!locked && !!draft[field.key]}
+                  onChange={(v) => setField(field.key, v)}
+                  label={field.label}
+                  disabled={locked}
+                  data-testid={`intg-setting-toggle-${field.key}`}
+                />
+                {locked && field.requires?.hint && (
+                  <span className="intg-setting-text" data-testid={`intg-setting-locked-${field.key}`}>
+                    {field.requires.hint}
+                  </span>
+                )}
+              </span>
+            );
+          })()}
           {/* 고를 것 없이 읽기만 하는 한 줄 — 저장하지 않는다 (pivit-work PW-1671 「변경 사항을 바로 받습니다」). */}
           {field.kind === 'text' && (
             <span className="intg-setting-text" data-testid={`intg-setting-text-${field.key}`}>

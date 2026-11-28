@@ -50,6 +50,12 @@ export default function ManagerCanvas({
   // 데이터를 가진 쪽만 구분할 수 있다. 그래서 실데이터를 붙이는 소비자는 필터를
   // 적용한 뒤의 화면을 통째로 넘긴다. `teamSnippets` 경로(데모/시안)는 그대로 둔다.
   teamSnippetsSlot,
+  /**
+   * «오늘 현황» 탭 맨 아래, «팀원 현황» 다음 섹션 자리(pivit-work PW-1149 «작업 흐름» · manager-view §5-B).
+   * 소비자가 섹션을 통째로 그린다. 함수로 넘기면 `{ openMember(id) }` 를 받아 — 이름을 누르면 헥사곤 카드를
+   * 누를 때와 같은 팀원 상세 창을 연다(목록에 없는 팀원이면 열지 않는다).
+   */
+  workFlowSlot,
   // 팀 스니핏 피드 카드의 [1on1] 버튼. 없으면 그 버튼이 눌러도 아무 일이 없다.
   onTeamSnippetOneOnOne,
   teamMemberCount,
@@ -307,6 +313,15 @@ export default function ManagerCanvas({
         </div>
         )}
       </section>
+
+      {typeof workFlowSlot === 'function'
+        ? workFlowSlot({
+            openMember: (id) => {
+              const m = [...(actionQueue?.members ?? []), ...(teamStatus?.members ?? [])].find((x) => x.id === id);
+              if (m) openProfile(m);
+            },
+          })
+        : workFlowSlot}
 
       </>
       )}
