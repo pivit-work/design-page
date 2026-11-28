@@ -1222,7 +1222,7 @@ function ReauthModal({ owner, me, labels, onClose, onConfirm }) {
  * 연동 설정 Slack 설정 창의 [소유자 권한 관리 →] · 오류 카드 [권한 관리] 로 열고 [← 연동 설정] 으로 돌아간다.
  * 순서: 토큰 만료 띠 → Slack 머리(로고 · 이름 · 설명 · 상태) · 설치 · 수집 자격 · 숫자 셋 → 토큰 이력.
  */
-function SlackOwnerView({ notices, transfer, card, labels, baseUrl, onBack, onExpireToken, onReauth, onRetryTokenLogs }) {
+function SlackOwnerView({ notices, transfer, card, labels, baseUrl, onBack, onExpireToken, onReauth, onRetryTokenLogs, readOnly = false }) {
   const [showExpireModal, setShowExpireModal] = useState(false);
   const [showReauthModal, setShowReauthModal] = useState(false);
   // 창 안 실패 글(서버 사유 또는 고정 문구) — 빈 글이면 그리지 않는다.
@@ -1272,12 +1272,12 @@ function SlackOwnerView({ notices, transfer, card, labels, baseUrl, onBack, onEx
         <IntgBand
           tone="warning"
           lines={sentences(labels.transfer.expiredBanner.message)}
-          actions={
+          actions={readOnly ? null : (
             <Button variant="secondary" size="sm" className="intg-btn" onClick={() => setShowReauthModal(true)}>
               {labels.transfer.expiredBanner.reauthLink}
               <ArrowRightGlyph size={14} aria-hidden />
             </Button>
-          }
+          )}
           testId="intg-owner-expired"
         />
       )}
@@ -1341,7 +1341,8 @@ function SlackOwnerView({ notices, transfer, card, labels, baseUrl, onBack, onEx
                 {transfer.connectedLabel}
               </div>
             </div>
-            <div className="intg-actions">
+            {/* 읽기만(pivit-work PW-3286 «보기») — [토큰 만료] · [재인증]을 그리지 않는다 */}
+            {!readOnly && <div className="intg-actions">
               {/* 누를 수 있는지는 앱이 정해 넘긴다(PW-1058) — 서버는 연결됨일 때만 만료를 받는다.
                   넘기지 않으면 예전처럼 늘 눌린다. */}
               <Button
@@ -1357,7 +1358,7 @@ function SlackOwnerView({ notices, transfer, card, labels, baseUrl, onBack, onEx
               <Button variant="primary" size="sm" className="intg-btn" onClick={() => setShowReauthModal(true)} data-testid="intg-reauth">
                 {labels.transfer.reauth}
               </Button>
-            </div>
+            </div>}
           </div>
 
           <div className="intg-tri" data-testid="intg-owner-stats">
@@ -1483,7 +1484,8 @@ export default function AdminIntegrationsCanvas({
   onRetryLoad = () => {},
   /**
    * pivit-work PW-3286 — 읽기만(«접근 권한» 보기). 참이면 앱 카드의 연결 · 설정 · 수집 · 해제 · 재연결 단추와
-   * 설정 창을 그리지 않는다. 거짓(기본)이면 지금과 같다.
+   * 설정 창을 그리지 않는다. Slack 소유자 화면의 [토큰 만료] · [재인증], 수집 현황 · 동기화 로그의 [재시도],
+   * 「어드민 관리」 탭의 [활성화] · [비활성화] · [승인] · [거절]도 그리지 않는다(개인 연동 토글은 잠근다). 거짓(기본)이면 지금과 같다.
    */
   readOnly = false,
   /**
@@ -1636,6 +1638,7 @@ export default function AdminIntegrationsCanvas({
           onExpireToken={onExpireToken}
           onReauth={onReauth}
           onRetryTokenLogs={onRetryTokenLogs}
+          readOnly={readOnly}
         />
       </div>
     );
@@ -1718,7 +1721,7 @@ export default function AdminIntegrationsCanvas({
           )}
 
           {collectionStatus && (
-            <CollectionStatus rows={collectionStatus} labels={labels} onRetrySyncLog={onRetrySyncLog} />
+            <CollectionStatus rows={collectionStatus} labels={labels} onRetrySyncLog={readOnly ? undefined : onRetrySyncLog} />
           )}
 
           <InactiveToolsArea tools={inactiveTools} labels={labels} baseUrl={baseUrl} />
@@ -1740,6 +1743,7 @@ export default function AdminIntegrationsCanvas({
           onRequestAction={onRequestAction}
           onRetryCatalog={onRetryCatalog}
           onRetryRequests={onRetryRequests}
+          readOnly={readOnly}
         />
       )}
       {/* 개인 연동 안내는 세 탭 모두 아래에(policy §2-6 «항상» · 기획서 탭 블록 밖 · pivit-work PW-3126) */}
@@ -1769,7 +1773,7 @@ export default function AdminIntegrationsCanvas({
           <Panel testId="intg-sync-log">
             {syncLogsLoading
               ? <div className="intg-empty">{labels.loading}</div>
-              : <SyncLogTable logs={syncLogs} labels={labels} baseUrl={baseUrl} onRetrySyncLog={onRetrySyncLog} />}
+              : <SyncLogTable logs={syncLogs} labels={labels} baseUrl={baseUrl} onRetrySyncLog={readOnly ? undefined : onRetrySyncLog} />}
           </Panel>
           {personalBanner}
         </div>

@@ -72,6 +72,8 @@ export function AdminCatalogPanel({
   onRequestAction = () => {},
   onRetryCatalog,
   onRetryRequests,
+  /** pivit-work PW-3286 — 읽기만(«접근 권한» 보기). 참이면 [활성화] · [비활성화] 칸 · [승인] · [거절]을 그리지 않고 개인 연동 토글을 잠근다. */
+  readOnly = false,
 }) {
   const L = labels.catalog;
   const R = labels.requests;
@@ -134,7 +136,7 @@ export function AdminCatalogPanel({
               <RosterTable.HeadCell>{L.columns.category}</RosterTable.HeadCell>
               <RosterTable.HeadCell>{L.columns.status}</RosterTable.HeadCell>
               <RosterTable.HeadCell>{L.columns.personal}</RosterTable.HeadCell>
-              <RosterTable.HeadCell>{L.columns.action}</RosterTable.HeadCell>
+              {!readOnly && <RosterTable.HeadCell>{L.columns.action}</RosterTable.HeadCell>}
             </RosterTable.Head>
             <RosterTable.Body>
               {GROUP_ORDER.flatMap((g) => {
@@ -142,7 +144,7 @@ export function AdminCatalogPanel({
                 // 빈 묶음 헤더는 그리지 않는다(§11 «어떤 묶음에 항목이 0건»)
                 if (rows.length === 0) return [];
                 return [
-                  <RosterTable.GroupRow key={`g-${g}`} colSpan={5} data-testid={`intg-catalog-group-${g}`}>
+                  <RosterTable.GroupRow key={`g-${g}`} colSpan={readOnly ? 4 : 5} data-testid={`intg-catalog-group-${g}`}>
                     <span className="intg-catalog-group">{L.groups[g].label}</span>
                     <span className="intg-catalog-group-desc">{L.groups[g].desc}</span>
                   </RosterTable.GroupRow>,
@@ -169,7 +171,7 @@ export function AdminCatalogPanel({
                           {t.group === 'tool' && !t.companyOnly ? (
                             <Switch
                               checked={active && !!t.allowPersonal}
-                              disabled={!active || busy}
+                              disabled={readOnly || !active || busy}
                               label={fmt(L.personalToggle, { name: t.name })}
                               data-testid={`intg-catalog-personal-${t.id}`}
                               onChange={(next) => askPersonal(t, next)}
@@ -178,7 +180,7 @@ export function AdminCatalogPanel({
                             <span className="intg-catalog-muted">{t.group === 'workflow' ? L.companyRecord : t.companyOnly ? (t.memberOptOutOnly ? L.companyOnlyOptOut : L.companyOnly) : L.companyChannel}</span>
                           )}
                         </RosterTable.Cell>
-                        <RosterTable.Cell>
+                        {!readOnly && <RosterTable.Cell>
                           {/* 켜기 · 끄기 같은 무게 — 주 동작이 없는 표라 모두 흰 보조 버튼(PW-3126) */}
                           <Button
                             variant="secondary"
@@ -190,7 +192,7 @@ export function AdminCatalogPanel({
                           >
                             {active ? L.deactivate : L.activate}
                           </Button>
-                        </RosterTable.Cell>
+                        </RosterTable.Cell>}
                       </RosterTable.Row>
                     );
                   }),
@@ -237,7 +239,7 @@ export function AdminCatalogPanel({
                       tone={REQUEST_TONE[r.status] ?? 'info'}>
                       {R.status[r.status] ?? R.status.pending}
                     </DpStatusBadge>
-                    {open && (
+                    {open && !readOnly && (
                       <>
                         <Button variant="primary" size="sm" className="intg-btn" disabled={busy}
                           data-testid={`intg-request-approve-${r.id}`} onClick={() => onRequestAction(r.id, 'approved')}>
