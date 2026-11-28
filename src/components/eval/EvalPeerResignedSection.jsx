@@ -53,6 +53,11 @@ export default function EvalPeerResignedSection({
   pendingIds = [],
   /** `(row, person) => void`. */
   onReplace,
+  /**
+   * pivit-work PW-3286 — 열람만 하는 사람. 표는 그대로 보이고 «대체 리뷰어» 칸은 누르는 버튼 대신
+   * 「하향 평가자」 블록의 조회 전용 칸(`.evc-la-cell.is-static`)처럼 «—» 만 적는다.
+   */
+  readOnly = false,
   defaultOpen = true,
 }) {
   const L = { ...DEFAULT_LABELS, ...(labels ?? {}) };
@@ -159,6 +164,11 @@ export default function EvalPeerResignedSection({
                       </span>
                     </RosterTable.Cell>
                     <RosterTable.Cell>
+                      {readOnly ? (
+                        <span className="evc-la-cell is-static" data-testid={`evmon-pr-pick-static-${r.id}`}>
+                          <span className="evc-la-muted">—</span>
+                        </span>
+                      ) : (
                       <button
                         type="button"
                         className={`evc-la-cell${openRowId === r.id ? ' is-open' : ''}`}
@@ -178,6 +188,7 @@ export default function EvalPeerResignedSection({
                       >
                         <span className="evc-la-muted">{L.pick}</span>
                       </button>
+                      )}
                     </RosterTable.Cell>
                   </RosterTable.Row>
                 ))}
@@ -187,7 +198,7 @@ export default function EvalPeerResignedSection({
         </div>
       )}
 
-      {open && openRow && (
+      {open && openRow && !readOnly && (
         <AnchoredLayer
           anchorSelector={`[data-peer-resigned-row="${openRow.id}"]`}
           panelRef={panelRef}
