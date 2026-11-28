@@ -31,6 +31,9 @@ import { failureText } from '../shared/notifiedFailure.js';
  *   labels: 모든 사용자 노출 문자열(호스트가 i18n 으로 해소해 주입)
  *     description / descriptionNote — 머리 아래 안내 두 줄(회색 · 검정). note 가 없으면 한 줄.
  *   canEdit: 편집 권한(어드민). 미지정이면 편집 핸들러 유무로 추정한다(구버전 호환).
+ *   settingsEditable: «운영 단위» · «목표 체계 이름» 두 칸만 고칠 수 있나. 미지정이면 `canEdit` 과 같다.
+ *     어드민이 아닌데 «OKR 운영» 역할을 받은 사람은 `canEdit=false` · `settingsEditable=true` — 지식 소스 ·
+ *     AI 분석 · 다음 단계 · [OKR 설정 시작]은 열람자와 같고 두 칸만 고친다(spec-access-control §4-1 v1.7 · PW-3286).
  *   onAddUrl / onAddText / onAddFile / onRemove — 미주입이면 열람 전용.
  *   onStartOkr — 다음 퍼널(OKR 설정 마법사)로 나가는 액션. 주면 카드 맨 아래 인라인 푸터
  *     (§3-2A — 안내 + [OKR 설정 시작])와 하단 스티키 CTA(§6)가 함께 렌더된다 — 정책상 둘 중 하나만 두지 않는다.
@@ -854,6 +857,7 @@ export default function OkrContextSetupCanvas({
   error = null,
   busy = false,
   canEdit,
+  settingsEditable,
   onAddUrl,
   onAddText,
   onAddFile,
@@ -887,6 +891,7 @@ export default function OkrContextSetupCanvas({
   // 권한은 호스트가 말해 주는 게 정본이다. `canEdit` 미지정은 구버전 호출부 호환.
   const editable = canEdit === undefined ? hasEditHandlers : canEdit;
   const readOnly = !editable;
+  const settingsReadOnly = settingsEditable === undefined ? readOnly : !settingsEditable;
   const L = labels;
 
   // 문맥 앵커의 시작 버튼이 화면에 있는 동안에는 전역 앵커(하단 바)를 접는다 — 감추지 않으면
@@ -931,7 +936,7 @@ export default function OkrContextSetupCanvas({
               policy={unitPolicy}
               loading={unitPolicyLoading}
               error={unitPolicyError}
-              readOnly={readOnly}
+              readOnly={settingsReadOnly}
               onChange={onUnitPolicyChange}
               labels={L}
             />
@@ -942,7 +947,7 @@ export default function OkrContextSetupCanvas({
             <OkrTermSection
               term={okrTerm}
               error={okrTermError}
-              readOnly={readOnly}
+              readOnly={settingsReadOnly}
               onApply={onOkrTermApply}
               onRetry={onOkrTermRetry}
               otherMenuNames={okrTermMenuNames}
