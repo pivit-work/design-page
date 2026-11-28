@@ -40,7 +40,8 @@ export default function WorkFlowSection({ state, scopeOnly, staleIssues, reviewR
         <SkeletonList count={3} aria-label={labels.loading} data-testid="mgr-work-flow-loading" />
       ) : state === 'failed' ? (
         <div className="profile-failure" role="alert" data-testid="mgr-work-flow-failed">
-          <p className="profile-failure-text">{labels.failed}</p>
+          {/* 꼭 읽을 실패 결론이라 흐린 회색(--text-tertiary) 대신 보조 글자색(pivit-work 화면 규칙 «흐린 회색 금지») */}
+          <p className="profile-failure-text" style={{ color: 'var(--text-secondary)' }}>{labels.failed}</p>
           <Button variant="ghost" size="sm" onClick={onRetry} data-testid="mgr-work-flow-retry">
             {labels.retry}
           </Button>
@@ -66,7 +67,7 @@ export default function WorkFlowSection({ state, scopeOnly, staleIssues, reviewR
                       href={i.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      style={{ color: 'inherit', textDecoration: 'none' }}
+                      style={{ textDecoration: 'none' }}
                     >
                       {i.issueKey}
                     </a>
@@ -130,7 +131,12 @@ function WorkFlowGroup({ testId, group, title, heading, source, empty, noLinked,
         <span className="mgr-krd-tag">{source}</span>
       </div>
       {blank ? (
-        <p className="mgr-ts-note" data-testid={`${testId}-empty`}>
+        // 같은 화면 액션 큐 · 팀원 현황 빈 안내와 같은 모양(manager-section-empty) — 묶음이 둘이라 위아래 여백만 줄인다.
+        <p
+          className="manager-section-empty"
+          style={{ paddingTop: 'var(--spacing-xl)', paddingBottom: 'var(--spacing-xl)' }}
+          data-testid={`${testId}-empty`}
+        >
           {group.linked ? empty : noLinked}
         </p>
       ) : (
