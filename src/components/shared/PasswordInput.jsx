@@ -60,15 +60,23 @@ function measureGlyph(cs) {
   // 글꼴을 아직 받는 중이면 대신 그린 글꼴의 폭이다 — 저장하지 않고, 받은 뒤(loadingdone) 다시 잰다.
   // 글꼴이 글자 범위별 파일로 나뉘어 있으면(Pretendard) «글꼴 받음»이어도 검은 점이 든 파일은 아직일 수 있어
   // 검은 점 글자(크롬 • · 파이어폭스 ●)로 묻고, 없으면 그 글자를 받게 한다.
+  // 그래도 `check` 는 아직 안 온 글꼴에 true 를 낼 수 있다(처음 방문 · PW-3315 11-28 QA 4.9px) — 그래서 저장한 폭은
+  // 글꼴이 도착할 때마다·칸을 누를 때마다 버리고 다시 잰다(`forgetGlyphs`). 받는 중(`status` loading)에도 저장하지 않는다.
   let fontReady = true;
   try {
-    fontReady = !document.fonts || document.fonts.check(cs.font, MASK_PROBE_TEXT);
+    fontReady =
+      !document.fonts || (document.fonts.status !== 'loading' && document.fonts.check(cs.font, MASK_PROBE_TEXT));
     if (!fontReady) document.fonts.load(cs.font, MASK_PROBE_TEXT).catch(() => {});
   } catch {
     fontReady = true;
   }
   if (width > 0 && fontReady) glyphCache.set(key, width);
   return width;
+}
+
+/** 저장한 가림 글자 폭을 버린다 — 글꼴이 바뀌었을 수 있는 때(도착·칸 누름) 다음 잼이 새로 잰다. */
+function forgetGlyphs() {
+  glyphCache.clear();
 }
 
 function isAutofilled(el) {
@@ -185,11 +193,16 @@ export default function PasswordInput({
   useEffect(() => {
     if (typeof document === 'undefined' || !document.fonts?.ready) return undefined;
     let alive = true;
+    // 글꼴이 도착하면 그 전에 잰(대신 그린 글꼴의) 폭을 버리고 다시 잰다
     document.fonts.ready.then(() => {
-      if (alive) measure();
+      if (!alive) return;
+      forgetGlyphs();
+      measure();
     });
     const onLoaded = () => {
-      if (alive) measure();
+      if (!alive) return;
+      forgetGlyphs();
+      measure();
     };
     const fonts = document.fonts;
     fonts.addEventListener?.('loadingdone', onLoaded);
@@ -257,6 +270,8 @@ export default function PasswordInput({
   };
   const handleFocus = (e) => {
     syncFromDom();
+    // 글꼴 도착 알림을 놓쳤어도 치기 직전에 한 번 새로 잰다
+    forgetGlyphs();
     measure();
     syncScroll();
     onFocus?.(e);
