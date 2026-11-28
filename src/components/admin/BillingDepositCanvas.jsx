@@ -397,6 +397,24 @@ export default function BillingDepositCanvas({
     );
   }
 
+  // 환불 받을 계좌는 입금 안내(deposit) 없이 선다 — 청구 내역 [계좌 고치기]에서 환불 하나만 들고 온다(pivit-work PW-3272).
+  if (view === 'refundAccount' && refund) {
+    return (
+      <BillingPage width={BILLING_PAGE_WIDTH.checkout} testId={`${testId}-refund`}>
+        {head}
+        <RefundAccountForm
+          key={`${refund.mode}:${refund.bankName ?? ''}:${refund.holder ?? ''}`}
+          L={L}
+          refund={refund}
+          saving={!!busy.save}
+          error={formError}
+          onSubmit={onSubmitRefund}
+          onCancel={onCancelRefund}
+        />
+      </BillingPage>
+    );
+  }
+
   if (view === 'none' || !deposit) {
     return (
       <BillingPage width={BILLING_PAGE_WIDTH.checkout} testId={`${testId}-empty`}>
@@ -427,23 +445,6 @@ export default function BillingDepositCanvas({
           error={formError}
           onSave={onSaveSenderName}
           onCancel={onCancelSenderName}
-        />
-      </BillingPage>
-    );
-  }
-
-  if (view === 'refundAccount' && refund) {
-    return (
-      <BillingPage width={BILLING_PAGE_WIDTH.checkout} testId={`${testId}-refund`}>
-        {head}
-        <RefundAccountForm
-          key={`${refund.mode}:${refund.bankName ?? ''}:${refund.holder ?? ''}`}
-          L={L}
-          refund={refund}
-          saving={!!busy.save}
-          error={formError}
-          onSubmit={onSubmitRefund}
-          onCancel={onCancelRefund}
         />
       </BillingPage>
     );

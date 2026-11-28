@@ -93,10 +93,12 @@ const fireOnly = (onClick) => (onClick ? (e) => { onClick(e); } : undefined);
 // 설명(꺼진 이유)은 공용 말풍선으로 — 꺼진 버튼이면 부품이 바깥을 둘러 거기서 받는다 (PW-1123)
 // [삭제](danger)는 확인 창을 먼저 여는 자리라 흰 바탕 빨간 테두리(danger-ghost) — 전과 같은 생김새.
 // 줄 안 버튼은 작게(sm) — 디자이너 조직도 명단 줄 버튼(button.css sm) (pivit-work PW-3132).
-function Btn({ children, onClick, kind = 'primary', disabled, title, size }) {
+function Btn({ children, onClick, kind = 'primary', disabled, title, size, 'data-testid': testId }) {
   return (
     <Tooltip content={title}>
-      <Button variant={kind === 'danger' ? 'danger-ghost' : kind} size={size} onClick={fireOnly(onClick)} disabled={disabled}>
+      {/* 시험 이름표(data-testid)를 공용 버튼까지 넘긴다 — [방법 바꾸기] 등 (pivit-work PW-3272) */}
+      <Button variant={kind === 'danger' ? 'danger-ghost' : kind} size={size} onClick={fireOnly(onClick)} disabled={disabled}
+        data-testid={testId}>
         {children}
       </Button>
     </Tooltip>
