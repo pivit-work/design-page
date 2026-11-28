@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Button from '../shared/Button.jsx';
+import StatusBadge from '../shared/StatusBadge.jsx';
 import LoadMoreButton from '../shared/LoadMoreButton.jsx';
 import { SkeletonList } from '../shared/Skeleton.jsx';
 
@@ -29,9 +30,9 @@ export default function WorkFlowSection({ state, scopeOnly, staleIssues, reviewR
         <div className="manager-section-title-row">
           <span className="manager-section-title">{labels.title}</span>
           {scopeOnly && (
-            <span className="mgr-krd-tag" style={{ alignSelf: 'center' }} data-testid="mgr-work-flow-scope-only">
+            <StatusBadge className="mgr-krd-tag" style={{ alignSelf: 'center' }} data-testid="mgr-work-flow-scope-only">
               {labels.scopeOnly}
-            </span>
+            </StatusBadge>
           )}
         </div>
       </div>
@@ -76,9 +77,9 @@ export default function WorkFlowSection({ state, scopeOnly, staleIssues, reviewR
                   )}
                   <span className="mgr-krd-row-title" title={i.summary}>{i.summary}</span>
                   <span className="mgr-krd-due">{i.daysLabel}</span>
-                  <button type="button" className="manager-team-empty-action" onClick={i.onOpenMember}>
+                  <Button className="manager-team-empty-action" onClick={i.onOpenMember}>
                     {i.name}
-                  </button>
+                  </Button>
                 </>
               )}
             />
@@ -97,9 +98,9 @@ export default function WorkFlowSection({ state, scopeOnly, staleIssues, reviewR
               row={(i) => (
                 <>
                   <span className="mgr-krd-row-title">
-                    <button type="button" className="manager-team-empty-action" onClick={i.onOpenMember}>
+                    <Button className="manager-team-empty-action" onClick={i.onOpenMember}>
                       {i.name}
-                    </button>
+                    </Button>
                   </span>
                   {/* 이 줄에서 이름 다음 유일한 내용이라 흐린 회색 대신 보조 글자색(pivit-work 화면 규칙 «흐린 회색 금지») */}
                   <span className="mgr-krd-due" style={{ color: 'var(--text-secondary)' }}>{i.countLabel}</span>
@@ -129,7 +130,7 @@ function WorkFlowGroup({ testId, group, title, heading, source, empty, noLinked,
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)' }}>
         {/* 빈 묶음은 소제목에 «0건»·«0명»을 붙이지 않는다(§5-B 빈 상태 · TC-MGR-J04 1). */}
         <span className="profile-section-title">{blank ? title : heading(items.length)}</span>
-        <span className="mgr-krd-tag">{source}</span>
+        <StatusBadge className="mgr-krd-tag">{source}</StatusBadge>
       </div>
       {blank ? (
         // 같은 화면 액션 큐 · 팀원 현황 빈 안내와 같은 모양(manager-section-empty) — 묶음이 둘이라 위아래 여백만 줄인다.
