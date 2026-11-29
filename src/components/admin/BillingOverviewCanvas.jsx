@@ -599,7 +599,8 @@ export default function BillingOverviewCanvas({
    */
   priceChange = null,
   /**
-   * 즉시 해지·환불이 끝나지 않았다 `{ status: 'processing' | 'failed', amount }` (pivit-work PW-2476) — 처리 중 앰버·실패 빨강 띠,
+   * 즉시 해지·환불이 끝나지 않았다 `{ status: 'processing' | 'failed', amount, editAccount? }` (pivit-work PW-2476) — 처리 중 앰버·실패 빨강 띠,
+   * `editAccount: { actionLabel, onAction }` 이 오면 처리 중 띠에 [계좌 고치기](회사 통장 송금 환불 · 계좌 없음 · PW-3272),
    * 버튼·정가 인상 띠 숨김, 다음 청구 카드 보류 줄. 없으면 null.
    */
   cancelRefund = null,
@@ -978,8 +979,8 @@ export default function BillingOverviewCanvas({
         />
       ))}
 
-      {/* 즉시 해지·환불 처리 중·실패 띠 (pivit-work PW-2476 · overview §2) — 버튼 없음.
-          처리 중/실패는 앱이 청구 내역 환불 배지와 같은 기준으로 넘긴다 */}
+      {/* 즉시 해지·환불 처리 중·실패 띠 (pivit-work PW-2476 · overview §2) — 버튼 없음(회사 통장 송금 환불의 계좌가 없을 때만
+          처리 중 띠에 [계좌 고치기] · PW-3272). 처리 중/실패는 앱이 청구 내역 환불 배지와 같은 기준으로 넘긴다 */}
       {refundOpen && (refundOpen.status === 'failed' ? (
         <BillingNotice
           tone="bad"
@@ -993,6 +994,12 @@ export default function BillingOverviewCanvas({
           icon={<ClockGlyph size={ICON} />}
           title={<span data-testid="billing-cancel-refund-processing">{labels.cancelRefundProcessingTitle}</span>}
           lines={sentences(labels.cancelRefundProcessingDesc(refundOpen.amount))}
+          // 회사 통장 송금 결제의 환불인데 계좌가 아직 없다 — [계좌 고치기] (pivit-work PW-3272 · 정본 §4-5)
+          actions={refundOpen.editAccount?.actionLabel && (
+            <Btn kind="secondary" onClick={refundOpen.editAccount.onAction} disabled={!canEdit}>
+              <span data-testid="billing-cancel-refund-edit-account">{refundOpen.editAccount.actionLabel}</span>
+            </Btn>
+          )}
         />
       ))}
 

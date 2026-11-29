@@ -269,7 +269,15 @@ function RefundStatusLines({ refund, labels, onEditRefundAccount }) {
         <span style={NOTE_STYLE}>{labels.refundFailedNote}</span>
       )}
       {/* 운영팀이 송금할 환불이 «처리 중»인 동안 늘 — 배지 밑 작은 글 + [계좌 고치기] (PW-3272) */}
-      {bank && refund.status !== 'completed' && refund.status !== 'failed' && (
+      {/* 아직 계좌를 받지 않았으면(bankLabel 없음) 송금 안내 문장 없이 [계좌 고치기]만 — 해지 뒤 화면을 떠났다 다시 들어오는 길 */}
+      {bank && refund.status !== 'completed' && refund.status !== 'failed' && (!bank.bankLabel ? onEditRefundAccount && (
+        <span data-testid="billing-history-refund-bank" style={NOTE_STYLE}>
+          <button type="button" onClick={() => onEditRefundAccount(refund)} style={TEXT_BUTTON_STYLE}
+            data-testid="billing-history-refund-edit-account">
+            {labels.refundEditAccount}
+          </button>
+        </span>
+      ) : (
         <span data-testid="billing-history-refund-bank" style={NOTE_STYLE}>
           {bank.edited ? labels.refundBankNoteEdited(bank.bankLabel) : labels.refundBankNote(bank.bankLabel)}{' '}
           {onEditRefundAccount && (
@@ -279,7 +287,7 @@ function RefundStatusLines({ refund, labels, onEditRefundAccount }) {
             </button>
           )}
         </span>
-      )}
+      ))}
       {bank && refund.status === 'completed' && (
         <span data-testid="billing-history-refund-bank-done" style={NOTE_STYLE}>
           {labels.refundBankDone(bank.paidAtLabel)}
@@ -384,7 +392,7 @@ export default function BillingHistoryCanvas({
    * 회사 통장 송금 (pivit-work PW-3272). 청구서 줄에 `collection_method: 'bank_transfer'` ·
    * `deposit: { state: 'awaiting'|'expired'|'past_due', received_amount, remaining_amount }` ·
    * `tax_invoices: [{ id, kind: 'normal'|'modify', status: 'issued'|'issuing'|'contact', document_url, approval_no }]` 가 실려 온다.
-   * 환불 줄에는 `bankRefund: { bankLabel, edited, paidAtLabel }`.
+   * 환불 줄에는 `bankRefund: { bankLabel, edited, paidAtLabel }` — `bankLabel` 이 null 이면 아직 계좌를 받지 않은 환불(처리 중이면 [계좌 고치기]만).
    */
   onOpenDeposit,
   onOpenTaxInvoice,
