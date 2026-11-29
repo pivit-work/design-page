@@ -56,6 +56,8 @@ export default function ManagerCanvas({
    * 누를 때와 같은 팀원 상세 창을 연다(목록에 없는 팀원이면 열지 않는다).
    */
   workFlowSlot,
+  // «리포트» 탭 본문 (pivit-work PW-1150) — 보고서를 만들고 불러오는 상태를 데이터를 가진 쪽이 그린다. 안 주면 탭이 없다.
+  reportSlot,
   // 팀 스니핏 피드 카드의 [1on1] 버튼. 없으면 그 버튼이 눌러도 아무 일이 없다.
   onTeamSnippetOneOnOne,
   teamMemberCount,
@@ -223,6 +225,8 @@ export default function ManagerCanvas({
           labels={krLabels}
           onMemberOpen={openKrMemberProfile}
         />
+      ) : activeTab === 'report' && reportSlot ? (
+        reportSlot
       ) : activeTab === 'snippets' && (teamSnippetsSlot || teamSnippets) ? (
         teamSnippetsSlot || (
           <TeamSnippets
