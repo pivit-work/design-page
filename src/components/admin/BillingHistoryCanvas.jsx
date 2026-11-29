@@ -209,14 +209,17 @@ const SMALL_STYLE = {
   color: 'var(--text-secondary)',
 };
 const NOTE_STYLE = { ...SMALL_STYLE, whiteSpace: 'normal', overflowWrap: 'break-word', wordBreak: 'keep-all', maxWidth: 220 };
-/** 글 사이 글자 단추 — [계좌 고치기] · 승인번호 [복사] (PW-3272). 같은 줄 글과 같은 크기 · 강조색 · 밑줄. */
+/**
+ * 글 사이 글자 단추 — [계좌 고치기] · 승인번호 [복사] (PW-3272). 같은 줄 글과 같은 크기 · 강조색 · 밑줄. 색은 같은 결제 화면들의
+ * 글 사이 글자 단추(결제하기 [이용약관 전문 보기] `T.accentText`)와 이 캔버스 강조 글의 `--text-brand-secondary` — 흰 바탕에서 읽힌다.
+ */
 const TEXT_BUTTON_STYLE = {
   background: 'none',
   border: 'none',
   padding: 0,
   font: 'inherit',
   fontWeight: 700,
-  color: 'var(--text-brand-tertiary)',
+  color: 'var(--text-brand-secondary)',
   textDecoration: 'underline',
   cursor: 'pointer',
 };

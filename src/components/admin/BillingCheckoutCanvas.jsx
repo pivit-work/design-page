@@ -1103,7 +1103,8 @@ const METHOD_DESC_STYLE = {
   lineHeight: 'var(--line-height-text-xs)',
   color: 'var(--text-secondary)',
 };
-const METHOD_DESC_OFF_STYLE = { ...METHOD_DESC_STYLE, color: 'var(--text-tertiary)' };
+/** 막힌 방법의 이유 한 줄 — 이름은 꺼진 상태라 흐리지만 이유는 꼭 읽을 글이라 `--text-secondary`(설명 줄과 같은 색). */
+const METHOD_DESC_OFF_STYLE = METHOD_DESC_STYLE;
 /** 세금계산서 안내 — 13 보조 글(꼭 읽을 글이라 흐린 회색이 아니다). */
 const METHOD_NOTE_STYLE = {
   fontSize: 'var(--font-size-text-sm)',

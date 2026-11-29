@@ -431,7 +431,8 @@ export default function BillingMethodsCanvas({
                       style={PICKER_RADIO_STYLE} />
                     <span style={{ minWidth: 0 }}>
                       <span style={{ ...ROW_NAME_STYLE, color: off ? 'var(--text-tertiary)' : undefined }}>{m.label}</span>
-                      <span style={{ ...ROW_HINT_STYLE, display: 'block', color: off ? 'var(--text-tertiary)' : undefined }}>
+                      {/* 이름은 꺼진 상태라 흐리게, 막힌 이유는 꼭 읽을 글이라 설명 줄 색 그대로(결제하기 «결제 방법»과 같다) */}
+                      <span style={{ ...ROW_HINT_STYLE, display: 'block' }}>
                         {off ? m.blockedReason : m.desc}
                       </span>
                     </span>
