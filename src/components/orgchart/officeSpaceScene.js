@@ -580,7 +580,13 @@ export function homeWalk(floor) {
     });
   }
   if (!best) {
-    if (poly) { const c = centroidOf(o); return { e: [(c[0] - 30) * U, 1.6, (c[1] - 20) * U], yaw: 0, pitch: -0.06 }; }
+    if (poly) {
+      // 무게중심이 오목한 층(가는 ㄱ자)의 빈 귀퉁이에 떨어질 수 있다 — 층 모양 안인 점을 눈금으로 훑어 고른다(pivit-work PW-3357 적대적 리뷰 2회차 지적 3)
+      const c = centroidOf(o), cw = [(c[0] - 30) * U, (c[1] - 20) * U];
+      let pick = inside(cw[0], cw[1]) ? cw : null;
+      for (let gx = b3.x0 + 0.125; !pick && gx < b3.x1; gx += 0.25) for (let gz = b3.z0 + 0.125; !pick && gz < b3.z1; gz += 0.25) if (inPoly(gx, gz, poly)) pick = [gx, gz];
+      if (pick) return { e: [pick[0], 1.6, pick[1]], yaw: 0, pitch: -0.06 };
+    }
     return { e: [mid, 1.6, b3.z1 - 1.2], yaw: 0, pitch: -0.06 };
   }
   const k = Math.max(1, best.seen.length);
