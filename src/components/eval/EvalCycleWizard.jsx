@@ -2585,8 +2585,7 @@ function CommitteeCard({
                   )}
                   {committeeMemberSet.has(m.id) && (
                     <StatusBadge
-                      tone="warning"
-                      className="evc-wiz-calibscope-row-tag"
+                      className="evc-wiz-calibscope-row-tag is-conflict"
                       data-testid="evc-wiz-committee-roster-conflict"
                     >
                       {L.wizardCommitteeConflictTag ?? '이해상충'}

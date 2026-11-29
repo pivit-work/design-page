@@ -6332,7 +6332,7 @@ export default function EvalCycleSummaryCanvas({
                                   )}
                                   {/* PW-3362 · §3.3 «이해상충 표시» — [이해상충 제외]를 풀어 보이는 위원 겸 대상자 줄. */}
                                   {row.committeeConflict && (
-                                    <StatusBadge tone="warning" className="evs-cw-row-appeal" data-testid="evs-cw-row-conflict">
+                                    <StatusBadge className="evs-cw-appeal-badge evs-cw-row-appeal" data-testid="evs-cw-row-conflict">
                                       {L.cwConflict}
                                     </StatusBadge>
                                   )}
@@ -8032,7 +8032,7 @@ export default function EvalCycleSummaryCanvas({
                           )}
                           {/* PW-3362 · §3.3 «이해상충 표시» — 위원으로 고른 대상자는 명단에 남고 경고 딱지를 단다. */}
                           {createCommitteeSet.has(m.memberId) && (
-                            <StatusBadge tone="warning" className="evs-cw-roster-tag" data-testid="evs-cw-create-roster-conflict">
+                            <StatusBadge className="evs-cw-roster-tag is-conflict" data-testid="evs-cw-create-roster-conflict">
                               {L.cwConflict}
                             </StatusBadge>
                           )}
