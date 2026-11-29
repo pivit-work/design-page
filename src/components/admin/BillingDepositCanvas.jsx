@@ -581,7 +581,8 @@ export default function BillingDepositCanvas({
         <BillingNotice tone="warn" icon={<AlertTriangleGlyph size={16} />} testId="deposit-feed-delayed"
           title={L.feedDelayedTitle} lines={[L.feedDelayedBody]} />
       )}
-      {renewal && !partial && (
+      {/* 이미 결제 실패인 구독(잠기는 날이 있음)에는 «갱신일에 결제 실패로 바뀝니다» 경고를 그리지 않는다 (pivit-work PW-3272) */}
+      {renewal && !partial && !deposit.lockDateLabel && (
         <BillingNotice tone="warn" icon={<AlertTriangleGlyph size={16} />} testId="deposit-renewal-warn"
           title={L.renewalWarnTitle(deposit.renewalDateLabel)} lines={[L.renewalWarnBody]} />
       )}
