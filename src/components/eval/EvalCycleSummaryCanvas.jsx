@@ -5012,7 +5012,9 @@ export default function EvalCycleSummaryCanvas({
                           </div>
                         ))}
                       </div>
-                    ) : (
+                    ) : memberDetail.integratedSummary?.status !== 'none' &&
+                      (memberDetail.integratedSummary?.peerNoCommitteeAnswers || memberDetail.integratedSummary?.peerHiddenForCommittee) ? null : (
+                      /* [pivit-work PW-3253 · §8.3.B] 위 «위원회에 공개한 동료 리뷰 답이 없어…» 안내와 «미완료 상태» 문구를 섞지 않는다. */
                       <p className="evc-empty-sub">{fmt(L.rePeerEmpty, { n: memberDetail.peer?.count ?? 0 })}</p>
                     )}
                   </section>
@@ -5034,17 +5036,19 @@ export default function EvalCycleSummaryCanvas({
                       )}
                     </div>
                     <AiSummaryText L={L} text={memberDetail.integratedSummary?.managerSummary} status={memberDetail.integratedSummary?.status} testId="evs-re-ai-manager" />
-                    {/* [pivit-work PW-3253 · §8.3.C ④] 안내는 «매니저 부여 등급» 배지 아래 — 배지가 없는 차수 화면 · 미제출이면 AI 글 자리. */}
-                    {!(!leaderRoundsOf(memberDetail.manager) && memberDetail.manager?.submitted && memberDetail.manager.gradeLabel) && (
-                      <CommitteeSummaryNote
-                            summary={memberDetail.integratedSummary}
-                            hidden={memberDetail.integratedSummary?.managerHiddenForCommittee}
-                            empty={memberDetail.integratedSummary?.managerNoCommitteeAnswers}
-                            emptyText={L.reManagerNoCommittee}
-                            L={L}
-                            testId="evs-re-manager-committee-note"
-                          />
-                    )}
+                    {/* [pivit-work PW-3253 · §8.3.C ④⑤] ⑤ «조직장이 요약을 다시 만들면 보입니다.»는 글 대신 이 자리. ④ «…답이 없어»는
+                        «매니저 부여 등급» 배지 아래 — 배지가 없는 차수 화면 · 미제출이면 이 자리. */}
+                    <CommitteeSummaryNote
+                      summary={memberDetail.integratedSummary}
+                      hidden={memberDetail.integratedSummary?.managerHiddenForCommittee}
+                      empty={
+                        memberDetail.integratedSummary?.managerNoCommitteeAnswers &&
+                        !(!leaderRoundsOf(memberDetail.manager) && memberDetail.manager?.submitted && memberDetail.manager.gradeLabel)
+                      }
+                      emptyText={L.reManagerNoCommittee}
+                      L={L}
+                      testId="evs-re-manager-committee-note"
+                    />
                     {/* [pivit-work PW-2784 · summary §8.3.C] 겸직 조직장마다의 AI 요약 — 주 소속 쪽 요약과 나란히, 머리는 그 칸의 «겸직 B팀» 꼬리표. */}
                     {(concurrentRoundsOf(memberDetail.manager, L) ?? []).map((c) => {
                       const text = memberDetail.integratedSummary?.managerConcurrentSummaries?.find(
@@ -5082,10 +5086,10 @@ export default function EvalCycleSummaryCanvas({
                         {memberDetail.manager.gradeLabel && (
                           <StatusBadge className="evs-lp-tag tone-green evs-re-mgrade">{L.reManagerGrade}: {memberDetail.manager.gradeLabel}</StatusBadge>
                         )}
-                        {memberDetail.manager.gradeLabel && (
+                        {memberDetail.manager.gradeLabel && !memberDetail.integratedSummary?.managerHiddenForCommittee && (
                           <CommitteeSummaryNote
                             summary={memberDetail.integratedSummary}
-                            hidden={memberDetail.integratedSummary?.managerHiddenForCommittee}
+                            hidden={false}
                             empty={memberDetail.integratedSummary?.managerNoCommitteeAnswers}
                             emptyText={L.reManagerNoCommittee}
                             L={L}
