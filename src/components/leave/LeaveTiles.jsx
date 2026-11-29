@@ -16,18 +16,27 @@ import Tooltip from '../shared/Tooltip.jsx';
  *
  * `layout` — 'band'(기본 · PW-2930): 칸들을 테두리 하나 안에 세로선으로 나눈 한 띠(«연차» 네 칸 · 촉진 세 칸).
  *   'row': 칸마다 테두리 · 한 줄 다섯 칸 · 높이는 내용만큼(«다른 휴가»). 글씨는 둘 다 매니저 KPI 칸 그대로.
+ *
+ * pivit-work PW-3470(새 기안 «휴가 종류» 카드 — 내 휴가 «다른 휴가» 칸과 같은 모양으로 고른다):
+ *   `columns` — 'row' 의 칸 수. 숫자면 그 수로 고르게(휴대폰 2), 'auto' 면 폭에 맞춰 칸 폭 176 이상으로 채운다. 없으면 다섯 칸 그대로.
+ *   `role` · `ariaLabel` — 줄 전체의 역할(고르는 줄이면 'radiogroup'). 칸의 `role` · `checked` 는 그 칸의 역할 · 골랐는지.
+ *   `tone: 'muted'` — 숫자만 흐리게(남은 양 0 · 그래도 누를 수 있다). `tip` — 칸 전체의 말풍선. `clip` — 설명 줄 한 줄 «…».
  */
-export default function LeaveTiles({ tiles = [], layout = 'band', testId }) {
+const COLUMNS = { auto: 'repeat(auto-fill, minmax(176px, 1fr))' };
+export default function LeaveTiles({ tiles = [], layout = 'band', columns, role, ariaLabel, testId }) {
+  const grid = columns ? { gridTemplateColumns: COLUMNS[columns] || `repeat(${columns}, minmax(0, 1fr))` } : undefined;
   return (
-    <div className={`leave-tiles is-${layout}`} data-testid={testId}>
+    <div className={`leave-tiles is-${layout}`} style={grid} role={role} aria-label={ariaLabel} data-testid={testId}>
       {tiles.map((x) => {
         const Tag = x.onClick ? 'button' : 'div';
-        return (
+        const tile = (
           <Tag
             key={x.key}
             type={x.onClick ? 'button' : undefined}
             onClick={x.onClick}
-            className={`manager-kpi-card manager-stat-tile leave-tile${x.tone ? ` is-${x.tone}` : ''}${x.onClick ? ' is-openable' : ''}`}
+            role={x.role}
+            aria-checked={x.role === 'radio' ? !!x.checked : undefined}
+            className={`manager-kpi-card manager-stat-tile leave-tile${x.tone ? ` is-${x.tone}` : ''}${x.onClick ? ' is-openable' : ''}${x.clip ? ' is-clip' : ''}`}
             data-testid={x.testId}
             data-tone={x.tone || undefined}
           >
@@ -46,6 +55,13 @@ export default function LeaveTiles({ tiles = [], layout = 'band', testId }) {
               <NoteText aria-hidden="true">{'\u00a0'}</NoteText>
             )}
           </Tag>
+        );
+        return x.tip ? (
+          <Tooltip key={x.key} content={x.tip}>
+            {tile}
+          </Tooltip>
+        ) : (
+          tile
         );
       })}
     </div>

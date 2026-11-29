@@ -77,6 +77,19 @@
   color: var(--text-warning-primary);
 }
 
+/* 숫자만 흐리게 — 남은 양 0 인 칸(pivit-work PW-3470 새 기안 «휴가 종류» 카드). 칸은 그대로 누를 수 있다. */
+.leave-tile.is-muted .manager-stat-value {
+  color: var(--text-tertiary);
+}
+
+/* 설명 줄 한 줄 «…» — 켠 칸만(`clip` · pivit-work PW-3470 고르는 카드 격자는 칸이 좁다). 다른 칸 줄은 그대로 꺾인다. */
+.leave-tile.is-clip .dp-note-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
 .leave-tiles.is-band {
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
