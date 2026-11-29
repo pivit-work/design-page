@@ -3001,6 +3001,10 @@
 }
 .admin-snap-roster-dash { color: var(--text-tertiary); }
 .admin-snap-roster-name:hover { text-decoration: underline; }
+/* 조직 스냅샷 안 공용 명단 표(명단 · 발령 · 발령 기록 · 개정 이력)의 칸 이름 — 꼭 읽을 글이라 설명 글 색.
+   디자이너 조직도 명단 표(org_list.css .ol-table th)와 같은 값. 공용 명단 표 기본값(roster-table.css .rt-table th · 흐린 회색)의
+   글 색만 덮고 여백 · 선 · 높이는 그대로 둔다(pivit-work PW-3348). 표 틀(FrameTable)로 그린 표는 frames.css 가 이미 맞춘다. */
+.rt-table.admin-snap-table th { color: var(--text-secondary); }
 /* as-of 조회에서 현재 값과 달라진 셀 — 어디가 바뀌었는지 표에서 바로 보이게 */
 .admin-snap-roster td.is-changed {
   background: var(--utility-amber-50, #fffaeb);

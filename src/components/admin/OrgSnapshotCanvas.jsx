@@ -436,7 +436,7 @@ function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, 
       maxHeight={520}
       minWidth={1100}
       nowrap
-      tableClassName="admin-snap-roster"
+      tableClassName="admin-snap-table admin-snap-roster"
       rows={pageRows}
       rowKey={(r, i) => r.userId ?? `${r.name}-${offset + i}`}
       columns={[
@@ -1214,7 +1214,7 @@ function AppointmentSingleView({
 
           {selectedFields.size > 0 && selectedMember ? (
             <div className="admin-snap-card-section">
-              <RosterTable scroll="none">
+              <RosterTable scroll="none" tableClassName="admin-snap-table">
                 <RosterTable.Head>
                   <RosterTable.HeadCell>{labels.selectFields}</RosterTable.HeadCell>
                   <RosterTable.HeadCell>{labels.fieldBefore}</RosterTable.HeadCell>
@@ -1749,7 +1749,7 @@ function AppointmentBulkView({
               <div key={`notice-${ni}`} className="admin-snap-hint" role="status">{text}</div>
             ))}
             {previewRows.length > 0 ? (
-              <RosterTable nowrap tableClassName="admin-snap-preview-table">
+              <RosterTable nowrap tableClassName="admin-snap-table admin-snap-preview-table">
                   <RosterTable.Head>
                       <RosterTable.HeadCell>{labels.target}</RosterTable.HeadCell>
                       {affiliationMode && (
@@ -1925,7 +1925,7 @@ const CEO_TYPE_KEYS = ['ceo_assign', 'ceo_release'];
 function HistoryChangesTable({ changes, labels }) {
   if (!changes || changes.length === 0) return null;
   return (
-    <RosterTable scroll="none">
+    <RosterTable scroll="none" tableClassName="admin-snap-table">
       <RosterTable.Head>
         <RosterTable.HeadCell>{labels.historyField}</RosterTable.HeadCell>
         <RosterTable.HeadCell>{labels.fieldBefore}</RosterTable.HeadCell>
@@ -2235,7 +2235,7 @@ function AppointmentHistoryView({
             error ? null : <EmptyState size="lg" description={labels.historyEmpty} />
           ) : (
           <div className={framed ? 'admin-snap-hist-tablebox' : 'admin-snap-hist-tablewrap'}>
-            <RosterTable {...(framed ? { scroll: 'both', maxHeight: HISTORY_TABLE_MAX_HEIGHT } : {})}>
+            <RosterTable tableClassName="admin-snap-table" {...(framed ? { scroll: 'both', maxHeight: HISTORY_TABLE_MAX_HEIGHT } : {})}>
               <RosterTable.Head>
                   <RosterTable.HeadCell>{labels.historyDate}</RosterTable.HeadCell>
                   <RosterTable.HeadCell>{labels.historyTarget}</RosterTable.HeadCell>
@@ -2454,7 +2454,7 @@ function AppointmentHistoryView({
               {revision.status === 'ready' && (revision.changes.length === 0 ? (
                 <EmptyState description={labels.revisionNoChanges} />
               ) : (
-                <RosterTable scroll="none">
+                <RosterTable scroll="none" tableClassName="admin-snap-table">
                   <RosterTable.Head>
                     <RosterTable.HeadCell>{labels.revisionUnit}</RosterTable.HeadCell>
                     <RosterTable.HeadCell>{labels.revisionBefore}</RosterTable.HeadCell>
@@ -2489,7 +2489,7 @@ function StructureRevisionTable({ revisions, error, selectedVersion, labels, onO
   if (revisions.length === 0) return <EmptyState size="lg" description={labels.revisionEmpty} />;
   return (
     <div className="admin-snap-hist-tablewrap">
-      <RosterTable>
+      <RosterTable tableClassName="admin-snap-table">
         <RosterTable.Head>
           <RosterTable.HeadCell>{labels.revisionNo}</RosterTable.HeadCell>
           <RosterTable.HeadCell>{labels.revisionSavedAt}</RosterTable.HeadCell>
