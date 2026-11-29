@@ -8140,6 +8140,8 @@ button.evm-ai-source {
   font-weight: 500;
   line-height: 18px;
   color: var(--utility-error-700);
+  /* PW-3362 — 위·아래 여백이 알약을 24 로 키워 작은 버튼(.dp-btn--sm 32)이 36 이 됐다. 옆 [필터]·[표시 항목]과 같은 높이로. */
+  padding-block: 0;
 }
 /* 「관리 ▾」 메뉴 — OKR 「고르기」 메뉴(.okr-select-menu) 값. 오른쪽 끝 버튼이라 오른쪽에 맞춘다. */
 .evs-cw-manage-wrap {

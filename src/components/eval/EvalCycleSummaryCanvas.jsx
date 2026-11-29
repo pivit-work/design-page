@@ -444,7 +444,7 @@ const DEFAULT_LABELS = {
   cwCreateDateHint: '비워 두면 «날짜 미정»으로 보입니다. 위원 관리에서 나중에 바꿀 수 있습니다.',
   cwCreateTargetLabel: '① 평가 대상자 · 조직',
   cwCreateTargetHint: '여러 개 고를 수 있습니다. 고른 조직의 대상자가 자동으로 들어가고, 대상 인원은 만든 뒤 표에서 확인할 수 있습니다.',
-  cwCreatePreview: '예상 대상자 {n}명 (위원 제외)',
+  cwCreatePreview: '예상 대상자 {n}명',
   // PW-444 — 카운트만으로는 「이 15명이 누구인지」를 볼 수 없어 개인을 뺄 수도 더할 수도 없다.
   cwCreateRosterFound: '· 검색 {n}명',
   cwCreateRosterSearch: '명단에서 찾기 — 이름 · 조직 · 직급',
@@ -2985,8 +2985,8 @@ export default function EvalCycleSummaryCanvas({
   selectedCalibSessionId = null,
   onSelectCalibSession,
   onAdjustGrade,
-  /* PW-3362 — 등급 조정 저장 응답을 기다리는 줄의 memberId. 그 줄의 조정 칸을 잠그고(aria-busy) 옆에서 돈다 —
-     기다리는 동안 또 고르면 낙관적으로 바꾼 값을 «이전 값»으로 보내 409 가 난다. */
+  /* PW-3362 — 등급 조정 저장 응답을 기다리는 줄의 memberId. 그 줄 조정 칸 옆에서 돈다(칸은 흐리게 하지 않는다).
+     기다리는 동안 또 고른 값은 호출부가 보내지 않는다 — 보내면 낙관적으로 바꾼 값을 «이전 값»으로 보내 409 가 난다. */
   calibAdjustingIds = [],
   // §7.4 최종 확정 — 위원장(session.canCalibrate)에게만 버튼이 뜬다.
   // 확정 여부는 서버가 판정하므로 여기서는 콜백 유무가 아니라 canCalibrate 로 가른다.
@@ -3368,11 +3368,10 @@ export default function EvalCycleSummaryCanvas({
   const matchesCreateScope = (m) =>
     (createDepts.length === 0 || createDepts.includes(m.dept)) &&
     (createLevels.length === 0 || createLevels.includes(m.level));
-  /* 유효 대상 = (조건 매칭 ∪ 추가) − 제외 − 위원(§8 이해상충). */
+  /* 유효 대상 = (조건 매칭 ∪ 추가) − 제외. 위원 겸 대상자도 대상자다(PW-3362 · §3.3 — 명단에 «이해상충» 경고). */
   const createRoster = scopeRoster.filter(
     (m) =>
       !createExcludedSet.has(m.memberId) &&
-      !createCommitteeSet.has(m.memberId) &&
       (matchesCreateScope(m) || createAddedSet.has(m.memberId)),
   );
   const createRosterIds = new Set(createRoster.map((m) => m.memberId));
@@ -3397,7 +3396,6 @@ export default function EvalCycleSummaryCanvas({
         .filter(
           (m) =>
             !createRosterIds.has(m.memberId) &&
-            !createCommitteeSet.has(m.memberId) &&
             [m.name, m.deptLabel ?? m.dept, m.level].some((v) =>
               String(v ?? '')
                 .toLowerCase()
@@ -6332,6 +6330,12 @@ export default function EvalCycleSummaryCanvas({
                                       {L.cwAppealInProgress}
                                     </StatusBadge>
                                   )}
+                                  {/* PW-3362 · §3.3 «이해상충 표시» — [이해상충 제외]를 풀어 보이는 위원 겸 대상자 줄. */}
+                                  {row.committeeConflict && (
+                                    <StatusBadge tone="warning" className="evs-cw-row-appeal" data-testid="evs-cw-row-conflict">
+                                      {L.cwConflict}
+                                    </StatusBadge>
+                                  )}
                                   {nameSubLine(row, colOn('job'), colOn('team')) && (
                                     /* PW-2684 — 긴 직무·소속 팀은 «…»로 줄이므로 전체 글을 마우스를 올리면 보이게 둔다. */
                                     <div
@@ -8024,6 +8028,12 @@ export default function EvalCycleSummaryCanvas({
                           {createAddedSet.has(m.memberId) && (
                             <StatusBadge className="evs-cw-roster-tag">
                               {L.cwCreateAddedTag}
+                            </StatusBadge>
+                          )}
+                          {/* PW-3362 · §3.3 «이해상충 표시» — 위원으로 고른 대상자는 명단에 남고 경고 딱지를 단다. */}
+                          {createCommitteeSet.has(m.memberId) && (
+                            <StatusBadge tone="warning" className="evs-cw-roster-tag" data-testid="evs-cw-create-roster-conflict">
+                              {L.cwConflict}
                             </StatusBadge>
                           )}
                           <button

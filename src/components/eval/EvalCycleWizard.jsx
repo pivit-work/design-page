@@ -2200,7 +2200,7 @@ function CommitteeCard({
 
   const committeeSelectedIds = new Set(committee);
   const committeeAddedSet = new Set(card.added);
-  /* PW-3362 · §3.3 «이해상충 표시» — 위원이자 대상자인 사람은 명단에 남고 경고를 단다(위원 관리 창의 ⚠ 이해상충과 같은 표시). */
+  /* PW-3362 · §3.3 «이해상충 표시» — 위원이자 대상자인 사람은 명단에 남고 경고 딱지를 단다(같은 줄 «추가»·«중복» 딱지와 같은 모양, 뜻은 경고). */
   const committeeMemberSet = new Set(card.members);
   const matchesCommitteeScope = (m) => matchesCommitteeCardScope(card, m);
   const committeeRoster = committeeRosterOf(card, targetMembers);
@@ -2222,13 +2222,12 @@ function CommitteeCard({
       )
     : committeeRoster;
   const committeeAddQuery = committeeAddSearch.trim().toLowerCase();
-  /* 개별 추가 후보 — 이미 명단에 있거나 위원인 사람은 뺀다. 드롭다운이라 6명까지만. */
+  /* 개별 추가 후보 — 이미 명단에 있는 사람은 뺀다(위원도 대상자로 더할 수 있다 · PW-3362). 드롭다운이라 6명까지만. */
   const committeeAddResults = committeeAddQuery
     ? targetMembers
         .filter(
           (m) =>
             !committeeRosterIds.has(m.id) &&
-            !committeeSelectedIds.has(m.id) &&
             [m.name, committeeDeptLabelOf(m), m.jobLevel, m.jobPosition].some((v) =>
               String(v ?? '')
                 .toLowerCase()
@@ -2451,9 +2450,9 @@ function CommitteeCard({
                 )}
               </span>
             )}
-            {/* PW-2646 — 늘 보이던 «· 위원 본인은 대상에서 빠집니다»는 ⓘ 로 */}
+            {/* PW-2646 — 늘 보이던 명단 안내는 ⓘ 로 · PW-3362 위원 겸 대상자는 명단에 남는다 */}
             <EvalHintTip
-              text={L.wizardCommitteeRosterHint ?? '위원 본인은 대상에서 빠집니다.'}
+              text={L.wizardCommitteeRosterHint ?? '위원도 대상 조건에 들면 대상자로 남고 «이해상충» 표시가 붙습니다. 본인 등급은 본인이 조정할 수 없습니다.'}
               testId="evc-wiz-committee-roster-tip"
             />
           </div>
@@ -2585,9 +2584,13 @@ function CommitteeCard({
                     </StatusBadge>
                   )}
                   {committeeMemberSet.has(m.id) && (
-                    <span className="evs-cw-candidate-conflict" data-testid="evc-wiz-committee-roster-conflict">
-                      <AlertIcon size={12} /> {L.wizardCommitteeConflictTag ?? '이해상충'}
-                    </span>
+                    <StatusBadge
+                      tone="warning"
+                      className="evc-wiz-calibscope-row-tag"
+                      data-testid="evc-wiz-committee-roster-conflict"
+                    >
+                      {L.wizardCommitteeConflictTag ?? '이해상충'}
+                    </StatusBadge>
                   )}
                   {dupIds.has(m.id) && (
                     <StatusBadge
