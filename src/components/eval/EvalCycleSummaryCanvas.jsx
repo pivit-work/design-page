@@ -827,6 +827,13 @@ const DEFAULT_LABELS = {
   rePeerNamedKicker: 'AI 종합 · 실명 작성자 {names} · 그 밖의 답은 이름 없이 종합',
   rePeerAnonKicker: '익명 종합 · 작성자 비공개',
   reManagerTitle: '매니저 평가 요약',
+  /** [pivit-work PW-3253 · summary §8.3.B · §8.3.C ④⑤] 위원회에 공개한 항목의 답만 요약한다. */
+  reManagerNoCommittee: '위원회에 공개한 하향 리뷰 답이 없어 코멘트 요약이 없습니다.',
+  rePeerNoCommittee: '위원회에 공개한 동료 리뷰 답이 없어 요약이 없습니다.',
+  reHiddenUntilRegen: '조직장이 요약을 다시 만들면 보입니다.',
+  reCommitteeRegenManager: '위원회에 공개하지 않은 하향 리뷰 항목이 들어 있어 위원에게 보이지 않는 요약입니다. 재생성을 권장합니다.',
+  reCommitteeRegenPeer: '위원회에 공개하지 않은 동료 리뷰 항목이 들어 있어 위원에게 보이지 않는 요약입니다. 재생성을 권장합니다.',
+  reCommitteeRegenBoth: '위원회에 공개하지 않은 리뷰 항목이 들어 있어 위원에게 보이지 않는 요약입니다. 재생성을 권장합니다.',
   /** [pivit-work PW-3071 · summary §8.3·§8.4] 섹션 우상단 딥링크 — «매니저 평가 요약» → 하향 리뷰. */
   reOpenSource: '원본 보기',
   reCalibTitle: '캘리브레이션 결과',
@@ -1368,6 +1375,17 @@ function CalibResultInsight({ L, insight, onRetry, onLoad }) {
   );
 }
 
+/**
+ * [pivit-work PW-3253 · summary §8.3.B · §8.3.C ④⑤] AI 글 자리의 안내 — 규칙 전 요약이 위원에게 가려졌으면
+ * «조직장이 요약을 다시 만들면 보입니다.», 위원회에 공개한 답이 없어 비운 칸이면 그 문구. 요약을 만든 뒤에만.
+ */
+function CommitteeSummaryNote({ summary, hidden, empty, emptyText, L, testId }) {
+  if (!summary || summary.status === 'none') return null;
+  const text = hidden ? L.reHiddenUntilRegen : empty ? emptyText : null;
+  if (!text) return null;
+  return <p className="evc-empty-sub" data-testid={testId} data-kind={hidden ? 'hidden' : 'empty'}>{text}</p>;
+}
+
 function AiSummaryText({ L, text, status, testId, kicker }) {
   if (!text) return null;
   return (
@@ -1388,6 +1406,11 @@ function IntegratedSummaryActions({ L, detail, status, statusLabel, failed, view
   const can = detail.canManageIntegratedSummary === true && !!onGenerate;
   const busy = status === 'generating';
   const exists = s && s.status !== 'none';
+  const committeeRegen = {
+    manager: L.reCommitteeRegenManager,
+    peer: L.reCommitteeRegenPeer,
+    both: L.reCommitteeRegenBoth,
+  }[s?.regenForCommittee] ?? null;
   const tone = status === 'reviewed' ? 'success' : status === 'unreviewed' ? 'warning' : status === 'generating' ? 'warning' : null;
   return (
     <section className="evc-card evs-re-actions" data-testid="evs-re-actions">
@@ -1438,7 +1461,14 @@ function IntegratedSummaryActions({ L, detail, status, statusLabel, failed, view
           )}
         </div>
       )}
-      {s?.newDataSinceGeneration && !busy && (
+      {/* [pivit-work PW-3253 · summary §8.3.C ⑤] 규칙 전 요약이 위원에게 가려졌으면 조직장에게 재생성 권장 — «새 데이터» 안내와 함께 걸리면 이것 하나. */}
+      {can && committeeRegen && !busy && (
+        <div className="evs-re-alert" data-testid="evs-re-committee-regen" data-kind={s.regenForCommittee}>
+          <span>{committeeRegen}</span>
+          <button type="button" className="evc-btn is-ghost" onClick={() => onGenerate(true)} data-testid="evs-re-committee-regen-regenerate">{L.reRegenerate}</button>
+        </div>
+      )}
+      {s?.newDataSinceGeneration && !busy && !(can && committeeRegen) && (
         <div className="evs-re-alert" data-testid="evs-re-new-data">
           <span>{L.reNewData}</span>
           {can && (
@@ -4963,6 +4993,14 @@ export default function EvalCycleSummaryCanvas({
                           : L.rePeerAnonKicker
                       }
                     />
+                    <CommitteeSummaryNote
+                      summary={memberDetail.integratedSummary}
+                      hidden={memberDetail.integratedSummary?.peerHiddenForCommittee}
+                      empty={memberDetail.integratedSummary?.peerNoCommitteeAnswers}
+                      emptyText={L.rePeerNoCommittee}
+                      L={L}
+                      testId="evs-re-peer-committee-note"
+                    />
                     {memberDetail.peer?.answers.length ? (
                       <div className="evs-re-answers">
                         {memberDetail.peer.answers.map((a) => (
@@ -4996,18 +5034,34 @@ export default function EvalCycleSummaryCanvas({
                       )}
                     </div>
                     <AiSummaryText L={L} text={memberDetail.integratedSummary?.managerSummary} status={memberDetail.integratedSummary?.status} testId="evs-re-ai-manager" />
+                    <CommitteeSummaryNote
+                      summary={memberDetail.integratedSummary}
+                      hidden={memberDetail.integratedSummary?.managerHiddenForCommittee}
+                      empty={memberDetail.integratedSummary?.managerNoCommitteeAnswers}
+                      emptyText={L.reManagerNoCommittee}
+                      L={L}
+                      testId="evs-re-manager-committee-note"
+                    />
                     {/* [pivit-work PW-2784 · summary §8.3.C] 겸직 조직장마다의 AI 요약 — 주 소속 쪽 요약과 나란히, 머리는 그 칸의 «겸직 B팀» 꼬리표. */}
                     {(concurrentRoundsOf(memberDetail.manager, L) ?? []).map((c) => {
                       const text = memberDetail.integratedSummary?.managerConcurrentSummaries?.find(
                         (x) => x.evaluatorId === c.evaluatorId,
                       )?.summary;
+                      const kicker = `${L.reAiSummary} · ${c.badge}${c.evaluatorName ? ` · ${c.evaluatorName}` : ''}`;
+                      if (!text && memberDetail.integratedSummary?.status !== 'none' && memberDetail.integratedSummary?.concurrentNoCommitteeAnswers?.includes(c.evaluatorId)) {
+                        return (
+                          <p className="evc-empty-sub" key={`ai-${c.key}`} data-testid={`evs-re-manager-concurrent-committee-note-${c.evaluatorId}`}>
+                            {`${c.badge}${c.evaluatorName ? ` · ${c.evaluatorName}` : ''}`} · {L.reManagerNoCommittee}
+                          </p>
+                        );
+                      }
                       return text ? (
                         <AiSummaryText
                           key={`ai-${c.key}`}
                           L={L}
                           text={text}
                           status={memberDetail.integratedSummary?.status}
-                          kicker={`${L.reAiSummary} · ${c.badge}${c.evaluatorName ? ` · ${c.evaluatorName}` : ''}`}
+                          kicker={kicker}
                           testId={`evs-re-ai-manager-concurrent-${c.evaluatorId}`}
                         />
                       ) : null;
