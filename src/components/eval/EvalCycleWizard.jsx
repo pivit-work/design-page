@@ -2123,18 +2123,13 @@ function matchesCommitteeCardScope(card, m) {
   );
 }
 
-/* 유효 대상 = (조건 매칭 ∪ 추가) − 제외 − 위원.
-   위원을 빼는 이유는 §8 이해상충 — 본인 등급을 본인이 조정할 수 없다. 서버도
-   생성 시 같은 자리에서 위원을 뺀다(eval-calibration.service.ts createCalibrationSession). */
+/* 유효 대상 = (조건 매칭 ∪ 추가) − 제외. 위원 겸 대상자도 대상자다(PW-3362 · spec-calibration §3.3 —
+   위원장 표에서만 [이해상충 제외]로 숨고, 막는 것은 본인 등급 조정뿐). 서버 resolveCalibrationTargets 와 같은 명단. */
 function committeeRosterOf(card, targetMembers) {
-  const members = new Set(card.members);
   const added = new Set(card.added);
   const excluded = new Set(card.excluded);
   return targetMembers.filter(
-    (m) =>
-      !excluded.has(m.id) &&
-      !members.has(m.id) &&
-      (matchesCommitteeCardScope(card, m) || added.has(m.id)),
+    (m) => !excluded.has(m.id) && (matchesCommitteeCardScope(card, m) || added.has(m.id)),
   );
 }
 
@@ -2205,6 +2200,8 @@ function CommitteeCard({
 
   const committeeSelectedIds = new Set(committee);
   const committeeAddedSet = new Set(card.added);
+  /* PW-3362 · §3.3 «이해상충 표시» — 위원이자 대상자인 사람은 명단에 남고 경고를 단다(위원 관리 창의 ⚠ 이해상충과 같은 표시). */
+  const committeeMemberSet = new Set(card.members);
   const matchesCommitteeScope = (m) => matchesCommitteeCardScope(card, m);
   const committeeRoster = committeeRosterOf(card, targetMembers);
   const committeeRosterIds = new Set(committeeRoster.map((m) => m.id));
@@ -2586,6 +2583,11 @@ function CommitteeCard({
                     <StatusBadge className="evc-wiz-calibscope-row-tag">
                       {L.wizardCommitteeAddedTag ?? '추가'}
                     </StatusBadge>
+                  )}
+                  {committeeMemberSet.has(m.id) && (
+                    <span className="evs-cw-candidate-conflict" data-testid="evc-wiz-committee-roster-conflict">
+                      <AlertIcon size={12} /> {L.wizardCommitteeConflictTag ?? '이해상충'}
+                    </span>
                   )}
                   {dupIds.has(m.id) && (
                     <StatusBadge
@@ -7444,8 +7446,7 @@ export default function EvalCycleWizard({
     .filter((m) => (committeeCardsOf.get(m.id)?.length ?? 0) > 1)
     .map((m) => ({ member: m, titles: committeeCardsOf.get(m.id).map(committeeTitleAt) }));
   const committeeDupIds = new Set(committeeDupRows.map((r) => r.member.id));
-  /* 어느 카드 명단에도 없는 대상자 — 조직·직급 묶음으로 알린다. 위원 본인도 다른 카드가
-     덮지 않으면 여기 든다(제 카드에서는 이해상충으로 빠진다). */
+  /* 어느 카드 명단에도 없는 대상자 — 조직·직급 묶음으로 알린다. 위원 겸 대상자도 제 카드 명단에 든다(PW-3362). */
   const uncoveredCommitteeLabels = [
     ...new Set(
       targetMembers

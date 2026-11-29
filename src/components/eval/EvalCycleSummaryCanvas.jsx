@@ -146,6 +146,7 @@ const DEFAULT_LABELS = {
   // [PW-1120] 조정 칸의 빈 선택지 — 조정 전엔 「조정...」, 조정한 줄에선 「조정 해제」(기획 시안 eval-app.jsx G2)
   cwAdjustPlaceholder: '조정...',
   cwAdjustClear: '조정 해제',
+  cwAdjustSaving: '등급 저장 중',
   cwColPromo: '승진마킹',
   cwNoPromotion: '승급 이력 없음',
   cwPromoRecommended: '매니저 추천',
@@ -2984,6 +2985,9 @@ export default function EvalCycleSummaryCanvas({
   selectedCalibSessionId = null,
   onSelectCalibSession,
   onAdjustGrade,
+  /* PW-3362 — 등급 조정 저장 응답을 기다리는 줄의 memberId. 그 줄의 조정 칸을 잠그고(aria-busy) 옆에서 돈다 —
+     기다리는 동안 또 고르면 낙관적으로 바꾼 값을 «이전 값»으로 보내 409 가 난다. */
+  calibAdjustingIds = [],
   // §7.4 최종 확정 — 위원장(session.canCalibrate)에게만 버튼이 뜬다.
   // 확정 여부는 서버가 판정하므로 여기서는 콜백 유무가 아니라 canCalibrate 로 가른다.
   onCommitCalibSession,
@@ -3243,6 +3247,12 @@ export default function EvalCycleSummaryCanvas({
    * ② 보는 사람이 위원이면 그와 직급(`viewerJobLevel`, Junior~C-Level)이 같은 피평가자.
    */
   const [conflictShownSession, setConflictShownSession] = useState(null);
+  // PW-3362 — 다른 위원회(또는 목록)로 갔다가 같은 위원회로 돌아와도 다시 숨긴 채로 시작한다.
+  const [conflictSeenSession, setConflictSeenSession] = useState(selectedCalibSessionId);
+  if (conflictSeenSession !== selectedCalibSessionId) {
+    setConflictSeenSession(selectedCalibSessionId);
+    setConflictShownSession(null);
+  }
   const conflictShown = conflictShownSession != null && conflictShownSession === selectedCalibSessionId;
   const viewerJobLevel = calibTable?.viewerJobLevel || null;
   const calibLevelMix = levelComposition(calibTable?.rows ?? []);
@@ -6458,6 +6468,16 @@ export default function EvalCycleSummaryCanvas({
                                                 </option>
                                               ))}
                                             </Select>
+                                            {calibAdjustingIds.includes(row.memberId) && (
+                                              <span
+                                                className="dp-busy-inline"
+                                                role="status"
+                                                aria-label={L.cwAdjustSaving}
+                                                data-testid="evs-cw-adjust-saving"
+                                              >
+                                                <Spinner size={14} />
+                                              </span>
+                                            )}
                                             {dirTag}
                                           </>
                                         )}
