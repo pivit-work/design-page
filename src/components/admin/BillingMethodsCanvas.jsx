@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import ConfirmModal from '../shared/ConfirmModal.jsx';
+import Radio from '../shared/Radio.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import Button from '../shared/Button.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
@@ -153,7 +154,6 @@ const REGULAR_ROW_STYLE = { display: 'flex', alignItems: 'center', gap: 'var(--s
 /** 고르기 창 라디오 목록 — 결제하기 «결제 방법» 줄과 같은 모양(라디오 + 이름 · 설명). */
 const PICKER_LIST_STYLE = { display: 'flex', flexDirection: 'column', gap: 'var(--spacing-lg)' };
 const PICKER_ROW_STYLE = { display: 'flex', gap: 'var(--spacing-md)', alignItems: 'flex-start' };
-const PICKER_RADIO_STYLE = { marginTop: 'var(--spacing-xxs)', width: 16, height: 16, flex: 'none', accentColor: 'var(--bg-brand-solid)' };
 
 /** 빈 화면 — 판 가운데 아이콘 + 안내 + [카드 추가]. 모양은 전과 같다(시안 ㉜ «그대로»). */
 const EMPTY_STYLE = { display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 'var(--spacing-md)' };
@@ -425,18 +425,19 @@ export default function BillingMethodsCanvas({
               {regularPicker.methods.map((m) => {
                 const off = Boolean(m.blockedReason);
                 return (
-                  <label key={m.code} style={{ ...PICKER_ROW_STYLE, cursor: off ? 'not-allowed' : 'pointer' }}>
-                    <input type="radio" name="billing-regular-method" checked={regularPicker.value === m.code}
-                      disabled={off || regularPicker.busy} onChange={() => regularPicker.onPick?.(m.code)}
-                      style={PICKER_RADIO_STYLE} />
-                    <span style={{ minWidth: 0 }}>
-                      <span style={{ ...ROW_NAME_STYLE, color: off ? 'var(--text-tertiary)' : undefined }}>{m.label}</span>
-                      {/* 이름은 꺼진 상태라 흐리게, 막힌 이유는 꼭 읽을 글이라 설명 줄 색 그대로(결제하기 «결제 방법»과 같다) */}
-                      <span style={{ ...ROW_HINT_STYLE, display: 'block' }}>
-                        {off ? m.blockedReason : m.desc}
+                  // 동그라미는 공용 Radio(브라우저 기본 파란 동그라미가 아니다 · PW-1936)
+                  <Radio key={m.code} name="billing-regular-method" checked={regularPicker.value === m.code}
+                    disabled={off || regularPicker.busy} onChange={() => regularPicker.onPick?.(m.code)}
+                    style={{ ...PICKER_ROW_STYLE, cursor: off ? 'not-allowed' : 'pointer' }}
+                    label={(
+                      <span style={{ display: 'block', minWidth: 0 }}>
+                        <span style={{ ...ROW_NAME_STYLE, color: off ? 'var(--text-tertiary)' : undefined }}>{m.label}</span>
+                        {/* 이름은 꺼진 상태라 흐리게, 막힌 이유는 꼭 읽을 글이라 설명 줄 색 그대로(결제하기 «결제 방법»과 같다) */}
+                        <span style={{ ...ROW_HINT_STYLE, display: 'block' }}>
+                          {off ? m.blockedReason : m.desc}
+                        </span>
                       </span>
-                    </span>
-                  </label>
+                    )} />
                 );
               })}
               {regularPicker.note && <div style={ROW_HINT_STYLE}>{regularPicker.note}</div>}

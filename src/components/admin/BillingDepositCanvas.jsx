@@ -11,6 +11,7 @@ import { NoticeLines, Panel } from '../frames/index.js';
 import { BillingLoading, BillingNotice, BillingPage, BillingPageHead } from './kit/BillingSurface.jsx';
 import { BILLING_PAGE_WIDTH } from './kit/billingPageWidth.js';
 import { won } from '../shared/money.js';
+import { resolveKoreanParticles as kp } from '../shared/koreanParticle.js';
 
 // ─────────────────────────────────────────────────────────────
 // 결제·구독 — 입금 안내 (BillingDepositCanvas)  /admin/billing/deposit  (pivit-work PW-3272)
@@ -60,13 +61,14 @@ const DEFAULT_LABELS = {
   rowSubtotal: '소계',
   rowVat: '부가세 (10%)',
   rowTaxInvoice: '세금계산서',
-  taxInvoiceLater: (email) => `입금이 확인되면 ${email}로 보냅니다`,
-  taxInvoiceSent: (email, date) => `${email}로 보냈습니다 · ${date}`,
+  // 끼운 값 뒤 조사는 그 값의 끝소리로 고른다(«(으)로»)
+  taxInvoiceLater: (email) => kp(`입금이 확인되면 ${email}(으)로 보냅니다`),
+  taxInvoiceSent: (email, date) => kp(`${email}(으)로 보냈습니다 · ${date}`),
   taxInvoiceIssuing: '세금계산서를 발급하고 있습니다. 발급되면 메일로 보내 드립니다.',
   viewTaxInvoice: '세금계산서 보기',
   approvalLine: (no) => `세금계산서 · 승인번호 ${no}`,
   copyApproval: '복사',
-  approvalHint: (email) => `${email}로 보내 드렸습니다. 홈택스에서 승인번호로 확인하실 수 있습니다.`,
+  approvalHint: (email) => kp(`${email}(으)로 보내 드렸습니다. 홈택스에서 승인번호로 확인하실 수 있습니다.`),
   checkDeposit: '입금 확인',
   checking: '확인하는 중...',
   cancelWaiting: '입금 대기 취소',
@@ -83,7 +85,7 @@ const DEFAULT_LABELS = {
     partialExpires: '기한까지 남은 금액이 들어오지 않으면 청구서가 만료되고 받은 금액은 돌려 드립니다.',
     renewalSeats: '좌석은 청구서를 낸 날 기준입니다. 그 뒤 늘어난 구성원은 다음 청구에 반영됩니다.',
     renewalEarly: '먼저 입금하셔도 새 기간은 갱신일부터 시작됩니다.',
-    renewalTax: (email) => `송금하시면 보통 30분 안에 자동으로 확인되고, ${email}로 전자세금계산서를 보내 드립니다.`,
+    renewalTax: (email) => kp(`송금하시면 보통 30분 안에 자동으로 확인되고, ${email}(으)로 전자세금계산서를 보내 드립니다.`),
     seatAddTax: '송금하시면 보통 30분 안에 자동으로 확인되고, 전자세금계산서를 보내 드립니다.',
     seatAddCard: '카드를 등록하시면 다음부터 구성원이 늘 때 카드로 바로 결제됩니다.',
   },
@@ -100,7 +102,7 @@ const DEFAULT_LABELS = {
   reviewingBody: '보내신 이름이나 금액이 청구서와 달라 운영팀이 영업일에 확인해 메일로 알려 드립니다. 그동안 청구서는 만료되지 않습니다.',
   confirmedTitle: '입금이 확인되었습니다',
   confirmedSummary: (summary) => `${summary} · 오늘부터 이용하실 수 있습니다.`,
-  confirmedTax: (email) => `전자세금계산서를 ${email}로 보내 드렸습니다. 청구 내역에서도 보실 수 있습니다.`,
+  confirmedTax: (email) => kp(`전자세금계산서를 ${email}(으)로 보내 드렸습니다. 청구 내역에서도 보실 수 있습니다.`),
   expiredTitle: '청구서가 만료되었습니다',
   expiredBody: '남은 요금은 없습니다. 다시 결제하시려면 새 청구서를 받아 주세요. 금액은 지금 구성원 수와 단가로 다시 계산됩니다.',
   expiredBodyPrepay: '수정 세금계산서를 보내 드렸습니다. 남은 요금은 없습니다. 다시 결제하시려면 새 청구서를 받아 주세요. 금액은 지금 구성원 수와 단가로 다시 계산됩니다.',

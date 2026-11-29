@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import Checkbox from '../shared/Checkbox.jsx';
+import Radio from '../shared/Radio.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Stack from '../shared/Stack.jsx';
 import { AlertCircleGlyph, AlertTriangleGlyph, CheckGlyph, InfoGlyph } from '../shared/lineIcons.jsx';
@@ -11,6 +12,7 @@ import Button from '../shared/Button.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import ConfirmModal from '../shared/ConfirmModal.jsx';
 import { won } from '../shared/money.js';
+import { resolveKoreanParticles as kp } from '../shared/koreanParticle.js';
 
 // ─────────────────────────────────────────────────────────────
 // 결제·구독 — 체크아웃 (BillingCheckoutCanvas)  /admin/billing/checkout
@@ -98,8 +100,9 @@ const DEFAULT_LABELS = {
   payMethodsTitle: '결제 방법',
   cardLimitUsable: (names) => `쓰실 수 있는 결제 방법: ${names}`,
   cardLimitAnnualWire: '연간 결제로 바꾸시면 회사 통장 송금으로 결제하실 수 있습니다. 월간 결제는 영업팀에 문의해 주세요.',
-  wireTaxLater: (email) => `입금이 확인되면 ${email}로 전자세금계산서를 보내 드립니다. 현금영수증은 발급되지 않습니다.`,
-  wireTaxPrepay: (email) => `청구서와 함께 ${email}로 전자세금계산서를 보내 드립니다.`,
+  // 끼운 값 뒤 조사는 그 값의 끝소리로 고른다(«(으)로» — 받침 없는 주소에 «으로»가 붙지 않게)
+  wireTaxLater: (email) => kp(`입금이 확인되면 ${email}(으)로 전자세금계산서를 보내 드립니다. 현금영수증은 발급되지 않습니다.`),
+  wireTaxPrepay: (email) => kp(`청구서와 함께 ${email}(으)로 전자세금계산서를 보내 드립니다.`),
   wireEditEmail: '바꾸기',
   wireAutoStart: '송금하시면 보통 30분 안에 자동으로 확인되어 바로 시작됩니다.',
   wireAutoPlanChange: '송금하시면 보통 30분 안에 자동으로 확인되어 새 요금제로 바뀝니다.',
@@ -119,7 +122,7 @@ const DEFAULT_LABELS = {
   firstCycleNoteWire: (
     <>첫 결제 주기 안에 구성원을 추가하면 <b style={{ color: T.text }}>남은 기간분을 매월 한 번 모아 청구</b>합니다(일할 · 카드를 등록하시면 바로 결제). 2주기부터는 다음 청구일에 반영됩니다.</>
   ),
-  termsChargeWire: (total, renewDays) => `입금이 확인되면 ${won(total)}으로 이용이 시작되고, 자동으로 결제되지 않습니다. 갱신일 ${renewDays}일 전에 청구서를 보내 드립니다.`,
+  termsChargeWire: (total, renewDays) => kp(`입금이 확인되면 ${won(total)}(으)로 이용이 시작되고, 자동으로 결제되지 않습니다. 갱신일 ${renewDays}일 전에 청구서를 보내 드립니다.`),
   termsChargePlanChangeWire: (total, date, renewDays) =>
     `입금이 확인되면 차액 ${won(total)}이 반영되고 새 요금제로 바뀝니다. 다음 청구일(${date})부터 새 요금제 금액으로 청구됩니다. 갱신일 ${renewDays}일 전에 청구서를 보내 드립니다.`,
   planChangeWireLead: (total) => `입금이 확인되면 차액 ${won(total)}이 반영되고 새 요금제로 바뀝니다. `,
@@ -922,15 +925,18 @@ export default function BillingCheckoutCanvas({
                       const off = Boolean(m.blockedReason);
                       const on = pickedMethod?.code === m.code;
                       return (
-                        <label key={m.code} style={{ ...AGREE_ROW_STYLE, cursor: off ? 'not-allowed' : 'pointer' }}
-                          data-testid={`checkout-pay-method-${m.code}`} data-blocked={off ? 'true' : undefined}>
-                          <input type="radio" name="checkout-pay-method" checked={on} disabled={off || busy}
-                            onChange={() => payMethods.onSelect?.(m.code)} style={METHOD_RADIO_STYLE} />
-                          <span style={{ minWidth: 0 }}>
-                            <span style={off ? METHOD_LABEL_OFF_STYLE : METHOD_LABEL_STYLE}>{m.label}</span>
-                            <span style={off ? METHOD_DESC_OFF_STYLE : METHOD_DESC_STYLE}>{off ? m.blockedReason : m.desc}</span>
-                          </span>
-                        </label>
+                        <div key={m.code} data-testid={`checkout-pay-method-${m.code}`} data-blocked={off ? 'true' : undefined}>
+                          {/* 동그라미는 공용 Radio(브라우저 기본 파란 동그라미가 아니다 · PW-1936) — 줄 모양은 동의 줄과 같다 */}
+                          <Radio name="checkout-pay-method" checked={on} disabled={off || busy}
+                            onChange={() => payMethods.onSelect?.(m.code)}
+                            style={{ ...AGREE_ROW_STYLE, cursor: off ? 'not-allowed' : 'pointer' }}
+                            label={(
+                              <span style={{ display: 'block', minWidth: 0 }}>
+                                <span style={off ? METHOD_LABEL_OFF_STYLE : METHOD_LABEL_STYLE}>{m.label}</span>
+                                <span style={off ? METHOD_DESC_OFF_STYLE : METHOD_DESC_STYLE}>{off ? m.blockedReason : m.desc}</span>
+                              </span>
+                            )} />
+                        </div>
                       );
                     })}
                   </Stack>
@@ -1087,7 +1093,6 @@ const TERMS_LIST_STYLE = {
 /** 동의 줄 — 네모 + 글. */
 const AGREE_ROW_STYLE = { display: 'flex', gap: 'var(--spacing-md)', alignItems: 'flex-start' };
 /** 결제 방법 라디오 줄 (PW-3272) — 동의 줄과 같은 줄 모양. 이름 14/700 · 설명 12 보조 글 · 막힌 줄은 꺼진 상태 회색. */
-const METHOD_RADIO_STYLE = { marginTop: 'var(--spacing-xxs)', width: 16, height: 16, flex: 'none', accentColor: 'var(--bg-brand-solid)' };
 const METHOD_LABEL_STYLE = {
   display: 'block',
   fontSize: 'var(--font-size-text-sm)',
