@@ -5034,14 +5034,17 @@ export default function EvalCycleSummaryCanvas({
                       )}
                     </div>
                     <AiSummaryText L={L} text={memberDetail.integratedSummary?.managerSummary} status={memberDetail.integratedSummary?.status} testId="evs-re-ai-manager" />
-                    <CommitteeSummaryNote
-                      summary={memberDetail.integratedSummary}
-                      hidden={memberDetail.integratedSummary?.managerHiddenForCommittee}
-                      empty={memberDetail.integratedSummary?.managerNoCommitteeAnswers}
-                      emptyText={L.reManagerNoCommittee}
-                      L={L}
-                      testId="evs-re-manager-committee-note"
-                    />
+                    {/* [pivit-work PW-3253 · §8.3.C ④] 안내는 «매니저 부여 등급» 배지 아래 — 배지가 없는 차수 화면 · 미제출이면 AI 글 자리. */}
+                    {!(!leaderRoundsOf(memberDetail.manager) && memberDetail.manager?.submitted && memberDetail.manager.gradeLabel) && (
+                      <CommitteeSummaryNote
+                            summary={memberDetail.integratedSummary}
+                            hidden={memberDetail.integratedSummary?.managerHiddenForCommittee}
+                            empty={memberDetail.integratedSummary?.managerNoCommitteeAnswers}
+                            emptyText={L.reManagerNoCommittee}
+                            L={L}
+                            testId="evs-re-manager-committee-note"
+                          />
+                    )}
                     {/* [pivit-work PW-2784 · summary §8.3.C] 겸직 조직장마다의 AI 요약 — 주 소속 쪽 요약과 나란히, 머리는 그 칸의 «겸직 B팀» 꼬리표. */}
                     {(concurrentRoundsOf(memberDetail.manager, L) ?? []).map((c) => {
                       const text = memberDetail.integratedSummary?.managerConcurrentSummaries?.find(
@@ -5078,6 +5081,16 @@ export default function EvalCycleSummaryCanvas({
                       <>
                         {memberDetail.manager.gradeLabel && (
                           <StatusBadge className="evs-lp-tag tone-green evs-re-mgrade">{L.reManagerGrade}: {memberDetail.manager.gradeLabel}</StatusBadge>
+                        )}
+                        {memberDetail.manager.gradeLabel && (
+                          <CommitteeSummaryNote
+                            summary={memberDetail.integratedSummary}
+                            hidden={memberDetail.integratedSummary?.managerHiddenForCommittee}
+                            empty={memberDetail.integratedSummary?.managerNoCommitteeAnswers}
+                            emptyText={L.reManagerNoCommittee}
+                            L={L}
+                            testId="evs-re-manager-committee-note"
+                          />
                         )}
                         <div className="evs-re-answers">
                           {memberDetail.manager.answers.map((a) => (
