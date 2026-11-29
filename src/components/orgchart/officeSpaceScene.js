@@ -273,10 +273,10 @@ export function buildScene(f, C, opt = {}) {
       });
       if (k0 < 1) solidPart(k0, 1);
     }
-  } else
-  // 바닥 — 카펫 타일 결을 옅게
+  } else if (!outline)
+  // 바닥 — 카펫 타일 결을 옅게. 건물 보기라도 층 모양이 있으면 사각 판 · 타일을 깔지 않는다 — 깔면 ㄱ자 층이 사각으로 보인다(pivit-work PW-3357 로컬 확인 121)
   box(bx0 - 0.25, -0.35, bz0 - 0.25, bx1 + 0.25, -0.02, bz1 + 0.25, C.slab);
-  if (!(outline && !opt.bounds)) for (let i = 0, x = bx0; x < bx1 - 0.01; x += 2, i++) for (let j = 0, z = bz0; z < bz1 - 0.01; z += 2, j++)
+  if (!outline) for (let i = 0, x = bx0; x < bx1 - 0.01; x += 2, i++) for (let j = 0, z = bz0; z < bz1 - 0.01; z += 2, j++)
     push(solid, x, oy - 0.03, z, Math.min(bx1, x + 2), oy, Math.min(bz1, z + 2), (i + j) % 2 ? C.floorA : C.floorB, 1, true);
   // 바깥 벽 — 아래는 막힌 띠 · 위는 유리 · 머리띠
   const t = 0.16, wh = low ? 0.55 : 2.5;
@@ -294,6 +294,7 @@ export function buildScene(f, C, opt = {}) {
   };
   if (outline && opt.bounds) {
     // 건물 보기 — 층 모양이 있는 층은 그 모양으로 쌓는다(정본 §3-A «건물 보기»)
+    flat(outline, -0.02, C.slab);
     flat(outline, 0.01, C.floorA);
     for (let e = 0; e < outline.length; e++) {
       const p = outline[e], q = outline[(e + 1) % outline.length];
