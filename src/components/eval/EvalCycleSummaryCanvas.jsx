@@ -388,7 +388,7 @@ const DEFAULT_LABELS = {
   cwStatusRejected: '반려 완료',
   cwReviewedByLabel: '결정',
   cwReviewOnlyNote: 'HR은 조회 전용입니다. 재검토는 위원회 위원만 가능합니다.',
-  cwExclusionBanner: '이해상충 자동 제외 적용 중 — {n}명(위원 겸 대상자) 제외됨',
+  cwExclusionBanner: '본인도 이 세션 대상자라 본인 줄은 표에 나오지 않습니다.',
   cwDetailSelf: '올해 셀프 서머리',
   cwDetailManager: '매니저 코멘트',
   // PW-2580 — 실명 항목 답에는 작성자 이름이 붙으므로 «(익명)»을 떼었다(summary §8.3.B).
@@ -513,7 +513,7 @@ const DEFAULT_LABELS = {
   cwModeClosedHint: '확정 완료된 위원회는 등급 조정·위원 변경을 할 수 없습니다.',
   cwConflictBtn: '이해상충 제외',
   cwConflictShowHint: '누르면 다시 보입니다.',
-  cwConflictShownHint: '직급이 같은 {n}명을 표에 보이는 중입니다. 누르면 다시 뺍니다.',
+  cwConflictShownHint: '이해상충 {n}명을 표에 보이는 중입니다. 누르면 다시 뺍니다.',
   cwManageMenu: '관리',
   cwExportCsvMenu: 'CSV 받기',
   cwCompToastTitle: '보상 열람 권한을 가진 사람이 없습니다',
@@ -3238,22 +3238,22 @@ export default function EvalCycleSummaryCanvas({
   /** 표·CSV·미리보기가 함께 쓰는 「지금 화면에 보이는 행」. */
   const calibFields = calibFilterFields(calibTable?.rows ?? [], L);
   /**
-   * §10.G.7 이해상충 — 위원이면 서버가 그의 직급(`viewerJobLevel`, Junior~C-Level)을 준다. 행의
-   * `jobLevel` 이 같은 피평가자는
-   * 처음에 숨기고 [보기]로 다시 보인다. 세션을 바꾸면 다시 숨긴 채로 시작한다.
+   * §6.3 · §8 · §10.G.7 이해상충 — 처음에 숨기고 [이해상충 제외]를 눌러 다시 보인다. 세션을 바꾸면 다시 숨긴 채로 시작한다.
+   * 숨기는 사람: ① 이 세션의 위원이기도 한 대상자(서버가 `committeeConflict` 로 표시 · PW-3362)
+   * ② 보는 사람이 위원이면 그와 직급(`viewerJobLevel`, Junior~C-Level)이 같은 피평가자.
    */
   const [conflictShownSession, setConflictShownSession] = useState(null);
   const conflictShown = conflictShownSession != null && conflictShownSession === selectedCalibSessionId;
   const viewerJobLevel = calibTable?.viewerJobLevel || null;
   const calibLevelMix = levelComposition(calibTable?.rows ?? []);
-  const conflictIds = viewerJobLevel
-    ? (calibTable?.rows ?? []).filter((r) => r.jobLevel && r.jobLevel === viewerJobLevel).map((r) => r.memberId)
-    : [];
+  const conflictIds = (calibTable?.rows ?? [])
+    .filter((r) => r.committeeConflict || (viewerJobLevel && r.jobLevel && r.jobLevel === viewerJobLevel))
+    .map((r) => r.memberId);
   const calibBaseRows =
     conflictShown || conflictIds.length === 0
       ? (calibTable?.rows ?? [])
       : (calibTable?.rows ?? []).filter((r) => !conflictIds.includes(r.memberId));
-  /** PW-1928 「이해상충 제외 N」 — 지금 표에서 빠져 있는 사람(위원 겸 대상자 + 숨긴 같은 직급). */
+  /** PW-1928 「이해상충 제외 N」 — 지금 표에서 빠져 있는 사람(서버가 뺀 보는 위원 본인 + 숨긴 이해상충). */
   const conflictExcludedCount =
     (calibTable?.excludedCount ?? 0) + (conflictShown ? 0 : conflictIds.length);
   // PW-1928 「관리 ▾」 — 가끔 쓰는 위원 관리·보상 열람 권한·CSV 를 묶는다. 바깥을 누르거나 Esc 로 닫는다(공용 훅).
@@ -5927,8 +5927,8 @@ export default function EvalCycleSummaryCanvas({
                     {L.cwFilterBtn}
                     {isCalibFilterActive(calibFilter) ? ' ●' : ''}
                   </Button>
-                  {/* §8 · §10.G.7 — 이해상충으로 빠진 사람. 위원 겸 대상자(서버가 뺀다)는 되돌릴 수 없고,
-                      나와 직급이 같은 사람(화면이 숨긴다)만 눌러서 다시 보인다. */}
+                  {/* §6.3 · §8 · §10.G.7 — 이해상충으로 빠진 사람. 보는 위원 본인(서버가 뺀다)은 되돌릴 수 없고,
+                      다른 위원 겸 대상자 · 나와 직급이 같은 사람(화면이 숨긴다)은 눌러서 다시 보인다(PW-3362). */}
                   {calibTable && (calibTable.excludedCount > 0 || conflictIds.length > 0) && (
                     <Tooltip
                       content={[
