@@ -812,3 +812,83 @@
 .mgr-ts-feedcol { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 /* 빈 문구 — 같은 화면 팀원 창의 빈 목록 문구(.manager-modal-empty, stesslee c4d2e402) 값 그대로 */
 .mgr-ts-empty { margin: 0; width: 100%; padding: calc(var(--spacing-5xl) + var(--spacing-2xl)) 0; text-align: center; font-family: var(--font-family-body); font-weight: 500; font-size: var(--font-size-text-sm); color: var(--text-secondary); }
+
+/* ── 매니저 «리포트» 탭 (pivit-work PW-1150) ──────────────────────────────
+   디자이너 원본이 없어 본문은 타임라인 주간 리포트 `.tl-weekly-*` 를 그대로 쓰고, 여기는 그 사이를 잇는 줄만 둔다.
+   글자 14/20 · 안내 `--text-secondary`(흐린 회색 금지) · 줄 사이 lg(12) · 버튼 사이 md(8) · 버튼 줄 위 3xl(24) — 값은 같은 화면 디자이너 칸에서. */
+.mgr-report-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-lg);
+  margin-bottom: var(--spacing-xl);
+}
+.mgr-report-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  margin-top: var(--spacing-lg);
+}
+.mgr-report-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-lg);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-primary);
+}
+.mgr-report-row-label { flex-shrink: 0; }
+.mgr-report-row-value {
+  min-width: 0;
+  font-weight: 600;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.mgr-report-row-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--spacing-xs);
+}
+.mgr-report-trend { margin-left: var(--spacing-xs); }
+.mgr-report-trend.is-up,
+.mgr-report-delta.is-up { color: var(--colors-foreground-fgSuccessPrimary); }
+.mgr-report-trend.is-down,
+.mgr-report-delta.is-down { color: var(--colors-error-500); }
+.mgr-report-help {
+  margin: var(--spacing-md) 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-secondary);
+}
+.mgr-report-title-note {
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+.mgr-report-meta { display: inline-flex; align-items: center; }
+.mgr-report-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-md);
+  padding-top: var(--spacing-3xl);
+}
+.mgr-report-notices { text-align: right; }
+.mgr-report-chart { margin-top: var(--spacing-xl); }
+.mgr-report-chart-grid { stroke: var(--border-secondary); }
+.mgr-report-legend {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  margin: var(--spacing-lg) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.mgr-report-legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-primary);
+}

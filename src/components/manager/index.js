@@ -14,3 +14,4 @@ export { default as ManagerKrContributionDetail } from './KrContributionDetail.j
 export { default as ManagerTeamSnippets } from './TeamSnippets.jsx';
 export { default as ManagerTeamSnippetSidebar } from './TeamSnippetSidebar.jsx';
 export { default as ManagerTeamSnippetFeed } from './TeamSnippetFeed.jsx';
+export { default as TeamReportPanel } from './TeamReportPanel.jsx';
