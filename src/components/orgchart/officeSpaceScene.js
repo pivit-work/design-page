@@ -565,16 +565,24 @@ export function homeWalk(floor) {
   const cs = floor.desks.filter((d) => d.kind === 'desk').map((d) => centerOf(rectOf(d)));
   const list = cs.length ? cs : floor.desks.map((d) => centerOf(rectOf(d)));
   const mid = (b3.x0 + b3.x1) / 2;
+  // 층 모양(바깥 벽)이 있으면 첫 자리도 그 안 — 오목한 층(ㄱ자)의 잘린 귀퉁이에 서면 walkGate 가 한 걸음도 못 가게 한다(pivit-work PW-3357 적대적 리뷰 지적 5)
+  const o = floor.shape && floor.shape.outline;
+  const poly = o && o.length >= 3 ? o.map((p) => [(p[0] - 30) * U, (p[1] - 20) * U]) : null;
+  const inside = (x, z) => !poly || [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]].every(([dx, dz]) => inPoly(x + dx, z + dz, poly));
   let best = null;
   for (let i = 0; i <= 12; i++) {
     [[b3.x0 + 1 + ((b3.x1 - b3.x0 - 2) * i) / 12, b3.z1 - 1], [b3.x0 + 1, b3.z0 + 1 + ((b3.z1 - b3.z0 - 2) * i) / 12], [b3.x1 - 1, b3.z0 + 1 + ((b3.z1 - b3.z0 - 2) * i) / 12]].forEach(([x, z]) => {
+      if (!inside(x, z)) return;
       if (solids.some((r) => within([r[0] - 0.4, r[1] - 0.4, r[2] + 0.4, r[3] + 0.4], x, z)) || list.some((c) => Math.hypot(c[0] - x, c[2] - z) < 1.2)) return;
       const seen = list.filter((c) => !blocked(x, z, c[0], c[2]));
       const score = seen.length - (Math.abs(x - mid) + (b3.z1 - z)) * 0.01;
       if (!best || score > best.score) best = { x, z, seen, score };
     });
   }
-  if (!best) return { e: [mid, 1.6, b3.z1 - 1.2], yaw: 0, pitch: -0.06 };
+  if (!best) {
+    if (poly) { const c = centroidOf(o); return { e: [(c[0] - 30) * U, 1.6, (c[1] - 20) * U], yaw: 0, pitch: -0.06 }; }
+    return { e: [mid, 1.6, b3.z1 - 1.2], yaw: 0, pitch: -0.06 };
+  }
   const k = Math.max(1, best.seen.length);
   const gx = best.seen.reduce((a, c) => a + c[0], 0) / k, gz = best.seen.reduce((a, c) => a + c[2], 0) / k;
   return { e: [best.x, 1.6, best.z], yaw: best.seen.length ? Math.atan2(best.x - gx, best.z - gz) : 0, pitch: -0.06 };
