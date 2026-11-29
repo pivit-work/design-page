@@ -1465,7 +1465,7 @@ function IntegratedSummaryActions({ L, detail, status, statusLabel, failed, view
       {can && committeeRegen && !busy && (
         <div className="evs-re-alert" data-testid="evs-re-committee-regen" data-kind={s.regenForCommittee}>
           <span>{committeeRegen}</span>
-          <button type="button" className="evc-btn is-ghost" onClick={() => onGenerate(true)} data-testid="evs-re-committee-regen-regenerate">{L.reRegenerate}</button>
+          <Button className="evc-btn is-ghost" onClick={() => onGenerate(true)} data-testid="evs-re-committee-regen-regenerate">{L.reRegenerate}</Button>
         </div>
       )}
       {s?.newDataSinceGeneration && !busy && !(can && committeeRegen) && (
