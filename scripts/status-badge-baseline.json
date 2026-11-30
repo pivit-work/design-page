@@ -2632,6 +2632,12 @@
   "office_space.css|.osp-chip.is-on": {
    "background": "#596069 / 어두운 화면 #ececed",
    "color": "#ffffff"
+  },
+  "admin-kit.css|.admin-kit-notice.is-neutral .tl-event-radio-pill:not(.is-selected):not(.admin-kit-notice:not(.is-neutral) *)": {
+   "background": "#ffffff / 어두운 화면 #18191b"
+  },
+  "admin-kit.css|.admin-kit-notice.is-neutral .tl-event-radio-pill:not(.is-selected):not(.admin-kit-notice:not(.is-neutral) *):hover": {
+   "background": "#f3f4f6 / 어두운 화면 #0c0e12"
   }
  }
 }
