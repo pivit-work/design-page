@@ -380,7 +380,7 @@ export {
 } from './leave/index.js';
 
 // Admin
-export { AdminDashboardCanvas } from './admin/index.js';
+export { AdminDashboardCanvas, AdminStartChecklist } from './admin/index.js';
 export { AdminEmployeesCanvas } from './admin/index.js';
 export {
   AdminOffboardingCanvas,

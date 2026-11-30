@@ -1,4 +1,5 @@
 export { default as AdminDashboardCanvas } from './AdminDashboardCanvas.jsx';
+export { default as AdminStartChecklist } from './AdminStartChecklist.jsx';
 export { default as AdminEmployeesCanvas } from './AdminEmployeesCanvas.jsx';
 export { default as AdminOffboardingCanvas } from './AdminOffboardingCanvas.jsx';
 export { ADMIN_OFFBOARDING_DEFAULT_LABELS, offboardingCanRun } from './offboardingRules.js';

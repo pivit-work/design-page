@@ -119,6 +119,9 @@ export default function AdminDashboardCanvas({
   onDismissCeoBanner,
   /* 팀원 현황 표 한 쪽의 줄 수. 구성원 설정 목록과 같은 20줄이 기본이다. */
   teamPageSize = 20,
+  /* pivit-work PW-3471 «시작 점검» — 머리 바로 아래 · 요약 카드 위 자리(admin-spec §2.7). 보통 AdminStartChecklist.
+     안 주면 지금 모양 그대로(어드민이 아니거나 숨긴 사람). */
+  startChecklist = null,
 }) {
   const labels = mergeLabels(providedLabels);
   const headerKeys = ['name', 'dept', 'snippet', 'health', 'redFlag', 'status'];
@@ -154,6 +157,8 @@ export default function AdminDashboardCanvas({
           )}
         </div>
       </header>
+
+      {startChecklist}
 
       {showCeoBanner && onAssignCeo && (
         <div className="admin-ceo-banner" role="status" data-testid="admin-ceo-banner">

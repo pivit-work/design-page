@@ -5355,3 +5355,109 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
 }
 /* «대량»은 처리 경로일 뿐 — 주황이면 «승인 대기» 딱지와 같은 뜻으로 읽힌다 */
 .is-framed .admin-snap-hist-mode.is-bulk { color: var(--text-secondary); }
+
+/* ── 어드민 개요 «시작 점검» 카드 (pivit-work PW-3471 · admin-spec §2.7 · 시안 admin-app.jsx StartChecklist) ──
+   개요 카드 틀(.admin-card) · 머리 줄(.admin-section-header) 안에 단계 줄을 쌓는다. 앰버 · 빨강은 쓰지 않는다 —
+   남은 단계는 경고가 아니라 할 일이다. 점선 원은 팀원 현황 «휴가» 점(.admin-team-snippet.is-leave)과 같은 표시. */
+.admin-start-check-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-lg);
+}
+.admin-start-check-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.admin-start-check-item + .admin-start-check-item:not(.is-group-start) .admin-start-check-row {
+  border-top: 1px solid var(--border-secondary);
+}
+.admin-start-check-group {
+  margin: var(--spacing-xl) 0 var(--spacing-xs);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-text-xs, 12px);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.admin-start-check-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-md) 0;
+}
+.admin-start-check-mark {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border-radius: var(--radius-full, 9999px);
+  border: 1.5px solid var(--border-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-text-xs, 12px);
+  font-weight: 700;
+  line-height: 1;
+}
+.admin-start-check-mark.is-confirm { border-style: dashed; }
+.admin-start-check-mark.is-done {
+  border-color: var(--bg-brand-secondary);
+  background: var(--bg-brand-secondary);
+  color: var(--text-brand-secondary);
+}
+.admin-start-check-text { flex: 1; min-width: 0; }
+.admin-start-check-name {
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-text-sm, 14px);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.admin-start-check-name.is-done { color: var(--text-tertiary); }
+.admin-start-check-sub {
+  margin-top: var(--spacing-xxs);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-text-xs, 12px);
+  color: var(--text-secondary);
+}
+.admin-start-check-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xl);
+  padding: var(--spacing-md) 0;
+}
+.admin-start-check-bar {
+  display: block;
+  height: 12px;
+  border-radius: var(--radius-sm, 6px);
+  background: var(--bg-secondary);
+}
+.admin-start-check-bar.is-1 { width: 72%; }
+.admin-start-check-bar.is-2 { width: 56%; }
+.admin-start-check-bar.is-3 { width: 64%; }
+.admin-start-check-failed {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-lg);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-text-sm, 14px);
+  color: var(--text-secondary);
+}
+/* 세는 단계가 모두 끝나면 한 줄로 접힌다 — 카드 위아래 여백만 줄인다 */
+.admin-card.admin-start-check.is-done { padding-top: var(--spacing-lg); padding-bottom: var(--spacing-lg); }
+.admin-start-check-done {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-lg);
+}
+.admin-start-check-done-text {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  font-family: var(--font-family-body);
+  font-size: var(--font-size-text-sm, 14px);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
