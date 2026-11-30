@@ -52,6 +52,9 @@ export { filterSearchOptions } from './shared/searchOptions.js';
 // 빈 화면 안내 · 사람 원 · 칩 (PW-1014). 스타일은 empty-state.css · avatar.css · status-badge.css 의 「칩」 절
 export { default as EmptyState } from './shared/EmptyState.jsx';
 export { default as Avatar } from './shared/Avatar.jsx';
+// 사람 고르는 목록의 사람 한 줄 (PW-3375) — 1on1 «매니저 지정» 후보 줄(.ons-candidate*) 그대로.
+// 스타일은 one_on_one.css(styles/one-on-one.css) + person-pick-row.css(App.css 가 끌어온다)
+export { default as PersonPickRow, PersonPickRows } from './shared/PersonPickRow.jsx';
 export { default as Chip } from './shared/Chip.jsx';
 export { default as ChipFold } from './shared/ChipFold.jsx';
 export { default as AnchoredLayer } from './shared/AnchoredLayer.jsx';

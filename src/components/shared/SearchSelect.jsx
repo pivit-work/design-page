@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useId, useRef, useState } from 'react';
+import PersonPickRow from './PersonPickRow.jsx';
 import AnchoredLayer from './AnchoredLayer.jsx';
 import useDismissLayer from './useDismissLayer.js';
 import { controlClass, useFieldControl } from './formField.js';
@@ -31,6 +32,8 @@ const WORDS = {
  *      searchText — 보이지 않고 찾기에만 쓰는 글(searchOptions.js).
  *      subLabel — 이름 옆에 옅게 붙는 보조 글(타임라인 드롭다운에서 왔다).
  *      description — 이름 «아래» 옅은 한 줄(휴가 종류 «한 줄 설명» · pivit-work PW-2862). 찾기에도 쓰려면 searchText 에 같이 넣는다.
+ *      person — { name, photo?, color? } 를 주면 그 줄을 사람 줄(`PersonPickRow` · 1on1 «매니저 지정» 후보 줄 · PW-3375)로
+ *        그린다. 보조 글은 `subLabel`. 사람 줄 스타일(one-on-one.css)은 소비자가 끌어온다.
  *      depth — 계층 들여쓰기(한 단계 12px). 검색 중에는 들여쓰지 않고 `pathLabel`(있으면)을 보인다.
  *      group — 고를 수 없는 묶음 머리. 검색 중엔 아래 남은 것이 있을 때만 남는다.
  *  - onChange(value) — 이벤트가 아니라 값을 받는다.
@@ -237,7 +240,7 @@ export default function SearchSelect({
             ref={listRef}
             id={listId}
             role="listbox"
-            className="dp-search-select-list"
+            className={`dp-search-select-list${options.some((o) => o.person) ? ' has-people' : ''}`}
             aria-label={ariaLabel}
             data-testid={testId ? `${testId}-list` : undefined}
             // 검색칸이 없으면 목록이 키보드를 받는다 — 열자마자 목록에 서야 ↑↓ · Enter 가 먹는다.
@@ -259,6 +262,32 @@ export default function SearchSelect({
               const at = pickable.indexOf(o);
               const isActive = at >= 0 && at === active;
               const label = searching && o.pathLabel ? o.pathLabel : o.label;
+              if (o.person) {
+                // 사람 고르기 — 줄 생김새만 사람 줄로, 고르기·키보드·화면 읽기는 아래 일반 줄과 같다 (PW-3375)
+                return (
+                  <PersonPickRow
+                    key={`${o.value}`}
+                    id={at >= 0 ? optionId(at) : undefined}
+                    role="option"
+                    tabIndex={-1}
+                    data-value={o.value}
+                    aria-selected={isSel}
+                    aria-posinset={at >= 0 ? at + 1 : undefined}
+                    aria-setsize={at >= 0 ? pickable.length : undefined}
+                    disabled={o.disabled}
+                    name={o.person.name ?? o.label}
+                    label={label}
+                    photo={o.person.photo}
+                    color={o.person.color}
+                    sub={o.subLabel}
+                    indicator="radio"
+                    selected={isSel}
+                    active={isActive}
+                    onMouseEnter={at >= 0 ? () => setActive(at) : undefined}
+                    onClick={() => pick(o)}
+                  />
+                );
+              }
               return (
                 <button
                   key={`${o.value}`}
