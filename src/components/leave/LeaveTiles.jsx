@@ -26,7 +26,7 @@ const COLUMNS = { auto: 'repeat(auto-fill, minmax(176px, 1fr))' };
 export default function LeaveTiles({ tiles = [], layout = 'band', columns, role, ariaLabel, testId }) {
   const grid = columns ? { gridTemplateColumns: COLUMNS[columns] || `repeat(${columns}, minmax(0, 1fr))` } : undefined;
   return (
-    <div className={`leave-tiles is-${layout}`} style={grid} role={role} aria-label={ariaLabel} data-testid={testId}>
+    <div className={`leave-tiles is-${layout}${columns ? ' is-sized' : ''}`} style={grid} role={role} aria-label={ariaLabel} data-testid={testId}>
       {tiles.map((x) => {
         const Tag = x.onClick ? 'button' : 'div';
         const tile = (

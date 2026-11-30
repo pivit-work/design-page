@@ -95,6 +95,16 @@
   white-space: normal;
 }
 
+/* «/ 22일 4시간»은 한 덩어리로 내린다(숫자와 «/» 가 갈라지지 않게) */
+.leave-tile.is-clip .leave-tile-aside {
+  white-space: nowrap;
+}
+
+/* 칸 수를 정한 줄(columns · 고르는 카드 격자) — 같은 줄 칸 높이를 맞춘다. «다른 휴가» 줄(내용만큼)은 그대로. */
+.leave-tiles.is-row.is-sized {
+  align-items: stretch;
+}
+
 .leave-tiles.is-band {
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
