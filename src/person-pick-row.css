@@ -30,8 +30,8 @@
 .dp-person-row-name { overflow-wrap: anywhere; }
 .dp-person-row-sub { overflow-wrap: anywhere; }
 
-/* 목록 상자 안 키보드로 짚은 줄 — 고른 줄(브랜드 테두리) 위에서도 보이게 바깥 고리로 */
-.dp-person-row.is-active { outline: 2px solid var(--border-primary); outline-offset: -4px; /* 안쪽으로 — 목록 칸 끝에서 잘리지 않게 */ }
+/* 목록 상자 안 키보드로 짚은 줄 — 고른 줄(브랜드 테두리)과 갈리는 진한 보조 회색 고리(바탕 대비 3:1 넘게) */
+.dp-person-row.is-active { outline: 2px solid var(--fg-secondary); outline-offset: -4px; /* 안쪽으로 — 목록 칸 끝에서 잘리지 않게 */ }
 /* 줄 자체는 누르지 않고 안의 버튼만 누르는 줄(as div·li) — 손 모양을 걷는다 */
 div.dp-person-row, li.dp-person-row { cursor: default; }
 .dp-person-row:disabled { cursor: default; opacity: 0.5; }
