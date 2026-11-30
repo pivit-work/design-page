@@ -152,8 +152,8 @@ export default function PasswordInput({
     const next = {
       left: el.offsetLeft + px(cs.borderLeftWidth) + px(cs.paddingLeft),
       top: el.offsetTop + px(cs.borderTopWidth) + px(cs.paddingTop),
-      // 칸 폭에서 테두리·안쪽 여백만 뺀다. clientWidth 는 쓰지 않는다 — 실제 Chrome 은 비밀번호 칸의
-      // clientWidth 를 24px 작게 내주는데 진짜 글자는 안쪽 여백 앞까지 그려, 겹층이 그만큼 앞에서 잘렸다.
+      // 칸 폭에서 테두리·안쪽 여백만 뺀다. clientWidth 는 쓰지 않는다 — 실제 Chrome(158)은 입력칸의 clientWidth 를
+      // 안쪽 여백까지 뺀 폭으로 내줘(내장 Chromium 은 여백 포함) 여백을 두 번 빼 겹층이 진짜 글자 끝보다 앞에서 잘렸다.
       width: Math.max(
         0,
         el.offsetWidth - px(cs.borderLeftWidth) - px(cs.borderRightWidth) - px(cs.paddingLeft) - px(cs.paddingRight),
