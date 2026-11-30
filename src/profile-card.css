@@ -387,6 +387,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-4xl);
+  /* 안쪽 지표 칸이 이 칸 폭을 보고 줄 수를 고른다(아래 @container profile-main) */
+  container: profile-main / inline-size;
 }
 /* 세그먼트 탭 줄 — 공용 SegmentedControl(block) 그대로. 디자이너는 칸을 글자 폭만큼 두고 왼쪽부터 세웠다(17873:33231).
    내용이 내려가도 탭 줄은 위에 붙어 있다 — 붙는 것은 흰 받침(.profile-seg-dock)이고, 컨트롤의 회색 띠는 손대지 않는다
@@ -399,6 +401,22 @@
   background: var(--bg-quaternary);
 }
 .profile-seg { width: 100%; }
+/* 탭 칸이 좁을 때(화면 400 의 쌓은 창 · 801~1000 두 단의 탭 칸 311 등 · PW-3273) 탭 6개를 줄 폭에 나눠 담으면
+   «AI / 브리핑» 처럼 칸 안 글자가 두 줄로 꺾인다. 칸은 글자 폭 그대로 한 줄로 두고 넘치는 만큼 받침 안에서 옆으로 민다 —
+   넓은 창에서는 다 들어가 지금 모양 그대로다. 고른 칸 표시(.seg-indicator)는 컨트롤 안 offsetLeft 로 놓여 함께 밀린다. */
+.profile-seg-dock {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+}
+.profile-seg-dock > .profile-seg {
+  width: max-content;
+  min-width: 100%;
+}
+.profile-seg-dock .seg-item {
+  white-space: nowrap;
+  flex: none;
+}
 
 .profile-tab-body {
   display: flex;
@@ -1271,5 +1289,14 @@
     flex: none;
     max-height: none;
     overflow: visible;
+  }
+}
+
+/* 지표 칸 넷(17873:33554) — 탭 칸이 좁으면(440 이하 · 화면 400 의 쌓은 창 328 · 두 단 801~1000 의 탭 칸) 한 줄 넷을 두 줄 둘로.
+   한 줄 넷이면 칸 안쪽이 40~50px 라 «마지막 1on1» 이름표가 «마지막 1…»로 잘린다(PW-3273 · 칸 이름을 말줄임으로 자르지 않는다).
+   넓은 탭 칸에서는 디자이너 한 줄 넷 그대로. */
+@container profile-main (max-width: 440px) {
+  .profile-metrics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
