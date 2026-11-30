@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Button from '../shared/Button.jsx';
+import { FieldError } from '../shared/FormField.jsx';
 import EmptyState from '../shared/EmptyState.jsx';
 import AiMark from '../shared/AiMark.jsx';
 import assetUrl from '../shared/assetUrl.js';
@@ -43,6 +44,9 @@ import { OBJECTION_DEFAULT_LABELS } from './evalObjectionLabels.js';
  * `onObjectionWiden(round)` · `onObjectionWithdraw()` 는 Promise 를 돌려준다 — 접수가 성공하면 접수 칸을 닫는다.
  * `objectionBusy`·`objectionError` 는 호스트가 정한다. 결정 완료 · 수용이면 리포트 본문에도 남는다 —
  * 등급이 바뀌었으면 등급 카드에 «이의 결정으로 바뀐 등급», 평가 내용 수용이면 «리더 코멘트» 칸 아래 «이의 결정»(둘 다 인쇄에 실린다).
+ * `objectionBlocked`(선택) — [pivit-work PW-3395 · member.policy §7.6-A · §8] `{ open, withdraw }` 문구. `open` 이 있으면
+ * [이의 제기]를 눌러도 접수 칸을 펼치지 않고 머리 아래에 그 빨간 줄을, `withdraw` 가 있으면 [철회]를 눌러도 확인 창 없이
+ * 블록 안에 그 빨간 줄을 띄운다(어드민이 대신 로그인한 채 누른 경우). 버튼은 그대로 보인다.
  */
 
 const DEFAULT_LABELS = {
@@ -524,6 +528,7 @@ export default function EvalCycleReportCanvas({
   objectionError = null,
   /** 이의 사유 글자 한도(앱이 넘긴다). */
   objectionReasonMaxLength,
+  objectionBlocked,
   /** 종이 그림(빈 화면) 경로의 base — 앱은 '/' 아래에서 돈다. */
   baseUrl = '',
   labels: providedLabels,
@@ -531,6 +536,7 @@ export default function EvalCycleReportCanvas({
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
   const [showAnchor, setShowAnchor] = useState(false);
   const [objectionFormOpen, setObjectionFormOpen] = useState(false);
+  const [objectionBlockedLine, setObjectionBlockedLine] = useState(null);
   // [PW-2636 · §7.6-A] 평가 내용 수용 결정이 있으면 «리더 코멘트» 칸을 그 블록 자리로 연다.
   const objectionItem = objection?.state === 'decided' ? objection.item : null;
   const objectionContentAccepted =
@@ -572,7 +578,9 @@ export default function EvalCycleReportCanvas({
             <ObjectionHeaderAction
               objection={objection}
               formOpen={objectionFormOpen}
-              onToggleForm={() => setObjectionFormOpen((v) => !v)}
+              onToggleForm={() =>
+                objectionBlocked?.open ? setObjectionBlockedLine(objectionBlocked.open) : setObjectionFormOpen((v) => !v)
+              }
               L={L}
             />
             {onPrint && (
@@ -586,6 +594,7 @@ export default function EvalCycleReportCanvas({
       </header>
 
       <div className="evc-list">
+        {objectionBlockedLine ? <FieldError data-testid="evr-objection-blocked">{objectionBlockedLine}</FieldError> : null}
         <ObjectionPanel
           objection={objection}
           formOpen={objectionFormOpen}
@@ -601,6 +610,7 @@ export default function EvalCycleReportCanvas({
           busy={objectionBusy}
           error={objectionError}
           reasonMaxLength={objectionReasonMaxLength}
+          withdrawBlocked={objectionBlocked?.withdraw ?? null}
           L={L}
         />
         {on('grade') && gradeKey && (

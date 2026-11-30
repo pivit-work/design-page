@@ -129,6 +129,8 @@ export function ObjectionPanel({
   error = null,
   /** 사유 글자 한도 — 앱이 서버 한도(INPUT_LIMITS.memberObjectionReason)를 넘긴다. */
   reasonMaxLength,
+  /** [PW-3395] 있으면 [철회]를 눌러도 확인 창 없이 이 빨간 줄(대신 로그인 중) */
+  withdrawBlocked,
   L,
 }) {
   const [targets, setTargets] = useState([]);
@@ -137,6 +139,7 @@ export function ObjectionPanel({
   const [files, setFiles] = useState([]);
   const [fileError, setFileError] = useState(null);
   const [confirmWithdraw, setConfirmWithdraw] = useState(false);
+  const [withdrawBlockedLine, setWithdrawBlockedLine] = useState(null);
   const [widenRound, setWidenRound] = useState(null);
   const [widenFailed, setWidenFailed] = useState(false);
   const fileInput = useRef(null);
@@ -418,7 +421,7 @@ export function ObjectionPanel({
           {onWithdraw ? (
             <Button
               className="evc-link-btn evs-cw-review-status"
-              onClick={() => setConfirmWithdraw(true)}
+              onClick={() => (withdrawBlocked ? setWithdrawBlockedLine(withdrawBlocked) : setConfirmWithdraw(true))}
               disabled={busy}
               data-testid="evr-objection-withdraw"
             >
@@ -520,6 +523,7 @@ export function ObjectionPanel({
           </Stack>
         ) : null}
         {error ? <FieldError data-testid="evr-objection-error">{error}</FieldError> : null}
+        {withdrawBlockedLine ? <FieldError data-testid="evr-objection-withdraw-blocked">{withdrawBlockedLine}</FieldError> : null}
       </Stack>
       {confirmWithdraw ? (
         <ConfirmModal
