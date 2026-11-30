@@ -5421,21 +5421,13 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
   font-size: var(--font-size-text-xs, 12px);
   color: var(--text-secondary);
 }
-.admin-start-check-skeleton {
+/* 불러오는 동안 회색 줄 3개 — 막대는 공용 Skeleton(loading.css) · 여기서는 줄 사이만 */
+.admin-start-check-loading {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-xl);
   padding: var(--spacing-md) 0;
 }
-.admin-start-check-bar {
-  display: block;
-  height: 12px;
-  border-radius: var(--radius-sm, 6px);
-  background: var(--bg-secondary);
-}
-.admin-start-check-bar.is-1 { width: 72%; }
-.admin-start-check-bar.is-2 { width: 56%; }
-.admin-start-check-bar.is-3 { width: 64%; }
 .admin-start-check-failed {
   display: flex;
   align-items: center;

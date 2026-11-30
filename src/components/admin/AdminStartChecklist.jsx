@@ -4,6 +4,7 @@ import LinkButton from './LinkButton.jsx';
 import Button from '../shared/Button.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import { CheckGlyph } from '../shared/lineIcons.jsx';
+import Skeleton from '../shared/Skeleton.jsx';
 
 /**
  * 어드민 개요 «시작 점검» 카드 (pivit-work PW-3471 · 기획 admin-spec.md §2.7 · 시안 admin-app.jsx StartChecklist).
@@ -63,10 +64,10 @@ export default function AdminStartChecklist({ state, steps = [], allDone = false
         </div>
 
         {state === 'loading' && (
-          <div className="admin-start-check-skeleton" data-testid="admin-start-checklist-loading">
-            <span className="admin-start-check-bar is-1" />
-            <span className="admin-start-check-bar is-2" />
-            <span className="admin-start-check-bar is-3" />
+          <div className="admin-start-check-loading" data-testid="admin-start-checklist-loading">
+            <Skeleton width="72%" height={12} />
+            <Skeleton width="56%" height={12} />
+            <Skeleton width="64%" height={12} />
           </div>
         )}
 
