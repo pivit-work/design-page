@@ -103,6 +103,8 @@
 /* «/ 22일 4시간»은 한 덩어리로 내린다(숫자와 «/» 가 갈라지지 않게) */
 .leave-tile.is-clip .leave-tile-aside {
   white-space: nowrap;
+  /* 다음 줄로 내려가면 그 줄 높이를 센다(디자이너 값 0 은 한 줄일 때 숫자 줄을 안 늘리려던 것 — 한 줄이면 숫자 줄 높이 안이라 같다) */
+  line-height: var(--line-height-text-sm);
 }
 
 /* 칸 수를 정한 줄(columns · 고르는 카드 격자) — 같은 줄 칸 높이를 맞춘다. «다른 휴가» 줄(내용만큼)은 그대로. */
