@@ -3172,7 +3172,7 @@ export default function MySettingsCanvas({
                 )}
                 {/* 잠김 — 해제 경로 [비밀번호 재설정 메일 받기] (my-settings-spec §8-A «표시» · pivit-work PW-682). 앱이 버튼을 준다. */}
                 {passwordState.lockAction && (
-                  <div style={{ marginTop: 8 }} data-testid="pw-lock-action">
+                  <div style={{ marginTop: 'var(--spacing-md)' }} data-testid="pw-lock-action">
                     {passwordState.lockAction}
                   </div>
                 )}

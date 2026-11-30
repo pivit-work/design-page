@@ -16,11 +16,11 @@ export default function TwoFactorEnrollShell({ children, logoutLabel, onLogout, 
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'flex-start',
-        padding: '64px 16px',
+        padding: 'calc(var(--spacing-4xl) * 2) var(--spacing-xl)',
         background: 'var(--bg-secondary)',
       }}
     >
-      <div style={{ width: '100%', maxWidth: 640, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={{ width: '100%', maxWidth: 640, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-lg)' }}>
         <div className="admin-card msc-card">{children}</div>
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <Button variant="secondary" size="sm" className="admin-notif-btn" onClick={onLogout} data-testid="two-factor-enroll-logout">

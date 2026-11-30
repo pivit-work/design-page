@@ -15,14 +15,14 @@ import { AdminNotice } from '../admin/kit/index.js';
  *
  * view: 'loading' | 'failed' | 'none' | 'scan' | 'verify' | 'codes' | 'enrolled' | 'sso'
  */
-const ROW_ACTIONS = { display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end' };
-const STEP_FOOT = { display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12 };
+const ROW_ACTIONS = { display: 'flex', gap: 'var(--spacing-sm)', flexWrap: 'wrap', justifyContent: 'flex-end' };
+const STEP_FOOT = { display: 'flex', justifyContent: 'flex-end', gap: 'var(--spacing-md)', marginTop: 'var(--spacing-lg)' };
 const CODE_GRID = {
   display: 'grid',
   gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
-  gap: 6,
-  marginTop: 10,
-  padding: 12,
+  gap: 'var(--spacing-sm)',
+  marginTop: 'calc(var(--spacing-md) + var(--spacing-xxs))',
+  padding: 'var(--spacing-lg)',
   borderRadius: 10,
   background: 'var(--bg-secondary)',
   border: '1px solid var(--border-secondary)',
@@ -56,9 +56,9 @@ function QrImage({ cells, alt }) {
       height={112}
       shapeRendering="crispEdges"
       data-testid="two-factor-qr"
-      style={{ flexShrink: 0, borderRadius: 8, border: '1px solid var(--border-secondary)', background: '#fff' }}
+      style={{ flexShrink: 0, borderRadius: 8, border: '1px solid var(--border-secondary)', background: 'var(--colors-base-white)' }}
     >
-      <path d={path} fill="#000" />
+      <path d={path} fill="var(--colors-base-black)" />
     </svg>
   );
 }
@@ -108,12 +108,12 @@ export default function TwoFactorCardBody({
   const messages = (
     <>
       {error && (
-        <p className="msc-input-error" role="alert" data-testid="two-factor-error" style={{ margin: '6px 0 0' }}>
+        <p className="msc-input-error" role="alert" data-testid="two-factor-error" style={{ margin: 'var(--spacing-sm) 0 0' }}>
           {error}
         </p>
       )}
       {warning && (
-        <p className="msc-row-sub" role="status" data-testid="two-factor-warning" style={{ margin: '4px 0 0', color: 'var(--text-warning-primary)' }}>
+        <p className="msc-row-sub" role="status" data-testid="two-factor-warning" style={{ margin: 'var(--spacing-xs) 0 0', color: 'var(--text-warning-primary)' }}>
           {warning}
         </p>
       )}
@@ -145,11 +145,11 @@ export default function TwoFactorCardBody({
         <p className="msc-row-sub" style={{ margin: 0 }}>
           {l.step1}
         </p>
-        <div style={{ display: 'flex', gap: 16, alignItems: 'center', marginTop: 10, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 'var(--spacing-xl)', alignItems: 'center', marginTop: 'calc(var(--spacing-md) + var(--spacing-xxs))', flexWrap: 'wrap' }}>
           {qrCells && <QrImage cells={qrCells} alt={l.qrAlt} />}
           <div className="msc-row-sub" style={{ lineHeight: 1.7, minWidth: 0 }}>
             {l.manualKey}
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)', flexWrap: 'wrap' }}>
               <code className="msc-mono" data-testid="two-factor-secret" style={{ ...MONO, textAlign: 'left', whiteSpace: 'normal', wordBreak: 'break-all' }}>
                 {secretText}
               </code>
@@ -179,7 +179,7 @@ export default function TwoFactorCardBody({
         <p className="msc-row-sub" style={{ margin: 0 }}>
           {l.step2}
         </p>
-        <div style={{ display: 'flex', gap: 8, marginTop: 10, alignItems: 'flex-start' }}>
+        <div style={{ display: 'flex', gap: 'var(--spacing-md)', marginTop: 'calc(var(--spacing-md) + var(--spacing-xxs))', alignItems: 'flex-start' }}>
           <TextInput
             className="admin-emp-input"
             value={code}
@@ -222,7 +222,7 @@ export default function TwoFactorCardBody({
             </code>
           ))}
         </div>
-        <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+        <div style={{ display: 'flex', gap: 'var(--spacing-md)', marginTop: 'var(--spacing-md)' }}>
           <Button variant="secondary" size="sm" className="admin-notif-btn" onClick={onCopyCodes} data-testid="two-factor-copy-codes">
             {codesCopied ? l.copied : l.copy}
           </Button>
@@ -230,7 +230,7 @@ export default function TwoFactorCardBody({
             {l.download}
           </Button>
         </div>
-        <div style={{ marginTop: 10 }}>
+        <div style={{ marginTop: 'calc(var(--spacing-md) + var(--spacing-xxs))' }}>
           <Checkbox checked={kept} onChange={(e) => onKeptChange?.(e.target.checked)} data-testid="two-factor-kept">
             {l.kept}
           </Checkbox>
@@ -279,20 +279,20 @@ export default function TwoFactorCardBody({
               </Button>
               {/* 필수 대상은 [해제]를 그리지 않는다 — 비활성 버튼이 아니라 없다(§8.2 ③). */}
               {showDisable && (
-                <button type="button" className="admin-notif-btn is-danger-soft is-sm" onClick={onDisable} data-testid="two-factor-disable">
+                <Button className="admin-notif-btn is-danger-soft is-sm" onClick={onDisable} data-testid="two-factor-disable">
                   {l.disable}
-                </button>
+                </Button>
               )}
             </div>
           )}
         </div>
         {!showDisable && !enrollOnly && (
-          <p className="msc-row-sub" style={{ margin: '8px 0 0' }} data-testid="two-factor-cannot-disable">
+          <p className="msc-row-sub" style={{ margin: 'var(--spacing-md) 0 0' }} data-testid="two-factor-cannot-disable">
             {l.cannotDisable}
           </p>
         )}
         {lowWarningText && !enrollOnly && (
-          <div style={{ marginTop: 8 }}>
+          <div style={{ marginTop: 'var(--spacing-md)' }}>
             <AdminNotice tone="warn" testId="two-factor-low-warning">
               {lowWarningText}
             </AdminNotice>
@@ -340,7 +340,7 @@ export default function TwoFactorCardBody({
   return (
     <div data-testid="two-factor-panel">
       {heading && (
-        <div className="admin-section-label" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+        <div className="admin-section-label" style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)', marginBottom: 'var(--spacing-xl)' }}>
           <span>{l.title}</span>
           {required && view !== 'enrolled' && view !== 'sso' && (
             <StatusBadge className="admin-pill" tone="danger" data-testid="two-factor-required-badge">
