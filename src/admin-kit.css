@@ -173,10 +173,12 @@
   color: var(--utility-error-600);
 }
 .admin-kit-notice.is-error .admin-kit-notice-desc { color: var(--utility-error-700); }
-/* 띠 안 고르기 알약(«어떻게 남길까요?» · pivit-work PW-3368) — 알약 기본 바탕(bgSecondary)이 중립 띠 바탕과 같아 모양이 사라져,
-   고르기 전 알약만 --bg-primary(띠보다 한 단 진한 바탕 — 흰 창 위 알약과 같은 한 단 차이)로 띄운다. 고른 알약 바탕은 timeline.css 그대로 */
-.admin-kit-notice .tl-event-radio-pill:not(.is-selected) { background: var(--bg-primary); }
-.admin-kit-notice .tl-event-radio-pill:not(.is-selected):hover { background: var(--colors-background-bgPrimaryHover); }
+/* 중립 띠 안 고르기 알약(«어떻게 남길까요?» · pivit-work PW-3368) — 알약 기본 바탕(bgSecondary)이 중립 띠 바탕과 같아 모양이 사라져,
+   고르기 전 알약만 흰 바탕(--bg-quaternary)으로 띄운다(디자이너 흰 창 위 알약과 같은 한 단 차이를 뒤집은 것).
+   올린 손은 --bg-primary(밝게·어둡게 모두 띠·알약과 다른 값). 중립 띠 안에 든 경고·오류 띠(발령 충돌 안내 등)의 알약은 건드리지 않는다.
+   고른 알약 바탕은 timeline.css 그대로 */
+.admin-kit-notice.is-neutral .tl-event-radio-pill:not(.is-selected):not(.admin-kit-notice:not(.is-neutral) *) { background: var(--bg-quaternary); }
+.admin-kit-notice.is-neutral .tl-event-radio-pill:not(.is-selected):not(.admin-kit-notice:not(.is-neutral) *):hover { background: var(--bg-primary); }
 
 /* ── 올리기 ── */
 .admin-kit-drop { padding: 44px 24px; }
