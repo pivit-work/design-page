@@ -152,25 +152,26 @@
 .admin-kit-notice.is-brand .admin-kit-notice-title { color: var(--text-primary); }
 .admin-kit-notice.is-brand .admin-kit-notice-desc { color: var(--text-secondary); }
 .admin-kit-notice.is-neutral .admin-kit-notice-icon { color: var(--text-brand-tertiary); }
+/* 갈래 색은 어두운 화면 값이 있는 --utility-* (pivit-work PW-3368 · 밝은 화면 값은 --colors-* 와 같다 — 어두운 화면에 밝은 노란·빨간·초록 상자가 뜨던 것) */
 .admin-kit-notice.is-success {
-  background: var(--colors-green-50, #edfcf2);
-  border-color: var(--colors-green-200, #aaf0c4);
-  color: var(--colors-green-600, #099250);
+  background: var(--utility-green-50);
+  border-color: var(--utility-green-200);
+  color: var(--utility-green-600);
   font-weight: 600;
 }
 .admin-kit-notice.is-warn {
-  background: var(--colors-warning-50, #fffaeb);
-  border-color: var(--colors-warning-200, #fedf89);
-  color: var(--colors-warning-700, #b54708);
+  background: var(--utility-warning-50);
+  border-color: var(--utility-warning-200);
+  color: var(--utility-warning-700);
 }
 .admin-kit-notice.is-warn .admin-kit-notice-icon,
-.admin-kit-notice.is-warn .admin-kit-notice-desc { color: var(--colors-warning-600, #dc6803); }
+.admin-kit-notice.is-warn .admin-kit-notice-desc { color: var(--utility-warning-600); }
 .admin-kit-notice.is-error {
-  background: var(--colors-error-50, #fef3f2);
-  border-color: var(--colors-error-200, #fecdca);
-  color: var(--colors-error-600, #d92d20);
+  background: var(--utility-error-50);
+  border-color: var(--utility-error-200);
+  color: var(--utility-error-600);
 }
-.admin-kit-notice.is-error .admin-kit-notice-desc { color: var(--colors-error-700, #b42318); }
+.admin-kit-notice.is-error .admin-kit-notice-desc { color: var(--utility-error-700); }
 
 /* ── 올리기 ── */
 .admin-kit-drop { padding: 44px 24px; }
