@@ -16,6 +16,7 @@ import Checkbox from '../shared/Checkbox.jsx';
 import DateInput from '../shared/DateInput.jsx';
 import TextInput from '../shared/TextInput.jsx';
 import { todayIsoInZone } from '../shared/calendarDate.js';
+import { certExpiresBeforeIssued } from '../shared/certificationPeriod.js';
 import { educationRuleError, educationFormatError, normalizeEducationForm, educationSentValue, EDUCATION_RULE_KEYS } from './educationRecordRules.js';
 import { IconLock } from './employeeExport.jsx';
 import { IconChevronRight } from './employeesIcons.jsx';
@@ -1151,6 +1152,10 @@ function hrRecordDefs(L, todayIso) {
       nameOf: (c) => c.name,
       emptyText: L.hrCertEmpty || '등록된 자격증이 없습니다.',
       addLabel: L.hrCertAdd || '자격증 추가',
+      // 만료일이 발급일보다 앞이면 «만료일» 칸 아래 안내 + 저장을 막는다 — 경력과 같은 자리(pivit-work PW-3365)
+      periodError: L.hrCertExpiryBeforeIssued || '만료일이 발급일보다 빠릅니다. 날짜를 고쳐야 저장할 수 있습니다.',
+      periodKeys: ['issuedDate', 'expiryDate'],
+      periodReversedOf: certExpiresBeforeIssued,
     },
   };
 }
@@ -2511,6 +2516,7 @@ const periodMonthOf = (value) => {
   if (!m || Number(m[2]) < 1 || Number(m[2]) > 12) return null;
   return Number(m[1]) * 12 + Number(m[2]) - 1;
 };
+const PERIOD_KEYS = ['from', 'to'];
 const periodReversed = (form) => {
   const from = periodMonthOf(form.from);
   const to = periodMonthOf(form.to);
@@ -2520,6 +2526,8 @@ const periodReversed = (form) => {
 function HrRecordListSection({
   title, testId, items, fields, render, nameOf, emptyText, addLabel,
   onSave, onDelete, confirmDelete, kind, labels, periodError,
+  // periodKeys — 기간 칸 [시작, 끝] 이름(기본 입사·퇴사 from·to) · periodReversedOf(form) — 거꾸로 판정(기본 연·월 비교)
+  periodKeys = PERIOD_KEYS, periodReversedOf = periodReversed,
   // ruleError(form) → { key, message } | null — 서버가 거절할 칸 값. 주면 그 칸 아래 띄우고 저장을 막는다(PW-2942).
   // ruleKeys — 고치기로 연 줄에서 이 칸을 안 건드리면 ruleError 를 보지 않는다(서버도 그때는 안 본다).
   // normalize(form) → form — 칸을 바꿀 때마다 거친다(재학이면 졸업일 비우기).
@@ -2558,9 +2566,10 @@ function HrRecordListSection({
   const missing = fields.some((f) => isRequired(f, form) && !(f.ruleRequired && ruleUntouched) && !String(form[f.key] ?? '').trim());
   // periodError — 기간 칸이 거꾸로일 때 «종료» 칸 아래 띄울 문구. 주면 그때 저장을 막는다(PW-2218).
   // 규칙 칸이 있는 묶음(학력)은 «거꾸로»도 서버처럼 다섯 칸 기준으로 본다 — 상태만 바꿔도 서버는 거꾸로를 거절한다
+  const [periodFromKey, periodToKey] = periodKeys;
   const periodUntouched = ruleKeys ? ruleUntouched : editingPeriod
-    && String(form.from ?? '') === editingPeriod.from && String(form.to ?? '') === editingPeriod.to;
-  const reversed = Boolean(periodError) && !periodUntouched && periodReversed(form);
+    && String(form[periodFromKey] ?? '') === editingPeriod.from && String(form[periodToKey] ?? '') === editingPeriod.to;
+  const reversed = Boolean(periodError) && !periodUntouched && periodReversedOf(form);
   const rule = ruleError && !ruleUntouched ? ruleError(form) : (formatError ? formatError(form) : null);
   // 거꾸로 안내가 졸업(예정) 아래 있으면 같은 칸 안내는 하나만 — 범위 안내는 날짜를 고친 뒤에 나온다
   const ruleShown = rule && !(reversed && rule.key === 'to') ? rule : null;
@@ -2571,7 +2580,7 @@ function HrRecordListSection({
   const startEdit = (r) => {
     const next = formOf(fields, r);
     setEditingId(r.id);
-    setEditingPeriod({ from: String(next.from ?? ''), to: String(next.to ?? '') });
+    setEditingPeriod({ from: String(next[periodFromKey] ?? ''), to: String(next[periodToKey] ?? '') });
     // 서버는 «같은 연월이면 안 바뀜»으로 본다(옛 줄 2000.03 = 2000-03 · pivit-work PW-2942 2회차) — 연 때 값도 실려 갈 모양으로 적어 둔다
     setEditingRule(ruleKeys ? Object.fromEntries(ruleKeys.map((k) => [k, ruleValueOf ? ruleValueOf(k, next[k]) : String(next[k] ?? '')])) : null);
     setForm(normalize ? normalize(next) : next);
@@ -2659,7 +2668,7 @@ function HrRecordListSection({
               // 마지막 출근일 안내(hr-last-working-date-error)와 같은 자리 — 고칠 칸 바로 아래, 칸 왼쪽 끝에서
               const key = fields[i].key;
               const out = [pair];
-              if (reversed && key === 'to') {
+              if (reversed && key === periodToKey) {
                 out.push(
                   <div key="period-error" className="adm-hr-add-pair" role="alert" data-testid={`${testId}-period-error`}>
                     <span className="adm-hr-pair-k" aria-hidden="true" />

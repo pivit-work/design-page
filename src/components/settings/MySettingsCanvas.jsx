@@ -5,6 +5,7 @@ import GradeBadge from '../shared/GradeBadge.jsx';
 import assetUrl from '../shared/assetUrl.js';
 import DateInput from '../shared/DateInput.jsx';
 import { todayIsoInZone } from '../shared/calendarDate.js';
+import { certExpiresBeforeIssued } from '../shared/certificationPeriod.js';
 import TimeInput from '../shared/TimeInput.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
 import FormField from '../shared/FormField.jsx';
@@ -191,7 +192,7 @@ const DEFAULT_LABELS = {
       certName: '자격증명', issuer: '발급기관', credentialNo: '자격번호', issuedDate: '발급일', expiryDate: '만료일',
       // 칸 이름표·안내 (PW-2188)
       eduFrom: '입학', eduTo: '졸업', careerFrom: '입사', careerTo: '퇴사',
-      careerToNote: '다니는 중이면 비워 두세요', expiryNote: '없으면 비워 두세요',
+      careerToNote: '다니는 중이면 비워 두세요', expiryNote: '없으면 비워 두세요', expiryBeforeIssued: '만료일이 발급일보다 빠릅니다.',
       ymPlaceholder: 'YYYY.MM', clear: '비우기', optional: '선택 입력',
       companyPlaceholder: '회사 이름', departmentPlaceholder: '예: 개발팀', rolePlaceholder: '예: 백엔드 개발',
       certNamePlaceholder: '예: 정보처리기사', issuerPlaceholder: '예: 한국산업인력공단',
@@ -1179,7 +1180,9 @@ function OrgTab({ org, labels, onAdd, onDelete, onUpload, onDownload, onDeleteDo
   const careerNow = nowYm();
   // 서버가 꼭 받는 칸(경력: 회사·입사 / 자격증: 이름)이 비면 「추가」를 막는다 — 보내고 나서 «추가하지 못했습니다»만 뜨지 않게.
   const careerReady = Boolean((d.company || '').trim()) && isYm(d.from) && !careerEndBeforeStart(d);
-  const certReady = Boolean((d.name || '').trim());
+  // 만료일이 발급일보다 앞이면 «만료일» 칸 아래 안내 + 「추가」를 막는다 — 경력 «퇴사가 입사보다 빠름»과 같은 꼴(pivit-work PW-3365)
+  const certReversed = adding === 'certifications' && certExpiresBeforeIssued(d);
+  const certReady = Boolean((d.name || '').trim()) && !certReversed;
 
   const currentPairs = [
     { label: L.currentManager, value: cur.manager ? `${cur.manager.name}${cur.manager.title ? ` (${cur.manager.title})` : ''}` : '-' },
@@ -1392,7 +1395,12 @@ function OrgTab({ org, labels, onAdd, onDelete, onUpload, onDownload, onDeleteDo
               <RecordField label={L.fields.issuedDate}>
                 <DateInput className="admin-emp-input" value={d.issuedDate || ''} onChange={(v) => setD((p) => ({ ...p, issuedDate: v }))} aria-label={L.fields.issuedDate} />
               </RecordField>
-              <RecordField label={L.fields.expiryDate} note={L.fields.expiryNote}>
+              <RecordField
+                label={L.fields.expiryDate}
+                note={L.fields.expiryNote}
+                error={certReversed ? L.fields.expiryBeforeIssued : null}
+                errorTestId="cert-expiry-error"
+              >
                 <DateInput className="admin-emp-input" value={d.expiryDate || ''} onChange={(v) => setD((p) => ({ ...p, expiryDate: v }))} aria-label={L.fields.expiryDate} />
               </RecordField>
             </RecordGrid>
