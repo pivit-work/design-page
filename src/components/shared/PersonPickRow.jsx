@@ -74,7 +74,7 @@ export default function PersonPickRow({
         </span>
       )}
       <span className="ons-candidate-info">
-        <b className="ons-candidate-name dp-person-row-name" title={typeof (label ?? name) === 'string' ? (label ?? name) : name}>{label ?? name}</b>
+        <b className="ons-candidate-name dp-person-row-name">{label ?? name}</b>
         {sub != null && sub !== '' && <span className="ons-candidate-role dp-person-row-sub">{sub}</span>}
       </span>
       {trailing}

@@ -32,5 +32,10 @@ test('여럿 고르기 네모 값이 공용 체크박스와 갈라지면 잡는�
 
 test('줄 모양을 부품 쪽에 옮겨 적으면 잡는다', () => {
   const p = check({ readFile: withPatch('src/person-pick-row.css', (s) => `${s}\n.dp-person-row { padding: 8px; }\n`) });
-  assert.ok(p.some((x) => x.includes('줄 모양을 따로')), p.join('\n'));
+  assert.ok(p.some((x) => x.includes('padding 를 따로')), p.join('\n'));
+});
+
+test('태그를 붙인 줄 선택자로 옮겨 적어도 잡는다', () => {
+  const p = check({ readFile: withPatch('src/person-pick-row.css', (s) => `${s}\ndiv.dp-person-row { background: var(--bg-primary); }\n`) });
+  assert.ok(p.some((x) => x.includes('background 를 따로')), p.join('\n'));
 });

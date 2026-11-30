@@ -43,9 +43,19 @@ export function check({ readFile = read } = {}) {
     }
   }
   const own = readFile('src/person-pick-row.css');
-  // 원본 줄·글씨 값을 부품 쪽에 옮겨 적지 않는다 — .ons-candidate 의 값은 원본 클래스가 정한다
-  if (/\.dp-person-row\s*\{/.test(own.replace(/\/\*[\s\S]*?\*\//g, ''))) {
-    problems.push('person-pick-row.css 가 .dp-person-row 줄 모양을 따로 적었습니다 — 원본 .ons-candidate 를 쓰세요');
+  // 원본 줄·글씨 값을 부품 쪽에 옮겨 적지 않는다 — 줄(.dp-person-row) 규칙은 상태 표시(손 모양·고리·흐림)만 둔다.
+  // 여백·바탕·테두리·글씨는 원본 .ons-candidate 가 정한다
+  const ROW_STATE_PROPS = new Set(['cursor', 'outline', 'outline-offset', 'opacity']);
+  const ownCode = own.replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const m of ownCode.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+    const sel = m[1].trim();
+    if (!/\.dp-person-row(?![-\w])/.test(sel)) continue;
+    for (const part of m[2].split(';')) {
+      const prop = part.split(':')[0].trim();
+      if (prop && !ROW_STATE_PROPS.has(prop)) {
+        problems.push(`person-pick-row.css 가 줄(${sel})에 ${prop} 를 따로 적었습니다 — 줄 모양은 원본 .ons-candidate 를 쓰세요`);
+      }
+    }
   }
   const mine = declarations(own, '.dp-person-row-check');
   const base = declarations(readFile('src/form-field.css'), ':where(.dp-check-input)');
