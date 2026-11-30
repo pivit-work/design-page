@@ -1939,6 +1939,11 @@ export default function MySettingsCanvas({
   endAllSessionsBusy = false,
   onLogout,
   logoutError = null,
+  /**
+   * 보안 탭 «2단계 인증» 카드 몸통(pivit-work PW-682 · my-settings-spec §8.2 ③ — 비밀번호 변경 카드 다음).
+   * 앱이 등록 단계·재인증 창을 그린다 — 이 캔버스는 자리와 카드 틀만 준다. 안 주면 카드를 그리지 않는다.
+   */
+  securityTwoFactorSlot = null,
   labels: providedLabels,
   baseUrl = '/',
   /**
@@ -3192,6 +3197,10 @@ export default function MySettingsCanvas({
                         : labels.security.pwSet}
                 </button>
               </Card>
+              )}
+
+              {securityTwoFactorSlot && (
+                <Card testId="security-two-factor-card">{securityTwoFactorSlot}</Card>
               )}
 
               <Card testId="security-sessions-card">

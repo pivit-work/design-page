@@ -72,6 +72,11 @@ export default function LoginCanvas({
   formError,
   warning,
   disabled = false,
+  /**
+   * 1단계(이메일·비밀번호) 대신 카드에 그릴 몸통 — 2단계 인증 코드 입력처럼 카드 내용만 바뀌는 단계
+   * (pivit-work PW-682 · 로그인 정책 §2 «카드 내용이 바뀐다»). 주면 1단계 아래 링크 줄도 감춘다(§2 «1단계일 때»).
+   */
+  stepBody = null,
 }) {
   const l = { ...DEFAULT_LABELS, ...labelsProp };
 
@@ -84,7 +89,7 @@ export default function LoginCanvas({
       title={l.title}
       subtitle={l.subtitle}
       foot={
-        <>
+        stepBody ? null : <>
           <Button className="login-link" onClick={onForgotPassword}>{l.forgot}</Button>
           <p className="login-foot-row">
             <span className="login-foot-text">{l.noAccount}</span>
@@ -94,7 +99,7 @@ export default function LoginCanvas({
         </>
       }
     >
-      <form
+      {stepBody ? <div className="login-card">{stepBody}</div> : <form
         className="login-card"
         onSubmit={(e) => {
           e.preventDefault();
@@ -152,7 +157,7 @@ export default function LoginCanvas({
           <img className="login-google-icon" src={assetUrl(baseUrl, '/icons-brand/google.svg')} alt="" draggable={false} />
           {l.google}
         </Button>
-      </form>
+      </form>}
     </LoginShell>
   );
 }
