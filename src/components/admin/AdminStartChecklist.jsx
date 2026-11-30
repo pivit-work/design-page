@@ -3,6 +3,7 @@ import SectionLabel from './SectionLabel.jsx';
 import LinkButton from './LinkButton.jsx';
 import Button from '../shared/Button.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
+import { CheckGlyph } from '../shared/lineIcons.jsx';
 
 /**
  * 어드민 개요 «시작 점검» 카드 (pivit-work PW-3471 · 기획 admin-spec.md §2.7 · 시안 admin-app.jsx StartChecklist).
@@ -37,7 +38,7 @@ export default function AdminStartChecklist({ state, steps = [], allDone = false
       <Card className="admin-start-check is-done">
         <div className="admin-start-check-done" data-testid="admin-start-checklist">
           <span className="admin-start-check-done-text">
-            <span className="admin-start-check-mark is-done" aria-hidden="true">✓</span>
+            <span className="admin-start-check-mark is-done" aria-hidden="true"><CheckGlyph size={12} focusable="false" /></span>
             {labels.allDone}
           </span>
           {hideButton}
@@ -85,7 +86,7 @@ export default function AdminStartChecklist({ state, steps = [], allDone = false
                   {firstLeave && <div className="admin-start-check-group">{labels.leaveGroup}</div>}
                   <div className="admin-start-check-row" data-testid={`admin-start-checklist-step-${s.key}`} data-status={s.status}>
                     <span className={`admin-start-check-mark is-${s.status}`} aria-hidden="true">
-                      {s.status === 'done' ? '✓' : null}
+                      {s.status === 'done' ? <CheckGlyph size={12} focusable="false" /> : null}
                     </span>
                     <div className="admin-start-check-text">
                       <div className={`admin-start-check-name${s.status === 'done' ? ' is-done' : ''}`}>{s.name}</div>
