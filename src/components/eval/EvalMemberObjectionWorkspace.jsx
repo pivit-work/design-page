@@ -179,6 +179,25 @@ function InterimBox({ item, onSendInterim, maxLength, L }) {
   );
 }
 
+/**
+ * pivit-work PW-3490 — 이의를 낸 인사 담당자 본인 화면의 [판단자 지정]: 같은 버튼을 꺼 두고 아래에 까닭 한 줄
+ * (hr §8.7-A `판단자 지정` 행 · 엣지 행). `reason` 'self' · 'self_no_other_hr'.
+ */
+function AssignJudgeBlocked({ reason, L }) {
+  return (
+    <Stack gap="xs">
+      <div className="evc-card-buttons">
+        <Button className="evc-btn is-primary" disabled data-testid="evrr-obj-assign">
+          {L.assignJudge}
+        </Button>
+      </div>
+      <NoteText tone="read" data-testid="evrr-obj-assign-blocked">
+        {reason === 'self_no_other_hr' ? L.assignJudgeNoOtherHr : L.assignJudgeSelf}
+      </NoteText>
+    </Stack>
+  );
+}
+
 function AssignJudge({ item, onAssignJudge, L }) {
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState(null);
@@ -294,10 +313,12 @@ function RouteSection({ item, fmtDateTime, L }) {
         )}
         {item.judgeAssigned && !item.judgeMissing ? (
           <NoteText data-testid="evrr-obj-judge-assigned">
-            {fill(L.judgeAssigned, {
-              name: item.judgeAssigned.byName ?? '',
-              date: fmtDateTime(item.judgeAssigned.at),
-            })}
+            {item.judgeAssigned.auto
+              ? fill(L.judgeAutoAssigned, { date: fmtDateTime(item.judgeAssigned.at) })
+              : fill(L.judgeAssigned, {
+                  name: item.judgeAssigned.byName ?? '',
+                  date: fmtDateTime(item.judgeAssigned.at),
+                })}
           </NoteText>
         ) : null}
       </Stack>
@@ -464,7 +485,11 @@ function Panel({
             {item.canNudge ? (
               <NudgeButton item={item} onNudge={onNudge} onToast={onToast} fmtTime={fmtTime} L={L} />
             ) : null}
-            {item.canAssignJudge ? <AssignJudge item={item} onAssignJudge={onAssignJudge} L={L} /> : null}
+            {item.canAssignJudge ? (
+              <AssignJudge item={item} onAssignJudge={onAssignJudge} L={L} />
+            ) : item.assignJudgeBlocked ? (
+              <AssignJudgeBlocked reason={item.assignJudgeBlocked} L={L} />
+            ) : null}
             <InterimBox item={item} onSendInterim={onSendInterim} maxLength={interimMaxLength} L={L} />
             {item.canDecide ? (
               <Stack gap="xs">

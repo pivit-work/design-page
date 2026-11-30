@@ -124,6 +124,11 @@ export const OBJECTION_WORKSPACE_LABELS = {
   judgeRound: '{name} · {round}차 평가자',
   /** `{name}` 지정한 인사 담당자 · `{date}` 시각. */
   judgeAssigned: '지정 · {name} · {date}',
+  /** pivit-work PW-3490 — 누를 사람 없이 소속 조직장으로 자동 지정. `{date}` 시각. */
+  judgeAutoAssigned: '자동 지정 · {date}',
+  /** pivit-work PW-3490 — 이의를 낸 인사 담당자 본인에게 꺼진 [판단자 지정] 아래 줄(`item.assignJudgeBlocked`). */
+  assignJudgeSelf: '본인이 낸 이의라 판단자를 고를 수 없습니다. 다른 인사 담당자가 고릅니다.',
+  assignJudgeNoOtherHr: '이 사이클에 다른 인사 담당자를 더해야 판단자를 정할 수 있습니다',
   judgeMissingNote: '판단자가 퇴사했거나 권한이 없습니다. 기한 알림은 인사 담당자가 받습니다.',
   aiSummaryTitle: 'AI 관여 기록',
   aiSummaryHint: '평가 기록에서 읽은 사실입니다. AI 가 쓴 글이 아닙니다.',
@@ -253,6 +258,8 @@ export const LEADER_OBJECTION_LABELS = {
   pathCommittee:
     '결정은 이 구성원의 등급을 확정한 캘리브레이션 위원회가 합니다. 이 화면에서는 의견만 남길 수 있습니다',
   pathAssigned: '인사 담당자가 이 이의의 판단자로 지정했습니다',
+  /** pivit-work PW-3490 — `pathLine: 'auto'`. */
+  pathAuto: '판단자가 없어 소속 조직장으로 이 이의의 판단자가 되었습니다',
   withdrawn: '본인이 철회했습니다',
   decisionTitle: '이의 결정',
   loadFailed: '구성원 이의를 불러오지 못했습니다',

@@ -31,6 +31,7 @@ import { LEADER_OBJECTION_LABELS, fillObjectionText as fill } from './evalObject
 const PATH_KEY = {
   judge: 'pathJudge',
   assigned: 'pathAssigned',
+  auto: 'pathAuto',
   evaluator: 'pathEvaluator',
   committee: 'pathCommittee',
 };
