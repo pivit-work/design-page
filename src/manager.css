@@ -892,3 +892,8 @@
   line-height: 20px;
   color: var(--text-primary);
 }
+/* 태그 막대 끝 숫자 «30명»이 디자이너 칸 폭(24)에서 두 줄로 꺾인다 — 이 탭에서만 글자 폭만큼 늘린다(로컬 확인 꺾임 검사). */
+.mgr-report .tl-weekly-tag-count {
+  width: auto;
+  white-space: nowrap;
+}

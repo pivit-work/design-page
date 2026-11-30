@@ -127,7 +127,12 @@ function BlockView({ block }) {
                 ) : (
                   <span className="mgr-report-row-value">
                     {r.value}
-                    {r.trend && <span className={`mgr-report-trend${toneClass(r.trend.tone)}`}>{r.trend.text}</span>}
+                    {r.trend && (
+                      <>
+                        {' '}
+                        <span className={`mgr-report-trend${toneClass(r.trend.tone)}`}>{r.trend.text}</span>
+                      </>
+                    )}
                   </span>
                 )}
               </div>
