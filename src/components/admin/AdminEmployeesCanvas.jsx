@@ -1011,7 +1011,8 @@ function RowActionMenu({
     }
     if (member.employmentStatus === 'terminated') return null;
     if (member.offboardingScheduled) {
-      if (!onCancelOffboarding) return null;
+      /* 이 행을 퇴사 처리할 수 없는 사람(`offboardHidden`)에게는 «퇴사 예약 취소»도 없다 — 예약 · 처리 · 취소가 한 권한(pivit-work PW-3429). */
+      if (!onCancelOffboarding || member.offboardHidden) return null;
       return (
         <>
           <div className="admin-emp-row-menu-divider" />
