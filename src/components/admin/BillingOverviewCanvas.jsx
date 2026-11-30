@@ -548,6 +548,12 @@ export default function BillingOverviewCanvas({
   /** 계좌로 내는 회사의 결제 실패 띠 버튼 `{ actionLabel, onAction }` — 없으면 [지금 갱신] 그대로 (PW-3272) */
   dunningDeposit = null,
   /**
+   * 정기 결제 방법이 회사 통장 송금인 회사 `{ label, desc }` (PW-3272) — 등록된 카드가 없어도 «결제수단 없음» 경고 ·
+   * «다음 청구일에 결제가 실패합니다» · [결제수단 등록] 대신 방법 이름과 설명을 보인다. 청구서를 받아 송금하니 다음 청구가
+   * 실패하지 않는다(결제수단 화면 «정기 결제 방법»과 같은 글). 없으면 카드 회사 그대로.
+   */
+  wireRegularMethod = null,
+  /**
    * 유료 AI 실행 배너 (PW-2191 · screen-billing-overview.policy.md 「유료 AI 실행 배너」 행).
    * Starter·Growth 회사가 이번 달 AI 실행 횟수를 80% 이상 썼거나 다 썼을 때만 채운다.
    * 모양·필드는 `recordingBanner` 와 같고, 둘 다 있으면 녹음 → AI 순으로 쌓는다.
@@ -1102,8 +1108,10 @@ export default function BillingOverviewCanvas({
               {sub.status === 'active' && !isFree && !sub.cancelAtPeriodEnd && !holding && (
                 <Btn kind="secondary" onClick={onNavigatePlans} disabled={!canEdit}>{labels.changePlan}</Btn>
               )}
-              {sub.status === 'past_due' && (
-                <Btn onClick={onNavigateMethods} disabled={!canEdit}>{labels.updateMethod}</Btn>
+              {sub.status === 'past_due' && (dunningDeposit
+                // 계좌로 내는 회사 — 결제 실패 띠와 같게 [결제수단 갱신] 대신 [입금 안내 보기] (PW-3272)
+                ? <Btn onClick={dunningDeposit.onAction} disabled={!canEdit}>{dunningDeposit.actionLabel}</Btn>
+                : <Btn onClick={onNavigateMethods} disabled={!canEdit}>{labels.updateMethod}</Btn>
               )}
               {arrears && (
                 <Btn onClick={onNavigateMethods} disabled={!canEdit}>{labels.arrearsAction}</Btn>
@@ -1291,6 +1299,13 @@ export default function BillingOverviewCanvas({
                     {/* 결제사가 유효기간을 안 알려 주는 카드(토스 자동결제 등록)는 exp 가 비어 온다 — 줄째 생략 */}
                     {sub.method.exp && (
                       <p style={TEXT_SM}>{labels.methodExp(sub.method.exp)}</p>
+                    )}
+                  </>
+                ) : wireRegularMethod ? (
+                  <>
+                    <p data-testid="billing-wire-regular-method" style={METHOD}>{wireRegularMethod.label}</p>
+                    {wireRegularMethod.desc && (
+                      <p style={TEXT_XS}>{wireRegularMethod.desc}</p>
                     )}
                   </>
                 ) : (
