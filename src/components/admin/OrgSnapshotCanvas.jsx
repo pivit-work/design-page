@@ -80,6 +80,9 @@ const DEFAULT_LABELS = {
   /* 명단 쪽 넘김 — 구성원 설정 목록과 같은 모양·문구 (2026-09-23 성능 점검). */
   rosterPagination: { of: '/', prev: '이전', next: '다음' },
   rosterEmpty: '조회일 기준 재직 인원이 없습니다',
+  /** 명단만 따로 받다 실패했을 때 판 안 안내 · 다시 받기(org-snapshot-spec §1 «원본 명단 판» · PW-3216) */
+  rosterLoadError: '명단을 불러오지 못했습니다',
+  rosterRetry: '다시 시도',
   roster: {
     index: '#',
     name: '이름',
@@ -405,7 +408,10 @@ const ROSTER_PAGE_SIZE = 50;
 /** 기록 없는 재입사 전 기간 줄에서도 그대로 두는 칸(asof 정책 E29) — 비어 있어도 그 이유가 아니다. */
 const REHIRE_KEPT_COLUMNS = new Set(['name', 'nickname', 'displayName', 'email', 'employeeCode', 'employmentStatus']);
 
-function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, rowBadge, extraColumns = [], baseColumns }) {
+/** 명단을 받는 동안 표 자리 — 머리 줄 + 회색 줄 3개(회사 자산 목록 로딩과 같은 꼴 · PW-3216). 열은 받은 뒤와 같다. */
+const ROSTER_SKELETON_ROWS = [0, 1, 2];
+
+function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, rowBadge, extraColumns = [], baseColumns, loading = false }) {
   // 기록 없는 재입사 전 기간 줄의 빈 칸 — 왜 비었는지(asof 정책 E29). 조직 현황 지난 조회일 명단도 같은 줄이다.
   // 서버가 비운 칸(발령성 칸·매니저·입사일·확정등급·연봉)에만 — 그대로 두는 칸과 양식 열은 다른 이유로 빈다.
   const extraKeys = new Set(extraColumns.map((c) => c.key));
@@ -426,6 +432,29 @@ function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, 
   const pageRows = rows.slice(offset, offset + ROSTER_PAGE_SIZE);
   const goTo = (p) => setPageState({ rows, page: Math.max(1, Math.min(totalPages, p)) });
   const pager = labels.rosterPagination ?? DEFAULT_LABELS.rosterPagination;
+  if (loading) {
+    return (
+      <RosterTable
+        scroll="both"
+        maxHeight={520}
+        minWidth={1100}
+        nowrap
+        tableClassName="admin-snap-table admin-snap-roster"
+        testId="status-roster-loading"
+        rows={ROSTER_SKELETON_ROWS}
+        rowKey={(i) => i}
+        columns={[
+          { key: '#', header: labels.roster.index, width: 40, sticky: true, render: () => <Skeleton height={14} /> },
+          ...columns.map((c) => ({
+            key: c,
+            header: labels.roster[c],
+            ...(c === 'name' ? { sticky: true } : {}),
+            render: () => <Skeleton height={14} />,
+          })),
+        ]}
+      />
+    );
+  }
   if (rows.length === 0) {
     return <EmptyState size="lg" description={labels.rosterEmpty} />;
   }
@@ -707,6 +736,13 @@ function OrgSnapshotStatusView({
   error = null, onRetry,
   /** 지난 날짜 안내 `{ title, body }` — 조회 줄 바로 아래 바탕 없는 안내 줄(PW-3134 · 종전엔 탭 위 주황 띠) */
   notice = null,
+  /**
+   * 원본 명단만 따로 받을 때(PW-3216 · org-snapshot-spec §1 «원본 명단 판») — `'loading'` 이면 표 자리에 머리 줄 + 회색 줄 3개,
+   * `'error'` 면 판 안에 `rosterLoadError` + [다시 시도](`onRosterRetry` · 판만 다시 받는다). 미주입이면 종전대로 `data.roster` 를 그린다.
+   */
+  rosterState = null, onRosterRetry,
+  /** 판 머리 «재직 N명» — 명단을 아직 안 받았을 때도 요약 카드 «재직 인원»과 같은 수를 바로 보인다. 미주입이면 명단 줄 수 */
+  rosterCount = null,
 }) {
   const tabKeys = ['summary', 'employment', 'jobgroup', 'age'];
   const {
@@ -958,16 +994,35 @@ function OrgSnapshotStatusView({
           </Button>
         )}
       >
-        <NoticeLines tone="muted" lines={[`${queryDate} · ${countText(labels, roster.length)} · ${labels.rosterHint}`]} />
+        {/* 기록 시작 전(C1)이면 인원은 «—» — 0 으로 쓰면 «그날 0명»이라는 사실 주장이 된다(§1 «0 금지») */}
+        <NoticeLines tone="muted" lines={[`${queryDate} · ${noRecord ? '—' : countText(labels, rosterCount ?? roster.length)} · ${labels.rosterHint}`]} />
         {rosterOpen && (
-          <SnapshotRoster
-            rows={roster}
-            labels={labels}
-            showSalary={showSalary}
-            onMemberClick={onRosterMemberClick}
-            extraColumns={rosterExtraColumns}
-            baseColumns={rosterColumns}
-          />
+          noRecord
+            ? <EmptyState size="lg" data-testid="status-roster-c1" title={labels.asofOutOfRangeTitle} description={labels.asofOutOfRangeBody} />
+            : rosterState === 'error'
+              ? (
+                <EmptyState
+                  size="lg"
+                  data-testid="status-roster-error"
+                  title={labels.rosterLoadError}
+                  actions={
+                    <Button variant="secondary" size="sm" onClick={() => onRosterRetry?.()} data-testid="status-roster-retry">
+                      {labels.rosterRetry}
+                    </Button>
+                  }
+                />
+              )
+              : (
+                <SnapshotRoster
+                  rows={roster}
+                  labels={labels}
+                  showSalary={showSalary}
+                  onMemberClick={onRosterMemberClick}
+                  extraColumns={rosterExtraColumns}
+                  baseColumns={rosterColumns}
+                  loading={rosterState === 'loading'}
+                />
+              )
         )}
       </Panel>
       </>)}
@@ -2920,6 +2975,10 @@ export default function OrgSnapshotCanvas({
   onExportRoster,
   onDrilldown,
   onRosterMemberClick,
+  /** 원본 명단만 따로 받는 상태 `'loading' | 'error' | null` · 다시 받기 · 판 머리 인원 (PW-3216 — `OrgSnapshotStatusView` 참고) */
+  rosterState = null,
+  onRosterRetry,
+  rosterCount = null,
   // As Of (시점별 조직 스냅샷)
   asOf = {},
   asOfDate = '',
@@ -3063,6 +3122,9 @@ export default function OrgSnapshotCanvas({
               rosterColumns={rosterColumns}
               today={today}
               coverageFrom={coverageFrom}
+              rosterState={rosterState}
+              onRosterRetry={onRosterRetry}
+              rosterCount={rosterCount}
             />
           )}
           {view === 'asof' && (
