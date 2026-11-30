@@ -131,9 +131,12 @@ export default function TwoFactorCardBody({
     body = (
       <div className="msc-row" data-testid="two-factor-load-failed">
         <div className="msc-row-sub">{l.loadFailed}</div>
-        <Button variant="secondary" size="sm" className="admin-notif-btn" onClick={onRetry} data-testid="two-factor-retry">
-          {l.retry}
-        </Button>
+        {/* 다시 해도 안 되는 실패(대신 로그인 세션)는 [다시 시도]를 두지 않는다 — 부르는 쪽이 onRetry 를 안 준다. */}
+        {onRetry && (
+          <Button variant="secondary" size="sm" className="admin-notif-btn" onClick={onRetry} data-testid="two-factor-retry">
+            {l.retry}
+          </Button>
+        )}
       </div>
     );
   } else if (view === 'scan') {
@@ -337,7 +340,7 @@ export default function TwoFactorCardBody({
   return (
     <div data-testid="two-factor-panel">
       {heading && (
-        <div className="admin-section-label" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="admin-section-label" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
           <span>{l.title}</span>
           {required && view !== 'enrolled' && view !== 'sso' && (
             <StatusBadge className="admin-pill" tone="danger" data-testid="two-factor-required-badge">

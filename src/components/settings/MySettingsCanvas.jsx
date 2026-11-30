@@ -3170,11 +3170,17 @@ export default function MySettingsCanvas({
                     {passwordState.error}
                   </p>
                 )}
+                {/* 잠김 — 해제 경로 [비밀번호 재설정 메일 받기] (my-settings-spec §8-A «표시» · pivit-work PW-682). 앱이 버튼을 준다. */}
+                {passwordState.lockAction && (
+                  <div style={{ marginTop: 8 }} data-testid="pw-lock-action">
+                    {passwordState.lockAction}
+                  </div>
+                )}
                 <button
                   type="button"
                   className={`msc-save-btn${passwordState.saved ? ' is-saved' : ''}`}
                   style={{ marginTop: 12, padding: '10px 0', fontSize: 13 }}
-                  disabled={!pwReady || passwordState.saving}
+                  disabled={!pwReady || passwordState.saving || !!passwordState.lockAction}
                   onClick={() =>
                     onChangePassword &&
                     onChangePassword({

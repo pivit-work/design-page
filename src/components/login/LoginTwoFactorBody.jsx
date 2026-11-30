@@ -12,6 +12,9 @@ import TextInput from '../shared/TextInput.jsx';
  * ⚠️ 디자이너 원본이 없다 — 로그인 카드가 이미 쓰는 조각(`login-label` · `login-field` · `login-input` · `login-submit` ·
  * `login-link` · `login-warning` · `login-foot-text`)만 조합했다(design-review).
  */
+/** 설명 줄 — 로그인 카드의 설명 글(부제 `.login-subtitle` · 바닥 줄)과 같은 12px 2단계 글씨. */
+const DESC = { margin: 0, fontSize: 12, lineHeight: '18px', color: 'var(--text-secondary)' };
+
 export default function LoginTwoFactorBody({
   kind = 'code',
   mode = 'app',
@@ -33,7 +36,7 @@ export default function LoginTwoFactorBody({
         <div className="login-label" style={{ fontWeight: 600 }}>
           {l.enrollTitle}
         </div>
-        <p className="login-foot-text" style={{ margin: 0 }} data-testid="login-two-factor-enroll-notice">
+        <p className="login-foot-text" style={DESC} data-testid="login-two-factor-enroll-notice">
           {l.enrollNotice}
         </p>
         <Button className="login-submit" onClick={onEnroll} data-testid="login-two-factor-enroll-start">
@@ -56,7 +59,7 @@ export default function LoginTwoFactorBody({
       <div className="login-label" style={{ fontWeight: 600 }}>
         {l.title}
       </div>
-      <p className="login-foot-text" data-testid="login-two-factor-desc" style={{ margin: 0 }}>
+      <p className="login-foot-text" data-testid="login-two-factor-desc" style={DESC}>
         {app ? l.codeDesc : l.backupDesc}
       </p>
       <FormField label={app ? l.codeLabel : l.backupLabel} className="login-field" labelClassName="login-label">
