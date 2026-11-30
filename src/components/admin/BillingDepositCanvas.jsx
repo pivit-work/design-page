@@ -236,6 +236,8 @@ const CONFIRMED_MARK_STYLE = {
 
 function badgeFor(deposit, view, L) {
   if (view === 'checking') return { tone: 'progress', text: L.badge.checking };
+  // 결제 실패 청구서의 [입금 안내 보기] — 계좌 · 금액은 입금 대기 모양으로 그리되 딱지는 «결제 실패» 그대로 (pivit-work PW-3272)
+  if (deposit.pastDueDetail) return { tone: 'danger', text: L.badge.pastDue };
   switch (deposit.state) {
     case 'partial': return { tone: 'warning', text: L.badge.partial };
     case 'reviewing': return { tone: 'progress', text: L.badge.reviewing };
