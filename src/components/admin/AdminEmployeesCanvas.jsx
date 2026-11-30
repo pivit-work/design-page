@@ -1028,6 +1028,9 @@ function RowActionMenu({
         </>
       );
     }
+    /* 보는 사람이 이 행을 퇴사 처리할 수 없으면(역할 보유자의 «퇴사 처리» 대상 범위 밖 · pivit-work PW-3429)
+       항목과 구분선을 아예 뺀다 — 흐림 + 사유는 아래 `adminGuard.offboard`. */
+    if (member.offboardHidden) return null;
     /* 본인 · 마지막 어드민(admin-spec §3.2-C S1·S2 · pivit-work PW-2492) — 대표 행과 같은 모양.
        대표이기도 하면 위 대표 문구가 먼저다. 사유 문구는 부르는 쪽이 판정해 `member.adminGuard.offboard` 로 준다. */
     const blockedTip = member.isCeo ? labels.menu.deactivateCeoBlocked : member.adminGuard?.offboard;
