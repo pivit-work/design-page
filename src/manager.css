@@ -897,3 +897,5 @@
   width: auto;
   white-space: nowrap;
 }
+/* 꼭 읽을 실패 문구는 흐린 회색이 아니라 보조 글자색(흐린 회색 금지 · 디자이너 빈 안내 글은 그대로) */
+.mgr-report .tl-weekly-empty-text.is-alert { color: var(--text-secondary); }

@@ -18,7 +18,7 @@ import MemberAiButton from '../oneonone/MemberAiButton.jsx';
  *   kinds        [{ value, label }] · kind · onKindChange · kindAriaLabel
  *   period       { label, prevLabel, nextLabel, onPrev, onNext, nextDisabled }
  *   state        'loading' | 'failed' | 'empty' | 'report'
- *   empty        { message, messageRole?, action: { label, pending, onClick }, notices?: [{ text, role }] }   (state 'empty')
+ *   empty        { message, messageRole?, action: { label, pending, onClick }, notices?: [{ text, role }], csvLabel? }   (state 'empty' · csvLabel 이면 꺼진 [CSV])
  *   failed       { message, retryLabel, onRetry }                                                         (state 'failed')
  *   report       { title, meta: string[], conditions?: { title, lines }, sections: Section[],
  *                  actions: { csvLabel, onCsv, regenerate: { label, pending, onClick } }, notices?: [{ text, role }] }
@@ -121,7 +121,7 @@ function BlockView({ block }) {
                 {r.badges ? (
                   <span className="mgr-report-row-badges">
                     {r.badges.map((b) => (
-                      <StatusBadge key={b.text} tone={b.tone}>{b.text}</StatusBadge>
+                      <StatusBadge key={b.text} tone={b.tone} className="mgr-krd-pill">{b.text}</StatusBadge>
                     ))}
                   </span>
                 ) : (
@@ -227,14 +227,14 @@ export default function TeamReportPanel({
   } else if (state === 'failed' && failed) {
     body = (
       <div className="tl-weekly-empty">
-        <p className="tl-weekly-empty-text" role="alert">{failed.message}</p>
+        <p className="tl-weekly-empty-text is-alert" role="alert">{failed.message}</p>
         <Button variant="secondary" size="md" onClick={failed.onRetry}>{failed.retryLabel}</Button>
       </div>
     );
   } else if (state === 'empty' && empty) {
     body = (
       <div className="tl-weekly-empty">
-        <p className="tl-weekly-empty-text" role={empty.messageRole}>{empty.message}</p>
+        <p className={`tl-weekly-empty-text${empty.messageRole === 'alert' ? ' is-alert' : ''}`} role={empty.messageRole}>{empty.message}</p>
         <MemberAiButton
           label={empty.action.label}
           pending={empty.action.pending}
@@ -244,6 +244,12 @@ export default function TeamReportPanel({
         />
         {noticeSlot}
         <Notices notices={empty.notices} />
+        {/* 미생성이면 [CSV 다운로드] 는 보이되 꺼져 있다(정책서 §7A-5 «버튼 비활성»). */}
+        {empty.csvLabel && (
+          <div className="mgr-report-actions">
+            <Button variant="secondary" size="md" disabled>{empty.csvLabel}</Button>
+          </div>
+        )}
       </div>
     );
   } else if (state === 'report' && report) {
