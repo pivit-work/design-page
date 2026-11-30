@@ -402,20 +402,17 @@
 }
 .profile-seg { width: 100%; }
 /* 탭 칸이 좁을 때(화면 400 의 쌓은 창 · 801~1000 두 단의 탭 칸 311 등 · PW-3273) 탭 6개를 줄 폭에 나눠 담으면
-   «AI / 브리핑» 처럼 칸 안 글자가 두 줄로 꺾인다. 칸은 글자 폭 그대로 한 줄로 두고 넘치는 만큼 받침 안에서 옆으로 민다 —
-   넓은 창에서는 다 들어가 지금 모양 그대로다. 고른 칸 표시(.seg-indicator)는 컨트롤 안 offsetLeft 로 놓여 함께 밀린다. */
-.profile-seg-dock {
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-}
+   «AI / 브리핑» 처럼 칸 안 글자가 두 줄로 꺾인다. 칸은 글자 폭 그대로 한 줄로 두고, 줄에 안 들어가는 칸은 회색 띠 안
+   다음 줄로 내린다 — 옆으로 밀어 숨기면 스크롤 막대가 안 보이는 마우스에서 뒤 탭을 못 찾고 고른 칸 그림자가 잘린다(11-30 리뷰).
+   넓은 창에서는 다 들어가 지금 모양 그대로다. 고른 칸 표시(.seg-indicator)는 offsetLeft·offsetTop 으로 놓여 둘째 줄도 따라간다. */
 .profile-seg-dock > .profile-seg {
-  width: max-content;
-  min-width: 100%;
+  flex-wrap: wrap;
+}
+.profile-seg-dock > .profile-seg > * {
+  flex: none;
 }
 .profile-seg-dock .seg-item {
   white-space: nowrap;
-  flex: none;
 }
 
 .profile-tab-body {
