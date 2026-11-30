@@ -81,6 +81,8 @@ const DEFAULT_LABELS = {
   rosterPagination: { of: '/', prev: '이전', next: '다음' },
   rosterEmpty: '조회일 기준 재직 인원이 없습니다',
   /** 명단만 따로 받다 실패했을 때 판 안 안내 · 다시 받기(org-snapshot-spec §1 «원본 명단 판» · PW-3216) */
+  /** 판 머리 «{조회일} 기준 재직 {N}명» — `{count}` 는 `countText`(기록 시작 전이면 «—») (org-snapshot-spec v1.56 §1 «원본 명단 판» · TC-ADM-724) */
+  rosterHeadCount: '{date} 기준 재직 {count}',
   rosterLoadError: '명단을 불러오지 못했습니다',
   rosterRetry: '다시 시도',
   roster: {
@@ -995,7 +997,7 @@ function OrgSnapshotStatusView({
         )}
       >
         {/* 기록 시작 전(C1)이면 인원은 «—» — 0 으로 쓰면 «그날 0명»이라는 사실 주장이 된다(§1 «0 금지») */}
-        <NoticeLines tone="muted" lines={[`${queryDate} · ${noRecord ? '—' : countText(labels, rosterCount ?? roster.length)} · ${labels.rosterHint}`]} />
+        <NoticeLines tone="muted" lines={[`${fill(labels.rosterHeadCount ?? DEFAULT_LABELS.rosterHeadCount, { date: queryDate, count: noRecord ? '—' : countText(labels, rosterCount ?? roster.length) })} · ${labels.rosterHint}`]} />
         {rosterOpen && (
           noRecord
             ? <EmptyState size="lg" data-testid="status-roster-c1" title={labels.asofOutOfRangeTitle} description={labels.asofOutOfRangeBody} />
