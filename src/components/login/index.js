@@ -12,3 +12,4 @@ export { default as SignupPersonalityCanvas } from './SignupPersonalityCanvas.js
 export { default as SignupCompleteCanvas } from './SignupCompleteCanvas.jsx';
 export { default as PasswordResetCanvas } from './PasswordResetCanvas.jsx';
 export { SIGNUP_LABELS, DEFAULT_SIGNUP_STEPS } from './signupLabels.js';
+export { default as LoginTwoFactorBody } from './LoginTwoFactorBody.jsx';
