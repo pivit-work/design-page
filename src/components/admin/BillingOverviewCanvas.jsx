@@ -180,6 +180,8 @@ const DEFAULT_LABELS = {
   refundLinePlanChange: '요금제 변경 차액 결제',
   // 함께 돌려주는 «전자결재 · 휴가 패키지» 결제분 (pivit-work PW-2782 · 해지·환불 정책 §2-A «기본 구독 해지» 행)
   refundLineAddon: '전자결재 · 휴가 패키지',
+  // 인정된 연간 중도 해지의 좌석 추가 결제 줄 (pivit-work PW-3503 · §0 «범위»)
+  refundLineSeat: '좌석 추가 결제',
   // 연간은 다음 갱신 때 1년분이 나간다 — 금액이 1년분이니 줄도 개월 수를 말한다 (PW-757).
   // 날짜를 모르면(첫 결제 전 등) 날짜 없이 — «null ·»이 찍히지 않게 (pivit-work PW-2476).
   nextBillingSub: (date, seats, price, months = 1) =>
@@ -255,6 +257,25 @@ const DEFAULT_LABELS = {
   annualZeroNote: (months) =>
     `사용분이 결제액 이상이라 환불 대상 금액이 없습니다(${months}개월 사용). 기간말 해지를 권장합니다.`,
   monthlyNoRefundNote: '월간 구독은 중도 환불이 없습니다. 기간말 해지로 남은 기간까지 사용하세요.',
+  // 연간 «해지 불가» (pivit-work PW-3503 · cancellation-refund-policy §0 · overview §4 «해지 방식 선택 모달 — 연간») —
+  // 운영 «중도 해지 인정»이 없는 연간 구독의 ⓑ 자리. 첫 문장은 굵게, 이어 계약 끝날 · 고객지원 안내 · [고객지원 문의].
+  annualNoRefundLead: '연간 구독은 약정 기간 중 해지해도 남은 기간을 환불하지 않습니다.',
+  annualNoRefundRest: (lastDay) =>
+    `계약 끝날(${lastDay})까지 쓰고 갱신되지 않습니다. PIVIT 책임으로 서비스를 쓰지 못했거나 법령에 따라 중도 해지할 수 있는 경우에는 고객지원으로 요청해 주세요. 운영팀이 확인하면 이 창에서 즉시 해지·환불을 고르실 수 있습니다.`,
+  contactSupport: '고객지원 문의',
+  // 해지 예약 중 + 인정 (overview §2 · §4 «[즉시 해지·환불] — 해지 예약 배너») — ⓐ 자리 한 줄 · 배너 안내 줄 · 배너 버튼
+  periodEndAlreadyReserved: (lastDay) =>
+    `기간말 해지가 이미 예약되어 있습니다(${lastDay}까지 이용 · 환불 없음).`,
+  // 계약 끝날 = 다음 청구일 전날 ('YYYY-MM-DD'). 앱이 날짜 표기를 바꾸려면 덮어쓴다.
+  contractLastDay: (nextBillingAt) => {
+    if (!nextBillingAt) return '';
+    const d = new Date(`${nextBillingAt}T00:00:00Z`);
+    if (Number.isNaN(d.getTime())) return nextBillingAt;
+    d.setUTCDate(d.getUTCDate() - 1);
+    return d.toISOString().slice(0, 10);
+  },
+  midtermBannerLine: null,
+  midtermBannerAction: '즉시 해지·환불',
   close: '닫기',
 
   // ── 협의 단가 계약 (PW-344 ⑤) ────────────────────────────
@@ -799,6 +820,8 @@ export default function BillingOverviewCanvas({
   // 업그레이드 철회가 끝나지 않은 동안은 요금제가 곧 바뀌는 구독이라 해지·변경 버튼을 숨긴다(overview §2 · PW-2475).
   // 조회 전용(hr_admin)에게도 숨기지 않고 비활성으로 보인다 — 다른 편집 버튼과 같다(overview §2 «hr_admin 처리» · §6 · PW-2476).
   const showCancel = !holding && !isFree && ((sub.status === 'active' && !sub.cancelAtPeriodEnd) || pastDue);
+  // 운영 «중도 해지 인정»이 열린 연간 구독 (pivit-work PW-3503) — 견적이 인정을 실어 온다. 해지 예약 배너의 [즉시 해지·환불]이 여기에 걸린다.
+  const midtermOpen = Boolean(refundQuote?.midterm) && refundQuote?.eligible === true;
   // 이용 정지 (PW-2549·PW-2550) — 상태를 못 불러왔으면 신청 카드를 그리지 않는다.
   const suspended = Boolean(suspension);
   const cancelReqKnown = suspended && !cancellationRequestUnavailable;
@@ -956,15 +979,29 @@ export default function BillingOverviewCanvas({
         />
       )}
 
-      {/* 해지 예약 띠 — 고객지원 철회로 차액을 돌려받는 동안은 [해지 취소]가 없고 돌아간 뒤에 보인다(pivit-work PW-2532 · 시안 billing-app.jsx «!withdrawOpen»). */}
-      {sub.cancelAtPeriodEnd && sub.status === 'active' && (
+      {/* 해지 예약 띠 — 고객지원 철회로 차액을 돌려받는 동안은 [해지 취소]가 없고 돌아간 뒤에 보인다(pivit-work PW-2532 · 시안 billing-app.jsx «!withdrawOpen»).
+          운영 «중도 해지 인정»이 열려 있으면 안내 한 줄과 [즉시 해지·환불] — 같은 해지 창을 연다(pivit-work PW-3503 · overview §2 «[즉시 해지·환불] 버튼 — 해지 예약 배너»).
+          즉시 해지·환불을 요청해 환불 처리 중이면 이 띠 대신 환불 처리 중 띠다(overview §4 같은 행). */}
+      {sub.cancelAtPeriodEnd && sub.status === 'active' && !refundOpen && (
         <BillingNotice
           tone="warn"
           icon={<ClockGlyph size={ICON} />}
           testId="billing-cancel-reserved-banner"
           title={labels.cancelReservedTitle}
-          lines={sentences(labels.cancelReservedDesc(sub.nextBillingAt))}
-          actions={!withdrawal && <Btn kind="secondary" onClick={onUndoCancel} disabled={!canEdit}>{labels.undoCancel}</Btn>}
+          lines={[
+            ...sentences(labels.cancelReservedDesc(sub.nextBillingAt)),
+            ...(midtermOpen && labels.midtermBannerLine ? [labels.midtermBannerLine] : []),
+          ]}
+          actions={(!withdrawal || midtermOpen) && (
+            <>
+              {!withdrawal && <Btn kind="secondary" onClick={onUndoCancel} disabled={!canEdit}>{labels.undoCancel}</Btn>}
+              {midtermOpen && (
+                <Btn kind="danger" onClick={openCancel} disabled={!canEdit}>
+                  {labels.midtermBannerAction}
+                </Btn>
+              )}
+            </>
+          )}
         />
       )}
 
@@ -1376,15 +1413,22 @@ export default function BillingOverviewCanvas({
             </div>
           ) : (
             <Stack gap="3xl">
-              {/* ⓐ 기간말 해지 (항상 노출, 기본·무환불) */}
-              <div style={OPTION}>
-                <div className="tl-group-modal-label">
-                  {labels.periodEndTitle}{' '}
-                  <span style={OPTION_TAG}>{labels.periodEndBadge}</span>
+              {/* ⓐ 기간말 해지 (항상 노출, 기본·무환불) — 이미 해지 예약 중이면(배너의 [즉시 해지·환불]로 연 창) 버튼 없이 한 줄
+                  (pivit-work PW-3503 · overview §4 «[즉시 해지·환불] — 해지 예약 배너» · 시안 billing-app.jsx «sub.cancelAtPeriodEnd ?») */}
+              {sub.cancelAtPeriodEnd ? (
+                <div data-testid="billing-period-end-reserved" style={OPTION}>
+                  <NoticeLines lines={[labels.periodEndAlreadyReserved(labels.contractLastDay(sub.nextBillingAt))]} />
                 </div>
-                <NoticeLines lines={sentences(labels.periodEndDesc(sub.nextBillingAt, plan.label))} />
-                <Btn kind="secondary" onClick={handlePeriodEnd}>{labels.periodEndAction}</Btn>
-              </div>
+              ) : (
+                <div style={OPTION}>
+                  <div className="tl-group-modal-label">
+                    {labels.periodEndTitle}{' '}
+                    <span style={OPTION_TAG}>{labels.periodEndBadge}</span>
+                  </div>
+                  <NoticeLines lines={sentences(labels.periodEndDesc(sub.nextBillingAt, plan.label))} />
+                  <Btn kind="secondary" onClick={handlePeriodEnd}>{labels.periodEndAction}</Btn>
+                </div>
+              )}
 
               {/* ⓑ 즉시 해지+환불 (환불 사유 충족 시에만 노출) — 견적을 다시 받는 동안은 옛 금액 대신 불러오는 중(ⓒ 와 같은 줄) */}
               {refundQuoteLoading ? (
@@ -1405,7 +1449,7 @@ export default function BillingOverviewCanvas({
                     <div data-testid="billing-refund-lines" style={{ ...COL, alignSelf: 'stretch' }}>
                       {quote.lines.map((line) => (
                         <div key={line.invoiceId} style={{ ...TEXT_SM, display: 'flex', justifyContent: 'space-between' }}>
-                          <span>{line.kind === 'plan_change' ? labels.refundLinePlanChange : line.kind === 'addon' ? labels.refundLineAddon : labels.refundLineSubscription}</span>
+                          <span>{line.kind === 'plan_change' ? labels.refundLinePlanChange : line.kind === 'addon' ? labels.refundLineAddon : line.kind === 'seat' ? labels.refundLineSeat : labels.refundLineSubscription}</span>
                           <span>{won(line.amount)}</span>
                         </div>
                       ))}
@@ -1419,6 +1463,20 @@ export default function BillingOverviewCanvas({
                   <Btn kind="danger" onClick={() => void handleRefund()} disabled={refundBusy}>
                     {refundBusy ? labels.refundBusy : labels.refundAction(quote.amount)}
                   </Btn>
+                </div>
+              ) : quote.reason === 'annual_no_refund' ? (
+                /* 연간 «해지 불가» — 운영 인정이 없으면 ⓑ 대신 회색 안내 + [고객지원 문의] (pivit-work PW-3503 · overview §4 «해지 방식 선택 모달 — 연간») */
+                <div data-testid="billing-annual-no-refund" style={OPTION}>
+                  <BillingInlineNote icon={<InfoGlyph size={14} />}>
+                    <strong style={{ color: 'var(--text-primary)' }}>{labels.annualNoRefundLead}</strong>{' '}
+                    {/* 꼭 읽을 안내(계약 끝날 · 고객지원 요청법)라 흐린 회색이 아니라 보조 글자색(frontend-traps «흐린 회색 금지») */}
+                    <span style={{ color: 'var(--text-secondary)' }}>
+                      {labels.annualNoRefundRest(labels.contractLastDay(sub.nextBillingAt))}
+                    </span>
+                  </BillingInlineNote>
+                  {onContactSupport && (
+                    <Btn kind="secondary" onClick={onContactSupport}>{labels.contactSupport}</Btn>
+                  )}
                 </div>
               ) : (
                 <BillingInlineNote icon={<InfoGlyph size={14} />}>
