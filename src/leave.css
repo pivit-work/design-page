@@ -96,6 +96,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
+  /* 매니저 KPI 칸의 숫자 줄 높이(고정)를 풀어 둘째 줄이 칸 안에 든다 — 한 줄이면 높이는 같다 */
+  height: auto;
 }
 
 /* «/ 22일 4시간»은 한 덩어리로 내린다(숫자와 «/» 가 갈라지지 않게) */
