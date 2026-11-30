@@ -164,8 +164,9 @@
   border-color: var(--utility-warning-200);
   color: var(--utility-warning-700);
 }
-.admin-kit-notice.is-warn .admin-kit-notice-icon,
-.admin-kit-notice.is-warn .admin-kit-notice-desc { color: var(--utility-warning-600); }
+.admin-kit-notice.is-warn .admin-kit-notice-icon { color: var(--utility-warning-600); }
+/* 설명 줄은 꼭 읽을 글 — -600 은 밝은 바탕 대비 3.3 이라 첫 줄과 같은 -700(대비 5.2 · pivit-work PW-3368) */
+.admin-kit-notice.is-warn .admin-kit-notice-desc { color: var(--utility-warning-700); }
 .admin-kit-notice.is-error {
   background: var(--utility-error-50);
   border-color: var(--utility-error-200);
