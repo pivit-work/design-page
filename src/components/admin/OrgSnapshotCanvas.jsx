@@ -413,7 +413,7 @@ const REHIRE_KEPT_COLUMNS = new Set(['name', 'nickname', 'displayName', 'email',
 /** 명단을 받는 동안 표 자리 — 머리 줄 + 회색 줄 3개(회사 자산 목록 로딩과 같은 꼴 · PW-3216). 열은 받은 뒤와 같다. */
 const ROSTER_SKELETON_ROWS = [0, 1, 2];
 
-function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, rowBadge, extraColumns = [], baseColumns, loading = false }) {
+function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, rowBadge, extraColumns = [], baseColumns, loading = false, failure = null }) {
   // 기록 없는 재입사 전 기간 줄의 빈 칸 — 왜 비었는지(asof 정책 E29). 조직 현황 지난 조회일 명단도 같은 줄이다.
   // 서버가 비운 칸(발령성 칸·매니저·입사일·확정등급·연봉)에만 — 그대로 두는 칸과 양식 열은 다른 이유로 빈다.
   const extraKeys = new Set(extraColumns.map((c) => c.key));
@@ -434,7 +434,8 @@ function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, 
   const pageRows = rows.slice(offset, offset + ROSTER_PAGE_SIZE);
   const goTo = (p) => setPageState({ rows, page: Math.max(1, Math.min(totalPages, p)) });
   const pager = labels.rosterPagination ?? DEFAULT_LABELS.rosterPagination;
-  if (loading) {
+  // 받는 동안 · 받지 못했을 때 — 표 머리 줄은 그대로 두고 그 아래만 바꾼다(회사 자산 목록과 같은 꼴 · PW-3216).
+  if (loading || failure) {
     return (
       <RosterTable
         scroll="both"
@@ -442,8 +443,8 @@ function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, 
         minWidth={1100}
         nowrap
         tableClassName="admin-snap-table admin-snap-roster"
-        testId="status-roster-loading"
-        rows={ROSTER_SKELETON_ROWS}
+        testId={loading ? 'status-roster-loading' : 'status-roster-failed'}
+        rows={loading ? ROSTER_SKELETON_ROWS : []}
         rowKey={(i) => i}
         columns={[
           { key: '#', header: labels.roster.index, width: 40, sticky: true, render: () => <Skeleton height={14} /> },
@@ -454,6 +455,7 @@ function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, 
             render: () => <Skeleton height={14} />,
           })),
         ]}
+        empty={failure}
       />
     );
   }
@@ -1001,21 +1003,19 @@ function OrgSnapshotStatusView({
         {rosterOpen && (
           noRecord
             ? <EmptyState size="lg" data-testid="status-roster-c1" title={labels.asofOutOfRangeTitle} description={labels.asofOutOfRangeBody} />
-            : rosterState === 'error'
-              ? (
-                <EmptyState
-                  size="lg"
-                  data-testid="status-roster-error"
-                  title={labels.rosterLoadError}
-                  actions={
-                    <Button variant="secondary" size="sm" onClick={() => onRosterRetry?.()} data-testid="status-roster-retry">
-                      {labels.rosterRetry}
-                    </Button>
-                  }
-                />
-              )
-              : (
+            : (
                 <SnapshotRoster
+                  failure={rosterState === 'error' ? (
+                    <EmptyState
+                      data-testid="status-roster-error"
+                      title={labels.rosterLoadError}
+                      actions={
+                        <Button variant="secondary" size="sm" onClick={() => onRosterRetry?.()} data-testid="status-roster-retry">
+                          {labels.rosterRetry}
+                        </Button>
+                      }
+                    />
+                  ) : null}
                   rows={roster}
                   labels={labels}
                   showSalary={showSalary}
