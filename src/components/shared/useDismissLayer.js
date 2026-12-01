@@ -30,11 +30,15 @@ import { confirmOpen, isTopLayer, pushLayer } from './dismissStack.js';
  * @param {boolean} [enabled=true]  열려 있을 때만 true. false 면 아무것도 듣지 않는다.
  * @param {() => void} [onEscape]  Esc 만 따로 받을 때(바깥 누르기는 저장·Esc 는 취소인 편집기).
  *        없으면 Esc 도 onClose 다.
+ * @param {{ ignoreScrollbar?: boolean }} [options]  `ignoreScrollbar` — 스크롤 칸의 스크롤바를 누른 것은 바깥 누르기로
+ *        치지 않는다. 고른 것을 [추가]로 확정하는 겹창처럼 닫히면 입력을 잃는 층에 쓴다(pivit-work PW-3526 —
+ *        본문을 끌어 [추가]까지 내려가려다 고른 사람이 버려졌다).
  */
-export default function useDismissLayer(onClose, panelRef, inside, enabled = true, onEscape) {
+export default function useDismissLayer(onClose, panelRef, inside, enabled = true, onEscape, options) {
   const onCloseRef = useRef(onClose);
   const onEscapeRef = useRef(onEscape);
   const insideRef = useRef(inside);
+  const ignoreScrollbar = !!options?.ignoreScrollbar;
   useLayoutEffect(() => {
     onCloseRef.current = onClose;
     onEscapeRef.current = onEscape;
@@ -55,9 +59,16 @@ export default function useDismissLayer(onClose, panelRef, inside, enabled = tru
       });
     };
     const openingEvent = typeof window !== 'undefined' ? window.event : undefined;
+    const onScrollbar = (e) => {
+      const t = e.target;
+      if (!(t instanceof Element)) return false;
+      const scrolls = t.scrollHeight > t.clientHeight || t.scrollWidth > t.clientWidth;
+      return scrolls && t.clientWidth > 0 && (e.offsetX >= t.clientWidth || e.offsetY >= t.clientHeight);
+    };
     const onDown = (e) => {
       if (e === openingEvent) return;
       if (isInside(e.target)) return;
+      if (ignoreScrollbar && onScrollbar(e)) return;
       onCloseRef.current();
     };
     // Esc 는 캡처 단계에서 받고, 이 메뉴가 닫았으면 전파를 끊는다. 창(앱 쪽 창 포함)은 Esc 를
@@ -80,5 +91,5 @@ export default function useDismissLayer(onClose, panelRef, inside, enabled = tru
       window.removeEventListener('keydown', onKey, true);
       popLayer();
     };
-  }, [panelRef, enabled]);
+  }, [panelRef, enabled, ignoreScrollbar]);
 }

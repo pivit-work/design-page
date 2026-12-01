@@ -54,7 +54,7 @@
 /* 편집 중에도 계층 관리 · 만들기가 남아(pivit-work PW-3526 · 정책서 §2 · §4) 단추가 넷이 된다 — 1280 에서는 한 줄에 안 들어가
    단추 글자가 두 줄로 꺾이고 왼쪽 «전체 인원»까지 눌렸다. 단추 글자는 꺾지 않고, 모자라면 단추 묶음이 오른쪽 맞춤으로 다음 줄로 간다.
    왼쪽 탭 · 인원 줄은 줄이지 않는다. 넉넉한 폭(1440)에서는 종전과 같은 한 줄이다. */
-.sq-header-actions { flex-wrap: wrap; justify-content: flex-end; row-gap: 8px; min-width: 0; }
+.sq-header-actions { flex-wrap: wrap; justify-content: flex-end; row-gap: var(--spacing-md); min-width: 0; }
 .sq-header-actions .sq-btn-lg { white-space: nowrap; }
 .pj-header.sq-header > .sq-header-main { flex-shrink: 0; }
 

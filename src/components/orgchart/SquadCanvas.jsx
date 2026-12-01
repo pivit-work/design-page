@@ -491,24 +491,16 @@ export default function SquadCanvas({
   /* 팀원 추가 겹창이 열리면(pivit-work PW-3526) —
      ① 겹창이 화면에 다 들어오게 옮긴다. 열린 카드는 겹창 높이(540)까지 늘어 화면 아래쪽 카드에서는 [취소]/[추가]가 화면 밖에 났다.
         위로는 sticky 머리 줄 밑까지만(`scroll-margin-top` · org_squad.css).
-     ② 카드 밖(이웃 카드 · 카드 사이)을 누르면 닫는다 — 막 바깥과 같다. 다른 카드의 「팀원 추가」 알약은 그 카드로 옮겨 가므로 두고 본다. */
-  const closeAddRef = useRef(closeAddMember);
-  useEffect(() => { closeAddRef.current = closeAddMember; });
+     ② 카드 밖(이웃 카드 · 카드 사이)을 누르면 닫는다 — 막 바깥과 같다. 다른 카드의 「팀원 추가」 알약은 그 카드로 옮겨 가므로 뺀다.
+        스크롤바를 누른 것(본문을 끌어 [추가]까지 내려가려는 것)은 바깥이 아니다 — 닫으면 고른 사람이 버려진다. */
+  const addOverlaySel = addTarget ? `[data-testid="squad-add-overlay-${addTarget}"]` : null;
   useEffect(() => {
-    if (!addTarget) return undefined;
-    const overlay = `[data-testid="squad-add-overlay-${addTarget}"]`;
-    document.querySelector(overlay)?.scrollIntoView?.({ block: 'nearest' });
-    const onDown = (e) => {
-      const t = e.target;
-      if (!(t instanceof Element) || t.closest(overlay) || t.closest('.sq-add-member-btn')) return;
-      // 스크롤바를 누른 것(본문을 끌어 [추가]까지 내려가려는 것)은 바깥 누름이 아니다 — 닫으면 고른 사람이 버려진다
-      const scrolls = t.scrollHeight > t.clientHeight || t.scrollWidth > t.clientWidth;
-      if (scrolls && t.clientWidth > 0 && (e.offsetX >= t.clientWidth || e.offsetY >= t.clientHeight)) return;
-      closeAddRef.current();
-    };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, [addTarget]);
+    if (addOverlaySel) document.querySelector(addOverlaySel)?.scrollIntoView?.({ block: 'nearest' });
+  }, [addOverlaySel]);
+  useDismissLayer(
+    closeAddMember, null, [addOverlaySel || '[data-testid^="squad-add-overlay-"]', '.sq-add-member-btn'],
+    !!addTarget, undefined, { ignoreScrollbar: true },
+  );
 
   /**
    * 추천 팀원 영역 (§5-5 · §4 · §5-4) — pivit-specs `org-chart-app.jsx` 시안을 옮겼다.
