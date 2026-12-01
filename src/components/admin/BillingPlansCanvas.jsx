@@ -374,13 +374,16 @@ const MODAL_BTN_PRIMARY = 'tl-group-modal-btn tl-group-modal-btn-primary';
 const MODAL_BTN_DANGER = 'tl-group-modal-btn adm-btn-danger-ghost';
 
 // ── 기능 아이콘 (추가형: ✓ / ◑ / –) ─────────────────────────
+// 기호 자리는 늘 같은 폭(1em · 가운데) — 카드 줄에서 ✓ · ◑ · 빈칸 줄의 글 시작이 한 줄로 맞는다(pivit-work PW-3480 · 종전 기호 폭대로 ◑ 줄이 5px 밀림)
+const FEATURE_ICON_BOX = { display: 'inline-block', width: '1em', flexShrink: 0, textAlign: 'center', fontSize: 15 };
+
 function FeatureIcon({ status }) {
-  if (status === true) return <span style={{ color: T.green, fontWeight: 800, fontSize: 15 }}>✓</span>;
-  if (status === 'partial') return <span style={{ color: T.amber, fontWeight: 800, fontSize: 15 }}>◑</span>;
+  if (status === true) return <span style={{ ...FEATURE_ICON_BOX, color: T.green, fontWeight: 800 }}>✓</span>;
+  if (status === 'partial') return <span style={{ ...FEATURE_ICON_BOX, color: T.amber, fontWeight: 800 }}>◑</span>;
   // 출시 예정 · 설계 중 — 흐린 ◑ + 칸 아래 작은 글(pivit-work PW-3295 · 시안 FeatureIcon «soon» · «design»)
-  if (status === 'soon' || status === 'design') return <span style={{ color: T.muted, fontWeight: 700, fontSize: 15 }}>◑</span>;
-  // 미포함은 빈칸(정책서 §2-D «미포함은 빈칸» · pivit-work PW-3480 · 종전 «—»). 카드 줄은 ✓ 줄과 글 시작을 맞추려 같은 폭을 비운다
-  return <span aria-hidden="true" style={{ display: 'inline-block', width: '1em', fontSize: 15 }} />;
+  if (status === 'soon' || status === 'design') return <span style={{ ...FEATURE_ICON_BOX, color: T.muted, fontWeight: 700 }}>◑</span>;
+  // 미포함은 빈칸(정책서 §2-D «미포함은 빈칸» · pivit-work PW-3480 · 종전 «—»)
+  return <span aria-hidden="true" style={FEATURE_ICON_BOX} />;
 }
 
 // ── 협의 단가 카드 (PW-344) ─────────────────────────────────
