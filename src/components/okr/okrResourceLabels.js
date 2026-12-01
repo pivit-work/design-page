@@ -50,9 +50,9 @@ export const OKR_RESOURCE_DEFAULT_LABELS = {
     // 「내 KR 불러오기」를 펼쳤는데 그 분기 KR 이 없을 때 — 정책서 §5-5.3 (PW-1498)
     krEmpty: (year, quarter) => `${year}년 Q${quarter}에 내 개인 OKR KR이 없습니다. 개인 OKR을 먼저 작성해 주세요.`,
     save: '저장',
-    overLimit: (max) => `허용 한도 초과 — 한 달 합계는 ${max}%까지 저장할 수 있습니다.`,
+    overLimit: (max) => `허용 한도 초과: 한 달 합계는 ${max}%까지 저장할 수 있습니다.`,
     // 합계 100% 초과 경고 — 저장된 값이 아니라 입력 중인 합계로 그린다(리소스 정책서 §3 「100% 초과 경고 배너」 · PW-2214)
-    overTotal: (total) => `합계 ${total}% — 100%를 넘었습니다`,
+    overTotal: (total) => `합계 ${total}%로 100%를 넘었습니다`,
     openProject: '프로젝트 상세 보기',
     // 저장 전에 새로 담은 프로젝트 줄 이름의 말풍선 — 리소스 정책서 v1.33 §6 「프로젝트 칩 클릭」 그대로 (PW-2321)
     openAfterSave: '저장한 뒤에 원장을 열 수 있습니다',
