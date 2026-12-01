@@ -782,9 +782,10 @@
 .admin-offb-split .admin-offb-split-lead { color: var(--colors-grayNeutral-800); }
 .admin-offb-split .admin-offb-split-text { color: var(--colors-grayNeutral-600); }
 .admin-offb-split .admin-offb-split-muted { color: var(--colors-grayNeutral-400); }
-/* 꼭 읽을 옅은 조각(«지금은 표시된 대로 실행됩니다.») — 흐린 회색 대신 설명 글 색(--text-secondary 밝은 값 = grayNeutral-600).
-   상자 안이라 위와 같이 모드에 따라 바뀌지 않는 회색 단계로 둔다 (pivit-work PW-3491) */
-.admin-offb-split .admin-offb-split-line.is-read .admin-offb-split-muted { color: var(--colors-grayNeutral-600); }
+/* 꼭 읽을 옅은 조각(«지금은 표시된 대로 실행됩니다.») — 흐린 회색 대신 설명 글 색(밝은 화면 #687079).
+   어두운 화면의 앰버 바탕(warning-50)은 짙은 갈색이라 고정 회색 단계(600)는 대비가 떨어진다 —
+   모드를 따라가는 --text-secondary 를 쓴다 (pivit-work PW-3491 적대적 리뷰) */
+.admin-offb-split .admin-offb-split-line.is-read .admin-offb-split-muted { color: var(--text-secondary); }
 /* 제목 바로 아래 옅은 한 줄(«지금은 표시된 대로 실행됩니다.»)은 선 없이 붙인다 */
 .admin-kit-notice-title + .admin-offb-split-line.is-fix:last-child { margin-top: 0; padding-top: var(--spacing-xxs); border-top: 0; }
 /* 진한 첫 조각 = 시안 «text-strong»(#2c3744) — 앱 토큰은 fgPrimary */
