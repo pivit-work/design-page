@@ -142,7 +142,7 @@ const DEFAULT_LABELS = {
   cardWindowNote: '카드 인증 창이 열립니다. 인증을 마치면 이 화면으로 돌아와 바로 결제됩니다.',
   agreeRefundHint: '해지·환불 정책에 동의해 주세요',
 
-  securityNote: '🔒 포트원 보안 결제 · 국내 카드 지원 · 카드 정보는 PIVIT에 저장되지 않습니다',
+  securityNote: '포트원 보안 결제 · 국내 카드 지원 · 카드 정보는 PIVIT에 저장되지 않습니다',
 
   overlayProcessing: '카드 인증 창을 여는 중...',
   overlayProcessingSavedCard: '결제하는 중...',

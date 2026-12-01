@@ -64,7 +64,7 @@ const DEFAULT_LABELS = {
   deleteBlockedTitle: '결제수단이 최소 1개 필요합니다. 새 카드를 먼저 등록하세요',
 
   securityNote:
-    '🔒 포트원 보안 결제 · 카드 원본번호는 PIVIT에 저장되지 않습니다 (PG 토큰만 보관)',
+    '포트원 보안 결제 · 카드 원본번호는 PIVIT에 저장되지 않습니다 (PG 토큰만 보관)',
 
   deleteModalTitle: '결제수단을 삭제할까요?',
   deleteModalDesc:

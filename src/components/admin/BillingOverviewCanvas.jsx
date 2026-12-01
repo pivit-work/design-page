@@ -79,7 +79,7 @@ const DEFAULT_LABELS = {
   trialAction: '결제하고 계속 쓰기',
   trialSeatPrice: '체험 중 · 청구 없음',
 
-  dunningTitle: '⚠ 결제에 실패했습니다',
+  dunningTitle: '결제에 실패했습니다',
   dunningDesc: (graceUntil) =>
     `${graceUntil} 까지 결제수단을 갱신하지 않으면 유료 기능이 잠금됩니다. (데이터는 보존됩니다)`,
   dunningNoPerm: '갱신 권한이 없습니다. 결제 담당자(Owner·billing_admin)에게 문의하세요.',
@@ -342,7 +342,7 @@ const DEFAULT_LABELS = {
   cancelRequestPendingDesc:
     '운영팀이 확인하고 있습니다. 인정되면 Free 플랜으로 바뀌고 메일로 알려 드립니다. 그 전까지는 지금처럼 기록 보기와 결제만 됩니다.',
   cancelRequestWithdraw: '해지 신청 취소',
-  cancelRequestRejectedTitle: (reason) => `해지 신청이 반려되었습니다. ${reason}`,
+  cancelRequestRejectedTitle: (reason) => `해지 신청이 반려되었습니다: ${reason}`,
   cancelRequestRejectedDesc: '궁금한 점은 고객지원으로 문의해 주세요. 다시 신청하실 수 있습니다.',
   cancelRequestModalTitle: '해지를 신청하시겠습니까?',
   cancelRequestModalBody:
