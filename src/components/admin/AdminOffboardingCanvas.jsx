@@ -123,13 +123,15 @@ function splitDash(text) {
   return i < 0 ? [s, undefined] : [s.slice(0, i), s.slice(i + 3)];
 }
 
-/** 조각 한 묶음 — lead · text · muted · items(건별 표: 종류 · 기간 · 일수 · 상태 딱지) */
+/** 조각 한 묶음 — lead · text · muted · items(건별 표: 종류 · 기간 · 일수 · 상태 딱지)
+ *  `read` — 옅은 조각이 꼭 읽을 안내라 설명 글 색으로(«지금은 표시된 대로 실행됩니다.» · pivit-work PW-3491).
+ *  자리·줄 모양(is-fix)은 그대로 두고 글자색만 바꾼다. */
 function SplitBlock({ block, className, testId }) {
   const text = block.text || [];
   const muted = block.muted || [];
   const fix = !block.lead && text.length === 0 && !block.items?.length;
   return (
-    <div className={`${className}${fix ? ' is-fix' : ''}`} data-testid={testId}>
+    <div className={`${className}${fix ? ' is-fix' : ''}${block.read ? ' is-read' : ''}`} data-testid={testId}>
       {block.lead && <span className="admin-offb-split-lead">{block.lead}</span>}
       {text.map((t, i) => <span className="admin-offb-split-text" key={`t${i}`}>{t}</span>)}
       {muted.map((t, i) => <span className="admin-offb-split-muted" key={`m${i}`}>{t}</span>)}
@@ -803,7 +805,7 @@ export default function AdminOffboardingCanvas({
         {recheckAreas.length > 0 && (
           <SplitWarn
             title={recheckHead}
-            blocks={recheckRest.length ? [{ muted: recheckRest }] : []}
+            blocks={recheckRest.length ? [{ muted: recheckRest, read: true }] : []}
             testId="offboarding-recheck-notice"
           />
         )}
