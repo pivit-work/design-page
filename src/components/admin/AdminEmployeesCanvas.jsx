@@ -3414,7 +3414,11 @@ function EmployeesListView({
            남기면 스쿼드 이름으로 사람을 못 찾게 된다. 보이는 것(진행중·준비중)만
            센다 — 셀에 안 나오는 종료 스쿼드로 검색되면 왜 걸렸는지 알 수 없다. */
         const squadNames = squadNamesOf(m).join(' ');
-        const hay = `${m.name || ''} ${m.email || ''} ${names.join(' ')} ${squadNames}`.toLowerCase();
+        /* 소속 이름 · 옛 부서 · «… 직속»이 모두 없으면 칸에 «미배정» 딱지가 보인다 — 검색도 그 글자로 닿는다
+           (admin-spec §3.1 «PW-2927» «검색어를 칸에 보이는 글자와 맞춘다»). 소속 필터 후보를 만드는
+           `deptNamesOf` 에는 넣지 않는다 — «미배정»은 따로 고르는 항목이 있다. */
+        const cellNames = names.length > 0 ? names : [labels.unassignedPill];
+        const hay = `${m.name || ''} ${m.email || ''} ${cellNames.join(' ')} ${squadNames}`.toLowerCase();
         if (!hay.includes(q.toLowerCase())) return false;
       }
       // 소속은 선택 조직 + **하위 전체**(서브트리)를 포함한다 — id 판정이라 동명
@@ -3451,7 +3455,7 @@ function EmployeesListView({
       return true;
     },
     // eslint 이 못 보는 의존: `orgTree` 가 소속 판정을 바꾼다.
-    [q, dept, mgrFilter, status, roleFilter, addedRange, isOrgLeader, orgTree, squadNamesOf],
+    [q, dept, mgrFilter, status, roleFilter, addedRange, isOrgLeader, orgTree, squadNamesOf, labels.unassignedPill],
   );
   const filtered = useMemo(
     () => members.filter((m) => passesBase(m) && valueAxes.every((ax) => axisPasses(ax, m))),
