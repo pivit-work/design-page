@@ -121,6 +121,22 @@ function isAssignable(person) {
   return s !== 'terminated' && s !== 'resigned' && s !== 'on_leave' && s !== 'leave';
 }
 
+/** 표의 칸을 그 칸 아래로 여는 배정 편집 창이 다 들어갈 자리로 옮긴다(카드 보기 · 「내 캐파」 버튼 · 가리켜 온 배정).
+    가로로는 가운데 — 매트릭스 오른쪽에 고정된 «캐파 사용» 열 밑에 내 칸이 깔리지 않게.
+    세로는 화면 위쪽(약 4분의 1)으로 더 올린다 — 칸 아래로 여는 창의 «개인 캐파 사용» 칸까지 화면에 들어오게.
+    위에 고정된 머리 띠 밑으로는 올리지 않는다(4분의 1 지점이 그보다 아래다). 표가 페이지 끝이라 더 못 올라가면
+    창이 위로 뒤집힌다(`assignPopoverVertical` 의 `needH`). */
+function scrollCellForPopover(cell) {
+  cell.scrollIntoView?.({ block: 'center', inline: 'center' });
+  const lift = cell.getBoundingClientRect().top - window.innerHeight * 0.27;
+  if (lift > 0) {
+    let scroller = cell.parentElement;
+    while (scroller && !(scroller.scrollHeight > scroller.clientHeight
+      && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
+    (scroller || window).scrollBy?.(0, lift);
+  }
+}
+
 export default function SquadCanvas({
   /** 탭 줄 끝 «?» 튜토리얼 도움말 버튼 (pivit-work PW-2567). 안 주면 지금과 같다. */
   titleHelp,
@@ -944,7 +960,9 @@ export default function SquadCanvas({
     // 흰 판 안에만 — 판 아래 범례 줄을 덮지 않게(PW-3003)
     boundsSelector: '[data-testid="squad-pillar-stage"] .sq-pillar-wrap',
   });
-  /** 카드 보기 — 표의 본인 칸으로 옮겨 가 그 칸 아래 창을 연다. 칸이 없으면 가운데 */
+  /** 카드 보기 — 표의 본인 칸으로 옮겨 가 그 칸 아래 창을 연다. 칸이 없으면 가운데.
+      가리켜 온 배정을 열 때와 같이 칸을 화면 위쪽으로 올린다 — 가운데에 두면 아래 공간이 창보다 모자라 창이 눌리고
+      «개인 캐파 사용» 칸이 창 안 스크롤 아래로 숨었다(pivit-work PW-3526). */
   const openCellPopover = (squadId, userId) => {
     const selector = `[data-testid="squad-cell-${squadId}-${userId}"]`;
     const cell = document.querySelector(selector);
@@ -952,7 +970,7 @@ export default function SquadCanvas({
       setPopover({ squadId, userId, x: window.innerWidth / 2, y: 220 });
       return;
     }
-    cell.scrollIntoView?.({ block: 'center', inline: 'center' });
+    scrollCellForPopover(cell);
     const rect = cell.getBoundingClientRect();
     setPopover({ squadId, userId, x: rect.left + 8, y: rect.bottom + 8, anchorSelector: selector, anchorRect: rect });
   };
@@ -995,17 +1013,7 @@ export default function SquadCanvas({
         const selector = `[data-testid="squad-cell-${focusSquadId}-${focusUserId}"]`;
         const cell = document.querySelector(selector);
         if (cell) {
-          // 가로로도 가운데로 — 매트릭스 오른쪽에 고정된 «캐파 사용» 열 밑에 내 칸이 깔리지 않게.
-          cell.scrollIntoView?.({ block: 'center', inline: 'center' });
-          // 세로는 화면 위쪽(약 4분의 1)으로 더 올린다 — 칸 아래로 여는 팝오버의 «개인 캐파 사용» 칸까지 화면에 들어오게.
-          // 위에 고정된 머리 띠 밑으로는 올리지 않는다(4분의 1 지점이 그보다 아래다).
-          const lift = cell.getBoundingClientRect().top - window.innerHeight * 0.27;
-          if (lift > 0) {
-            let scroller = cell.parentElement;
-            while (scroller && !(scroller.scrollHeight > scroller.clientHeight
-              && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
-            (scroller || window).scrollBy?.(0, lift);
-          }
+          scrollCellForPopover(cell);
           const rect = cell.getBoundingClientRect();
           setPopover({
             squadId: focusSquadId, userId: focusUserId,
@@ -1127,61 +1135,62 @@ export default function SquadCanvas({
               )}
             </div>
           </div>
-          {/* 오른쪽 단추(17764:36828) — 「스쿼드 만들기」 + 「편집」. 머리 줄이 sticky 라 스크롤해도 편집
-              토글이 늘 보인다. 편집 중에는 「편집 완료」 하나만 남긴다 — 만들기까지 보이면 배치 편집과
-              스쿼드 만들기 두 흐름이 한 줄에 섞인다. */}
+          {/* 오른쪽 단추(17764:36828) — 「스쿼드 계층 관리」 + 「스쿼드 만들기」 + 「편집」. 머리 줄이 sticky 라 스크롤해도 편집
+              토글이 늘 보인다. 계층 관리 · 만들기는 편집 모드와 무관하게 상시다(조직도 스쿼드 정책서 §2 머리 · §4 두 버튼 행) —
+              편집 중에 숨기면 스쿼드를 하나 더 만들려고 편집을 끝내고 나와야 했다(pivit-work PW-3526). 편집 중에는
+              「편집」 자리에 적용일 + 「편집 완료」 가 온다. */}
           <div className="sq-header-actions">
-            {viewOnly ? null : isEditing ? (<>
-              {/* 적용일(PW-2697) — 계층 관리 패널의 «계층 수» 줄과 같은 이름표 + 칸 */}
-              <div className="sq-group-levels" data-testid="squad-edit-effective-date">
-                <span className="sq-field-label">{L('squad.effectiveDate.label')}</span>
-                <div className="sq-group-level-input">
-                  <DateInput
-                    value={effectiveDate} max={todayIsoInZone(timeZone)}
-                    aria-label={L('squad.effectiveDate.label')} title={L('squad.effectiveDate.editHint')}
-                    className="sq-field"
-                    onChange={(v) => setEffectiveDate(clampToToday(v, todayIsoInZone(timeZone)))}
-                  />
+            {viewOnly ? null : (<>
+              {/* [묶음 관리] — p013 · 카드 보기 · 편집 모드와 무관 · [+ 스쿼드 만들기] 왼쪽(§4 · 엣지 86) */}
+              {canManageLedger && onSaveGroupLevels && (
+                <Button
+                  type="button" onClick={() => setGroupPanel((v) => !v)} data-testid="squad-group-open"
+                  aria-expanded={groupPanel}
+                  className="sq-btn sq-btn-secondary sq-btn-lg"
+                >
+                  {L('squad.groups.open')}
+                </Button>
+              )}
+              {ledgerReady && !squadForm && (
+                <button
+                  type="button" onClick={openSquadForm} data-testid="squad-create-open"
+                  className="sq-btn sq-btn-primary sq-btn-lg"
+                >
+                  <PlusIcon size={20} /> {L('squad.create')}
+                </button>
+              )}
+              {isEditing ? (<>
+                {/* 적용일(PW-2697) — 계층 관리 패널의 «계층 수» 줄과 같은 이름표 + 칸 */}
+                <div className="sq-group-levels" data-testid="squad-edit-effective-date">
+                  <span className="sq-field-label">{L('squad.effectiveDate.label')}</span>
+                  <div className="sq-group-level-input">
+                    <DateInput
+                      value={effectiveDate} max={todayIsoInZone(timeZone)}
+                      aria-label={L('squad.effectiveDate.label')} title={L('squad.effectiveDate.editHint')}
+                      className="sq-field"
+                      onChange={(v) => setEffectiveDate(clampToToday(v, todayIsoInZone(timeZone)))}
+                    />
+                  </div>
                 </div>
-              </div>
-              <button
-                type="button" data-testid="squad-edit-toggle"
-                className="sq-btn sq-btn-primary sq-btn-lg"
-                onClick={toggleEditMode}
-              >
-                <CheckIcon size={20} /> {L('squad.editDone')}
-              </button>
-            </>) : (
-              <>
-                {/* [묶음 관리] — p013 · 카드 보기 · 편집 모드와 무관 · [+ 스쿼드 만들기] 왼쪽(§4 · 엣지 86) */}
-                {canManageLedger && onSaveGroupLevels && (
-                  <Button
-                    type="button" onClick={() => setGroupPanel((v) => !v)} data-testid="squad-group-open"
-                    aria-expanded={groupPanel}
-                    className="sq-btn sq-btn-secondary sq-btn-lg"
-                  >
-                    {L('squad.groups.open')}
-                  </Button>
-                )}
-                {ledgerReady && !squadForm && (
-                  <button
-                    type="button" onClick={openSquadForm} data-testid="squad-create-open"
-                    className="sq-btn sq-btn-primary sq-btn-lg"
-                  >
-                    <PlusIcon size={20} /> {L('squad.create')}
-                  </button>
-                )}
-                {canEditAssignments && (
-                  <button
-                    type="button" data-testid="squad-edit-toggle"
-                    className="sq-btn sq-btn-secondary sq-btn-lg sq-btn-edit"
-                    onClick={toggleEditMode}
-                  >
-                    <EditIcon size={20} /> {L('squad.editAssign')}
-                  </button>
-                )}
-              </>
-            )}
+                <button
+                  type="button" data-testid="squad-edit-toggle"
+                  className="sq-btn sq-btn-primary sq-btn-lg"
+                  onClick={toggleEditMode}
+                >
+                  <CheckIcon size={20} /> {L('squad.editDone')}
+                </button>
+              </>) : (<>
+              {canEditAssignments && (
+                <button
+                  type="button" data-testid="squad-edit-toggle"
+                  className="sq-btn sq-btn-secondary sq-btn-lg sq-btn-edit"
+                  onClick={toggleEditMode}
+                >
+                  <EditIcon size={20} /> {L('squad.editAssign')}
+                </button>
+              )}
+              </>)}
+            </>)}
           </div>
         </div>
 

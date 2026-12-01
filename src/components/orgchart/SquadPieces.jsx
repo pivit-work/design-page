@@ -9,7 +9,7 @@
  * 구성비 스택 바의 트랙은 프로젝트 카드의 진행 바(`pj-progress-bar`)를 그대로 쓴다.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useDismissLayer, useViewportTick } from './hooks.js';
 import Tooltip from '../shared/Tooltip.jsx';
 import {
@@ -336,13 +336,24 @@ export function SquadAssignPopover({
   useEffect(() => { closeRef.current = onClose; });
   useEffect(() => { if (anchorGone) closeRef.current(); }, [anchorGone]);
 
+  // 줄이지 않았을 때의 창 높이 — 그려 본 뒤 잰다(본문 내용 높이 + 머리·액션). 아래에 다 안 들어가고 위에는 다 들어가면
+  // 위로 뒤집는 데 쓴다(PW-3526). 내용(경고 줄 등)이 바뀌면 다시 잰다 — 1px 흔들림으로 다시 그리지 않게 2 이상일 때만.
+  const [needH, setNeedH] = useState(0);
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const body = box?.querySelector('.sq-pop-body');
+    if (!box || !body) return;
+    const h = Math.ceil(box.offsetHeight - body.clientHeight + body.scrollHeight);
+    if (Math.abs(h - needH) > 1) setNeedH(h);
+  });
+
   const x = Math.max(8, Math.min(origin.x, window.innerWidth - POP_W - 16));
   // 세로 배치는 **가용 공간을 재서** 고른다 — 높이를 상수로 가정하면 뷰포트 하단에서
   // ②·액션이 화면 밖으로 밀려나고 스크롤도 걸리지 않는다(§5-3.8 · PW-109).
   // 따라가는 중에도 매번 다시 계산해야 한다 — 안 그러면 따라가다 화면 밖으로 나간다.
   const vert = bounds
-    ? assignPopoverVerticalIn(origin.y, window.innerHeight, topLimit, bounds, live ? live.top : origin.y)
-    : assignPopoverVertical(origin.y, window.innerHeight, topLimit);
+    ? assignPopoverVerticalIn(origin.y, window.innerHeight, topLimit, bounds, live ? live.top : origin.y, needH)
+    : assignPopoverVertical(origin.y, window.innerHeight, topLimit, window.innerHeight, origin.y, needH);
 
   const sharePct = assignment.sharePct || 0;
   // ① 배분 합계는 **스쿼드 상태와 무관**하다 — 그 스쿼드 안의 사실이기 때문(§5-3.3).

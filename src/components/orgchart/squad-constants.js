@@ -469,8 +469,12 @@ export const POP_MIN_H = 240; // 이 높이도 안 나오는 쪽에는 붙이지
  *
  * `anchorTop` — 위로 뒤집을 때 창 아래 끝을 붙일 선(기본 = `anchorY`). 무대의 기둥은 그 위 끝을 준다 — 기준점(기둥 아래 끝 + 8)에
  * 붙이면 누른 기둥을 덮는다(PW-3003 리뷰).
+ *
+ * `needH` — 창을 줄이지 않았을 때의 높이(그려 본 뒤 잰 값 · 모르면 0). 아래에는 다 안 들어가는데 위에는 다 들어가면
+ * 위로 뒤집는다 — 아래에 `POP_MIN_H` 만 나와도 붙이면 창이 눌려 «개인 캐파 사용» 칸이 창 안 스크롤 아래로 숨었다
+ * (pivit-work PW-3526 · 규칙 2 «아래는 모자라고 위가 더 큼»의 «모자람»을 창 높이로 잰다). 위에도 다 안 들어가면 종전 규칙 그대로.
  */
-export function assignPopoverVertical(anchorY, viewportH, topLimit = 0, bottomLimit = viewportH, anchorTop = anchorY) {
+export function assignPopoverVertical(anchorY, viewportH, topLimit = 0, bottomLimit = viewportH, anchorTop = anchorY, needH = 0) {
   // `topLimit` — 그 위로는 올라가지 않는 선(뷰포트 좌표). 스쿼드 탭은 sticky 머리 줄의 아랫변을 준다:
   // 팝오버가 따라 올라가다 제목·탭을 덮으면 화면의 「어디」가 사라진다.
   const topMin = topLimit + POP_GUTTER;
@@ -481,6 +485,9 @@ export function assignPopoverVertical(anchorY, viewportH, topLimit = 0, bottomLi
   if (Math.max(spaceBelow, spaceAbove) < POP_MIN_H) {
     // 초단신 뷰포트 — 앵커를 포기한다. 앵커에 붙이는 것보다 조작 가능한 것이 먼저다.
     return { top: topMin, maxHeight: Math.max(0, bottomMax - topMin) };
+  }
+  if (needH > 0 && spaceBelow < needH && spaceAbove >= needH) {
+    return { bottom: viewportH - anchorTop + POP_ANCHOR_GAP, maxHeight: spaceAbove };
   }
   if (spaceBelow >= POP_MIN_H) return { top, maxHeight: spaceBelow };
   return { bottom: viewportH - anchorTop + POP_ANCHOR_GAP, maxHeight: spaceAbove };
@@ -493,7 +500,7 @@ export function assignPopoverVertical(anchorY, viewportH, topLimit = 0, bottomLi
  *   판을 버리고 종전 화면 기준으로 둔다 — 판 안에 넣느라 ②·[배정 해제]에 못 닿게 하지 않는다(정책서 §10-A A26).
  * - 위로 뒤집을 때는 누른 기둥의 **위 끝**(`anchorTop`) 위에 붙인다 — 기둥 아래 끝에 붙이면 누른 기둥을 덮는다.
  */
-export function assignPopoverVerticalIn(anchorY, viewportH, topLimit = 0, board = null, anchorTop = anchorY) {
+export function assignPopoverVerticalIn(anchorY, viewportH, topLimit = 0, board = null, anchorTop = anchorY, needH = 0) {
   if (board && board.height > 0) {
     const tl = Math.max(topLimit, board.top);
     const bl = Math.min(viewportH, board.bottom);
@@ -501,10 +508,10 @@ export function assignPopoverVerticalIn(anchorY, viewportH, topLimit = 0, board 
     const below = bl - POP_GUTTER - Math.max(anchorY, topMin);
     const above = anchorTop - POP_ANCHOR_GAP - topMin;
     if (Math.max(below, above) >= POP_MIN_H) {
-      return assignPopoverVertical(anchorY, viewportH, tl, bl, anchorTop);
+      return assignPopoverVertical(anchorY, viewportH, tl, bl, anchorTop, needH);
     }
   }
-  return assignPopoverVertical(anchorY, viewportH, topLimit, viewportH, anchorTop);
+  return assignPopoverVertical(anchorY, viewportH, topLimit, viewportH, anchorTop, needH);
 }
 
 /** 상태 이력 팝오버 목록의 최대 높이 — append-only 감사 로그라 행이 쌓이기만 한다(§5-3.8). */
