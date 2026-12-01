@@ -307,7 +307,7 @@
   max-width: 88px;
   font-size: 12px;
   line-height: 15px;
-  color: var(--text-tertiary);
+  color: var(--text-secondary); /* 꼭 읽을 사유 — 흐린 회색 아님(PW-3477 기획·디자이너 리뷰) */
   text-align: center;
   word-break: keep-all;
 }
