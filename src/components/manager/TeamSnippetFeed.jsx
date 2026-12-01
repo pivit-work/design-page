@@ -14,8 +14,8 @@ import ManagerTeamEmpty from './ManagerTeamEmpty.jsx';
  * byKr:   [{ id?, okr, tone, title, percent?, members, avatars, snippets:
  *   [{ id?, member, avatar, date, score, tone, text, flagged? }] }]
  *   `percent` 도 선택 — KR 이 아닌 묶음(예: 'KR 미연결' 버킷)에는 진척률이 없다.
- *   `percentHidden: true`(카드 `kr`·KR별 묶음 둘 다) — 요금제로 OKR 이 잠겨 달성률을 가린다. 숫자 자리에 «-», 막대 없음 (PW-2487).
- *   `score` 는 `null` 일 수 있다 — 헬스를 고르지 않고 낸 스니핏이다. 그때는 `-` 를 색 없이
+ *   `percentHidden: true`(카드 `kr`·KR별 묶음 둘 다) — 요금제로 OKR 이 잠겨 달성률을 가린다. 숫자 자리는 빈칸, 막대 없음 (PW-2487 · pivit-work PW-3481).
+ *   `score` 는 `null` 일 수 있다 — 헬스를 고르지 않고 낸 스니핏이다. 그때는 빈칸을 색 없이
  *   그린다(`tone` 도 비운다). 0 으로 그리면 빨간 칩이 붙어 위험한 사람으로 읽힌다 (PW-1213).
  *
  * `id` 는 선택이지만 **있으면 그것으로 리스트 key 를 잡는다.** 제목은 유일하지 않다 —
@@ -41,7 +41,7 @@ import ManagerTeamEmpty from './ManagerTeamEmpty.jsx';
  * 없습니다」). 안 넘기면 아무것도 그리지 않는다 — 조회 실패 중에는 「없다」고 말하면 안 된다.
  */
 function ScoreChip({ score, tone }) {
-  if (score == null) return <span className="mgr-ts-score">{'\u00a0'}</span>;
+  if (score == null) return <span className="mgr-ts-score" style={{ border: '1px solid transparent' }}>{'\u00a0'}</span>;
   return <span className={`mgr-ts-score is-${tone}`}>{score}</span>;
 }
 
@@ -155,7 +155,7 @@ export default function TeamSnippetFeed({ teamEmpty, byDate, byKr, memberFilter,
                     <p className="mgr-ts-kr-label">기여 KR</p>
                     <div className="mgr-ts-kr-row">
                       <span className="mgr-ts-kr-name">{item.kr.name}</span>
-                      {/* percentHidden: 요금제로 OKR 이 잠겨 달성률을 가린다 — 숫자 대신 «-», 막대 없음 (PW-2487). */}
+                      {/* percentHidden: 요금제로 OKR 이 잠겨 달성률을 가린다 — 숫자 자리는 빈칸, 막대 없음 (PW-2487 · pivit-work PW-3481). */}
                       <span className="mgr-ts-kr-okr">{item.kr.okr} <b>{item.kr.percentHidden ? '' : `${item.kr.percent}%`}</b></span>
                     </div>
                     {!item.kr.percentHidden && (
