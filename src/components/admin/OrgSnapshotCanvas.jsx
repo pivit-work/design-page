@@ -2482,8 +2482,9 @@ function AppointmentHistoryView({
                 </div>
               )}
               <div className="admin-snap-hist-processed" data-testid="snap-hist-processed">
-                {String(labels.historyProcessed ?? '')
-                  .replace('{by}', selected.by || labels.valueNone)
+                {/* 처리자를 못 찾으면(다른 조직 운영자·지운 사람) «처리자: 없음»이라 하지 않고 시각만 — 이력 표·CSV 의 빈칸과 같다(PW-3477) */}
+                {String((selected.by ? labels.historyProcessed : '{at}') ?? '')
+                  .replace('{by}', selected.by)
                   .replace('{at}', selected.processedAt || '')
                   .replace(/\s*·\s*$/, '')}
               </div>
