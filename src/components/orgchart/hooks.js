@@ -194,6 +194,29 @@ export { default as useDismissLayer } from '../shared/useDismissLayer.js';
  *
  * capture 로 받아야 내부 스크롤 컨테이너(`.content-area`·배치표)의 스크롤도 잡힌다.
  */
+/**
+ * 화면 좌표 «열쇠»(앵커 칸의 위치 등)가 프레임 사이에 바뀌면 다시 그린다 (pivit-work PW-3526).
+ * 스크롤 · 창 크기 이벤트 없이 자리가 바뀌는 경우가 있다 — 스쿼드 탭은 첫 휠에 머리 줄이 접혀(높이 131 → 59)
+ * 본문이 스크롤 없이 올라가, 배정 편집 창이 칸을 한 박자 늦게 따라갔다. 열린 동안 프레임마다 열쇠 하나만 읽는다.
+ */
+export function useFrameTick(readKey) {
+  const [, setTick] = useState(0);
+  const readRef = useRef(readKey);
+  useEffect(() => { readRef.current = readKey; });
+  useEffect(() => {
+    if (typeof requestAnimationFrame !== 'function') return undefined;
+    let last = readRef.current();
+    let id = 0;
+    const loop = () => {
+      const key = readRef.current();
+      if (key !== last) { last = key; setTick((t) => t + 1); }
+      id = requestAnimationFrame(loop);
+    };
+    id = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(id);
+  }, []);
+}
+
 export function useViewportTick() {
   const [, setTick] = useState(0);
   useEffect(() => {

@@ -10,7 +10,7 @@
  */
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useDismissLayer, useViewportTick } from './hooks.js';
+import { useDismissLayer, useFrameTick, useViewportTick } from './hooks.js';
 import Tooltip from '../shared/Tooltip.jsx';
 import {
   CAPACITY,
@@ -289,6 +289,12 @@ export function SquadAssignPopover({
   useDismissLayer(onClose, boxRef, SQUAD_ANCHOR_ASSIGN);
   // 배경이 스크롤되면 다시 그린다 — 아래에서 앵커를 실측해 따라간다.
   useViewportTick();
+  // 스크롤 없이 자리가 바뀌어도(머리 줄 접힘 등) 칸을 따라간다 — 칸 위치 · 머리 줄 아랫변이 바뀌면 다시 그린다(PW-3526)
+  useFrameTick(() => {
+    const a = anchorSelector ? document.querySelector(anchorSelector)?.getBoundingClientRect() : null;
+    const b = topBoundarySelector ? document.querySelector(topBoundarySelector)?.getBoundingClientRect() : null;
+    return `${a ? `${Math.round(a.top)},${Math.round(a.left)}` : ''}|${b ? Math.round(b.bottom) : ''}`;
+  });
 
   const isLead = assignment.role === 'lead';
 
