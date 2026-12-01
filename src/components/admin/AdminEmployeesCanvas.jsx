@@ -584,7 +584,7 @@ const DEFAULT_LABELS = {
     historyAdded: '추가',
     historyRemoved: '삭제',
     historyPurged: '파기됨',
-    historyPurgePending: '파기 예정 — {date}',
+    historyPurgePending: '파기 예정: {date}',
     historySeparated: '따로 보관 중',
     historyWithheld: '변경됨',
     historyNone: '',
