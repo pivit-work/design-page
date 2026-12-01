@@ -3097,6 +3097,9 @@ function EmployeesListView({
          막히고 안내가 붙는다. 미주입이면 상한이 없다. */
   onAssignManagerBulk, onBulkChangeStatus, onBulkDeactivate, onBulkEditFields, bulkEditFieldsMax,
   onBulkMoveAffiliations, orgMoveMax,
+  /* 일괄 «소속 추가» 창을 부르는 쪽이 그린다 (pivit-work PW-3391 · admin-spec §3.1 «소속 일괄 추가» 발령 충돌) — `(memberIds)`.
+     주입하면 항목이 이것을 부르고 이 캔버스의 조직 트리 팝업은 뜨지 않는다. 미주입이면 종전대로 `onAppendAffiliations` 팝업. */
+  onOpenBulkAppend,
   onInviteMembers,
   /* 「등록 취소」 (PW-1351) — `onCancelRegistration(memberIds)`. 일괄은 고른 사람 전부, 행 메뉴는
      미가입(`unjoined`) 행 한 명을 넘긴다. 미주입이면 두 자리 모두 없다. */
@@ -3582,7 +3585,13 @@ function EmployeesListView({
       onPick: () => setBulkModal('manager'),
     });
   }
-  if (selectable && onAppendAffiliations && orgUnits.length > 0) {
+  if (selectable && onOpenBulkAppend) {
+    bulkItems.push({
+      id: 'org-append',
+      label: labels.listBulk.orgAppend,
+      onPick: () => onOpenBulkAppend(selectedRows.map((m) => m.id)),
+    });
+  } else if (selectable && onAppendAffiliations && orgUnits.length > 0) {
     bulkItems.push({
       id: 'org-append',
       label: labels.listBulk.orgAppend,
@@ -8955,6 +8964,8 @@ export default function AdminEmployeesCanvas({
      미주입이면 항목이 없다. `orgMoveMax` 를 넘게 체크하면 항목이 막히고 안내가 붙는다. */
   onBulkMoveAffiliations,
   orgMoveMax,
+  /* 일괄 «소속 추가» 창을 부르는 쪽이 그린다 (pivit-work PW-3391) — `(memberIds)`. 아래 목록 뷰 주석 */
+  onOpenBulkAppend,
   /**
    * 매니저 후보 `[{ id, label, leadLabel? }]`. 후보 규칙은 소비자가 서버와 맞춰 만든다.
    * `leadLabel` 은 그 후보가 조직장인 조직 경로 — 배정 판단 근거로 후보 행에 병기된다.
@@ -9597,6 +9608,7 @@ export default function AdminEmployeesCanvas({
             onRehireMember={canEdit && canInvite ? openRehire : undefined}
             bulkEditFieldsMax={bulkEditFieldsMax}
             onBulkMoveAffiliations={canEdit ? onBulkMoveAffiliations : undefined}
+            onOpenBulkAppend={canEdit ? onOpenBulkAppend : undefined}
             orgMoveMax={orgMoveMax}
             /* 대표 지정 — 두 콜백이 다 있어야 행 메뉴에 항목이 선다(§3.6-A). */
             onOpenCeo={
