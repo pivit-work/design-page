@@ -303,7 +303,7 @@ export function RatingBar({ value, ai = false, self = false, onChange, labelOf =
           />
         ))}
       </div>
-      <span className={`ono-start-rating-num ${ratingTone(value)}`}>{value || '-'}</span>
+      <span className={`ono-start-rating-num ${ratingTone(value)}`}>{value || ''}</span>
     </div>
   );
 }
@@ -472,7 +472,7 @@ export default function StartOneOnOneView({
   const memberAgendas = data?.memberAgendas ?? [];
   const initialMgrAgendas = useMemo(() => data?.initialMgrAgendas ?? [], [data?.initialMgrAgendas]);
   // 멤버 준비도: 멤버 READY 화면(별도) 의 7 섹션 진행도. 백엔드에서 계산해 props 로
-  // 전달. null/undefined 면 "—" 로 표시. (spec §4.1.1 / §4.2.3)
+  // 전달. null/undefined 면 빈칸(pivit-work PW-3481). (spec §4.1.1 / §4.2.3)
   const memberReadyPct = data?.memberReadyPct ?? null;
   const expectedActions = data?.expectedActions ?? [];
   const meetingTime = data?.meetingTime ?? '';
@@ -790,7 +790,7 @@ export default function StartOneOnOneView({
                           className="ono-start-prep-pct"
                           style={{ color: b.color }}
                         >
-                          {b.pct == null ? '—' : `${b.pct}%`}
+                          {b.pct == null ? '' : `${b.pct}%`}
                         </span>
                       </div>
                       <ProgressBar pct={b.pct} color={b.color} />

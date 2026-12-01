@@ -279,7 +279,7 @@ function Readiness({ value, L }) {
       <div className="ono-start-progress-track">
         <div className="ono-start-progress-fill" style={{ width: `${value ?? 0}%` }} />
       </div>
-      <span className="ono-start-prep-pct">{value == null ? '—' : `${value}%`}</span>
+      <span className="ono-start-prep-pct">{value == null ? '' : `${value}%`}</span>
     </div>
   );
 }
@@ -473,7 +473,7 @@ export function NoteGrid({ session, L, icons, baseUrl, recordingPlayer }) {
           <div className="ono-done-block" key={key} data-testid={`ono-mem-notes-${key}`}>
             <span className="ono-done-block-label">{label}</span>
             {items.length === 0 ? (
-              <div className="ono-done-item">—</div>
+              <div className="ono-done-item">{'\u00a0'}</div>
             ) : (
               items.map((text, i) => (
                 <div className={summary ? 'ono-done-item ono-done-summary' : 'ono-done-item'} key={`${key}-${i}`}>
@@ -1713,7 +1713,7 @@ function ActionRow({ item, L, deadlineOf, onToggle, muted, icons, baseUrl }) {
       {dm ? (
         <span className="ono-mem-cell"><DueBadge label={dm.label} tone={dm.tone} data-testid="ono-action-due" /></span>
       ) : (
-        <span className="ono-mem-cell is-sub">—</span>
+        <span className="ono-mem-cell is-sub" />
       )}
     </div>
   );
