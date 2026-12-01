@@ -348,6 +348,7 @@ export default function SnippetCanvas({
                 recent={s.recent}
                 stampText={(s.edited ?? s.recent) ? L.stampUpdated(s.timestamp) : L.stampWritten(s.timestamp)}
                 highlight={searchQuery}
+                badge={s.badge}
                 onClick={onSnippetClick ? () => onSnippetClick(s) : undefined}
               />
             ))}

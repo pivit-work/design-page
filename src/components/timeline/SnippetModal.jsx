@@ -226,6 +226,9 @@ const DEFAULT_SNIPPET_MODAL_LABELS = {
 //     tagLimit 은 태그가 8개 찼을 때 Tags 칸 아래 안내 (PW-2392).
 //     summaryTeamVisible 은 노란 요약 + Lowlights 에 글이 있을 때 Summary 노란 표시 줄 아래 안내 (PW-2441).
 //     closeConfirm(n)·closeConfirmKeep·closeConfirmDiscard 는 노란 칸이 남은 채 닫으려 할 때 확인 창 (PW-2734).
+//     closeConfirm 의 둘째 인자는 노란 칸 키 목록 — 호스트가 칸마다 «저장되지 않음 / 초안으로 남음»을 셀 때 쓴다(PW-3498).
+//   initialAiMarks?: {[칸]: 'unconfirmed'} — 창을 열 때부터 노란 표식을 붙일 칸(앱 밖에서 이미 저장된 AI 초안 · PW-3498).
+//     마운트 때만 읽는다. 날짜를 옮기면 호스트가 key 로 다시 마운트한다.
 //   aiUsageNotice?: string | null — 아래 바 저장 상태 문구 밑에 같은 글씨로 한 줄 (PW-1515 · 기획서
 //     screen-daily-snippet-write §6 「AI 사용 안내」 · D21). 제출하면 AI 표시가 사라진다는 안내라
 //     호스트가 «AI 초안 칸이나 AI 추천 태그가 남아 있는 동안»만 넘긴다. 닫기 없음 · 제출을 막지 않는다.
@@ -288,6 +291,7 @@ export default function SnippetModal({
   suggestedTags,
   onTagSelect,
   onDraftChange,
+  initialAiMarks,
   savedAt,
   saveStatus,
   sectionMaxLength = DEFAULT_SECTION_MAX_LENGTH,
@@ -367,7 +371,8 @@ export default function SnippetModal({
   const [tagsError, setTagsError] = useState(null);
   const [aiSuggestedTags, setAiSuggestedTags] = useState([]);
   // 활동 초안 — 칸별 표식('unconfirmed' 노랑 · 'confirmed' 초록). 작성 중에만 있다.
-  const [aiMarks, setAiMarks] = useState({});
+  // initialAiMarks — 창을 열 때부터 노란 칸(앱 밖에서 이미 저장된 AI 초안 · pivit-work PW-3498 «MCP 초안»). 마운트 때만 읽는다.
+  const [aiMarks, setAiMarks] = useState(() => ({ ...(initialAiMarks ?? {}) }));
   const [draftLoading, setDraftLoading] = useState(false);
   const [draftNote, setDraftNote] = useState(null); // 'empty' | 'fail' | null
   const [draftLeft, setDraftLeft] = useState(null); // 초안이 비워 둔 칸 키 목록
@@ -1334,7 +1339,7 @@ export default function SnippetModal({
       </form>
       {closeAsk && (
         <ConfirmModal
-          title={L.closeConfirm(unconfirmedKeys.length)}
+          title={L.closeConfirm(unconfirmedKeys.length, unconfirmedKeys)}
           confirmLabel={L.closeConfirmDiscard}
           cancelLabel={L.closeConfirmKeep}
           closeLabel={T.close}

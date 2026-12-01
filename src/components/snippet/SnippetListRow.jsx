@@ -1,3 +1,4 @@
+import StatusBadge from '../shared/StatusBadge.jsx';
 /**
  * SnippetListRow — 스니핏 히스토리 리스트의 한 행.
  * Figma node 16960:20345 (active/recent) / 16960:20362 (regular).
@@ -46,6 +47,8 @@ export default function SnippetListRow({
   stampText,
   highlight = '',
   onClick,
+  // 행 끝 딱지 — 본인 히스토리의 확인 전 AI 초안 날짜 «AI 초안»(pivit-work PW-3498). 주지 않으면 종전 그대로.
+  badge,
 }) {
   return (
     <div
@@ -60,6 +63,7 @@ export default function SnippetListRow({
         <span className="snippet-row-stamp">
           {stampText ?? (recent ? `${timestamp} 수정` : `${timestamp} 작성`)}
         </span>
+        {badge ? <StatusBadge tone="ai">{badge}</StatusBadge> : null}
       </div>
     </div>
   );

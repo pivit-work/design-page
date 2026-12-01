@@ -1936,6 +1936,8 @@ export default function MySettingsCanvas({
    * 동의를 읽고 쓰는 일은 앱이 하므로 카드째 받는다. 없으면 아무것도 그리지 않는다.
    */
   notifFooter,
+  // 개인 연동 탭 맨 끝에 호스트가 끼우는 카드(pivit-work PW-3498 «AI 가 쓴 글 반영 방식»). notifFooter 와 같은 자리 꼴.
+  integrationsFooter,
   /* 개인 연동 */
   integrations = [],
   integrationsLoading = false,
@@ -3071,6 +3073,7 @@ export default function MySettingsCanvas({
                   </Card>
                 ))
               )}
+              {integrationsFooter}
             </>
           )}
 
