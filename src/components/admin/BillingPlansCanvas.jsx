@@ -177,8 +177,8 @@ const DEFAULT_LABELS = {
   // 변경 요청이 실패하면 창을 닫지 않고 확인 버튼이 다시 시도가 된다(screen-billing-plans §3).
   confirmRetryCta: '다시 시도',
   confirmBusyCta: '변경 중...',
-  // 구독을 못 읽었을 때 — 현재 플랜을 모른다(§3 「현재 플랜 배지 대신 "–"」). 비교는 그대로 보인다.
-  currentPlanUnknown: '현재 플랜: –',
+  // 구독을 못 읽었을 때 — 현재 플랜을 모른다. 배지 자리는 비우고 비교는 그대로 보인다(plans §6 «현재 플랜 배지 자리는 비움» · pivit-work PW-3480 · 종전 «현재 플랜: –»). 글을 주면 그 줄을 그린다.
+  currentPlanUnknown: '',
   // 수락된 계약의 상한을 지금 활성 구성원이 넘었을 때(screen-billing-plans §2).
   contractOverMaxNotice: (max, price) =>
     `계약 좌석 범위(${max}명)를 초과했습니다. 초과분은 ${won(price)} 단가로 청구되며 영업팀에 통지됩니다.`,
@@ -1576,7 +1576,7 @@ export default function BillingPlansCanvas({
           description={[labels.pageSubtitle]}
           actions={!canEdit ? <StatusBadge tone="neutral" className="ono-done-badge">{labels.readOnlyBadge}</StatusBadge> : null}
         />
-        {subscriptionUnavailable && (
+        {subscriptionUnavailable && labels.currentPlanUnknown && (
           <div data-testid="billing-plans-current-unknown"
             style={{ fontSize: 'var(--font-size-text-sm)', color: 'var(--text-secondary)' }}>
             {labels.currentPlanUnknown}

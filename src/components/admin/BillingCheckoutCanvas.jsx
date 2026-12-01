@@ -213,7 +213,7 @@ const DEFAULT_LABELS = {
   termsRefundCooling: '첫 결제 후 7일 이내·미사용이면 전액 환불됩니다.',
   termsViewRefund: '해지·환불 정책 보기',
   termsNoticeMonthly: '매월 결제는 따로 미리 알리지 않고, 결제 직후 영수증을 메일로 보내 드립니다.',
-  termsNoticeAnnual: '자동 갱신 30일 전에 한 번 메일로 미리 알립니다.',
+  termsNoticeAnnual: '자동 갱신 30일 전에 한 번 메일로 미리 알려 드립니다.',
 
   // ── 요금제 변경 모드 (pivit-work PW-2475 · screen-billing-checkout §2 · spec-billing §3.1) ──
   // 이용 중 구독이 상위 요금제로 올릴 때 — 오늘은 남은 기간의 차액만, 청구 기준일·다음 청구일은 그대로.
