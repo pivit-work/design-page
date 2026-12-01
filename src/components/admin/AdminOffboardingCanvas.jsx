@@ -852,9 +852,10 @@ export default function AdminOffboardingCanvas({
               blocks={[{ lead: leaderLead, text: leaderRest }]}
               testId="offboarding-leader-warning"
             >
-              {/* pivit-work PW-2597 · E3 · E113 — «매니저가 바뀌는 {N}명에게 퇴사 처리가 실행될 때 알립니다.»(앱이 짓는다 · 없으면 줄 없음) · 맨 아래 옅게 */}
+              {/* pivit-work PW-2597 · E3 · E113 — «매니저가 바뀌는 {N}명에게 퇴사 처리가 실행될 때 알립니다.»(앱이 짓는다 · 없으면 줄 없음) · 맨 아래.
+                  누가 알림을 받는지 누르기 전에 읽어야 하는 안내라 흐린 회색이 아니라 설명 글 색(is-read) — pivit-work PW-3523 */}
               {member.leaderManagerNotice && (
-                <div className="admin-offb-split-line is-fix">
+                <div className="admin-offb-split-line is-fix is-read">
                   <span className="admin-offb-split-muted" data-testid="offboarding-leader-manager-notice">
                     {member.leaderManagerNotice}
                   </span>
