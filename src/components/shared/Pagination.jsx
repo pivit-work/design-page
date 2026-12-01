@@ -4,7 +4,7 @@ import { ChevronLeftGlyph, ChevronRightGlyph } from './lineIcons.jsx';
 const GLYPH_PROPS = { size: 14, focusable: false, style: { display: 'block', flexShrink: 0 } };
 
 /**
- * 페이지 넘김 — 「1–20 / 57명」 + [‹ 이전] 1 / 3 [다음 ›] (PW-1010).
+ * 페이지 넘김 — 「1~20 / 57명」 + [‹ 이전] 1 / 3 [다음 ›] (PW-1010).
  *
  * 어드민 › 대시보드(팀 표)·직원 관리(목록)·조직 이력(구성원 명단)이 같은 줄을 각자 붙여 넣어
  * 세 벌이었다. 한 벌로 모았고 생김새는 그때 값 그대로다(`src/pagination.css`).
@@ -21,7 +21,7 @@ const GLYPH_PROPS = { size: 14, focusable: false, style: { display: 'block', fle
  * @param {(page: number) => void} onPageChange
  * @param {{ of: string, prev: string, next: string }} labels
  * @param {string} [countSuffix] 전체 수 뒤에 붙는 말(「명」)
- * @param {boolean} [showTotal=true] false 면 «1–50» 만 — 전체 수를 곁에서 이미 보일 때(PW-3134 조직 스냅샷 명단 머리)
+ * @param {boolean} [showTotal=true] false 면 «1~50» 만 — 전체 수를 곁에서 이미 보일 때(PW-3134 조직 스냅샷 명단 머리)
  */
 export default function Pagination({
   page,
@@ -42,7 +42,7 @@ export default function Pagination({
   return (
     <nav className="dp-pager" {...rest}>
       <span className="dp-pager__range">
-        {showTotal ? <>{from}–{to} {labels.of} {total}{countSuffix}</> : <>{from}–{to}</>}
+        {showTotal ? <>{from}~{to} {labels.of} {total}{countSuffix}</> : <>{from}~{to}</>}
       </span>
       <div className="dp-pager__nav">
         <Button variant="ghost" size="sm" disabled={current === 1} onClick={() => go(current - 1)}>

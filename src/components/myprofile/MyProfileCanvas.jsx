@@ -198,9 +198,10 @@ export default function MyProfileCanvas({
     ? `${cur.manager.name}${cur.manager.title ? ` (${cur.manager.title})` : ''}`
     : dash;
   // 정책 §3 «직급 / 직책» · §8 직급이 비면 `— / {직책}` — 둘 다 비면 `—` 하나.
+  // 빈 값 표시(dash)를 빈 글로 넘기면(pivit-work PW-3482 «빈 값은 공란») 빈 쪽과 « / »를 빼고 있는 값만 — « / 팀 리드»가 되지 않게.
   const hasLevel = Boolean(cur.level && String(cur.level).trim());
   const position =
-    hasLevel || cur.position ? `${hasLevel ? cur.level : dash} / ${cur.position || dash}` : dash;
+    hasLevel || cur.position ? [hasLevel ? cur.level : dash, cur.position || dash].filter(Boolean).join(' / ') : dash;
   const orgLoading = orgStatus === 'loading';
 
   const comp = compensation && compensation.current ? compensation.current : null;
