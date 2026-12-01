@@ -210,6 +210,13 @@ const SMALL_STYLE = {
 };
 const NOTE_STYLE = { ...SMALL_STYLE, whiteSpace: 'normal', overflowWrap: 'break-word', wordBreak: 'keep-all', maxWidth: 220 };
 /**
+ * 금액 칸의 작은 금액 줄(«환불 예정 −₩15,942,960» · «환불 승인 …») — 칸은 한 줄 · 넘침 숨김이라(FrameTable) 금액이 크면 앞자리가 잘렸다.
+ * 낱말 사이에서만 꺾어(keep-all) 숫자는 한 덩어리로 남긴다(pivit-work PW-3272 · «고정 칸에서 숫자를 말줄임으로 자르지 않는다»).
+ */
+const AMOUNT_SMALL_STYLE = { ...SMALL_STYLE, whiteSpace: 'normal', wordBreak: 'keep-all', textAlign: 'right' };
+/** 상태 칸 환불 딱지 — «부분 환불 완료 · 연간 중도해지 · 법령에 따른 해지»처럼 길면 칸 안에서 꺾는다(종전 한 줄이라 오른쪽이 끊김 · PW-3272). */
+const REFUND_BADGE_WRAP_STYLE = { flex: '0 1 auto', maxWidth: '100%', whiteSpace: 'normal', wordBreak: 'keep-all' };
+/**
  * 글 사이 글자 단추 — [계좌 고치기] · 승인번호 [복사] (PW-3272). 같은 줄 글과 같은 크기 · 강조색 · 밑줄. 색은 같은 결제 화면들의
  * 글 사이 글자 단추(결제하기 [이용약관 전문 보기] `T.accentText`)와 이 캔버스 강조 글의 `--text-brand-secondary` — 흰 바탕에서 읽힌다.
  */
@@ -240,13 +247,13 @@ const AMOUNT_LINE_STYLE = {
 function RefundAmountLine({ refund, labels }) {
   if (refund.status === 'completed') {
     return (
-      <div style={{ ...SMALL_STYLE, fontWeight: 600, color: 'var(--text-brand-secondary)' }}>
+      <div style={{ ...AMOUNT_SMALL_STYLE, fontWeight: 600, color: 'var(--text-brand-secondary)' }}>
         {labels.refundAmount(refund.amount)}
       </div>
     );
   }
   return (
-    <div style={SMALL_STYLE}>
+    <div style={AMOUNT_SMALL_STYLE}>
       {refund.status === 'failed'
         ? labels.refundNotDoneAmount(refund.amount)
         : labels.refundPendingAmount(refund.amount)}
@@ -269,7 +276,7 @@ function RefundStatusLines({ refund, labels, onEditRefundAccount }) {
   const rl = labels.refundLabels[refundMetaKey(refund)] || '';
   return (
     <>
-      <StatusBadge className="ono-done-badge bill-hist-badge" tone={tone}>
+      <StatusBadge className="ono-done-badge bill-hist-badge" tone={tone} style={REFUND_BADGE_WRAP_STYLE}>
         {/* 사유 문구 표에 없는 값(DB 에 손으로 넣은 줄 등)은 코드값을 보이지 않고 상태만 — «환불 승인» 딱지와 같다 (pivit-work PW-3131) */}
         {[rl, refundReasonText(labels, refund.reason)].filter(Boolean).join(' · ')}
       </StatusBadge>
@@ -593,7 +600,7 @@ export default function BillingHistoryCanvas({
           ))}
           {/* 받기 전 «환불 승인» — 위 «환불 예정» 줄과 같은 크기·색(history policy §2 · PW-2525) */}
           {inv.refund_approval && (
-            <div data-testid="billing-history-approval-amount" style={SMALL_STYLE}>
+            <div data-testid="billing-history-approval-amount" style={AMOUNT_SMALL_STYLE}>
               {labels.refundApprovalAmount(inv.refund_approval.amount)}
             </div>
           )}
