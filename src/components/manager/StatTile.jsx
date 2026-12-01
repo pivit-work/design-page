@@ -9,7 +9,7 @@ export default function StatTile({ label, value }) {
   return (
     <div className="manager-kpi-card manager-stat-tile">
       <p className="manager-stat-label">{label}</p>
-      <p className="manager-stat-value">{value}</p>
+      <p className="manager-stat-value">{value === '' || value == null ? '\u00a0' : value}</p>
     </div>
   );
 }

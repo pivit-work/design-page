@@ -156,7 +156,7 @@ export default function TeamSnippetFeed({ teamEmpty, byDate, byKr, memberFilter,
                     <div className="mgr-ts-kr-row">
                       <span className="mgr-ts-kr-name">{item.kr.name}</span>
                       {/* percentHidden: 요금제로 OKR 이 잠겨 달성률을 가린다 — 숫자 대신 «-», 막대 없음 (PW-2487). */}
-                      <span className="mgr-ts-kr-okr">{item.kr.okr} <b>{item.kr.percentHidden ? '-' : `${item.kr.percent}%`}</b></span>
+                      <span className="mgr-ts-kr-okr">{item.kr.okr} <b>{item.kr.percentHidden ? '' : `${item.kr.percent}%`}</b></span>
                     </div>
                     {!item.kr.percentHidden && (
                       <div className="mgr-ts-kr-track">
@@ -181,7 +181,7 @@ export default function TeamSnippetFeed({ teamEmpty, byDate, byKr, memberFilter,
               <div className="mgr-ts-krgroup-head">
                 <h3 className="mgr-ts-krgroup-title">{group.title}</h3>
                 {(group.percent != null || group.percentHidden) && (
-                  <span className={`mgr-ts-krgroup-percent is-${group.tone}`}>{group.percentHidden ? '-' : `${group.percent}%`}</span>
+                  <span className={`mgr-ts-krgroup-percent is-${group.tone}`}>{group.percentHidden ? '' : `${group.percent}%`}</span>
                 )}
               </div>
               {group.percent != null && !group.percentHidden && (

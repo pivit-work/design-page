@@ -3,7 +3,7 @@ export default function MetricTile({ label, value }) {
   return (
     <div className="profile-metric-tile">
       <p className="profile-metric-label">{label}</p>
-      <p className="profile-metric-value">{value}</p>
+      <p className="profile-metric-value">{value === '' || value == null ? '\u00a0' : value}</p>
     </div>
   );
 }

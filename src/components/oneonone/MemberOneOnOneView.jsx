@@ -347,7 +347,7 @@ export default function MemberOneOnOneView({
                   <ReadinessBadge value={pct} L={L} />
                 </div>
                 <span className={`ono-my-readiness-count${allDone ? ' is-done' : ''}`}>
-                  {pct == null ? '—' : `${pct}%`}
+                  {pct == null ? '\u00a0' : `${pct}%`}
                 </span>
               </div>
               <div className="ono-my-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct ?? undefined} aria-label={L.readiness}>

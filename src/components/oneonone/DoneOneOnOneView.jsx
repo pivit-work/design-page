@@ -802,7 +802,7 @@ export function CapabilityCard({ rows, onChange, L, icons, baseUrl, cols = CAP_C
                   <span className={`ono-done-cap-bar${editable && c.key === 'doneFinal' ? ' is-editable' : ''}`}>
                     {segs(r[c.key], c.cls, r.key, editable && c.key === 'doneFinal')}
                   </span>
-                  <span className={`ono-done-cap-num ${c.cls}`}>{r[c.key] ?? '-'}</span>
+                  <span className={`ono-done-cap-num ${c.cls}`}>{r[c.key] ?? '\u00a0'}</span>
                 </span>
               ))}
               {showDelta && (
@@ -810,7 +810,7 @@ export function CapabilityCard({ rows, onChange, L, icons, baseUrl, cols = CAP_C
                   className={`ono-done-cap-delta${delta > 0 ? ' is-up' : delta < 0 ? ' is-down' : ''}`}
                   data-testid="ono-done-cap-delta"
                 >
-                  {delta === 0 ? '-' : delta > 0 ? `+${delta}` : `${delta}`}
+                  {delta === 0 ? '' : delta > 0 ? `+${delta}` : `${delta}`}
                 </span>
               )}
             </div>
