@@ -1747,7 +1747,7 @@ function InvitesTab({
               onClick={onOpenInvite}
               disabled={Boolean(inviteBlockedReason)}
               title={inviteBlockedReason || undefined}
-              aria-label={inviteBlockedReason ? `${labels.invites.newInvite} — ${inviteBlockedReason}` : undefined}
+              aria-label={inviteBlockedReason ? `${labels.invites.newInvite}: ${inviteBlockedReason}` : undefined}
               data-testid="employees-invites-new"
             >
               <IconPlus size={14} />{labels.invites.newInvite}
@@ -1780,8 +1780,10 @@ function InvitesTab({
                     ))}
                   </div>
                   <div className="admin-emp-row-meta">
-                    <span>{labels.invites.colInviter} {inv.invitedByName || ''}</span>
-                    {inv.sentAt && (<><span className="admin-emp-meta-dot" aria-hidden="true">·</span><span>{inv.sentAt}</span></>)}
+                    {/* 발송자를 모르면 칸 이름만 남기지 않고 줄에서 뺀다 — 빈 값을 대시로 채우지 않는다(pivit-work PW-3476) */}
+                    {inv.invitedByName && <span>{labels.invites.colInviter} {inv.invitedByName}</span>}
+                    {inv.invitedByName && inv.sentAt && <span className="admin-emp-meta-dot" aria-hidden="true">·</span>}
+                    {inv.sentAt && <span>{inv.sentAt}</span>}
                   </div>
                 </div>
                 <div className="admin-emp-row-right">
@@ -3023,9 +3025,9 @@ function ListManagerCell({ member, labels, candidates, onAssignManager, renderAv
         <span
           className="admin-emp-cell-dash"
           data-testid={`employees-list-manager-${member.id}`}
-        >
-          —
-        </span>
+          /* 글자 없는 빈칸(pivit-work PW-3476)이라 0×0 이 되면 말풍선에 마우스가 닿지 않는다 — 칸 폭만큼 자리를 둔다 */
+          style={{ display: 'block', width: '100%', minHeight: '1.5em' }}
+        />
       </Tooltip>
     );
   }
@@ -4235,7 +4237,7 @@ function EmployeesListView({
     const isEditing = !!editing && editing.id === m.id && editing.colId === colId;
     const value = te.value(m, key);
     const inputId = `employees-cell-input-${colId}-${m.id}`;
-    const aria = `${cols.find((c) => c.id === colId)?.label ?? ''} — ${m.displayName || m.name}`;
+    const aria = `${cols.find((c) => c.id === colId)?.label ?? ''}: ${m.displayName || m.name}`;
     let body;
     if (isEditing && spec.kind === 'select') {
       const note = te.note(key);
@@ -4660,7 +4662,7 @@ function EmployeesListView({
             checked={selectedIds.has(m.id)}
             onChange={() => toggleRow(m.id)}
             data-testid={`employees-list-check-${m.id}`}
-            aria-label={`${m.displayName || m.name} — ${labels.listBulk.selectRow}`}
+            aria-label={`${m.displayName || m.name}: ${labels.listBulk.selectRow}`}
           />
         );
       case 'name':

@@ -436,7 +436,7 @@ export function SquadCell({ squads = [], assignments = [], statusLabels = {}, cl
       {visible.length === 0 ? (
         hidden > 0
           ? <span style={{ fontSize: 10.5, color: T.muted }}>{closedText}</span>
-          : <span style={{ fontSize: 12, color: T.muted }}>{emptyLabel || '—'}</span>
+          : <span style={{ fontSize: 12, color: T.muted }}>{emptyLabel || ''}</span>
       ) : (
         visible.map((a) => (
           <span
