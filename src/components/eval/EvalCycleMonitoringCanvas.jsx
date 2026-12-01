@@ -154,6 +154,7 @@ const DEFAULT_LABELS = {
   stageReportReview: '리포트 검수',
   // [PW-1461] 단계 카드의 기간 바로 고치기 (정책 §6.5)
   stageDateStart: '시작일 바꾸기',
+  stageDatePick: '날짜 선택',
   stageDateEnd: '종료일 바꾸기',
   stageDateLocked: '완료된 단계의 날짜는 변경할 수 없습니다.',
   stageDateSaveFailed: '날짜 변경에 실패했습니다. 다시 시도해 주세요.',
@@ -245,7 +246,8 @@ function StagePeriod({ stageKey, period, L, onChange, busy }) {
         onClick={open(field)}
         data-testid={`evmon-stage-date-${field}-${stageKey}`}
       >
-        {shown(period[field])}
+        {/* PW-3479 — 빈 날짜에 «—» 를 찍지 않는다. 고칠 수 있으면 «날짜 선택»을 눌러 달력을 연다(빈 글이면 버튼 폭이 0 이 된다). */}
+        {shown(period[field]) || (editable ? L.stageDatePick : '')}
       </button>
     );
     return period.locked ? (

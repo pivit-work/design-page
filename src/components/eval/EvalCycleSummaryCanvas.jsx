@@ -398,6 +398,9 @@ const DEFAULT_LABELS = {
   cwDetailPeer: '동료 리뷰 요약',
   cwDetailUpward: '상향 리뷰 요약(익명)',
   cwDetailUpwardEmpty: '',
+  // [pivit-work PW-2583] 캘리브레이션 뒤에 둔 동료 리뷰는 등급에 들어가지 않아 싣지 않았다는 표기(§4.1-C).
+  // PW-3479 — 이 «—» 는 «일부러 숨김»이라는 뜻이라 빈 값 손질에서 남기고 카드에 남겼다(기획이 정한다).
+  cwDetailPeerAfterCalib: '—',
   cwDetailTrait: '강점 · 보완',
   cwDetailTimeline: '직급·레벨 변동',
   cwTimelineEmpty: '직급 변동 이력 없음',
@@ -2489,9 +2492,9 @@ function calibFilterFields(rows, L) {
       key: 'promo',
       label: L.cwColPromo,
       get: (r) =>
-        r.promotionStatus === 'recommended' ? L.cwPromoRecommended : '',
+        r.promotionStatus === 'recommended' ? L.cwPromoRecommended : L.noneLabel,
     },
-    { key: 'job', label: L.cwColJob, get: (r) => r.job || '' },
+    { key: 'job', label: L.cwColJob, get: (r) => r.job || L.noneLabel },
     // §6.3 — 고용형태와 재직상태는 별개 축이다. 고용형태는 회사가 정한 라벨 그대로,
     // 재직상태는 코드값이라 라벨로 바꾼다(라벨이 없는 코드는 칩을 만들지 않는다 — 코드값을 화면에 내지 않는다).
     { key: 'empType', label: L.cwFilterEmploymentType, get: (r) => r.employmentType || null },
@@ -2586,11 +2589,19 @@ function calibVisibleRows(rows, fs, fields, sort, orderedGrades) {
   return sortCalibRows(filtered, sort, orderedGrades);
 }
 /** 저장된 프리셋 조건 → 필터 상태. 옛 프리셋에는 ranges 가 없다. */
-function presetToCalibFilter(p) {
+// PW-3479 — 예전 프리셋은 «승진 추천 아님»·«직무 없음»을 «—» 로 저장했다. 지금 칩 값(«없음» 라벨)으로 읽는다.
+const legacyDashConds = (conds, noneLabel) =>
+  Object.fromEntries(
+    Object.entries(conds || {}).map(([k, vs]) => [
+      k,
+      (k === 'promo' || k === 'job') && Array.isArray(vs) ? vs.map((v) => (v === '—' ? noneLabel : v)) : vs,
+    ]),
+  );
+function presetToCalibFilter(p, noneLabel = DEFAULT_LABELS.noneLabel) {
   return {
-    includeConds: p.filterConditions?.includeConds ?? {},
+    includeConds: legacyDashConds(p.filterConditions?.includeConds ?? {}, noneLabel),
     includeOp: p.filterConditions?.includeOp ?? 'AND',
-    excludeConds: p.filterConditions?.excludeConds ?? {},
+    excludeConds: legacyDashConds(p.filterConditions?.excludeConds ?? {}, noneLabel),
     excludeIds: p.filterConditions?.excludeIds ?? [],
     ranges: p.filterConditions?.ranges ?? {},
   };
@@ -4467,7 +4478,7 @@ export default function EvalCycleSummaryCanvas({
                       <div className="evs-leader-row evs-lp-calib-row" role="row" key={p.leaderId} data-testid="evs-lp-calib-row">
                         <span className="evs-leader-name">{p.name || p.leaderId}</span>
                         <span className="evs-leader-dept">{p.dept}</span>
-                        <StatusBadge className={`evs-lp-tag tone-${tendencyMeta[p.tendency]?.tone ?? 'neutral'}`}>{tagOf(p.tendency)}</StatusBadge>
+                        {tendencyCell(p)}
                         <span className={`evs-leader-num evs-lp-delta${p.calibDelta > 0 ? ' is-up' : p.calibDelta < 0 ? ' is-down' : ' is-muted'}`}>
                           {p.calibDelta === 0 ? '' : p.calibDelta > 0 ? `▲ ${p.calibDelta}${L.unit}` : `▼ ${Math.abs(p.calibDelta)}${L.unit}`}
                         </span>
@@ -5986,7 +5997,7 @@ export default function EvalCycleSummaryCanvas({
                       value=""
                       onChange={(e) => {
                         const p = filterPresets.find((x) => x.id === e.target.value);
-                        if (p) setCalibFilter(presetToCalibFilter(p));
+                        if (p) setCalibFilter(presetToCalibFilter(p, L.noneLabel));
                       }}
                       data-testid="evs-cw-preset-bar"
                     >
@@ -6829,7 +6840,7 @@ export default function EvalCycleSummaryCanvas({
                                               <QuestionAnswerList
                                                 answers={detail.peer?.answers}
                                                 /* [pivit-work PW-2583] 캘리브레이션 뒤에 둔 동료 리뷰는 등급에 들어가지 않아 싣지 않았다 — «—» (§4.1-C). */
-                                                empty={detail.peer?.afterCalibration ? L.cwDetailUpwardEmpty : L.cwDetailEmpty}
+                                                empty={detail.peer?.afterCalibration ? L.cwDetailPeerAfterCalib : L.cwDetailEmpty}
                                                 testId="evs-cw-peer-answers"
                                                 L={L}
                                                 authorOf={(a) => peerAuthorLabel(a, L)}
@@ -7535,7 +7546,7 @@ export default function EvalCycleSummaryCanvas({
                       <button
                         type="button"
                         className="evs-cw-filter-preset-pill"
-                        onClick={() => setCalibFilter(presetToCalibFilter(p))}
+                        onClick={() => setCalibFilter(presetToCalibFilter(p, L.noneLabel))}
                         data-testid="evs-cw-filter-preset-pill"
                       >
                         {p.name}
