@@ -711,7 +711,7 @@ const DEFAULT_LABELS = {
   lpTagLenient: '관대화 경향',
   lpTagStrict: '엄격화 경향',
   lpTagBalanced: '균형',
-  lpTagNa: '-',
+  lpTagNa: '',
   statParticipants: '평가 대상',
   statSelfSubmitted: '셀프 제출',
   statGraded: '등급 확정',
