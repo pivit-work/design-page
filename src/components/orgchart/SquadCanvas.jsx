@@ -124,8 +124,7 @@ function isAssignable(person) {
 /** 표의 칸을 그 칸 아래로 여는 배정 편집 창이 다 들어갈 자리로 옮긴다(카드 보기 · 「내 캐파」 버튼 · 가리켜 온 배정).
     가로로는 가운데 — 매트릭스 오른쪽에 고정된 «캐파 사용» 열 밑에 내 칸이 깔리지 않게.
     세로는 화면 위쪽(약 4분의 1)으로 더 올린다 — 칸 아래로 여는 창의 «개인 캐파 사용» 칸까지 화면에 들어오게.
-    위에 고정된 머리 띠 밑으로는 올리지 않는다(4분의 1 지점이 그보다 아래다). 표가 페이지 끝이라 더 못 올라가면
-    창이 위로 뒤집힌다(`assignPopoverVertical` 의 `needH`). */
+    위에 고정된 머리 띠 밑으로는 올리지 않는다(4분의 1 지점이 그보다 아래다). */
 function scrollCellForPopover(cell) {
   cell.scrollIntoView?.({ block: 'center', inline: 'center' });
   const lift = cell.getBoundingClientRect().top - window.innerHeight * 0.27;
@@ -502,6 +501,9 @@ export default function SquadCanvas({
     const onDown = (e) => {
       const t = e.target;
       if (!(t instanceof Element) || t.closest(overlay) || t.closest('.sq-add-member-btn')) return;
+      // 스크롤바를 누른 것(본문을 끌어 [추가]까지 내려가려는 것)은 바깥 누름이 아니다 — 닫으면 고른 사람이 버려진다
+      const scrolls = t.scrollHeight > t.clientHeight || t.scrollWidth > t.clientWidth;
+      if (scrolls && t.clientWidth > 0 && (e.offsetX >= t.clientWidth || e.offsetY >= t.clientHeight)) return;
       closeAddRef.current();
     };
     document.addEventListener('mousedown', onDown);
