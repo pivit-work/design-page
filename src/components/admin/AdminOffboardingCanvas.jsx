@@ -206,6 +206,15 @@ function groupNotices(notices) {
 function retentionGroups(text, vars) {
   // 채우기 전 문구에서 나눈다 — 날짜 표기가 «2026. 11. 18.»로 바뀌어도 묶음이 갈리지 않게
   const s = splitSentences(text).map((x) => fill(x, vars));
+  /* pivit-work PW-3476 — 세무 줄의 « — » 를 마침표로 바꿔 여덟 문장이 됐다: 다섯째(머리) · 여섯째(옅게)가 그 줄 */
+  if (s.length === 8) {
+    return [
+      { lead: s[0], text: [s[1]] },
+      { text: [s[2]], muted: [s[3]] },
+      { lead: s[4], muted: [s[5]] },
+      { muted: [`${s[6]} ${s[7]}`] },
+    ];
+  }
   if (s.length !== 7) return s.map((x) => ({ text: [x] }));
   const [taxLead, taxRest] = splitDash(s[4]);
   return [

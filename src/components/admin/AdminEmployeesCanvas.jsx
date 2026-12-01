@@ -587,7 +587,7 @@ const DEFAULT_LABELS = {
     historyPurgePending: '파기 예정 — {date}',
     historySeparated: '따로 보관 중',
     historyWithheld: '변경됨',
-    historyNone: '—',
+    historyNone: '',
     /* 필드 거르기·더 보기 (정책서 §2-3·§2-4). `{field}` 는 고른 항목 이름. */
     historyFieldLabel: '항목',
     historyAllFields: '전체',
@@ -1346,7 +1346,7 @@ function UnassignedTab({
                   </div>
                   <div className="admin-emp-unassigned-meta">
                     <span className="admin-emp-row-email">{m.email}</span>
-                    <span>{m.title || '—'}</span>
+                    <span>{m.title || ''}</span>
                     {m.hireDate && <span>{(m.hireDate || '').slice(0, 10)}</span>}
                   </div>
                 </div>
@@ -1448,7 +1448,7 @@ function UnassignedTab({
                     <div className="admin-emp-unassigned-name">
                       <OrgPathLabel
                         entry={entry}
-                        fallback={orgUnits.find((u) => u.id === g.unitId)?.name ?? '—'}
+                        fallback={orgUnits.find((u) => u.id === g.unitId)?.name ?? ''}
                         muted="var(--text-secondary)"
                         color="inherit"
                       />
@@ -1780,7 +1780,7 @@ function InvitesTab({
                     ))}
                   </div>
                   <div className="admin-emp-row-meta">
-                    <span>{labels.invites.colInviter} {inv.invitedByName || '—'}</span>
+                    <span>{labels.invites.colInviter} {inv.invitedByName || ''}</span>
                     {inv.sentAt && (<><span className="admin-emp-meta-dot" aria-hidden="true">·</span><span>{inv.sentAt}</span></>)}
                   </div>
                 </div>
@@ -1823,7 +1823,7 @@ function InvitesTab({
                           <button type="button" className="admin-emp-btn is-ghost is-sm admin-emp-danger" onClick={() => onCancelInvite(inv.id)}>{labels.invites.cancel}</button>
                         </>
                       )}
-                      {inv.status === 'accepted' && <span className="admin-emp-muted">—</span>}
+                      {inv.status === 'accepted' && <span className="admin-emp-muted" />}
                     </div>
                   </div>
                 </div>
@@ -2151,9 +2151,9 @@ function isListedMember(m) {
   return m.employmentStatus !== 'pending';
 }
 
-/** 결측 칸 — 빈칸으로 두면 「열이 잘못 붙었다」 와 구분되지 않는다(조직 스냅샷과 같은 규칙). */
+/** 결측 칸 — 값이 없는 칸은 대시 없이 공란(pivit-work PW-3476 · 기획 11-30 «빈 값은 공란»). 자리 표시만 남긴다. */
 function Dash() {
-  return <span className="admin-emp-cell-dash" aria-hidden="true">—</span>;
+  return <span className="admin-emp-cell-dash" aria-hidden="true" />;
 }
 
 /* 잘린 글을 위로 알리는 자리 — 칸에 이미 말풍선(«고치는 곳» 등)이 있으면 글 칸이 제 말풍선을 따로 달지 않고
@@ -3827,7 +3827,7 @@ function EmployeesListView({
     if (found) return filterOptionLabel(f.options, f.value);
     if (!CODE_VALUED_FILTERS.has(colId)) return f.value;
     if (colId === 'employmentStatus' && labels.status?.[f.value]) return labels.status[f.value];
-    return '—';
+    return '';
   }
   const filterChips = [
     ...nameFilterChips,
@@ -3953,11 +3953,11 @@ function EmployeesListView({
         if (s) parts.push(s);
       }
       const text = parts.join(' ');
-      return text === '—' ? '' : text;
+      return text;
     }
     // 그 밖은 칸 글자 그대로 — 칸 아래 사유 · 안내 줄만 뺀다(재직상태처럼 배지로 그린 값은 남긴다)
     const text = textOf(el, '.admin-emp-edit-error, .admin-emp-edit-note, [aria-hidden="true"]');
-    return text === '—' ? '' : text;
+    return text;
   }
   const rangeKeysRef = useRef(null);
   rangeKeysRef.current = { rangeBox, pageRows, rangeCols, editing, te, copyTextOf };
@@ -4246,7 +4246,7 @@ function EmployeesListView({
           <Select
             autoOpen
             className="admin-emp-edit-input"
-            valueText={value === '' ? '—' : undefined}
+            valueText={value === '' ? '' : undefined}
             valueClassName={value === '' ? 'admin-emp-cell-dash' : undefined}
             chevronClassName="admin-emp-edit-chevron"
             data-testid={inputId}
@@ -4294,7 +4294,7 @@ function EmployeesListView({
       );
     } else if (changed) {
       body = value === ''
-        ? <span className="admin-emp-cell-dash">—</span>
+        ? <span className="admin-emp-cell-dash" />
         : <TextCell value={te.label(key, value)} className="admin-emp-edit-value" />;
     } else {
       body = cell(m, colId);
@@ -5406,7 +5406,7 @@ function ContractHistoryLines({ memberId, load, L, pending }) {
       {pending && <div className="admin-emp-manager-note" data-testid="employees-panel-contract-history-pending">{pending}</div>}
       {state.status === 'loading' && <div className="admin-emp-manager-note">{L.historyLoading}</div>}
       {state.status === 'error' && <div className="admin-emp-manager-note" role="alert">{L.historyLoadError}</div>}
-      {state.status === 'ready' && lines.length === 0 && !pending && <div className="msc-pair-value is-empty">—</div>}
+      {state.status === 'ready' && lines.length === 0 && !pending && <div className="msc-pair-value is-empty" />}
       {lines.map((ln) => (
         // 줄 글자는 같은 패널 값 칸 모양(msc-pair-value) — 클래스가 없으면 바깥 글자(16px · 검정)를 물려받아 둘레 칸보다 커진다(pivit-work PW-3194 11-28 되돌림)
         <div key={ln.id} className="msc-pair-value" data-testid="employees-panel-contract-history-line">
@@ -5739,7 +5739,7 @@ function PersonalHistoryList({
       const who = (
         <div className={`admin-emp-hist-who${h.actor && h.actor.resigned ? ' is-resigned' : ''}`}
           data-testid={`employees-history-who-${h.id}`}>
-          {h.actor && h.actor.name ? h.actor.name : L.historyNone}
+          {h.actor && h.actor.name ? h.actor.name : ''}
           {h.actor && h.actor.resigned && <span className="admin-emp-hist-resigned">{L.historyResigned}</span>}
           {h.actor && h.actor.isSelf && <DpStatusBadge className="admin-emp-hist-chip is-self">{L.historyBySelf}</DpStatusBadge>}
         </div>
@@ -5838,7 +5838,7 @@ function PersonalHistoryList({
                   {!h.reason && leaveOf(h)}
                   <div className={`admin-emp-hist-who${h.actor && h.actor.resigned ? ' is-resigned' : ''}`}
                     data-testid={`employees-history-who-${h.id}`}>
-                    {h.actor && h.actor.name ? h.actor.name : L.historyNone}
+                    {h.actor && h.actor.name ? h.actor.name : ''}
                     {/* 바꾼 사람이 퇴사·삭제돼도 이름은 남긴다 — 지우면 감사 추적이 끊긴다(E7). */}
                     {h.actor && h.actor.resigned && <span className="admin-emp-hist-resigned">{L.historyResigned}</span>}
                     {h.actor && h.actor.isSelf && <DpStatusBadge className="admin-emp-hist-chip is-self">{L.historyBySelf}</DpStatusBadge>}
@@ -6018,7 +6018,7 @@ function DetailReadField({ label, value, testId, children, full = false }) {
   return (
     <div className={`admin-emp-field${full ? ' is-full' : ''}`} data-testid={testId}>
       <span className="admin-emp-field-label">{label}</span>
-      <span className={`msc-pair-value${empty ? ' is-empty' : ''}`}>{children || (empty ? '—' : value)}</span>
+      <span className={`msc-pair-value${empty ? ' is-empty' : ''}`}>{children || (empty ? '' : value)}</span>
     </div>
   );
 }
@@ -8096,7 +8096,7 @@ function EmployeesEditPanel({
                       <span className="admin-emp-manager-note">{labels.panel.leaderOf}:</span>
                       <OrgPathLabel
                         entry={findOrgEntry(orgTree, unitId)}
-                        fallback={(orgUnits || []).find((u) => String(u.id) === String(unitId))?.name ?? '—'}
+                        fallback={(orgUnits || []).find((u) => String(u.id) === String(unitId))?.name ?? ''}
                         muted="var(--text-secondary)"
                         color="inherit"
                       />
@@ -8144,7 +8144,7 @@ function EmployeesEditPanel({
               </span>
             ) : (
               <>
-                <span className="admin-emp-manager-name">{draft.managerName || '—'}</span>
+                <span className="admin-emp-manager-name">{draft.managerName || ''}</span>
                 {/* 매니저(개인 상급자) 배정 자리는 미배정 탭이다 — 두 곳에 두면 규칙이 갈린다. */}
                 {/* 상세 페이지 읽기에서는 안내를 감춘다 — 읽기는 값만(§3.2-D «읽기» · PW-2797) */}
                 {!reading && <span className="admin-emp-manager-note">{labels.panel.managerWhere}</span>}
@@ -8443,7 +8443,7 @@ function EmployeesEditPanel({
                     title={member.education || undefined}
                     data-testid="employees-panel-education"
                   >
-                    {member.education || '—'}
+                    {member.education || ''}
                   </span>
                   {/* 안내 갈래가 없으면(열람이 막힌 칸) 안내를 달지 않는다 */}
                   {/* 상세 페이지에는 [관리 →] 가 없어 그것을 가리키는 안내를 달지 않는다 — 학력 목록이 같은 탭 바로 아래다 */}

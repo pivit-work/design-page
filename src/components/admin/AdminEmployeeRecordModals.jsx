@@ -47,9 +47,9 @@ const T = {
 
 
 const fmtKRW = (v) => {
-  if (v === '' || v === null || v === undefined) return '—';
+  if (v === '' || v === null || v === undefined) return '';
   const n = Number(String(v).replace(/[^0-9]/g, ''));
-  return Number.isFinite(n) && n > 0 ? '₩' + n.toLocaleString('ko-KR') : '—';
+  return Number.isFinite(n) && n > 0 ? '₩' + n.toLocaleString('ko-KR') : '';
 };
 
 
@@ -314,11 +314,11 @@ function HrSection({ title, count, children }) {
   );
 }
 function HrPair({ k, v }) {
-  const empty = v == null || v === '' || v === '—';
+  const empty = v == null || v === '';
   return (
     <div className="adm-hr-pair">
       <span className="adm-hr-pair-k">{k}</span>
-      <span className={`adm-hr-pair-v${empty ? ' is-empty' : ''}`}>{empty ? '—' : v}</span>
+      <span className={`adm-hr-pair-v${empty ? ' is-empty' : ''}`}>{empty ? '' : v}</span>
     </div>
   );
 }
@@ -452,9 +452,9 @@ export function splitDailyWorkMinutes(minutes) {
   const m = minutes % 60;
   return { hours: String(Math.floor(minutes / 60)), minutes: m === 0 ? '' : String(m) };
 }
-/** 읽기 값 — «6시간» · «6시간 30분» · «30분», 비면 «—». 단위 낱말은 칸 이름표(시간 · 분)를 쓴다. */
+/** 읽기 값 — «6시간» · «6시간 30분» · «30분», 비면 빈 글(PW-3476). 단위 낱말은 칸 이름표(시간 · 분)를 쓴다. */
 export function dailyWorkText(D, minutes) {
-  if (typeof minutes !== 'number' || !Number.isFinite(minutes) || minutes <= 0) return '—';
+  if (typeof minutes !== 'number' || !Number.isFinite(minutes) || minutes <= 0) return '';
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   const hu = D?.hours || '시간';
@@ -503,7 +503,7 @@ function HrEditPair({ k, value, onChange, type = 'text', date = false, options, 
           disabled={disabled}
           style={fieldStyle}
         >
-          {clearable && <option value="">—</option>}
+          {clearable && <option value="" />}
           {options.map((o) => (
             <option key={o.value} value={o.value}>{o.label}</option>
           ))}
@@ -755,7 +755,7 @@ function HrBankAccountRow({ name, bankAccount, revealed, state, value, onChange,
       <>
         <div style={{ display: 'flex', gap: 8, fontSize: 12, padding: '3px 0', alignItems: 'center' }} data-testid="hr-bank-account">
           <span className="adm-hr-pair-k">{label}</span>
-          <span style={{ color: T.text, fontVariantNumeric: 'tabular-nums' }}>{value || '—'}</span>
+          <span style={{ color: T.text, fontVariantNumeric: 'tabular-nums' }}>{value || ''}</span>
           <button type="button" className="admin-emp-btn" onClick={onHide} data-testid="hr-bank-account-hide">
             {L.hrBankAccountHide || '가리기'}
           </button>
@@ -2985,17 +2985,17 @@ const COMP_PERIOD_TYPES = new Set(['contract', 'signon_bonus', 'retention_bonus'
 const COMP_CLAWBACK_TYPES = new Set(['signon_bonus', 'retention_bonus']);
 const emptyCompForm = (currency) => ({ compensationType: 'salary', effectiveDate: '', effectiveEndDate: '', amount: '', currency, reason: '' });
 const fmtAmount = (v) => {
-  if (v === '' || v === null || v === undefined) return '—';
+  if (v === '' || v === null || v === undefined) return '';
   const n = Number(String(v).replace(/[^0-9.]/g, ''));
-  return Number.isFinite(n) && n > 0 ? Math.round(n).toLocaleString('ko-KR') : '—';
+  return Number.isFinite(n) && n > 0 ? Math.round(n).toLocaleString('ko-KR') : '';
 };
 /**
  * 연봉 한 줄 표시 — 금액 + 통화(pivit-work PW-2612 · admin-spec §3.2.2 ②). 원화는 `₩85,000,000`,
- * 그 밖 통화는 `85,000.50 USD`·`100,000 USD`(자리는 `fmtAmount` 그대로). 통화가 비면 회사 기본 통화, 금액이 없으면 `—`.
+ * 그 밖 통화는 `85,000.50 USD`·`100,000 USD`(자리는 `fmtAmount` 그대로). 통화가 비면 회사 기본 통화, 금액이 없으면 빈 글(PW-3476).
  */
 export const fmtSalaryWithCurrency = (v, currency, defaultCurrency = 'KRW') => {
   const amount = fmtAmount(v, currency || defaultCurrency);
-  if (amount === '—') return amount;
+  if (amount === '') return amount;
   const cur = currency || defaultCurrency;
   return cur === 'KRW' ? `₩${amount}` : `${amount} ${cur}`;
 };
@@ -3284,7 +3284,7 @@ export function SalaryHistoryModal({ row, labels, onLoad, onAdd, onUpdate, onDel
               header: L.salaryHistReason || '사유',
               cellProps: { className: 'is-reason' },
               headerProps: { className: 'is-reason' },
-              render: (h) => h.reason || '—',
+              render: (h) => h.reason || '',
             },
             ...(withActions
               ? [{

@@ -70,7 +70,7 @@ const DEFAULT_LABELS = {
   // 머리글 좌석 요약 `활성 좌석 N[/상한]` (§2-1) — 무제한 요금제는 `/상한` 을 뺀다.
   seatsActive: '활성 좌석 {n}',
   seatsActiveOf: '활성 좌석 {n}/{limit}',
-  seatsActiveUnknown: '활성 좌석 —',
+  seatsActiveUnknown: '',
   seatsUnknown: '좌석 정보를 불러오지 못했어요',
   // 좌석 조회가 아직 안 끝났을 때 — «못 불러왔어요»와 가른다(pivit-work PW-2695)
   seatsLoading: '활성 좌석 확인 중',
@@ -1284,7 +1284,8 @@ export default function AdminInviteModal({
     seats === null
       ? seatsLoading
         ? labels.seatsLoading
-        : `${labels.seatsActiveUnknown} · ${labels.seatsUnknown}`
+        /* pivit-work PW-3476 — 빈 숫자 자리(옛 «활성 좌석 —»)는 대시 없이 빼고 못 읽은 안내부터 */
+        : [labels.seatsActiveUnknown, labels.seatsUnknown].filter(Boolean).join(' · ')
       : typeof seats.active === 'number'
         ? seats.limit === null
           ? fmt(labels.seatsActive, { n: seats.active })

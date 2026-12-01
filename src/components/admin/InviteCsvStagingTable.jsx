@@ -190,7 +190,6 @@ const StagingRow = memo(function StagingRow({
               type="text"
               className={`admin-inv-csvt-input${invalid ? ' is-invalid' : ''}`}
               value={row.values[c.key]}
-              placeholder="—"
               list={c.option ? listIdOf(c.option) : undefined}
               aria-label={labels[c.labelKey]}
               aria-invalid={invalid || undefined}
@@ -278,7 +277,7 @@ function MaskedInput({ value, label, invalid, disabled, onChange }) {
       onClick={() => setEditing(true)}
       data-testid="invite-csv-masked"
     >
-      {value ? '●●●' : '—'}
+      {value ? '●●●' : ''}
     </button>
   );
 }
