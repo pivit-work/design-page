@@ -4353,7 +4353,12 @@ export default function EvalCycleSummaryCanvas({
                   <div className="evs-rank">
                     {rankedDepts.map((d, i) => (
                       <div className="evs-rank-row" key={d.dept} data-testid="evs-rank-row">
-                        <StatusBadge tone="neutral" className="evs-rank-badge">{d.avgAchieve == null ? '' : i + 1}</StatusBadge>
+                        {/* PW-3479 — 순위가 없는 부서(비공개)는 «—» 알약 대신 같은 폭의 빈 자리. 빈 알약이 남지 않게 배지를 그리지 않는다. */}
+                        {d.avgAchieve == null ? (
+                          <span className="evs-rank-badge is-empty" aria-hidden="true" />
+                        ) : (
+                          <StatusBadge tone="neutral" className="evs-rank-badge">{i + 1}</StatusBadge>
+                        )}
                         <span className="evs-rank-dept">{d.dept}</span>
                         <div className="evs-rank-bar">
                           {d.avgAchieve != null && (
