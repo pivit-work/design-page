@@ -198,7 +198,7 @@ function AssignJudgeBlocked({ reason, L }) {
   );
 }
 
-function AssignJudge({ item, onAssignJudge, L }) {
+function AssignJudge({ item, onAssignJudge, onToast, L }) {
   const [open, setOpen] = useState(false);
   const [pick, setPick] = useState(null);
   const [step, setStep] = useState('pick');
@@ -267,7 +267,11 @@ function AssignJudge({ item, onAssignJudge, L }) {
           onCancel={close}
           onConfirm={async () => {
             close();
-            await send.run(() => onAssignJudge?.(item.id, cand.userId));
+            await send.run(async () => {
+              // pivit-work PW-3490 — 다른 인사 담당자가 먼저 지정했으면 앱이 목록을 다시 읽고 'judge_assigned' 를 돌려준다.
+              const r = await onAssignJudge?.(item.id, cand.userId);
+              if (r === 'judge_assigned') onToast?.(L.assignConflictToast);
+            });
           }}
         />
       ) : null}
@@ -486,7 +490,7 @@ function Panel({
               <NudgeButton item={item} onNudge={onNudge} onToast={onToast} fmtTime={fmtTime} L={L} />
             ) : null}
             {item.canAssignJudge ? (
-              <AssignJudge item={item} onAssignJudge={onAssignJudge} L={L} />
+              <AssignJudge item={item} onAssignJudge={onAssignJudge} onToast={onToast} L={L} />
             ) : item.assignJudgeBlocked ? (
               <AssignJudgeBlocked reason={item.assignJudgeBlocked} L={L} />
             ) : null}

@@ -134,7 +134,8 @@ export function ObjectionContent({
           {item.opinions?.length ? (
             item.opinions.map((op) => (
               <div key={op.id} className="evs-cw-review-reason" data-testid="evobj-opinion">
-                <NoteText>
+                {/* pivit-work PW-3490 — 작성자(대신 로그인이면 «명의 (대신 로그인: 실행자)»)는 꼭 읽을 글이라 보조 글자색. */}
+                <NoteText tone="read">
                   {op.authorName} · {seatLabel(op, L)} · {fmtDate(op.createdAt)}
                 </NoteText>
                 <div className="evs-cw-review-reason-body">{op.body}</div>
@@ -404,7 +405,8 @@ export function ObjectionDecisionResult({
           <StatusBadge tone={decision.result === 'accepted' ? 'success' : 'neutral'} className="evs-cw-appeal-badge">
             {decision.result === 'accepted' ? L.resultAccepted : L.resultRejected}
           </StatusBadge>
-          <NoteText>
+          {/* pivit-work PW-3490 — 결정한 사람(대신 로그인이면 실행자 함께)은 꼭 읽을 글이라 보조 글자색. */}
+          <NoteText tone="read">
             {fmtDate(decision.decidedAt)} · {decision.deciderName ?? ''}
           </NoteText>
         </div>
