@@ -225,6 +225,16 @@ const TEXT_BUTTON_STYLE = {
 };
 const CELL_STACK_STYLE = { display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xs)', alignItems: 'flex-start', minWidth: 0 };
 const CELL_STACK_RIGHT_STYLE = { ...CELL_STACK_STYLE, alignItems: 'flex-end', gap: 'var(--spacing-xxs)' };
+/** 금액 줄 — 금액 굵은 글 + «취소됨». 한 줄이 칸보다 넓을 때만 «취소됨»이 아래로 간다(간격은 종전 marginLeft sm 그대로). */
+const AMOUNT_LINE_STYLE = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  justifyContent: 'flex-end',
+  alignItems: 'baseline',
+  columnGap: 'var(--spacing-sm)',
+  fontWeight: 600,
+  color: 'var(--text-primary)',
+};
 
 /** 금액 칸의 환불 금액 한 줄 — 끝난 환불만 강조색, 처리 중·실패는 «취소됨»과 같은 흐린 글씨(PW-1956). */
 function RefundAmountLine({ refund, labels }) {
@@ -571,10 +581,11 @@ export default function BillingHistoryCanvas({
       align: 'right',
       render: (inv) => (
         <div style={CELL_STACK_RIGHT_STYLE}>
-          <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
-            {won(inv.total)}
+          {/* «₩15,942,960 취소됨»이 칸 안쪽 120 보다 넓으면 «취소됨»만 아래 줄로 — 금액 숫자를 말줄임으로 자르지 않는다(pivit-work PW-3272) */}
+          <span style={AMOUNT_LINE_STYLE}>
+            <span>{won(inv.total)}</span>
             {inv.status === 'void' && (
-              <span style={{ ...SMALL_STYLE, marginLeft: 'var(--spacing-sm)' }}>{labels.voidNote}</span>
+              <span style={SMALL_STYLE}>{labels.voidNote}</span>
             )}
           </span>
           {refundsOf(inv).map((r, i) => (
@@ -659,8 +670,9 @@ export default function BillingHistoryCanvas({
         // 결제 뒤 전체환불로 취소된 청구서도 결제 때 받은 전표는 남긴다 — 환불 증빙도 그 전표다.
         // [청구서] 자리는 «—» (screen-billing-history.policy §2 · pivit-work PW-2206)
         const refundedVoid = inv.status === 'void' && !!inv.paid_at;
+        // [청구서](55) + [카드사 전표](79) 가 칸 안쪽 120 보다 넓다 — 넘칠 때만 다음 줄로 내려 잘리지 않게(pivit-work PW-3272 1440 실측)
         return inv.status === 'paid' || refundedVoid ? (
-          <div style={{ display: 'flex', gap: 'var(--spacing-sm)', alignItems: 'center', justifyContent: 'flex-end' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-sm)', alignItems: 'center', justifyContent: 'flex-end' }}>
             {inv.status === 'paid' ? (
               <Btn size="sm" kind="secondary"
                 disabled={isReceiptDownloading}
