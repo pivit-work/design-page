@@ -63,7 +63,10 @@ export default function SnippetListRow({
         <span className="snippet-row-stamp">
           {stampText ?? (recent ? `${timestamp} 수정` : `${timestamp} 작성`)}
         </span>
-        {badge ? <StatusBadge tone="ai">{badge}</StatusBadge> : null}
+        {badge ? (
+          // 디자이너는 «AI» 딱지를 늘 ono-done-badge 모양과 함께 쓴다(DoneOneOnOneView · MemberField · MemberReportCard).
+          <StatusBadge tone="ai" className="ono-done-badge">{badge}</StatusBadge>
+        ) : null}
       </div>
     </div>
   );
