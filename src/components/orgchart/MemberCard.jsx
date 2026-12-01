@@ -169,9 +169,9 @@ export default function MemberCard({ member: rawMember, parentId, index, showWor
           </div>
         )}
         {/* 조직도 미리 보기의 바뀐 칸 줄 (pivit-work PW-2349 · org-snapshot-spec §6-5 «{칸} {이전} → {이후}» · «← {이전 소속}»).
-            호출부가 줄 글자를 만들어 넘긴다(두 줄 + «외 N»). 없으면 그리지 않는다 — 직급 줄과 같은 글씨다. */}
+            호출부가 줄 글자를 만들어 넘긴다(두 줄 + «외 N»). 없으면 그리지 않는다 — 직급 줄과 같은 글씨, 꼭 읽을 글이라 글자색만 secondary(휴가 줄과 같다 · PW-3243). */}
         {Array.isArray(member.changeLines) && member.changeLines.map((line, i) => (
-          <div key={i} className="member-grade" data-testid="org-member-change-line">{line}</div>
+          <div key={i} className="member-grade" style={{ color: 'var(--text-secondary)' }} data-testid="org-member-change-line">{line}</div>
         ))}
         {/* 휴가 한 줄 (pivit-work PW-3190 · 조직도 정본 §7 compact — «휴가 중» · «휴가 중 · 휴가 14:00–18:00» · «3일 후 휴가»). 호출부가 글자를 만들어 넘긴다.
             줄 모양은 위 바뀐 칸 줄과 같은 직급 줄, 꼭 읽을 글이라 글자색만 secondary. 없으면 그리지 않는다.
