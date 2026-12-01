@@ -134,7 +134,6 @@ export const ORGCHART_LABELS = {
   'list.col.grade': '직급·직책',
   'list.col.status': '근무 상태',
   'list.col.email': '이메일',
-  'list.empty': '',
   'list.unit.ceo': '대표',
   'list.unit.ceoDirect': '대표 직속',
   'list.unit.unassigned': '미배정',

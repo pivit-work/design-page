@@ -139,16 +139,16 @@ export default function OrgMemberListCanvas({
       ),
     },
     { key: 'unit', header: sortHead('org', L('list.col.unit')), render: unitCell },
-    { key: 'title', header: L('list.col.title'), render: (row) => row.title || L('list.empty') },
+    { key: 'title', header: L('list.col.title'), render: (row) => row.title || '' },
     ...(showGrade
       ? [{
           key: 'grade',
           header: L('list.col.grade'),
-          render: (row) => [row.grade || L('list.empty'), row.position].filter(Boolean).join(' · '),
+          render: (row) => [row.grade, row.position].filter(Boolean).join(' · '),
         }]
       : []),
     ...(showStatus ? [{ key: 'status', header: L('list.col.status'), render: statusCell }] : []),
-    { key: 'email', header: L('list.col.email'), render: (row) => row.email || L('list.empty') },
+    { key: 'email', header: L('list.col.email'), render: (row) => row.email || '' },
   ];
 
   const emptyText = query
