@@ -51,6 +51,9 @@ import Spinner from '../shared/Spinner.jsx';
  *      안내 자리는 기능 단위 하나다 — 'krs'·'refine' 모두 그 Objective 카드 아래(okr-policy §5.5A «시각» · KR 생성·개선 공용).
  *      `true` 를 돌려주면 소비자가 그 실패를 안내로 대신한 것이라 빨간 실패 문구를 띄우지 않는다.
  *  - aiNotice — { at, key, content } | null. 그 버튼의 실패 문구 자리에 content(노드)를 그린다. 한 번에 하나다.
+ *  - onAiClick(at, key) — AI 버튼을 누르면(그 버튼의 입력 조건을 지난 뒤) 가장 먼저 부른다. at·key 는 onAiError 와 같다.
+ *      `true` 를 돌려주면 소비자가 그 누름을 안내로 대신한 것이라 기다리는 표시·AI 콜백을 모두 건너뛴다 — 한도를 이미
+ *      다 쓴 것을 아는 소비자가 AI 를 부르지 않고 바로 안내를 띄우는 자리다(TC-OKR-145 «로딩 스피너 없음» · pivit-work PW-3343).
  *  버튼은 숨기지도 잠그지도 않는다 — 직접 입력·저장은 그대로다. OkrSetupWizardModal 과 같은 약속이다.
  */
 const DEFAULT_LABELS = {
@@ -410,6 +413,7 @@ export default function OkrComposeFullModal({
   initiativeTitleMaxLength,
   onAiError,
   aiNotice = null,
+  onAiClick,
 }) {
   const L = { ...DEFAULT_LABELS, ...(labels ?? {}) };
   // AI 실패는 권한 거절·앱이 알린 실패(isForbidden)를 먼저 거르고, 그다음 소비자가 안내로 대신했나(onAiError)를 본다.
@@ -467,6 +471,7 @@ export default function OkrComposeFullModal({
    */
   const generate = async () => {
     if (!onGenerate) return;
+    if (onAiClick?.('objectives')) { setGenError(null); return; }
     setGenLoading(true); setGenError(null);
     try {
       const res = await onGenerate();
@@ -496,6 +501,7 @@ export default function OkrComposeFullModal({
    */
   const generateKrs = async (objective) => {
     if (!onGenerateKrs || genKrKey || !objective.title.trim()) return;
+    if (onAiClick?.('krs', objective.key)) { setGenKrError(null); return; }
     setGenKrKey(objective.key);
     setGenKrError(null);
     const askedTitle = objective.title.trim();
@@ -568,6 +574,7 @@ export default function OkrComposeFullModal({
    */
   const refineKr = async (objKey, kr) => {
     if (!onRefineKr || refiningKey || !kr.title.trim()) return;
+    if (onAiClick?.('refine', objKey)) { setRefineError(null); return; }
     const objective = objectives.find((o) => o.key === objKey);
     setRefiningKey(kr.key);
     setRefineError(null);

@@ -66,6 +66,8 @@ import OkrMemberPicker from './OkrMemberPicker.jsx';
  *  - onAiError(at, error) — AI 콜백이 실패하면 먼저 부른다(at = 'vision' | 'objective' | 'krs').
  *      `true` 를 돌려주면 소비자가 그 실패를 안내로 대신한 것이라 아래 빨간 실패 문구를 띄우지 않는다.
  *  - aiNotice — { at, content } | null. 그 버튼 바로 아래에 content(노드)를 그린다. 한 번에 하나다.
+ *  - onAiClick(at) — AI 버튼을 누르면 가장 먼저 부른다(at 은 onAiError 와 같다). `true` 를 돌려주면 소비자가 그 누름을
+ *      안내로 대신한 것이라 기다리는 표시·AI 콜백을 모두 건너뛴다(TC-OKR-145 «로딩 스피너 없음» · pivit-work PW-3343).
  *  버튼은 숨기지도 잠그지도 않는다 — 직접 입력·저장은 그대로다.
  */
 const DEFAULT_SCOPE_CARD = {
@@ -224,6 +226,7 @@ export default function OkrSetupWizardModal({
   contextAppliedLabel = '',
   onAiError,
   aiNotice = null,
+  onAiClick,
   // 제목 칸 길이 한도 — 서버 INPUT_LIMITS 와 같은 값을 앱이 넘긴다(저장 컬럼 255 · PW-1505). 안 주면 안 막는다(데모).
   objectiveTitleMaxLength,
   krTitleMaxLength,
@@ -315,6 +318,7 @@ export default function OkrSetupWizardModal({
   const alignmentView = alignment ?? (!onFetchAlignment ? { members: [] } : null);
 
   const genKrs = async () => {
+    if (onAiClick?.('krs')) { setError(null); return; }
     setKrsLoading(true); setError(null);
     try {
       // KR 은 확정 Objective 를 재는 것이다 — 구술과 함께 싣는다(§6 · PW-734).
@@ -342,6 +346,7 @@ export default function OkrSetupWizardModal({
   };
 
   const genObjective = async () => {
+    if (onAiClick?.('objective')) { setError(null); return; }
     setObjLoading(true); setError(null);
     try {
       // 이 시점엔 KR 이 없다 — 재료는 구술뿐이다(§6 · PW-734).
@@ -431,6 +436,7 @@ export default function OkrSetupWizardModal({
 
   const genVision = async () => {
     if (!onGenerateVision || visionLoading) return;
+    if (onAiClick?.('vision')) { setError(null); return; }
     setVisionLoading(true); setError(null);
     try {
       const res = await onGenerateVision(scope, narrative);
