@@ -7,7 +7,7 @@ import Icon from '../shared/Icon.jsx';
  * - 팀원 리스트: 회색 컨테이너(패딩 4) 안 행(패딩 16, 아바타 32).
  *   경고 ▲(빨강)·제출 ✓(초록) 아이콘, 선택 행은 흰 배경+그림자.
  * - 이번 주 헬스: 흰 배경 + 테두리 카드 — 12px 사각 도트 5칸
- *   (초록 8+/주황 6-7/빨강 -5, 빈 칸은 테두리만) + 하단 범례.
+ *   (초록 8+/주황 6~7/빨강 ~5, 빈 칸은 테두리만) + 하단 범례.
  * - AI 팀 요약: purple-100 카드, 보라 본문. `aiSummary` 를 안 넘기면(빈 글 포함) 카드째 그리지 않는다 —
  *   요약을 아직 만들지 않는 소비자가 «만들어 드릴 예정» 같은 고정 문구로 자리를 채우지 않게(pivit-work PW-1262).
  *
@@ -76,8 +76,8 @@ export default function TeamSnippetSidebar({ members, weekHealth, aiSummary, sel
         <div className="mgr-ts-health-divider" />
         <div className="mgr-ts-health-legend">
           <span><i className="mgr-ts-dot is-good" /> 8+</span>
-          <span><i className="mgr-ts-dot is-warn" /> 6-7</span>
-          <span><i className="mgr-ts-dot is-bad" /> -5</span>
+          <span><i className="mgr-ts-dot is-warn" /> 6~7</span>
+          <span><i className="mgr-ts-dot is-bad" /> ~5</span>
         </div>
       </div>
 

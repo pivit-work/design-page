@@ -253,7 +253,7 @@ export default function SnippetCanvas({
             <Icon src="/icons/calendar.svg" size={20} color="var(--text-tertiary)" baseUrl={baseUrl} />
             <span>{formatToolbarDate(dateFrom)}</span>
           </button>
-          <span className="snippet-date-sep">-</span>
+          <span className="snippet-date-sep">~</span>
           <button
             type="button"
             className={`snippet-date-btn ${picker?.which === 'to' ? 'is-open' : ''}`}

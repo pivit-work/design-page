@@ -303,7 +303,7 @@ export function RatingBar({ value, ai = false, self = false, onChange, labelOf =
           />
         ))}
       </div>
-      <span className={`ono-start-rating-num ${ratingTone(value)}`}>{value || ''}</span>
+      <span className={`ono-start-rating-num ${ratingTone(value)}`}>{value || '\u00a0'}</span>
     </div>
   );
 }
@@ -790,7 +790,7 @@ export default function StartOneOnOneView({
                           className="ono-start-prep-pct"
                           style={{ color: b.color }}
                         >
-                          {b.pct == null ? '' : `${b.pct}%`}
+                          {b.pct == null ? '\u00a0' : `${b.pct}%`}
                         </span>
                       </div>
                       <ProgressBar pct={b.pct} color={b.color} />

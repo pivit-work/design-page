@@ -279,7 +279,7 @@ function Readiness({ value, L }) {
       <div className="ono-start-progress-track">
         <div className="ono-start-progress-fill" style={{ width: `${value ?? 0}%` }} />
       </div>
-      <span className="ono-start-prep-pct">{value == null ? '' : `${value}%`}</span>
+      <span className="ono-start-prep-pct">{value == null ? '\u00a0' : `${value}%`}</span>
     </div>
   );
 }

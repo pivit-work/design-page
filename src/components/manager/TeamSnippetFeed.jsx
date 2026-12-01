@@ -41,7 +41,7 @@ import ManagerTeamEmpty from './ManagerTeamEmpty.jsx';
  * 없습니다」). 안 넘기면 아무것도 그리지 않는다 — 조회 실패 중에는 「없다」고 말하면 안 된다.
  */
 function ScoreChip({ score, tone }) {
-  if (score == null) return <span className="mgr-ts-score">-</span>;
+  if (score == null) return <span className="mgr-ts-score">{'\u00a0'}</span>;
   return <span className={`mgr-ts-score is-${tone}`}>{score}</span>;
 }
 
