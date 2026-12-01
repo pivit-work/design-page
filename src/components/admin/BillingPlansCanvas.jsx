@@ -92,7 +92,7 @@ const DEFAULT_LABELS = {
   compareRecommendedTag: '추천',
   recordingRowLabel: '녹음시간 한도',
   aiRunsRowLabel: 'AI 실행',
-  compareLegend: '✓ 포함  ◑ 제한적 포함  — 미포함',
+  compareLegend: '✓ 포함  ◑ 제한적 포함',
   // 더 보기 — 기능별로 보기 (pivit-work PW-3295 · plans §2-D · 단독 값은 보기만)
   moreToggle: '더 보기 — 기능별로 보기',
   moreCollapse: '접기',
@@ -379,8 +379,8 @@ function FeatureIcon({ status }) {
   if (status === 'partial') return <span style={{ color: T.amber, fontWeight: 800, fontSize: 15 }}>◑</span>;
   // 출시 예정 · 설계 중 — 흐린 ◑ + 칸 아래 작은 글(pivit-work PW-3295 · 시안 FeatureIcon «soon» · «design»)
   if (status === 'soon' || status === 'design') return <span style={{ color: T.muted, fontWeight: 700, fontSize: 15 }}>◑</span>;
-  // 미포함은 «—»(정책서 §2-D «— 미포함» 글자 그대로 · 종전 «–»)
-  return <span style={{ color: T.muted, fontSize: 15 }}>—</span>;
+  // 미포함은 빈칸(정책서 §2-D «미포함은 빈칸» · pivit-work PW-3480 · 종전 «—»). 카드 줄은 ✓ 줄과 글 시작을 맞추려 같은 폭을 비운다
+  return <span aria-hidden="true" style={{ display: 'inline-block', width: '1em', fontSize: 15 }} />;
 }
 
 // ── 협의 단가 카드 (PW-344) ─────────────────────────────────
@@ -1118,7 +1118,7 @@ function MoreByFeature({ more, interval, labels }) {
   const columns = [
     { key: 'feature', header: labels.moreFeatureHeader, lines: 2, render: (r) => r.label },
     { key: 'in', header: labels.morePackageHeader, render: (r) => r.inPackage },
-    { key: 'single', header: labels.moreSingleHeader, align: 'right', render: (r) => (r.single ? won(pick(r.single)) : '—') },
+    { key: 'single', header: labels.moreSingleHeader, align: 'right', render: (r) => (r.single ? won(pick(r.single)) : '') },
   ];
   return (
     <div data-testid="billing-plans-more">

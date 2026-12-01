@@ -489,7 +489,7 @@ export default function BillingHistoryCanvas({
     const st = inv.deposit?.state;
     const taxes = inv.tax_invoices ?? [];
     const waiting = st === 'awaiting' || st === 'past_due';
-    if (!waiting && !taxes.length) return <span style={{ color: 'var(--text-tertiary)' }}>—</span>;
+    if (!waiting && !taxes.length) return null;
     return (
       <div style={CELL_STACK_RIGHT_STYLE} data-testid="billing-history-tax-cell">
         {waiting && onOpenDeposit && (
@@ -686,9 +686,7 @@ export default function BillingHistoryCanvas({
                 onClick={() => handleReceipt(inv)}>
                 {isReceiptDownloading ? labels.receiptDownloading : labels.receiptButton}
               </Btn>
-            ) : (
-              <span style={{ color: 'var(--text-tertiary)' }}>—</span>
-            )}
+            ) : null}
             {/* 결제사(토스)가 발급한 공식 카드매출전표 — 주소가 없는 결제(개발용 가짜 결제)는 그리지 않는다 */}
             {inv.pg_receipt_url && (
               <Btn size="sm" kind="secondary" href={inv.pg_receipt_url}>
@@ -696,9 +694,7 @@ export default function BillingHistoryCanvas({
               </Btn>
             )}
           </div>
-        ) : (
-          <span style={{ color: 'var(--text-tertiary)' }}>—</span>
-        );
+        ) : null;
       },
     },
   ];
@@ -803,7 +799,7 @@ export default function BillingHistoryCanvas({
             <div style={KV_LIST_STYLE}>
               {[
                 [labels.receiveModal.invoiceNo, receiveTarget.inv.invoice_no],
-                [labels.receiveModal.paidAt, receiveTarget.inv.paid_at || '—'],
+                [labels.receiveModal.paidAt, receiveTarget.inv.paid_at || ''],
                 [labels.receiveModal.total, won(receiveTarget.inv.total)],
                 [labels.receiveModal.reason, refundReasonText(labels, receiveTarget.approval.reason)],
               ].map(([label, value]) => (
