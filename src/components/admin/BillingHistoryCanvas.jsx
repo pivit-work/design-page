@@ -550,13 +550,17 @@ export default function BillingHistoryCanvas({
     {
       key: 'period',
       header: labels.tableHeaders.period,
-      // 날짜 두 개(«2026-11-01 ~ 2026-11-30» 14px ≈ 160)가 한 줄에 다 보이게 폭을 준다 — 틀이 나누면 160 이라 «…»로 잘렸다(PW-3132 브라우저 확인).
-      width: 200,
+      // 날짜 두 개(«2026-11-29 ~ 2027-11-29» 14px ≈ 171)가 한 줄에 다 보이게 폭을 준다 — 칸 여백 양쪽 40 을 빼고 180.
+      // 200 이면 안쪽 160 이라 «2027-11-…»로 잘렸다(PW-3132 · pivit-work PW-3272 1440 실측 206/200).
+      width: 220,
       render: (inv) => <>{inv.period_start} ~ {inv.period_end}</>,
     },
     {
       key: 'seats',
       header: labels.tableHeaders.seats,
+      // «1,500명»(14px ≈ 45)이면 넉넉하다 — 기본 최소 폭(120 + 여백 40)을 받으면 여섯 칸 합이 1000 이라 960 틀을 넘어
+      // 오른쪽 «청구서 · 전표» 칸 버튼이 가려졌다(pivit-work PW-3272). 합 = 160 · 220 · 100 · 160 · 160 · 160 = 960.
+      width: 100,
       align: 'right',
       render: (inv) => labels.seatsUnit(inv.seat_count_snapshot),
     },
