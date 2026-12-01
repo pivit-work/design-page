@@ -359,9 +359,10 @@ export function SquadAssignPopover({
   // 세로 배치는 **가용 공간을 재서** 고른다 — 높이를 상수로 가정하면 뷰포트 하단에서
   // ②·액션이 화면 밖으로 밀려나고 스크롤도 걸리지 않는다(§5-3.8 · PW-109).
   // 따라가는 중에도 매번 다시 계산해야 한다 — 안 그러면 따라가다 화면 밖으로 나간다.
+  // 위로 뒤집을 때는 누른 칸의 위 끝 위에 붙인다 — 기준점(칸 아래 끝 + 8)에 붙이면 누른 칸을 덮는다(PW-3526 · 무대 기둥 PW-3003 과 같다).
   const vert = bounds
     ? assignPopoverVerticalIn(origin.y, window.innerHeight, topLimit, bounds, live ? live.top : origin.y, needH)
-    : assignPopoverVertical(origin.y, window.innerHeight, topLimit, window.innerHeight, origin.y, needH);
+    : assignPopoverVertical(origin.y, window.innerHeight, topLimit, window.innerHeight, live ? live.top : origin.y, needH);
 
   const sharePct = assignment.sharePct || 0;
   // ① 배분 합계는 **스쿼드 상태와 무관**하다 — 그 스쿼드 안의 사실이기 때문(§5-3.3).
