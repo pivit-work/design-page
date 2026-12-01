@@ -337,15 +337,23 @@ export function SquadAssignPopover({
   useEffect(() => { if (anchorGone) closeRef.current(); }, [anchorGone]);
 
   // 줄이지 않았을 때의 창 높이 — 그려 본 뒤 잰다(본문 내용 높이 + 머리·액션). 아래에 다 안 들어가고 위에는 다 들어가면
-  // 위로 뒤집는 데 쓴다(PW-3526). 내용(경고 줄 등)이 바뀌면 다시 잰다 — 1px 흔들림으로 다시 그리지 않게 2 이상일 때만.
+  // 위로 뒤집는 데 쓴다(PW-3526). 내용(경고 줄 등)이 바뀌어 칸 크기가 바뀌면 다시 잰다 — 1px 흔들림으로 다시 그리지 않게 2 이상일 때만.
   const [needH, setNeedH] = useState(0);
   useLayoutEffect(() => {
     const box = boxRef.current;
     const body = box?.querySelector('.sq-pop-body');
-    if (!box || !body) return;
-    const h = Math.ceil(box.offsetHeight - body.clientHeight + body.scrollHeight);
-    if (Math.abs(h - needH) > 1) setNeedH(h);
-  });
+    if (!box || !body) return undefined;
+    const measure = () => {
+      const h = Math.ceil(box.offsetHeight - body.clientHeight + body.scrollHeight);
+      setNeedH((prev) => (Math.abs(h - prev) > 1 ? h : prev));
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    Array.from(body.children).forEach((c) => ro.observe(c));
+    return () => ro.disconnect();
+  }, []);
 
   const x = Math.max(8, Math.min(origin.x, window.innerWidth - POP_W - 16));
   // 세로 배치는 **가용 공간을 재서** 고른다 — 높이를 상수로 가정하면 뷰포트 하단에서
