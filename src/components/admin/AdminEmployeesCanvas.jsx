@@ -5733,7 +5733,7 @@ function PersonalHistoryList({
         <div className={`admin-emp-hist-values${isChange ? ' is-change' : ''}`}>
           {h.state === 'purged' ? L.historyPurged
             : h.state === 'separated' ? <>{L.historySeparated} · {L.historyWithheld}</>
-            : h.state === 'purge_pending' ? fill(L.historyPurgePending, { date: h.purgeDueOn || '' })
+            : h.state === 'purge_pending' ? fill(L.historyPurgePending, { date: h.purgeDueOn || '' }).replace(/[\s:·—]+$/, '') /* 날짜가 없으면 꼬리 부호 없이 «파기 예정»(pivit-work PW-3476) */
             : h.state === 'withheld' ? L.historyWithheld
               : (
                 <>
@@ -5829,7 +5829,7 @@ function PersonalHistoryList({
                       /* 따로 보관 중 — 값은 보이지 않고 «바뀌었다»만 (변경 이력 정책 §4-1 · pivit-work PW-2576) */
                       : h.state === 'separated' ? <>{L.historySeparated} · {L.historyWithheld}</>
                       /* 시행 전 건의 파기 예정 — 값은 보이지 않고 파기할 날만 (퇴사 정책 v1.25 E45 · pivit-work PW-2083) */
-                      : h.state === 'purge_pending' ? fill(L.historyPurgePending, { date: h.purgeDueOn || '' })
+                      : h.state === 'purge_pending' ? fill(L.historyPurgePending, { date: h.purgeDueOn || '' }).replace(/[\s:·—]+$/, '') /* 날짜가 없으면 꼬리 부호 없이 «파기 예정»(pivit-work PW-3476) */
                       : h.state === 'withheld' ? L.historyWithheld
                         : (
                           <>
