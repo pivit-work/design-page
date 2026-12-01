@@ -52,8 +52,8 @@ const DEFAULT_LABELS = {
   approvalLine: (no) => `세금계산서 · 승인번호 ${no}`,
   modifyApprovalLine: (no) => `수정 세금계산서 · 승인번호 ${no}`,
   copyApproval: '복사',
-  refundBankNote: (bank) => `운영팀이 ${bank} 계좌로 송금해 드립니다. 요청하신 날부터 3영업일 안에 끝납니다.`,
-  refundBankNoteEdited: (bank) => `운영팀이 ${bank} 계좌로 송금해 드립니다. 고치신 날부터 3영업일 안에 끝납니다.`,
+  refundBankNote: (bank) => `운영팀이 ${bank} 계좌로 송금합니다. 요청하신 날부터 3영업일 안에 끝납니다.`,
+  refundBankNoteEdited: (bank) => `운영팀이 ${bank} 계좌로 송금합니다. 고치신 날부터 3영업일 안에 끝납니다.`,
   refundEditAccount: '계좌 고치기',
   refundBankDone: (date) => `운영팀이 ${date} 송금해 드렸습니다.`,
 
@@ -91,7 +91,7 @@ const DEFAULT_LABELS = {
   // 결제사 환불이 자동 재시도까지 다 실패해 운영팀이 처리한다(PW-1816 답 (나) · PW-1944)
   refundFailedNote: '운영팀이 연락드립니다',
   // 운영팀이 결제사 밖에서 돌려주고 «환불 완료»를 기록한 환불(pivit-work PW-2476 · cancellation-refund-policy §7-B · history policy §7)
-  refundOffPgNote: (paidAt) => `운영팀이 ${paidAt} 결제사 밖에서 돌려드렸습니다 — 카드 취소 전표는 없습니다`,
+  refundOffPgNote: (paidAt) => `운영팀이 ${paidAt} 결제사 밖에서 돌려드렸습니다. 카드 취소 전표는 없습니다`,
   voidNote: '취소됨',
 
   // 운영자가 승인한 예외 환불·오결제 정정 — 받기 전 «환불 승인» 줄 (pivit-work PW-2525 · history policy §2·§4·§5 · cancellation-refund-policy §7-A)

@@ -61,7 +61,7 @@ const DEFAULT_LABELS = {
   billingCycleLabel: '청구 주기',
   monthly: '월간',
   annual: '연간',
-  annualToggleNote: '연간 35% 할인(확정) — 체감 단가로 표시',
+  annualToggleNote: '연간 35% 할인(확정): 체감 단가로 표시',
   currentPlanBadge: '현재 플랜',
   recommendedBadge: '추천',
   freePrice: '₩0',
@@ -72,7 +72,7 @@ const DEFAULT_LABELS = {
   // 베타 출시 혜택 (pivit-work PW-2360 · spec-billing §2.7.3-A 3 · screen-billing-plans «(출시 혜택)» 행)
   launchBenefitPlanTag: (until) => `베타 출시 혜택 · ${until}까지 월간도 연간 단가`,
   // 끝 구절 — 동의하지 않으면 이용 정지 (pivit-work PW-2549 · plans «베타 출시 혜택 단가» 행)
-  launchBenefitPlanAfter: (price) => `그 뒤 ${won(price)} / 좌석 / 월 — 바뀌기 30일 전에 동의를 여쭙니다 · 동의하지 않으시면 혜택이 끝난 뒤 첫 결제일부터 이용이 정지됩니다(기록 보기 · 결제는 됩니다)`,
+  launchBenefitPlanAfter: (price) => `그 뒤 ${won(price)} / 좌석 / 월. 바뀌기 30일 전에 동의를 여쭙니다 · 동의하지 않으시면 혜택이 끝난 뒤 첫 결제일부터 이용이 정지됩니다(기록 보기 · 결제는 됩니다)`,
   annualComingSoon: '연간 할인 추후 공개',
   ctaCurrentPlan: '현재 플랜',
   ctaContactSales: '영업팀 문의',
@@ -94,14 +94,14 @@ const DEFAULT_LABELS = {
   aiRunsRowLabel: 'AI 실행',
   compareLegend: '✓ 포함  ◑ 제한적 포함',
   // 더 보기 — 기능별로 보기 (pivit-work PW-3295 · plans §2-D · 단독 값은 보기만)
-  moreToggle: '더 보기 — 기능별로 보기',
+  moreToggle: '더 보기: 기능별로 보기',
   moreCollapse: '접기',
   moreTitle: '기능별로 보기',
   moreIntro: (apart, pkg, annual) => `워크 패키지 기능을 따로 사면 ${won(apart)} · 워크 패키지는 ${won(pkg)} 입니다(좌석 / 월 · ${annual ? '연간' : '월간'} 결제).`,
   moreFeatureHeader: '기능',
   morePackageHeader: '들어 있는 패키지',
   moreSingleHeader: '단독으로 사면',
-  moreFootnote: '기능을 하나씩 사실 수는 없습니다 — 패키지로 결제합니다.',
+  moreFootnote: '기능을 하나씩 사실 수는 없습니다. 패키지로 결제합니다.',
   seatCardTitle: '결제 좌석 수',
   seatTooltip: '예상 비용 산정용 인원입니다. 기본값은 현재 재직 구성원 수이며, 조정해 예상 청구액을 미리 볼 수 있습니다. 실제 청구는 청구일의 재직(활성) 좌석으로 확정됩니다(좌석 선구매·약정 쿼터 없음). 기간 요금은 선결제(월간 1개월분/연간 1년분).',
   seatDecreaseAria: '좌석 감소',
@@ -125,7 +125,7 @@ const DEFAULT_LABELS = {
   monthlyTotalLabel: '월 예상 합계',
   // 연간은 1년분을 선결제한다 — 합계도 1년분이다 (PW-757, 결제하기 화면 합계와 같은 금액).
   annualTotalLabel: '1년분 예상 합계',
-  annualEstimateNote: '연간 체감 단가 적용 기준 — 연 35% 할인(확정)',
+  annualEstimateNote: '연간 체감 단가 적용 기준: 연 35% 할인(확정)',
   // 협의 단가 견적의 예상 청구액 (PW-1620 · screen-billing-plans §2 「협의 단가 좌석 라인」·§7)
   estimateQuoteLineItem: (seats, unit, months = 1) =>
     `${seats}좌석 × ${won(unit)} / 좌석 / 월${months > 1 ? ` × ${months}개월` : ''} · 협의 단가`,
@@ -136,11 +136,11 @@ const DEFAULT_LABELS = {
   estimateQuoteFailed: '예상 청구액을 불러오지 못했습니다.',
   estimateQuoteRetry: '다시 시도',
   estimateFootnote: '* 표시 금액은 현재 좌석 기준 예상치입니다. 실제 청구 금액은 청구일 서버 재계산값이 적용됩니다.',
-  proCardTitle: 'Pro · Enterprise — 커스텀 견적',
+  proCardTitle: 'Pro · Enterprise: 커스텀 견적',
   proCardBody: 'Pro 플랜은 100인+ 조직 및 엔터프라이즈 요건에 맞춰 커스텀 견적을 제공합니다. SSO(출시 예정)·전용 AI 한도·약정 협의 할인이 포함됩니다.',
   proCardCta: '영업팀 문의하기',
   readOnlyNotice: '플랜 변경은 Owner 또는 billing_admin만 가능합니다.',
-  cancelReservedNotice: '이미 해지 예약 중입니다 — 구독 현황에서 해지를 취소할 수 있습니다.',
+  cancelReservedNotice: '이미 해지 예약 중입니다. 구독 현황에서 해지를 취소할 수 있습니다.',
   // «○○ 플랜으로»가 «목표 패키지 플랜으로»가 되지 않게 이름 뒤에 바로 조사(pivit-work PW-3295)
   confirmDowngradeTitle: (label) => kp(`${label}(으)로 내릴까요?`),
   confirmChangeTitle: (label) => `${label} 플랜으로 변경할까요?`,
@@ -164,7 +164,7 @@ const DEFAULT_LABELS = {
   confirmChangeCta: '변경 확인',
   // 같은 값끼리 바꾸기(워크 ↔ 목표 · pivit-work PW-3295 · plans §2-D «버튼 — 워크 ↔ 목표»)
   confirmSameTitle: (label) => kp(`${label}(으)로 바꿀까요?`),
-  confirmSameBody: (label, lost) => kp(`${label}(으)로 바꿉니다 — 확인하는 즉시 바뀌고 오가는 돈은 없습니다. 지금 패키지에만 있는 `) + (lost == null || lost === '' ? '은(는)' : kp(`${lost}은(는)`)) + ' 새로 쓸 수 없고 기록은 읽기 전용으로 남습니다.',
+  confirmSameBody: (label, lost) => kp(`${label}(으)로 바꿉니다. 확인하는 즉시 바뀌고 오가는 돈은 없습니다. 지금 패키지에만 있는 `) + (lost == null || lost === '' ? '은(는)' : kp(`${lost}은(는)`)) + ' 새로 쓸 수 없고 기록은 읽기 전용으로 남습니다.',
   confirmSameBothHint: (label) => kp(`둘 다 쓰시려면 ${label}(으)로 바꾸세요.`),
   confirmSameBothCta: (label) => kp(`${label}(으)로`),
   confirmSameCta: '바꾸기',
@@ -172,7 +172,7 @@ const DEFAULT_LABELS = {
   confirmUpgradeTitle: (label) => kp(`${label}(으)로 올릴까요?`),
   confirmUpgradeBody: '결제 화면에서 오늘 낼 차액을 확인한 뒤 결제합니다. 결제가 성공하는 순간 바뀝니다.',
   confirmUpgradeLimitedNote: '1on1 은 회사 전체로 3회까지, 스니핏은 오늘 것만 쓸 수 있게 됩니다. 지난 기록은 읽기 전용으로 남습니다.',
-  confirmUpgradeAddonEndsNote: (name, label) => kp(`사 두신 ${name}은(는) 바꾸는 날 끝납니다 — ${label}에 들어 있습니다(환불 없음).`),
+  confirmUpgradeAddonEndsNote: (name, label) => kp(`사 두신 ${name}은(는) 바꾸는 날 끝납니다. ${label}에 들어 있습니다(환불 없음).`),
   confirmUpgradeCta: '결제 화면으로',
   // 변경 요청이 실패하면 창을 닫지 않고 확인 버튼이 다시 시도가 된다(screen-billing-plans §3).
   confirmRetryCta: '다시 시도',
@@ -192,8 +192,8 @@ const DEFAULT_LABELS = {
   commitmentNotice: (contractEnd) =>
     `약정 기간(~${contractEnd}) 중에는 하위 플랜으로 변경할 수 없습니다.`,
   commitmentContactCta: '영업팀 문의',
-  quoteCardTitle: '협의 단가 적용됨 — Pro · Enterprise',
-  quoteCardTitleRenewal: '갱신 견적 — 다음 계약 기간 조건',
+  quoteCardTitle: '협의 단가 적용됨: Pro · Enterprise',
+  quoteCardTitleRenewal: '갱신 견적: 다음 계약 기간 조건',
   quoteValidBadge: (days) => `유효기간 D-${days}`,
   quoteExpiredBadge: '만료',
   quotePerSeat: '/ 좌석 / 월 (부가세 별도)',
@@ -230,9 +230,9 @@ const DEFAULT_LABELS = {
   // ── «전자결재 · 휴가 패키지» 카드 (pivit-work PW-2782 · spec-billing §2.4-A·§2.4-C · plans «애드온» 행) ──
   addonSectionTitle: '애드온',
   // 새로 팔지 않는다 — 이미 산 회사의 카드에만 (pivit-work PW-3295 · plans §2-D «애드온 카드»)
-  addonSaleClosedNote: '새로 사거나 바꿀 수는 없습니다 — 휴가 · 전자결재 · 워크플로우를 계속 쓰시려면 워크 패키지나 목표 + 워크로 바꾸세요.',
+  addonSaleClosedNote: '새로 사거나 바꿀 수는 없습니다. 휴가 · 전자결재 · 워크플로우를 계속 쓰시려면 워크 패키지나 목표 + 워크로 바꾸세요.',
   addonName: '전자결재 · 휴가 패키지',
-  addonDesc: '전자결재 · 워크플로우 + 휴가 · 연차 — 함께 켜고 함께 끕니다',
+  addonDesc: '전자결재 · 워크플로우 + 휴가 · 연차: 함께 켜고 함께 끕니다',
   addonPrice: (price) => `좌석당 ${won(price)} / 월`,
   addonAnnualDiscount: '연 30% 할인',
   addonSeatsNote: (n) => `좌석 수는 요금제와 같습니다 · 지금 ${n}좌석`,
@@ -252,9 +252,9 @@ const DEFAULT_LABELS = {
   addonBlockFree: '유료 요금제로 바꾼 뒤 구매할 수 있습니다.',
   addonBlockPastDue: '결제를 복구한 뒤 구매할 수 있습니다.',
   addonBlockSuspended: '요금제를 결제한 뒤 구매할 수 있습니다.',
-  addonBlockPlanCancel: (date) => `요금제 해지가 예약돼 있습니다 — 애드온도 ${date}에 함께 끝납니다.`,
-  addonBlockSubscriptionTrial: '요금제를 결제한 뒤 이 카드에서 살 수 있습니다 — 체험 중에는 이미 켜져 있습니다.',
-  addonBlockDeletion: (date) => `회사 삭제가 예정돼 있습니다 · ${date}에 닫힙니다 — 다시 구독하시려면 회사 설정에서 삭제 요청을 먼저 취소해 주세요`,
+  addonBlockPlanCancel: (date) => `요금제 해지가 예약돼 있습니다. 애드온도 ${date}에 함께 끝납니다.`,
+  addonBlockSubscriptionTrial: '요금제를 결제한 뒤 이 카드에서 살 수 있습니다. 체험 중에는 이미 켜져 있습니다.',
+  addonBlockDeletion: (date) => `회사 삭제가 예정돼 있습니다 · ${date}에 닫힙니다. 다시 구독하시려면 회사 설정에서 삭제 요청을 먼저 취소해 주세요`,
   addonLoadFailed: '애드온 정보를 불러오지 못했습니다',
   addonRetry: '다시 시도',
   addonBuyTitle: '전자결재 · 휴가 패키지 구매',
@@ -274,7 +274,7 @@ const DEFAULT_LABELS = {
   addonBuyAgree: '위 금액과 정기결제에 동의합니다',
   addonBuySubmit: '결제하고 켜기',
   addonBuyBusy: '결제 중…',
-  addonBuyFailed: (reason) => `결제하지 못했습니다 — ${reason}`,
+  addonBuyFailed: (reason) => `결제하지 못했습니다. ${reason}`,
   addonBuyRetry: '다시 시도',
   addonCancelTitle: '전자결재 · 휴가 패키지 해지',
   addonCancelBody: (date) =>
@@ -1274,7 +1274,7 @@ export default function BillingPlansCanvas({
    * 보이는 카드 어느 것도 주지 않는 줄은 앱이 빼고 넘긴다. 없으면 종전 비교표.
    */
   featureGroups = null,
-  /** [더 보기 — 기능별로 보기]에 펼칠 값 (pivit-work PW-3295 · `MoreByFeature`). 없으면 버튼도 없다. */
+  /** [더 보기: 기능별로 보기]에 펼칠 값 (pivit-work PW-3295 · `MoreByFeature`). 없으면 버튼도 없다. */
   moreByFeature = null,
   /** 호스트가 주기를 갖고 있을 때(onIntervalChange) 사용자가 이미 토글을 골랐나 — 다른 화면에 갔다 와도 «직접 고름»을 잇는다(PW-3295). */
   intervalChosen = false,

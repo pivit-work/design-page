@@ -61,8 +61,8 @@ const DEFAULT_LABELS = {
   vat: (rate) => `부가세 (${Math.round(rate * 100)}%)`,
   payNow: '지금 결제',
   // 주기 글자를 앞에 둔다(pivit-work PW-3295 · TC-BILL-330 «주기 «연간»»)
-  intervalNoteAnnual: '연간 결제 — 1년분을 선결제하며, 다음 갱신일에 자동 결제됩니다.',
-  intervalNoteMonthly: '월간 결제 — 1개월분을 선결제하며, 다음 청구일부터 매월 자동 결제됩니다.',
+  intervalNoteAnnual: '연간 결제: 1년분을 선결제하며, 다음 갱신일에 자동 결제됩니다.',
+  intervalNoteMonthly: '월간 결제: 1개월분을 선결제하며, 다음 청구일부터 매월 자동 결제됩니다.',
   seatBasisNote: '금액은 결제일 기준 활성 좌석 수로 산정됩니다.',
 
   billingInfo: '청구 정보',
@@ -165,7 +165,7 @@ const DEFAULT_LABELS = {
   // 베타 출시 혜택 (pivit-work PW-2360 · spec-billing §2.7.3-A 4 · screen-billing-checkout «(출시 혜택)» 행)
   launchBenefitTag: (until) => `베타 출시 혜택 · ${until}까지 월간도 연간 단가`,
   // 끝 구절 — 동의하지 않으면 이용 정지 (pivit-work PW-2549 · checkout «베타 출시 혜택 고지» 행)
-  launchBenefitAfter: (price) => `그 뒤 좌석당 ${won(price)} / 월 — 바뀌기 30일 전에 동의를 여쭙니다 · 동의하지 않으시면 혜택이 끝난 뒤 첫 결제일부터 이용이 정지됩니다(기록 보기 · 결제는 됩니다).`,
+  launchBenefitAfter: (price) => `그 뒤 좌석당 ${won(price)} / 월. 바뀌기 30일 전에 동의를 여쭙니다 · 동의하지 않으시면 혜택이 끝난 뒤 첫 결제일부터 이용이 정지됩니다(기록 보기 · 결제는 됩니다).`,
   unpaidBlockedTitle: '결제되지 않은 청구서가 있습니다',
   unpaidBlockedBody: '유료 요금제를 다시 쓰시려면 먼저 결제되지 않은 금액을 결제해 주세요. 결제한 뒤 플랜 화면에서 다시 고르실 수 있습니다.',
   unpaidBlockedPay: '미납 결제',
@@ -213,7 +213,7 @@ const DEFAULT_LABELS = {
   termsRefundCooling: '첫 결제 후 7일 이내·미사용이면 전액 환불됩니다.',
   termsViewRefund: '해지·환불 정책 보기',
   termsNoticeMonthly: '매월 결제는 따로 미리 알리지 않고, 결제 직후 영수증을 메일로 보내 드립니다.',
-  termsNoticeAnnual: '자동 갱신 30일 전에 한 번 메일로 미리 알려 드립니다.',
+  termsNoticeAnnual: '자동 갱신 30일 전에 한 번 메일로 미리 알립니다.',
 
   // ── 요금제 변경 모드 (pivit-work PW-2475 · screen-billing-checkout §2 · spec-billing §3.1) ──
   // 이용 중 구독이 상위 요금제로 올릴 때 — 오늘은 남은 기간의 차액만, 청구 기준일·다음 청구일은 그대로.
@@ -230,7 +230,7 @@ const DEFAULT_LABELS = {
     <>다음 청구일({date})부터 {seats}좌석 × {won(unit)}로 자동 결제됩니다. 청구 기준일은 그대로 <b style={{ color: T.text }}>매년 {month}월 {day}일</b>입니다.</>
   ),
   planChangeIntervalSwitch: (toAnnual) =>
-    `청구 주기는 다음 청구일부터 ${toAnnual ? '연간' : '월간'}으로 바뀝니다 — 오늘 차액은 지금 주기 기준입니다.`,
+    `청구 주기는 다음 청구일부터 ${toAnnual ? '연간' : '월간'}으로 바뀝니다. 오늘 차액은 지금 주기 기준입니다.`,
   termsChargePlanChangeMonthly: (total, date, day) =>
     total > 0
       ? `오늘 차액 ${won(total)}이 결제되고, 다음 청구일(${date})부터 매월 ${day}일에 새 요금제 금액으로 자동 결제됩니다(그 날짜가 없는 달은 말일).`

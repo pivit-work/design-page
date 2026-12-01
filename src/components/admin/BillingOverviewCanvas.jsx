@@ -75,17 +75,17 @@ const DEFAULT_LABELS = {
     + (daysLeft <= 3 ? (daysLeft === 0 ? ' · 오늘 종료' : ` · D-${daysLeft}`) : ''),
   trialDesc: '종료일까지 결제하지 않으면 Free 로 바뀝니다(데이터는 보존됩니다).',
   trialOverCap: (cap) => `체험 좌석 상한(${cap}명)을 넘었습니다. 구성원 추가는 계속 가능합니다.`,
-  trialNoPerm: '결제 권한이 없습니다 — 결제 담당자(Owner·billing_admin)에게 문의하세요.',
+  trialNoPerm: '결제 권한이 없습니다. 결제 담당자(Owner·billing_admin)에게 문의하세요.',
   trialAction: '결제하고 계속 쓰기',
   trialSeatPrice: '체험 중 · 청구 없음',
 
   dunningTitle: '⚠ 결제에 실패했습니다',
   dunningDesc: (graceUntil) =>
     `${graceUntil} 까지 결제수단을 갱신하지 않으면 유료 기능이 잠금됩니다. (데이터는 보존됩니다)`,
-  dunningNoPerm: '갱신 권한이 없습니다 — 결제 담당자(Owner·billing_admin)에게 문의하세요.',
+  dunningNoPerm: '갱신 권한이 없습니다. 결제 담당자(Owner·billing_admin)에게 문의하세요.',
   dunningAction: '지금 갱신',
   // 미납 유예가 지나 유료 기능이 잠겼을 때(screen-billing-overview.policy.md §3 「유예 만료(잠금)」).
-  lockedTitle: '유료 기능이 잠금되었습니다 — 결제수단 갱신 필요',
+  lockedTitle: '유료 기능이 잠금되었습니다. 결제수단 갱신 필요',
   lockedDesc: '결제수단을 갱신해 결제가 되면 다시 쓸 수 있습니다. (데이터는 보존됩니다)',
   // 잠겨도 데이터는 내보낼 수 있다(같은 정책서 행 「데이터 export 링크는 유지」 · PW-1618).
   // 화살표는 문구가 아니라 아이콘으로 붙인다 — 번역 문구 끝의 기호는 앱 검사가 막는다.
@@ -107,7 +107,7 @@ const DEFAULT_LABELS = {
   seatsPaidCount: (seats) => `${seats}명`,
   nearLimitWarning: 'Free 좌석 한도에 근접했습니다. 구성원을 더 추가하려면 업그레이드가 필요합니다.',
   // 도달·초과 머리 문구는 어드민 구성원 화면 좌석 요약 줄과 같은 말 (pivit-work PW-2561)
-  seatCapTitle: 'Free 상한 도달 — 업그레이드 필요',
+  seatCapTitle: 'Free 상한 도달: 업그레이드 필요',
   seatCapReachedDesc: '구성원을 더 추가하려면 업그레이드가 필요합니다.',
   seatCapOverDesc: (seats, limit) => `현재 ${seats}명으로 Free 한도(${limit}명)를 넘었습니다. 기존 구성원은 그대로 쓰실 수 있고, 새 구성원을 추가하려면 업그레이드가 필요합니다.`,
   // 수습도 좌석으로 센다(PW-1348) — 「재직」만 쓰면 수습이 빠지는 것처럼 읽힌다 (PW-1949).
@@ -121,11 +121,11 @@ const DEFAULT_LABELS = {
   carriedDiffLine: (from, to, changedOn, days, amount) =>
     `+ 요금제 변경 차액 ${from} → ${to} · ${changedOn} ${days}일분 ${won(amount)}`,
   scheduledNote: (toAnnual) => (toAnnual
-    ? '청구 주기 변경 예약 — 이 청구부터 연간 결제로 바뀝니다(1년분 선결제)'
-    : '청구 주기 변경 예약 — 이 청구부터 월간 결제로 바뀝니다'),
+    ? '청구 주기 변경 예약: 이 청구부터 연간 결제로 바뀝니다(1년분 선결제)'
+    : '청구 주기 변경 예약: 이 청구부터 월간 결제로 바뀝니다'),
   scheduledAutoPayAnnual: (date, month, day) => `${date}부터 매년 ${month}월 ${day}일 자동 결제`,
   scheduledAutoPayMonthly: (date, day) => `${date}부터 매월 ${day}일 자동 결제`,
-  withdrawHoldNote: '환불 처리 중 — 끝날 때까지 정기결제를 하지 않습니다',
+  withdrawHoldNote: '환불 처리 중: 끝날 때까지 정기결제를 하지 않습니다',
   withdrawingTitle: '업그레이드 철회를 처리하고 있습니다',
   withdrawingDesc: (amount, from, current) =>
     `차액 환불(${won(amount)})이 끝나면 ${from}로 돌아갑니다. 그때까지 ${current}를 그대로 쓰실 수 있습니다.`,
@@ -167,14 +167,14 @@ const DEFAULT_LABELS = {
     `환불(${won(amount)})이 끝나면 구독이 해지되고 Free 로 바뀝니다. 그때까지 지금 요금제를 그대로 쓰실 수 있고, 정기결제는 하지 않습니다.`,
   cancelRefundFailedTitle: '환불이 처리되지 않았습니다',
   cancelRefundFailedDesc: '운영팀이 연락드립니다. 환불이 끝날 때까지 구독은 그대로 유지됩니다.',
-  cancelRefundHoldNote: '환불 처리 중 — 끝날 때까지 정기결제를 하지 않습니다',
+  cancelRefundHoldNote: '환불 처리 중: 끝날 때까지 정기결제를 하지 않습니다',
   // 출시 혜택이 끝나는 인상 청구일의 다음 청구 (pivit-work PW-2647 · overview §2 «다음 청구 — 출시 혜택이 끝나는 인상 청구일»)
   launchBenefitPendingNote: (date) =>
-    `요금 변경에 동의하셔야 결제됩니다 — 동의하지 않으시면 이 청구는 없고 ${date}부터 서비스 이용이 정지됩니다`,
-  launchBenefitAgreedNote: (price) => `요금 변경에 동의하셨습니다 — 이 청구부터 좌석당 ${won(price)}/월`,
+    `요금 변경에 동의하셔야 결제됩니다. 동의하지 않으시면 이 청구는 없고 ${date}부터 서비스 이용이 정지됩니다`,
+  launchBenefitAgreedNote: (price) => `요금 변경에 동의하셨습니다. 이 청구부터 좌석당 ${won(price)}/월`,
   // 요금 변경 통지만 못 불러와 동의 여부를 모를 때 — 동의 여부와 무관하게 맞는 한 줄 (pivit-work PW-2647 · overview §5 11-09 정정)
   launchBenefitUnknownNote: (date) =>
-    `이 청구는 요금 변경에 동의하신 경우에만 결제됩니다 — 동의하지 않으시면 이 청구는 없고 ${date}부터 서비스 이용이 정지됩니다`,
+    `이 청구는 요금 변경에 동의하신 경우에만 결제됩니다. 동의하지 않으시면 이 청구는 없고 ${date}부터 서비스 이용이 정지됩니다`,
   refundBusy: '처리하는 중...',
   refundLineSubscription: '구독 결제',
   refundLinePlanChange: '요금제 변경 차액 결제',
@@ -231,7 +231,7 @@ const DEFAULT_LABELS = {
   arrearsTitle: '결제되지 않은 청구서가 있습니다',
   arrearsDesc: (billedOn, amount) =>
     `${billedOn} 청구 ${won(amount)}(부가세 포함)이 아직 결제되지 않았습니다. 유료 요금제를 다시 쓰시려면 먼저 이 금액을 결제해 주세요.`,
-  arrearsNoPerm: '결제 권한이 없습니다 — 결제 담당자에게 문의하세요.',
+  arrearsNoPerm: '결제 권한이 없습니다. 결제 담당자에게 문의하세요.',
   arrearsAction: '미납 결제',
   pastDueNewAnchorNote: '결제하신 날이 새 청구일이 되고, 그 전에는 새 청구가 없습니다',
   // 미납(past_due) 해지 — 환불 대상 결제가 없어 무환불 즉시 해지 하나만 있다
@@ -243,14 +243,14 @@ const DEFAULT_LABELS = {
   pastDueCancelAction: '해지하기',
 
   refundTitle: '즉시 해지 + 환불',
-  refundCoolingDesc: '결제 후 7일 이내·유료기능 미사용 — 청약철회로 전액 환불됩니다.',
+  refundCoolingDesc: '결제 후 7일 이내·유료기능 미사용: 청약철회로 전액 환불됩니다.',
   // 청약철회 기한(cancellation-refund-policy.md §10 「철회 가능 기한 D-n」). 마지막 날이면 D-0 대신 「오늘까지」.
   refundCoolingDeadline: (daysLeft, lastDate) =>
     daysLeft > 0
       ? `철회 가능 기한 D-${daysLeft} (${lastDate}까지)`
       : `철회 가능 기한 오늘까지 (${lastDate})`,
   refundAnnualDesc: (months, listMonthly) =>
-    `연간 선결제 중도 해지 — 사용분(${months}개월 × 정가 ${won(listMonthly)})을 차감한 잔액을 환불합니다.`,
+    `연간 선결제 중도 해지: 사용분(${months}개월 × 정가 ${won(listMonthly)})을 차감한 잔액을 환불합니다.`,
   expectedRefund: '예상 환불액',
   refundNote: '실제 환불액은 결제·해지 기준으로 서버에서 재계산됩니다. 즉시 해지 시 구독이 바로 종료됩니다.',
   refundAction: (amount) => `즉시 해지하고 ${won(amount)} 환불`,
@@ -294,21 +294,21 @@ const DEFAULT_LABELS = {
   contractUnderMinNotice: (seats, min) =>
     `활성 좌석(${seats}명)이 약정 최소 좌석보다 적어 ${min}명 기준으로 청구됩니다. 구성원을 줄여도 청구 금액은 이 하한 아래로 내려가지 않습니다.`,
   contractRenewSoonNotice: (days) =>
-    `계약 종료까지 D-${days} 입니다. 별도 조치가 없으면 현재 협의 단가 그대로 자동 갱신됩니다 — 구독이 끊기지 않습니다. 조건을 다시 협의하려면 영업팀에 문의해 주세요.`,
+    `계약 종료까지 D-${days} 입니다. 별도 조치가 없으면 현재 협의 단가 그대로 자동 갱신됩니다. 구독이 끊기지 않습니다. 조건을 다시 협의하려면 영업팀에 문의해 주세요.`,
   contractContactSales: '영업팀 문의',
 
   // ── 베타 출시 혜택 · 요금 인상 동의 (pivit-work PW-2360 · spec-billing §2.7.3-A · §3.2-D) ──
   launchBenefitTag: (until) => ` · 베타 출시 혜택 · ${until}까지`,
   // 끝 구절 — 동의하지 않으면 이용 정지 (pivit-work PW-2549 · overview «베타 출시 혜택 표시» 행)
-  launchBenefitAfter: (price) => `그 뒤 좌석당 ${won(price)} / 월 — 바뀌기 30일 전에 동의를 여쭙니다 · 동의하지 않으시면 혜택이 끝난 뒤 첫 결제일부터 이용이 정지됩니다(기록 보기 · 결제는 됩니다).`,
-  priceChangeTitle: '요금 변경 안내 — 동의가 필요합니다',
+  launchBenefitAfter: (price) => `그 뒤 좌석당 ${won(price)} / 월. 바뀌기 30일 전에 동의를 여쭙니다 · 동의하지 않으시면 혜택이 끝난 뒤 첫 결제일부터 이용이 정지됩니다(기록 보기 · 결제는 됩니다).`,
+  priceChangeTitle: '요금 변경 안내: 동의가 필요합니다',
   priceChangeReason: (date) => `베타 출시 혜택 단가 기간이 ${date}에 끝납니다.`,
   priceChangeBody: (planLabel, chargeDate, oldPrice, newPrice) =>
     `${planLabel} 좌석 단가가 ${chargeDate} 결제부터 ${won(oldPrice)}→${won(newPrice)}/월로 바뀝니다. 동의하지도 해지하지도 않으시면 ${chargeDate}부터 서비스 이용이 정지됩니다.`,
   priceChangeAction: '변경 내용 확인',
-  priceChangeNoPerm: '동의는 결제 권한자만 할 수 있습니다 — 결제 담당자에게 문의하세요.',
+  priceChangeNoPerm: '동의는 결제 권한자만 할 수 있습니다. 결제 담당자에게 문의하세요.',
   priceChangeConsentedTitle: (chargeDate, newPrice) =>
-    `요금 변경에 동의했습니다 — ${chargeDate} 결제부터 좌석당 ${won(newPrice)}`,
+    `요금 변경에 동의했습니다(${chargeDate} 결제부터 좌석당 ${won(newPrice)})`,
   priceChangeModalTitle: '요금 변경 내용 확인',
   priceChangeWhenLabel: '적용 시점',
   priceChangeWhenValue: (chargeDate) => `${chargeDate} 정기결제부터`,
@@ -331,10 +331,10 @@ const DEFAULT_LABELS = {
 
   // ── 이용 정지 · 해지 신청 (pivit-work PW-2549·PW-2550 · screen-billing-overview «이용 정지 배너»·«해지 신청» 행) ──
   suspendedSeatPrice: '결제된 기간 없음',
-  suspendedTitle: '서비스 이용이 정지되었습니다 — 기존 기록은 보실 수 있습니다',
+  suspendedTitle: '서비스 이용이 정지되었습니다. 기존 기록은 보실 수 있습니다',
   suspendedDesc: (since) =>
-    `베타 출시 혜택이 끝나 요금 변경에 동의하지 않으셔서 ${since}부터 정지되었습니다. 유료 요금제를 정가로 결제하시면 그 순간 다시 이용하시고, 결제한 날이 새 청구일이 됩니다. 해지를 원하시면 [해지 신청]을 눌러 주세요 — 운영팀이 확인한 뒤 해지됩니다.`,
-  suspendedNoPerm: '결제 권한이 없습니다 — 결제 담당자(Owner·billing_admin)에게 문의하세요.',
+    `베타 출시 혜택이 끝나 요금 변경에 동의하지 않으셔서 ${since}부터 정지되었습니다. 유료 요금제를 정가로 결제하시면 그 순간 다시 이용하시고, 결제한 날이 새 청구일이 됩니다. 해지를 원하시면 [해지 신청]을 눌러 주세요. 운영팀이 확인한 뒤 해지됩니다.`,
+  suspendedNoPerm: '결제 권한이 없습니다. 결제 담당자(Owner·billing_admin)에게 문의하세요.',
   suspendedContactSupport: '고객지원 문의',
   suspendedRequestCancel: '해지 신청',
   suspendedPay: '결제하고 다시 이용하기',
@@ -342,7 +342,7 @@ const DEFAULT_LABELS = {
   cancelRequestPendingDesc:
     '운영팀이 확인하고 있습니다. 인정되면 Free 플랜으로 바뀌고 메일로 알려 드립니다. 그 전까지는 지금처럼 기록 보기와 결제만 됩니다.',
   cancelRequestWithdraw: '해지 신청 취소',
-  cancelRequestRejectedTitle: (reason) => `해지 신청이 반려되었습니다 — ${reason}`,
+  cancelRequestRejectedTitle: (reason) => `해지 신청이 반려되었습니다. ${reason}`,
   cancelRequestRejectedDesc: '궁금한 점은 고객지원으로 문의해 주세요. 다시 신청하실 수 있습니다.',
   cancelRequestModalTitle: '해지를 신청하시겠습니까?',
   cancelRequestModalBody:
