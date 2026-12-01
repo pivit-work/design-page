@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { useAiClickGate } from './useAiClickGate.js';
 import AnchoredLayer from '../shared/AnchoredLayer.jsx';
 import Icon from '../shared/Icon.jsx';
 import { isNotifiedFailure } from '../shared/notifiedFailure.js';
@@ -469,9 +470,10 @@ export default function OkrComposeFullModal({
    * Objective 카드의 ✦ AI로 KR 생성(또는 직접 추가)으로 채운다. 쓰인 Objective 가 없는
    * 응답은 폼을 건드리지 않고 실패로 본다.
    */
+  const askAiClick = useAiClickGate(onAiClick);
   const generate = async () => {
     if (!onGenerate) return;
-    if (await onAiClick?.('objectives')) { setGenError(null); return; }
+    if (askAiClick && (await askAiClick('objectives'))) { setGenError(null); return; }
     setGenLoading(true); setGenError(null);
     try {
       const res = await onGenerate();
@@ -501,7 +503,7 @@ export default function OkrComposeFullModal({
    */
   const generateKrs = async (objective) => {
     if (!onGenerateKrs || genKrKey || !objective.title.trim()) return;
-    if (await onAiClick?.('krs', objective.key)) { setGenKrError(null); return; }
+    if (askAiClick && (await askAiClick('krs', objective.key))) { setGenKrError(null); return; }
     setGenKrKey(objective.key);
     setGenKrError(null);
     const askedTitle = objective.title.trim();
@@ -574,7 +576,7 @@ export default function OkrComposeFullModal({
    */
   const refineKr = async (objKey, kr) => {
     if (!onRefineKr || refiningKey || !kr.title.trim()) return;
-    if (await onAiClick?.('refine', objKey)) { setRefineError(null); return; }
+    if (askAiClick && (await askAiClick('refine', objKey))) { setRefineError(null); return; }
     const objective = objectives.find((o) => o.key === objKey);
     setRefiningKey(kr.key);
     setRefineError(null);

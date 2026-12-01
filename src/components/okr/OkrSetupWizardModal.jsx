@@ -1,5 +1,6 @@
 import { useAiDraftLifecycle } from '../shared/useAiDraftLifecycle.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useAiClickGate } from './useAiClickGate.js';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Icon from '../shared/Icon.jsx';
 import AiMark from '../shared/AiMark.jsx';
@@ -317,8 +318,9 @@ export default function OkrSetupWizardModal({
   // effect 안 동기 setState 는 캐스케이드 렌더라 lint 가 막는다.
   const alignmentView = alignment ?? (!onFetchAlignment ? { members: [] } : null);
 
+  const askAiClick = useAiClickGate(onAiClick);
   const genKrs = async () => {
-    if (await onAiClick?.('krs')) { setError(null); return; }
+    if (askAiClick && (await askAiClick('krs'))) { setError(null); return; }
     setKrsLoading(true); setError(null);
     try {
       // KR 은 확정 Objective 를 재는 것이다 — 구술과 함께 싣는다(§6 · PW-734).
@@ -346,7 +348,7 @@ export default function OkrSetupWizardModal({
   };
 
   const genObjective = async () => {
-    if (await onAiClick?.('objective')) { setError(null); return; }
+    if (askAiClick && (await askAiClick('objective'))) { setError(null); return; }
     setObjLoading(true); setError(null);
     try {
       // 이 시점엔 KR 이 없다 — 재료는 구술뿐이다(§6 · PW-734).
@@ -436,7 +438,7 @@ export default function OkrSetupWizardModal({
 
   const genVision = async () => {
     if (!onGenerateVision || visionLoading) return;
-    if (await onAiClick?.('vision')) { setError(null); return; }
+    if (askAiClick && (await askAiClick('vision'))) { setError(null); return; }
     setVisionLoading(true); setError(null);
     try {
       const res = await onGenerateVision(scope, narrative);

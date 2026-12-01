@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useAiClickGate } from './useAiClickGate.js';
 import Icon from '../shared/Icon.jsx';
 import { CloseGlyph } from '../shared/lineIcons.jsx';
 import Tabs from '../shared/Tabs.jsx';
@@ -134,10 +135,11 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
       .map((id) => rows.find((row) => row.id === id)?.label ?? id);
   };
 
+  const askAiClick = useAiClickGate(onAiClick);
   const runAi = async (rowId) => {
     if (!onAiAutocomplete) return;
     // 소비자가 누름을 안내로 대신하면(한도 소진을 이미 앎) 판정·기다리는 표시·AI 호출 없이 끝낸다 — 빨간 줄도 걷는다(PW-3343).
-    if (await onAiClick?.(rowId ?? null)) {
+    if (askAiClick && (await askAiClick(rowId ?? null))) {
       setError(null);
       return;
     }
