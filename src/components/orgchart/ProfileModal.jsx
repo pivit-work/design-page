@@ -41,7 +41,7 @@ const DEFAULT_PROFILE = {
 // 값이 없는 칸의 표시 — 기획서 퍼블릭 카드 🔒 섹션과 같은 `—` (pivit-work PW-1064).
 // 예전엔 빈 칸에 데모 값(사번 PVT-008·전화 010-1234-5678·직급 L3·업무시간 10-7·정규직)을
 // 채워 보여서, 어드민이 남의 가짜 전화번호·사번을 실제 값으로 읽었다.
-const EMPTY_VALUE = '—';
+const EMPTY_VALUE = '';
 const shown = (v) => (v == null || v === '' ? EMPTY_VALUE : v);
 
 // 소비자가 `profile` 을 안 넘긴 사람의 카드 — 데모 값(DEFAULT_PROFILE) 대신 빈 값으로 그린다.

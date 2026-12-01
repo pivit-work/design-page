@@ -1936,7 +1936,7 @@ export default function SquadCanvas({
                               <span
                                 className="sq-cell-pct is-unset"
                                 data-testid={`squad-cell-cap-unset-${sq.id}-${userId}`}
-                              >—</span>
+                              />
                             ) : (
                               <span className="sq-cell-pct">{mm.allocationPct}%</span>
                             )}

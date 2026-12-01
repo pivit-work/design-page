@@ -208,7 +208,7 @@ export function SquadComposition({ squad, members, personOf }) {
                 <span className="sq-comp-swatch" style={{ background: colorOf(r.userId) }} />
                 <span className="sq-comp-name">{nameOf(r.userId)}</span>
                 <span className="sq-comp-share">{r.share}%</span>
-                <span className="sq-comp-raw">{L('squad.comp.capacityRaw', { value: r.capacityUnset ? '—' : r.pct })}</span>
+                <span className="sq-comp-raw">{r.capacityUnset ? '' : L('squad.comp.capacityRaw', { value: r.pct })}</span>
                 {/* 배분은 받았는데 그 시간이 아무의 캐파에도 안 잡힌 자리(§10-A15) — 안내 표식.
                     이유 문구는 감싼 범례 항목의 말풍선에 들어 있다 */}
                 {r.capacityIdle && (

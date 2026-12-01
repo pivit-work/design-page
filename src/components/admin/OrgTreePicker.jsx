@@ -82,9 +82,9 @@ const DEFAULT_LABELS = {
   hint: '상위 조직도 선택할 수 있습니다.',
   search: '조직 검색',
   empty: '검색 결과가 없어요',
-  unassigned: '— 미배정 —',
+  unassigned: '미배정',
   selected: '선택',
-  none: '선택 없음 — 저장하면 미배정이 됩니다',
+  none: '선택 없음. 저장하면 미배정이 됩니다',
   apply: '적용',
   cancel: '취소',
   /* 창 오른쪽 위 닫기 X 의 이름 — [취소]와 같은 이름이면 화면 읽기 프로그램이 둘을 못 가른다(pivit-work PW-2744) */
@@ -98,9 +98,9 @@ const DEFAULT_LABELS = {
   makePrimaryTitle: '이 조직을 주 소속으로 지정합니다',
   // 조직장 지정 — PW-400 (라벨은 PW-422 에서 「매니저로」 → 「조직장으로」)
   makeLeader: '조직장으로',
-  makeLeaderTitle: '이 조직의 매니저(조직장)로 지정합니다 — 이 조직과 하위 조직의 매니저가 됩니다',
+  makeLeaderTitle: '이 조직의 매니저(조직장)로 지정합니다. 이 조직과 하위 조직의 매니저가 됩니다',
   leaderBadge: '조직장',
-  leaderBadgeTitle: '조직장 지정을 해제합니다 — 이 조직의 매니저 권한도 함께 사라집니다',
+  leaderBadgeTitle: '조직장 지정을 해제합니다. 이 조직의 매니저 권한도 함께 사라집니다',
   leaderBlocked: '퇴사자는 조직장으로 지정할 수 없습니다',
   selectedCount: '선택 {count}곳',
   clearAll: '모두 해제',
@@ -111,7 +111,7 @@ const DEFAULT_LABELS = {
   retainedSuffix: '상위 경로 {count}곳 유지',
   // 추가 전용(`primarySelectable={false}`) 전용 — PW-373
   appendHint: '고른 조직이 더해집니다. 기존 소속과 주 소속은 그대로 남습니다.',
-  appendNone: '고른 조직이 없습니다 — 적용해도 아무것도 더해지지 않습니다',
+  appendNone: '고른 조직이 없습니다. 적용해도 아무것도 더해지지 않습니다',
   // 겸직을 고르는 팝업 하단 상시 안내 (admin-spec §3.1 · 코어 §1-5-a MC1)
   primaryCountNote: '조직별 인원 수는 주 소속만 집계합니다',
 };
@@ -684,7 +684,7 @@ export default function OrgTreePicker({
                   disabled={retainedActive.has(e.id)}
                   onChange={() => { togglePick(e.id); if (navIdx >= 0) setActiveIdx(navIdx); }}
                   aria-label={retainedActive.has(e.id)
-                    ? `${e.pathLabel} — ${labels.retainedBadgeTitle}`
+                    ? `${e.pathLabel}. ${labels.retainedBadgeTitle}`
                     : e.pathLabel}
                   data-testid={`org-tree-check-${e.id}`}
                 />
@@ -700,7 +700,7 @@ export default function OrgTreePicker({
                   if (navIdx >= 0) setActiveIdx(navIdx);
                 }}
                 // 왜 못 고르는지 말한다(PW-3161) — 흐린 줄만 두면 고장으로 읽힌다
-                title={locked ? `${e.pathLabel} — ${labels.lockedTitle}` : e.pathLabel}
+                title={locked ? `${e.pathLabel}. ${labels.lockedTitle}` : e.pathLabel}
                 style={{
                   ...rowStyle(selected, ghost),
                   flex: 1,
@@ -843,7 +843,7 @@ export default function OrgTreePicker({
  */
 export function OrgPathLabel({ entry, fallback, muted = '#94A3B8', color = '#0F172A', maxWidth }) {
   if (!entry) {
-    return <span style={{ fontSize: 12, color: fallback ? color : muted }}>{fallback || '—'}</span>;
+    return <span style={{ fontSize: 12, color: fallback ? color : muted }}>{fallback || ''}</span>;
   }
   const parents = entry.pathNames.slice(0, -1);
   const leaf = entry.pathNames[entry.pathNames.length - 1];

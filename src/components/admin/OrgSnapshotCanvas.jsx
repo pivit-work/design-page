@@ -187,6 +187,8 @@ const DEFAULT_LABELS = {
   selectPlaceholder: '선택...',
   fieldBefore: '변경 전',
   fieldAfter: '변경 후',
+  /** 변경 전/후 한쪽이 비었을 때(«없음 → 대표»). 그 밖의 빈 칸은 공란이다 (pivit-work PW-3477) */
+  valueNone: '없음',
   noFieldsSelected: '변경 항목을 선택해주세요',
   cancel: '취소',
   // 「발령 완료」 화면의 버튼 — 이미 확정한 뒤라 되돌릴 것이 없다. 「취소」로 두면
@@ -217,7 +219,7 @@ const DEFAULT_LABELS = {
   confirmBulkPrefix: '발령 확정',
   // 겸직(다중 소속) 배열 포맷 — org-snapshot-spec.md §3-A
   affFormatTitle: '겸직은 행을 나누지 않습니다.',
-  affFormatBody: '조직경로 한 칸에 | 로 나열하세요 — 프로덕트 > 백엔드 | 플랫폼 > 데이터',
+  affFormatBody: '조직경로 한 칸에 | 로 나열하세요: 프로덕트 > 백엔드 | 플랫폼 > 데이터',
   affFormatRule: '배열이면 주소속이 필수이고, 조직장은 조직경로에 포함된 값만 쓸 수 있습니다.',
   affOverwriteWarning:
     '업로드는 소속을 배열대로 덮어씁니다. 파일에 없는 기존 소속은 제거됩니다(− 표시). 한 사람의 소속 중 하나라도 실패하면 그 사람 전체를 되돌립니다.',
@@ -258,7 +260,7 @@ const DEFAULT_LABELS = {
   openBulk: '대량 발령',
   // 공지 게시판으로 옮겨 «발령 고르기» 창을 연다(pivit-work PW-2598 · spec-notice-board §10-1). 호스트가 onMakeNotice 를 넘길 때만.
   makeNotice: '발령 공지 만들기',
-  bulkTitle: '인사 발령 — 대량',
+  bulkTitle: '인사 발령(대량)',
   backToHistory: '발령 이력',
   /* 조직 스냅샷 › 발령 이력은 읽기만 한다 — 발령을 내는 곳으로 보내는 한 줄 */
   historyReadOnlyNotice: '발령을 내거나 취소하는 곳은 구성원 설정 › 발령 이력이에요',
@@ -277,7 +279,7 @@ const DEFAULT_LABELS = {
   /** 발령 일자가 오늘 이후일 때 그 칸 아래. `{date}` 자리에 발령일. */
   scheduledHint: '발령일({date})에 반영돼요. 그때까지 발령 이력에 예정으로 보이고, 발효 전에는 취소할 수 있어요',
   /** 같은 사람·같은 항목에 예정 건이 있을 때. `{date}` 발령일 · `{fields}` 항목 */
-  pendingOverwriteAsk: '예정된 발령이 있어요({date} {fields}) — 덮어쓸까요?',
+  pendingOverwriteAsk: '예정된 발령이 있어요({date} {fields}). 덮어쓸까요?',
   pendingOverwriteConfirm: '덮어쓰기',
   historyScheduled: '예정',
   historyCancelScheduled: '발효 전 취소',
@@ -507,7 +509,7 @@ function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, 
                   </button>
                 ) : (
                   (r[c] ?? null) === null || r[c] === ''
-                    ? <span className="admin-snap-roster-dash">—</span>
+                    ? <span className="admin-snap-roster-dash" />
                     : r[c]
                 )}
                 {c === 'name' && rowBadge && (
@@ -890,7 +892,7 @@ function OrgSnapshotStatusView({
                   {employment.map((e) => (
                     <ShareBarRow
                       key={e.type || '—'}
-                      name={e.type || '—'}
+                      name={e.type || ''}
                       count={e.count}
                       max={empMax}
                       // «미지정»(값 없음)은 회색 — 정규직과 같은 초록이면 가장 큰 갈래처럼 읽힌다(PW-3134)
@@ -925,7 +927,7 @@ function OrgSnapshotStatusView({
                         {jg.roles.map((r) => <StatusBadge key={r} className="admin-snap-type-badge is-gray">{r}</StatusBadge>)}
                       </div>
                       <span className="admin-snap-num">{countText(labels, jg.count)}</span>
-                      {jg.lead != null && <span className="admin-snap-jg-lead">{labels.leaderPrefix}: {jg.lead || '—'}</span>}
+                      {jg.lead != null && <span className="admin-snap-jg-lead">{labels.leaderPrefix}: {jg.lead || labels.valueNone}</span>}
                     </div>
                   ))}
                 </div>
@@ -999,7 +1001,7 @@ function OrgSnapshotStatusView({
         )}
       >
         {/* 기록 시작 전(C1)이면 인원은 «—» — 0 으로 쓰면 «그날 0명»이라는 사실 주장이 된다(§1 «0 금지») */}
-        <NoticeLines tone="muted" lines={[`${fill(labels.rosterHeadCount ?? DEFAULT_LABELS.rosterHeadCount, { date: queryDate, count: noRecord ? '—' : countText(labels, rosterCount ?? roster.length) })} · ${labels.rosterHint}`]} />
+        <NoticeLines tone="muted" lines={[noRecord ? labels.rosterHint : `${fill(labels.rosterHeadCount ?? DEFAULT_LABELS.rosterHeadCount, { date: queryDate, count: countText(labels, rosterCount ?? roster.length) })} · ${labels.rosterHint}`]} />
         {rosterOpen && (
           noRecord
             ? <EmptyState size="lg" data-testid="status-roster-c1" title={labels.asofOutOfRangeTitle} description={labels.asofOutOfRangeBody} />
@@ -1296,7 +1298,7 @@ function AppointmentSingleView({
                             </Tooltip>
                           )}
                         </RosterTable.Cell>
-                        <RosterTable.Cell className="admin-snap-ba-before">{selectedMember.fieldValues?.[f] || '—'}</RosterTable.Cell>
+                        <RosterTable.Cell className="admin-snap-ba-before">{selectedMember.fieldValues?.[f] || labels.valueNone}</RosterTable.Cell>
                         <RosterTable.Cell className="admin-snap-ba-arrow">→</RosterTable.Cell>
                         <RosterTable.Cell>
                           {axisLevel ? (
@@ -1568,7 +1570,7 @@ function AppointmentBulkView({
       const changes = {};
       colMap.forEach((fk, idx) => {
         const after = cols[idx]?.trim() ?? '';
-        if (after) changes[fk] = { before: matched ? (matched.fieldValues?.[fk] ?? '-') : '-', after };
+        if (after) changes[fk] = { before: matched ? (matched.fieldValues?.[fk] ?? '') : '', after };
       });
       rows.push({ name, employeeCode: code || undefined, matchedMember: matched, changes, status: matched ? 'ok' : 'warn' });
     }
@@ -1827,7 +1829,7 @@ function AppointmentBulkView({
                       const changes = row.fieldChanges ?? row.changes ?? {};
                       return (
                         <RosterTable.Row key={i} tone={row.status === 'warn' || row.status === 'error' ? row.status : undefined}>
-                          <RosterTable.Cell className="admin-snap-pv-name">{row.name || '—'}</RosterTable.Cell>
+                          <RosterTable.Cell className="admin-snap-pv-name">{row.name || ''}</RosterTable.Cell>
                           {affiliationMode && (
                             <>
                               <RosterTable.Cell>
@@ -1849,13 +1851,13 @@ function AppointmentBulkView({
                                     ))}
                                   </Select>
                                 ) : (
-                                  <span className="admin-snap-pv-after">{row.primary || '—'}</span>
+                                  <span className="admin-snap-pv-after">{row.primary || ''}</span>
                                 )}
                               </RosterTable.Cell>
                               <RosterTable.Cell>
                                 {(row.leaders ?? []).length
                                   ? (row.leaders ?? []).map((l) => <div key={l}>{l}</div>)
-                                  : <span className="admin-snap-pv-before">—</span>}
+                                  : null}
                               </RosterTable.Cell>
                               <RosterTable.Cell>
                                 {row.promote
@@ -1864,9 +1866,9 @@ function AppointmentBulkView({
                               </RosterTable.Cell>
                             </>
                           )}
-                          {previewFields.map((f) => <RosterTable.Cell key={`b-${f}`} className="admin-snap-pv-before">{changes[f]?.before ?? '-'}</RosterTable.Cell>)}
+                          {previewFields.map((f) => <RosterTable.Cell key={`b-${f}`} className="admin-snap-pv-before">{changes[f] ? (changes[f].before || labels.valueNone) : ''}</RosterTable.Cell>)}
                           {previewFields.length > 0 && <RosterTable.Cell className="admin-snap-ba-arrow">→</RosterTable.Cell>}
-                          {previewFields.map((f) => <RosterTable.Cell key={`a-${f}`} className="admin-snap-pv-after">{changes[f]?.after ?? '-'}</RosterTable.Cell>)}
+                          {previewFields.map((f) => <RosterTable.Cell key={`a-${f}`} className="admin-snap-pv-after">{changes[f] ? (changes[f].after || labels.valueNone) : ''}</RosterTable.Cell>)}
                           <RosterTable.Cell>
                             {row.status === 'ok' && (
                               <StatusBadge className="admin-snap-pv-status-ok"><StatusIcon tone="ok" /> {labels.statusOk}</StatusBadge>
@@ -1992,8 +1994,8 @@ function HistoryChangesTable({ changes, labels }) {
         {changes.map((ch, i) => (
           <RosterTable.Row key={i}>
             <RosterTable.Cell className="admin-snap-ba-field">{labels.fieldLabels[ch.field] ?? ch.field}</RosterTable.Cell>
-            <RosterTable.Cell className="admin-snap-ba-before">{ch.before || '—'}</RosterTable.Cell>
-            <RosterTable.Cell className="admin-snap-ba-after">{ch.after || '—'}</RosterTable.Cell>
+            <RosterTable.Cell className="admin-snap-ba-before">{ch.before || labels.valueNone}</RosterTable.Cell>
+            <RosterTable.Cell className="admin-snap-ba-after">{ch.after || labels.valueNone}</RosterTable.Cell>
           </RosterTable.Row>
         ))}
       </RosterTable.Body>
@@ -2311,7 +2313,7 @@ function AppointmentHistoryView({
                   >
                     <RosterTable.Cell className="admin-snap-hist-date">
                       {/* 날짜 글은 «-» 뒤에서 꺾지 않는다 — 딱지만 자리가 모자라면 아래로(pivit-work PW-3002) */}
-                      <span className="admin-snap-hist-datetext">{rec.date ?? '—'}</span>
+                      <span className="admin-snap-hist-datetext">{rec.date ?? ''}</span>
                       {rec.scheduled && (
                         <StatusBadge className="admin-snap-type-badge is-gray admin-snap-sched-badge">{labels.historyScheduled}</StatusBadge>
                       )}
@@ -2334,7 +2336,7 @@ function AppointmentHistoryView({
                         </StatusBadge>
                       )}
                     </RosterTable.Cell>
-                    <RosterTable.Cell className="admin-snap-hist-name" title={rec.name ?? undefined}>{rec.name ?? '—'}</RosterTable.Cell>
+                    <RosterTable.Cell className="admin-snap-hist-name" title={rec.name ?? undefined}>{rec.name ?? ''}</RosterTable.Cell>
                     <RosterTable.Cell>
                       {/* «수정» 줄(유형 없음)은 발령 유형 자리가 배지 없는 «—» 하나다 (org-snapshot-spec §6-3 R6 · 시안 admin-app.jsx «r.kind === "correction"») */}
                       {rec.typeKey ? (
@@ -2342,7 +2344,7 @@ function AppointmentHistoryView({
                           {labels.typeLabels[rec.typeKey] ?? rec.typeKey}
                         </StatusBadge>
                       ) : (
-                        <span className="admin-snap-hist-type-empty" data-testid={`snap-hist-type-empty-${rec.id}`}>—</span>
+                        <span className="admin-snap-hist-type-empty" data-testid={`snap-hist-type-empty-${rec.id}`} />
                       )}
                       {/* 승인이 끝난 상태 — «거절» · «승인 없이 확정» · «취소»(회색 · 정책 §3) */}
                       {rec.approvalOutcome && framed && (
@@ -2371,7 +2373,7 @@ function AppointmentHistoryView({
                       </span>
                     </RosterTable.Cell>
                     <RosterTable.Cell className="admin-snap-hist-mode">
-                      <span className="admin-snap-hist-clip is-by" title={rec.by ?? undefined}>{rec.by ?? '—'}</span>
+                      <span className="admin-snap-hist-clip is-by" title={rec.by ?? undefined}>{rec.by ?? ''}</span>
                     </RosterTable.Cell>
                     {/* 행 끝 «발효 전 취소 · 상세 ▸» — 상세 창이 열려 표가 좁아져도 꺾지 않는다(pivit-work PW-2597 11-19 dev) */}
                     <RosterTable.Cell className="admin-snap-hist-actions">
@@ -2421,8 +2423,7 @@ function AppointmentHistoryView({
                 <div className="admin-snap-hist-panel-meta">
                   <span className="admin-snap-mono">{selected.date}</span>
                   {selected.scheduled && <> {labels.historyScheduled}</>}
-                  {' · '}
-                  {selected.typeKey ? (labels.typeLabels[selected.typeKey] ?? selected.typeKey) : '—'}
+                  {selected.typeKey && <>{' · '}{labels.typeLabels[selected.typeKey] ?? selected.typeKey}</>}
                 </div>
               </div>
               <button type="button" className="admin-snap-hist-panel-close" onClick={() => setSelected(null)}>×</button>
@@ -2433,7 +2434,7 @@ function AppointmentHistoryView({
                 selected.members.map((m) => (
                   <div key={m.id} className="admin-snap-hist-member" data-testid="snap-hist-group-member">
                     <div className="admin-snap-hist-member-name">
-                      {m.name || '—'}
+                      {m.name || ''}
                       {m.scheduled && <> · {labels.historyScheduled}</>}
                       {/* 승인 대기 사람도 발효 전 취소할 수 있다 — 사람 줄(scheduled || approvalPending)과 같게(pivit-work PW-2597) */}
                       {(m.scheduled || m.approvalPending) && onCancelScheduled && (
@@ -2482,8 +2483,9 @@ function AppointmentHistoryView({
               )}
               <div className="admin-snap-hist-processed" data-testid="snap-hist-processed">
                 {String(labels.historyProcessed ?? '')
-                  .replace('{by}', selected.by || '—')
-                  .replace('{at}', selected.processedAt || '—')}
+                  .replace('{by}', selected.by || labels.valueNone)
+                  .replace('{at}', selected.processedAt || '')
+                  .replace(/\s*·\s*$/, '')}
               </div>
             </div>
           </div>
@@ -2521,8 +2523,8 @@ function AppointmentHistoryView({
                     {revision.changes.map((ch, i) => (
                       <RosterTable.Row key={i}>
                         <RosterTable.Cell className="admin-snap-ba-field">{ch.unit}</RosterTable.Cell>
-                        <RosterTable.Cell className="admin-snap-ba-before">{ch.before || '—'}</RosterTable.Cell>
-                        <RosterTable.Cell className="admin-snap-ba-after">{ch.after || '—'}</RosterTable.Cell>
+                        <RosterTable.Cell className="admin-snap-ba-before">{ch.before || labels.valueNone}</RosterTable.Cell>
+                        <RosterTable.Cell className="admin-snap-ba-after">{ch.after || labels.valueNone}</RosterTable.Cell>
                       </RosterTable.Row>
                     ))}
                   </RosterTable.Body>
@@ -2565,9 +2567,9 @@ function StructureRevisionTable({ revisions, error, selectedVersion, labels, onO
             >
               <RosterTable.Cell className="admin-snap-hist-name">#{rev.version}</RosterTable.Cell>
               {/* 발령 이력 표와 같은 줄 규칙 — 저장 시각·«상세 ▸»는 한 줄, 저장한 사람은 «처리자»처럼 «…» + 전체 title(pivit-work PW-3002) */}
-              <RosterTable.Cell className="admin-snap-hist-date"><span className="admin-snap-hist-datetext">{rev.savedAt ?? '—'}</span></RosterTable.Cell>
+              <RosterTable.Cell className="admin-snap-hist-date"><span className="admin-snap-hist-datetext">{rev.savedAt ?? ''}</span></RosterTable.Cell>
               <RosterTable.Cell className="admin-snap-hist-mode">
-                <span className="admin-snap-hist-clip is-by" title={rev.savedBy ?? undefined}>{rev.savedBy ?? '—'}</span>
+                <span className="admin-snap-hist-clip is-by" title={rev.savedBy ?? undefined}>{rev.savedBy ?? ''}</span>
               </RosterTable.Cell>
               <RosterTable.Cell className="admin-snap-hist-mode">{rev.changedUnits}</RosterTable.Cell>
               <RosterTable.Cell className="admin-snap-hist-actions"><span className="admin-snap-hist-detaillink">{labels.historyDetail} ▸</span></RosterTable.Cell>
@@ -2699,7 +2701,7 @@ function AsOfSnapshotView({
 
   // ⚠️ 0 금지 규칙 — 재구성 불가일 때 숫자 0 을 쓰지 않는다. "0명" 은 "그날 아무도
   // 없었다" 는 사실 주장이고, 실제로는 "그날은 기록이 없다" 이다.
-  const dash = '—';
+  const dash = '';
   const noValue = isOut || failed;
   const showChart = !!chart && asOfView === 'chart';
   // 머리의 «전체 펼치기»·«↓ 조직도 이미지» — 그릴 조직도가 없으면(C1·C2) 비활성, 툴팁은 그 빈 상태 문구(정책 §2 · TC-ADM-385 ⑥).

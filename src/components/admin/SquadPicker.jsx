@@ -75,7 +75,7 @@ export function isVisibleSquadStatus(status) {
 const DEFAULT_LABELS = {
   title: '스쿼드 선택',
   hint: '스쿼드는 기능조직과 평행한 한시 조직축입니다. 계층이 없어 상태별로 묶어 보여줍니다.',
-  leadHint: '소속한 스쿼드에는 [리드로] 버튼이 뜹니다 — 스쿼드당 리드 1명만 유지됩니다.',
+  leadHint: '소속한 스쿼드에는 [리드로] 버튼이 뜹니다. 스쿼드당 리드 1명만 유지됩니다.',
   ledgerHint: '비중은 스쿼드 리드가, 캐파 사용은 본인이 조직도 스쿼드 뷰에서 정합니다',
   search: '스쿼드 검색',
   empty: '검색 결과가 없어요',
@@ -98,7 +98,7 @@ const DEFAULT_LABELS = {
   leadAssignTitle: '스쿼드 리드 지정',
   leadReleaseTitle: '스쿼드 리드 해제',
   leadAssignBody: '{name} 님을 {squad} 의 리드로 지정합니다.',
-  leadReplaceBody: '기존 리드 {current} 님의 지정은 해제됩니다 — 스쿼드당 리드는 1명입니다.',
+  leadReplaceBody: '기존 리드 {current} 님의 지정은 해제됩니다. 스쿼드당 리드는 1명입니다.',
   leadReleaseBody: '{name} 님의 {squad} 리드 지정을 해제합니다. 리드가 없는 스쿼드도 정상입니다.',
   leadNoRoleChange: '스쿼드 리드는 한시 조직의 역할이라 계정 권한(역할)은 바뀌지 않습니다.',
   leadNoHistory: '스쿼드는 발령 대상이 아니므로 발령 이력에 남지 않습니다.',
