@@ -1559,7 +1559,7 @@ export default function SquadCanvas({
                       {/* 기간(한시 조직) · 리드 (Figma 17757:32471) — 리드는 LEAD 태그 + 사진 + 이름 */}
                       <div className="sq-meta">
                         <span className="sq-period">
-                          <CalendarIcon size={16} /> {fmtYmd(sq.startDate, L('squad.dateUndecided'))} - {fmtYmd(sq.endDate, L('squad.dateUndecided'))}
+                          <CalendarIcon size={16} /> {fmtYmd(sq.startDate, L('squad.dateUndecided'))} ~ {fmtYmd(sq.endDate, L('squad.dateUndecided'))}
                         </span>
                         <span className="sq-lead" data-testid={`squad-lead-${sq.id}`}>
                           <LeadTag />
