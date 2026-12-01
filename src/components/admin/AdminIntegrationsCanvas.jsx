@@ -145,7 +145,7 @@ const BASE_LABELS = {
     failures: '실패',
     noFailures: '없음',
     failedCount: '{{count}}건',
-    never: '—',
+    never: '',
     empty: '연결된 앱이 없습니다. 앱을 연결하면 수집 현황이 표시됩니다.',
   },
   /* 「연동 설정」 Slack 카드 · Admin 에게만 — 알림 발송 상태와 Slack 으로 받지 못하는 구성원
@@ -1108,9 +1108,9 @@ function SlackUnmatchedModal({ modal, labels, onClose, onRetry }) {
           <FrameTable
             testId="intg-slack-unmatched-table"
             columns={[
-              { key: 'name', header: L.colName, render: (r) => r.name || '—' },
-              { key: 'orgPath', header: L.colOrg, render: (r) => r.orgPath || '—' },
-              { key: 'email', header: L.colEmail, render: (r) => r.email || '—' },
+              { key: 'name', header: L.colName, render: (r) => r.name || '' },
+              { key: 'orgPath', header: L.colOrg, render: (r) => r.orgPath || '' },
+              { key: 'email', header: L.colEmail, render: (r) => r.email || '' },
               { key: 'reason', header: L.colReason, render: () => L.reasonNoEmailMatch },
             ]}
             rows={shown}
