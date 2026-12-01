@@ -4218,7 +4218,11 @@ function EmployeesListView({
 
   function editCell(m, colId) {
     if (!te) return null;
-    const lockTip = te.lockTips?.[colId];
+    // 대표 행 매니저 칸은 칸 안에 «조직 최상위» 말풍선이 따로 있다 — 잠금 말풍선(«조직장이 매니저예요»)을 겹쳐 띄우지 않는다(pivit-work PW-3476)
+    const lockTip = colId === 'manager' && m.isCeo ? null : te.lockTips?.[colId];
+    if (!lockTip && te.lockTips?.[colId]) {
+      return <span className="admin-emp-edit-readonly" data-testid={`employees-cell-lock-${colId}-${m.id}`}>{cell(m, colId)}</span>;
+    }
     if (lockTip) {
       return (
         <CellTip tip={lockTip}>
