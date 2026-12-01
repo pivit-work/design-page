@@ -36,8 +36,8 @@ import { OkrLabelsContext, makeOkrLabels } from './okr-labels.jsx';
  *  - onAiError(rowId, error) — AI 가 실패하면 먼저 부른다(rowId = 행별 [AI] 의 행 · 전체면 null).
  *      `true` 를 돌려주면 소비자가 그 실패를 안내로 대신한 것이라 빨간 실패 줄을 띄우지 않는다.
  *  - aiNotice — 노드 | null. 캔버스 오류 줄 자리(도구 줄 아래)에 그린다. 행별 [AI] 의 안내도 이 한 자리다(§5.5A «시각»).
- *  - onAiClick(rowId) — AI 버튼을 누르면 가장 먼저 부른다(rowId = 행별 [AI] 의 행 · 전체면 null).
- *      `true` 를 돌려주면 소비자가 그 누름을 안내로 대신한 것이라 «먼저 입력» 판정·기다리는 표시·onAiAutocomplete 를
+ *  - onAiClick(rowId) — AI 버튼을 누르면 가장 먼저 부른다(rowId = 행별 [AI] 의 행 · 전체면 null). boolean 또는 Promise<boolean>
+ *      (한도가 풀렸나 한 번 더 묻는 동안 기다리는 표시를 켜지 않는다). `true` 를 돌려주면 소비자가 그 누름을 안내로 대신한 것이라 «먼저 입력» 판정·기다리는 표시·onAiAutocomplete 를
  *      모두 건너뛴다. 한도를 이미 다 쓴 것을 아는 소비자가 AI 를 부르지 않고(로딩 없이) 바로 안내를 띄우는 자리다
  *      (TC-OKR-145 «로딩 스피너 없음» · pivit-work PW-3343).
  *  버튼은 숨기지도 잠그지도 않는다 — 직접 입력·저장은 그대로다. OkrComposeFullModal·OkrSetupWizardModal 과 같은 약속이다.
@@ -137,7 +137,7 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
   const runAi = async (rowId) => {
     if (!onAiAutocomplete) return;
     // 소비자가 누름을 안내로 대신하면(한도 소진을 이미 앎) 판정·기다리는 표시·AI 호출 없이 끝낸다 — 빨간 줄도 걷는다(PW-3343).
-    if (onAiClick?.(rowId ?? null)) {
+    if (await onAiClick?.(rowId ?? null)) {
       setError(null);
       return;
     }

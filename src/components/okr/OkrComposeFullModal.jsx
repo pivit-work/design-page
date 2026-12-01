@@ -471,7 +471,7 @@ export default function OkrComposeFullModal({
    */
   const generate = async () => {
     if (!onGenerate) return;
-    if (onAiClick?.('objectives')) { setGenError(null); return; }
+    if (await onAiClick?.('objectives')) { setGenError(null); return; }
     setGenLoading(true); setGenError(null);
     try {
       const res = await onGenerate();
@@ -501,7 +501,7 @@ export default function OkrComposeFullModal({
    */
   const generateKrs = async (objective) => {
     if (!onGenerateKrs || genKrKey || !objective.title.trim()) return;
-    if (onAiClick?.('krs', objective.key)) { setGenKrError(null); return; }
+    if (await onAiClick?.('krs', objective.key)) { setGenKrError(null); return; }
     setGenKrKey(objective.key);
     setGenKrError(null);
     const askedTitle = objective.title.trim();
@@ -574,7 +574,7 @@ export default function OkrComposeFullModal({
    */
   const refineKr = async (objKey, kr) => {
     if (!onRefineKr || refiningKey || !kr.title.trim()) return;
-    if (onAiClick?.('refine', objKey)) { setRefineError(null); return; }
+    if (await onAiClick?.('refine', objKey)) { setRefineError(null); return; }
     const objective = objectives.find((o) => o.key === objKey);
     setRefiningKey(kr.key);
     setRefineError(null);
