@@ -8,7 +8,7 @@
  *
  * 24시간제 고정 — 마감 시각에 `오후 6:00` 을 쓰면 6시인지 18시인지 되묻게 된다.
  * 요일을 함께 적는 이유는 마감이 금요일인지 월요일인지가 실제 제출률을 가르기 때문이다.
- * 값이 없거나 형식이 깨지면 `—` 를 적는다 — 줄이 사라지면 「표기가 없는 것」과 구분되지 않는다.
+ * 값이 없거나 형식이 깨지면 빈 글을 돌려준다(PW-3479 — 빈 칸에 «—» 를 찍지 않는다).
  *
  * 컴포넌트 파일이 아니라 별도 모듈에 둔다. 위자드 3단계와 사이클 목록의 일정 수정 창이
  * **같은 표기**를 써야 하고(같은 값이 두 화면에서 다르게 보이면 그 자체가 혼선이다),
@@ -21,11 +21,11 @@ const WEEKDAY_KEYS = [
 
 export function stampScheduleDateTime(value, labels) {
   const v = String(value ?? '');
-  if (v.length < 16) return '—';
+  if (v.length < 16) return '';
   const [d, t] = v.slice(0, 16).split('T');
-  if (!d || !t) return '—';
+  if (!d || !t) return '';
   const dt = new Date(`${d}T00:00:00`);
-  if (Number.isNaN(dt.getTime())) return '—';
+  if (Number.isNaN(dt.getTime())) return '';
   const wd = labels?.[WEEKDAY_KEYS[dt.getDay()]] ?? '';
   return `${d}(${wd}) ${t}`;
 }

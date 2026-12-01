@@ -69,6 +69,8 @@ function tabGateStatus(cycle) {
  */
 
 const DEFAULT_LABELS = {
+  // PW-3479 — «전 → 후» 의 전 쪽(등급·직위)이 없을 때.
+  noneLabel: '없음',
   title: '종합 리포트',
   workspaceTitle: '캘리브레이션 워크스페이스',
   // TC-095/118 조회 기간 선택기
@@ -142,7 +144,7 @@ const DEFAULT_LABELS = {
   cwColAdjust: '1차→위원회 조정',
   cwAdjustUp: '올림',
   cwAdjustDown: '내림',
-  cwAdjustNone: '—',
+  cwAdjustNone: '',
   // [PW-1120] 조정 칸의 빈 선택지 — 조정 전엔 「조정...」, 조정한 줄에선 「조정 해제」(기획 시안 eval-app.jsx G2)
   cwAdjustPlaceholder: '조정...',
   cwAdjustClear: '조정 해제',
@@ -166,7 +168,7 @@ const DEFAULT_LABELS = {
   cwSecCollapseAll: '이 대상자 모두 접기',
   cwCollapseAll: '모두 접기',
   cwAdjustLogIcon: '조정 기록 있음 — 펼쳐서 변경 이력을 확인하세요',
-  cwPromoNone: '—',
+  cwPromoNone: '',
   cwPromoApprove: '가',
   cwPromoReject: '부',
   cwPromoApproved: '위원회 승진',
@@ -372,7 +374,7 @@ const DEFAULT_LABELS = {
   cwObjectionWithdrawn: '본인이 철회했습니다',
   // 구성원 이의 결정은 수용 / 거부로 적는다(매니저 어필의 수용 / 반려와 같은 자리).
   cwStatusObjectionRejected: '거부 완료',
-  cwAppealNoSession: '—',
+  cwAppealNoSession: '',
   cwAppealOriginalNote: '원 조정 사유',
   cwAppealContextTitle: '재검토 판단 자료',
   cwAppealTrend: '과거 등급 추이',
@@ -395,7 +397,7 @@ const DEFAULT_LABELS = {
   // PW-2580 — 실명 항목 답에는 작성자 이름이 붙으므로 «(익명)»을 떼었다(summary §8.3.B).
   cwDetailPeer: '동료 리뷰 요약',
   cwDetailUpward: '상향 리뷰 요약(익명)',
-  cwDetailUpwardEmpty: '—',
+  cwDetailUpwardEmpty: '',
   cwDetailTrait: '강점 · 보완',
   cwDetailTimeline: '직급·레벨 변동',
   cwTimelineEmpty: '직급 변동 이력 없음',
@@ -427,7 +429,7 @@ const DEFAULT_LABELS = {
   cwDetailProfile: '프로필',
   cwDetailPerf: '성과 요약',
   cwCommentsTitle: '위원회 논의',
-  cwCommentsEmpty: '—',
+  cwCommentsEmpty: '',
   cwCommentsFailed: '논의 코멘트를 불러오지 못했습니다. 접었다 다시 펼치면 다시 불러옵니다.',
   cwCommentPlaceholder: '조정 근거·이견을 입력…',
   cwCommentSubmit: '코멘트 등록',
@@ -582,7 +584,7 @@ const DEFAULT_LABELS = {
   j1ColComp: '역량 평균',
   j1ColWork: '업적 평균',
   j1ColAchieve: 'OKR 달성률',
-  j1NoScore: '—',
+  j1NoScore: '',
   j1NoCompetency: '역량 평가 항목이 없어 비율 분석이 불가합니다.',
   execJ2Title: '리더별 관대/엄격 평가 패턴 지표',
   execJ3Title: 'J3 — 승진/보상 9블록 매트릭스 + 승진 요청 페이지',
@@ -1220,7 +1222,7 @@ function answerSummary(answers, max = 140, L = DEFAULT_LABELS) {
  */
 function okrPctText(row, L) {
   if (row.okrAchievementHidden) return L.cwOkrHidden;
-  return row.okrAchievementPct == null ? '—' : `${row.okrAchievementPct}%`;
+  return row.okrAchievementPct == null ? '' : `${row.okrAchievementPct}%`;
 }
 
 /**
@@ -1801,7 +1803,7 @@ function MiniSparkline({ archivedPrior = false, archivedLabel, ...rest }) {
   );
 }
 
-function MiniSparklineChart({ trend, domain, emptyLabel = '—' }) {
+function MiniSparklineChart({ trend, domain, emptyLabel = '' }) {
   const scores = (trend ?? []).map((t) => (t == null ? null : t.score));
   const valid = scores.filter((s) => s != null);
   // [PW-3182 · arch-eval-cycle-data-model «평가 등급 이력»] 추이는 지금 사이클보다 앞선 확정 사이클 최근 N회다(지금 사이클은 없다).
@@ -1959,8 +1961,8 @@ function levelSortKey(row) {
   return `${order}|${row.jobLevel ?? '\uffff'}|${row.jobRank ?? ''}`;
 }
 function RankLevel({ row }) {
-  if (!hasRankFields(row)) return row.level || '—';
-  if (!row.jobRank && !row.jobLevel) return '—';
+  if (!hasRankFields(row)) return row.level || '';
+  if (!row.jobRank && !row.jobLevel) return '';
   return (
     <>
       {row.jobRank}
@@ -2431,13 +2433,13 @@ function CalibDistributionBar({ rows, orderedGrades, L, total = rows.length, fil
               <span className={`evs-gd-name evs-cw-dist-name hue-${g.hue}`}>{g.label}</span>
               <span className="evs-gd-value">
                 {fmt(L.gdCount, { n: g.count })}
-                <small>{p == null ? '—' : fmt(L.cwDistPct, { pct: p })}</small>
+                <small>{p == null ? '' : fmt(L.cwDistPct, { pct: p })}</small>
               </span>
               {rec != null && <span className="evs-gd-guide">{fmt(L.cwDistRec, { pct: rec })}</span>}
               {rec != null && (
                 <span className={`evs-gd-dev${off ? ' is-off' : ''}`} data-testid="evs-cw-dist-dev">
                   {gap == null
-                    ? '—'
+                    ? ''
                     : gap === 0
                       ? L.cwDistSameRec
                       : fmt(delta > 0 ? L.cwDistOverRec : L.cwDistUnderRec, { p: gap })}
@@ -2487,9 +2489,9 @@ function calibFilterFields(rows, L) {
       key: 'promo',
       label: L.cwColPromo,
       get: (r) =>
-        r.promotionStatus === 'recommended' ? L.cwPromoRecommended : '—',
+        r.promotionStatus === 'recommended' ? L.cwPromoRecommended : '',
     },
-    { key: 'job', label: L.cwColJob, get: (r) => r.job || '—' },
+    { key: 'job', label: L.cwColJob, get: (r) => r.job || '' },
     // §6.3 — 고용형태와 재직상태는 별개 축이다. 고용형태는 회사가 정한 라벨 그대로,
     // 재직상태는 코드값이라 라벨로 바꾼다(라벨이 없는 코드는 칩을 만들지 않는다 — 코드값을 화면에 내지 않는다).
     { key: 'empType', label: L.cwFilterEmploymentType, get: (r) => r.employmentType || null },
@@ -2639,7 +2641,7 @@ function NineBoxCellBody({ members, L, renderName, onPick, title, testId }) {
   const [open, setOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const moreRef = useRef(null);
-  if (members.length === 0) return <span className="evs-nb-empty-cell">—</span>;
+  if (members.length === 0) return <span className="evs-nb-empty-cell"></span>;
   const hidden = members.length - NINE_BOX_NAME_PREVIEW;
   const toggle = () => {
     setOpen((v) => !v);
@@ -3793,7 +3795,7 @@ export default function EvalCycleSummaryCanvas({
   const tendencyCell = (p) => (tendencyMeta[p.tendency] ? (
     <StatusBadge className={`evs-lp-tag tone-${tendencyMeta[p.tendency].tone}`}>{tagOf(p.tendency)}</StatusBadge>
   ) : (
-    <span className="evs-lp-tag-none" data-testid="evs-lp-tag-none">—</span>
+    <span className="evs-lp-tag-none" data-testid="evs-lp-tag-none"></span>
   ));
   // PW-2691 — 관대화·엄격화·균형: 색 칠한 큰 칸 대신 다른 숫자 칸과 같은 흰 칸 + 이름 상태 딱지.
   const renderPatternBanner = (testId) => (
@@ -3804,7 +3806,7 @@ export default function EvalCycleSummaryCanvas({
             <StatusBadge className={`evs-lp-tag tone-${b.tone}`}>{b.label}</StatusBadge>
           </span>
           <span className="evs-kpi-value evs-lp-card-count">{b.leaders.length}<span className="evs-kpi-unit">{L.unit}</span></span>
-          <span className="evs-kpi-sub evs-lp-card-names">{b.leaders.length ? b.leaders.map((l) => l.name).join(', ') : '—'}</span>
+          <span className="evs-kpi-sub evs-lp-card-names">{b.leaders.length ? b.leaders.map((l) => l.name).join(', ') : ''}</span>
         </div>
       ))}
     </div>
@@ -4127,7 +4129,7 @@ export default function EvalCycleSummaryCanvas({
                 </span>
               </div>
               <div className="evs-kpi" data-testid="evs-kpi-avg">
-                <span className="evs-kpi-value evs-kpi-value-text">{avgGradeLabel ?? '—'}</span>
+                <span className="evs-kpi-value evs-kpi-value-text">{avgGradeLabel ?? ''}</span>
                 <span className="evs-kpi-label">{L.kpiAvgGrade}</span>
                 {maxGradeScore > 0 && (
                   <span className="evs-kpi-sub">{L.scoreWord} {avgGradeScore.toFixed(2)} / {maxGradeScore.toFixed(2)}</span>
@@ -4267,14 +4269,14 @@ export default function EvalCycleSummaryCanvas({
                             <span className="evs-leader-name">{s.name || s.leaderId}</span>
                           </span>
                         )}
-                        <span className="evs-leader-dept">{s.noLeader ? '—' : s.dept}</span>
+                        <span className="evs-leader-dept">{s.noLeader ? '' : s.dept}</span>
                         <span className="evs-leader-num evs-leader-done">{s.done}{L.unit}</span>
                         <span className={`evs-leader-num${incomplete > 0 ? ' evs-leader-bad' : ' is-muted'}`}>{incomplete}{L.unit}</span>
                         <span className="evs-leader-num">
                           {s.delayed > 0 ? (
                             <StatusBadge tone="danger" className="evs-cw-badge" data-testid="evs-leader-delay">{fmt(L.leaderDelayCount, { n: s.delayed })}</StatusBadge>
                           ) : (
-                            <span className="is-muted">—</span>
+                            <span className="is-muted"></span>
                           )}
                         </span>
                         <span className="evs-leader-prog">
@@ -4351,7 +4353,7 @@ export default function EvalCycleSummaryCanvas({
                   <div className="evs-rank">
                     {rankedDepts.map((d, i) => (
                       <div className="evs-rank-row" key={d.dept} data-testid="evs-rank-row">
-                        <StatusBadge tone="neutral" className="evs-rank-badge">{d.avgAchieve == null ? '—' : i + 1}</StatusBadge>
+                        <StatusBadge tone="neutral" className="evs-rank-badge">{d.avgAchieve == null ? '' : i + 1}</StatusBadge>
                         <span className="evs-rank-dept">{d.dept}</span>
                         <div className="evs-rank-bar">
                           {d.avgAchieve != null && (
@@ -4462,7 +4464,7 @@ export default function EvalCycleSummaryCanvas({
                         <span className="evs-leader-dept">{p.dept}</span>
                         <StatusBadge className={`evs-lp-tag tone-${tendencyMeta[p.tendency]?.tone ?? 'neutral'}`}>{tagOf(p.tendency)}</StatusBadge>
                         <span className={`evs-leader-num evs-lp-delta${p.calibDelta > 0 ? ' is-up' : p.calibDelta < 0 ? ' is-down' : ' is-muted'}`}>
-                          {p.calibDelta === 0 ? '—' : p.calibDelta > 0 ? `▲ ${p.calibDelta}${L.unit}` : `▼ ${Math.abs(p.calibDelta)}${L.unit}`}
+                          {p.calibDelta === 0 ? '' : p.calibDelta > 0 ? `▲ ${p.calibDelta}${L.unit}` : `▼ ${Math.abs(p.calibDelta)}${L.unit}`}
                         </span>
                       </div>
                     ))}
@@ -5143,7 +5145,7 @@ export default function EvalCycleSummaryCanvas({
                         </div>
                         {memberDetail.calibration.history.map((h, i) => (
                           <div className="evs-re-calib-hist" key={i}>
-                            {h.fromLabel ?? '—'} → <strong>{h.toLabel}</strong>{h.note ? ` · ${h.note}` : ''}
+                            {h.fromLabel ?? L.noneLabel} → <strong>{h.toLabel}</strong>{h.note ? ` · ${h.note}` : ''}
                           </div>
                         ))}
                       </>
@@ -5375,7 +5377,7 @@ export default function EvalCycleSummaryCanvas({
                       <div className="evs-cw-review-grid">
                         <div>
                           <div className="evs-cw-review-k">{L.cwAppealRaisedBy}</div>
-                          <div className="evs-cw-review-v">{appealRaiserText(appeal, L) || '—'}</div>
+                          <div className="evs-cw-review-v">{appealRaiserText(appeal, L) || ''}</div>
                         </div>
                         <div>
                           <div className="evs-cw-review-k">{L.cwAppealFromTo}</div>
@@ -5391,7 +5393,7 @@ export default function EvalCycleSummaryCanvas({
                                 {appeal.currentGradeLabel}
                               </StatusBadge>
                             ) : (
-                              '—'
+                              appeal.toGradeLabel ? L.noneLabel : ''
                             )}
                             {appeal.toGradeLabel ? (
                               <>
@@ -5464,7 +5466,7 @@ export default function EvalCycleSummaryCanvas({
                             ? L.cwAppealTrendEmpty
                             : appeal.gradeTrend.map((t, ti) => (
                                 <span key={ti} className="evs-cw-review-trend-pt">
-                                  {t.cycleName} {t.gradeLabel ?? '—'}
+                                  {t.cycleName} {t.gradeLabel ?? ''}
                                 </span>
                               ))}
                         </div>
@@ -5535,7 +5537,7 @@ export default function EvalCycleSummaryCanvas({
                               value={reviewGrade}
                               onChange={(e) => setReviewGrade(e.target.value)}
                             >
-                              <option value="">—</option>
+                              <option value="">{''}</option>
                               {gradeOpts.map((g) => (
                                 <option key={g.gradeKey} value={g.gradeKey}>
                                   {g.label}
@@ -5636,7 +5638,7 @@ export default function EvalCycleSummaryCanvas({
                             </div>
                             <div className="evs-cw-appeal-meta" data-testid="evs-cw-appeal-meta">
                               {/* §7.5 인박스 줄 — 세션 · 전→후 · 제출 매니저 · 시각 */}
-                              {`${a.sessionName || L.cwAppealNoSession} · `}
+                              {a.sessionName || L.cwAppealNoSession ? `${a.sessionName || L.cwAppealNoSession} · ` : ''}
                               {a.fromGradeLabel && a.toGradeLabel
                                 ? `${a.fromGradeLabel} → ${a.toGradeLabel} · `
                                 : ''}
@@ -6350,10 +6352,10 @@ export default function EvalCycleSummaryCanvas({
                                 <RosterTable.Cell className="evs-cw-muted" data-testid="evs-cw-level-cell">
                                   <RankLevel row={row} />
                                 </RosterTable.Cell>
-                                {colOn('lead') && <RosterTable.Cell className="evs-cw-muted evs-cw-nowrap">{row.leaderName ?? '—'}</RosterTable.Cell>}
+                                {colOn('lead') && <RosterTable.Cell className="evs-cw-muted evs-cw-nowrap">{row.leaderName ?? ''}</RosterTable.Cell>}
                                 {colOn('joined') && (
                                 <RosterTable.Cell className="evs-cw-nowrap">
-                                  <div className="evs-cw-date">{row.hireDate ?? '—'}</div>
+                                  <div className="evs-cw-date">{row.hireDate ?? ''}</div>
                                   <div className="evs-cw-date is-sub">
                                     {row.promotedAt ?? L.cwNoPromotion}
                                   </div>
@@ -6368,7 +6370,7 @@ export default function EvalCycleSummaryCanvas({
                                       </StatusBadge>
                                     ) : leaderGradeMarks(row.leaderGrade)?.none ||
                                       leaderGradeMarks(row.leaderGrade)?.pending ? null : (
-                                      <span className="evs-cw-muted">—</span>
+                                      <span className="evs-cw-muted"></span>
                                     )}
                                     <LeaderGradeMarks leaderGrade={row.leaderGrade} multiRound={multiLeaderRound} L={L} />
                                   </span>
@@ -6577,7 +6579,7 @@ export default function EvalCycleSummaryCanvas({
                                         {L.cwCompStatus[row.compensationStatus]}
                                       </StatusBadge>
                                     ) : (
-                                      <span className="evs-cw-muted">—</span>
+                                      <span className="evs-cw-muted"></span>
                                     )}
                                   </RosterTable.Cell>
                                 )}
@@ -6629,7 +6631,7 @@ export default function EvalCycleSummaryCanvas({
                                               {row.name}
                                             </div>
                                             <div className="evs-cw-detail-profile-role">
-                                              {(row.job || '—') + ' · ' + row.team}
+                                              {[row.job, row.team].filter(Boolean).join(' · ')}
                                             </div>
                                             {/* §4.5 좌측 프로필의 매니저 승진 추천 배지(§9.1 매니저 축과 같은 값). */}
                                           {row.promotionStatus === 'recommended' ? (
@@ -6648,14 +6650,14 @@ export default function EvalCycleSummaryCanvas({
                                             {!colOn('lead') && (
                                               <div data-testid="evs-cw-detail-fact-lead">
                                                 <dt>{L.cwColLeader}</dt>
-                                                <dd>{row.leaderName ?? '—'}</dd>
+                                                <dd>{row.leaderName ?? ''}</dd>
                                               </div>
                                             )}
                                             {!colOn('joined') && (
                                               <div data-testid="evs-cw-detail-fact-joined">
                                                 <dt>{L.cwColDates}</dt>
                                                 <dd>
-                                                  {(row.hireDate ?? '—') + ' / ' + (row.promotedAt ?? L.cwNoPromotion)}
+                                                  {[row.hireDate, row.promotedAt ?? L.cwNoPromotion].filter(Boolean).join(' / ')}
                                                 </dd>
                                               </div>
                                             )}
@@ -6678,7 +6680,7 @@ export default function EvalCycleSummaryCanvas({
                                                     ) : leaderGradeMarks(row.leaderGrade)?.pending ? (
                                                       L.cwLeaderGradePending
                                                     ) : (
-                                                      '—'
+                                                      ''
                                                     )}
                                                   </dd>
                                                 </div>
@@ -6734,7 +6736,7 @@ export default function EvalCycleSummaryCanvas({
                                                         {fmtDate(h.at)}
                                                       </span>
                                                       <span className="evs-cw-timeline-move">
-                                                        {(h.fromPosition ?? '—') +
+                                                        {(h.fromPosition ?? L.noneLabel) +
                                                           ' → ' +
                                                           h.toPosition}
                                                       </span>
@@ -6969,7 +6971,7 @@ export default function EvalCycleSummaryCanvas({
                                                     <span className="evs-cw-committee-k">
                                                       {L.cwPromoReasonLabel}
                                                     </span>
-                                                    {row.promotionReason || '—'}
+                                                    {row.promotionReason || ''}
                                                   </div>
                                                   {compView.visible ? (
                                                     <>
@@ -6987,7 +6989,7 @@ export default function EvalCycleSummaryCanvas({
                                                           {L.cwCompStatus[row.compensationStatus]}
                                                         </StatusBadge>
                                                       ) : (
-                                                        '—'
+                                                        ''
                                                       )}{' '}
                                                       {row.compensationReason || ''}
                                                     </div>
@@ -7029,7 +7031,7 @@ export default function EvalCycleSummaryCanvas({
                                                       </StatusBadge>
                                                     )}
                                                     <StatusBadge className="evs-cw-badge tone-muted">
-                                                      {h.fromLabel ?? '—'}
+                                                      {h.fromLabel ?? L.noneLabel}
                                                     </StatusBadge>
                                                     <span className="evs-cw-arrow">
                                                       →
@@ -7342,7 +7344,7 @@ export default function EvalCycleSummaryCanvas({
                       onClick={() => toggle(p.id)}
                     >
                       <span className={`evc-member-check${on ? ' is-on' : ''}`} />
-                      <span className="evs-cw-candidate-name">{p.name || '—'}</span>
+                      <span className="evs-cw-candidate-name">{p.name || ''}</span>
                       {p.jobPosition || p.dept ? (
                         <span className="evs-cw-candidate-dept">
                           {[p.jobPosition, p.dept].filter(Boolean).join(' · ')}

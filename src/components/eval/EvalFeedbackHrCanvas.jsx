@@ -189,11 +189,11 @@ function KpiRow({ kpi, L }) {
   const noReply = kpi.reactionRate == null;
   const cards = [
     { icon: <UsersIcon size={18} />, label: L.kpiTotal, value: kpi.total, unit: L.unitPeople, color: C.text },
-    // 집계 대상 0명이면 0% 가 아니라 「—」 (정책 §8-8).
-    { icon: <CheckCircleIcon size={18} />, label: L.kpiCoverage, value: noCoverage ? '—' : kpi.coveragePct, unit: noCoverage ? '' : '%', color: noCoverage ? C.muted : covColor(kpi.coveragePct) },
+    // 집계 대상 0명이면 0% 가 아니라 공란 (정책 §8-8 · PW-3479).
+    { icon: <CheckCircleIcon size={18} />, label: L.kpiCoverage, value: noCoverage ? '' : kpi.coveragePct, unit: noCoverage ? '' : '%', color: noCoverage ? C.muted : covColor(kpi.coveragePct) },
     { icon: <RefreshIcon size={18} />, label: L.kpiInterval, value: kpi.avgInterval, unit: L.unitDays, color: kpi.avgInterval <= 30 ? C.green : C.amber },
-    // 최근 30일 분모(퇴사자가 받은 것 제외)가 0건이면 서버가 null — 「—」 중립 회색, 색 기준을 걸지 않는다(정책 §2.2 v2.8).
-    { id: 'reply', icon: <ChatIcon size={18} />, label: L.kpiReaction, value: noReply ? '—' : kpi.reactionRate, unit: noReply ? '' : '%', color: noReply ? C.muted : kpi.reactionRate >= 70 ? C.green : C.amber },
+    // 최근 30일 분모(퇴사자가 받은 것 제외)가 0건이면 서버가 null — 공란 중립 회색, 색 기준을 걸지 않는다(정책 §2.2 v2.8).
+    { id: 'reply', icon: <ChatIcon size={18} />, label: L.kpiReaction, value: noReply ? '' : kpi.reactionRate, unit: noReply ? '' : '%', color: noReply ? C.muted : kpi.reactionRate >= 70 ? C.green : C.amber },
   ];
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12 }}>
@@ -201,7 +201,8 @@ function KpiRow({ kpi, L }) {
         <div key={c.label} style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: '16px 20px' }}>
           <div style={{ fontSize: 18 }}>{c.icon}</div>
           <div data-testid={c.id ? `fbhr-kpi-${c.id}-value` : undefined} style={{ fontSize: 'var(--font-size-display-xs)', fontWeight: 800, color: c.color, marginTop: 'var(--spacing-xs)' }}>
-            {c.value}
+            {/* PW-3479 — 빈 값은 공란. 줄 높이는 남긴다. */}
+            {c.value === '' ? '\u00a0' : c.value}
             <span style={{ fontSize: 13, color: C.sub }}>{c.unit}</span>
           </div>
           <div style={{ fontSize: 'var(--font-size-text-xs)', color: C.sub, marginTop: 2 }}>{c.label}</div>
@@ -328,8 +329,8 @@ function ManagerActivity({ rows, L, onNudge, isSent, notice }) {
                 <div style={{ fontSize: 12, color: C.sub }}>{r.team}</div>
               </div>
               <span style={{ fontSize: 'var(--font-size-text-xs)', color: C.sub, width: 80 }}>{L.colCoverage} {r.coveragePct}%</span>
-              <span style={{ fontSize: 'var(--font-size-text-xs)', color: C.sub, width: 90 }}>{L.colInterval} {r.avgInterval == null ? '—' : `${r.avgInterval}${L.unitDays}`}</span>
-              <span style={{ fontSize: 'var(--font-size-text-xs)', color: C.sub, width: 90 }}>{L.colSbi} {r.sbiPct == null ? '—' : `${r.sbiPct}%`}</span>
+              <span style={{ fontSize: 'var(--font-size-text-xs)', color: C.sub, width: 90 }}>{L.colInterval} {r.avgInterval == null ? '' : `${r.avgInterval}${L.unitDays}`}</span>
+              <span style={{ fontSize: 'var(--font-size-text-xs)', color: C.sub, width: 90 }}>{L.colSbi} {r.sbiPct == null ? '' : `${r.sbiPct}%`}</span>
               <span style={{ marginLeft: 'auto', width: 44, height: 44, borderRadius: '50%', border: `3px solid ${scoreColor(r.activityScore)}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--font-size-text-sm)', fontWeight: 800, color: scoreColor(r.activityScore) }}>
                 {r.activityScore}
               </span>
@@ -563,7 +564,7 @@ export default function EvalFeedbackHrCanvas({
         <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
           {showBadge && (
             <span data-testid="fbhr-coverage-badge" style={{ fontSize: 'var(--font-size-text-xs)', fontWeight: 700, color: noCoverage ? C.muted : covColor(kpi.coveragePct), background: C.surface, border: `1px solid ${C.border}`, borderRadius: 8, padding: '5px 10px' }}>
-              {!noCoverage && kpi.coveragePct >= 90 ? <CheckCircleIcon size={13} /> : <AlertIcon size={13} />} {L.kpiCoverage} {noCoverage ? '—' : `${kpi.coveragePct}%`}
+              {!noCoverage && kpi.coveragePct >= 90 ? <CheckCircleIcon size={13} /> : <AlertIcon size={13} />} {L.kpiCoverage} {noCoverage ? '' : `${kpi.coveragePct}%`}
             </span>
           )}
           <button type="button" onClick={handleExport} data-testid="fbhr-csv" className="evc-btn"><DownloadIcon size={15} />{L.exportCsv}</button>

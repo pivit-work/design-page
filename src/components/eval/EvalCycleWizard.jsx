@@ -7737,8 +7737,6 @@ export default function EvalCycleWizard({
       <div className="evc-roster-who">
         <span className="evc-roster-name">{c.name}</span>
         <span className="evc-roster-meta">
-          {missingOf(c).jobLevel ? '—' : ''}
-          {metaOf(c) && missingOf(c).jobLevel ? ' · ' : ''}
           {metaOf(c)}
           {missingOf(c).jobLevel && (
             <span className="evc-roster-missing" data-testid={`evc-wiz-missing-level-${c.id}`}>
@@ -12179,10 +12177,12 @@ export default function EvalCycleWizard({
                     {(() => {
                       const text = fill(
                         L.wizardCalibIncomplete ??
-                          '미완성 캘리브레이션 {{count}}개 — 각 캘리브레이션에 제목 · 대상(1개 이상) · 참여 위원(1명 이상)을 모두 지정하세요.',
+                          '미완성 캘리브레이션 {{count}}개. 각 캘리브레이션에 제목 · 대상(1개 이상) · 참여 위원(1명 이상)을 모두 지정하세요.',
                         { count: incompleteCommitteeCount },
                       );
-                      const cut = text.indexOf(' — ');
+                      // PW-3479 — 첫 «. » 앞까지(마침표 포함)를 굵게. 없으면 통째로 보통 글씨.
+                      const dot = text.indexOf('. ');
+                      const cut = dot > 0 ? dot + 1 : -1;
                       return cut > 0 ? (
                         <>
                           <b>{text.slice(0, cut)}</b>

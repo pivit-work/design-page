@@ -327,7 +327,7 @@ export default function EvalLeaderAssignmentLiveSection({
 
   const renderCell = (row, k, concurrentCell = null) => {
     const c = concurrentCell ?? row.cells?.find((x) => x.round === k);
-    if (!c) return <span className="evc-la-muted">—</span>;
+    if (!c) return <span className="evc-la-muted"></span>;
     const acts = liveCellActions(c, readOnly);
     const skipped = isLiveCellSkipped(c);
     const badge = liveCellBadge(c);
@@ -347,7 +347,7 @@ export default function EvalLeaderAssignmentLiveSection({
       <span className="evc-la-name-row">
         {!c.formerLeader && (
           <span className={`evc-la-name${c.resigned && c.state !== 'submitted' ? ' is-resigned' : ''}`}>
-            {c.evaluatorName || '—'}
+            {c.evaluatorName || ''}
           </span>
         )}
         {badge && (
@@ -687,7 +687,7 @@ export default function EvalLeaderAssignmentLiveSection({
                             {concurrentOn && (
                               <RosterTable.Cell>
                                 {(r.concurrentCells ?? []).length === 0 ? (
-                                  <span className="evc-la-muted">—</span>
+                                  <span className="evc-la-muted"></span>
                                 ) : (
                                   <span className="evc-la-person">
                                     {r.concurrentCells.map((c) => (

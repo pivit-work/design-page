@@ -426,7 +426,7 @@ export default function EvalLeaderAssignmentSection({
   const cols = rounds + 1 + (bulkOn ? 1 : 0) + (concurrentOn ? 1 : 0);
   const renderConcurrentCell = (row) => {
     const list = concurrentsOf(row.id);
-    if (list.length === 0) return <span className="evc-la-muted">—</span>;
+    if (list.length === 0) return <span className="evc-la-muted"></span>;
     return <span className="evc-la-person">{list.map((c) => renderConcurrentLine(row, c))}</span>;
   };
   const renderConcurrentLine = (row, c) => {

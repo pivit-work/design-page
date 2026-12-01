@@ -172,7 +172,7 @@ const DEFAULT_LABELS = {
   priorHead: '{round}차 · {name} · 제출 {at}',
   priorHeadName: '{round}차 · {name}',
   priorHeadAt: '제출 {at}',
-  priorUnknownEvaluator: '—',
+  priorUnknownEvaluator: '',
   priorSkipped: '{round}차 — 평가자 없이 건너뛰었습니다',
   priorOpenedByHr: 'HR 이 {round}차 제출 없이 이 차수를 열었습니다 ({date})',
   priorPending: '{round}차 리뷰가 아직 제출되지 않았습니다.',
@@ -1543,12 +1543,12 @@ export default function EvalCycleLeaderCanvas({
     </StatusBadge>
   );
 
-  // PW-1594 §5.13.3 — 차수가 둘 이상인 사이클은 `{이름} — 하향 리뷰 · {k}차`.
+  // PW-1594 §5.13.3 — 차수가 둘 이상인 사이클은 `{이름} · 하향 리뷰 · {k}차`(PW-3479 전에는 «—»). 이름이 비면 맨 앞 구분점(«·»«:»«—»)을 지운다.
   const titleText =
     concurrentSlot && L.concurrentTitle
-      ? fillLabel(L.concurrentTitle, { name: evaluateeName || '' }).replace(/^\s*—\s*/, '')
+      ? fillLabel(L.concurrentTitle, { name: evaluateeName || '' }).replace(/^\s*[—·:]\s*/, '')
       : rounds >= 2 && L.roundTitle
-      ? fillLabel(L.roundTitle, { name: evaluateeName || '', round }).replace(/^\s*—\s*/, '')
+      ? fillLabel(L.roundTitle, { name: evaluateeName || '', round }).replace(/^\s*[—·:]\s*/, '')
       : `${L.title}${evaluateeName ? ` — ${evaluateeName}` : ''}`;
   const header = (
     <header className="evc-header">

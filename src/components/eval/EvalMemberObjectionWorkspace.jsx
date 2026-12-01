@@ -293,8 +293,8 @@ function RouteSection({ item, fmtDateTime, L }) {
       <div data-testid="evrr-obj-route-section">
         <div className="evs-cw-review-k">{L.routeTitle}</div>
         <div className="evs-cw-review-grid">
-          <Field k={L.sessionLabel}>{c?.sessionName || '—'}</Field>
-          <Field k={L.chairLabel}>{c?.chairName || '—'}</Field>
+          <Field k={L.sessionLabel}>{c?.sessionName || ''}</Field>
+          <Field k={L.chairLabel}>{c?.chairName || ''}</Field>
           <Field k={L.inputterLabel} testId="evrr-obj-inputter">
             {inputter}
           </Field>
@@ -312,7 +312,7 @@ function RouteSection({ item, fmtDateTime, L }) {
           <div className="evs-cw-review-v" data-testid="evrr-obj-judge">
             {item.judgeRound != null
               ? fill(L.judgeRound, { name: item.judgeName ?? '', round: item.judgeRound })
-              : item.judgeName ?? '—'}
+              : item.judgeName ?? ''}
           </div>
         )}
         {item.judgeAssigned && !item.judgeMissing ? (
@@ -361,16 +361,16 @@ function GradeChange({ change, fmtDateTime, L }) {
       ? L.gradeRouteCommittee
       : change.route === 'member_objection_evaluator'
         ? L.gradeRouteEvaluator
-        : '—';
+        : '';
   return (
     <div className="evs-cw-review-form" data-testid="evrr-obj-grade-change">
       <Stack gap="md">
         <div className="evs-cw-review-k">{L.gradeChangeTitle}</div>
         <div className="evs-cw-review-v" data-testid="evrr-obj-grade-change-grades">
-          {change.fromLabel ?? '-'} → {change.toLabel}
+          {change.fromLabel ?? L.noneLabel} → {change.toLabel}
         </div>
         <div className="evs-cw-review-grid">
-          <Field k={L.gradeChangeBy}>{change.changedByName ?? '—'}</Field>
+          <Field k={L.gradeChangeBy}>{change.changedByName ?? ''}</Field>
           <Field k={L.gradeChangeAt}>{fmtDateTime(change.at)}</Field>
           <Field k={L.gradeChangeRoute} testId="evrr-obj-grade-change-route">
             {route}
@@ -429,7 +429,7 @@ function Panel({
         </div>
         <div className="evs-cw-review-grid">
           <Field k={L.finalGrade} testId="evrr-obj-final-grade">
-            {item.finalGradeLabel || '—'}
+            {item.finalGradeLabel || ''}
           </Field>
           <Field k={L.submittedAt}>{fmtDateTime(item.submittedAt)}</Field>
           <Field k={L.dueAt}>

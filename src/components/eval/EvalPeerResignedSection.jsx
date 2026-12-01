@@ -159,14 +159,14 @@ export default function EvalPeerResignedSection({
                     </RosterTable.Cell>
                     <RosterTable.Cell>
                       <span className="evc-la-name-row">
-                        <span className="evc-la-name is-resigned">{r.evaluatorName || '—'}</span>
+                        <span className="evc-la-name is-resigned">{r.evaluatorName || ''}</span>
                         <StatusBadge className="evc-status-badge tone-error">{L.resigned}</StatusBadge>
                       </span>
                     </RosterTable.Cell>
                     <RosterTable.Cell>
                       {readOnly ? (
                         <span className="evc-la-cell is-static" data-testid={`evmon-pr-pick-static-${r.id}`}>
-                          <span className="evc-la-muted">—</span>
+                          <span className="evc-la-muted"></span>
                         </span>
                       ) : (
                       <button

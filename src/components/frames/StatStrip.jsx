@@ -41,7 +41,8 @@ export function StatStrip({ items, ariaLabel, testId }) {
               style: PRESS_STYLE,
             }
           : {};
-        const empty = item.value === '—';
+        // 빈 값 — 예전 «—» 를 그대로 받으면서 '' · null 도 같은 빈칸 모양으로 그린다(PW-3479).
+        const empty = item.value === '—' || item.value === '' || item.value == null;
         return (
           <div
             key={item.key}
@@ -57,10 +58,10 @@ export function StatStrip({ items, ariaLabel, testId }) {
               className="manager-stat-value"
               style={item.tone ? { ...FRAME_ONE_LINE, color: TONE_COLOR[item.tone] } : empty ? EMPTY_VALUE_STYLE : FRAME_ONE_LINE}
               // 불러오는 중 자리(부품)는 말풍선 글이 없다 — «[object Object]»가 뜨지 않게
-              title={typeof item.value === 'object' ? undefined : String(item.value)}
+              title={empty && item.value !== '—' ? undefined : typeof item.value === 'object' ? undefined : String(item.value)}
               data-tone={item.tone}
             >
-              {item.value}
+              {empty && item.value !== '—' ? '\u00a0' : item.value}
             </span>
             {anySub ? (
               <span style={SUB_STYLE}>

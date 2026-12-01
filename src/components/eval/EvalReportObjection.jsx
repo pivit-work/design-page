@@ -383,7 +383,7 @@ export function ObjectionPanel({
                 template={L.objectionChangedGrade}
                 boldKey="after"
                 bold={d.gradeAfterLabel}
-                vars={{ before: d.gradeBeforeLabel ?? '-' }}
+                vars={{ before: d.gradeBeforeLabel ?? L.noneLabel }}
               />
             </NoteText>
           ) : null}

@@ -52,7 +52,7 @@ function PriorCard({ r, open, onToggle, labelOf, scaleMaxOf, gradeLabelOf, L }) 
         <span className="evl-prior-head-name">
           {fill(L.priorHeadName || L.priorHead, {
             round: r.round,
-            name: r.evaluatorName || L.priorUnknownEvaluator || '—',
+            name: r.evaluatorName || L.priorUnknownEvaluator || '',
             at: mmddhhmm(r.submittedAt),
           })}
         </span>

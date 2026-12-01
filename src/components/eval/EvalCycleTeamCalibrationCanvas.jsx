@@ -134,7 +134,7 @@ export default function EvalCycleTeamCalibrationCanvas({
   const [shown, setShown] = useState(PAGE_SIZE);
 
   const labelOf = (key) =>
-    orderedGrades.find((g) => g.gradeKey === key)?.label ?? key ?? '—';
+    orderedGrades.find((g) => g.gradeKey === key)?.label ?? key ?? '';
 
   const submitAppeal = async (row) => {
     const reason = (drafts[row.memberId] || '').trim();

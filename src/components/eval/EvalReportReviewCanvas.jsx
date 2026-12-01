@@ -756,7 +756,7 @@ function RefinementPanel({ memberId, L, load, onDecide, onRetry }) {
                     className={`ono-my-readbox evrr-refine-text ${hasRefined ? 'is-ai' : 'is-empty'}`}
                     data-testid={`evrr-refine-refined-${item.answerId}`}
                   >
-                    {hasRefined ? item.refinedText : '—'}
+                    {hasRefined ? item.refinedText : ''}
                   </p>
                 </div>
               </div>
@@ -1443,8 +1443,8 @@ function ReviewRow({
           </span>
         )}
       </div>
-      <div className="evrr-cell evrr-grade">{(row.gradeKey ? (gradeLabels?.[row.gradeKey] ?? row.gradeKey) : '—')}</div>
-      <div className="evrr-cell evrr-leader">{row.leaderName ?? '—'}</div>
+      <div className="evrr-cell evrr-grade">{(row.gradeKey ? (gradeLabels?.[row.gradeKey] ?? row.gradeKey) : '')}</div>
+      <div className="evrr-cell evrr-leader">{row.leaderName ?? ''}</div>
       <div className="evrr-cell evrr-refine-cell">
         {refineMeta ? (
           <>
@@ -1465,7 +1465,7 @@ function ReviewRow({
             )}
           </>
         ) : aiPending === 0 || !aiSummaries ? (
-          <span className="evrr-muted">—</span>
+          <span className="evrr-muted"></span>
         ) : null}
         {aiPending > 0 && aiSummaries && !excluded && (
           <button

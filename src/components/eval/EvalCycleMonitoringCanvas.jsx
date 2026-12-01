@@ -227,7 +227,7 @@ function dateToIso(d) {
  */
 function StagePeriod({ stageKey, period, L, onChange, busy }) {
   const [picker, setPicker] = useState(null);
-  const shown = (v) => String(v ?? '').slice(0, 10) || '—';
+  const shown = (v) => String(v ?? '').slice(0, 10);
   const editable = !!onChange && !period.locked;
   const open = (field) => (e) => {
     e.stopPropagation();

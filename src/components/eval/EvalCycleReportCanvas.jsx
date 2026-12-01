@@ -271,8 +271,8 @@ function SelfGap({ rows, L }) {
           return (
             <div className="evr-gap-row" key={row.category}>
               <span className="evc-field-label">{L[CAT_KEY[row.category]]}</span>
-              <span>{s != null ? `${s}/${max}` : '—'}</span>
-              <span>{r != null ? `${r}/${max}` : '—'}</span>
+              <span>{s != null ? `${s}/${max}` : ''}</span>
+              <span>{r != null ? `${r}/${max}` : ''}</span>
               <span
                 style={{
                   fontWeight: 700,
@@ -286,7 +286,7 @@ function SelfGap({ rows, L }) {
                           : 'var(--text-secondary)',
                 }}
               >
-                {diff == null ? '—' : diff > 0 ? `+${diff}` : diff}
+                {diff == null ? '' : diff > 0 ? `+${diff}` : diff}
               </span>
             </div>
           );

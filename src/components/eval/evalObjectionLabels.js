@@ -90,6 +90,8 @@ export const OBJECTION_DEFAULT_LABELS = {
   /** 리포트 본문 — 등급 카드 딱지 · «리더 코멘트» 칸 아래 블록 제목. */
   objectionGradeChangedTag: '이의 결정으로 바뀐 등급',
   objectionDecisionNoteTitle: '이의 결정',
+  /** «전 → 후» 의 전 쪽 등급이 없을 때 (PW-3479). */
+  noneLabel: '없음',
 };
 
 export const OBJECTION_WORKSPACE_LABELS = {
@@ -179,6 +181,8 @@ export const OBJECTION_WORKSPACE_LABELS = {
   sendFailed: '보내지 못했습니다. 다시 시도해 주십시오.',
   fileFailed: '증빙을 열지 못했습니다. 다시 시도해 주십시오.',
   cancel: '취소',
+  /** «전 → 후» 의 전 쪽 등급이 없을 때 (PW-3479). */
+  noneLabel: '없음',
 };
 
 /**
@@ -244,6 +248,8 @@ export const OBJECTION_JUDGE_LABELS = {
   cancel: '취소',
   decideFailed: '결정을 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
   changedGradeLabel: '바뀐 등급',
+  /** «전 → 후» 의 전 쪽 등급이 없을 때 (PW-3479). */
+  noneLabel: '없음',
 };
 
 /**

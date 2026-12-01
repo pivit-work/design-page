@@ -414,7 +414,7 @@ export function ObjectionDecisionResult({
           <div>
             <div className="evs-cw-review-k">{L.changedGradeLabel}</div>
             <div className="evs-cw-review-v" data-testid="evobj-result-grade">
-              {decision.gradeBeforeLabel ?? '-'} → {decision.gradeAfterLabel}
+              {decision.gradeBeforeLabel ?? L.noneLabel} → {decision.gradeAfterLabel}
             </div>
           </div>
         ) : null}
