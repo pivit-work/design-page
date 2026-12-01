@@ -113,7 +113,8 @@ export function ObjectionHeaderAction({ objection, formOpen, onToggleForm, L }) 
  * 머리 아래 — 접수 칸 · 접수 뒤 블록 · 결정 완료 블록 · 기간 지남 안내.
  *
  * onSubmit({ targets, reason, disclosureRound, fileIds }) → Promise<boolean>(성공이면 칸을 비운다)
- * onUploadFile(file) → Promise<{ id, name }> — 하나씩. 던진 에러에 `objectionFileInvalid` 가 있으면 «형식·크기» 거절.
+ * onUploadFile(file) → Promise<{ id, name }> — 하나씩. 던진 에러에 `objectionFileInvalid` 가 있으면 «형식·크기» 거절
+ *   (`objectionFileMessage` 가 있으면 그 문구로 같은 자리에).
  * onWiden(round) → Promise<boolean>(false 면 확인 창 안에 실패 문구)
  * onWithdraw() → Promise
  */
@@ -172,7 +173,8 @@ export function ObjectionPanel({
       } catch (err) {
         if (err?.objectionFileInvalid) {
           setFiles((prev) => prev.filter((f) => f.key !== key));
-          setFileError(L.objectionFileInvalid);
+          // 앱이 다른 거절 문구(안 붙은 증빙 상한 등)를 실어 보내면 그것을 같은 자리에 띄운다
+          setFileError(err.objectionFileMessage || L.objectionFileInvalid);
           return;
         }
         setFiles((prev) => prev.map((f) => (f.key === key ? { ...f, status: 'failed' } : f)));
