@@ -855,7 +855,7 @@ export default function EvalLeaderAssignmentSection({
             </span>
           ) : (
             <span className="evc-la-state is-warn" data-testid="evc-la-state">
-              {reconfirmReason ? `${L.leaderAsgReconfirm} — ${reconfirmReason}` : L.leaderAsgUnconfirmed}
+              {reconfirmReason ? `${L.leaderAsgReconfirm}: ${reconfirmReason}` : L.leaderAsgUnconfirmed}
             </span>
           )}
         </div>

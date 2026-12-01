@@ -1549,7 +1549,7 @@ export default function EvalCycleLeaderCanvas({
       ? fillLabel(L.concurrentTitle, { name: evaluateeName || '' }).replace(/^\s*[—·:]\s*/, '')
       : rounds >= 2 && L.roundTitle
       ? fillLabel(L.roundTitle, { name: evaluateeName || '', round }).replace(/^\s*[—·:]\s*/, '')
-      : `${L.title}${evaluateeName ? ` — ${evaluateeName}` : ''}`;
+      : `${L.title}${evaluateeName ? `: ${evaluateeName}` : ''}`;
   const header = (
     <header className="evc-header">
       <div>

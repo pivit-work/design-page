@@ -4624,8 +4624,8 @@ export default function EvalCycleWizard({
             const sample = sampleValueOf(v, L, phaseName(ph));
             const hint = desc
               ? sample
-                ? `${v.token} — ${desc} · ${L.reminderVarEg} ${sample}`
-                : `${v.token} — ${desc}`
+                ? `${v.token}: ${desc} · ${L.reminderVarEg} ${sample}`
+                : `${v.token}: ${desc}`
               : v.token;
             return (
               <Tooltip key={v.token} content={hint}>
@@ -4634,7 +4634,7 @@ export default function EvalCycleWizard({
                   /* [PW-530 2차] 사람 말 이름이 있으면 «이름 + 작은 토큰» 병기.
                      이름이 없으면 종전처럼 토큰만 — 문안이 빠져도 칩은 살아 있다. */
                   className={`evc-rm-var${label ? ' is-labeled' : ''}`}
-                  aria-label={label ? `${label} — ${hint}` : hint}
+                  aria-label={label ? `${label}: ${hint}` : hint}
                   onClick={() =>
                     patchMessage(ph.id, rm.id, {
                       [conf.field]: (messageOf(rm)[conf.field] ?? '') + v.token,
@@ -7252,7 +7252,7 @@ export default function EvalCycleWizard({
     leaderConfirming
       ? null
       : leaderStaleGroupNames.length > 0
-      ? `${leaderStaleGroupNames.join('·')} — ${leaderReasonText}`
+      ? `${leaderStaleGroupNames.join('·')}: ${leaderReasonText}`
       : leaderAllGroupsConfirmed && !leaderConfirmed && (leaderConfirm || leaderUnconfirmed || leaderStale)
         ? leaderReasonText
         : leaderGroups.length > 0 && leaderAllGroupsConfirmed && !leaderConfirmed
@@ -12479,7 +12479,7 @@ export default function EvalCycleWizard({
                     <strong>{fill(L.summarySmallTeamTitle, { count: smallTeamTargets.length })}</strong>
                     {/* PW-2646 — 굵은 첫 문장과 이름은 그대로, 뒷문장(오픈은 막지 않는다)만 ⓘ 로. */}
                     <EvalHintTip text={L.summarySmallTeamSub} testId="evc-wiz-summary-small-team-sub" />
-                    {' — '}
+                    {': '}
                     {/* PW-2683 — 수십 명이면 이름이 띠를 몇 줄씩 채웠다. 앞 5명 + «외 N명», 누르면 전부. */}
                     <span data-testid="evc-wiz-summary-small-team-names">
                       {(smallTeamNamesOpen
