@@ -100,7 +100,7 @@ const DEFAULT_LABELS = {
   statusInProgress: '작성 중',
   statusSubmitted: '제출 완료',
   cellCount: '제출 {{done}} / 배정 {{total}}',
-  cellNone: '–',
+  cellNone: '',
   submittedAtTooltip: '{{at}} 제출',
   // [PW-534] 내보내기 (정책 §6.9)
   exportTitle: '내보내기',

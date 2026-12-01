@@ -598,14 +598,14 @@ const MESSAGE_TEMPLATE_PREVIEW = {
     cta: '{stage} 완료하기 → {link}',
   },
   urgent: {
-    subject: '[{cycleName}] {stage} 마감 임박 — {dueDate}까지',
+    subject: '[{cycleName}] {stage} 마감 임박: {dueDate}까지',
     body: '{name}님, {dueDate}까지 제출하지 않으면 마감 후 제출이 불가합니다. 지금 완료해주세요.',
     cta: '지금 완료하기 → {link}',
   },
   /* [PW-529] 당사자를 끈 리마인더용 — 「제출하세요」가 아니라 「지금 이런 상황입니다」다.
      받는 사람이 미제출자 본인이 아니므로 2인칭 독촉문을 쓸 수 없다. */
   report: {
-    subject: '[{cycleName}] {stage} 진행 현황 — {dueDate} 마감 D-{offset}',
+    subject: '[{cycleName}] {stage} 진행 현황: {dueDate} 마감 D-{offset}',
     body: '{stage} 미제출 {pendingCount}명입니다. ({pendingList})',
     cta: '진행 현황 보기 → {link}',
   },
@@ -617,7 +617,7 @@ const MESSAGE_TEMPLATE_PREVIEW = {
     cta: '결과 발송하러 가기 → {link}',
   },
   shareUrgent: {
-    subject: '[{cycleName}] {stage} 마감 임박 — {dueDate}까지',
+    subject: '[{cycleName}] {stage} 마감 임박: {dueDate}까지',
     body: '{name}님, 결과 발송 마감이 {dueDate}입니다. 리포트 검수에서 지금 결과를 발송해 주세요.',
     cta: '결과 발송하러 가기 → {link}',
   },
@@ -627,7 +627,7 @@ const MESSAGE_TEMPLATE_PREVIEW = {
     cta: '캘리브레이션하러 가기 → {link}',
   },
   calibrationUrgent: {
-    subject: '[{cycleName}] {stage} 마감 임박 — {dueDate}까지',
+    subject: '[{cycleName}] {stage} 마감 임박: {dueDate}까지',
     body: '{name}님, 캘리브레이션 마감이 {dueDate}입니다. 지금 등급을 확정해 주세요.',
     cta: '캘리브레이션하러 가기 → {link}',
   },
