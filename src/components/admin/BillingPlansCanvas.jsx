@@ -1009,8 +1009,9 @@ function AddonCancelModal({ addon, labels, onClose, onSubmit, onRefundQuote, onR
       footer={
         <>
           <Button className={MODAL_BTN_SECONDARY} onClick={onClose}>{labels.cancelButton}</Button>
+          {/* 환불을 기다리는 동안 [해지 예약]도 잠근다 — 둘 다 서버로 나가 «예약했다» 안내 뒤 환불·종료되던 것 (pivit-work PW-3507) */}
           <Button className={MODAL_BTN_DANGER} data-testid="billing-addon-cancel-submit" pending={busy}
-            pendingLabel={labels.addonBusy} onClick={() => void submit()}>
+            pendingLabel={labels.addonBusy} disabled={refundBusy} onClick={() => void submit()}>
             {labels.addonCancelSubmit}
           </Button>
         </>
