@@ -123,6 +123,7 @@ const DEFAULT_LABELS = {
   annualSeatsFullNote: '좌석이 모두 찼습니다 — 새 구성원을 더하려면 좌석을 추가해 주세요.',
   annualSeatsAdd: '좌석 추가',
   annualSeatsAutoNote: '연간은 구매한 좌석을 계약 끝까지 유지합니다. 인원이 줄면 빈 자리로 남고, 늘리려면 [좌석 추가]에서 신청한 달을 뺀 남은 달 몫을 결제합니다.',
+  annualSeatsNextNote: '갱신일의 재직·수습 인원으로 다시 셉니다 · 이번 기간에 낸 금액은 돌려주지 않습니다',
 
   nextBillingLabel: '다음 청구',
   // ── 요금제 변경 뒤의 다음 청구 · 업그레이드 철회 (pivit-work PW-2475 · screen-billing-overview §2·§4 ⓒ) ──
@@ -1315,6 +1316,10 @@ export default function BillingOverviewCanvas({
                         sub.interval === 'annual' ? 12 : 1,
                       )}
                   </p>
+                  {/* 연간 «이용 중» — 위 금액은 지금 쓰는 중 인원 예상액이라 퇴사하면 줄어 보인다. 갱신 때 다시 센다는 단서 (overview §2 «다음 청구일·예상 청구액» · pivit-work PW-3506 · David 2026-12-02 B). 해지 예약 · 청구 주기 변경 예약 · 결제 실패면 그리지 않는다 */}
+                  {annualSeats && sub.status === 'active' && !sub.cancelAtPeriodEnd && !scheduled && (
+                    <p data-testid="billing-annual-next-note" style={TEXT_XS}>{labels.annualSeatsNextNote}</p>
+                  )}
                   {/* 산 패키지 라인 — 같은 청구서에 붙어 함께 결제된다 (위 금액에 이미 더해져 있다 · PW-2782) */}
                   {addonNextCharge && (
                     <p data-testid="billing-addon-next-line" style={TEXT_SM}>
