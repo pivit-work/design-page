@@ -210,7 +210,7 @@ const DEFAULT_LABELS = {
       customMajorHint: '목록에 없는 전공은 입력한 이름 그대로 등록합니다(이 학력에만 저장)',
       customTag: '직접 입력',
       pickedTitle: '목록에서 고른 값',
-      enrolledNoEnd: '재학 중 — 종료 없음',
+      enrolledNoEnd: '재학 중 (종료 없음)',
       wheelDialog: '{field} 연·월 선택',
       wheelConfirm: '확인',
       wheelCancel: '취소',
