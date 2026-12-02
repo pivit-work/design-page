@@ -548,9 +548,9 @@
   --fontWeight-bold: Bold;
   --fontWeight-boldItalic: Bold italic;
   --fontSize-textXs: 12;
-  --fontSize-textSm: 14;
-  --fontSize-textMd: 16;
-  --fontSize-textLg: 18;
+  --fontSize-textSm: 13;
+  --fontSize-textMd: 14;
+  --fontSize-textLg: 16;
   --fontSize-textXl: 20;
   --fontSize-displayXs: 24;
   --fontSize-displaySm: 30;
@@ -570,7 +570,7 @@
   --lineHeight-displayLg: 60;
   --lineHeight-displayXl: 72;
   --lineHeight-display2xl: 90;
-  --lineHeight-textXxs: 14;
+  --lineHeight-textXxs: 13;
   --containerMaxWidthDesktop: 1280;
   --containerPaddingDesktop: 32;
   --containerPaddingMobile: 16;

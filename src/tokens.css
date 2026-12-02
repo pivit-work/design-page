@@ -446,7 +446,7 @@
   --colors-foreground-fgSuccessPrimary: #079455;
   --colors-foreground-fgSuccessSecondary: #17b26a;
   --colors-background-bgPrimary: #f3f4f6;
-  --colors-background-bgPrimaryAlt: rgba(243, 244, 246, 0.5);
+  --colors-background-bgPrimaryAlt: #f3f4f6;
   --colors-background-bgPrimaryHover: #e6e8ea;
   --colors-background-bgPrimarySolid: #2c3744;
   --colors-background-bgSecondary: #f9fafb;
@@ -548,9 +548,9 @@
   --fontWeight-bold: Bold;
   --fontWeight-boldItalic: Bold italic;
   --fontSize-textXs: 12;
-  --fontSize-textSm: 14;
-  --fontSize-textMd: 16;
-  --fontSize-textLg: 18;
+  --fontSize-textSm: 13;
+  --fontSize-textMd: 14;
+  --fontSize-textLg: 16;
   --fontSize-textXl: 20;
   --fontSize-displayXs: 24;
   --fontSize-displaySm: 30;
@@ -570,7 +570,7 @@
   --lineHeight-displayLg: 60;
   --lineHeight-displayXl: 72;
   --lineHeight-display2xl: 90;
-  --lineHeight-textXxs: 14;
+  --lineHeight-textXxs: 13;
   --containerMaxWidthDesktop: 1280;
   --containerPaddingDesktop: 32;
   --containerPaddingMobile: 16;
