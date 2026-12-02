@@ -5,7 +5,7 @@ import StatusBadge from '../shared/StatusBadge.jsx';
 import Stack from '../shared/Stack.jsx';
 import Spinner from '../shared/Spinner.jsx';
 import Button from '../shared/Button.jsx';
-import { AlertCircleGlyph, CheckGlyph, InfoGlyph } from '../shared/lineIcons.jsx';
+import { AlertCircleGlyph, ArrowLeftGlyph, CheckGlyph, InfoGlyph } from '../shared/lineIcons.jsx';
 import { Panel } from '../frames/index.js';
 import { BillingNotice, BillingPage, BillingPageHead } from './kit/BillingSurface.jsx';
 import { BILLING_PAGE_WIDTH } from './kit/billingPageWidth.js';
@@ -23,7 +23,7 @@ import { won } from '../shared/money.js';
  * 숫자와 판정은 전부 서버 계산(`quote`)이다 — 화면이 금액을 셈하지 않는다.
  */
 const DEFAULT_LABELS = {
-  backToOverview: '← 구독 현황으로',
+  backToOverview: '구독 현황으로',
   pageTitle: '좌석 추가',
   statusLine: (q) =>
     `구매한 좌석 ${q.purchased} · 쓰는 중 ${q.used} · 빈 자리 ${
@@ -210,7 +210,9 @@ export default function BillingSeatAddCanvas({
     <BillingPage width={BILLING_PAGE_WIDTH.checkout} testId="billing-seat-add">
       <button type="button" onClick={onBack}
         style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'var(--text-secondary)',
-          fontSize: 'var(--font-size-text-sm)', cursor: 'pointer', padding: 0 }}>{labels.backToOverview}</button>
+          fontSize: 'var(--font-size-text-sm)', cursor: 'pointer', padding: 0,
+          display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-xs)' }}>
+        <ArrowLeftGlyph size={14} aria-hidden />{labels.backToOverview}</button>
       <BillingPageHead title={labels.pageTitle} />
 
       {loadFailed && !quote ? (
@@ -369,7 +371,7 @@ export default function BillingSeatAddCanvas({
                     <Checkbox id={agreeId} checked={agree} disabled={busy}
                       data-testid="billing-seat-add-agree"
                       onChange={(e) => onAgreeChange?.(e.target.checked)}
-                      style={{ marginTop: 2 }} />
+                      style={{ marginTop: 'var(--spacing-xxs)' }} />
                     <label htmlFor={agreeId} style={{ fontSize: 13, color: 'var(--text-primary)', lineHeight: 1.6, cursor: 'pointer' }}>
                       <b>{labels.agreeRefundStrong}</b>{labels.agreeRefund.slice(labels.agreeRefundStrong.length)}
                     </label>
