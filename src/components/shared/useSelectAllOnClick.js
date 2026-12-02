@@ -21,7 +21,9 @@ export default function useSelectAllOnClick({ onMouseDown, onMouseUp } = {}) {
       onMouseUp?.(e);
       if (!entering.current) return;
       entering.current = false;
-      e.currentTarget.select();
+      // 끌어서 일부를 골랐으면 그대로 둔다 — 누르기만 해 커서가 놓였을 때만 전체를 고른다.
+      const el = e.currentTarget;
+      if (el.selectionStart === el.selectionEnd) el.select();
     },
   };
 }

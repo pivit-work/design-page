@@ -78,7 +78,6 @@ export default function DateInput({
   startView = 'day',
   onRevert,
   pickerPlacement = 'auto',
-  onKeyDown,
   onMouseDown,
   onMouseUp,
   ...rest
@@ -114,7 +113,18 @@ export default function DateInput({
     else if (isIsoDate(v)) commit(v);
   };
 
-  const onBlur = () => {
+  // 포커스가 칸·달력 밖으로 가면 달력을 닫는다 — Tab 을 창이 먼저 가로채 칸이 키를 못 받는 곳(구성원 일괄 수정 표의
+  // 캡처 처리기)·달력 안 버튼(‹ › 를 누른 뒤)에서 Tab 으로 나간 경우(PW-3226 리뷰). 갈 곳이 없는 떠남(null — 사파리는
+  // 버튼을 눌러도 포커스를 주지 않는다)은 바깥 누르기(useDismissLayer)가 맡으므로 여기서 닫지 않는다.
+  const closeIfLeft = (e) => {
+    const to = e.relatedTarget;
+    if (!(to instanceof Element)) return;
+    if (to === ref.current || to.closest('.dp-datepicker')) return;
+    setPicker(null);
+  };
+
+  const onBlur = (e) => {
+    if (picker) closeIfLeft(e);
     const v = normalize(draft);
     // 온전한 값·빈 칸은 이미 onChange 로 내보냈다. 칸에는 부르는 쪽이 가진 값을 보인다 — 받아들였으면 친 값과 같고,
     // 받지 않았으면(비우면 오늘로 돌리는 칸) 그 값이다. 바깥 값이 그대로면 위의 «따라가기»가 안 돌아 빈 칸이 남았다 (PW-2596).
@@ -162,7 +172,6 @@ export default function DateInput({
         {...selectAll}
         onBlur={onBlur}
         onKeyDown={(e) => {
-          onKeyDown?.(e);
           if (e.key === 'ArrowDown' && !picker) { e.preventDefault(); open(); }
           // Tab · Shift+Tab 으로 떠나면 달력을 먼저 지운다 — 브라우저가 다음 자리를 고르기 전에 DOM 에서 빠져야
           // 커서가 달력 버튼이 아니라 다음 칸으로 간다(PW-3226). 값은 칸을 떠날 때(onBlur) 종전대로 맞춘다.
@@ -190,6 +199,7 @@ export default function DateInput({
             setPicker(null);
           }}
           onClose={() => setPicker(null)}
+          onBlur={closeIfLeft}
         />
       )}
     </Anchor>

@@ -2,6 +2,8 @@ import { useAiDraftLifecycle } from '../shared/useAiDraftLifecycle.js';
 import Button from '../shared/Button.jsx';
 import { isNotifiedFailure } from '../shared/notifiedFailure.js';
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import useSelectAllOnClick from '../shared/useSelectAllOnClick.js';
 import ChipFold from '../shared/ChipFold.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Chip from '../shared/Chip.jsx';
@@ -383,8 +385,13 @@ const dateTimeOutOfOrder = (start, end) => {
  * 종전 <button> 과 **보이는 모양이 같다** — 같은 `evc-input evc-date-btn` 상자이고,
  * 눌렀을 때 달력이 뜨는 것도 그대로다. 달라진 것은 캐럿이 생겨 값을 칠 수 있다는 것뿐.
  * 먼 날짜로 가려고 달을 여러 번 넘길 필요가 없어진다.
+ *
+ * `onClose` — 달력을 연 채 Tab · Shift+Tab 으로 떠나거나 포커스가 칸·달력 밖으로 가면 부른다. 공용 DateInput 과 같은
+ * 규칙(pivit-work PW-3226 — 달력이 남아 다음 칸을 가리거나 Tab 이 달력 버튼으로 갔다). 마우스로 처음 눌러 들어오면
+ * 글자 전체를 골라 둔다 — 10글자 꽉 찬 칸에 친 날짜가 덮어쓴다.
  */
-function DateField({ value, onType, onOpen, isOpen, invalid, describedBy, testId, ariaLabel, className, disabled, icon }) {
+function DateField({ value, onType, onOpen, onClose, isOpen, invalid, describedBy, testId, ariaLabel, className, disabled, icon }) {
+  const selectAll = useSelectAllOnClick();
   /* PW-2683 — icon 이면 칸 왼쪽에 달력 선 아이콘(시안 admin_wizard-1·3). 칸 값·모양은 그대로, 감싸는 칸만 더한다. */
   if (icon) {
     return (
@@ -394,6 +401,7 @@ function DateField({ value, onType, onOpen, isOpen, invalid, describedBy, testId
           value={value}
           onType={onType}
           onOpen={onOpen}
+          onClose={onClose}
           isOpen={isOpen}
           invalid={invalid}
           describedBy={describedBy}
@@ -417,6 +425,14 @@ function DateField({ value, onType, onOpen, isOpen, invalid, describedBy, testId
       value={value}
       onChange={(e) => onType(e.target.value)}
       onClick={onOpen}
+      {...selectAll}
+      onKeyDown={(e) => {
+        if (e.key === 'Tab' && isOpen && onClose) flushSync(onClose);
+      }}
+      onBlur={(e) => {
+        const to = e.relatedTarget;
+        if (isOpen && onClose && to instanceof Element && !to.closest('.dp-datepicker')) onClose();
+      }}
       placeholder="YYYY-MM-DD"
       maxLength={10}
       disabled={disabled}
@@ -9144,6 +9160,7 @@ export default function EvalCycleWizard({
                     value={dateShown('start')}
                     onType={typeDate('start')}
                     onOpen={openPicker('start')}
+                    onClose={() => setPicker(null)}
                     isOpen={picker?.field === 'start'}
                     invalid={dateFieldInvalid('start')}
                     describedBy={dateErrorId}
@@ -9160,6 +9177,7 @@ export default function EvalCycleWizard({
                     value={dateShown('end')}
                     onType={typeDate('end')}
                     onOpen={openPicker('end')}
+                    onClose={() => setPicker(null)}
                     isOpen={picker?.field === 'end'}
                     invalid={dateFieldInvalid('end')}
                     describedBy={dateErrorId}
@@ -10379,6 +10397,7 @@ export default function EvalCycleWizard({
                         const el = e.currentTarget;
                         setD0Picker({ rect: el.getBoundingClientRect(), el });
                       }}
+                      onClose={() => setD0Picker(null)}
                       isOpen={!!d0Picker}
                       ariaLabel={L.scheduleAnchorLabel}
                       className="evc-sched-anchor-input"
@@ -10611,6 +10630,7 @@ export default function EvalCycleWizard({
                                     value={schedShown(ph.id, field)}
                                     onType={typeSchedDate(ph.id, field)}
                                     onOpen={openSchedPicker(ph.id, field)}
+                                    onClose={() => setSchedPicker(null)}
                                     isOpen={schedPicker?.phaseId === ph.id && schedPicker?.field === field}
                                     invalid={schedFieldInvalid(ph.id, field)}
                                     disabled={isDonePhase(ph.id)}
