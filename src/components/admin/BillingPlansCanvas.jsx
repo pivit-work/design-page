@@ -149,6 +149,8 @@ const DEFAULT_LABELS = {
   // 문자열 또는 `(planLabel, switchedInterval: 'monthly'|'annual'|null) => string` (PW-2475).
   // Free 로 내릴 때만 쓰는 본문. 비워 두면 confirmDowngradeBody 를 쓴다.
   confirmDowngradeFreeBody: null,
+  // 주기 변경 예약(pivit-work PW-3509 · plans §2-D · §4) — 앱이 `cycleReservedNote` · `confirmReservedCancel` 를
+  // `(reservedInterval: 'monthly'|'annual') => string` 로 넘긴다(토글 옆 한 줄 · 확인 창 끝 «예약 취소» 줄). 안 넘기면 그리지 않는다.
   seatOverLimitTitle: '좌석 한도 초과 안내',
   seatOverLimitPre: (seats, limit) => `현재 활성 구성원(${seats}명)이 Free 한도(${limit}명)를 초과합니다. 다운그레이드 후 `,
   seatOverLimitStrong: '신규 구성원 추가가 차단',
@@ -1142,6 +1144,9 @@ const COMPARE_RECOMMENDED_STYLE = {
   color: 'var(--text-brand-secondary)',
 };
 
+// 앰버(경고) 글씨 — 구독 현황 «청구 주기 변경 예약» 줄(BillingOverviewCanvas TONE_COLOR.warn)과 같은 토큰 (pivit-work PW-3509)
+const WARN_TEXT = { color: 'var(--text-warning-primary)' };
+
 // ── 메인 컴포넌트 ────────────────────────────────────────────
 
 export default function BillingPlansCanvas({
@@ -1483,6 +1488,16 @@ export default function BillingPlansCanvas({
   // 바꾸기 요청에 실을 주기 — 토글을 누르지 않았으면 지금 구독 주기(위 intervalTouched)
   const changeInterval = intervalTouched || intervalChosen || !subscription.interval ? interval : subscription.interval;
   const switchedInterval = subscription.interval && changeInterval !== subscription.interval ? changeInterval : null;
+  // 주기 변경 예약(pivit-work PW-3509 · spec-billing §3.1 «주기 변경 예약이 걸린 뒤 다시 요금제를 바꿀 때») — 다음 청구일부터
+  // 바뀌기로 한 주기. 서버가 활성 · 해지 예약 없음일 때만 `subscription.scheduledInterval` 로 준다.
+  const reservedInterval = subscription.scheduledInterval && subscription.scheduledInterval !== subscription.interval
+    ? subscription.scheduledInterval
+    : null;
+  // 예약과 다른 주기로 바꾸면 예약이 취소된다 — 확인 창(상위 · 같은 값 · 하위) 끝 앰버 줄. Free 로 내리는 창은 다음 청구가 없어 없다.
+  const reservedCancelNote = reservedInterval && changeInterval !== reservedInterval && !isFreeTarget
+    && confirmKind && confirmKind !== 'change' && labels.confirmReservedCancel
+    ? <span data-testid="billing-plans-confirm-reserved-cancel" style={WARN_TEXT}>{labels.confirmReservedCancel(reservedInterval)}</span>
+    : null;
   const downgradeBody = isFreeTarget && labels.confirmDowngradeFreeBody
     ? labels.confirmDowngradeFreeBody
     : typeof labels.confirmDowngradeBody === 'function'
@@ -1658,6 +1673,12 @@ export default function BillingPlansCanvas({
           />
           {interval === 'annual' && (
             <StatusBadge tone="success" className="ono-done-badge" data-testid="billing-plans-annual-badge">{labels.annualToggleNote}</StatusBadge>
+          )}
+          {/* 주기 변경 예약 줄(pivit-work PW-3509 · plans §2-D) — 토글 처음 값은 그대로다. 글꼴 · 색은 구독 현황 «청구 주기 변경 예약» 줄과 같다 */}
+          {reservedInterval && labels.cycleReservedNote && (
+            <span data-testid="billing-plans-cycle-reserved" style={{ ...WARN_TEXT, fontSize: 'var(--font-size-text-xs)', lineHeight: 'var(--line-height-text-xs)' }}>
+              {labels.cycleReservedNote(reservedInterval)}
+            </span>
           )}
         </div>
 
@@ -1982,7 +2003,13 @@ export default function BillingPlansCanvas({
             <Stack gap="xl">
               <NoticeLines lines={
                 confirmKind === 'upgrade'
-                  ? [labels.confirmUpgradeBody, ...upgradeNotes]
+                  ? [
+                    labels.confirmUpgradeBody,
+                    ...upgradeNotes,
+                    // 주기 안내 — 상위 창에도 붙인다(pivit-work PW-3509 · plans §4 «확인 창의 주기 안내»)
+                    switchedInterval && labels.confirmIntervalSwitch ? labels.confirmIntervalSwitch(switchedInterval) : null,
+                    reservedCancelNote,
+                  ]
                   : confirmKind === 'same'
                     ? [
                       labels.confirmSameBody(confirmTarget.label, lostFeatureText),
@@ -1990,8 +2017,9 @@ export default function BillingPlansCanvas({
                       // 사 둔 패키지는 세 기능이 든 요금제로 바꾸는 날 끝난다 — 같은 값(목표 → 워크)도 서버가 끝낸다(정책서 §2-B «→ Work 확인 창» · 시안 confirmAddonEnd)
                       ownedAddon && confirmTarget.includesOps ? labels.confirmUpgradeAddonEndsNote(labels.addonName, confirmTarget.label) : null,
                       bundlePlan ? labels.confirmSameBothHint(bundlePlan.label) : null,
+                      reservedCancelNote,
                     ]
-                    : [isDowngrade ? downgradeBody : labels.confirmChangeBody]
+                    : [isDowngrade ? downgradeBody : labels.confirmChangeBody, isDowngrade ? reservedCancelNote : null]
               } />
 
               {/* Free 다운그레이드 — 좌석 상한 초과 경고 */}
