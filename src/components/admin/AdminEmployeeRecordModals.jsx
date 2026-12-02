@@ -1103,7 +1103,7 @@ function hrRecordDefs(L, todayIso) {
           // 서버 규칙에서 온 필수 — 고치기로 연 옛 줄에서 규칙 칸을 안 건드리면 비어 있어도 막지 않는다(ruleKeys)
           ruleRequired: true,
           disabled: (form) => form.status === 'enrolled',
-          disabledPlaceholder: L.hrEduEnrolledNoEnd || '재학 중 (종료 없음)',
+          disabledPlaceholder: L.hrEduEnrolledNoEnd || '재학 중(종료 없음)',
         },
         { key: 'status', label: L.hrEduStatus || '상태', required: true, options: optionsOf(L.hrEduStatusOptions) },
         { key: 'isFinal', label: L.hrEduFinal || '최종학력', kind: 'boolean', options: [{ value: 'true', label: L.hrYes || '예' }, { value: 'false', label: L.hrNo || '아니오' }] },
