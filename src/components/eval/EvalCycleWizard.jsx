@@ -3486,6 +3486,8 @@ export default function EvalCycleWizard({
   const [schedPicker, setSchedPicker] = useState(null);
   /* PW-3226 — 달력 안 버튼(‹ › 를 누른 뒤)에서 Tab 으로 달력을 빠져나가면 닫는다 — 공용 DateInput 과 같은 규칙.
      갈 곳이 없는 떠남(null)은 바깥 누르기가 맡는다. 칸 자신으로 돌아가는 것(Shift+Tab)은 남긴다. */
+  /* PW-3226 — 달력이 열린 채 날짜를 다 치면 그 달을 보인다(공용 DateInput 과 같음 · 정책서 §3 «그 값의 달»). */
+  const monthKey = (iso) => (isIsoDate(iso) ? iso.slice(0, 7) : '');
   const closeOnFocusOut = (close, anchorEl) => (e) => {
     const to = e.relatedTarget;
     if (!(to instanceof Element) || e.currentTarget.contains(to) || to === anchorEl) return;
@@ -9222,6 +9224,7 @@ export default function EvalCycleWizard({
                   todaySelects
                   anchorRect={picker.rect}
                   anchorEl={picker.el}
+                  key={monthKey(picker.field === 'start' ? startDate : endDate)}
                   selectedDate={isoToDate(picker.field === 'start' ? startDate : endDate)}
                   labels={pickerLabels}
                   /* PW-528 ② 종료일은 시작일 이전으로 못 간다. 시작일에는 하한이 없다 —
@@ -10472,6 +10475,7 @@ export default function EvalCycleWizard({
                   todaySelects
                   anchorRect={d0Picker.rect}
                   anchorEl={d0Picker.el}
+                  key={monthKey(scheduleStart)}
                   selectedDate={isoToDate(scheduleStart)}
                   labels={pickerLabels}
                   onSelect={(d) => {
@@ -11040,6 +11044,7 @@ export default function EvalCycleWizard({
                     todaySelects
                     anchorRect={schedPicker.rect}
                     anchorEl={schedPicker.el}
+                    key={monthKey(scheduleOf(schedPicker.phaseId)[schedPicker.field])}
                     selectedDate={isoToDate(scheduleOf(schedPicker.phaseId)[schedPicker.field])}
                     labels={pickerLabels}
                     minDate={bound ? isoToDate(bound) : undefined}
