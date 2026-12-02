@@ -1912,6 +1912,9 @@ button.ono-add-modal-input { cursor: pointer; }
 .ono-start-lock-notice-action:hover {
   background: var(--componentColors-utility-warning-utilityWarning100);
 }
+/* 시작하기 전 화면(Figma 16817:39186) — 흰 카드는 본문 칸 전체 폭(시안 1148)이고, 그 안의 콘텐츠(content_modal
+   16817:39189)는 720 으로 묶여 가운데 선다. 옆 여백 48(16817:39190 px spacing-6xl) 이라 글줄은 624.
+   바닥 버튼 줄도 같은 720 가운데다. 녹음 기둥이 붙는 진행 중 2단 화면만 아래 `.has-aside` 가 폭을 푼다. */
 .ono-start-view-body {
   display: flex;
   flex-direction: column;
@@ -1919,7 +1922,7 @@ button.ono-add-modal-input { cursor: pointer; }
   width: 100%;
   max-width: 720px;
   margin: 0 auto;
-  padding: 40px 24px 48px;
+  padding: 40px 48px 48px;
   box-sizing: border-box;
 }
 .ono-start-view-footer {
@@ -1928,7 +1931,7 @@ button.ono-add-modal-input { cursor: pointer; }
   width: 100%;
   max-width: 720px;
   margin: 0 auto;
-  padding: 24px 24px 48px;
+  padding: 24px 48px 48px;
   border-top: 1px solid var(--colors-border-borderTertiary);
   box-sizing: border-box;
 }
@@ -5111,15 +5114,14 @@ button.ono-add-modal-input { cursor: pointer; }
   width: 100%;
   min-width: 0;
 }
-.ono-start-view-body {
+/* 기둥이 붙은 2단에서만 본문·바닥·바닥 위 한 줄이 720 묶음을 풀고 카드 폭을 채운다 — 카드 자체가 720 이라
+   가운데 정렬이 뜻이 없고, 창이 넓어져 카드가 커지면 글줄도 같이 넓어진다(Figma 17556:26173).
+   기둥이 없는 시작하기 전 화면은 위 기본값(720 가운데)이다 — Figma 16817:39189. */
+.ono-start-view.has-aside .ono-start-view-body,
+.ono-start-view.has-aside .ono-start-view-footer,
+.ono-start-view.has-aside .ono-rec-consent-slot {
   max-width: none;
   margin: 0;
-  padding: 40px 48px 48px;
-}
-.ono-start-view-footer {
-  max-width: none;
-  margin: 0;
-  padding: 24px 48px 48px;
 }
 .ono-start-aside {
   flex: 0 1 423px;
@@ -5354,13 +5356,8 @@ button.ono-add-modal-input { cursor: pointer; }
   gap: 10px;
   width: 100%;
 }
-/* 카드는 전체 폭, 본문은 720 가운데 (Figma content_modal x 214 / 1148). 매니저 진행 화면의
-   2단 규칙(.ono-start-view-body max-width:none)을 이 화면에서만 되돌린다. */
-.ono-my-view .ono-start-view-body,
-.ono-my-view .ono-start-view-footer {
-  max-width: 720px;
-  margin: 0 auto;
-}
+/* 카드는 전체 폭, 본문은 720 가운데 (Figma content_modal x 214 / 1148) — 매니저 시작하기 전 화면과 같은
+   기본값(.ono-start-view-body · 720 가운데)을 그대로 쓴다. 기둥(.has-aside)은 이 화면에 없다. */
 /* 따라오는 녹음 위젯(.ono-my-widget · 241)이 있으면 본문 칸 오른쪽에 위젯 자리를 비운다 (pivit-work PW-3174).
    위젯은 아래로 굴려도 카드 오른쪽 위에 붙어 있어, 720 본문이 그 밑을 지나가면 편집 칸·버튼 오른쪽이 가려졌다.
    카드를 세 칸으로 나눠 가운데 720 에 본문을 두고, 오른쪽 칸은 «위젯 폭 + 카드 끝 12 + 칸과 띄움 12 − 본문 옆 여백 48»
@@ -5529,17 +5526,15 @@ button.ono-add-modal-input { cursor: pointer; }
   font-size: var(--font-size-text-sm);
   color: var(--text-secondary);
 }
-/* 카드 바로 아래 자식이다 — 바닥 버튼 줄(`.ono-start-view-footer`)과 같은 폭·왼쪽 선에 선다.
-   매니저 카드는 폭을 묶지 않고, 팀원 카드(`.ono-my-view`)는 720 으로 묶는다.
+/* 카드 바로 아래 자식이다 — 바닥 버튼 줄(`.ono-start-view-footer`)과 같은 폭·왼쪽 선에 선다:
+   720 가운데. 녹음 기둥이 붙은 매니저 2단(`.ono-start-view.has-aside`)에서만 바닥 줄과 함께 폭을 푼다.
    옆·아래 여백 48 — 본문이 바닥 선과 띄우는 값과 같다. */
 .ono-rec-consent-slot {
   box-sizing: border-box;
   width: 100%;
-  padding: 0 calc(var(--spacing-5xl) + var(--spacing-md)) calc(var(--spacing-5xl) + var(--spacing-md));
-}
-.ono-my-view .ono-rec-consent-slot {
   max-width: 720px;
   margin: 0 auto;
+  padding: 0 calc(var(--spacing-5xl) + var(--spacing-md)) calc(var(--spacing-5xl) + var(--spacing-md));
 }
 .ono-my-section-head {
   display: flex;
