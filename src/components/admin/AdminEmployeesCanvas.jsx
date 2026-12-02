@@ -2240,6 +2240,13 @@ function AxisPairCell({ value, parent, parentLabel, map, labels, testId }) {
 }
 
 /** 유니크 값 → FilterDropdown 선택지. 값이 없는 필드는 「전체」 하나만 남는다. */
+/** 고르기 목록의 글자를 화면 이름으로 — 거르는 값(id)은 저장값 그대로다(pivit-work 정책서 E9 · 이름만 바꾼 선택지). */
+function labeledOptions(options, valueLabels, key) {
+  const names = valueLabels && valueLabels[key];
+  if (!names) return options;
+  return options.map((o) => (o.id === LIST_ALL ? o : { ...o, label: names[o.id] || o.label }));
+}
+
 function optionsOf(members, pick, allLabel) {
   const seen = new Set();
   for (const m of members) {
@@ -3291,13 +3298,13 @@ function EmployeesListView({
       .filter((sq) => isVisibleSquadStatus(sq.status))
       .map((sq) => ({ id: String(sq.id), label: sq.name })),
   ], [squadOptions, allLabel]);
-  const positions = useMemo(() => optionsOf(members, (m) => m.jobPosition, allLabel), [members, allLabel]);
-  const levels = useMemo(() => optionsOf(members, (m) => m.jobLevel, allLabel), [members, allLabel]);
-  const locations = useMemo(() => optionsOf(members, (m) => m.workLocation, allLabel), [members, allLabel]);
-  const categories = useMemo(() => optionsOf(members, (m) => m.jobCategory, allLabel), [members, allLabel]);
-  const bizTitles = useMemo(() => optionsOf(members, (m) => m.businessTitle, allLabel), [members, allLabel]);
-  const countries = useMemo(() => optionsOf(members, (m) => m.workCountry, allLabel), [members, allLabel]);
-  const buildings = useMemo(() => optionsOf(members, (m) => m.workBuilding, allLabel), [members, allLabel]);
+  const positions = useMemo(() => labeledOptions(optionsOf(members, (m) => m.jobPosition, allLabel), valueLabels, 'jobPosition'), [members, allLabel, valueLabels]);
+  const levels = useMemo(() => labeledOptions(optionsOf(members, (m) => m.jobLevel, allLabel), valueLabels, 'jobLevel'), [members, allLabel, valueLabels]);
+  const locations = useMemo(() => labeledOptions(optionsOf(members, (m) => m.workLocation, allLabel), valueLabels, 'workLocation'), [members, allLabel, valueLabels]);
+  const categories = useMemo(() => labeledOptions(optionsOf(members, (m) => m.jobCategory, allLabel), valueLabels, 'jobCategory'), [members, allLabel, valueLabels]);
+  const bizTitles = useMemo(() => labeledOptions(optionsOf(members, (m) => m.businessTitle, allLabel), valueLabels, 'businessTitle'), [members, allLabel, valueLabels]);
+  const countries = useMemo(() => labeledOptions(optionsOf(members, (m) => m.workCountry, allLabel), valueLabels, 'workCountry'), [members, allLabel, valueLabels]);
+  const buildings = useMemo(() => labeledOptions(optionsOf(members, (m) => m.workBuilding, allLabel), valueLabels, 'workBuilding'), [members, allLabel, valueLabels]);
   const empTypes = useMemo(() => optionsOf(members, (m) => m.employmentType, allLabel), [members, allLabel]);
 
   /* 직군 → 직렬 → 직무 3단. 카탈로그(`jobAxis`)가 있으면 그걸 쓰고, 없으면 구성원이
@@ -4775,9 +4782,9 @@ function EmployeesListView({
           </Tooltip>
         );
       }
-      case 'jobPosition': return <TextCell value={m.jobPosition} />;
-      case 'jobLevel': return <TextCell value={m.jobLevel} />;
-      case 'jobRank': return <TextCell value={m.jobRank} />;
+      case 'jobPosition': return <TextCell value={axisValueLabel(valueLabels, 'jobPosition', m.jobPosition)} />;
+      case 'jobLevel': return <TextCell value={axisValueLabel(valueLabels, 'jobLevel', m.jobLevel)} />;
+      case 'jobRank': return <TextCell value={axisValueLabel(valueLabels, 'jobRank', m.jobRank)} />;
       case 'jobFamily': return <TextCell value={axisValueLabel(valueLabels, 'jobFamily', m.jobFamily)} />;
       case 'jobTitle':
         return <AxisPairCell value={m.jobTitle} parent={m.jobFamily} parentLabel={axisValueLabel(valueLabels, 'jobFamily', m.jobFamily)} map={axis.laddersByFamily} labels={labels} testId={`list-unregistered-ladder-${m.id}`} />;
@@ -4788,11 +4795,11 @@ function EmployeesListView({
          허용될 때 미입력과 같은 모양이 되어 조용히 틀린다. */
       case 'ftePercent': return <TextCell value={m.ftePercent === null || m.ftePercent === undefined ? '' : `${m.ftePercent}%`} />;
       case 'employmentStatus': return <StatusCell member={m} labels={labels} />;
-      case 'workLocation': return <TextCell value={m.workLocation} />;
-      case 'jobCategory': return <TextCell value={m.jobCategory} />;
-      case 'businessTitle': return <TextCell value={m.businessTitle} />;
-      case 'workCountry': return <TextCell value={m.workCountry} />;
-      case 'workBuilding': return <TextCell value={m.workBuilding} />;
+      case 'workLocation': return <TextCell value={axisValueLabel(valueLabels, 'workLocation', m.workLocation)} />;
+      case 'jobCategory': return <TextCell value={axisValueLabel(valueLabels, 'jobCategory', m.jobCategory)} />;
+      case 'businessTitle': return <TextCell value={axisValueLabel(valueLabels, 'businessTitle', m.businessTitle)} />;
+      case 'workCountry': return <TextCell value={axisValueLabel(valueLabels, 'workCountry', m.workCountry)} />;
+      case 'workBuilding': return <TextCell value={axisValueLabel(valueLabels, 'workBuilding', m.workBuilding)} />;
       case 'manager':
         return (
           <ListManagerCell
@@ -6981,9 +6988,8 @@ function EmployeesEditPanel({
   const affilAfterText = selectedIds.length > 0 ? unitNames(selectedIds).join(' · ') : labels.panel.appointment.unassigned;
   const apptValueText = (field, v) => {
     if (v === '' || v == null) return labels.panel.none;
-    return field === 'jobFamily' || field === 'jobTitle' || field === 'jobDuty'
-      ? axisValueLabel(valueLabels, field, v)
-      : String(v);
+    // 이름이 없는 값은 그대로 — 직군 «미분류»·이름을 바꾼 선택지만 바뀐다
+    return axisValueLabel(valueLabels, field, v) ?? String(v);
   };
   const appointmentPayload = showAppointment
     ? {
@@ -7643,7 +7649,10 @@ function EmployeesEditPanel({
                 : [draft[f.key], ...opts]
               ).map((o) => (
                 <option key={o} value={o}>
-                  {!opts.includes(o) && inactiveOf(f.key).includes(o) ? `${o} ${labels.panel.inactiveSuffix}` : o}
+                  {/* 화면엔 탭에서 바꾼 이름, 저장은 저장값 그대로(pivit-work 정책서 E9) */}
+                  {!opts.includes(o) && inactiveOf(f.key).includes(o)
+                    ? `${axisValueLabel(valueLabels, f.key, o)} ${labels.panel.inactiveSuffix}`
+                    : axisValueLabel(valueLabels, f.key, o)}
                 </option>
               ))}
             </Select>
