@@ -3299,6 +3299,17 @@ export default function EvalCycleWizard({
   /** 인라인일 때 저장 버튼에 쓸 문구 키(없으면 `saveChanges`). */
   singleStepSaveLabel = null,
   /**
+   * PW-3484 — 관리 모드(`cycle` 을 받은 위자드)에서 «연 순간 이후 고친 값이 있나»가 바뀔 때마다 부른다.
+   * 사이클 관리 탭은 이 값으로 위쪽 탭·왼쪽 메뉴 이동 전에 묻는다. 닫힐 때 `false` 를 한 번 보낸다.
+   * 넘기지 않으면 종전 그대로다 — 시각은 바뀌지 않는다.
+   */
+  onDirtyChange,
+  /**
+   * PW-3484 — 이 값이 바뀌면 «고친 값» 기준을 지금 값으로 다시 잡는다. 저장이 끝난 것은 소비 측만 안다
+   * (사유 창을 닫으면 `onSubmit` 이 저장 없이 끝난다) — 저장에 성공할 때마다 소비 측이 올린다.
+   */
+  dirtyBaselineKey = 0,
+  /**
    * PW-800 — 단계별 일정의 켜기·끄기 단추를 **전부** 잠근다(정책 §4.5 「범위 제외」).
    * 오픈된 사이클의 관리 탭이 쓴다 — 오픈 뒤에는 단계 구성을 바꾸지 않는다. 날짜·리마인더는
    * 그대로 고칠 수 있다. 모양은 필수 단계의 잠금(`is-locked`)을 그대로 쓴다.
@@ -8104,12 +8115,25 @@ export default function EvalCycleWizard({
       manualExcludedEdit,
     };
   };
-  const [manageBaseline] = useState(() =>
+  const [manageBaseline, setManageBaseline] = useState(() =>
     isManage ? collectManageSnapshot() : null,
   );
+  const [baselineKeySeen, setBaselineKeySeen] = useState(dirtyBaselineKey);
+  if (baselineKeySeen !== dirtyBaselineKey) {
+    setBaselineKeySeen(dirtyBaselineKey);
+    if (isManage) setManageBaseline(collectManageSnapshot());
+  }
   /* [PW-3175] 초안과 같은 열쇠로 견준다 — [이 유형 편집]으로 유형만 옮긴 것은 변경이 아니다. */
   const manageDirty =
     manageBaseline !== null && differs(collectManageSnapshot(), manageBaseline);
+  const onDirtyChangeRef = useRef(onDirtyChange);
+  useEffect(() => {
+    onDirtyChangeRef.current = onDirtyChange;
+  });
+  useEffect(() => {
+    if (manageBaseline !== null) onDirtyChangeRef.current?.(manageDirty);
+  }, [manageBaseline, manageDirty]);
+  useEffect(() => () => onDirtyChangeRef.current?.(false), []);
 
   /**
    * PW-440 ① — 초안 저장. 저장 계기는 셋이다: 단계 이동(자동) · `임시저장`(수동) ·
