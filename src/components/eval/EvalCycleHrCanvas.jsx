@@ -1674,6 +1674,8 @@ export default function EvalCycleHrCanvas({
   onReloadOrgUnits,
   fieldOptions = null,
   fieldOptionsAll = null,
+  /** 선택지 이름표 `{ 칸 키: { 저장값: 이름 } }`(조직 설정 정책 §4-4 · E9). 위자드에 그대로 넘긴다. */
+  valueLabels = null,
   jobLadderFamilies = null,
   /** PW-1459 §5.9 — 완료·회수 사이클의 설정 읽기. 넘기면 위자드 1단계에 «이전 사이클» 이 선다. */
   onLoadCycleSettings,
@@ -2566,6 +2568,7 @@ export default function EvalCycleHrCanvas({
           onReloadOrgUnits={onReloadOrgUnits}
           fieldOptions={fieldOptions}
           fieldOptionsAll={fieldOptionsAll}
+          valueLabels={valueLabels}
           jobLadderFamilies={jobLadderFamilies}
           onGoToJobLevelSettings={onGoToJobLevelSettings}
           onReloadCandidates={onReloadCandidates}
@@ -2665,6 +2668,7 @@ export default function EvalCycleHrCanvas({
           onReloadOrgUnits={onReloadOrgUnits}
           fieldOptions={fieldOptions}
           fieldOptionsAll={fieldOptionsAll}
+          valueLabels={valueLabels}
           jobLadderFamilies={jobLadderFamilies}
           onGoToJobLevelSettings={onGoToJobLevelSettings}
           onReloadCandidates={onReloadCandidates}

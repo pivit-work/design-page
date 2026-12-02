@@ -149,6 +149,7 @@ import {
 } from './evalLeaderRounds.js';
 import { applyLeaderBulk } from './evalLeaderTable.js';
 import EvalLeaderAssignmentSection from './EvalLeaderAssignmentSection.jsx';
+import { axisValueLabel } from '../admin/jobAxis.js';
 import { leavesBeforeDate, withoutLeavingBefore } from './evalRetiring.js';
 import RetiringTag from './RetiringTag.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
@@ -2185,6 +2186,8 @@ function CommitteeCard({
   committeeLeaderChains,
   dupIds,
   complete,
+  /** 저장값 → 보이는 이름(`(칸 키, 값) → 이름`). 고르기·비교는 저장값, 그릴 때와 검색만 이름(조직 설정 정책 §4-4 · E9). */
+  optionName = (_key, v) => v,
 }) {
   // PW-2029 — 고를 수 있는 후보는 마감 전에 떠나는 사람을 뺀 명단이다. 이미 고른 위원의 이름은 전체 명단에서
   // 찾는다 — 고른 뒤에 일정·퇴사일이 바뀌어 후보에서 빠져도 칩에 식별 문자열이 보이지 않게.
@@ -2230,7 +2233,7 @@ function CommitteeCard({
   /* 명단 검색은 **표시만** 바꾼다 — 제외·추가 상태도 인원 수도 검색어와 무관하다. */
   const visibleCommitteeRoster = committeeRosterQuery
     ? committeeRoster.filter((m) =>
-        [m.name, committeeDeptLabelOf(m), m.jobLevel, m.jobPosition].some((v) =>
+        [m.name, committeeDeptLabelOf(m), m.jobLevel, m.jobPosition, optionName('jobLevel', m.jobLevel), optionName('jobPosition', m.jobPosition)].some((v) =>
           String(v ?? '')
             .toLowerCase()
             .includes(committeeRosterQuery),
@@ -2244,7 +2247,7 @@ function CommitteeCard({
         .filter(
           (m) =>
             !committeeRosterIds.has(m.id) &&
-            [m.name, committeeDeptLabelOf(m), m.jobLevel, m.jobPosition].some((v) =>
+            [m.name, committeeDeptLabelOf(m), m.jobLevel, m.jobPosition, optionName('jobLevel', m.jobLevel), optionName('jobPosition', m.jobPosition)].some((v) =>
               String(v ?? '')
                 .toLowerCase()
                 .includes(committeeAddQuery),
@@ -2291,7 +2294,7 @@ function CommitteeCard({
   const committeeQuery = committeeSearch.trim().toLowerCase();
   const visibleCommitteeCandidates = committeeQuery
     ? committeeCandidates.filter((c) =>
-        [c.name, c.dept, c.jobPosition].some((v) =>
+        [c.name, c.dept, c.jobPosition, optionName('jobPosition', c.jobPosition)].some((v) =>
           String(v ?? '')
             .toLowerCase()
             .includes(committeeQuery),
@@ -2435,11 +2438,13 @@ function CommitteeCard({
             }}
             search="many"
             options={committeeLevelOptions}
+            optionLabel={(v) => optionName('jobLevel', v)}
             selected={committeeLevels}
             onToggle={toggleCommitteeLevel}
             testIdPrefix="evc-wiz-committee-level"
             labels={L}
             extraSelected={card.levels}
+            extraOptionLabel={(v) => optionName('jobPosition', v)}
             onRemoveExtra={removeCommitteeLegacyLevel}
             extraTestIdPrefix="evc-wiz-committee-legacy-level"
           />
@@ -2507,7 +2512,7 @@ function CommitteeCard({
                       {m.name}
                     </span>
                     <span className="evc-wiz-calibscope-row-meta">
-                      {[committeeDeptLabelOf(m), m.jobLevel]
+                      {[committeeDeptLabelOf(m), optionName('jobLevel', m.jobLevel)]
                         .filter(Boolean)
                         .join(' · ')}
                     </span>
@@ -2590,7 +2595,7 @@ function CommitteeCard({
                     {m.name}
                   </span>
                   <span className="evc-wiz-calibscope-row-meta">
-                    {[committeeDeptLabelOf(m), m.jobLevel]
+                    {[committeeDeptLabelOf(m), optionName('jobLevel', m.jobLevel)]
                       .filter(Boolean)
                       .join(' · ')}
                   </span>
@@ -2920,7 +2925,7 @@ function CommitteeCard({
                         <span className="evc-wiz-committee-meta">
                           {/* 종류는 묶음 머리가 말한다. 직책도 검색 대상이라 카드에 보여야
                               '왜 이 사람이 나왔나'가 설명된다 */}
-                          {[c.dept, c.jobPosition].filter(Boolean).join(' · ')}
+                          {[c.dept, optionName('jobPosition', c.jobPosition)].filter(Boolean).join(' · ')}
                         </span>
                       </span>
                     </button>
@@ -3011,6 +3016,12 @@ export default function EvalCycleWizard({
   onGoToJobLevelSettings,
   fieldOptions = null,
   fieldOptionsAll = null,
+  /**
+   * 선택지 이름표 `{ 칸 키: { 저장값: 이름 } }`(예 `{ jobLevel: { 책임: 'Staff' } }`). 회사가 [직급]·[직책] 탭에서
+   * 이름만 바꾸면 사람의 저장값은 그대로다(조직 설정 정책 §4-4 · E9). 고르기·저장·정렬·비교는 저장값으로 하고
+   * 보이는 글자와 검색에만 이름을 쓴다. 없으면 저장값을 그대로 보인다.
+   */
+  valueLabels = null,
   /** PW-1459 — 직렬 → 속한 직군 목록(직군 › 직렬 병기와 직군별 좁히기). */
   jobLadderFamilies = null,
   /** 대상자 후보 '다시 시도'. 안 넘기면 재시도 버튼을 숨긴다. */
@@ -3411,6 +3422,8 @@ export default function EvalCycleWizard({
    */
   openedLeaderAssignments,
 }) {
+  /** 저장값 → 보이는 이름. 그리는 자리·검색에서만 쓴다(`valueLabels` 참조). */
+  const optionName = (key, v) => axisValueLabel(valueLabels, key, v);
   const isManage = !!cycle;
   /** 이미 연 사이클을 사이클 관리 탭에서 고치는 중인가(초안 이어쓰기는 아니다). */
   const openedManage = isManage && !!cycle?.status && cycle.status !== 'draft';
@@ -5735,6 +5748,7 @@ export default function EvalCycleWizard({
   const roleLevels = roleFromSettings
     ? fieldOptions.jobLevel
     : [...new Set(candidates.map((c) => c.jobPosition).filter(Boolean))];
+  const roleName = (role) => optionName(roleFromSettings ? 'jobLevel' : 'jobPosition', role);
   const roleVersionOf = (role) => roleVersions[role] || 'standard';
   const setRoleVersion = (role, v) =>
     setRoleVersions((prev) => ({ ...prev, [role]: v }));
@@ -7478,7 +7492,7 @@ export default function EvalCycleWizard({
     ...new Set(
       targetMembers
         .filter((m) => !committeeCardsOf.has(m.id))
-        .map((m) => [committeeDeptOf(m), m.jobLevel].filter(Boolean).join('·'))
+        .map((m) => [committeeDeptOf(m), optionName('jobLevel', m.jobLevel)].filter(Boolean).join('·'))
         .filter(Boolean),
     ),
   ];
@@ -7534,9 +7548,10 @@ export default function EvalCycleWizard({
   };
   /** PW-1459 §5.5.2 — 직군을 안 골랐으면 직렬 값에 `직군 › 직렬` 을 병기한다. */
   const axisLabelFor = (axisKey, value, sel) => {
-    if (axisKey !== 'jobTitle' || (sel.jobFamily ?? []).length > 0) return value;
-    const fams = familiesOfLadder(value);
-    return fams.length > 0 ? `${fams.join(' · ')} › ${value}` : value;
+    const name = optionName(axisKey, value);
+    if (axisKey !== 'jobTitle' || (sel.jobFamily ?? []).length > 0) return name;
+    const fams = familiesOfLadder(value).map((f) => optionName('jobFamily', f));
+    return fams.length > 0 ? `${fams.join(' · ')} › ${name}` : name;
   };
   /** PW-1459 E6 — 조직 설정에서 비활성한 값. 명단 행에는 남기고 값 뒤에 `(비활성)`. */
   const isInactiveValue = (axisKey, value) =>
@@ -7548,9 +7563,11 @@ export default function EvalCycleWizard({
   const metaOf = (c) =>
     [c.jobLevel, c.employmentType]
       .filter(Boolean)
-      .map((v, i) =>
-        i === 0 && isInactiveValue('jobLevel', v) ? `${v} ${L.targetInactiveSuffix}` : v,
-      )
+      .map((v, i) => {
+        if (i !== 0) return v;
+        const name = optionName('jobLevel', v);
+        return isInactiveValue('jobLevel', v) ? `${name} ${L.targetInactiveSuffix}` : name;
+      })
       .join(' · ');
   /** PW-1459 규칙 9 — 그룹 안 정렬: 직급 옵션 순서(설정의 위쪽 먼저) → 이름. 직급이 없거나 목록 밖이면 뒤로. */
   const levelOrder = fieldOptionsAll?.jobLevel ?? fieldOptions?.jobLevel ?? [];
@@ -7668,10 +7685,10 @@ export default function EvalCycleWizard({
         vs.length > 1
           ? fill(L.targetFilterChipMore, {
               axis: L[a.labelKey],
-              value: vs[0],
+              value: optionName(a.key, vs[0]),
               rest: vs.length - 1,
             })
-          : fill(L.targetFilterChip, { axis: L[a.labelKey], value: vs[0] }),
+          : fill(L.targetFilterChip, { axis: L[a.labelKey], value: optionName(a.key, vs[0]) }),
     };
   });
 
@@ -9977,17 +9994,17 @@ export default function EvalCycleWizard({
                     )}
                     <div className="evc-tpl-roles" data-testid="evc-tpl-roles">
                       {(roleLevels.length > CHIP_PICKER_SEARCH_MIN
-                        ? filterByQuery(roleLevels, roleQuery)
+                        ? roleLevels.filter((role) => filterByQuery([role, roleName(role)], roleQuery).length > 0)
                         : roleLevels
                       ).map((role) => (
                         <div key={role} className="evc-tpl-role-row">
                           {/* PW-1459 §12 — 회사 직급명은 길이를 통제할 수 없다. 말줄임 + title 툴팁. */}
-                          <span className="evc-tpl-role-name" title={role}>
-                            {role}
+                          <span className="evc-tpl-role-name" title={roleName(role)}>
+                            {roleName(role)}
                           </span>
                           <div className="evc-tpl-role-versions">
                             <SegmentedControl
-                              ariaLabel={role}
+                              ariaLabel={roleName(role)}
                               value={roleVersionOf(role)}
                               onChange={(next) => setRoleVersion(role, next)}
                               items={TEMPLATE_VERSIONS.map((v) => ({
@@ -12036,12 +12053,15 @@ export default function EvalCycleWizard({
                 <div ref={leaderSectionRef}>
                   <EvalLeaderAssignmentSection
                     labels={L}
+                    valueLabels={valueLabels}
                     rounds={roundsInUse}
                     rows={targetMembers.map((m) => ({
                       id: m.id,
                       name: m.name,
                       // PW-2066 · §5.13.10 — 보조 줄 `{팀} · {직책} · {직급}`(빈 값은 뺀다).
-                      sub: [m.department, m.jobPosition, m.jobLevel].filter(Boolean).join(' · '),
+                      sub: [m.department, optionName('jobPosition', m.jobPosition), optionName('jobLevel', m.jobLevel)]
+                        .filter(Boolean)
+                        .join(' · '),
                       groupId: leaderGroupIdOf(m),
                       level: m.jobLevel || '',
                       subOrg: m.department || '',
@@ -12289,6 +12309,7 @@ export default function EvalCycleWizard({
                   onReloadCommitteeCandidates={onReloadCommitteeCandidates}
                   committeeLeaderChains={committeeLeaderChains}
                   dupIds={committeeDupIds}
+                  optionName={optionName}
                   complete={isCommitteeCardComplete(card, committeeRosters[i])}
                 />
               ))}
@@ -13498,7 +13519,7 @@ export default function EvalCycleWizard({
                   <li key={m.id} data-testid="evc-wiz-calib-dup-row">
                     <b>{m.name}</b>{' '}
                     <span className="evc-wiz-calib-dup-meta">
-                      {[committeeDeptLabelOf(m), m.jobLevel].filter(Boolean).join(' · ')}
+                      {[committeeDeptLabelOf(m), optionName('jobLevel', m.jobLevel)].filter(Boolean).join(' · ')}
                     </span>{' '}
                     <span className="evc-wiz-calib-dup-titles">{titles.join(' · ')}</span>
                   </li>

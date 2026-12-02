@@ -19,6 +19,7 @@
 
 import { emailOk, jobPairIssue, nameHasEmail, normEmail, seenLeaderIdsOf } from './inviteRules.js';
 import { resolveKoreanParticles } from '../shared/koreanParticle.js';
+import { axisValueLabel } from './jobAxis.js';
 
 /**
  * 금액 칸 — 정수와 세 자리 쉼표만 받는다. 서버 `normalizeSalary`(hr-cell.util)와 같은 판정 (pivit-work PW-1998).
@@ -635,7 +636,12 @@ const TEMPLATE_SAMPLE = {
  */
 const TEMPLATE_SAMPLE_CODE = { payType: 'annual', payCycle: 'monthly', workSchedule: 'fixed' };
 
-/** 템플릿 CSV 텍스트 — BOM + 헤더 + 예시 1행. 직종을 켠 회사면 직종 열이 든다. */
+/**
+ * 템플릿 CSV 텍스트 — BOM + 헤더 + 예시 1행. 직종을 켠 회사면 직종 열이 든다.
+ * `opts.valueLabels`(`{ 칸 키: { 저장값: 이름 } }`)를 넘기면 예시 줄의 선택지 값을 회사가 바꾼 이름으로 적는다 —
+ * [직책] 탭에서 «팀원»의 이름을 «CEO»로 바꾼 회사에서 예시 «팀원»은 «CEO»로 저장된다(조직 설정 정책 §4-4 · E9).
+ * 예시로 고른 값(저장값)은 그대로다.
+ */
 export function buildInviteTemplateCsv(labels = {}, opts = {}) {
   const l = withDefaults(labels);
   const columns = inviteTemplateColumns(opts);
@@ -646,7 +652,7 @@ export function buildInviteTemplateCsv(labels = {}, opts = {}) {
     if (c.key === 'role') return l.roleMember;
     if (c.key === 'employmentStatus') return l.csvStatusActive;
     if (c.codes) return codeLabel(c.codes, TEMPLATE_SAMPLE_CODE[c.key], l);
-    return TEMPLATE_SAMPLE[c.key] ?? '';
+    return axisValueLabel(opts.valueLabels, c.key, TEMPLATE_SAMPLE[c.key]) ?? '';
   });
   const esc = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
   return `${CSV_BOM + [header, sample].map((r) => r.map(esc).join(',')).join('\r\n')}\r\n`;

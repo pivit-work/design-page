@@ -124,8 +124,9 @@ export function LeaderFilterSelect({ axis, label, options, selected, onToggle, t
 /**
  * 도구 줄 — 보기 전환 · 조직/직급/상태 거르기 · 이름 검색 · 정렬(대상자 기준만)을 **한 줄**에 둔다.
  * `search={false}` 면 검색 칸을 빼고 그린다 — 4단계는 검색을 요약 줄 둘째 줄에 둔다(PW-2113).
+ * `levelLabel` — 직급 저장값 → 보이는 이름(이름만 바꾼 직급 · 조직 설정 정책 §4-4 · E9). 거르기 값은 저장값 그대로.
  */
-export function LeaderToolbar({ L, tools, groups, levels, searchLabel, testPrefix, search = true }) {
+export function LeaderToolbar({ L, tools, groups, levels, levelLabel = (v) => v, searchLabel, testPrefix, search = true }) {
   const T = { ...LEADER_TOOL_LABELS, ...L };
   const target = tools.view === "target";
   const axes = target
@@ -134,7 +135,7 @@ export function LeaderToolbar({ L, tools, groups, levels, searchLabel, testPrefi
         [
           "levels",
           T.leaderToolLevel,
-          levels.map((v) => [v, v === LEADER_LEVEL_EMPTY ? T.leaderToolLevelEmpty : v]),
+          levels.map((v) => [v, v === LEADER_LEVEL_EMPTY ? T.leaderToolLevelEmpty : levelLabel(v)]),
         ],
         [
           "statuses",

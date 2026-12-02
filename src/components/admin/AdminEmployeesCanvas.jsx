@@ -9737,6 +9737,7 @@ export default function AdminEmployeesCanvas({
         <AdminInviteModal
           open
           canInviteAdmin={canInviteAdmin}
+          valueLabels={valueLabels}
           onClose={() => { setInviteOpen(false); setRehireOf(null); }}
           onSend={onSendInvites}
           orgUnits={orgUnits}

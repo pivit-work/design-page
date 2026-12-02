@@ -40,6 +40,7 @@ import { useLeaderTableTools } from './useLeaderTableTools.js';
 import { withoutLeavingBefore } from './evalRetiring.js';
 import RetiringTag from './RetiringTag.jsx';
 import EvalHintTip from './EvalHintTip.jsx';
+import { axisValueLabel } from '../admin/jobAxis.js';
 
 /** 로딩 자리 표시 줄 수 — 표 높이를 미리 잡아 레이아웃이 튀지 않게(§5.13.4 「로딩」). */
 const SKELETON_ROWS = 5;
@@ -130,6 +131,11 @@ export default function EvalLeaderAssignmentSection({
   concurrentCells = [],
   /** `(evaluateeId, concurrentUnitId, remove)` — 칸을 뺀다(true) · 다시 넣는다(false). */
   onConcurrentToggle,
+  /**
+   * 선택지 이름표 `{ jobLevel: { 저장값: 이름 }, jobPosition: { … } }`(조직 설정 정책 §4-4 · E9). 규칙 칩·요약 줄·직급 거르기에
+   * 보이는 글자만 이름으로 바꾼다 — 규칙에 저장하는 값과 행의 `level` 비교는 저장값 그대로.
+   */
+  valueLabels = null,
 }) {
   const [warnOnly, setWarnOnly] = useState(false);
   const tools = useLeaderTableTools(rounds);
@@ -265,9 +271,12 @@ export default function EvalLeaderAssignmentSection({
         </span>,
       );
     }
-    if (r.levels.length > 0) parts.push(<span key="l">{`${L.leaderRuleAxisLevel} ${r.levels.join('·')}`}</span>);
+    if (r.levels.length > 0)
+      parts.push(<span key="l">{`${L.leaderRuleAxisLevel} ${r.levels.map((v) => axisValueLabel(valueLabels, 'jobLevel', v)).join('·')}`}</span>);
     if (r.positions.length > 0)
-      parts.push(<span key="p">{`${L.leaderRuleAxisPosition} ${r.positions.join('·')}`}</span>);
+      parts.push(
+        <span key="p">{`${L.leaderRuleAxisPosition} ${r.positions.map((v) => axisValueLabel(valueLabels, 'jobPosition', v)).join('·')}`}</span>,
+      );
     if (parts.length === 0) return L.leaderRuleAll;
     return parts.flatMap((el, i) => (i === 0 ? [el] : [` ${L.leaderRuleAnd} `, el]));
   };
@@ -709,15 +718,16 @@ export default function EvalLeaderAssignmentSection({
                   {/* 직급·직책도 조직 줄과 같은 까닭(직책 50개면 칩이 [규칙 추가]를 밀어낸다)이라 같은 방식 —
                       고른 것만 칩으로 두고 같은 «선택» 목록에서 고른다 (PW-2570 · PW-2683). */}
                   {[
-                    ['levels', L.leaderRuleAxisLevel, ruleOptions.levels],
-                    ['positions', L.leaderRuleAxisPosition, ruleOptions.positions],
-                  ].map(([axis, label, opts]) =>
+                    ['levels', L.leaderRuleAxisLevel, ruleOptions.levels, 'jobLevel'],
+                    ['positions', L.leaderRuleAxisPosition, ruleOptions.positions, 'jobPosition'],
+                  ].map(([axis, label, opts, field]) =>
                     opts.length === 0 ? null : (
                       <div key={axis} className="evc-la-rule-axis" data-testid={`evc-la-rule-${axis}`}>
                         <span className="evc-la-hint">{label}</span>
                         <EvalWizardChipPicker
                           mode="dropdown"
                           options={opts}
+                          optionLabel={(v) => axisValueLabel(valueLabels, field, v)}
                           selected={ruleDraft[axis]}
                           onToggle={(v) => toggleDraftValue(axis, v, opts)}
                           onClear={() => setRuleDraft((d) => ({ ...d, [axis]: [] }))}
@@ -958,6 +968,7 @@ export default function EvalLeaderAssignmentSection({
           tools={tools}
           groups={groups}
           levels={levelOptions}
+          levelLabel={(v) => axisValueLabel(valueLabels, 'jobLevel', v)}
           searchLabel={L.leaderAsgSearch}
           testPrefix="evc-la"
           search={false}

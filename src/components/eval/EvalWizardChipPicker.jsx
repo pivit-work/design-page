@@ -40,6 +40,8 @@ export default function EvalWizardChipPicker({
   buttonLabel,
   /** dropdown — 값 → 보이는 이름(조직 id → 조직 이름 등). 검색도 이 이름으로 거른다. */
   optionLabel,
+  /** dropdown — 옛 선택(extraSelected) 값 → 보이는 이름. 없으면 칩은 optionLabel, 목록 줄은 값 그대로(전과 같다). */
+  extraOptionLabel,
   /** dropdown — 칩으로 보이는 최대 개수. 넘으면 «외 N개» 가 남은 것을 목록 맨 위에 띄워 연다. */
   chipMax = 6,
   /** dropdown — «외 {{count}}개». */
@@ -68,6 +70,7 @@ export default function EvalWizardChipPicker({
         searchPlaceholder={searchPlaceholder}
         buttonLabel={buttonLabel}
         optionLabel={optionLabel}
+        extraOptionLabel={extraOptionLabel}
         chipMax={chipMax}
         moreLabel={moreLabel}
         removeLabel={removeLabel}
@@ -233,6 +236,7 @@ function ChipPickerDropdown({
   searchPlaceholder,
   buttonLabel,
   optionLabel,
+  extraOptionLabel,
   chipMax = 6,
   moreLabel,
   removeLabel,
@@ -253,6 +257,7 @@ function ChipPickerDropdown({
   }, [open]);
 
   const nameOf = (v) => (optionLabel ? optionLabel(v) : v) ?? '';
+  const extraNameOf = (v) => (extraOptionLabel ? extraOptionLabel(v) : nameOf(v)) ?? '';
   const ids = {
     button: testIds.button ?? `${testIdPrefix}s-pick`,
     chip: testIds.chip ?? ((v) => `${testIdPrefix}s-selected-${v}`),
@@ -323,21 +328,24 @@ function ChipPickerDropdown({
             <ChevronDownGlyph size={16} aria-hidden="true" />
           </Button>
         </span>
-        {shown.map(({ v, remove, extra }) => (
-          <Chip
-            key={`${extra ? 'x:' : ''}${v}`}
-            selected
-            className="evc-pick-chip"
-            onRemove={disabled ? undefined : remove}
-            removeLabel={removeLabel ? removeLabel(nameOf(v)) : nameOf(v)}
-            removeProps={{
-              'data-testid': extra ? `${testIdPrefix}s-remove-extra-${v}` : ids.remove(v),
-            }}
-            data-testid={extra ? `${testIdPrefix}s-selected-extra-${v}` : ids.chip(v)}
-          >
-            <span title={nameOf(v)}>{nameOf(v) || v}</span>
-          </Chip>
-        ))}
+        {shown.map(({ v, remove, extra }) => {
+          const name = extra ? extraNameOf(v) : nameOf(v);
+          return (
+            <Chip
+              key={`${extra ? 'x:' : ''}${v}`}
+              selected
+              className="evc-pick-chip"
+              onRemove={disabled ? undefined : remove}
+              removeLabel={removeLabel ? removeLabel(name) : name}
+              removeProps={{
+                'data-testid': extra ? `${testIdPrefix}s-remove-extra-${v}` : ids.remove(v),
+              }}
+              data-testid={extra ? `${testIdPrefix}s-selected-extra-${v}` : ids.chip(v)}
+            >
+              <span title={name}>{name || v}</span>
+            </Chip>
+          );
+        })}
         {hidden > 0 && (
           <Button
             className="evc-pick-more"
@@ -411,8 +419,8 @@ function ChipPickerDropdown({
                 <span className="evc-pick-box" aria-hidden="true">
                   <CheckGlyph size={11} />
                 </span>
-                <span className="evc-pick-name" title={v}>
-                  {v}
+                <span className="evc-pick-name" title={extraOptionLabel ? extraNameOf(v) : v}>
+                  {extraOptionLabel ? extraNameOf(v) : v}
                 </span>
               </Button>
             ))}

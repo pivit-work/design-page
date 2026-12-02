@@ -686,6 +686,11 @@ export default function AdminInviteModal({
    */
   fieldOptions = {},
   /**
+   * 선택지 이름표 `{ 칸 키: { 저장값: 이름 } }`(조직 설정 정책 §4-4 · E9). 지금은 CSV 양식 예시 줄만 쓴다 —
+   * 이름만 바꾼 선택지(«팀원» → «CEO»)를 예시 줄에 지금 이름으로 적는다.
+   */
+  valueLabels = null,
+  /**
    * 직군 값 → 그 직군의 직렬 값 목록 (§1-3-d 매핑, INV-3).
    *
    * 직렬 Select 를 이 표로 좁히고, 직군을 고르기 전에는 잠근다. **비어 있으면
@@ -1084,7 +1089,7 @@ export default function AdminInviteModal({
   /* ── CSV 업로드(§2-4) ────────────────────────────────────────────────── */
 
   const downloadTemplate = () => {
-    const blob = new Blob([buildInviteTemplateCsv(labels, { jobCategoryEnabled, seatFieldsEnabled })], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob([buildInviteTemplateCsv(labels, { jobCategoryEnabled, seatFieldsEnabled, valueLabels })], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
