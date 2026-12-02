@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import DatePicker from './DatePicker.jsx';
 import { resolveUiLocale } from './uiLocale.js';
 import { useFieldControl } from './formField.js';
 import { isIsoDate, normalize } from './dateText.js';
+import useSelectAllOnClick from './useSelectAllOnClick.js';
 
 /**
  * DateInput — 브라우저 기본 날짜 칸(`<input type="date">`)을 대신하는 날짜 칸 (PW-793).
@@ -38,6 +40,11 @@ import { isIsoDate, normalize } from './dateText.js';
  *              위치 기준 상자(span.dp-date-anchor · block · relative)로 감싼다 — 달력이 그 상자 기준으로 붙어 창 안쪽
  *              스크롤 칸과 함께 움직인다. 부르는 쪽이 `> input` 으로 칸을 칠했다면 `> .dp-date-anchor > input` 도 함께 (pivit-work PW-2992)
  *   ...rest    aria-label·data-testid·disabled·id·name 등은 칸에 그대로 붙는다
+ *
+ * 키보드 (pivit-work PW-3226): Tab · Shift+Tab 으로 칸을 떠나면 달력을 닫는다 — 달력은 칸 바로 뒤에 그려져서, 열어 둔 채
+ * Tab 하면 다음 자리가 달력의 «이전 달» 버튼이 되어 이어 친 글자(다음 시각 칸 값)가 사라졌다. 달력 안을 Tab 으로 도는
+ * 날짜 고르기는 정책서(screen-common-date-picker §5 · §6)에 없다 — 키보드는 칸에 직접 친다.
+ * 마우스로 눌러 들어오면 글자 전체를 골라 둔다 — 꽉 찬 칸(10글자)에 친 글자가 안 들어가지 않고 덮어쓴다.
  */
 
 const toDate = (iso) => {
@@ -71,6 +78,9 @@ export default function DateInput({
   startView = 'day',
   onRevert,
   pickerPlacement = 'auto',
+  onKeyDown,
+  onMouseDown,
+  onMouseUp,
   ...rest
 }) {
   // 이름표·오류 문구 틀(FormField) 안에 있으면 그 id·설명·틀림 표시를 받는다 (PW-1012).
@@ -83,6 +93,7 @@ export default function DateInput({
   const [draft, setDraft] = useState(current);
   const [picker, setPicker] = useState(null);
   const ref = useRef(null);
+  const selectAll = useSelectAllOnClick({ onMouseDown, onMouseUp });
 
   // 바깥에서 값이 바뀌면(달력·초기화·서버 값) 칸도 따라간다 — 렌더 중에 맞춘다.
   const [seen, setSeen] = useState(current);
@@ -148,13 +159,20 @@ export default function DateInput({
         readOnly={readOnly}
         onChange={(e) => onType(e.target.value)}
         onClick={open}
+        {...selectAll}
         onBlur={onBlur}
         onKeyDown={(e) => {
+          onKeyDown?.(e);
           if (e.key === 'ArrowDown' && !picker) { e.preventDefault(); open(); }
+          // Tab · Shift+Tab 으로 떠나면 달력을 먼저 지운다 — 브라우저가 다음 자리를 고르기 전에 DOM 에서 빠져야
+          // 커서가 달력 버튼이 아니라 다음 칸으로 간다(PW-3226). 값은 칸을 떠날 때(onBlur) 종전대로 맞춘다.
+          if (e.key === 'Tab' && picker) flushSync(() => setPicker(null));
         }}
       />
       {picker && (
         <DatePicker
+          // 달력이 열린 채 날짜를 온전히 치면 그 달을 보인다 — 정책서 §3 «값이 있으면 그 값의 달»과 같다(PW-3226 · 어니스트 11-30).
+          key={isIsoDate(current) ? current.slice(0, 7) : ''}
           anchorRect={picker.rect}
           anchorEl={picker.el}
           selectedDate={selected}

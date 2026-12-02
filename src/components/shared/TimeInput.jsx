@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFieldControl } from './formField.js';
+import useSelectAllOnClick from './useSelectAllOnClick.js';
 
 /**
  * TimeInput — 브라우저 기본 시각 칸(`<input type="time">`)을 대신하는 24시간 시각 칸 (PW-793).
@@ -20,6 +21,9 @@ import { useFieldControl } from './formField.js';
  *
  * 🔴 디자인 원본이 없는 칸이다 — 평가·어드민·내 설정 화면(디자이너를 기다리지 않고
  * 개발이 만들어도 되는 화면)에서만 쓴다. 그 밖의 화면은 디자이너 카드(PW-803)를 기다린다.
+ *
+ * 마우스로 눌러 들어오면 글자 전체를 골라 둔다 — 5글자가 꽉 찬 칸(`09:00`)을 누르기만 하고 치면 글자가 안 들어갔다
+ * (pivit-work PW-3226). 친 글자가 그 값을 덮어쓴다.
  */
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -48,6 +52,8 @@ export default function TimeInput({
   placeholder = 'HH:MM',
   size = 7,
   invalid,
+  onMouseDown,
+  onMouseUp,
   ...rest
 }) {
   // 이름표·오류 문구 틀(FormField) 안에 있으면 그 id·설명·틀림 표시를 받는다 (PW-1012).
@@ -60,6 +66,7 @@ export default function TimeInput({
   const [draft, setDraft] = useState(current);
   // 없는 시각이 칸에 남아 있다 — onValidityChange 를 줄 때만 생긴다.
   const [bad, setBad] = useState(false);
+  const selectAll = useSelectAllOnClick({ onMouseDown, onMouseUp });
 
   // 바깥에서 값이 바뀌면(달력·초기화·서버 값) 칸도 따라간다 — 렌더 중에 맞춘다.
   const [seen, setSeen] = useState(current);
@@ -95,6 +102,7 @@ export default function TimeInput({
       placeholder={placeholder}
       maxLength={5}
       size={size}
+      {...selectAll}
       onChange={(e) => {
         const raw = e.target.value;
         setDraft(raw);
