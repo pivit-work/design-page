@@ -3484,6 +3484,13 @@ export default function EvalCycleWizard({
     setPicker({ field, rect: e.currentTarget.getBoundingClientRect(), el: e.currentTarget });
   // 단계별 일정 date picker 팝오버: { phaseId, field:'start'|'end', rect, el }
   const [schedPicker, setSchedPicker] = useState(null);
+  /* PW-3226 — 달력 안 버튼(‹ › 를 누른 뒤)에서 Tab 으로 달력을 빠져나가면 닫는다 — 공용 DateInput 과 같은 규칙.
+     갈 곳이 없는 떠남(null)은 바깥 누르기가 맡는다. 칸 자신으로 돌아가는 것(Shift+Tab)은 남긴다. */
+  const closeOnFocusOut = (close, anchorEl) => (e) => {
+    const to = e.relatedTarget;
+    if (!(to instanceof Element) || e.currentTarget.contains(to) || to === anchorEl) return;
+    close();
+  };
   const openSchedPicker = (phaseId, field) => (e) =>
     setSchedPicker({ phaseId, field, rect: e.currentTarget.getBoundingClientRect(), el: e.currentTarget });
 
@@ -9235,6 +9242,7 @@ export default function EvalCycleWizard({
                     setPicker(null);
                   }}
                   onClose={() => setPicker(null)}
+                  onBlur={closeOnFocusOut(() => setPicker(null), picker?.el)}
                 />
               )}
 
@@ -10471,6 +10479,7 @@ export default function EvalCycleWizard({
                     setD0Picker(null);
                   }}
                   onClose={() => setD0Picker(null)}
+                  onBlur={closeOnFocusOut(() => setD0Picker(null), d0Picker?.el)}
                 />
               )}
               {overlapPairs.length > 0 && (
@@ -11040,6 +11049,7 @@ export default function EvalCycleWizard({
                       setSchedPicker(null);
                     }}
                     onClose={() => setSchedPicker(null)}
+                    onBlur={closeOnFocusOut(() => setSchedPicker(null), schedPicker?.el)}
                   />
                 );
               })()}
