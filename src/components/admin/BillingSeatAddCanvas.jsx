@@ -316,7 +316,10 @@ export default function BillingSeatAddCanvas({
                             {cardBlocked && (
                               <>
                                 {' '}
-                                <StatusBadge tone="success" className="admin-pill">{labels.wireRecommended}</StatusBadge>
+                                {/* 줄 높이(24)를 물려받으면 딱지가 32px 로 커져 제목 위로 튀어나온다 — 딱지 제 높이로 가운데 맞춤 */}
+                                <span style={{ display: 'inline-flex', verticalAlign: 'middle', lineHeight: 1 }}>
+                                  <StatusBadge tone="success" className="admin-pill">{labels.wireRecommended}</StatusBadge>
+                                </span>
                               </>
                             )}
                             <span style={METHOD_DESC_STYLE}>{labels.methodWireDesc}</span>
