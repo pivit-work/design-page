@@ -1448,7 +1448,7 @@ export default function BillingOverviewCanvas({
                   {Array.isArray(quote.lines) && quote.lines.length > 1 && (
                     <div data-testid="billing-refund-lines" style={{ ...COL, alignSelf: 'stretch' }}>
                       {quote.lines.map((line) => (
-                        <div key={line.invoiceId} style={{ ...TEXT_SM, display: 'flex', justifyContent: 'space-between' }}>
+                        <div key={`${line.kind}-${line.invoiceId}`} style={{ ...TEXT_SM, display: 'flex', justifyContent: 'space-between' }}>
                           <span>{line.kind === 'plan_change' ? labels.refundLinePlanChange : line.kind === 'addon' ? labels.refundLineAddon : line.kind === 'seat' ? labels.refundLineSeat : labels.refundLineSubscription}</span>
                           <span>{won(line.amount)}</span>
                         </div>
