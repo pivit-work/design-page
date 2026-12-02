@@ -59,4 +59,6 @@ jobs:
 
       - run: npm publish --tag hotfix
         env:
+          # 저장소 .npmrc 가 `${GITHUB_TOKEN}` 을 읽는다 — NODE_AUTH_TOKEN 만으로는 401 (2026-12-02)
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
