@@ -410,6 +410,7 @@ export { AdminAiPromptsCanvas } from './admin/index.js';
 export { BillingOverviewCanvas } from './admin/index.js';
 export { BillingPlansCanvas } from './admin/index.js';
 export { BillingCheckoutCanvas } from './admin/index.js';
+export { BillingSeatAddCanvas } from './admin/index.js';
 export { BillingMethodsCanvas } from './admin/index.js';
 export { BillingHistoryCanvas } from './admin/index.js';
 export { BillingSettingsCanvas } from './admin/index.js';

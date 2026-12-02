@@ -88,6 +88,11 @@ const DEFAULT_LABELS = {
     renewalTax: (email) => kp(`송금하시면 보통 30분 안에 자동으로 확인되고, ${email}(으)로 전자세금계산서를 보내 드립니다.`),
     seatAddTax: '송금하시면 보통 30분 안에 자동으로 확인되고, 전자세금계산서를 보내 드립니다.',
     seatAddCard: '카드를 등록하시면 다음부터 구성원이 늘 때 카드로 바로 결제됩니다.',
+    // 연간 좌석 추가 청구서 (pivit-work PW-3506 · checkout policy §2-F «입금이 확인된 순간 열림 · 기한(7일)이 지나면 청구서만 만료»)
+    annualSeatsSplit: '나눠 보내셔도 합계가 같아지면 확인됩니다. 전액이 확인된 뒤에 좌석이 열립니다.',
+    annualSeatsOpens: (n) => `송금하시면 보통 30분 안에 자동으로 확인되어 바로 ${n}석이 열리고 메일을 보내 드립니다. 은행 점검 시간에는 늦어질 수 있습니다.`,
+    annualSeatsPartial: (n) => `남은 금액을 보내 주시면 자동으로 확인되어 바로 ${n}석이 열립니다.`,
+    annualSeatsExpires: '기한이 지나면 이 청구서만 만료되고 구매한 좌석은 그대로입니다.',
   },
   renewalWarnTitle: (date) => `${date}에 구독이 갱신됩니다.`,
   renewalWarnBody: '그날 23:59까지 입금되지 않으면 결제 실패로 바뀌고, 7일 뒤 유료 기능이 잠깁니다.',
@@ -562,14 +567,19 @@ export default function BillingDepositCanvas({
   const partial = deposit.state === 'partial';
   const renewal = deposit.kind === 'renewal';
   const seatAdd = deposit.kind === 'seat_add';
-  const firstLike = !renewal && !seatAdd;
+  // 연간 좌석 추가 청구서 (pivit-work PW-3506) — 요금제가 «시작»하지 않고 좌석이 «열린다»
+  const annualSeats = deposit.kind === 'annual_seats';
+  const firstLike = !renewal && !seatAdd && !annualSeats;
   const issuedTax = (deposit.taxInvoices ?? []).find((t) => t.status === 'issued');
   const issuingTax = (deposit.taxInvoices ?? []).some((t) => t.status === 'issuing');
   const amountLabel = partial
     ? L.amountLabelPartial(deposit.receivedAmount)
     : renewal || seatAdd ? L.amountLabelRenewal : L.amountLabel;
   const notes = partial
-    ? [L.notes.partialStarts(deposit.planName), L.notes.partialExpires]
+    ? [annualSeats ? L.notes.annualSeatsPartial(deposit.seatsAdded) : L.notes.partialStarts(deposit.planName), L.notes.partialExpires]
+    : annualSeats
+      ? [L.notes.autoMatch, L.notes.annualSeatsSplit, L.notes.annualSeatsOpens(deposit.seatsAdded),
+        deposit.prepay ? L.notes.expiresPrepay : L.notes.annualSeatsExpires]
     : renewal
       ? [L.notes.renewalSeats, L.notes.renewalEarly, L.notes.renewalTax(deposit.recipientEmail)]
       : seatAdd

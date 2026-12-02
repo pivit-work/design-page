@@ -38,6 +38,7 @@ export { default as AdminAiPromptsCanvas } from './AdminAiPromptsCanvas.jsx';
 export { default as BillingOverviewCanvas } from './BillingOverviewCanvas.jsx';
 export { default as BillingPlansCanvas } from './BillingPlansCanvas.jsx';
 export { default as BillingCheckoutCanvas } from './BillingCheckoutCanvas.jsx';
+export { default as BillingSeatAddCanvas } from './BillingSeatAddCanvas.jsx';
 export { default as BillingMethodsCanvas } from './BillingMethodsCanvas.jsx';
 export { default as BillingHistoryCanvas } from './BillingHistoryCanvas.jsx';
 export { default as BillingSettingsCanvas } from './BillingSettingsCanvas.jsx';

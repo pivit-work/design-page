@@ -113,6 +113,16 @@ const DEFAULT_LABELS = {
   // 수습도 좌석으로 센다(PW-1348) — 「재직」만 쓰면 수습이 빠지는 것처럼 읽힌다 (PW-1949).
   seatAutoNote: '좌석은 재직·수습 구성원 수로 자동 산정됩니다. 구성원 초대·비활성으로 조정 → 다음 청구일 반영.',
   manageMembers: '구성원 관리',
+  // 연간 좌석 줄 (pivit-work PW-3506 · screen-billing-overview.policy.md §2 «연간 좌석 줄») — 고정 이름의 숫자
+  annualSeatsPurchased: '구매한 좌석',
+  annualSeatsUsed: '쓰는 중',
+  annualSeatsVacant: '빈 자리',
+  annualSeatsVacantWithPending: (vacant, pending) => `${vacant}(초대 대기 ${pending}명 포함)`,
+  annualSeatsContractEnd: '계약 끝',
+  annualSeatsVacantNote: '새 구성원은 빈 자리를 추가 결제 없이 씁니다.',
+  annualSeatsFullNote: '좌석이 모두 찼습니다 — 새 구성원을 더하려면 좌석을 추가해 주세요.',
+  annualSeatsAdd: '좌석 추가',
+  annualSeatsAutoNote: '연간은 구매한 좌석을 계약 끝까지 유지합니다. 인원이 줄면 빈 자리로 남고, 늘리려면 [좌석 추가]에서 신청한 달을 뺀 남은 달 몫을 결제합니다.',
 
   nextBillingLabel: '다음 청구',
   // ── 요금제 변경 뒤의 다음 청구 · 업그레이드 철회 (pivit-work PW-2475 · screen-billing-overview §2·§4 ⓒ) ──
@@ -551,6 +561,14 @@ export default function BillingOverviewCanvas({
    *    billedSeats, overageSeats, daysUntilContractEnd }`
    */
   contract = null,
+  /**
+   * 연간 «이용 중»의 좌석 (pivit-work PW-3506 · overview policy §2 «연간 좌석 줄»). 있으면 «활성 좌석» 게이지 대신
+   * «구매한 좌석 · 쓰는 중 · 빈 자리 · 계약 끝» 네 칸과 안내 한 줄을 그린다. 월간 · 체험 · Free · 해지는 `null`.
+   * `{ purchased, used, vacant, pendingInvites, contractEnd }`
+   */
+  annualSeats = null,
+  /** 연간 좌석 줄의 [좌석 추가] — 결제 권한자(`canEdit`)에게만 보인다. 안 주면 버튼이 없다. */
+  onAddSeats,
   /**
    * 녹음 풀 배너 (PW-1023 · screen-billing-overview.policy.md 「녹음 풀 배너」 행).
    * 회사 녹음 시간을 80% 이상 썼거나 다 썼을 때만 채운다 — `null` 이면 그리지 않는다.
@@ -1145,6 +1163,10 @@ export default function BillingOverviewCanvas({
               {sub.status === 'active' && !isFree && !sub.cancelAtPeriodEnd && !holding && (
                 <Btn kind="secondary" onClick={onNavigatePlans} disabled={!canEdit}>{labels.changePlan}</Btn>
               )}
+              {/* [좌석 추가] — 연간 «이용 중» · 결제 권한자에게만(그 밖에는 버튼 없음 · overview policy §2 «연간 좌석 줄») */}
+              {annualSeats && canEdit && onAddSeats && !sub.cancelAtPeriodEnd && !holding && (
+                <Btn onClick={onAddSeats}>{labels.annualSeatsAdd}</Btn>
+              )}
               {sub.status === 'past_due' && (dunningDeposit
                 // 계좌로 내는 회사 — 결제 실패 띠와 같게 [결제수단 갱신] 대신 [입금 안내 보기] (PW-3272)
                 ? <Btn onClick={dunningDeposit.onAction} disabled={!canEdit}>{dunningDeposit.actionLabel}</Btn>
@@ -1160,6 +1182,32 @@ export default function BillingOverviewCanvas({
         {/* ② 활성 좌석 — «활성 좌석 · N명» 한 줄 + 아래 설명과 [구성원 관리] 한 줄 */}
         <Panel.Section testId="billing-seat-section">
           <Stack gap="md">
+            {/* 연간 좌석 줄 (pivit-work PW-3506) — 게이지 대신 고정 이름의 네 칸. 아래 협의 계약 정보와 같은 격자 · 같은 글 */}
+            {annualSeats && (
+              <>
+                <div data-testid="billing-annual-seats" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(120px,1fr))', gap: 'var(--spacing-lg)' }}>
+                  {[
+                    [labels.annualSeatsPurchased, annualSeats.purchased],
+                    [labels.annualSeatsUsed, annualSeats.used],
+                    [labels.annualSeatsVacant, annualSeats.pendingInvites > 0
+                      ? labels.annualSeatsVacantWithPending(annualSeats.vacant, annualSeats.pendingInvites)
+                      : annualSeats.vacant],
+                    [labels.annualSeatsContractEnd, annualSeats.contractEnd],
+                  ].map(([k, v]) => (
+                    <div key={k} style={COL}>
+                      <span style={TEXT_XS}>{k}</span>
+                      <span style={{ ...TEXT_SM, fontWeight: 700, color: 'var(--text-primary)' }}>{v}</span>
+                    </div>
+                  ))}
+                </div>
+                {annualSeats.vacant > 0 ? (
+                  <p data-testid="billing-annual-seats-note" style={TEXT_XS}>{labels.annualSeatsVacantNote}</p>
+                ) : (
+                  <p data-testid="billing-annual-seats-note" role="status" style={{ ...TEXT_XS, color: TONE_COLOR.warn }}>{labels.annualSeatsFullNote}</p>
+                )}
+              </>
+            )}
+            {!annualSeats && (
             <div style={ROW}>
               <span style={ROW_KEY}>
                 {labels.activeSeats}
@@ -1174,6 +1222,7 @@ export default function BillingOverviewCanvas({
                   : labels.seatsPaidCount(sub.seats)}
               </span>
             </div>
+            )}
             {plan.seatLimit && (
               <div style={BAR}><div style={barFill(seatPct, seatBarColor)} /></div>
             )}
@@ -1231,7 +1280,7 @@ export default function BillingOverviewCanvas({
             )}
             {/* 좌석 조정 동선 안내 */}
             <div style={ROW}>
-              <span style={{ ...TEXT_XS, flex: '1 1 240px', minWidth: 0 }}>{labels.seatAutoNote}</span>
+              <span style={{ ...TEXT_XS, flex: '1 1 240px', minWidth: 0 }}>{annualSeats ? labels.annualSeatsAutoNote : labels.seatAutoNote}</span>
               <span style={PUSH_RIGHT}>
                 <LinkButton onClick={onNavigateMembers}>{labels.manageMembers}</LinkButton>
               </span>

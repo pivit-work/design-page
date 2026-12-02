@@ -207,6 +207,7 @@ const DEFAULT_LABELS = {
   termsAmountNegotiated: (min) =>
     `매 결제 금액은 결제일의 활성 구성원 수 × 좌석 단가입니다. 약정 최소 좌석(${min}명) 아래로는 내려가지 않습니다.`,
   termsFirstCycle: '첫 결제 주기 안에 구성원이 늘면 남은 기간만큼 바로 추가 결제됩니다.',
+  termsFirstCycleAnnual: '연간은 구매한 좌석을 계약 끝까지 유지합니다. 인원이 줄어도 금액은 줄지 않고, 좌석을 늘리려면 [좌석 추가]에서 신청한 달을 뺀 남은 달 몫을 한 번에 결제합니다.',
   termsCancel: '해지는 구독 현황에서 언제든 할 수 있고, 해지해도 이번 주기 끝까지 이용하신 뒤 무료 플랜으로 바뀝니다.',
   termsRefundMonthly: '월간 구독은 중도 해지 시 남은 기간을 환불하지 않습니다.',
   termsRefundAnnual: '연간 구독은 중도 해지 시 사용분을 정가로 차감한 잔액을 환불합니다.',
@@ -858,7 +859,8 @@ export default function BillingCheckoutCanvas({
                   </li>
                 )}
                 <li>{wirePicked ? labels.termsAmountWire : quoteOk ? labels.termsAmountNegotiated(minSeats) : labels.termsAmount}</li>
-                <li>{wirePicked ? labels.termsFirstCycleWire : labels.termsFirstCycle}</li>
+                {/* ③ 연간(요금제 변경 모드 밖)은 구매한 좌석 · [좌석 추가] 문장(pivit-work PW-3506 · checkout policy §2 요약 블록 ③ 2026-11-30) */}
+                <li>{annual && !planChange ? labels.termsFirstCycleAnnual : wirePicked ? labels.termsFirstCycleWire : labels.termsFirstCycle}</li>
                 <li>{labels.termsCancel}</li>
                 <li>
                   {termsAnnual ? labels.termsRefundAnnual : labels.termsRefundMonthly}{' '}
