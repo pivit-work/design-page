@@ -1045,7 +1045,7 @@ function FamilyTab({ family, today, labels, saveState, onSave, onAddDependent, o
             aria-label={L.maritalStatus}
             data-testid="family-marital"
           >
-            <option value="">-</option>
+            <option value=""></option>
             {Object.entries(L.maritalOptions).map(([k, v]) => (
               <option key={k} value={k}>{v}</option>
             ))}
@@ -2436,7 +2436,7 @@ export default function MySettingsCanvas({
                       disabled={isReadOnly('gender')}
                       aria-label={labels.profile.gender}
                     >
-                      <option value="">-</option>
+                      <option value=""></option>
                       {Object.entries(labels.profile.genderOptions).map(([k, v]) => (
                         <option key={k} value={k}>{v}</option>
                       ))}

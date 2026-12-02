@@ -430,7 +430,7 @@
 .onb-drop-icon { display: flex; color: var(--onb-muted); }
 .onb-drop.is-over .onb-drop-icon { color: var(--onb-brand); }
 .onb-drop-title { margin: 0; font-size: 14px; font-weight: 600; color: var(--onb-text); }
-.onb-drop-desc { margin: 0; font-size: 12px; color: var(--onb-muted); }
+.onb-drop-desc { margin: 0; font-size: 12px; color: var(--onb-sub); }
 .onb-drop-file { margin: 0; font-size: 12px; font-weight: 600; color: var(--onb-brand); }
 .onb-drop input { display: none; }
 
