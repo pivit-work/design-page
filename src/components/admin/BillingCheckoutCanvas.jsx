@@ -735,9 +735,9 @@ export default function BillingCheckoutCanvas({
                     lines={[
                       wirePicked && labels.planChangeWireLead(total),
                       nextAnnual
-                        ? labels.planChangeNextAnnual(planChange.nextBillingDate, planChange.seats,
+                        ? labels.planChangeNextAnnual(planChange.nextBillingDate, planChange.nextSeats ?? planChange.seats,
                           planChange.nextUnitPrice, nextMonth, nextDate)
-                        : labels.planChangeNextMonthly(planChange.nextBillingDate, planChange.seats,
+                        : labels.planChangeNextMonthly(planChange.nextBillingDate, planChange.nextSeats ?? planChange.seats,
                           planChange.nextUnitPrice, planChange.anchorDay),
                       planChange.intervalSwitch && labels.planChangeIntervalSwitch(nextAnnual),
                       // 앱이 만든 안내 줄 — 워크 → 목표 + 워크 «세 기능은 그대로 · 목표 기능이 더해짐» · 끝나는 패키지 (pivit-work PW-3295)

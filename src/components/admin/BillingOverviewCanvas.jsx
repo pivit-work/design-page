@@ -1316,8 +1316,8 @@ export default function BillingOverviewCanvas({
                         sub.interval === 'annual' ? 12 : 1,
                       )}
                   </p>
-                  {/* 연간 «이용 중» — 위 금액은 지금 쓰는 중 인원 예상액이라 퇴사하면 줄어 보인다. 갱신 때 다시 센다는 단서 (overview §2 «다음 청구일·예상 청구액» · pivit-work PW-3506 · David 2026-12-02 B). 해지 예약 · 청구 주기 변경 예약 · 결제 실패면 그리지 않는다 */}
-                  {annualSeats && sub.status === 'active' && !sub.cancelAtPeriodEnd && !scheduled && (
+                  {/* 연간 «이용 중» — 위 금액은 지금 쓰는 중 인원 예상액이라 퇴사하면 줄어 보인다. 갱신 때 다시 센다는 단서 (overview §2 «다음 청구일·예상 청구액» · pivit-work PW-3506 · David 2026-12-02 B). 해지 예약 · 청구 주기 변경 예약 · 결제 실패면 그리지 않는다. 즉시 해지·환불 처리 중 · 업그레이드 철회 보류(holding)는 갱신이 없고, 협의 약정 최소 좌석 밑이면 인원으로 다시 세지 않으므로 그리지 않는다 */}
+                  {annualSeats && sub.status === 'active' && !sub.cancelAtPeriodEnd && !scheduled && !holding && !contractUnderMin && (
                     <p data-testid="billing-annual-next-note" style={TEXT_XS}>{labels.annualSeatsNextNote}</p>
                   )}
                   {/* 산 패키지 라인 — 같은 청구서에 붙어 함께 결제된다 (위 금액에 이미 더해져 있다 · PW-2782) */}

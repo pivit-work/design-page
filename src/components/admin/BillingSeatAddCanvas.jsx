@@ -52,7 +52,7 @@ const DEFAULT_LABELS = {
   wireRecommended: '권장',
   overLimitTitle: '세금계산서를 받고 회사 통장으로 송금하시길 권합니다',
   overLimitWhy: '한 번에 결제되고 전자세금계산서가 나옵니다.',
-  wireNote: (email, add) => `입금이 확인되면 ${email}로 전자세금계산서를 보내 드립니다. 송금하시면 보통 30분 안에 자동으로 확인되어 바로 ${add}석이 열립니다.`,
+  wireNote: (email, add) => `입금이 확인되면 ${email} 주소로 전자세금계산서를 보내 드립니다. 송금하시면 보통 30분 안에 자동으로 확인되어 바로 ${add}석이 열립니다.`,
   termsTitle: '좌석 추가 결제 조건',
   terms1: (q) => `오늘 결제하는 금액은 ${q.startMonth}월부터 계약 끝(${q.contractEnd})까지의 몫입니다. 신청한 달은 무료입니다.`,
   terms1FirstMonth: (q) => `오늘 결제하는 금액은 ${q.startMonth}월부터 계약 끝(${q.contractEnd})까지의 몫입니다.`,
