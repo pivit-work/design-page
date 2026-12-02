@@ -102,9 +102,9 @@ function orDash(value, dash) {
 const unitOf = (currency) => (!currency || currency === 'KRW' ? '원' : currency);
 const SALARY_MASK = '●●●,●●●,●●●';
 function formatAmount(amount, currency) {
-  if (amount == null || amount === '') return '-';
+  if (amount == null || amount === '') return '';
   const n = typeof amount === 'string' ? Number(amount) : amount;
-  if (Number.isNaN(n)) return '-';
+  if (Number.isNaN(n)) return '';
   return `${n.toLocaleString('ko-KR')} ${unitOf(currency)}`;
 }
 
@@ -346,7 +346,7 @@ export default function MyProfileCanvas({
               <div>
                 <div className="msc-pair-label">{L.comp.effectiveDate}</div>
                 <div className="msc-pair-value" data-testid="myprofile-comp-effective">
-                  {(comp && comp.effectiveDate) || '-'}
+                  {(comp && comp.effectiveDate) || ''}
                 </div>
               </div>
             </div>

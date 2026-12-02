@@ -641,9 +641,9 @@ function AvatarBox({ photoUrl, initial, color, className, testId }) {
 const unitOf = (currency) => (!currency || currency === 'KRW' ? '원' : currency);
 const SALARY_MASK = '●●●,●●●,●●●';
 function formatAmount(amount, currency) {
-  if (amount == null || amount === '') return '-';
+  if (amount == null || amount === '') return '';
   const n = typeof amount === 'string' ? Number(amount) : amount;
-  if (Number.isNaN(n)) return '-';
+  if (Number.isNaN(n)) return '';
   return `${n.toLocaleString('ko-KR')} ${unitOf(currency)}`;
 }
 function MaskedAmount({ amount, currency, revealed, testId }) {
@@ -666,7 +666,7 @@ function ReadonlyPairs({ pairs }) {
           {/* p.badge 는 값 옆에 붙는 짧은 상태 라벨(예: 이 값이 남에게 공개되는지).
               값 자체는 그대로 두고 상태만 알린다 — 값을 감추면 본인도 확인할 수 없다. */}
           <div className="msc-pair-value">
-            {p.value || '-'}
+            {p.value || ''}
             {p.badge && (
               <StatusBadge className={`msc-pair-badge is-${p.badgeTone || 'muted'}`} data-testid={p.badgeTestId}>
                 {p.badge}
@@ -850,9 +850,11 @@ function MyProfileTab({ me, activePhoto, myProfile, labels, onEdit, titleHelp })
             <GradeBadge grade={mp.latestEval.grade} />
             <div>
               <div className="msc-notif-label">{mp.latestEval.period}</div>
-              <div className="msc-notif-sub">
-                {L.evaluator}: {mp.latestEval.evaluator || '-'}
-              </div>
+              {mp.latestEval.evaluator ? (
+                <div className="msc-notif-sub">
+                  {L.evaluator}: {mp.latestEval.evaluator}
+                </div>
+              ) : null}
             </div>
           </div>
         ) : (
@@ -883,7 +885,7 @@ function MyProfileTab({ me, activePhoto, myProfile, labels, onEdit, titleHelp })
             </div>
             <div>
               <div className="msc-pair-label">{L.effectiveDate}</div>
-              <div className="msc-pair-value">{mp.compCurrent.effectiveDate || '-'}</div>
+              <div className="msc-pair-value">{mp.compCurrent.effectiveDate || ''}</div>
             </div>
           </div>
         ) : (
@@ -1185,7 +1187,7 @@ function OrgTab({ org, labels, onAdd, onDelete, onUpload, onDownload, onDeleteDo
   const certReady = Boolean((d.name || '').trim()) && !certReversed;
 
   const currentPairs = [
-    { label: L.currentManager, value: cur.manager ? `${cur.manager.name}${cur.manager.title ? ` (${cur.manager.title})` : ''}` : '-' },
+    { label: L.currentManager, value: cur.manager ? `${cur.manager.name}${cur.manager.title ? ` (${cur.manager.title})` : ''}` : '' },
     { label: L.level, value: cur.level },
     { label: L.jobFamily, value: cur.jobFamily },
     { label: L.jobDuty, value: cur.jobDuty },
@@ -1490,7 +1492,7 @@ function PerformanceTab({ performance, loading, error, labels }) {
                 <GradeBadge grade={e.grade} />
                 <div>
                   <div className="msc-notif-label">{e.period}</div>
-                  <div className="msc-notif-sub">{L.evaluator}: {e.evaluator || '-'}{e.date ? ` · ${e.date}` : ''}</div>
+                  <div className="msc-notif-sub">{[e.evaluator ? `${L.evaluator}: ${e.evaluator}` : '', e.date || ''].filter(Boolean).join(' · ')}</div>
                 </div>
               </div>
             ))}
@@ -1545,7 +1547,7 @@ function CompensationTab({ compensation, isAdmin, labels }) {
                 </div>
                 <div>
                   <div className="msc-pair-label">{L.effectiveDate}</div>
-                  <div className="msc-pair-value">{comp.current.effectiveDate || '-'}</div>
+                  <div className="msc-pair-value">{comp.current.effectiveDate || ''}</div>
                 </div>
                 {/* «통화» 칸은 없앴다 — 보상은 원화 하나라 금액의 «원»으로 충분하다(pivit-work PW-2624 · 커트 11-10). */}
               </div>
