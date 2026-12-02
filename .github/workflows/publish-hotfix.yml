@@ -1,0 +1,62 @@
+name: Publish hotfix package
+
+# prod 급한 수정(hotfix)용 판을 낸다 — pivit-work docs/runbooks/prod-hotfix.md «design-page 도 고쳐야 할 때».
+#
+# 평소 발행(publish.yml)은 main 에 합칠 때마다 번호를 하나 올려 낸다. 그래서 새 판에는 stage·prod 가 쓰는 옛 판
+# 이후의 디자이너 변경이 모두 들어 있다. hotfix 는 그 옛 판 커밋에서 `hotfix/*` 가지를 따 고칠 것만 얹고,
+# 번호를 `<옛 판>-hotfix.<n>` 으로 손으로 적은 뒤 이 버튼으로 낸다.
+#
+# - `hotfix/*` 가지에서만, 번호에 `-hotfix.` 가 있을 때만 낸다 — 평소 번호를 태우지 않는다
+# - npm 꼬리표는 `hotfix` — `latest` 를 움직이지 않아 `^0.1.x` 로 받는 곳은 영향이 없다
+# - 이 맥의 gh 계정에는 패키지 쓰기 권한이 없어 Actions 의 GITHUB_TOKEN 으로 낸다(2026-12-02)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  publish-hotfix:
+    runs-on: ubuntu-latest
+    steps:
+      - name: hotfix 가지인가
+        run: |
+          case "$GITHUB_REF_NAME" in
+            hotfix/*) ;;
+            *) echo "::error::hotfix/* 가지에서만 낸다(지금 $GITHUB_REF_NAME)"; exit 1 ;;
+          esac
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          registry-url: https://npm.pkg.github.com
+          cache: npm
+
+      - name: 번호가 hotfix 판인가
+        run: |
+          v="$(node -p "require('./package.json').version")"
+          echo "판: $v"
+          case "$v" in
+            *-hotfix.*) ;;
+            *) echo "::error::번호에 -hotfix. 가 없다($v) — npm version <옛 판>-hotfix.1 --no-git-tag-version 후 커밋"; exit 1 ;;
+          esac
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run check:lint
+
+      - name: Check css exports
+        run: npm run check:exports
+
+      - run: npm publish --tag hotfix
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
