@@ -18,7 +18,8 @@
 /* ── Sidebar ── */
 /* 어드민 공지 바(broadcast.css)가 떠 있으면 호스트가 `--broadcast-bar-h`(48px)를 :root 에 두고, 사이드바·머리 줄·본문이 그만큼 내려선다 (Figma 17816:26924). 평소엔 0. */
 .sidebar { position: fixed; left: 0; top: var(--broadcast-bar-h, 0px); bottom: 0; width: 240px; padding: 12px 20px 20px; z-index: 100; } /* 메뉴 판 위 12 (시안 16621:1724) */
-.sidebar-inner { width: 200px; height: 100%; backdrop-filter: blur(40px); border-radius: 24px; background: var(--bg-primary-alt); padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; box-sizing: border-box; }
+/* 메뉴판은 바탕 없이 페이지 바탕 위에 바로 선다 — 바탕이 있으면 본문 카드의 hover 그림자(blur 64)가 메뉴판 밑으로 들어가 판 가장자리에서 잘린 듯 보였다. */
+.sidebar-inner { width: 200px; height: 100%; border-radius: 24px; padding: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 20px; box-sizing: border-box; }
 /* 창 높이가 메뉴 전체보다 낮으면 메뉴 목록만 스크롤하고 로고·제목·아래 항목은 늘 보인다
    (PW-1414 · admin-spec §1.2). min-height:0 이 없으면 flex 자식이 내용 높이 밑으로 안 줄어
    아래 항목이 .app(overflow:hidden) 밖으로 밀려 잘린다. */
