@@ -279,18 +279,14 @@ body {
   overflow-y: hidden;
 }
 
-/* ── Global scrollbar auto-hide ──────────────────────────────────────────
-   기본은 thumb 투명(안 보임). 사용자가 스크롤/마우스 움직일 때
-   App.jsx 에서 해당 요소에 .is-scrolling 을 토글해 thumb 을 노출.
-   800ms 무액션 시 다시 투명으로 페이드. */
+/* ── Global scrollbar ──────────────────────────────────────────────────
+   스크롤되는 칸마다 얇은(8) 스크롤바가 늘 보인다 — 손잡이로 어디까지 봤고 얼마나 남았는지 가늠하는 자리라
+   숨기지 않는다. 예전의 «스크롤할 때만 0.8초 보이는» 자동 숨김은 손잡이를 평소 투명으로 두어 어느 화면에서도
+   스크롤바가 안 보였다. 색은 테두리 토큰(border-primary) · 올리면 text-tertiary — 본문 칸(.content-area)과 같다.
+   가로 탭 줄처럼 일부러 숨기는 곳만 자기 CSS 에서 `scrollbar-width: none` 을 둔다. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-  transition: scrollbar-color 0.4s ease;
-}
-
-.is-scrolling {
-  scrollbar-color: rgba(0, 0, 0, 0.2) transparent;
+  scrollbar-color: var(--border-primary) transparent;
 }
 
 *::-webkit-scrollbar {
@@ -301,16 +297,9 @@ body {
   background: transparent;
 }
 *::-webkit-scrollbar-thumb {
-  background: transparent;
+  background: var(--border-primary);
   border-radius: 4px;
-  transition: background 0.4s ease;
 }
-.is-scrolling::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.2);
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--text-tertiary);
 }
-.is-scrolling::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.3);
-}
-
-#root { scrollbar-color: rgba(0, 0, 0, 0.2) transparent; }
-#root::-webkit-scrollbar-thumb { background: rgba(0, 0, 0, 0.2); }
