@@ -10534,6 +10534,7 @@ export default function EvalCycleWizard({
                       }}
                       onClose={() => setD0Picker(null)}
                       isOpen={!!d0Picker}
+                      invalid={!!d0Shown && !isIsoDate(d0Shown)}
                       ariaLabel={L.scheduleAnchorLabel}
                       className="evc-sched-anchor-input"
                       testId="evc-sched-anchor-date"
