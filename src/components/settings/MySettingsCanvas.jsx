@@ -1169,6 +1169,8 @@ function OrgTab({ org, labels, onAdd, onUpdate, onDelete, onUpload, onDownload, 
   // 고치는 중인 자격증 id (pivit-work PW-3497 · 정책서 «목록 항목 편집»). 추가와 같은 다섯 칸을 그 줄 값으로 채워
   // 그 줄 자리에서 펼친다 — 가족 정보 탭 부양가족 고치기(PW-1477·2188)와 같은 꼴.
   const [editingCertId, setEditingCertId] = useState(null);
+  // 고치기 전 날짜 — 날짜를 바꿨을 때만 순서를 본다. PW-3365 전에 거꾸로 저장된 줄의 이름만 고치는 저장은 서버도 받는다(updateCertification).
+  const [certOrigDates, setCertOrigDates] = useState(null);
 
   const startAdd = (kind, init) => { setEditingCertId(null); setAdding(kind); setD(init); };
   // 저장이 끝나야 폼을 닫는다(PW-1302). 실패하면 폼을 그대로 두어 입력을 잃지 않는다 —
@@ -1187,6 +1189,7 @@ function OrgTab({ org, labels, onAdd, onUpdate, onDelete, onUpload, onDownload, 
   const startEditCert = (c) => {
     setAdding(null);
     setEditingCertId(c.id);
+    setCertOrigDates({ issuedDate: c.issuedDate || '', expiryDate: c.expiryDate || '' });
     // 빈 칸도 '' 로 둔다 — 저장 때 다섯 칸을 모두 보내 지운 칸이 서버에서도 지워지게(PATCH 는 보낸 칸만 바꾼다)
     setD({ name: c.name || '', issuer: c.issuer || '', credentialNo: c.credentialNo || '', issuedDate: c.issuedDate || '', expiryDate: c.expiryDate || '' });
   };
@@ -1212,7 +1215,8 @@ function OrgTab({ org, labels, onAdd, onUpdate, onDelete, onUpload, onDownload, 
   // 서버가 꼭 받는 칸(경력: 회사·입사 / 자격증: 이름)이 비면 「추가」를 막는다 — 보내고 나서 «추가하지 못했습니다»만 뜨지 않게.
   const careerReady = Boolean((d.company || '').trim()) && isYm(d.from) && !careerEndBeforeStart(d);
   // 만료일이 발급일보다 앞이면 «만료일» 칸 아래 안내 + 「추가」를 막는다 — 경력 «퇴사가 입사보다 빠름»과 같은 꼴(pivit-work PW-3365)
-  const certReversed = (adding === 'certifications' || editingCertId != null) && certExpiresBeforeIssued(d);
+  const certDatesChanged = !certOrigDates || (d.issuedDate || '') !== certOrigDates.issuedDate || (d.expiryDate || '') !== certOrigDates.expiryDate;
+  const certReversed = (adding === 'certifications' || (editingCertId != null && certDatesChanged)) && certExpiresBeforeIssued(d);
   const certReady = Boolean((d.name || '').trim()) && !certReversed;
 
   // 자격증 추가와 고치기가 같은 다섯 칸을 쓴다(PW-3497). 고치기는 [저장], 추가는 [추가].
