@@ -183,6 +183,9 @@ const DEFAULT_LABELS = {
     add: '추가',
     cancel: '취소',
     delete: '삭제',
+    edit: '고치기',
+    editing: '고치는 중',
+    saveEdit: '저장',
     degreeOptions: { high_school: '고졸', associate: '전문학사', bachelor: '학사', master: '석사', doctorate: '박사', other: '기타' },
     eduStatusOptions: { graduated: '졸업', enrolled: '재학', completed: '수료', dropped: '중퇴', expected: '졸업예정' },
     docTypeOptions: { resume: '이력서', education_cert: '학위증명서', career_cert: '경력증명서', certification: '자격증 사본', contract: '근로계약서', id_copy: '신분증 사본', bankbook: '통장 사본', other: '기타' },
@@ -1156,15 +1159,18 @@ function careerEndBeforeStart({ from, to }) {
   return isYm(from) && isYm(to) && ymNum(to) < ymNum(from);
 }
 
-function OrgTab({ org, labels, onAdd, onDelete, onUpload, onDownload, onDeleteDocument, onSearchSchools, onSearchMajors }) {
+function OrgTab({ org, labels, onAdd, onUpdate, onDelete, onUpload, onDownload, onDeleteDocument, onSearchSchools, onSearchMajors }) {
   const L = labels.org;
   const o = org || {};
   const cur = o.current || {};
   const [adding, setAdding] = useState(null); // 'education' | 'career' | 'certifications'
   const [d, setD] = useState({});
   const [docType, setDocType] = useState('resume');
+  // 고치는 중인 자격증 id (pivit-work PW-3497 · 정책서 «목록 항목 편집»). 추가와 같은 다섯 칸을 그 줄 값으로 채워
+  // 그 줄 자리에서 펼친다 — 가족 정보 탭 부양가족 고치기(PW-1477·2188)와 같은 꼴.
+  const [editingCertId, setEditingCertId] = useState(null);
 
-  const startAdd = (kind, init) => { setAdding(kind); setD(init); };
+  const startAdd = (kind, init) => { setEditingCertId(null); setAdding(kind); setD(init); };
   // 저장이 끝나야 폼을 닫는다(PW-1302). 실패하면 폼을 그대로 두어 입력을 잃지 않는다 —
   // 알림은 호출부가 띄운다. onAdd 가 Promise 를 안 돌려주면 바로 닫는다.
   // 저장 중에는 다시 보내지 않는다 — 빨리 두 번 누르면 같은 줄이 둘 생겼다(PW-2188 리뷰).
@@ -1178,13 +1184,74 @@ function OrgTab({ org, labels, onAdd, onDelete, onUpload, onDownload, onDeleteDo
     ).finally(() => setRecordSaving(false));
   };
   const submitAdd = () => submitRecord(adding, d);
+  const startEditCert = (c) => {
+    setAdding(null);
+    setEditingCertId(c.id);
+    // 빈 칸도 '' 로 둔다 — 저장 때 다섯 칸을 모두 보내 지운 칸이 서버에서도 지워지게(PATCH 는 보낸 칸만 바꾼다)
+    setD({ name: c.name || '', issuer: c.issuer || '', credentialNo: c.credentialNo || '', issuedDate: c.issuedDate || '', expiryDate: c.expiryDate || '' });
+  };
+  const closeCertEdit = () => { setEditingCertId(null); setD({}); };
+  // 저장이 끝나야 닫는다 — 실패하면 칸을 그대로 두어 입력을 잃지 않는다(추가와 같다 · 알림은 호출부가 띄운다)
+  const submitCertEdit = () => {
+    if (recordSaving || !onUpdate || !editingCertId) return Promise.resolve();
+    setRecordSaving(true);
+    const payload = {
+      name: (d.name || '').trim(),
+      issuer: d.issuer || '',
+      credentialNo: d.credentialNo || '',
+      issuedDate: d.issuedDate || '',
+      expiryDate: d.expiryDate || '',
+    };
+    return Promise.resolve(onUpdate('certifications', editingCertId, payload)).then(
+      () => closeCertEdit(),
+      () => {},
+    ).finally(() => setRecordSaving(false));
+  };
   // 경력 입사·퇴사는 학력과 같은 연·월 고르기다(PW-2188). 범위는 1950.01 ~ 이번 달.
   const careerNow = nowYm();
   // 서버가 꼭 받는 칸(경력: 회사·입사 / 자격증: 이름)이 비면 「추가」를 막는다 — 보내고 나서 «추가하지 못했습니다»만 뜨지 않게.
   const careerReady = Boolean((d.company || '').trim()) && isYm(d.from) && !careerEndBeforeStart(d);
   // 만료일이 발급일보다 앞이면 «만료일» 칸 아래 안내 + 「추가」를 막는다 — 경력 «퇴사가 입사보다 빠름»과 같은 꼴(pivit-work PW-3365)
-  const certReversed = adding === 'certifications' && certExpiresBeforeIssued(d);
+  const certReversed = (adding === 'certifications' || editingCertId != null) && certExpiresBeforeIssued(d);
   const certReady = Boolean((d.name || '').trim()) && !certReversed;
+
+  // 자격증 추가와 고치기가 같은 다섯 칸을 쓴다(PW-3497). 고치기는 [저장], 추가는 [추가].
+  const certForm = (testId, editing) => (
+    <RecordForm testId={testId}>
+      <RecordGrid cols={3}>
+        <RecordField label={L.fields.certName}>
+          <TextInput className="admin-emp-input" placeholder={L.fields.certNamePlaceholder ?? L.fields.certName} value={d.name || ''} onChange={(e) => setD((p) => ({ ...p, name: e.target.value }))} aria-label={L.fields.certName} />
+        </RecordField>
+        <RecordField label={L.fields.issuer}>
+          <TextInput className="admin-emp-input" placeholder={L.fields.issuerPlaceholder ?? L.fields.issuer} value={d.issuer || ''} onChange={(e) => setD((p) => ({ ...p, issuer: e.target.value }))} aria-label={L.fields.issuer} />
+        </RecordField>
+        <RecordField label={L.fields.credentialNo}>
+          <TextInput className="admin-emp-input" placeholder={L.fields.optional ?? L.fields.credentialNo} value={d.credentialNo || ''} onChange={(e) => setD((p) => ({ ...p, credentialNo: e.target.value }))} aria-label={L.fields.credentialNo} />
+        </RecordField>
+      </RecordGrid>
+      <RecordGrid cols={2}>
+        <RecordField label={L.fields.issuedDate}>
+          <DateInput className="admin-emp-input" value={d.issuedDate || ''} onChange={(v) => setD((p) => ({ ...p, issuedDate: v }))} aria-label={L.fields.issuedDate} />
+        </RecordField>
+        <RecordField
+          label={L.fields.expiryDate}
+          note={L.fields.expiryNote}
+          error={certReversed ? L.fields.expiryBeforeIssued : null}
+          errorTestId={editing ? 'cert-edit-expiry-error' : 'cert-expiry-error'}
+        >
+          <DateInput className="admin-emp-input" value={d.expiryDate || ''} onChange={(v) => setD((p) => ({ ...p, expiryDate: v }))} aria-label={L.fields.expiryDate} />
+        </RecordField>
+      </RecordGrid>
+      <RecordFormFoot
+        cancelLabel={L.cancel}
+        onCancel={editing ? closeCertEdit : () => setAdding(null)}
+        submitLabel={editing ? L.saveEdit : L.add}
+        onSubmit={editing ? submitCertEdit : submitAdd}
+        submitDisabled={!certReady || recordSaving}
+        submitTestId={editing ? 'cert-edit-submit' : 'cert-add-submit'}
+      />
+    </RecordForm>
+  );
 
   const currentPairs = [
     { label: L.currentManager, value: cur.manager ? `${cur.manager.name}${cur.manager.title ? ` (${cur.manager.title})` : ''}` : '' },
@@ -1364,59 +1431,42 @@ function OrgTab({ org, labels, onAdd, onDelete, onUpload, onDownload, onDeleteDo
           <div className="msc-rec-empty" data-testid="cert-empty">{L.certEmpty}</div>
         ) : (o.certifications || []).length > 0 && (
           <RecordList>
-            {(o.certifications || []).map((c) => (
-              <RecordRow
-                key={c.id}
-                testId={`cert-${c.id}`}
-                lead={<RecordGlyph><AwardGlyph size={18} /></RecordGlyph>}
-                name={c.name}
-                sub={[c.issuer, c.credentialNo && `${L.certNo} ${c.credentialNo}`, c.issuedDate && `${L.issued} ${c.issuedDate}`, c.expiryDate && `${L.expiry} ${c.expiryDate}`].filter(Boolean).join(' · ')}
-                actions={onDelete && (
-                  <RecordIconButton danger label={`${L.delete} ${c.name}`} testId={`cert-del-${c.id}`} onClick={() => onDelete('certifications', c.id)}>
-                    <TrashGlyph size={16} />
-                  </RecordIconButton>
-                )}
-              />
-            ))}
+            {(o.certifications || []).map((c) => {
+              // 고치는 줄은 그 자리에서 칸으로 펼친다 — 부양가족 고치기와 같다(PW-2188)
+              const editing = editingCertId === c.id;
+              return (
+                <RecordRow
+                  key={c.id}
+                  testId={`cert-${c.id}`}
+                  editing={editing}
+                  lead={<RecordGlyph><AwardGlyph size={18} /></RecordGlyph>}
+                  name={c.name}
+                  tag={editing ? <RecordChip brand>{L.editing}</RecordChip> : null}
+                  sub={editing ? null : [c.issuer, c.credentialNo && `${L.certNo} ${c.credentialNo}`, c.issuedDate && `${L.issued} ${c.issuedDate}`, c.expiryDate && `${L.expiry} ${c.expiryDate}`].filter(Boolean).join(' · ')}
+                  actions={editing ? null : (
+                    <>
+                      {onUpdate && (
+                        <RecordIconButton label={`${L.edit} ${c.name}`} testId={`cert-edit-${c.id}`}
+                          disabled={recordSaving} onClick={() => startEditCert(c)}>
+                          <PencilGlyph size={16} />
+                        </RecordIconButton>
+                      )}
+                      {onDelete && (
+                        <RecordIconButton danger label={`${L.delete} ${c.name}`} testId={`cert-del-${c.id}`} onClick={() => onDelete('certifications', c.id)}>
+                          <TrashGlyph size={16} />
+                        </RecordIconButton>
+                      )}
+                    </>
+                  )}
+                >
+                  {editing && certForm('cert-edit-form', true)}
+                </RecordRow>
+              );
+            })}
           </RecordList>
         )}
-        {adding === 'certifications' ? (
-          <RecordForm testId="cert-add-form">
-            <RecordGrid cols={3}>
-              <RecordField label={L.fields.certName}>
-                <TextInput className="admin-emp-input" placeholder={L.fields.certNamePlaceholder ?? L.fields.certName} value={d.name || ''} onChange={(e) => setD((p) => ({ ...p, name: e.target.value }))} aria-label={L.fields.certName} />
-              </RecordField>
-              <RecordField label={L.fields.issuer}>
-                <TextInput className="admin-emp-input" placeholder={L.fields.issuerPlaceholder ?? L.fields.issuer} value={d.issuer || ''} onChange={(e) => setD((p) => ({ ...p, issuer: e.target.value }))} aria-label={L.fields.issuer} />
-              </RecordField>
-              <RecordField label={L.fields.credentialNo}>
-                <TextInput className="admin-emp-input" placeholder={L.fields.optional ?? L.fields.credentialNo} value={d.credentialNo || ''} onChange={(e) => setD((p) => ({ ...p, credentialNo: e.target.value }))} aria-label={L.fields.credentialNo} />
-              </RecordField>
-            </RecordGrid>
-            <RecordGrid cols={2}>
-              <RecordField label={L.fields.issuedDate}>
-                <DateInput className="admin-emp-input" value={d.issuedDate || ''} onChange={(v) => setD((p) => ({ ...p, issuedDate: v }))} aria-label={L.fields.issuedDate} />
-              </RecordField>
-              <RecordField
-                label={L.fields.expiryDate}
-                note={L.fields.expiryNote}
-                error={certReversed ? L.fields.expiryBeforeIssued : null}
-                errorTestId="cert-expiry-error"
-              >
-                <DateInput className="admin-emp-input" value={d.expiryDate || ''} onChange={(v) => setD((p) => ({ ...p, expiryDate: v }))} aria-label={L.fields.expiryDate} />
-              </RecordField>
-            </RecordGrid>
-            <RecordFormFoot
-              cancelLabel={L.cancel}
-              onCancel={() => setAdding(null)}
-              submitLabel={L.add}
-              onSubmit={submitAdd}
-              submitDisabled={!certReady || recordSaving}
-              submitTestId="cert-add-submit"
-            />
-          </RecordForm>
-        ) : (
-          onAdd && <RecordAddRow onClick={() => startAdd('certifications', {})} testId="cert-add-btn">{L.addCert}</RecordAddRow>
+        {adding === 'certifications' ? certForm('cert-add-form', false) : (
+          onAdd && !editingCertId && <RecordAddRow onClick={() => startAdd('certifications', {})} testId="cert-add-btn">{L.addCert}</RecordAddRow>
         )}
       </Card>
 
@@ -1773,6 +1823,7 @@ export default function MySettingsCanvas({
   /* 조직 정보 */
   org = null,
   onAddOrgRecord,
+  onUpdateOrgRecord,
   onDeleteOrgRecord,
   /** 학력 추가 폼의 사전 검색 (PW-1302) — (q: string) => Promise<[{ id, name, kind, region }]> */
   onSearchSchools,
@@ -2198,6 +2249,7 @@ export default function MySettingsCanvas({
               org={org}
               labels={labels}
               onAdd={onAddOrgRecord}
+              onUpdate={onUpdateOrgRecord}
               onDelete={onDeleteOrgRecord}
               onSearchSchools={onSearchSchools}
               onSearchMajors={onSearchMajors}

@@ -241,6 +241,8 @@ export default function SettingsPage() {
   let idc = 100;
   const addOrgRecord = (type, payload) =>
     setOrg((prev) => ({ ...prev, [type]: [...prev[type], { id: `n${++idc}`, ...payload }] }));
+  const updateOrgRecord = (type, id, payload) =>
+    setOrg((prev) => ({ ...prev, [type]: prev[type].map((r) => (r.id === id ? { ...r, ...payload } : r)) }));
   const deleteOrgRecord = (type, id) =>
     setOrg((prev) => ({ ...prev, [type]: prev[type].filter((r) => r.id !== id) }));
 
@@ -310,6 +312,7 @@ export default function SettingsPage() {
       }
       org={viewOrg}
       onAddOrgRecord={addOrgRecord}
+      onUpdateOrgRecord={updateOrgRecord}
       onDeleteOrgRecord={deleteOrgRecord}
       onUploadDocument={(docType, file) => addOrgRecord('documents', { docType, fileName: file.name, uploadedAt: '오늘' })}
       onDownloadDocument={() => {}}
