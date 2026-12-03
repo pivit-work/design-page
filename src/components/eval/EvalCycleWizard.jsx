@@ -12,7 +12,7 @@ import Avatar from '../shared/Avatar.jsx';
 import SidePanelShell from '../shared/SidePanelShell.jsx';
 import AppConfirmModal from '../shared/ConfirmModal.jsx';
 import DatePicker from '../shared/DatePicker.jsx';
-import { normalize as normalizeDateText } from '../shared/dateText.js';
+import { normalize as normalizeDateText, isIsoDate as isCalendarDate } from '../shared/dateText.js';
 import TimeInput from '../shared/TimeInput.jsx';
 import TextInput from '../shared/TextInput.jsx';
 import { FieldError } from '../shared/FormField.jsx';
@@ -354,15 +354,8 @@ const isoToDate = (iso) => {
       「2026-0」 처럼 «치는 중» 인 값이 들어오므로, 온전한 날짜인지 따로 봐야 한다.
    ───────────────────────────────────────────────────────────────────────── */
 
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 /** 「YYYY-MM-DD」 모양이면서 달력에 실제로 있는 날인가(2026-02-30 을 걸러낸다). */
-const isIsoDate = (v) => {
-  if (!ISO_DATE_RE.test(v || '')) return false;
-  const [y, m, d] = v.split('-').map(Number);
-  if (m < 1 || m > 12 || d < 1 || d > 31) return false;
-  const probe = new Date(y, m - 1, d);
-  return probe.getMonth() === m - 1 && probe.getDate() === d;
-};
+const isIsoDate = (v) => isCalendarDate(v || ''); // 공용 날짜 칸과 같은 판정(연도 0026 도 거른다 — PW-3226)
 /**
  * 종료가 시작보다 앞인가. 둘 다 온전한 값일 때만 판정한다 — 치는 중인 값을 오류로
  * 만들면 「2026-」 까지 쳤을 뿐인데 빨개진다.
@@ -4189,7 +4182,10 @@ export default function EvalCycleWizard({
     return !sc.start || !sc.end;
   };
   const scheduleMissing = enabledRows.some((r) => schedEmpty(r.id));
+  /* PW-3226 — «일정 시작일» 칸에 달력에 없는 날·글자를 쳐 둔 채로는 다음으로 못 간다(단계별 일정 칸과 같게). */
+  const d0Bad = !!d0Draft && !isIsoDate(d0Draft);
   const scheduleValid =
+    !d0Bad &&
     !scheduleMissing &&
     enabledRows.every(
       (r) =>
@@ -10540,6 +10536,11 @@ export default function EvalCycleWizard({
                       testId="evc-sched-anchor-date"
                       icon
                     />
+                    {d0Bad && (
+                      <p className="evc-wiz-warn" role="alert" data-testid="evc-sched-anchor-error">
+                        {L.dateFormatError}
+                      </p>
+                    )}
                   </div>
                   <div className="evc-sched-bulk-field">
                     <span className="evc-sched-anchor-label">{L.scheduleBulkEach}</span>
