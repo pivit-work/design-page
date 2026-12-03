@@ -392,7 +392,7 @@
   --colors-yellow-950: #542c0d;
   --colors-text-textPrimary: #cecfd2;
   --colors-text-textPrimaryOnBrand: #f7f7f7;
-  --colors-text-textSecondary: #94979c;
+  --colors-text-textSecondary: #ececed;
   --colors-text-textSecondaryHover: #ececed;
   --colors-text-textSecondaryOnBrand: #ececed;
   --colors-text-textTertiary: #76797f;
@@ -430,7 +430,7 @@
   --colors-foreground-fgTertiaryHover: #94979c;
   --colors-foreground-fgQuaternary: #22262f;
   --colors-foreground-fgQuaternaryHover: #212327;
-  --colors-foreground-fgLight: #383a3e;
+  --colors-foreground-fgLight: #76797f;
   --colors-foreground-fgDark: #ececed;
   --colors-foreground-fgDisabled: #76797f;
   --colors-foreground-fgDisabledSubtle: #383a3e;
