@@ -141,7 +141,7 @@ const DEFAULT_LABELS = {
     save: '변경사항 저장',
     saving: '저장 중…',
     saved: '✓ 저장됐습니다',
-    saveFailed: '저장 실패 — 다시 시도',
+    saveFailed: '저장 실패. 다시 시도',
     addFailed: '부양가족을 추가하지 못했습니다. 이름은 최대 80자까지 입력할 수 있습니다.',
     dependentIsDependent: '부양 여부',
     edit: '고치기',
@@ -355,7 +355,7 @@ const DEFAULT_LABELS = {
     save: '변경사항 저장',
     saving: '저장 중…',
     saved: '✓ 저장됐습니다',
-    saveFailed: '저장 실패 — 다시 시도',
+    saveFailed: '저장 실패. 다시 시도',
   },
   upload: {
     title: '사진 업로드',
