@@ -12,6 +12,7 @@ import Avatar from '../shared/Avatar.jsx';
 import SidePanelShell from '../shared/SidePanelShell.jsx';
 import AppConfirmModal from '../shared/ConfirmModal.jsx';
 import DatePicker from '../shared/DatePicker.jsx';
+import { normalize as normalizeDateText } from '../shared/dateText.js';
 import TimeInput from '../shared/TimeInput.jsx';
 import TextInput from '../shared/TextInput.jsx';
 import { FieldError } from '../shared/FormField.jsx';
@@ -3590,7 +3591,9 @@ export default function EvalCycleWizard({
     dateDraft[field] ?? (field === 'start' ? startDate : endDate);
   const setCommitted = (field, iso) =>
     (field === 'start' ? setStartDate : setEndDate)(iso);
-  const typeDate = (field) => (raw) => {
+  /* PW-3226 — 줄표 없이 친 8자리(20260210)·「.」「/」로 친 날짜도 공용 날짜 칸(DateInput)처럼 받아 준다. */
+  const typeDate = (field) => (rawTyped) => {
+    const raw = normalizeDateText(rawTyped);
     setDateDraft((prev) => ({ ...prev, [field]: raw }));
     if (raw === '' || isIsoDate(raw)) setCommitted(field, raw);
   };
@@ -4153,7 +4156,8 @@ export default function EvalCycleWizard({
   const draftKey = (id, field) => `${id}:${field}`;
   const schedShown = (id, field) =>
     schedDraft[draftKey(id, field)] ?? datePart(scheduleOf(id)[field]);
-  const typeSchedDate = (id, field) => (raw) => {
+  const typeSchedDate = (id, field) => (rawTyped) => {
+    const raw = normalizeDateText(rawTyped);
     setSchedDraft((prev) => ({ ...prev, [draftKey(id, field)]: raw }));
     if (raw === '' || isIsoDate(raw)) updateSchedDate(id, field, raw);
   };
@@ -4237,7 +4241,8 @@ export default function EvalCycleWizard({
     setScheduleDirty(pendingRebase.ids);
     setPendingRebase(null);
   };
-  const typeD0 = (raw) => {
+  const typeD0 = (rawTyped) => {
+    const raw = normalizeDateText(rawTyped);
     setD0Draft(raw);
     if (isIsoDate(raw)) commitScheduleStart(raw);
   };
