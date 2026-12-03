@@ -317,7 +317,7 @@ const MeetingShareContent = forwardRef(function MeetingShareContent(
             <Icon
               src="/icons-solid/arrow-circle-right.svg"
               size={20}
-              color="var(--colors-foreground-fgBrandPrimary, #2dbd82)"
+              color="var(--text-secondary, #687079)"
               baseUrl={baseUrl}
             />
             <span className="mtg-share-card-title">{labels.byParticipants}</span>
