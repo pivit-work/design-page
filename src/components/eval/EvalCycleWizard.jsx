@@ -8118,10 +8118,13 @@ export default function EvalCycleWizard({
   const [manageBaseline, setManageBaseline] = useState(() =>
     isManage ? collectManageSnapshot() : null,
   );
+  /* PW-3484 — [변경사항 저장]을 누른 순간의 값. 응답을 기다리는 동안 더 고친 것은 저장되지 않았으니 기준에 넣지 않는다. */
+  const [pressedSnapshot, setPressedSnapshot] = useState(null);
   const [baselineKeySeen, setBaselineKeySeen] = useState(dirtyBaselineKey);
   if (baselineKeySeen !== dirtyBaselineKey) {
     setBaselineKeySeen(dirtyBaselineKey);
-    if (isManage) setManageBaseline(collectManageSnapshot());
+    if (isManage) setManageBaseline(pressedSnapshot ?? collectManageSnapshot());
+    setPressedSnapshot(null);
   }
   /* [PW-3175] 초안과 같은 열쇠로 견준다 — [이 유형 편집]으로 유형만 옮긴 것은 변경이 아니다. */
   const manageDirty =
@@ -8632,6 +8635,7 @@ export default function EvalCycleWizard({
   };
 
   const send = async (payload) => {
+    if (isManage) setPressedSnapshot(collectManageSnapshot());
     setSubmitting(true);
     try {
       await onSubmit(payload);
