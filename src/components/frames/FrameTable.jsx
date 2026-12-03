@@ -14,6 +14,7 @@ import { FRAME_TEXT_CLAMP_TWO, FRAME_TABLE } from './frameValues.js';
  * 다시 적을 자리가 생기지 않게. 고르기는 정해 둔 것만:
  *   - 열 `lines` — 1(기본, 한 줄 «…») · 2(낱말 단위로 두 줄까지 보이고 넘치면 «…»)
  *   - 열 `width` — 디자이너 값이 있는 칸(날짜 칸 등)만 숫자로. 없으면 표가 나눈다
+ *   - 열 `sticky` — 표가 틀보다 넓어 가로로 밀릴 때 왼쪽에 붙어 있는 열(맨 앞 이름 열 · `width` 와 함께). 붙는 열은 늘 오른쪽 그림자를 그리므로(org_list.css) 표가 다 들어가는 자리면 켜지 않는다
  *   - `maxRows` — 이만큼 넘으면 표 안에서 세로로 넘기고 머리 줄은 붙어 있다
  *
  * 짧은 글(머리 칸)은 한 줄이고 줄어들지 않는다 — 넘치면 표가 자기 틀 안에서 가로로 흐른다(페이지는 안 밀림).
@@ -21,7 +22,7 @@ import { FRAME_TEXT_CLAMP_TWO, FRAME_TABLE } from './frameValues.js';
  *
  * @param {object} props
  * @param {Array<{key: string, header: import('react').ReactNode, render: Function, width?: number,
- *   align?: 'left'|'right'|'center', lines?: 1|2}>} props.columns
+ *   align?: 'left'|'right'|'center', lines?: 1|2, sticky?: boolean}>} props.columns
  * @param {Array} props.rows
  * @param {Function} props.rowKey
  * @param {import('react').ReactNode} props.empty 줄이 0개일 때 표 안에 보일 안내 한 줄
@@ -41,6 +42,7 @@ export function FrameTable({ columns, rows, rowKey, empty, maxRows, ariaLabel, t
         header: <span style={{ ...HEAD_TEXT_STYLE, minWidth: headMinWidth(col) }}>{col.header}</span>,
         width: col.width,
         align: col.align,
+        sticky: col.sticky,
         headerProps: { style: HEAD_STYLE },
         cellProps: { style: col.lines === 2 ? CELL_TWO_LINES_STYLE : CELL_ONE_LINE_STYLE },
         render: (row, i) =>

@@ -1039,6 +1039,8 @@ function AddonCancelModal({ addon, labels, onClose, onSubmit, onRefundQuote, onR
  * 머리의 «추천»은 12 브랜드 글 하나. 지금 플랜 머리는 브랜드 글(체험으로 받은 요금제 포함).
  */
 function FeatureCompareTable({ plans, featureKeys, featureLabelMap, currentPlanCode, labels, featureGroups = null }) {
+  const tableWrapRef = useRef(null);
+  const overflowX = useOverflowX(tableWrapRef);
   // 묶음 줄(«기본» · «성과관리» · «운영» · «AI · 보안 · 한도» …)을 앱이 넘기면 묶음 머리 줄 + 그 줄들(pivit-work PW-3295 · plans §2-D
   // «패키지별 기능» 표). 한도 줄(녹음 · AI 실행 · 좌석)은 칸에 아이콘 대신 요금제마다의 글(`limitNotes`)을 쓴다.
   // 묶음이 없으면 종전대로 기능 줄 + 녹음 · AI 실행 줄.
@@ -1058,6 +1060,10 @@ function FeatureCompareTable({ plans, featureKeys, featureLabelMap, currentPlanC
       header: labels.compareFeatureHeader,
       // 긴 기능 이름(«평가 (정기 + AI 초안)»)은 두 줄까지 보인다 — 한 줄이면 «…»로 잘렸다(PW-3132 브라우저 확인).
       lines: 2,
+      width: COMPARE_FEATURE_COL,
+      // 표가 판보다 넓어지면(열이 늘거나 문구가 길어질 때) 판 안에서 가로로 밀고 이 열은 왼쪽에 붙는다(plans §2-A «기능 비교표»).
+      // 넘칠 때만 붙인다 — 붙는 열은 디자이너 명단 표 그림자(org_list.css «밀려 들어오는 칸 위에 떠 있음»)를 그려, 다 들어갈 때 켜 두면 없던 그림자가 생긴다.
+      sticky: overflowX,
       render: (row) => {
         if (row.kind === 'group') return <span style={COMPARE_GROUP_STYLE}>{row.label}</span>;
         if (row.label) return row.label;
@@ -1069,6 +1075,10 @@ function FeatureCompareTable({ plans, featureKeys, featureLabelMap, currentPlanC
     ...plans.map((p) => ({
       key: p.code,
       align: 'center',
+      // 요금제 열은 같은 폭 — 칸마다 최소 폭 120 이 쌓여 1440(판 1024)·1280(판 912)에서 표가 판보다 넓었다(pivit-work PW-3520).
+      // 좁을 때 칸 글(«오늘 쓰기 · 지난 기록 보기» · «좌석당 월 30회»)은 «…» 대신 두 줄로 꺾는다.
+      width: COMPARE_PLAN_COL,
+      lines: 2,
       header: (
         <span style={COMPARE_HEAD_STYLE}>
           <span style={{ color: p.code === currentPlanCode ? 'var(--text-brand-secondary)' : 'var(--text-primary)' }}>{p.label}</span>
@@ -1098,7 +1108,9 @@ function FeatureCompareTable({ plans, featureKeys, featureLabelMap, currentPlanC
   ];
   return (
     <Panel title={labels.compareTitle}>
-      <FrameTable columns={billingReadableHeads(columns)} rows={rows} rowKey={(row) => row.key} empty={null} />
+      <div ref={tableWrapRef}>
+        <FrameTable columns={billingReadableHeads(columns)} rows={rows} rowKey={(row) => row.key} empty={null} />
+      </div>
       {/* 범례는 읽을 글 — 읽을 글 색(pivit-work PW-3295 · 흐린 회색 금지) */}
       <div style={{ fontSize: 'var(--font-size-text-xs)', color: 'var(--text-secondary)', marginTop: 'var(--spacing-md)' }}>{labels.compareLegend}</div>
     </Panel>
@@ -1139,8 +1151,34 @@ function MoreByFeature({ more, interval, labels }) {
   );
 }
 
-/** 머리 칸 — 요금제 이름 아래 «추천» 한 줄. */
-const COMPARE_HEAD_STYLE = { display: 'inline-flex', flexDirection: 'column', alignItems: 'center' };
+/** 표 상자(`.rt-scroll`)가 가로로 넘치나 — 판 폭·글꼴이 바뀌면 다시 잰다(PW-3520 «기능» 열 고정을 넘칠 때만). */
+function useOverflowX(wrapRef) {
+  const [overflow, setOverflow] = useState(false);
+  useEffect(() => {
+    const box = wrapRef.current?.querySelector('.rt-scroll');
+    if (!box || typeof ResizeObserver === 'undefined') return undefined;
+    const check = () => setOverflow(box.scrollWidth > box.clientWidth + 1);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(box);
+    const table = box.querySelector('table');
+    if (table) ro.observe(table);
+    return () => ro.disconnect();
+  }, [wrapRef]);
+  return overflow;
+}
+
+/**
+ * 열 폭(칸 여백 양쪽 20 포함) — 계약한 회사의 요금제 여섯 열이 1280 판 안쪽 912 에 든다: 200 + 118 × 6 = 908.
+ * 판이 더 넓으면 표가 같은 비율로 늘린다(계약 없는 회사 다섯 열 · 1440 판 1024 에서 요금제 열 안쪽 약 113 — «오늘 쓰기 · 지난 기록 보기» 112 가 한 줄).
+ * 기능 이름(가장 긴 «보안 · 감사: 로그 조회 · 2차 인증 · ISMS» 220)은 안쪽 160 에서 두 줄
+ * (pivit-work PW-3520 · 디자이너 표에 열 폭이 없어 개발이 정함 — PW-3272 청구 내역 표와 같은 방식).
+ */
+const COMPARE_FEATURE_COL = 200;
+const COMPARE_PLAN_COL = 118;
+
+/** 머리 칸 — 요금제 이름 아래 «추천» 한 줄. 열이 좁으면 긴 이름(«Pro / Enterprise»)은 낱말에서 꺾는다(말줄임 없음 · PW-3520). */
+const COMPARE_HEAD_STYLE = { display: 'inline-flex', flexDirection: 'column', alignItems: 'center', whiteSpace: 'normal', textAlign: 'center' };
 const COMPARE_RECOMMENDED_STYLE = {
   fontSize: 'var(--font-size-text-xs)',
   lineHeight: 'var(--line-height-text-xs)',
