@@ -353,8 +353,8 @@ export default function TimelineWeeklyView({
         <section className="tl-weekly-section">
           <div className="tl-weekly-section-title">
             다음 주 포커스
-            <span className="tl-weekly-meta-sep">·</span>
-            <span className="tl-weekly-ai-suggest">AI 제안</span>
+            {' '}
+            <span className="tl-weekly-ai-suggest">(AI 제안)</span>
           </div>
           <ol className="tl-weekly-recommend-list">
             {(report.nextFocus ?? []).map((x, i) => (<li key={i}>{x}</li>))}

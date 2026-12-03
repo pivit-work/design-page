@@ -88,7 +88,7 @@ const DEFAULT_LABELS = {
   level: '계층',
   levelUnassigned: '계층 미지정',
   levelArchivedOption: '{{name}} (보관됨)',
-  levelHint: '계층 이름은 「계층」 탭에서 관리합니다. 여기서는 이 단위에 배정만 합니다.',
+  levelHint: '계층 이름은 ‘계층’ 탭에서 관리합니다. 여기서는 이 단위에 배정만 합니다.',
   levelLoadFailed: '계층 목록을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.',
   toastLevelChanged: '‘{{team}}’의 계층을 ‘{{level}}’(으)로 바꿨습니다',
   toastLevelCleared: '‘{{team}}’의 계층을 ‘미지정’으로 되돌렸습니다',
