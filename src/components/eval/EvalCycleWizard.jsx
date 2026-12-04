@@ -8074,7 +8074,11 @@ export default function EvalCycleWizard({
     manualExclude: manualExcludedIds,
     manualInclude: keptIds,
     // 5단계 — 캘리브레이션 카드(PW-1460). 화면용 key 는 싣지 않는다.
-    committees: committees.map(({ key, ...rest }) => rest),
+    /* PW-550 — sessionId·scheduledAt 은 값이 있을 때만 싣는다. 항상 실으면 이전 초안이 «새 양식»으로 읽혀 전부 옮겨졌다고 뜬다(§5.1-A-6). */
+    committees: committees.map(({ key, sessionId: _sessionId, scheduledAt, ...rest }) => ({
+      ...rest,
+      ...(scheduledAt ? { scheduledAt } : {}),
+    })),
     /* [PW-1594] 하향 차수 · 차수별 편집 버퍼 · 하향 평가자 칸. 기본값(1차만 · 손대지 않음)이면 싣지 않는다 —
        칸 이름이 늘면 그 전에 저장한 초안이 전부 「최신 양식으로 옮겨졌습니다」로 열린다(§5.1-A-6).
        칸의 화면용 경고는 싣지 않는다 — 열 때 다시 센다. 확정은 서버 배정 표가 정본이고 여기는 그 표시다. */
