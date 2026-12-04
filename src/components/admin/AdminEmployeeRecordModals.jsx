@@ -240,7 +240,10 @@ export function CeoConfirmModal({ row, mode, currentCeoName, labels, positionOpt
           setAlsoSetJobPosition,
           resolveKoreanParticles((L.ceoAlsoSetJobPosition || "직책을 '{value}'(으)로 함께 변경").replace('{value}', ceoPositionLabel)),
           !positionAvailable,
-          positionAvailable ? null : (L.ceoPositionMissing || "직책 옵션에 '대표'가 없습니다"),
+          // 꺼졌을 때는 «대표 선택지가 없다 + 지정 뒤 직책 칸에서 고르는 길», 켜질 수 있을 때는 «이름 바꾸는 길» 회색 한 줄(PW-3557).
+          positionAvailable
+            ? (L.ceoPositionRenameHint || '직책 이름을 회사에 맞게 바꾸려면 조직 설정 › 직책에서 이름을 바꿔 주세요')
+            : (L.ceoPositionMissing || "직책 선택지에 '대표'가 없어 직책은 바뀌지 않아요. 다른 이름(예: CEO)을 쓰는 회사는 지정한 뒤 구성원 목록에서 이 사람의 직책 칸을 눌러 골라 주세요."),
         )}
         {assigning && !positionAvailable && onOpenFieldOptions && (
           <button
