@@ -6,7 +6,7 @@ import { useEffect, useEffectEvent } from 'react';
  *  - 표·서랍 밖의 «빈 곳»을 누르면 닫힌다(바깥 누르기). 버튼·링크·입력·줄·머리 칸·떠 있는 창을 누를 때는 닫지 않는다.
  *  - 열리면 초점이 서랍(닫기 ✕)으로 간다.
  */
-const KEEP_OPEN = 'button,a[href],input,select,textarea,label,summary,[role="button"],[role="link"],[role="checkbox"],[role="switch"],[role="menuitem"],[role="tab"],[role="option"],[role="combobox"],[role="textbox"],[data-row-key],tr,th,[data-row-skip],[aria-modal="true"]';
+const KEEP_OPEN = 'button,a[href],input,select,textarea,label,summary,[role=\"button\"],[role=\"link\"],[role=\"checkbox\"],[role=\"switch\"],[role=\"menuitem\"],[role=\"menuitemcheckbox\"],[role=\"menuitemradio\"],[role=\"radio\"],[role=\"tab\"],[role=\"option\"],[role=\"combobox\"],[role=\"textbox\"],[role=\"searchbox\"],[role=\"slider\"],[role=\"spinbutton\"],[role=\"menu\"],[role=\"listbox\"],[role=\"dialog\"],[role=\"alertdialog\"],[role=\"tooltip\"],[data-row-key],tr,th,[data-row-skip],[aria-modal="true"]';
 
 export function useListDrawerBehavior(panelRef, onClose) {
   // 서랍 내용이 바뀌어 onClose 가 새로 만들어져도 이벤트 묶음을 다시 달지 않는다.
