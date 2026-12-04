@@ -291,8 +291,8 @@ export default function MeetingBlock({
       <div className="tl-meeting-probe" aria-hidden="true">
        <div ref={probeRef} className="tl-meeting-probe-in">
         {/* 글자는 CSS(::before + data-text)로 그린다 — 같은 제목·딱지 글자가 DOM 에 둘이 되면 글자로 찾는 시험·보조 기술이 헷갈린다. */}
-        <span data-probe="pill" data-text={meeting.title} className="tl-meeting-probe-pill tl-meeting-probe-text" />
-        <span data-probe="ellipsis" data-text="…" className="tl-meeting-probe-pill tl-meeting-probe-text" />
+        <span data-probe="pill" data-text={meeting.title} className="tl-meeting-title-pill tl-meeting-probe-text" />
+        <span data-probe="ellipsis" data-text="…" className="tl-meeting-title-pill tl-meeting-probe-text" />
         <CountChip n={participantCount} probe="count" />
         {meeting.minutes && (
           <StatusBadge

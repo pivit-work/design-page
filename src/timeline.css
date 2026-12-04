@@ -2378,9 +2378,7 @@
 }
 
 /* Black pill containing the meeting title only — centered in meeting block */
-.tl-meeting-title-pill,
-/* 폭 재는 줄의 알약(MeetingBlock .tl-meeting-probe) — 같은 모양을 자연 폭으로 재려고 한 규칙을 나눠 쓴다 (PW-3564) */
-.tl-meeting-probe-pill {
+.tl-meeting-title-pill {
   display: inline-block;
   padding: 8px 14px;
   background: var(--colors-grayLight-900);
