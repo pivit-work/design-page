@@ -1325,6 +1325,8 @@
 }
 /* ① 이 잠겼을 때 더 말하는 안내(«비중은 … 에서 정합니다.») — 꼭 읽을 안내라 흐린 회색이 아니다(PW-2623) */
 .sq-pop-axis-caption.is-note { color: var(--text-secondary); }
+/* «내 스쿼드 캐파» 본인 모드(hideLeadHint)에서 ① 이 왜 잠겼나 알리는 «· 스쿼드 리드가 정하는 값» — 꼭 읽을 글(PW-2623) */
+.sq-pop-axis-owner.is-note { color: var(--text-secondary); }
 /* 잠김 안내는 캡션과 한 글덩이(시안 17765:40160 — 세 줄짜리 한 글상자) — 사이를 띄우지 않는다 */
 .sq-pop-axis-caption + .sq-pop-note { margin-top: -12px; }
 .sq-pop-axis-basis { font-weight: 400; color: var(--text-tertiary); }

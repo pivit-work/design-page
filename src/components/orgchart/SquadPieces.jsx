@@ -411,7 +411,7 @@ export function SquadAssignPopover({
               ? (viaLead
                 ? <span className="sq-pop-axis-owner is-self">{L('squad.pop.shareOwnerLead')}</span>
                 : <span className="sq-pop-axis-owner">{L('squad.pop.shareOwnerProxy')}</span>)
-              : <span className="sq-pop-axis-owner">{L('squad.pop.shareOwnerOther')}</span>}
+              : <span className={`sq-pop-axis-owner${hideLeadHint ? ' is-note' : ''}`}>{L('squad.pop.shareOwnerOther')}</span>}
           </p>
           {!canEditShare && shareLockedNote && <p className="sq-pop-axis-caption is-note" data-testid="sq-pop-share-locked-note">{shareLockedNote}</p>}
           <div className={`sq-pop-row${canEditShare ? '' : ' is-readonly'}`}>
