@@ -62,6 +62,9 @@ const DEFAULT_LABELS = {
   monthly: '월간',
   annual: '연간',
   annualToggleNote: '연간 35% 할인(확정): 체감 단가로 표시',
+  // 연간 환불 고지 줄(pivit-work PW-3548 · plans §2-D) — 토글이 «연간»일 때 토글 줄 바로 아래
+  annualRefundNote: '연간 결제는 약정 기간 중 해지해도 남은 기간을 환불하지 않습니다(결제 후 7일 안 미사용 · PIVIT 책임 · 법령에 따른 해지는 예외). 결제 전에 요금 · 해지 · 환불 요약을 한 번 더 보여 드립니다.',
+  annualRefundViewPolicy: '해지·환불 정책 보기',
   currentPlanBadge: '현재 플랜',
   recommendedBadge: '추천',
   freePrice: '₩0',
@@ -1209,6 +1212,8 @@ export default function BillingPlansCanvas({
   onNavigateBillingSettings = () => {},
   onNavigateMembers = () => {},
   onNavigateBillingOverview = () => {},
+  /** [해지·환불 정책 보기] — 연간 환불 고지 줄의 글자 버튼(pivit-work PW-3548 · plans §4). 앱이 이용약관 제10조를 새 탭으로 연다 */
+  onViewRefundPolicy = () => {},
   /**
    * 협의 단가 견적 1건 또는 `null` (PW-344 ④). 워크스페이스당 유효 견적은 최대 1건이라
    * 목록·선택 UI 를 두지 않는다.
@@ -1701,6 +1706,8 @@ export default function BillingPlansCanvas({
           />
         )}
 
+        {/* 청구 주기 줄 + 연간 환불 고지 줄(pivit-work PW-3548) — 고지는 토글 줄 바로 아래라 한 묶음으로 둔다 */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xs)' }}>
         {/* 청구 주기 — 공용 세그먼트(PW-1894) + 연간이면 옆에 할인 딱지(성공) */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-lg)', flexWrap: 'wrap' }}>
           <span style={{ fontSize: 'var(--font-size-text-sm)', color: 'var(--text-secondary)' }}>{labels.billingCycleLabel}</span>
@@ -1722,6 +1729,19 @@ export default function BillingPlansCanvas({
               {labels.cycleReservedNote(reservedInterval)}
             </span>
           )}
+        </div>
+        {/* 연간 환불 고지 줄(pivit-work PW-3548 · plans §2-D · §4) — 토글이 «연간»일 때만. 꼭 읽을 글이라 보조 글자색(--text-secondary) */}
+        {interval === 'annual' && labels.annualRefundNote && (
+          <p data-testid="billing-plans-annual-refund-note"
+            style={{ margin: 0, fontSize: 'var(--font-size-text-xs)', lineHeight: 'var(--line-height-text-xs)', color: 'var(--text-secondary)' }}>
+            {labels.annualRefundNote}{' '}
+            <button type="button" onClick={onViewRefundPolicy}
+              style={{ background: 'none', border: 'none', color: T.accentText, fontWeight: 700,
+                fontSize: 'var(--font-size-text-xs)', cursor: 'pointer', padding: 0, textDecoration: 'underline' }}>
+              {labels.annualRefundViewPolicy}
+            </button>
+          </p>
+        )}
         </div>
 
         {/* 협의 단가 카드 (PW-344 ④) — 유효 견적이 있을 때만. */}
