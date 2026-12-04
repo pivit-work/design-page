@@ -1,4 +1,5 @@
-import { useEffect, useEffectEvent } from 'react';
+import { useEffect } from 'react';
+import useDismissLayer from './useDismissLayer.js';
 
 /**
  * 표 줄 상세 서랍이 «막 없이»(modeless) 열릴 때의 동작 — admin-spec §7.1.
@@ -9,19 +10,10 @@ import { useEffect, useEffectEvent } from 'react';
 const KEEP_OPEN = 'button,a[href],input,select,textarea,label,summary,[role="button"],[role="link"],[role="checkbox"],[role="switch"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="radio"],[role="tab"],[role="option"],[role="combobox"],[role="textbox"],[role="searchbox"],[role="slider"],[role="spinbutton"],[role="menu"],[role="listbox"],[role="dialog"],[role="alertdialog"],[role="tooltip"],[data-row-key],tr,th,[data-row-skip],[aria-modal="true"]';
 
 export function useListDrawerBehavior(panelRef, onClose) {
-  // 서랍 내용이 바뀌어 onClose 가 새로 만들어져도 이벤트 묶음을 다시 달지 않는다.
-  const close = useEffectEvent(onClose);
+  // 바깥 누르기 · Esc 는 공용 훅 하나로 듣는다(창에 mousedown 을 따로 걸지 않는다). 서랍 안과 KEEP_OPEN 에 든 곳은 «바깥»이 아니다.
+  useDismissLayer(onClose, panelRef, KEEP_OPEN);
   useEffect(() => {
     // 처음 열릴 때 한 번만 초점을 준다 — 서랍 내용이 바뀌어도 초점을 다시 뺏지 않는다.
     panelRef.current?.querySelector('[data-close-x]')?.focus();
-    const onDown = (e) => {
-      const target = e.target;
-      if (!(target instanceof Element)) return;
-      if (panelRef.current?.contains(target)) return;
-      if (target.closest(KEEP_OPEN)) return;
-      close();
-    };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
   }, [panelRef]);
 }
