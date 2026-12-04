@@ -651,6 +651,8 @@ export const ORGCHART_LABELS = {
 
   // ── 스쿼드: 배정 편집 창 ──
   'squad.pop.desc': '분모가 다른 두 값을 따로 정합니다 · 리드 지정 (스쿼드당 1명)',
+  // 리드 지정이 없는 창(«내 스쿼드 캐파» 본인 모드 · PW-2623)의 부제 — 없는 기능을 알리지 않는다
+  'squad.pop.descNoLead': '분모가 다른 두 값을 따로 정합니다',
   'squad.pop.shareAxis': '스쿼드 내 비중',
   'squad.pop.shareBasis': '이 스쿼드 100 기준',
   'squad.pop.shareOwnerLead': '· 리드인 내가 정하는 값',

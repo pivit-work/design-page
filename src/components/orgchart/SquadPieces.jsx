@@ -23,6 +23,7 @@ import {
   assignPopoverVerticalIn,
   capacityState,
   clampPct,
+  sliderStep,
   GAUGE_SCALE,
   OVER_HATCH,
   gaugeSegWidth,
@@ -276,6 +277,11 @@ export function SquadAssignPopover({
   planSumPct = null,
   /** ① 이 잠겼을 때 그 아래에 한 줄로 더 말할 안내(번역된 글) — «내 스쿼드 캐파»의 리드 행(PW-2623). 없으면 그리지 않는다. */
   shareLockedNote = null,
+  /**
+   * 부제에서 «리드 지정 (스쿼드당 1명)»을 뺀다 — 리드 지정이 없는 창(«내 스쿼드 캐파» 본인 모드 · 리소스 정책서 §5-10
+   * «리드 지정 · 배정 해제 · 캐파 설정 요청은 없다» · PW-2623)이 없는 기능을 알리지 않게. 기본은 종전 부제 그대로.
+   */
+  hideLeadHint = false,
   /** 위쪽 경계가 되는 요소의 셀렉터 — sticky 머리 줄. 그 아랫변 위로는 팝오버가 올라가지 않는다. */
   topBoundarySelector = null,
   /**
@@ -384,7 +390,7 @@ export function SquadAssignPopover({
             </p>
           </div>
           <p className="sq-pop-desc">
-            {L('squad.pop.desc')}
+            {L(hideLeadHint ? 'squad.pop.descNoLead' : 'squad.pop.desc')}
           </p>
         </div>
 
@@ -407,12 +413,12 @@ export function SquadAssignPopover({
                 : <span className="sq-pop-axis-owner">{L('squad.pop.shareOwnerProxy')}</span>)
               : <span className="sq-pop-axis-owner">{L('squad.pop.shareOwnerOther')}</span>}
           </p>
-          {!canEditShare && shareLockedNote && <p className="sq-pop-axis-caption" data-testid="sq-pop-share-locked-note">{shareLockedNote}</p>}
+          {!canEditShare && shareLockedNote && <p className="sq-pop-axis-caption is-note" data-testid="sq-pop-share-locked-note">{shareLockedNote}</p>}
           <div className={`sq-pop-row${canEditShare ? '' : ' is-readonly'}`}>
             <div className="rsx-slider" style={{ '--rsx-slider-fill': squad.color }}>
               <div className="rsx-slider-track"><i style={{ width: `${sharePct}%` }} /></div>
               <input
-                type="range" min={0} max={100} step={5} value={sharePct} disabled={!canEditShare}
+                type="range" min={0} max={100} step={sliderStep(sharePct)} value={sharePct} disabled={!canEditShare}
                 aria-label={L('squad.pop.shareInput')}
                 onChange={(e) => onSetShare?.(clampPct(e.target.value))}
               />
@@ -482,7 +488,7 @@ export function SquadAssignPopover({
                 <i style={{ width: `${assignment.allocationPct}%` }} />
               </div>
               <input
-                type="range" min={0} max={100} step={5} value={assignment.allocationPct}
+                type="range" min={0} max={100} step={sliderStep(assignment.allocationPct)} value={assignment.allocationPct}
                 disabled={!canEditCapacity}
                 aria-label={L('squad.pop.capacityInput')}
                 onChange={(e) => onSetPct?.(clampPct(e.target.value))}
