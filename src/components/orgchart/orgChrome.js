@@ -367,7 +367,9 @@ export function usePinPageX() {
         return;
       }
       // 페이지 칸(#root 는 포함하지 않는다 — 좁은 창의 앱 가로 스크롤은 #root 가 맡는다)은 폭과 상관없이 옆으로 안 밀린다
-      if (typeof t.matches === 'function' && t.matches(PAGE_X_SELECTOR) && t.scrollLeft !== 0) t.scrollLeft = 0;
+      if (typeof t.matches !== 'function' || t.scrollLeft === 0) return;
+      if (t.matches(PAGE_X_SELECTOR)) t.scrollLeft = 0;
+      else if (t.id === 'root' && window.innerWidth >= ORG_PAGE_MIN_W) t.scrollLeft = 0;   // 1400 이상이면 #root 도 가로로 안 밀린다
     };
     document.addEventListener('scroll', onScroll, { capture: true, passive: true });
     return () => document.removeEventListener('scroll', onScroll, { capture: true });
