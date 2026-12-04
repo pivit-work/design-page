@@ -11,6 +11,7 @@ import ManagerNoteModal from './ManagerNoteModal.jsx';
 import MicPermissionModal from './MicPermissionModal.jsx';
 import ManagerAssignModal from './ManagerAssignModal.jsx';
 import EmptyState from '../shared/EmptyState.jsx';
+import Button from '../shared/Button.jsx';
 import assetUrl from '../shared/assetUrl.js';
 import { isEnterKey } from '../shared/enterKey.js';
 
@@ -386,9 +387,9 @@ export default function OneOnOneCanvasV2({
                 description={teamEmpty.description}
                 actions={
                   teamEmpty.actionLabel && teamEmpty.onAction ? (
-                    <button type="button" className="ono-team-empty-action" onClick={teamEmpty.onAction}>
+                    <Button variant="ghost" data-testid="ono-team-empty-action" onClick={teamEmpty.onAction}>
                       {teamEmpty.actionLabel}
-                    </button>
+                    </Button>
                   ) : null
                 }
               />
