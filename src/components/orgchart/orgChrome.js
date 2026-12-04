@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 
 /**
- * 조직도 탭의 «창» — 상단 머리 줄(내 프로필 · 알림 · 검색) · 제목 줄(탭 + 서브라인) · 본문 위 여백 8.
- * 스쿼드 · 근무지 탭은 창을 접지 않는다(2026-12 디자이너 결정) — 그 탭들은 useOrgChrome 을 부르지 않는다.
+ * 조직도 세 탭(조직도 · 스쿼드 · 근무지)의 «창» — 상단 머리 줄(내 프로필 · 알림 · 검색) · 제목 줄(탭 + 서브라인) · 본문 위 여백 8.
  * 보기 위에서 휠을 내리면 함께 접혀 보기가 화면 맨 위에 닿고, 올리면 돌아온다 (pivit-work PW-3314 ·
  * 기획 org-chart-public-card-spec.md §5.1 «탭 줄 숨김» · «창이 움직여도 그림은 제자리» · «창 먼저, 그다음 트리»).
  *
@@ -94,8 +93,8 @@ export function isOrgBodyWheelTarget(t) {
 }
 
 /**
- * 조직도 탭이 떠 있는 동안 창을 맡는다 — 열 때 보이는 상태로 열고, 본문에서 굴린 세로 휠로 접고 편다.
- * 조직도 탭 캔버스(OrgChartCanvas)만 부른다. 닫히면(다른 탭 · 다른 화면) 머리 줄을 원래대로 둔다.
+ * 조직도 탭 하나가 떠 있는 동안 창을 맡는다 — 열 때 · 탭을 바꿀 때 보이는 상태로 열고, 본문에서 굴린 세로 휠로 접고 편다.
+ * 세 탭 캔버스(OrgChartCanvas · SquadCanvas · OrgPlaceCanvas)가 한 번씩 부른다. 닫히면 머리 줄을 원래대로 둔다.
  */
 export function useOrgChrome(enabled = true) {
   useLayoutEffect(() => {
