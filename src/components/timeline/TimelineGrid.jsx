@@ -36,7 +36,7 @@ const SNIPPET_INSET_Y = 8;
 const SNIPPET_STACK_INSET_Y = 3;
 // «+N» 칸 — 단 안 위아래 여백과 가장 좁은 폭.
 const PLUS_INSET_Y = 4;
-const PLUS_MIN_W = 48;
+const PLUS_MIN_W = 0; // 가려진 기록 구간(15분 막대도 38px)이 곧 칸 폭 — 최소폭을 주면 옆 칸과 겹친다
 
 const pad2 = (n) => String(n).padStart(2, '0');
 const formatClock = (h) => {

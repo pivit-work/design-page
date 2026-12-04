@@ -86,7 +86,7 @@ export default function MeetingBlock({
     };
   }, []);
   const minutesBadge = meeting.minutes?.badge ?? null;
-  const participantCount = meeting.participants.length;
+  const participantCount = new Set(meeting.participants).size; // 같은 사람이 두 번 들어와도 한 명
   useLayoutEffect(() => {
     const root = probeRef.current;
     if (!root) return;

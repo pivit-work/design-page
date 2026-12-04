@@ -2369,7 +2369,7 @@
    그대로 — 이 클래스는 자리·가운데 맞춤만 더한다. z-index 2 = 스니핏 칸과 같은 층. */
 .tl-gantt-plus {
   position: absolute;
-  z-index: 2;
+  z-index: 4; /* 회의 막대(3) 위 — 막대 바탕이 걸쳐도 칸이 가려지지 않는다 */
   margin: 0;
   box-sizing: border-box;
   display: flex;
