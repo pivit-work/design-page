@@ -75,6 +75,8 @@ export default function OkrResourceCanvas({
   /** `{ team?, org? }` — 그 서브탭 본문 대신 그릴 것(불러오기 실패 안내 등). 탭은 그대로 남는다. */
   viewPlaceholders,
   actionError,
+  /** 내 입력 스탯 카드 행 바로 아래 호스트 자리(PW-2623 «내 스쿼드 캐파»). */
+  myAfterStats,
   labels: providedLabels,
   readOnly = false,
   maxTotal,
@@ -132,6 +134,7 @@ export default function OkrResourceCanvas({
           data={data.my}
           monthLabel={data.monthLabel ?? data.month}
           readOnly={readOnly}
+          afterStats={myAfterStats}
           icons={icons}
           baseUrl={baseUrl}
           onSave={onSave}

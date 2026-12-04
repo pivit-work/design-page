@@ -284,6 +284,7 @@ export {
   OkrContextBanner,
   OkrContextSetupModal,
   OkrResourceCanvas,
+  OkrResourceSquadCap,
   OkrResourceMyInput,
   OkrResourceTeam,
   OkrResourceOrg,

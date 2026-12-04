@@ -21,6 +21,7 @@ export { default as OkrStrategyCanvas } from './OkrStrategyCanvas.jsx';
 export { default as OkrContextBanner } from './OkrContextBanner.jsx';
 export { default as OkrContextSetupModal } from './OkrContextSetupModal.jsx';
 export { default as OkrResourceCanvas } from './OkrResourceCanvas.jsx';
+export { default as OkrResourceSquadCap } from './OkrResourceSquadCap.jsx';
 export { default as OkrResourceMyInput } from './OkrResourceMyInput.jsx';
 export { default as OkrResourceTeam } from './OkrResourceTeam.jsx';
 export { default as OkrResourceOrg } from './OkrResourceOrg.jsx';

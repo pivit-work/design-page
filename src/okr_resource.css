@@ -212,3 +212,24 @@ body:has(> .okr-ctx-banner) .tl-group-modal.rsx-modal { height: min(1056px, calc
   font-weight: 600;
   white-space: pre-line;
 }
+
+/* ── 내 스쿼드 캐파 카드 (PW-2623 · 리소스 정책서 §5-10) — 스탯 카드와 같은 테두리·둥글기, 행은 조직도 «미설정 = 점선» 표시 ── */
+.rsx-squadcap { box-sizing: border-box; padding: 16px 24px; border-radius: 16px; border: 1px solid var(--border-primary); background: transparent; }
+.rsx-squadcap-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.rsx-squadcap-title { font-size: 14px; font-weight: 700; line-height: 20px; color: var(--text-primary); }
+.rsx-squadcap-summary { margin-left: auto; font-size: 12px; font-weight: 700; line-height: 18px; color: var(--text-secondary); }
+.rsx-squadcap-summary.is-over { color: var(--text-error-primary); }
+.rsx-squadcap-unset { color: var(--text-warning-primary); }
+.rsx-squadcap-caption { margin: 4px 0 10px; font-size: 12px; line-height: 18px; color: var(--text-secondary); }
+.rsx-squadcap-note { font-size: 13px; line-height: 20px; color: var(--text-secondary); }
+.rsx-squadcap-note.is-bad { color: var(--text-error-primary); }
+.rsx-squadcap-retry { margin-left: 12px; }
+.rsx-squadcap-rows { display: flex; flex-direction: column; gap: 6px; }
+.rsx-squadcap-row { display: flex; align-items: center; gap: 8px; width: 100%; box-sizing: border-box; text-align: left; padding: 8px 12px; border-radius: 10px; cursor: pointer; font-family: inherit; background: transparent; border: 1px solid var(--border-primary); }
+.rsx-squadcap-row.is-unset { border: 1.5px dashed var(--border-warning, var(--text-warning-primary)); }
+.rsx-squadcap-row.is-open { background: var(--bg-brand-primary); }
+.rsx-squadcap-dot { width: 8px; height: 8px; border-radius: 99px; flex-shrink: 0; }
+.rsx-squadcap-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; line-height: 20px; color: var(--text-primary); }
+.rsx-squadcap-lead { color: var(--text-warning-primary); }
+.rsx-squadcap-pct { margin-left: auto; flex-shrink: 0; font-size: 13px; font-weight: 700; line-height: 20px; color: var(--text-secondary); }
+.rsx-squadcap-row.is-unset .rsx-squadcap-pct { color: var(--text-warning-primary); }

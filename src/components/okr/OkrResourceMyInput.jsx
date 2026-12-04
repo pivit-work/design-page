@@ -85,6 +85,8 @@ const sameEntries = (a, b) => {
 export default function OkrResourceMyInput({
   data, icons, baseUrl = '', onSave, onApplyEstimates, onReply, labels: L = OKR_RESOURCE_DEFAULT_LABELS,
   readOnly = false, monthLabel = '', onOpenProject, maxTotal,
+  // 스탯 카드 행 바로 아래에 끼울 호스트 자리 — 「내 스쿼드 캐파」 카드(PW-2623 · 리소스 정책 §5-10). 서버를 부르는 카드라 호스트가 그린다.
+  afterStats = null,
 }) {
   const M = L.my;
   const [entries, setEntries] = useState(data.entries);
@@ -220,6 +222,7 @@ export default function OkrResourceMyInput({
         <RsStatCard label={M.kr} value={<>{data.stats.kr[0]} <small>/ {data.stats.kr[1]}</small></>} />
         <RsStatCard label={M.status} value={statusLabel(data.stats.status, L)} tone={data.stats.status === '과부하' ? 'bad' : ''} />
       </div>
+      {afterStats}
 
       {!readOnly && data.aiEstimate && (
         <div className="rsx-ai-banner">
