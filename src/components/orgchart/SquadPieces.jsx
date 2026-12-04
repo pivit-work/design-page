@@ -274,6 +274,8 @@ export function SquadAssignPopover({
    * 0 이면 줄을 그리지 않고, 캐파를 그보다 작게 맞추면 경고만 한다(저장은 막지 않는다 · A32).
    */
   planSumPct = null,
+  /** ① 이 잠겼을 때 그 아래에 한 줄로 더 말할 안내(번역된 글) — «내 스쿼드 캐파»의 리드 행(PW-2623). 없으면 그리지 않는다. */
+  shareLockedNote = null,
   /** 위쪽 경계가 되는 요소의 셀렉터 — sticky 머리 줄. 그 아랫변 위로는 팝오버가 올라가지 않는다. */
   topBoundarySelector = null,
   /**
@@ -405,6 +407,7 @@ export function SquadAssignPopover({
                 : <span className="sq-pop-axis-owner">{L('squad.pop.shareOwnerProxy')}</span>)
               : <span className="sq-pop-axis-owner">{L('squad.pop.shareOwnerOther')}</span>}
           </p>
+          {!canEditShare && shareLockedNote && <p className="sq-pop-axis-caption" data-testid="sq-pop-share-locked-note">{shareLockedNote}</p>}
           <div className={`sq-pop-row${canEditShare ? '' : ' is-readonly'}`}>
             <div className="rsx-slider" style={{ '--rsx-slider-fill': squad.color }}>
               <div className="rsx-slider-track"><i style={{ width: `${sharePct}%` }} /></div>
