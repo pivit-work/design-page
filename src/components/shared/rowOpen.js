@@ -54,6 +54,17 @@ export function rowOpenProps({ onOpen, selected, testId, rowKey, label }) {
       onOpen(row);
     },
     onKeyDown: (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        // ↑·↓ 로 줄을 옮긴다(§7.1 «키보드») — 같은 표의 줄끼리만
+        if (isInsideRowControl(e.target, e.currentTarget) || e.target !== e.currentTarget) return;
+        const rows = Array.from(e.currentTarget.parentElement?.querySelectorAll(':scope > [data-row-key]') ?? []);
+        const next = rows[rows.indexOf(e.currentTarget) + (e.key === 'ArrowDown' ? 1 : -1)];
+        if (next) {
+          e.preventDefault();
+          next.focus();
+        }
+        return;
+      }
       if (!isEnterKey(e) || e.defaultPrevented) return;
       if (isInsideRowControl(e.target, e.currentTarget)) return;
       e.preventDefault();
