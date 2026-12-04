@@ -73,7 +73,7 @@ export default function AdminTeamRow({ row, labels, baseUrl = '', renderAvatar, 
       <Cell><span className="admin-team-dept">{row.dept}</span></Cell>
       <Cell>
         {snippetState === 'weekend' ? (
-          // 토·일요일에 안 쓴 사람 — 점 없이 «—», 같은 줄 헬스·레드플래그 빈 칸과 같은 모양 (admin-spec §2.3 · PW-2296)
+          // 토·일요일에 안 쓴 사람 — 점 없이 «—» (admin-spec §2.3 · PW-2296). 헬스·레드플래그 빈 칸은 labels.emptyCell(앱은 공란)
           <span className="admin-team-empty-cell">{labels.weekendSnippet ?? '—'}</span>
         ) : (
           <div className={`admin-team-snippet${snippetState === 'submitted' ? ' is-submitted' : snippetState === 'leave' ? ' is-leave' : ''}`}>
