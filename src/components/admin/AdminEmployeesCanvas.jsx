@@ -6151,7 +6151,7 @@ function MemberTwoFactorRow({ memberId, twoFactor, labels, onReset }) {
       {open ? (
         <div className="admin-emp-two-factor-confirm" data-testid="employees-panel-two-factor-confirm"
           onKeyDown={(e) => { if (e.key === 'Escape' && !busy) { e.stopPropagation(); close(); } }}>
-          <p className="admin-emp-manager-note">{L.resetHint}</p>
+          <p className="admin-emp-manager-note">{twoFactor.resetHint || L.resetHint}</p>
           <label className="admin-emp-field">
             <span className="admin-emp-field-label">{L.reasonLabel || '초기화 사유'}<span aria-hidden="true"> *</span></span>
             <TextInput className="admin-emp-input" value={reason} autoFocus disabled={busy}
