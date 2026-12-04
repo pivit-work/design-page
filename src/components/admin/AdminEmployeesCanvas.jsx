@@ -2694,7 +2694,11 @@ function BulkStatusReasonModal({ pending, labels, onClose, onApply }) {
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState(null);
-  const disabled = busy || !reason.trim();
+  /* 좌석 막힘(pivit-work PW-3536 · admin-spec §3.7-C) — 휴직에서 돌아오는 사람이 빈 자리를 넘으면 부르는 쪽이 `pending.seatBlock`(빨간 줄)을
+     채운다. «바꾸기» 바로 위에 서고 «바꾸기»가 꺼진다. 재직 ↔ 수습이 없으면(`swaps` 0) 막힐 때만 뜨는 창이라 사유 칸이 없다. */
+  const seatBlock = pending.seatBlock || null;
+  const asksReason = pending.swaps > 0;
+  const disabled = busy || Boolean(seatBlock) || (asksReason && !reason.trim());
   async function submit() {
     if (disabled) return;
     setBusy(true);
@@ -2711,7 +2715,7 @@ function BulkStatusReasonModal({ pending, labels, onClose, onApply }) {
       testId="employees-list-bulk-status-reason-modal"
       busy={busy}
       title={fill(L.statusReasonTitle, { count: pending.count, status: labels.status[pending.status] ?? '' })}
-      subtitle={fill(L.statusReasonNote, { count: pending.swaps })}
+      subtitle={asksReason ? fill(L.statusReasonNote, { count: pending.swaps }) : undefined}
       onClose={busy ? () => {} : onClose}
       closeLabel={L.close}
       footer={(
@@ -2725,6 +2729,7 @@ function BulkStatusReasonModal({ pending, labels, onClose, onApply }) {
         </>
       )}
     >
+      {asksReason && (
       <FormField className="admin-emp-field" labelClassName="admin-emp-field-label" label={L.statusReasonLabel} required>
         <TextInput
           className="admin-emp-input"
@@ -2734,8 +2739,10 @@ function BulkStatusReasonModal({ pending, labels, onClose, onApply }) {
           onChange={(e) => setReason(e.target.value)}
         />
       </FormField>
+      )}
       <BulkStatusFailure failure={failure} L={L} busy={busy} onRetry={submit}
         testId="employees-list-bulk-status-reason-failure" />
+      {seatBlock && <div data-testid="employees-list-bulk-status-reason-seat">{seatBlock}</div>}
     </BulkActionModal>
   );
 }
@@ -6194,6 +6201,9 @@ function EmployeesEditPanel({
   /* 휴가 메뉴(애드온)가 켜진 회사인가 — 휴직 사유가 필수가 된다(pivit-work PW-2520 · §3.2.1 «필수 여부»). */
   leaveAddon,
   onLoadPersonalHistory,
+  /* 좌석 막힘 줄(pivit-work PW-3536 · admin-spec §3.7-C) — `(member, draftStatus) => node | null`. 휴직인 사람을 재직 · 수습으로 골라
+     빈 자리를 넘으면 부르는 쪽이 빨간 줄을 돌려준다. [저장] 바로 위에 서고 [저장] · [수정] · [발령]이 꺼진다. 미주입이면 없다. */
+  seatBlockFor,
   // 저장 방식 안내(PW-1350) — 캔버스 prop 주석 참조.
   instantSaveNotice, manualSaveNotice,
   /* PW-576 — 폐기된 스프레드시트 뷰가 받던 카탈로그가 그대로 내려온다.
@@ -6843,6 +6853,7 @@ function EmployeesEditPanel({
     dateFields.some((f) => f.field === 'leaveStartDate') && !ymdOf(identityDraft?.leaveStartDate);
   /* 휴직이 아닌 사람을 «휴직»으로 고른 동안 — 빈 시작일 안내는 «휴직 시작일을 넣어 주세요»(admin-spec §3.2.1 «PW-3236» ③) */
   const becomingLeave = member.employmentStatus !== 'on_leave' && draft.employmentStatus === 'on_leave';
+  const seatBlock = seatBlockFor ? seatBlockFor(member, draft.employmentStatus) : null;
   /* 재직 · 수습인 사람을 «휴직»으로 고르고 시작일이 오늘 뒤면 예약 발령 «휴직»이다 — 시작일 칸 아래에 상태 일괄 변경과 같은 안내
      (pivit-work PW-3327 · 구성원 상세 정책서 §8 E20). 문구는 소비자가 넘긴다(`labels.panel.leaveFutureHint` · `{date}`). 퇴사 취소는 아니다.
      휴직 예정이 이미 걸린 재직자(`leaveLive`) · 계정을 끈 사람은 서버가 예약하지 않고 지금 저장한다(정하지 않은 자리 ⓐ · `isEmployedMember`) — 안내를 붙이지 않는다. */
@@ -8843,6 +8854,9 @@ function EmployeesEditPanel({
         {!page && panelTab === 'info' && manualSaveNotice && !flowWired && (
           <div className="admin-emp-panel-save-mode" data-testid="employees-panel-save-mode">{manualSaveNotice}</div>
         )}
+        {(page ? true : panelTab === 'info') && seatBlock && (
+          <div data-testid="employees-panel-seat-block">{seatBlock}</div>
+        )}
         {(page ? true : panelTab === 'info') && (
           <div className="admin-emp-panel-footer">
             <Button className="admin-emp-btn is-secondary admin-emp-btn-block" onClick={page ? cancelPage : onClose} disabled={Boolean(page) && saving} data-testid="employees-panel-cancel">{labels.panel.cancel}</Button>
@@ -8862,7 +8876,7 @@ function EmployeesEditPanel({
               <Button
                 className="admin-emp-btn is-secondary admin-emp-btn-block"
                 onClick={handleCorrect}
-                disabled={saving || !canEdit || Boolean(terminationProblem) || Boolean(terminationRuleError) || leaveStartMissing || leaveReasonMissing || contractBlocked || axisIncomplete || inlineInvalid}
+                disabled={saving || !canEdit || Boolean(terminationProblem) || Boolean(terminationRuleError) || leaveStartMissing || leaveReasonMissing || contractBlocked || axisIncomplete || inlineInvalid || Boolean(seatBlock)}
                 data-testid="employees-panel-correct"
               >
                 {labels.panel.correct}
@@ -8872,7 +8886,7 @@ function EmployeesEditPanel({
               type="button"
               className="admin-emp-btn is-primary admin-emp-btn-block"
               onClick={handleSave}
-              disabled={saving || !canEdit || !(dirty || (page && inlineDirty)) || Boolean(terminationProblem) || Boolean(terminationRuleError) || leaveStartMissing || leaveReasonMissing || contractBlocked || axisIncomplete || apptTypeMissing || firstLevelFill || (showAppointment && !apptDate) || Boolean(saveError?.retry) || inlineInvalid}
+              disabled={saving || !canEdit || !(dirty || (page && inlineDirty)) || Boolean(terminationProblem) || Boolean(terminationRuleError) || leaveStartMissing || leaveReasonMissing || contractBlocked || axisIncomplete || apptTypeMissing || firstLevelFill || (showAppointment && !apptDate) || Boolean(saveError?.retry) || inlineInvalid || Boolean(seatBlock)}
               data-testid="employees-panel-save"
             >
               {saving ? labels.panel.saving : flowWired ? labels.panel.appoint : labels.panel.save}
@@ -9027,6 +9041,8 @@ export default function AdminEmployeesCanvas({
   /* 「상태 일괄 변경 → 재직 · 수습」 사유 창 (pivit-work PW-1333) — 재직 ↔ 수습이 바뀌는 사람이 있으면 부르는 쪽이
      `bulkStatusReason`(`{ count, swaps, status }`)를 채운다. 저장은 `onBulkStatusReasonApply(reason)`. */
   bulkStatusReason, onBulkStatusReasonApply, onBulkStatusReasonClose,
+  /* 편집 패널의 좌석 막힘 줄 (pivit-work PW-3536 · §3.7-C) — `(member, draftStatus) => node | null`. 패널 `seatBlockFor` 로 그대로 넘긴다. */
+  panelSeatBlockFor,
   /* 휴가 메뉴(애드온)가 켜진 회사 — 휴직 사유가 필수가 된다(§3.2.1). */
   leaveAddon,
   onBulkDeactivate,
@@ -9500,6 +9516,7 @@ export default function AdminEmployeesCanvas({
           <EmployeesEditPanel
             key={extra.key}
             page={extra.page}
+            seatBlockFor={panelSeatBlockFor}
             member={target}
             affiliationLockedIds={affiliationLockedIds}
             managerRow={extra.page && target.managerId ? members.find((m) => m.id === target.managerId) : undefined}
