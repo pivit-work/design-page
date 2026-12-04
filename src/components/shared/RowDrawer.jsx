@@ -27,7 +27,7 @@ const BODY = {
   flex: 1,
   minHeight: 0,
   overflowY: 'auto',
-  padding: 'var(--spacing-xl) var(--spacing-2xl)',
+  padding: 'var(--spacing-2xl)',
   display: 'flex',
   flexDirection: 'column',
   gap: 'var(--spacing-xl)',
@@ -43,7 +43,7 @@ export default function RowDrawer({ title, sub, ariaLabel, state = 'ready', onRe
       <div style={COL}>
         <div className="admin-emp-panel-header" style={{ gap: 'var(--spacing-lg)', flexShrink: 0 }} data-testid="admin-drawer-head">
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="admin-emp-panel-name" style={{ margin: 0 }}>{title}</div>
+            <div className="admin-emp-panel-name" style={{ margin: 0, color: 'var(--fg-primary)' }}>{title}</div>
             {sub != null && sub !== false && (
               <div className="admin-emp-panel-email" style={{ marginTop: 'var(--spacing-xxs)' }}>{sub}</div>
             )}
@@ -55,7 +55,7 @@ export default function RowDrawer({ title, sub, ariaLabel, state = 'ready', onRe
         <div style={BODY} data-testid={`${testId}-body`}>
           {state === 'loading' && (
             <span data-testid={`${testId}-loading`}>
-              <LoadingState size="inline">{l.loading}</LoadingState>
+              <LoadingState size="inline" style={{ color: 'var(--text-secondary)' }}>{l.loading}</LoadingState>
             </span>
           )}
           {state === 'gone' && <p style={MUTED} data-testid={`${testId}-gone`}>{l.gone}</p>}

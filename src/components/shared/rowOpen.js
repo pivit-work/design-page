@@ -76,7 +76,7 @@ export function rowOpenProps({ onOpen, selected, testId, rowKey, label }) {
     'data-selected': selected ? 'true' : undefined,
     'data-row-key': rowKey,
     'data-testid': testId,
-    style: selected ? { background: 'var(--bg-secondary)', cursor: 'pointer' } : { cursor: 'pointer' },
+    style: selected ? { background: 'var(--bg-brand-secondary)', cursor: 'pointer' } : { cursor: 'pointer' },
   };
 }
 
