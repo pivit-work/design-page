@@ -292,6 +292,104 @@
   gap: 48px;
 }
 
+/* ─── 회의록 읽는 단계 창 — 브라우저 창에 맞춰 넓히고 두 칸으로 (pivit-work PW-3566 · 정책서 screen-minutes-review §2-A) ───
+   회의 진행 중·공유 단계는 650×712 그대로다(클래스 is-record-wide 는 회의록 단계에만 붙는다).
+   폭 = 브라우저 폭 − 좌우 32px(최대 1280px), 높이 = 브라우저 높이 − 위아래 32px, 폭 720px 미만이면 화면을 꽉 채운다.
+   두 칸은 창 폭 1024px 이상 = 브라우저 폭 1088px 이상(`RECORD_WIDE_MIN_VIEWPORT`)부터. 글자·색·모양은 그대로 둔다. */
+.tl-group-modal.mtg-progress-shell.is-record-wide {
+  width: min(1280px, calc(100vw - 64px));
+  height: calc(100vh - 64px);
+  max-width: none;
+  max-height: none;
+}
+@media (max-width: 719px) {
+  .tl-group-modal.mtg-progress-shell.is-record-wide {
+    position: fixed;
+    inset: 0;
+    width: auto;
+    height: auto;
+    border-radius: 0;
+  }
+}
+/* 한 칸 — 재료는 안내 아래 한 묶음. 요약이 있으면 한 줄로 접혀 시작한다(RecordMaterialsFold). */
+.mtg-record-fold-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-lg);
+}
+.mtg-record-fold-summary {
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.mtg-record-fold-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--spacing-5xl) + var(--spacing-md));
+}
+.mtg-record-fold.is-open .mtg-record-fold-body {
+  margin-top: var(--spacing-xl);
+}
+.mtg-record-fold.is-collapsed .mtg-record-fold-body {
+  display: none;
+}
+@media (min-width: 1088px) {
+  .tl-group-modal.mtg-progress-shell.is-record-wide .mtg-progress-shell-content.is-record-wide {
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+  .mtg-progress-shell-body.is-record-wide {
+    flex: 1;
+    min-height: 0;
+  }
+  .mtg-record-split {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 360px;
+    grid-template-rows: minmax(0, 1fr);
+    gap: var(--spacing-4xl);
+  }
+  .mtg-record-read,
+  .mtg-record-materials {
+    min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
+    padding-bottom: var(--spacing-3xl);
+  }
+  .mtg-record-read {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing-5xl) + var(--spacing-md));
+    container-type: size;
+  }
+  /* 발언 기록 탭은 읽는 칸 높이를 다 쓴다 — 탭 줄 한 줄(약 56px)만 빼고. */
+  .mtg-record-read .mtg-record-tab-pane.is-transcript {
+    height: max(260px, calc(100cqh - 56px));
+  }
+  /* 두 칸 — 재료 칸은 늘 펼쳐져 있다. 한 줄 요약·[펼치기] 는 한 칸에서만 쓴다. */
+  .mtg-record-fold-bar {
+    display: none;
+  }
+  .mtg-record-fold.is-collapsed .mtg-record-fold-body,
+  .mtg-record-fold-body {
+    display: flex;
+  }
+  .mtg-record-fold.is-open .mtg-record-fold-body {
+    margin-top: 0;
+  }
+  /* [공유하기] — 두 칸일 때는 오른쪽 끝에 재료 칸과 같은 폭(360px). */
+  .tl-group-modal.mtg-progress-shell.is-record-wide .tl-group-modal-actions {
+    justify-content: flex-end;
+  }
+  .tl-group-modal.mtg-progress-shell.is-record-wide .mtg-progress-share-btn {
+    width: 360px;
+  }
+}
+
 .mtg-progress-title {
   margin: 0;
   font-family: var(--font-family-display);

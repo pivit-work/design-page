@@ -45,6 +45,21 @@ function dueDateOf(item) {
  * 이 창의 읽기 전용 회색 칸(`.mtg-record-readonly`)에 빈 입력칸 안내 글씨 색(`.tl-snippet-textarea::placeholder`)을 쓴다.
  * 문구를 안 주면 종전처럼 아무것도 그리지 않는다.
  */
+// 회의록 창 폭이 1024px 이상인가 (PW-3566). 창 폭 = 브라우저 폭 − 64px(최대 1280px) 라 브라우저 폭 1088px 부터다 —
+// meetings.css 의 `@media (min-width: 1088px)` 와 같은 값이다.
+export const RECORD_WIDE_MIN_VIEWPORT = 1088;
+function useRecordWide() {
+  const read = () => typeof window !== 'undefined' && window.innerWidth >= RECORD_WIDE_MIN_VIEWPORT;
+  const [wide, setWide] = useState(read);
+  useEffect(() => {
+    const onResize = () => setWide(read());
+    window.addEventListener('resize', onResize);
+    onResize();
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  return wide;
+}
+
 function EmptyBox({ children }) {
   return (
     <div className="tl-snippet-textarea mtg-record-readonly mtg-record-empty" data-testid="mtg-record-empty">
@@ -208,6 +223,9 @@ export default function MeetingRecordContent({
   // caller 가 메타 섹션 바로 아래(요약 위)에 끼워넣을 수 있는 임의 노드.
   // 녹음 플레이어, 외부 위젯 등. 패키지는 도메인을 알지 않는다.
   headerExtra,
+  // 회의록 재료 자리 (PW-3566) — 창 폭 1024px 이상이면 오른쪽 «재료 칸»(360px), 아니면 안내 아래 한 칸에 쌓인다.
+  // 접어 둘지는 그 안의 `RecordMaterialsFold` 가 정한다.
+  materialsExtra,
   // 요약 자리를 「요약 | 발언 기록」 탭으로 나눈다 (PW-1704). { label, content } — label 은 탭 이름
   // (개수까지 caller 가 넣는다), content 는 탭 안에 그릴 노드(`MeetingTranscript` 또는 안내).
   // 두 탭이 같은 높이 칸을 번갈아 써서, 발언이 길어도 창 길이·아래 버튼 자리가 그대로다.
@@ -279,7 +297,10 @@ export default function MeetingRecordContent({
     });
   };
 
-  return (
+  // 두 칸 틀 (pivit-work PW-3566) — 창 폭 1024px 이상이면 왼쪽 «읽는 칸»과 오른쪽 «재료 칸»(materialsExtra)으로 나눠
+  // 따로 스크롤한다. 아니면 지금 순서(머리 → 안내 → 재료 → 요약…) 그대로 쌓는다. materialsExtra 를 안 주면 종전 그대로다.
+  const wide = useRecordWide();
+  const readBody = (
     <>
       <div className="mtg-record-header-block">
         <h2 id="mtg-progress-title" className="mtg-progress-title">{labels.title}</h2>
@@ -312,6 +333,8 @@ export default function MeetingRecordContent({
 
       {headerExtra}
 
+      {!wide && materialsExtra}
+
       {!minutesHidden && (
       <>
       {/* 요약 — 발언 기록이 있으면 「요약 | 발언 기록」 탭 (PW-1704). 처음은 요약 탭이다. */}
@@ -328,7 +351,7 @@ export default function MeetingRecordContent({
             />
             {tab === 'summary' && summaryStatus}
           </div>
-          <div className="mtg-record-tab-pane" role="tabpanel" data-testid={`meeting-record-tab-${tab}`}>
+          <div className={`mtg-record-tab-pane${tab === 'transcript' ? ' is-transcript' : ''}`} role="tabpanel" data-testid={`meeting-record-tab-${tab}`}>
             {tab === 'summary' ? (
               <>
                 {summaryBody}
@@ -524,6 +547,21 @@ export default function MeetingRecordContent({
         </ul>
       </section>
       </>
+      )}
+    </>
+  );
+
+  return (
+    <>
+      {wide ? (
+        <div className="mtg-record-split">
+          <div className="mtg-record-read" data-testid="meeting-record-read">{readBody}</div>
+          {materialsExtra && (
+            <aside className="mtg-record-materials" data-testid="meeting-record-materials-col">{materialsExtra}</aside>
+          )}
+        </div>
+      ) : (
+        readBody
       )}
 
       {openPicker?.field === 'person' && (

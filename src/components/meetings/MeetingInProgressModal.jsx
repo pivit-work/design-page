@@ -202,9 +202,9 @@ export default function MeetingInProgressModal({
         onOverlayClick={onOverlayClick ?? undefined}
         footer={footer}
         zIndex={9000}
-        className="mtg-progress-shell"
-        contentClassName="mtg-progress-shell-content"
-        bodyClassName="mtg-progress-shell-body"
+        className={`mtg-progress-shell${isRecord ? ' is-record-wide' : ''}`}
+        contentClassName={`mtg-progress-shell-content${isRecord ? ' is-record-wide' : ''}`}
+        bodyClassName={`mtg-progress-shell-body${isRecord ? ' is-record-wide' : ''}`}
       >
         {isShare ? (
           <MeetingShareContent

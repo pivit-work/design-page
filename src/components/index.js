@@ -229,6 +229,7 @@ export {
   MeetingEndConfirmModal,
   MeetingRecordContent,
   MeetingTranscript,
+  RecordMaterialsFold,
   MeetingShareContent,
   RecordMethodModal,
   MicSelectModal,
