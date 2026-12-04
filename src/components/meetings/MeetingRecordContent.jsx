@@ -339,7 +339,7 @@ export default function MeetingRecordContent({
       <>
       {/* 요약 — 발언 기록이 있으면 「요약 | 발언 기록」 탭 (PW-1704). 처음은 요약 탭이다. */}
       {transcriptTab ? (
-        <section className="mtg-progress-section mtg-record-section">
+        <section className="mtg-progress-section mtg-record-section mtg-record-tabs-section">
           <div className="tl-tabs-row mtg-record-tabs-row">
             <Tabs
               items={[
@@ -555,7 +555,7 @@ export default function MeetingRecordContent({
     <>
       {wide ? (
         <div className="mtg-record-split">
-          <div className="mtg-record-read" data-testid="meeting-record-read">{readBody}</div>
+          <div className={`mtg-record-read${transcriptTab && tab === 'transcript' ? ' is-transcript-tab' : ''}`} data-testid="meeting-record-read">{readBody}</div>
           {materialsExtra && (
             <aside className="mtg-record-materials" data-testid="meeting-record-materials-col">{materialsExtra}</aside>
           )}

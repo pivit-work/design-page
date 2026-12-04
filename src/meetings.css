@@ -364,11 +364,24 @@
     display: flex;
     flex-direction: column;
     gap: calc(var(--spacing-5xl) + var(--spacing-md));
-    container-type: size;
   }
-  /* 발언 기록 탭은 읽는 칸 높이를 다 쓴다 — 탭 줄 한 줄(약 56px)만 빼고. */
-  .mtg-record-read .mtg-record-tab-pane.is-transcript {
-    height: max(260px, calc(100cqh - 56px));
+  /* 발언 기록 탭은 읽는 칸 높이를 다 쓴다 — 머리·메타·안내 아래 탭 구역이 남는 높이를 채우고, 아래 섹션은 요약 탭에서 본다. */
+  .mtg-record-read.is-transcript-tab {
+    overflow-y: hidden;
+  }
+  .mtg-record-read.is-transcript-tab > .mtg-record-tabs-section {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .mtg-record-read.is-transcript-tab > .mtg-record-tabs-section ~ .mtg-record-section {
+    display: none;
+  }
+  .mtg-record-read.is-transcript-tab .mtg-record-tab-pane.is-transcript {
+    flex: 1;
+    min-height: 0;
+    height: auto;
   }
   /* 두 칸 — 재료 칸은 늘 펼쳐져 있다. 한 줄 요약·[펼치기] 는 한 칸에서만 쓴다. */
   .mtg-record-fold-bar {
