@@ -6154,7 +6154,7 @@ function MemberTwoFactorRow({ memberId, twoFactor, labels, onReset }) {
           <p className="admin-emp-manager-note">{L.resetHint}</p>
           <label className="admin-emp-field">
             <span className="admin-emp-field-label">{L.reasonLabel || '초기화 사유'}<span aria-hidden="true"> *</span></span>
-            <input className="admin-emp-input" value={reason} autoFocus disabled={busy}
+            <TextInput className="admin-emp-input" value={reason} autoFocus disabled={busy}
               placeholder={L.reasonPlaceholder}
               onChange={(e) => setReason(e.target.value)}
               data-testid="employees-panel-two-factor-reason" />
