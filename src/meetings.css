@@ -371,19 +371,19 @@
     gap: calc(var(--spacing-5xl) + var(--spacing-md));
   }
   /* 발언 기록 탭은 읽는 칸 높이를 다 쓴다 — 머리·메타·안내 아래 탭 구역이 남는 높이를 채우고, 아래 섹션은 요약 탭에서 본다. */
-  .mtg-record-read.is-transcript-tab {
+  .mtg-progress-shell-body.is-record-wide .mtg-record-read.is-transcript-tab {
     overflow-y: hidden;
   }
-  .mtg-record-read.is-transcript-tab > .mtg-record-tabs-section {
+  .mtg-progress-shell-body.is-record-wide .mtg-record-read.is-transcript-tab > .mtg-record-tabs-section {
     flex: 1;
     min-height: 0;
     display: flex;
     flex-direction: column;
   }
-  .mtg-record-read.is-transcript-tab > .mtg-record-tabs-section ~ .mtg-record-section {
+  .mtg-progress-shell-body.is-record-wide .mtg-record-read.is-transcript-tab > .mtg-record-tabs-section ~ .mtg-record-section {
     display: none;
   }
-  .mtg-record-read.is-transcript-tab .mtg-record-tab-pane.is-transcript {
+  .mtg-progress-shell-body.is-record-wide .mtg-record-read.is-transcript-tab .mtg-record-tab-pane.is-transcript {
     flex: 1;
     min-height: 0;
     height: auto;
