@@ -53,8 +53,8 @@ const DEFAULT_LABELS = {
   approvalLine: (no) => `세금계산서 · 승인번호 ${no}`,
   modifyApprovalLine: (no) => `수정 세금계산서 · 승인번호 ${no}`,
   copyApproval: '복사',
-  refundBankNote: (bank) => `운영팀이 ${bank} 계좌로 송금해 드립니다. 요청하신 날부터 3영업일 안에 끝납니다.`,
-  refundBankNoteEdited: (bank) => `운영팀이 ${bank} 계좌로 송금해 드립니다. 고치신 날부터 3영업일 안에 끝납니다.`,
+  refundBankNote: (bank) => `운영팀이 ${bank} 계좌로 송금합니다. 요청하신 날부터 3영업일 안에 끝납니다.`,
+  refundBankNoteEdited: (bank) => `운영팀이 ${bank} 계좌로 송금합니다. 고치신 날부터 3영업일 안에 끝납니다.`,
   refundEditAccount: '계좌 고치기',
   refundBankDone: (date) => `운영팀이 ${date} 송금해 드렸습니다.`,
 
