@@ -11,6 +11,8 @@ import assetUrl from '../shared/assetUrl.js';
  *  - `{ heading, items: [...] }` 는 소제목 아래 항목을 한 묶음으로 세운다 — 상단 메뉴의
  *    「매니저」 그룹(Figma 17757:35714 · 위 12 · 사이 4 · 아래 20).
  *  - menu 항목의 `disabled` 는 비활성(클릭 불가), `tag` 는 우측 보조 라벨.
+ *  - menu 항목의 `sub: true` 는 바로 위 항목에 딸린 하위 항목 — 아이콘 없이 위 항목 글자 자리에 맞춰
+ *    한 단 들여쓴다(pivit-work PW-2621 «조직도» 아래 «스쿼드 편성»). 활성 표시·누르기는 일반 항목과 같다.
  *  - title: 로고 아래 섹션 타이틀 (예: '어드민').
  *  - bottomItem: 하단 영역(의견보내기·설정 사이)의 추가 항목 { icon, label, onClick }.
  *  - bottomItems: 같은 자리에 여러 항목 [{ icon, label, onClick, active?, testId? }] (PW-1129).
@@ -97,7 +99,7 @@ export default function Sidebar({
   }
   const renderItem = (m) => {
     const isActive = m.page === currentPage;
-    const className = ['menu-item', isActive && 'active', m.disabled && 'disabled']
+    const className = ['menu-item', m.sub && 'menu-item-sub', isActive && 'active', m.disabled && 'disabled']
       .filter(Boolean).join(' ');
     return (
       <div
@@ -105,7 +107,7 @@ export default function Sidebar({
         className={className}
         onClick={() => { if (!m.disabled && m.page) onNavigate(m.page); }}
       >
-        <Icon src={m.icon} size={16} color={isActive ? 'var(--colors-foreground-fgTertiaryHover)' : 'var(--colors-foreground-fgTertiary)'} baseUrl={baseUrl} />
+        {!m.sub && <Icon src={m.icon} size={16} color={isActive ? 'var(--colors-foreground-fgTertiaryHover)' : 'var(--colors-foreground-fgTertiary)'} baseUrl={baseUrl} />}
         <span>{m.label}</span>
         {m.tag && <span className="menu-item-tag">{m.tag}</span>}
       </div>
