@@ -33,6 +33,11 @@
   animation: pwSidePanelSlideIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* 표 줄 상세 서랍(PW-3451 · admin-spec §7.1 E-5) — 화면이 좁아 서랍이 표를 다 덮으면 화면 폭 전체로 연다 */
+@media (max-width: 960px) {
+  .pw-side-panel.pw-side-panel--fit-narrow { width: 100vw; max-width: 100vw; }
+}
+
 @keyframes pwSidePanelFadeIn {
   from { opacity: 0; }
   to { opacity: 1; }

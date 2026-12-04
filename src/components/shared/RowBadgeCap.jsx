@@ -1,3 +1,4 @@
+import { isEnterKey } from './enterKey.js';
 import Tooltip from './Tooltip.jsx';
 import { InfoGlyph } from './lineIcons.jsx';
 import { capBadges } from './rowOpen.js';
@@ -43,7 +44,8 @@ export function HeadInfo({ label, info, infoLabel, testId }) {
           data-row-skip=""
           data-testid={testId}
           onClick={(e) => e.stopPropagation()}
-          onKeyDown={(e) => e.stopPropagation()}
+          // Enter·Space 만 막는다(머리 칸 정렬이 눌리지 않게) — Esc 는 위로 올라가야 말풍선이 닫힌다
+          onKeyDown={(e) => { if (isEnterKey(e) || e.key === ' ') e.stopPropagation(); }}
           style={{ display: 'inline-flex', color: 'var(--text-secondary)', cursor: 'help' }}
         >
           <InfoGlyph size={14} />

@@ -1,10 +1,12 @@
+import { useRef } from 'react';
 import SidePanelShell from './SidePanelShell.jsx';
+import { useListDrawerBehavior } from './useListDrawerBehavior.js';
 import Button from './Button.jsx';
 import LoadingState from './LoadingState.jsx';
 import { CloseGlyph } from './lineIcons.jsx';
 
 /**
- * 어드민 표 줄 상세 서랍 — 분류 «가»(admin-spec §7.1-A · PW-3451). 폭 420 · 딤 바탕 · Esc · 바깥 누르기 · ✕ 로 닫힌다.
+ * 어드민 표 줄 상세 서랍 — 분류 «가»(admin-spec §7.1-A · PW-3451). 폭 420(좁은 화면은 전체 폭) · 막 없음(다른 줄을 누르면 내용이 바뀐다) · Esc · 빈 곳 누르기 · ✕ 로 닫힌다.
  *
  * 앱의 AdminRowDrawer 와 같은 꼴이다(패키지는 앱을 import 할 수 없어 따로 둔다). 머리·바닥은 구성원 편집 패널 클래스
  * (`admin-emp-panel-header` · `-name` · `-email` · `-footer`)를 그대로 쓴다.
@@ -34,8 +36,10 @@ const MUTED = { margin: 0, color: 'var(--text-secondary)', fontSize: 'var(--font
 
 export default function RowDrawer({ title, sub, ariaLabel, state = 'ready', onRetry, onClose, children, foot, testId, labels }) {
   const l = { ...ROW_DRAWER_DEFAULT_LABELS, ...labels };
+  const panelRef = useRef(null);
+  useListDrawerBehavior(panelRef, onClose);
   return (
-    <SidePanelShell onClose={onClose} closeOnEscape ariaLabel={ariaLabel} testId={testId}>
+    <SidePanelShell ref={panelRef} modeless className="pw-side-panel--fit-narrow" onClose={onClose} closeOnEscape ariaLabel={ariaLabel} testId={testId}>
       <div style={COL}>
         <div className="admin-emp-panel-header" style={{ gap: 'var(--spacing-lg)', flexShrink: 0 }} data-testid="admin-drawer-head">
           <div style={{ flex: 1, minWidth: 0 }}>
