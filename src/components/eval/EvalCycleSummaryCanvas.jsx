@@ -5517,6 +5517,7 @@ export default function EvalCycleSummaryCanvas({
                             grades={gradeOpts}
                             shareCandidates={obj.shareCandidates ?? []}
                             aiSummary={obj.aiSummary ?? null}
+                            aiOmitted={!!obj.aiSummaryOmitted}
                             onSubmit={(input) => Promise.resolve(onObjectionDecide?.(appeal, input))}
                             maxLength={objectionDecisionMaxLength}
                             labels={objectionLabels}

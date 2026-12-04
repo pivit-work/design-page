@@ -219,6 +219,7 @@ export function ObjectionDecisionForm({
   grades = [],
   shareCandidates = [],
   aiSummary = null,
+  aiOmitted = false,
   intro = null,
   confirmTitle,
   confirmBody,
@@ -296,6 +297,12 @@ export function ObjectionDecisionForm({
         </FormField>
         {needsAi ? (
           <FormField label={L.aiExplanationLabel} required hint={L.aiExplanationHint}>
+            {/* pivit-work PW-3424 — 미리 채움에서 위원회에 공개하지 않은 항목 줄이 빠졌으면 칸 위 안내(꼭 읽을 글이라 보조 글자색). */}
+            {aiOmitted ? (
+              <NoteText tone="read" data-testid="evobj-ai-omitted">
+                {L.aiExplanationOmittedNotice}
+              </NoteText>
+            ) : null}
             <TextArea
               rows={5}
               value={aiText}
@@ -432,6 +439,14 @@ export function ObjectionDecisionResult({
             <div className="evs-cw-review-reason">
               <div className="evs-cw-review-reason-body">{decision.aiExplanation}</div>
             </div>
+          </div>
+        ) : decision.aiExplanationHidden ? (
+          /* pivit-work PW-3424 — 인사 담당자가 확정한 설명에 위원회 비공개 항목이 있을 수 있어 위원에게는 글 대신 안내. */
+          <div>
+            <div className="evs-cw-review-k">{L.aiExplanationLabel}</div>
+            <NoteText tone="read" data-testid="evobj-result-ai-hidden">
+              {L.aiExplanationHiddenNotice}
+            </NoteText>
           </div>
         ) : null}
         {showShare && decision.shareWithNames ? (

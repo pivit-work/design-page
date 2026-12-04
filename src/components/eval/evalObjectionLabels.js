@@ -233,6 +233,10 @@ export const OBJECTION_JUDGE_LABELS = {
   decisionReasonHint: '구성원에게 가는 답변이자, 공유 대상에게 가는 글입니다.',
   aiExplanationLabel: 'AI 관여 설명',
   aiExplanationHint: '기록에서 읽은 사실을 미리 채웠습니다. 고쳐서 확정해 주십시오.',
+  /** pivit-work PW-3424 — 위원 자격으로 좁힌 미리 채움에서 빠진 하향 항목 줄이 있을 때 칸 위 안내(이름·개수 없음). */
+  aiExplanationOmittedNotice: '위원회에 공개하지 않은 하향 리뷰 항목은 이 글에 들어 있지 않습니다.',
+  /** pivit-work PW-3424 — 결정 뒤 위원장·위원에게 «AI 관여 설명» 글 대신 보이는 안내. */
+  aiExplanationHiddenNotice: '위원회에 공개하지 않은 항목이 들어 있을 수 있어 보이지 않습니다.',
   shareLabel: '결정 사유 공유 대상',
   shareHint: '고른 평가자에게 결정 결과와 결정 사유만 갑니다. 이의 대상·사유·증빙은 가지 않습니다.',
   /** `{round}` 차수 · `{name}` 이름. */
