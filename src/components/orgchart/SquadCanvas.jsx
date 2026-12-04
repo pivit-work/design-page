@@ -158,7 +158,8 @@ export default function SquadCanvas({
   canEditAssignments = false,
   /**
    * 읽기 모드의 멤버 0명 카드에 [+ 멤버를 추가하세요]를 둘지 — hr_admin · manager 만(조직도 스쿼드 정책서 §4 · §6 · PW-3330).
-   * 누르면 툴바 [편집]과 같이 편집 모드로 들어간다. 0명 스쿼드엔 리드가 없어 리드 자격으로는 열리지 않는다.
+   * 누르면 툴바 [편집]과 같이 편집 모드로 들어가면서 그 카드의 [+ 팀원 추가] 창을 바로 연다(정책서 v3.82 §6 · PW-3526).
+   * 0명 스쿼드엔 리드가 없어 리드 자격으로는 열리지 않는다.
    */
   canAddFromEmptyCard = false,
   /**
@@ -608,7 +609,9 @@ export default function SquadCanvas({
   };
   /* 읽기 모드 0명 카드의 [+ 멤버를 추가하세요](정책서 §4 · §6 · PW-3330) — 인원 줄 아래 카드 폭 전체.
      모양은 같은 카드 편집 모드의 「팀원 추가」 점선 알약(디자이너 10-26)을 폭만 늘린 것이고,
-     인원 줄과의 사이도 편집 모드 칩 줄 ↔ 「팀원 추가」 와 같은 12 다. 누르면 툴바 [편집]과 같다. */
+     인원 줄과의 사이도 편집 모드 칩 줄 ↔ 「팀원 추가」 와 같은 12 다. 누르면 툴바 [편집]과 같고,
+     그 카드에 「팀원 추가」 가 보이는 사람이면 그 카드의 추가 창을 바로 연다(정책서 v3.82 §6 · TC-ORG-128 2 · pivit-work PW-3526).
+     배정 범위 밖이면 종전대로 편집 모드만(판정은 아래 canOpenAddFromEmptyCard). */
   const withEmptyAdd = (sq, isEmpty, row) => {
     if (!(isEmpty && canAddFromEmptyCard && canEditAssignments)) return row;
     return (
@@ -617,7 +620,11 @@ export default function SquadCanvas({
         <button
           type="button" data-testid={`squad-empty-add-${sq.id}`}
           className="sq-add-member-btn is-block"
-          onClick={() => { if (!editMode) toggleEditMode(); }}
+          onClick={() => {
+            if (!editMode) toggleEditMode();
+            // 같은 클릭에서 토글이 비운 추가 대상을 이 카드로 다시 연다 — 상태가 몰아서 반영돼 마지막 값이 남는다.
+            if (canOpenAddFromEmptyCard(sq.id)) openAddMember(sq);
+          }}
         >
           <PlusIcon size={20} /> {L('squad.card.addFirstMember')}
         </button>
@@ -731,6 +738,11 @@ export default function SquadCanvas({
   const canAddToSquad = useCallback(
     (squadId) => isEditing && !!onUpsertMember && (squadAxisOf(squadId) || hasOrgAxis),
     [isEditing, onUpsertMember, squadAxisOf, hasOrgAxis],
+  );
+  /** 0명 카드 [+ 멤버를 추가하세요]가 그 카드의 추가 창까지 열지 — canAddToSquad 에서 「편집 중」 만 뺀 것(누르는 순간엔 아직 읽기 모드 · PW-3526). */
+  const canOpenAddFromEmptyCard = useCallback(
+    (squadId) => canEditAssignments && !!onUpsertMember && (squadAxisOf(squadId) || hasOrgAxis),
+    [canEditAssignments, onUpsertMember, squadAxisOf, hasOrgAxis],
   );
   /**
    * 잠긴 자리(셀·칩)의 **사유**. 판정이 합집합이므로 잠겼다는 건 두 조건이 **모두** 실패
