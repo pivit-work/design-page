@@ -188,6 +188,7 @@ export default function OrgChartViewport({
       const inner = canvasInnerRef.current;
       if (!inner) return;
       const ir = inner.getBoundingClientRect();
+      const root = inner.querySelector(':scope > .org-node > .dept-card');
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? rect.height : 1;
       const act = treeWheelAction({
         deltaY: e.deltaY * unit,
@@ -198,6 +199,7 @@ export default function OrgChartViewport({
         areaBottom: rect.bottom,
         innerTop: ir.top,
         innerBottom: ir.bottom,
+        rootTop: root ? root.getBoundingClientRect().top : null,
       });
       if (act.type === 'hide') setOrgChromeHidden(true);
       else if (act.type === 'show') setOrgChromeHidden(false);
