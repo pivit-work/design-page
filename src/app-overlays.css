@@ -283,8 +283,8 @@
 .pw-toast__close {
   display: inline-flex;
   /* 누르는 칸만 넓힌다(13px → 25px) — 모양은 그대로(바깥 여백으로 상쇄). PW-2623 */
-  padding: 6px;
-  margin: -6px;
+  padding: var(--spacing-sm);
+  margin: calc(-1 * var(--spacing-sm));
   border: none;
   background: none;
   color: inherit;

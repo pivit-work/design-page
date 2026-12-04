@@ -14,6 +14,9 @@
  * - `activeId` 창이 열려 있는 행 id
  * - `onRowClick(id, event)` · `onRowPointerDown()` · `onRetry()`
  */
+import Button from '../shared/Button.jsx';
+import { LeadStarIcon } from '../orgchart/squadIcons.jsx';
+
 export default function OkrResourceSquadCap({
   state = 'ready', labels, rows = [], diff = 0, unsetCount = 0, activeId = null,
   onRowClick, onRowPointerDown, onRetry,
@@ -29,7 +32,7 @@ export default function OkrResourceSquadCap({
     return (
       <div className="rsx-squadcap" data-testid="my-squad-capacity-error" role="alert">
         <span className="rsx-squadcap-note is-bad">{labels.loadFailed}</span>
-        <button type="button" className="rsx-purple-btn rsx-squadcap-retry" onClick={onRetry}>{labels.retry}</button>
+        <Button variant="primary" size="sm" className="rsx-squadcap-retry" onClick={onRetry}>{labels.retry}</Button>
       </div>
     );
   }
@@ -46,9 +49,8 @@ export default function OkrResourceSquadCap({
       <div className="rsx-squadcap-caption">{labels.caption}</div>
       <div className="rsx-squadcap-rows">
         {rows.map((r) => (
-          <button
+          <Button
             key={r.id}
-            type="button"
             data-my-squad-cap-row={r.id}
             data-testid={`my-squad-capacity-row-${r.id}`}
             className={`rsx-squadcap-row${r.unset ? ' is-unset' : ''}${activeId === r.id ? ' is-open' : ''}`}
@@ -58,10 +60,10 @@ export default function OkrResourceSquadCap({
             <span className="rsx-squadcap-dot" style={{ background: r.color }} />
             <span className="rsx-squadcap-name">
               {r.name}
-              {r.isLead && <span className="rsx-squadcap-lead" role="img" aria-label={labels.lead}>{' ⭐'}</span>}
+              {r.isLead && <span className="rsx-squadcap-lead" role="img" aria-label={labels.lead}><LeadStarIcon size={12} /></span>}
             </span>
             <span className="rsx-squadcap-pct">{r.pctText}</span>
-          </button>
+          </Button>
         ))}
       </div>
     </div>
