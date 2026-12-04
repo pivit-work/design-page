@@ -8854,8 +8854,9 @@ function EmployeesEditPanel({
         {!page && panelTab === 'info' && manualSaveNotice && !flowWired && (
           <div className="admin-emp-panel-save-mode" data-testid="employees-panel-save-mode">{manualSaveNotice}</div>
         )}
+        {/* 좌석 막힘 줄 — 같은 자리의 안내(.admin-emp-panel-save-mode)와 같은 안쪽 여백 · 줄이 [취소]·[저장하기] 폭에 맞고 버튼 줄과 틈이 생긴다(pivit-work PW-3536 디자인 대조) */}
         {(page ? true : panelTab === 'info') && seatBlock && (
-          <div data-testid="employees-panel-seat-block">{seatBlock}</div>
+          <div data-testid="employees-panel-seat-block" style={{ padding: '12px 20px 0' }}>{seatBlock}</div>
         )}
         {(page ? true : panelTab === 'info') && (
           <div className="admin-emp-panel-footer">
