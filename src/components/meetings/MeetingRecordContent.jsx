@@ -553,16 +553,14 @@ export default function MeetingRecordContent({
 
   return (
     <>
-      {wide ? (
-        <div className="mtg-record-split">
-          <div className={`mtg-record-read${transcriptTab && tab === 'transcript' ? ' is-transcript-tab' : ''}`} data-testid="meeting-record-read">{readBody}</div>
-          {materialsExtra && (
-            <aside className="mtg-record-materials" data-testid="meeting-record-materials-col">{materialsExtra}</aside>
-          )}
-        </div>
-      ) : (
-        readBody
-      )}
+      {/* 부모 구조는 한 칸·두 칸이 같다 — 창 폭을 바꿔도 읽는 칸(요약 초안·할 일 줄)이 다시 마운트되지 않는다.
+          한 칸에서는 두 틀이 CSS(display: contents)로 투명하다. */}
+      <div className="mtg-record-split">
+        <div className={`mtg-record-read${transcriptTab && tab === 'transcript' ? ' is-transcript-tab' : ''}`} data-testid="meeting-record-read">{readBody}</div>
+        {wide && materialsExtra && (
+          <aside className="mtg-record-materials" data-testid="meeting-record-materials-col">{materialsExtra}</aside>
+        )}
+      </div>
 
       {openPicker?.field === 'person' && (
         <ActionPersonPopover

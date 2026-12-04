@@ -336,6 +336,11 @@
 .mtg-record-fold.is-collapsed .mtg-record-fold-body {
   display: none;
 }
+/* 한 칸 — 두 칸 틀은 투명하다(안의 줄이 본문 세로 흐름에 그대로 놓인다). */
+.mtg-progress-shell-body.is-record-wide .mtg-record-split,
+.mtg-progress-shell-body.is-record-wide .mtg-record-read {
+  display: contents;
+}
 @media (min-width: 1088px) {
   .tl-group-modal.mtg-progress-shell.is-record-wide .mtg-progress-shell-content.is-record-wide {
     overflow: hidden;
@@ -345,7 +350,7 @@
     flex: 1;
     min-height: 0;
   }
-  .mtg-record-split {
+  .mtg-progress-shell-body.is-record-wide .mtg-record-split {
     flex: 1;
     min-height: 0;
     display: grid;
@@ -353,14 +358,14 @@
     grid-template-rows: minmax(0, 1fr);
     gap: var(--spacing-4xl);
   }
-  .mtg-record-read,
-  .mtg-record-materials {
+  .mtg-progress-shell-body.is-record-wide .mtg-record-read,
+  .mtg-progress-shell-body.is-record-wide .mtg-record-materials {
     min-width: 0;
     min-height: 0;
     overflow-y: auto;
     padding-bottom: var(--spacing-3xl);
   }
-  .mtg-record-read {
+  .mtg-progress-shell-body.is-record-wide .mtg-record-read {
     display: flex;
     flex-direction: column;
     gap: calc(var(--spacing-5xl) + var(--spacing-md));
