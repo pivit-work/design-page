@@ -391,7 +391,7 @@ const dateTimeOutOfOrder = (start, end) => {
  * 규칙(pivit-work PW-3226 — 달력이 남아 다음 칸을 가리거나 Tab 이 달력 버튼으로 갔다). 마우스로 처음 눌러 들어오면
  * 글자 전체를 골라 둔다 — 10글자 꽉 찬 칸에 친 날짜가 덮어쓴다.
  */
-function DateField({ value, onType, onOpen, onClose, isOpen, invalid, describedBy, testId, ariaLabel, className, disabled, icon, placeholder = 'YYYY-MM-DD' }) {
+function DateField({ value, onType, onOpen, onClose, isOpen, invalid, describedBy, testId, ariaLabel, className, disabled, icon, placeholder = 'YYYY-MM-DD', plain = false }) {
   const selectAll = useSelectAllOnClick();
   /* PW-2683 — icon 이면 칸 왼쪽에 달력 선 아이콘(시안 admin_wizard-1·3). 칸 값·모양은 그대로, 감싸는 칸만 더한다. */
   if (icon) {
@@ -420,7 +420,8 @@ function DateField({ value, onType, onOpen, onClose, isOpen, invalid, describedB
       inputMode="numeric"
       autoComplete="off"
       className={[
-        'evc-input evc-date-btn',
+        /* PW-550 — plain: 위원회 카드처럼 둘레 칸(제목·검색)이 공용 TextInput 모양인 자리에서는 그 칸과 같은 모양으로 둔다. */
+        plain ? '' : 'evc-input evc-date-btn',
         className || '',
         isOpen ? 'is-open' : '',
       ].filter(Boolean).join(' ')}
@@ -2409,7 +2410,8 @@ function CommitteeCard({
           {L.wizardCommitteeDateLabel ?? '개최일 (선택)'}
         </label>
         <DateField
-          className="evc-wiz-calibcard-date"
+          className="evc-wiz-calibscope-name"
+          plain
           value={card.scheduledAt}
           onType={setCommitteeDate}
           onOpen={(e) =>
