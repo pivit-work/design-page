@@ -248,12 +248,13 @@ export default function MeetingBlock({
             onMouseEnter={(e) => onTitleHover?.(meeting, e.currentTarget.getBoundingClientRect())}
             onMouseLeave={() => onTitleHoverEnd?.()}
           >
-            {meeting.title}
+            {fit?.ellipsisOnly ? "…" : meeting.title}
           </span>
         ) : (
           <button
             type="button"
             className="tl-meeting-title-pill"
+            aria-label={fit?.ellipsisOnly ? meeting.title : undefined}
             style={fit?.truncated ? { maxWidth: fit.pillW } : undefined}
             onClick={(e) => {
               e.stopPropagation();
@@ -263,7 +264,7 @@ export default function MeetingBlock({
             onMouseEnter={(e) => onTitleHover?.(meeting, e.currentTarget.getBoundingClientRect())}
             onMouseLeave={() => onTitleHoverEnd?.()}
           >
-            {meeting.title}
+            {fit?.ellipsisOnly ? "…" : meeting.title}
           </button>
         )}
         {(!fit || fit.showCount) && <CountChip n={participantCount} />}
@@ -288,17 +289,17 @@ export default function MeetingBlock({
 
       {/* 재는 줄 — 자연 폭으로 숨겨 그려 위 한 줄이 막대 폭 안에 드는지 잰다. 보이지도 눌리지도 않는다. */}
       <div ref={probeRef} className="tl-meeting-probe" aria-hidden="true">
-        <span data-probe="pill" className="tl-meeting-title-pill">{meeting.title}</span>
+        {/* 글자는 CSS(::before + data-text)로 그린다 — 같은 제목·딱지 글자가 DOM 에 둘이 되면 글자로 찾는 시험·보조 기술이 헷갈린다. */}
+        <span data-probe="pill" data-text={meeting.title} className="tl-meeting-title-pill tl-meeting-probe-text" />
         <span data-probe="ellipsis" className="tl-meeting-title-pill">…</span>
         <CountChip n={participantCount} probe="count" />
         {meeting.minutes && (
           <StatusBadge
             as="span"
             data-probe="badge"
-            className="tl-weekly-entry-tag tl-meeting-minutes-badge"
-          >
-            {meeting.minutes.badge}
-          </StatusBadge>
+            data-text={meeting.minutes.badge}
+            className="tl-weekly-entry-tag tl-meeting-minutes-badge tl-meeting-probe-text"
+          />
         )}
       </div>
     </div>

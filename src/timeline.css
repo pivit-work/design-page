@@ -2348,30 +2348,21 @@
   z-index: -1;
 }
 
+.tl-meeting-probe-text::before {
+  content: attr(data-text);
+}
+
 /* «+N» 칸 — 한 행 한 자리에 겹친 기록이 넷 이상일 때 셋째 단 (pivit-work PW-3564 · 정책서 §5-E B).
-   누르면 그 행 그 시간대의 기록 목록. 점선 상자 + 보조 글씨. z-index 2 = 스니핏 칸과 같은 층. */
+   누르면 그 행 그 시간대의 기록 목록. 모양은 디자이너가 그린 주 보기 «+N개» 상자(.tl-cal-event.tl-week-cal-more)
+   그대로 — 이 클래스는 자리·가운데 맞춤만 더한다. z-index 2 = 스니핏 칸과 같은 층. */
 .tl-gantt-plus {
   position: absolute;
   z-index: 2;
   margin: 0;
-  padding: 0;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px dashed var(--border-secondary);
-  border-radius: 8px;
-  background: var(--bg-primary);
-  color: var(--text-secondary);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 20px;
-  cursor: pointer;
-}
-
-.tl-gantt-plus:hover {
-  background: var(--bg-secondary);
 }
 
 /* Black pill containing the meeting title only — centered in meeting block */

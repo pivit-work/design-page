@@ -395,7 +395,7 @@ const TimelineGrid = forwardRef(function TimelineGrid(
               <button
                 key={c.key}
                 type="button"
-                className="tl-gantt-plus"
+                className="tl-cal-event tl-week-cal-more tl-gantt-plus"
                 data-testid="gantt-plus-cell"
                 style={{ left: c.left, top: c.top, width: c.width, height: c.height }}
                 aria-label={L.ganttMoreAria(c.items.length)}

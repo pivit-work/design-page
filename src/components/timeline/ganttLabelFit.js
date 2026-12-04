@@ -13,7 +13,7 @@
 // 돌려주는 것: { showAction, showCount, showBadge, pillW, truncated, groupW }
 export function fitGanttLabel({ avail, pillW, ellipsisW, countW = 0, badgeW = 0, actionW = 0 }) {
   const minPill = Math.min(ellipsisW, pillW);
-  const out = (o) => ({ showAction: false, showCount: false, showBadge: false, truncated: false, ...o });
+  const out = (o) => ({ showAction: false, showCount: false, showBadge: false, truncated: false, ellipsisOnly: false, ...o });
   // 다 들어간다
   if (pillW + countW + badgeW + actionW <= avail) {
     return out({
@@ -38,5 +38,6 @@ export function fitGanttLabel({ avail, pillW, ellipsisW, countW = 0, badgeW = 0,
   }
   // ④ 제목이 «…» 만 남을 만큼 좁다 — 딱지도 숨긴다. 알약은 남는다(누르면 열리고 올리면 호버 카드).
   const w = Math.max(Math.min(avail, pillW), 0);
-  return out({ pillW: w, truncated: w < pillW, groupW: w });
+  // 알약이 «…» 자리(ellipsisW)보다 좁으면 글자 한 자가 «십…» 처럼 남지 않게 «…» 만 둔다(정책서 §5-E A ④).
+  return out({ pillW: w, truncated: w < pillW, ellipsisOnly: w < pillW && w <= ellipsisW, groupW: w });
 }
