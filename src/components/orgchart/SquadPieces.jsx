@@ -292,6 +292,8 @@ export function SquadAssignPopover({
   onSetShare, onSetPct, onToggleLead, onRemove, onClose,
 }) {
   const L = useOrgLabels();
+  // 본인 모드이고 리드 지정을 못 하는 창(조직도 «내 캐파» 배너·내 블록에서 연 팀원 창 포함) — 진입점과 무관하게 같은 글·같은 색(PW-2623).
+  const selfOnly = hideLeadHint || (isSelf && !canAssignLead);
   const boxRef = useRef(null);
   // 바깥 클릭·Escape — 백드롭을 깔지 않는다. 깔면 뒤 화면 스크롤이 통째로 죽는다(PW-109).
   useDismissLayer(onClose, boxRef, SQUAD_ANCHOR_ASSIGN);
@@ -390,7 +392,7 @@ export function SquadAssignPopover({
             </p>
           </div>
           <p className="sq-pop-desc">
-            {L(hideLeadHint ? 'squad.pop.descNoLead' : 'squad.pop.desc')}
+            {L(selfOnly ? 'squad.pop.descNoLead' : 'squad.pop.desc')}
           </p>
         </div>
 
@@ -411,7 +413,7 @@ export function SquadAssignPopover({
               ? (viaLead
                 ? <span className="sq-pop-axis-owner is-self">{L('squad.pop.shareOwnerLead')}</span>
                 : <span className="sq-pop-axis-owner">{L('squad.pop.shareOwnerProxy')}</span>)
-              : <span className={`sq-pop-axis-owner${hideLeadHint ? ' is-note' : ''}`}>{L('squad.pop.shareOwnerOther')}</span>}
+              : <span className={`sq-pop-axis-owner${selfOnly ? ' is-note' : ''}`}>{L('squad.pop.shareOwnerOther')}</span>}
           </p>
           {!canEditShare && shareLockedNote && <p className="sq-pop-axis-caption is-note" data-testid="sq-pop-share-locked-note">{shareLockedNote}</p>}
           <div className={`sq-pop-row${canEditShare ? '' : ' is-readonly'}`}>
