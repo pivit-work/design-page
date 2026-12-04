@@ -2044,10 +2044,10 @@
    줄 높이를 내용만큼 둔다. 값은 매니저 줄 그대로. */
 .admin-emp-manager-readonly.is-wrap { flex-wrap: wrap; flex-shrink: 0; }
 /* 로그인 보안 (pivit-work PW-2320) — 머리 배지는 섹션 이름 오른쪽, 2단계 인증 [초기화]는 줄 오른쪽 끝, 사유 확인 영역은 줄 바로 아래에 같은 폭으로. */
-.admin-emp-login-sec-badge { margin-left: 8px; vertical-align: middle; }
+.admin-emp-login-sec-badge { margin-left: var(--spacing-md); vertical-align: middle; }
 .admin-emp-two-factor-reset { margin-left: auto; flex: none; }
-.admin-emp-two-factor-confirm { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; padding: 12px 14px; border-radius: var(--radius-sm, 8px); background: var(--bg-secondary); }
-.admin-emp-two-factor-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.admin-emp-two-factor-confirm { display: flex; flex-direction: column; gap: var(--spacing-md); flex-shrink: 0; padding: var(--spacing-lg) calc(var(--spacing-lg) + var(--spacing-xxs)); border-radius: var(--radius-sm, 8px); background: var(--bg-secondary); }
+.admin-emp-two-factor-actions { display: flex; justify-content: flex-end; gap: var(--spacing-md); }
 .admin-emp-manager-note { font-size: 12px; color: var(--text-secondary); }
 /* 조직 위치 — 대표(CEO) 지정 스위치 줄. 매니저 칸과 같은 회색 바탕 줄에 글과 공용 Switch 를 양끝에 둔다 (W60). */
 .admin-emp-ceo-row {

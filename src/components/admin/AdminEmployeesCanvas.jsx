@@ -2,7 +2,7 @@ import { Fragment, createContext, useContext, useState, useMemo, useRef, useEffe
 import DpStatusBadge from '../shared/StatusBadge.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import { TOOLTIP_MARGIN } from '../shared/tooltipPlacement.js';
-import { isNotifiedFailure } from '../shared/notifiedFailure.js';
+import { failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import AvatarFallback from './AvatarFallback.jsx';
 import Card from './Card.jsx';
 import SectionLabel from './SectionLabel.jsx';
@@ -6130,7 +6130,8 @@ function MemberTwoFactorRow({ memberId, twoFactor, labels, onReset }) {
       close();
     } catch (e) {
       setBusy(false);
-      setError((e && e.message) || L.resetFailed || '초기화하지 못했습니다');
+      // 앱이 이미 알린 실패(이용 정지 등)는 창 안에 글을 또 쓰지 않는다 — 창과 입력만 남긴다.
+      if (!isNotifiedFailure(e)) setError(failureText(e, L.resetFailed || '초기화하지 못했습니다'));
     }
   };
   return (
@@ -6144,8 +6145,8 @@ function MemberTwoFactorRow({ memberId, twoFactor, labels, onReset }) {
           <span className="admin-emp-manager-note" data-testid="employees-panel-two-factor-enrolled-at">{twoFactor.enrolledAtText}</span>
         ) : null}
         {twoFactor.canReset && onReset && !open ? (
-          <button type="button" className="admin-emp-btn is-secondary is-sm admin-emp-two-factor-reset"
-            onClick={() => setOpen(true)} data-testid="employees-panel-two-factor-reset">{L.reset || '초기화'}</button>
+          <Button className="admin-emp-btn is-secondary is-sm admin-emp-two-factor-reset"
+            onClick={() => setOpen(true)} data-testid="employees-panel-two-factor-reset">{L.reset || '초기화'}</Button>
         ) : null}
       </div>
       {open ? (
@@ -6163,10 +6164,10 @@ function MemberTwoFactorRow({ memberId, twoFactor, labels, onReset }) {
             <span className="admin-emp-status-date-note is-error" role="alert" data-testid="employees-panel-two-factor-reset-error">{error}</span>
           ) : null}
           <div className="admin-emp-two-factor-actions">
-            <button type="button" className="admin-emp-btn is-secondary is-sm" disabled={busy} onClick={close}
-              data-testid="employees-panel-two-factor-cancel">{L.cancel || '취소'}</button>
-            <button type="button" className="admin-emp-btn is-primary is-sm" disabled={busy || !reason.trim()} onClick={submit}
-              data-testid="employees-panel-two-factor-confirm-btn">{busy ? (L.resetting || '초기화 중…') : (L.confirm || '초기화하기')}</button>
+            <Button className="admin-emp-btn is-secondary is-sm" disabled={busy} onClick={close}
+              data-testid="employees-panel-two-factor-cancel">{L.cancel || '취소'}</Button>
+            <Button className="admin-emp-btn is-primary is-sm" disabled={busy || !reason.trim()} onClick={() => { submit(); }}
+              data-testid="employees-panel-two-factor-confirm-btn">{busy ? (L.resetting || '초기화 중…') : (L.confirm || '초기화하기')}</Button>
           </div>
         </div>
       ) : null}
