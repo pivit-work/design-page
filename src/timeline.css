@@ -2378,15 +2378,10 @@
 }
 
 /* Black pill containing the meeting title only — centered in meeting block */
-.tl-meeting-title-pill {
+.tl-meeting-title-pill,
+/* 폭 재는 줄의 알약(MeetingBlock .tl-meeting-probe) — 같은 모양을 자연 폭으로 재려고 한 규칙을 나눠 쓴다 (PW-3564) */
+.tl-meeting-probe-pill {
   display: inline-block;
-  /* 막대 폭보다 길면 MeetingBlock 이 max-width 를 준다 — 뒤를 «…» 로 줄인다 (PW-3564) */
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  flex: 0 1 auto;
-  min-width: 0;
-  box-sizing: border-box;
   padding: 8px 14px;
   background: var(--colors-grayLight-900);
   color: var(--text-white);
@@ -2401,12 +2396,23 @@
   font-family: inherit;
 }
 
+/* 막대 폭보다 길면 MeetingBlock 이 max-width 를 준다 — 뒤를 «…» 로 줄인다 (pivit-work PW-3564).
+   모양(위 규칙)은 그대로이고 줄바꿈·넘침만 더한다. */
+.tl-meeting-label > .tl-meeting-title-pill {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 1 auto;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
 /* Participant count — pinned to the right edge of the pill, vertically centered.
    Icon and number are flush together (no gap between them). */
 .tl-meeting-count {
-  /* 알약 오른쪽 «바깥»이 아니라 같은 줄(막대 폭 안)의 알약 다음 칸 — 알약과 10px (PW-3564) */
+  /* 알약 오른쪽 «바깥»이 아니라 같은 줄(막대 폭 안)의 알약 다음 칸 — 알약과 12px(--spacing-lg · 전엔 바깥 10px) (PW-3564) */
   flex: none;
-  margin-inline-start: 10px;
+  margin-inline-start: var(--spacing-lg);
   display: inline-flex;
   align-items: center;
   gap: 0;
