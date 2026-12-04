@@ -6,6 +6,7 @@ import {
   HEADER_H,
   SUBHEADER_H,
   BOTTOM_H,
+  SNIPPET_COLORS,
   TODAY_STR,
   getTodayStr,
   formatIsoDate,
@@ -198,7 +199,7 @@ const TimelineGrid = forwardRef(function TimelineGrid(
     const key = meetingKey(mt);
     const { start, end } = meetingSpan(mt);
     const byGroup = new Map();
-    mt.participants.forEach((pid) => {
+    [...new Set(mt.participants)].forEach((pid) => {
       const rowIdx = memberRowIndex(pid);
       if (rowIdx < 0) return;
       const member = members.find((m) => m.id === pid);
@@ -210,9 +211,11 @@ const TimelineGrid = forwardRef(function TimelineGrid(
         .get(currentGroup.id)
         .push({ member, rowCenterY: markerY(pid, key), inPlus: lanes.get(pid)?.hiddenLane.has(key) });
     });
-    byGroup.forEach((parts, groupId) => {
-      // 그 그룹 참석자 행 모두에서 «+N» 칸에 들어간 회의는 막대를 그리지 않는다 — 칸을 눌러 목록에서 연다.
-      if (parts.length === 0 || parts.every((p) => p.inPlus)) return;
+    byGroup.forEach((allParts, groupId) => {
+      // «+N» 칸에 들어간 참석자 행에는 표지·곡선을 두지 않는다(칸 위에 겹쳐 그려지지 않게) — 그 행은 칸을 눌러 목록에서 연다.
+      // 그 그룹 참석자 행 모두가 «+N» 에 들어갔으면 막대도 그리지 않는다.
+      const parts = allParts.filter((p) => !p.inPlus);
+      if (parts.length === 0) return;
       const sorted = [...parts].sort((a, b) => a.rowCenterY - b.rowCenterY);
       const firstCenterY = sorted[0].rowCenterY;
       const lastCenterY = sorted[sorted.length - 1].rowCenterY;
@@ -395,9 +398,19 @@ const TimelineGrid = forwardRef(function TimelineGrid(
               <button
                 key={c.key}
                 type="button"
-                className="tl-cal-event tl-week-cal-more tl-gantt-plus"
+                className="tl-cal-event tl-week-cal-event tl-week-cal-more tl-gantt-plus"
                 data-testid="gantt-plus-cell"
-                style={{ left: c.left, top: c.top, width: c.width, height: c.height }}
+                style={{
+                  left: c.left,
+                  top: c.top,
+                  width: c.width,
+                  height: c.height,
+                  // 주 보기 «+N개» 상자와 같은 회색 (CalendarWeekView 의 more 칸)
+                  '--event-bg': SNIPPET_COLORS.gray.bg,
+                  '--event-bg-hover': SNIPPET_COLORS.gray.bgHover,
+                  borderColor: SNIPPET_COLORS.gray.border,
+                  color: SNIPPET_COLORS.gray.titleText,
+                }}
                 aria-label={L.ganttMoreAria(c.items.length)}
                 onClick={(e) => {
                   e.stopPropagation();

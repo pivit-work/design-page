@@ -164,11 +164,11 @@ function MemberRow({ member, groupId, idx, filteredIdx, hidden, rowH = ROW_H, ca
   );
 }
 
-function PlaceholderRow({ groupId, index }) {
+function PlaceholderRow({ groupId, index, rowH = ROW_H }) {
   return (
     <div
       className="tl-member-placeholder-wrap"
-      style={{ height: ROW_H }}
+      style={{ height: rowH }}
       data-tl-group={groupId}
       data-tl-index={index}
     >
@@ -386,6 +386,8 @@ const NameColumn = forwardRef(function NameColumn(
                   key={r.key}
                   groupId={r.groupId}
                   index={r.index}
+                  // 끌린 행은 사라지고 그 자리에 자리 표시가 들어간다 — 끌린 사람 행 높이(단 수)와 같아야 오른쪽 격자와 안 어긋난다.
+                  rowH={dragState ? (lanes.get(dragState.member.id)?.height ?? ROW_H) : ROW_H}
                 />
               );
             }

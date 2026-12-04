@@ -52,7 +52,7 @@ function CountChip({ n, probe }) {
       <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
         <path d="M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm0 1.333c-2.21 0-6 1.11-6 3.334V14h12v-1.333c0-2.224-3.79-3.334-6-3.334z" />
       </svg>
-      <span>{n}</span>
+      {probe ? <span className="tl-meeting-probe-text" data-text={n} /> : <span>{n}</span>}
     </div>
   );
 }
@@ -116,7 +116,7 @@ export default function MeetingBlock({
       prev.pillW === next.pillW &&
       prev.showCount === next.showCount &&
       prev.showBadge === next.showBadge &&
-      prev.groupW === next.groupW
+      prev.groupW === next.groupW && prev.ellipsisOnly === next.ellipsisOnly
         ? prev
         : next
     );
@@ -288,10 +288,11 @@ export default function MeetingBlock({
       </div>
 
       {/* 재는 줄 — 자연 폭으로 숨겨 그려 위 한 줄이 막대 폭 안에 드는지 잰다. 보이지도 눌리지도 않는다. */}
-      <div ref={probeRef} className="tl-meeting-probe" aria-hidden="true">
+      <div className="tl-meeting-probe" aria-hidden="true">
+       <div ref={probeRef} className="tl-meeting-probe-in">
         {/* 글자는 CSS(::before + data-text)로 그린다 — 같은 제목·딱지 글자가 DOM 에 둘이 되면 글자로 찾는 시험·보조 기술이 헷갈린다. */}
         <span data-probe="pill" data-text={meeting.title} className="tl-meeting-title-pill tl-meeting-probe-text" />
-        <span data-probe="ellipsis" className="tl-meeting-title-pill">…</span>
+        <span data-probe="ellipsis" data-text="…" className="tl-meeting-title-pill tl-meeting-probe-text" />
         <CountChip n={participantCount} probe="count" />
         {meeting.minutes && (
           <StatusBadge
@@ -301,6 +302,7 @@ export default function MeetingBlock({
             className="tl-weekly-entry-tag tl-meeting-minutes-badge tl-meeting-probe-text"
           />
         )}
+       </div>
       </div>
     </div>
   );

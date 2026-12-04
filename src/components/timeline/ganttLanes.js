@@ -108,16 +108,42 @@ export function layoutRowLanes(items) {
     let { placed, laneCount: n } = packCluster(cl.items, Infinity);
     if (n > MAX_LANES) {
       // 한 자리에서 넷 이상 겹침 — 위 두 단에 앞선 둘, 셋째 단에 «+N».
-      const two = packCluster(cl.items, MAX_LANES - 1);
-      placed = two.placed;
-      const hidden = two.rest;
-      const plusLane = MAX_LANES - 1;
-      plus.push({
-        lane: plusLane,
-        start: Math.min(...hidden.map((h) => h.start)),
-        end: Math.max(...hidden.map((h) => h.end)),
-        items: hidden,
+      // 단 «한 자리에서 겹치는 기록이 셋 이하면 다 그린다»: 자기 구간 어디서도 넷 미만으로만 겹치는 기록은 셋째 단에 그린다.
+      const depthOf = (it) =>
+        Math.max(
+          ...cl.items
+            .filter((o) => o.start < it.end && it.start < o.end)
+            .flatMap((o) => [o.start, it.start])
+            .filter((x) => x >= it.start && x < it.end)
+            .map((x) => cl.items.filter((o) => o.start <= x && x < o.end).length),
+        );
+      const laneEnds = [0, 0, 0];
+      placed = [];
+      const hidden = [];
+      cl.items.forEach((it) => {
+        let lane = laneEnds.slice(0, MAX_LANES - 1).findIndex((end) => end <= it.start);
+        if (lane < 0 && laneEnds[MAX_LANES - 1] <= it.start && depthOf(it) < MAX_LANES + 1) lane = MAX_LANES - 1;
+        if (lane < 0) {
+          hidden.push(it);
+          return;
+        }
+        laneEnds[lane] = it.end;
+        placed.push({ ...it, lane });
       });
+      // 가려진 기록은 이어져 겹치는 묶음마다 «+N» 칸 하나.
+      const plusLane = MAX_LANES - 1;
+      let grp = null;
+      const groups = [];
+      hidden.forEach((h) => {
+        if (grp && h.start < grp.end) {
+          grp.items.push(h);
+          grp.end = Math.max(grp.end, h.end);
+        } else {
+          grp = { items: [h], start: h.start, end: h.end };
+          groups.push(grp);
+        }
+      });
+      groups.forEach((g) => plus.push({ lane: plusLane, start: g.start, end: g.end, items: g.items }));
       hidden.forEach((h) => hiddenLane.set(h.key, plusLane));
       n = MAX_LANES;
     }
@@ -144,7 +170,8 @@ export function layoutGanttRows({ rows, meetings, snippets }) {
   };
   (meetings || []).forEach((mt) => {
     const span = meetingSpan(mt);
-    (mt.participants || []).forEach((pid) => {
+    // 같은 사람이 participants 에 두 번 들어와도 그 행의 기록은 하나다(구글 일정 참석자 중복).
+    [...new Set(mt.participants || [])].forEach((pid) => {
       if (!rowIds.has(pid)) return;
       push(pid, { key: meetingKey(mt), kind: 'meeting', title: mt.title, ref: mt, ...span });
     });
