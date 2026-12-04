@@ -45,6 +45,9 @@ export const DEFAULT_TIMELINE_LABELS = {
   // 캘린더 칸에 다 못 그린 일정 수 — 월 보기 칸 아래 · 주 보기 겹친 줄 셋째 자리 (pivit-work PW-2827)
   monthMore: (n) => `+${n}개 더 보기`,
   weekMore: (n) => `+${n}개`,
+  // 간트 한 행에서 한 자리에 겹친 기록이 넷 이상일 때 셋째 단 «+N» 칸 — 글자 · 화면 읽기용 (pivit-work PW-3564 · 정책서 §5-E B)
+  ganttMore: (n) => `+${n}`,
+  ganttMoreAria: (n) => `겹친 기록 ${n}개 더 보기`,
   close: '닫기',
   // 캘린더 주 보기 «종일» 줄 이름 (pivit-work PW-2462)
   allDay: '종일',

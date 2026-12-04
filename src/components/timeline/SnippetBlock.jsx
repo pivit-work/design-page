@@ -24,14 +24,14 @@ import { useTimelineLabels } from './timelineLabels.js';
  *   left/top/width/height  그리드 본문 좌표(px)
  *   onClick  (snippet, rect) — 상세 모달을 여는 콜백
  */
-export default function SnippetBlock({ snippet, member, left, top, width, height, onClick }) {
+export default function SnippetBlock({ snippet, member, left, top, width, height, compact = false, onClick }) {
   const L = useTimelineLabels();
   const palette = memberPalette(member);
 
   return (
     <button
       type="button"
-      className="tl-snippet tl-snippet-block"
+      className={`tl-snippet tl-snippet-block${compact ? ' is-compact' : ''}`}
       style={{
         left,
         top,

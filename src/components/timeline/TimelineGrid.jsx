@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, useState } from 'react';
 import {
   HOURS,
   HOUR_W,
@@ -10,15 +10,63 @@ import {
   getTodayStr,
   formatIsoDate,
 } from './constants.js';
-import { formatGanttHour } from './timelineLabels.js';
+import { formatGanttHour, useTimelineLabels } from './timelineLabels.js';
+import DayEventsPopover from './DayEventsPopover.jsx';
+import {
+  LANE_H,
+  ROW_PAD_Y,
+  PILL_H,
+  layoutGanttRows,
+  laneCenterOffset,
+  meetingKey,
+  meetingSpan,
+  placeTitleY,
+  snippetKey,
+  snippetSpan,
+} from './ganttLanes.js';
 import MeetingBlock from './MeetingBlock.jsx';
 import SnippetBlock from './SnippetBlock.jsx';
 import useTimelineData from './useTimelineData.js';
 import { ganttEmptyState } from './ganttEmptyState.js';
 
 // 스니핏 블록 여백 — 시안(timeline-feed-view.jsx GanttView)의 주별 셀과 같은 비율.
-const SNIPPET_INSET_X = 3;
 const SNIPPET_INSET_Y = 8;
+// 겹친 행(2단 이상)에서는 단 높이(52) 안에 넣는다 — 위아래 3px.
+const SNIPPET_STACK_INSET_Y = 3;
+// «+N» 칸 — 단 안 위아래 여백과 가장 좁은 폭.
+const PLUS_INSET_Y = 4;
+const PLUS_MIN_W = 48;
+
+const pad2 = (n) => String(n).padStart(2, '0');
+const formatClock = (h) => {
+  const total = Math.round(h * 60);
+  return `${pad2(Math.floor(total / 60) % 24)}:${pad2(total % 60)}`;
+};
+
+// «+N» 목록의 한 줄 — DayEventsPopover 가 받는 모양({ id, color, time, title, noOpen }) + 어느 기록인지.
+function plusListEvent(it, member) {
+  if (it.kind === 'meeting') {
+    const mt = it.ref;
+    return {
+      id: `m-${mt.id}`,
+      color: mt.colorKey || member.color,
+      time: `${formatClock(mt.startHour)} ~ ${formatClock(mt.startHour + mt.durationH)}`,
+      title: mt.title,
+      noOpen: !!mt.noOpen,
+      ganttKind: 'meeting',
+      ganttRef: mt,
+    };
+  }
+  const s = it.ref;
+  return {
+    id: `s-${s.id}`,
+    color: member.color,
+    time: s.timeLabel || formatClock(s.hour),
+    title: s.text,
+    ganttKind: 'snippet',
+    ganttRef: s,
+  };
+}
 
 const TimelineGrid = forwardRef(function TimelineGrid(
   {
@@ -51,6 +99,13 @@ const TimelineGrid = forwardRef(function TimelineGrid(
   ref
 ) {
   const { members, meetings, snippets } = useTimelineData();
+  const L = useTimelineLabels();
+  // «+N» 칸을 눌러 연 겹친 기록 목록 — { anchorRect, events } (PW-3564)
+  const [plusList, setPlusList] = useState(null);
+  const closePlusList = () => {
+    onMeetingHoverEnd?.();
+    setPlusList(null);
+  };
   // 빈 상태 (PW-2403) — NameColumn 과 같은 판정이라 팀 안내 줄의 좌우 높이가 맞는다.
   const empty =
     emptyDayText || emptyTeamText
@@ -74,12 +129,33 @@ const TimelineGrid = forwardRef(function TimelineGrid(
     }
   });
 
+  // 한 사람 행 안에서 시간이 겹치는 기록을 위아래 단으로 나눈다 (PW-3564 · 정책서 §5-E B).
+  // 일정·회의·스니핏이 다 온 뒤의 값으로만 계산한다 — 이 컴포넌트는 useTimelineData 가 준 한 벌만 본다.
+  const dayMeetings = meetings.filter((mt) => mt.date === targetDate);
+  const daySnippets = (snippets || []).filter(
+    (s) => s.date === targetDate && typeof s.hour === 'number'
+  );
+  const laneRows = [];
+  const seenRow = new Set();
+  flatRows.forEach((r) => {
+    if (r.type !== 'member' || seenRow.has(r.member.id)) return;
+    seenRow.add(r.member.id);
+    laneRows.push({ memberId: r.member.id });
+  });
+  const lanes = layoutGanttRows({ rows: laneRows, meetings: dayMeetings, snippets: daySnippets });
+  const rowHeightOf = (r) =>
+    r.type === 'groupHeader'
+      ? SUBHEADER_H
+      : r.type === 'member'
+        ? (lanes.get(r.member.id)?.height ?? ROW_H)
+        : ROW_H;
+
   // Compute Y positions per row
   const rowYs = [];
   let y = 0;
   flatRows.forEach((r) => {
     rowYs.push(y);
-    y += r.type === 'groupHeader' ? SUBHEADER_H : ROW_H;
+    y += rowHeightOf(r);
   });
   const totalBodyH = y;
 
@@ -88,6 +164,105 @@ const TimelineGrid = forwardRef(function TimelineGrid(
   // Find row index for a memberId
   const memberRowIndex = (mid) =>
     flatRows.findIndex((r) => r.type === 'member' && r.member.id === mid);
+
+  // 기록 하나가 그 사람 행에서 받은 단의 가운데 높이(참석자 표지 · 곡선 시작 높이).
+  const markerY = (pid, key) => {
+    const info = lanes.get(pid);
+    const lane = info?.lanes.get(key) ?? info?.hiddenLane.get(key) ?? 0;
+    return rowYs[memberRowIndex(pid)] + laneCenterOffset(lane);
+  };
+
+  // «+N» 칸 — 한 자리에 겹친 기록이 넷 이상인 행의 셋째 단.
+  const plusCells = [];
+  lanes.forEach((info, pid) => {
+    const rowIdx = memberRowIndex(pid);
+    const member = members.find((m) => m.id === pid);
+    if (rowIdx < 0 || !member) return;
+    info.plus.forEach((p) => {
+      const width = Math.min(Math.max(p.end - p.start, PLUS_MIN_W), totalInnerW - p.start);
+      plusCells.push({
+        key: `plus-${pid}-${p.start}`,
+        member,
+        items: p.items,
+        left: p.start,
+        width,
+        top: rowYs[rowIdx] + ROW_PAD_Y + LANE_H * p.lane + PLUS_INSET_Y,
+        height: LANE_H - PLUS_INSET_Y * 2,
+      });
+    });
+  });
+
+  // 회의 막대 — 참석자를 지금 그룹으로 나눠 그룹마다 한 막대(곡선은 같은 그룹 안에서만 잇는다).
+  const meetingBlocks = [];
+  dayMeetings.forEach((mt) => {
+    const key = meetingKey(mt);
+    const { start, end } = meetingSpan(mt);
+    const byGroup = new Map();
+    mt.participants.forEach((pid) => {
+      const rowIdx = memberRowIndex(pid);
+      if (rowIdx < 0) return;
+      const member = members.find((m) => m.id === pid);
+      if (!member) return;
+      const currentGroup = groups.find((g) => g.memberIds.includes(pid));
+      if (!currentGroup) return;
+      if (!byGroup.has(currentGroup.id)) byGroup.set(currentGroup.id, []);
+      byGroup
+        .get(currentGroup.id)
+        .push({ member, rowCenterY: markerY(pid, key), inPlus: lanes.get(pid)?.hiddenLane.has(key) });
+    });
+    byGroup.forEach((parts, groupId) => {
+      // 그 그룹 참석자 행 모두에서 «+N» 칸에 들어간 회의는 막대를 그리지 않는다 — 칸을 눌러 목록에서 연다.
+      if (parts.length === 0 || parts.every((p) => p.inPlus)) return;
+      const sorted = [...parts].sort((a, b) => a.rowCenterY - b.rowCenterY);
+      const firstCenterY = sorted[0].rowCenterY;
+      const lastCenterY = sorted[sorted.length - 1].rowCenterY;
+      // 표지는 칸 안쪽 6px, 막대 바탕은 표지 둘레 4px 밖까지(전과 같다).
+      meetingBlocks.push({
+        key: `${mt.id}-${groupId}`,
+        mt,
+        parts: sorted,
+        span: { start, end },
+        left: start,
+        width: end - start,
+        firstCenterY,
+        lastCenterY,
+        gradientTop: firstCenterY - 10,
+        gradientHeight: lastCenterY + 10 - (firstCenterY - 10),
+        titleY: (firstCenterY + lastCenterY) / 2,
+      });
+    });
+  });
+  // 제목 알약 자리 — 한 사람 막대는 제 단 가운데에, 여러 사람 막대는 곡선이 모이는 높이에서 시작해
+  // 다른 기록의 한 줄·스니핏 칸·«+N» 칸·이미 놓은 알약과 겹치면 겹치지 않는 가장 가까운 자리로 옮긴다.
+  const obstacles = [];
+  daySnippets.forEach((s) => {
+    const rowIdx = memberRowIndex(s.memberId);
+    const info = lanes.get(s.memberId);
+    const lane = info?.lanes.get(snippetKey(s));
+    if (rowIdx < 0 || lane === undefined) return;
+    const { start, end } = snippetSpan(s);
+    const top = rowYs[rowIdx] + ROW_PAD_Y + LANE_H * lane;
+    obstacles.push({ start, end, top, bottom: top + LANE_H });
+  });
+  plusCells.forEach((c) => obstacles.push({ start: c.left, end: c.left + c.width, top: c.top, bottom: c.top + c.height }));
+  const pillRect = (b) => ({
+    start: b.span.start,
+    end: b.span.end,
+    top: b.titleY - PILL_H / 2,
+    bottom: b.titleY + PILL_H / 2,
+  });
+  meetingBlocks.filter((b) => b.parts.length === 1).forEach((b) => obstacles.push(pillRect(b)));
+  meetingBlocks
+    .filter((b) => b.parts.length > 1)
+    .forEach((b) => {
+      b.titleY = placeTitleY({
+        ideal: b.titleY,
+        range: [b.firstCenterY, b.lastCenterY],
+        span: b.span,
+        obstacles,
+      });
+      obstacles.push(pillRect(b));
+    });
 
   // Compute NOW vertical position — 현재 보고 있는 날짜(targetDate) 가 실제
   // 오늘일 때만 NOW 인디케이터 표시. 다른 날짜에 NOW 가 뜨는 건 의미 없음.
@@ -159,7 +334,7 @@ const TimelineGrid = forwardRef(function TimelineGrid(
                 <div
                   key={`grr-${i}`}
                   className="tl-grid-row"
-                  style={{ top: rowY, height: ROW_H, width: totalInnerW }}
+                  style={{ top: rowY, height: rowHeightOf(r), width: totalInnerW }}
                 >
                   {HOURS.map((h) => (
                     <div
@@ -183,97 +358,80 @@ const TimelineGrid = forwardRef(function TimelineGrid(
                 시각에 맞추고 폭은 한 시간 칸으로 고정한다. hour 가 없는 스니핏
                 (작성 시각을 모르는 데이터)은 시각을 지어내지 않고 건너뛴다.
                 z-index 는 미팅(3)보다 아래(2) — 미팅 곡선·타이틀이 가려지지 않게. */}
-            {(snippets || [])
-              .filter((s) => s.date === targetDate && typeof s.hour === 'number')
-              .map((s) => {
-                const rowIdx = memberRowIndex(s.memberId);
-                if (rowIdx < 0) return null;
-                const member = members.find((m) => m.id === s.memberId);
-                if (!member) return null;
-                const width = HOUR_W - SNIPPET_INSET_X * 2;
-                const rawLeft = (s.hour - HOURS[0]) * HOUR_W + SNIPPET_INSET_X;
-                // 23시대에 쓴 스니핏이 마지막 칸을 넘어가지 않도록 클램프.
-                const left = Math.max(
-                  0,
-                  Math.min(rawLeft, totalInnerW - width - SNIPPET_INSET_X)
-                );
-                return (
-                  <SnippetBlock
-                    key={s.id}
-                    snippet={s}
-                    member={member}
-                    left={left}
-                    top={rowYs[rowIdx] + SNIPPET_INSET_Y}
-                    width={width}
-                    height={ROW_H - SNIPPET_INSET_Y * 2}
-                    onClick={onSnippetClick}
-                  />
-                );
-              })}
+            {daySnippets.map((s) => {
+              const rowIdx = memberRowIndex(s.memberId);
+              if (rowIdx < 0) return null;
+              const member = members.find((m) => m.id === s.memberId);
+              if (!member) return null;
+              const info = lanes.get(s.memberId);
+              const lane = info?.lanes.get(snippetKey(s));
+              // «+N» 칸에 들어간 스니핏은 그리지 않는다 — 칸을 눌러 목록에서 연다.
+              if (lane === undefined) return null;
+              // 23시대에 쓴 스니핏이 마지막 칸을 넘어가지 않도록 클램프(snippetSpan).
+              const { left, width } = snippetSpan(s);
+              const stacked = info.laneCount > 1;
+              // 단이 하나뿐인 행은 지금 모양 그대로(위아래 8 · 높이 70), 겹친 행은 단 높이 안에 넣는다.
+              const top = stacked
+                ? rowYs[rowIdx] + ROW_PAD_Y + LANE_H * lane + SNIPPET_STACK_INSET_Y
+                : rowYs[rowIdx] + SNIPPET_INSET_Y;
+              const height = stacked ? LANE_H - SNIPPET_STACK_INSET_Y * 2 : ROW_H - SNIPPET_INSET_Y * 2;
+              return (
+                <SnippetBlock
+                  key={s.id}
+                  snippet={s}
+                  member={member}
+                  left={left}
+                  top={top}
+                  width={width}
+                  height={height}
+                  compact={stacked}
+                  onClick={onSnippetClick}
+                />
+              );
+            })}
+
+            {/* «+N» 칸 — 한 자리에 겹친 기록이 넷 이상일 때 셋째 단 (정책서 §5-E B «최대 3단»). */}
+            {plusCells.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                className="tl-gantt-plus"
+                data-testid="gantt-plus-cell"
+                style={{ left: c.left, top: c.top, width: c.width, height: c.height }}
+                aria-label={L.ganttMoreAria(c.items.length)}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPlusList({
+                    anchorRect: e.currentTarget.getBoundingClientRect(),
+                    events: c.items.map((it) => plusListEvent(it, c.member)),
+                  });
+                }}
+              >
+                {L.ganttMore(c.items.length)}
+              </button>
+            ))}
 
             {/* Meeting blocks — POLICY: bezier curves only connect participants
                 within the SAME group. We bucket each meeting's participants by
                 their CURRENT group, then render one MeetingBlock instance per
                 bucket. A member that's been moved to a different group becomes
                 visually disconnected from the rest of the meeting. */}
-            {meetings.filter((mt) => mt.date === targetDate).flatMap((mt) => {
-              const originalLeft = (mt.startHour - HOURS[0]) * HOUR_W;
-              const originalWidth = mt.durationH * HOUR_W;
-
-              // Bucket participants by their current group
-              const byGroup = new Map();
-              mt.participants.forEach((pid) => {
-                const rowIdx = memberRowIndex(pid);
-                if (rowIdx < 0) return;
-                const member = members.find((m) => m.id === pid);
-                if (!member) return;
-                const currentGroup = groups.find((g) => g.memberIds.includes(pid));
-                if (!currentGroup) return;
-                if (!byGroup.has(currentGroup.id)) byGroup.set(currentGroup.id, []);
-                byGroup.get(currentGroup.id).push({
-                  member,
-                  rowCenterY: rowYs[rowIdx] + ROW_H / 2,
-                });
-              });
-
-              // Render one block per group bucket. Skip groups that ended up
-              // with zero participants for this meeting.
-              return Array.from(byGroup.entries()).map(([groupId, parts]) => {
-                if (parts.length === 0) return null;
-
-                const sorted = [...parts].sort(
-                  (a, b) => a.rowCenterY - b.rowCenterY
-                );
-                const firstCenterY = sorted[0].rowCenterY;
-                const lastCenterY = sorted[sorted.length - 1].rowCenterY;
-
-                // Same geometry as before — markers 6 px inside cell, gradient
-                // extends 4 px outside markers on every side.
-                const gradientLeft = originalLeft + 2;
-                const gradientWidth = originalWidth - 4;
-                const gradientTop = firstCenterY - 10;
-                const gradientBottom = lastCenterY + 10;
-                const gradientHeight = gradientBottom - gradientTop;
-                const titleY = (firstCenterY + lastCenterY) / 2;
-
-                return (
-                  <MeetingBlock
-                    key={`${mt.id}-${groupId}`}
-                    meeting={mt}
-                    left={gradientLeft}
-                    width={gradientWidth}
-                    gradientTop={gradientTop}
-                    gradientHeight={gradientHeight}
-                    titleY={titleY}
-                    participants={sorted}
-                    onTitleClick={onMeetingClick}
-                    onTitleHover={onMeetingHover}
-                    onTitleHoverEnd={onMeetingHoverEnd}
-                    onMinutesClick={onMinutesClick}
-                  />
-                );
-              }).filter(Boolean);
-            })}
+            {meetingBlocks.map((b) => (
+              <MeetingBlock
+                key={b.key}
+                meeting={b.mt}
+                left={b.left}
+                width={b.width}
+                gradientTop={b.gradientTop}
+                gradientHeight={b.gradientHeight}
+                titleY={b.titleY}
+                participants={b.parts}
+                onTitleClick={onMeetingClick}
+                onTitleHover={onMeetingHover}
+                onTitleHoverEnd={onMeetingHoverEnd}
+                onMinutesClick={onMinutesClick}
+              />
+            ))}
 
             {/* NOW dashed line + label — rendered inside the body so they sit in
                 the first group sub-header row (body local y 0–26). The line
@@ -301,6 +459,24 @@ const TimelineGrid = forwardRef(function TimelineGrid(
         <div className="tl-day-empty" style={{ top: HEADER_H }} role="status">
           <p className="tl-weekly-empty-text">{emptyDayText}</p>
         </div>
+      )}
+      {/* «+N» 칸의 겹친 기록 목록 — [캘린더] 탭 «+N more» 목록과 같은 부품. 줄을 누르면 그 기록의 창이 열린다(막대·칸을 누른 것과 같다). */}
+      {plusList && (
+        <DayEventsPopover
+          dateIso={targetDate}
+          events={plusList.events}
+          anchorRect={plusList.anchorRect}
+          onClose={closePlusList}
+          onEventClick={(ev, rect) => {
+            setPlusList(null);
+            if (ev.ganttKind === 'meeting') onMeetingClick?.(ev.ganttRef, rect);
+            else onSnippetClick?.(ev.ganttRef, rect);
+          }}
+          onEventHover={(ev, rect) => {
+            if (ev.ganttKind === 'meeting') onMeetingHover?.(ev.ganttRef, rect);
+          }}
+          onEventHoverEnd={() => onMeetingHoverEnd?.()}
+        />
       )}
     </div>
   );

@@ -7,6 +7,7 @@ import { SUBHEADER_H, ROW_H, memberPalette } from './constants.js';
 import useTimelineData from './useTimelineData.js';
 import { isEnterKey } from '../shared/enterKey.js';
 import { ganttEmptyState } from './ganttEmptyState.js';
+import { layoutGanttRows } from './ganttLanes.js';
 import { useTimelineLabels } from './timelineLabels.js';
 
 function GroupHeader({ group, collapsed, onToggleCollapse, onAddMember, onRemoveGroup, onRenameGroup }) {
@@ -108,12 +109,12 @@ function GroupHeader({ group, collapsed, onToggleCollapse, onAddMember, onRemove
   );
 }
 
-function MemberRow({ member, groupId, idx, filteredIdx, hidden, canRemove, onMouseDown, onDetail, onRemove }) {
+function MemberRow({ member, groupId, idx, filteredIdx, hidden, rowH = ROW_H, canRemove, onMouseDown, onDetail, onRemove }) {
   const L = useTimelineLabels();
   return (
     <div
       className="tl-member-row"
-      style={{ height: ROW_H, ...(hidden ? { display: 'none' } : null) }}
+      style={{ height: rowH, ...(hidden ? { display: 'none' } : null) }}
       data-tl-member={member.id}
       data-tl-group={groupId}
       data-tl-filtered-idx={filteredIdx}
@@ -232,6 +233,23 @@ const NameColumn = forwardRef(function NameColumn(
   const teamEmptyGroupIds = emptyTeamText
     ? ganttEmptyState({ groups, members, snippets, meetings, targetDate, recordMemberIds: teamRecordMemberIds }).teamEmptyGroupIds
     : null;
+  // 한 사람 행의 높이 — 시간이 겹치는 기록을 위아래 단으로 나눈 만큼 오른쪽 그리드 행과 같이 높아진다 (PW-3564 · 정책서 §5-E B).
+  // 계산은 TimelineGrid 와 같은 함수·같은 입력이라 좌우 높이가 맞는다. 겹침이 없는 행은 ROW_H 그대로.
+  const laneRows = [];
+  const seenLaneRow = new Set();
+  groups.forEach((g) => {
+    if (collapsedGroups?.has(g.id)) return;
+    g.memberIds.forEach((mid) => {
+      if (seenLaneRow.has(mid) || !members.some((x) => x.id === mid)) return;
+      seenLaneRow.add(mid);
+      laneRows.push({ memberId: mid });
+    });
+  });
+  const lanes = layoutGanttRows({
+    rows: laneRows,
+    meetings: (meetings || []).filter((mt) => mt.date === targetDate),
+    snippets: (snippets || []).filter((s) => s.date === targetDate && typeof s.hour === 'number'),
+  });
   // The dragged member is rendered with display:none so it collapses out of
   // layout (other rows shift up). The placeholder is inserted at dragOver.index
   // in FILTERED space (index ignores the dragged row).
@@ -384,6 +402,7 @@ const NameColumn = forwardRef(function NameColumn(
                 idx={r.idx}
                 filteredIdx={r.filteredIdx}
                 hidden={r.hidden}
+                rowH={lanes.get(r.member.id)?.height ?? ROW_H}
                 canRemove={canRemove}
                 onMouseDown={onStartDrag}
                 onDetail={onMemberDetail}

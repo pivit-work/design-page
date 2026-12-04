@@ -2328,11 +2328,62 @@
   z-index: 3;
   pointer-events: auto;
   white-space: nowrap;
+  /* 제목 알약 · 참석자 수 · 회의록 딱지를 자기 막대 폭 안 한 줄로 (pivit-work PW-3564 · 정책서 §5-E A).
+     폭과 줄이는 순서는 MeetingBlock 이 재서 정한다 — 이 줄은 막대 밖으로 나가지 않는다. */
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+}
+
+/* 한 줄의 자연 폭을 재는 숨은 줄 — 보이지도 눌리지도 않고 자리도 차지하지 않는다. */
+.tl-meeting-probe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* «+N» 칸 — 한 행 한 자리에 겹친 기록이 넷 이상일 때 셋째 단 (pivit-work PW-3564 · 정책서 §5-E B).
+   누르면 그 행 그 시간대의 기록 목록. 점선 상자 + 보조 글씨. z-index 2 = 스니핏 칸과 같은 층. */
+.tl-gantt-plus {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--border-secondary);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.tl-gantt-plus:hover {
+  background: var(--bg-secondary);
 }
 
 /* Black pill containing the meeting title only — centered in meeting block */
 .tl-meeting-title-pill {
   display: inline-block;
+  /* 막대 폭보다 길면 MeetingBlock 이 max-width 를 준다 — 뒤를 «…» 로 줄인다 (PW-3564) */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 0 1 auto;
+  min-width: 0;
+  box-sizing: border-box;
   padding: 8px 14px;
   background: var(--colors-grayLight-900);
   color: var(--text-white);
@@ -2350,10 +2401,9 @@
 /* Participant count — pinned to the right edge of the pill, vertically centered.
    Icon and number are flush together (no gap between them). */
 .tl-meeting-count {
-  position: absolute;
-  left: calc(100% + 10px);
-  top: 50%;
-  transform: translateY(-50%);
+  /* 알약 오른쪽 «바깥»이 아니라 같은 줄(막대 폭 안)의 알약 다음 칸 — 알약과 10px (PW-3564) */
+  flex: none;
+  margin-inline-start: 10px;
   display: inline-flex;
   align-items: center;
   gap: 0;
@@ -2377,6 +2427,12 @@
   font-family: inherit;
   cursor: pointer;
   pointer-events: auto;
+  flex: none;
+}
+
+/* 단이 둘 이상인 행의 스니핏 칸 — 단 높이(52)에 넣으니 글은 한 줄까지 (pivit-work PW-3564) */
+.tl-snippet-block.is-compact .tl-snippet-text {
+  -webkit-line-clamp: 1;
 }
 
 /* NOW dashed vertical line — rendered inside the body. Starts at body local
