@@ -391,7 +391,7 @@ const dateTimeOutOfOrder = (start, end) => {
  * 규칙(pivit-work PW-3226 — 달력이 남아 다음 칸을 가리거나 Tab 이 달력 버튼으로 갔다). 마우스로 처음 눌러 들어오면
  * 글자 전체를 골라 둔다 — 10글자 꽉 찬 칸에 친 날짜가 덮어쓴다.
  */
-function DateField({ value, onType, onOpen, onClose, isOpen, invalid, describedBy, testId, ariaLabel, className, disabled, icon }) {
+function DateField({ value, onType, onOpen, onClose, isOpen, invalid, describedBy, testId, ariaLabel, className, disabled, icon, placeholder = 'YYYY-MM-DD' }) {
   const selectAll = useSelectAllOnClick();
   /* PW-2683 — icon 이면 칸 왼쪽에 달력 선 아이콘(시안 admin_wizard-1·3). 칸 값·모양은 그대로, 감싸는 칸만 더한다. */
   if (icon) {
@@ -410,6 +410,7 @@ function DateField({ value, onType, onOpen, onClose, isOpen, invalid, describedB
           ariaLabel={ariaLabel}
           className={[className, 'has-lead-icon'].filter(Boolean).join(' ')}
           disabled={disabled}
+          placeholder={placeholder}
         />
       </span>
     );
@@ -434,7 +435,7 @@ function DateField({ value, onType, onOpen, onClose, isOpen, invalid, describedB
         const to = e.relatedTarget;
         if (isOpen && onClose && to instanceof Element && !to.closest('.dp-datepicker')) onClose();
       }}
-      placeholder="YYYY-MM-DD"
+      placeholder={placeholder}
       maxLength={10}
       disabled={disabled}
       aria-label={ariaLabel}
@@ -2082,6 +2083,10 @@ function newCommitteeCard(seed = {}) {
   committeeCardSeq += 1;
   return {
     key: `evc-calib-${committeeCardSeq}`,
+    /* PW-550 — 이미 저장된 세션이면 그 id. 새로 더한 카드는 null(저장 때 세션을 새로 만든다). */
+    sessionId: seed.sessionId ?? null,
+    /* PW-550 — 개최일(날짜 · 선택). 치는 중인 값도 그대로 담는다 — 온전한 날짜가 아니면 카드가 «덜 채움». */
+    scheduledAt: seed.scheduledAt ?? '',
     name: seed.name ?? '',
     depts: [...(seed.depts ?? [])],
     levels: [...(seed.levels ?? [])],
@@ -2113,17 +2118,20 @@ function initialCommitteeCards(D, CI) {
     ];
   }
   if (CI) {
-    return [
+    /* PW-550 — 사이클에 위원회가 여럿이면 배열로 온다. 하나짜리(옛 모양)도 그대로 받는다. */
+    return (Array.isArray(CI) ? CI : [CI]).map((one) =>
       newCommitteeCard({
-        name: CI.name,
-        depts: CI.depts,
-        levels: CI.levels,
-        jobLevels: CI.jobLevels,
-        added: CI.added,
-        excluded: CI.excluded,
-        members: CI.committee,
+        sessionId: one.id,
+        scheduledAt: one.scheduledAt,
+        name: one.name,
+        depts: one.depts,
+        levels: one.levels,
+        jobLevels: one.jobLevels,
+        added: one.added,
+        excluded: one.excluded,
+        members: one.committee,
       }),
-    ];
+    );
   }
   return [newCommitteeCard()];
 }
@@ -2153,7 +2161,12 @@ function committeeRosterOf(card, targetMembers) {
 /** 정책 §7.A-1 — 제목 · 대상 1명 이상 · 위원 1명 이상. 대상은 «유효 대상자 수»로 본다
     (서버도 대상 0명이면 400 으로 끊는다). */
 function isCommitteeCardComplete(card, roster) {
-  return card.name.trim().length > 0 && card.members.length > 0 && roster.length > 0;
+  return (
+    card.name.trim().length > 0 &&
+    card.members.length > 0 &&
+    roster.length > 0 &&
+    (!card.scheduledAt || isIsoDate(card.scheduledAt))
+  );
 }
 
 /** 위원 후보 묶음 — 조직장 / 구성원. 후보는 재직자 전원이고(spec-calibration §3.3 ②),
@@ -2186,6 +2199,10 @@ function CommitteeCard({
   committeeLeaderChains,
   dupIds,
   complete,
+  /** PW-550 — 캘리브레이션이 시작돼 카드 전체가 읽기 전용이다(개최일 칸은 비면 «—»). */
+  locked = false,
+  /** PW-550 — 개최일 달력 글자(월·요일 이름). 위자드 본체가 만든 값을 그대로 쓴다. */
+  pickerLabels,
   /** 저장값 → 보이는 이름(`(칸 키, 값) → 이름`). 고르기·비교는 저장값, 그릴 때와 검색만 이름(조직 설정 정책 §4-4 · E9). */
   optionName = (_key, v) => v,
 }) {
@@ -2204,6 +2221,9 @@ function CommitteeCard({
   const setCommittee = setField('members');
   const committeeName = card.name;
   const setCommitteeName = setField('name');
+  const setCommitteeDate = setField('scheduledAt');
+  const [datePicker, setDatePicker] = useState(null);
+  const dateInvalid = !!card.scheduledAt && !isIsoDate(card.scheduledAt);
   const committeeDepts = card.depts;
   const setCommitteeDepts = setField('depts');
   const committeeLevels = card.jobLevels;
@@ -2382,6 +2402,44 @@ function CommitteeCard({
           }
           data-testid="evc-wiz-committee-name"
         />
+      </div>
+      {/* PW-550 · 정책 §4.6.2 «개최일» — 날짜 · 선택. 캘리브레이션 화면 생성 창과 같은 칸이다. 비면 읽기 전용에서 «—». */}
+      <div className="evc-wiz-calibcard-field">
+        <label className="evc-wiz-calibscope-label" htmlFor={`${idBase}-date`}>
+          {L.wizardCommitteeDateLabel ?? '개최일 (선택)'}
+        </label>
+        <DateField
+          className="evc-wiz-calibcard-date"
+          value={card.scheduledAt}
+          onType={setCommitteeDate}
+          onOpen={(e) =>
+            setDatePicker({ rect: e.currentTarget.getBoundingClientRect(), el: e.currentTarget })
+          }
+          onClose={() => setDatePicker(null)}
+          isOpen={!!datePicker}
+          invalid={dateInvalid}
+          ariaLabel={L.wizardCommitteeDateLabel ?? '개최일 (선택)'}
+          testId="evc-wiz-committee-date"
+          disabled={locked}
+          placeholder={locked ? '—' : 'YYYY-MM-DD'}
+        />
+        {dateInvalid && (
+          <FieldError>{L.wizardCommitteeDateInvalid ?? '날짜를 YYYY-MM-DD 로 적어 주세요.'}</FieldError>
+        )}
+        {datePicker && !locked && (
+          <DatePicker
+            todaySelects
+            anchorRect={datePicker.rect}
+            anchorEl={datePicker.el}
+            labels={pickerLabels}
+            selectedDate={isIsoDate(card.scheduledAt) ? isoToDate(card.scheduledAt) : new Date()}
+            onSelect={(d) => {
+              setCommitteeDate(dateToIso(d));
+              setDatePicker(null);
+            }}
+            onClose={() => setDatePicker(null)}
+          />
+        )}
       </div>
 
       {/* PW-444 ① 대상 — **먼저** 정한다. 누구를 조정할지가 정해져야
@@ -7510,10 +7568,15 @@ export default function EvalCycleWizard({
   const updateCommitteeCard = (key, fn) =>
     setCommittees((prev) => prev.map((c) => (c.key === key ? fn(c) : c)));
   const addCommitteeCard = () => setCommittees((prev) => [...prev, newCommitteeCard()]);
-  const removeCommitteeCard = (key) =>
-    setCommittees((prev) =>
-      prev.length > 1 ? prev.filter((c) => c.key !== key) : prev,
-    );
+  /* PW-550 — 사이클 관리 탭에서 지운 «이미 저장된» 카드의 세션 id. 저장 요청에 실어 서버가 그 세션만 지우게 한다 —
+     «서버에 있는데 카드에 없는 것»으로 지우면, 탭을 연 뒤 캘리브레이션 화면에서 더해진 위원회까지 지운다. */
+  const [removedCommitteeIds, setRemovedCommitteeIds] = useState([]);
+  const removeCommitteeCard = (key) => {
+    if (committees.length <= 1) return;
+    const gone = committees.find((c) => c.key === key);
+    if (gone?.sessionId) setRemovedCommitteeIds((prev) => [...prev, gone.sessionId]);
+    setCommittees((prev) => prev.filter((c) => c.key !== key));
+  };
   /* 중복이 «새로 생길 때마다» 창을 띄운다(정책 §7.A-1). 이어쓰기로 이미 있던 중복은 띄우지
      않는다 — 사람이 만든 순간이 아니라서 무엇 때문에 떴는지 알 수 없다. 위쪽 경고로 남는다. */
   const committeeDupKey = [...committeeDupIds].sort().join(',');
@@ -8603,7 +8666,10 @@ export default function EvalCycleWizard({
         ? committees
             .filter((c) => c.members.length > 0)
             .map((c) => ({
+              ...(c.sessionId ? { id: c.sessionId } : {}),
               name: c.name.trim(),
+              /* PW-550 — 개최일. 비우면 null(날짜 미정) — 서버가 «그대로»와 «비움»을 가른다. */
+              scheduledAt: isIsoDate(c.scheduledAt) ? c.scheduledAt : null,
               scope: {
                 ...(c.depts.length > 0 ? { departments: c.depts } : {}),
                 ...(c.levels.length > 0 ? { levels: c.levels } : {}),
@@ -8617,6 +8683,8 @@ export default function EvalCycleWizard({
               })),
             }))
         : [],
+      /* PW-550 — 이 저장에서 지운 이미 저장된 위원회(카드)의 세션 id. */
+      removedCommitteeIds: calibrationOn ? removedCommitteeIds : [],
     };
     setSubmitFailed(false);
     if (opensOnSubmit) {
@@ -12331,6 +12399,8 @@ export default function EvalCycleWizard({
                   deptOptions={committeeDeptOptions}
                   levelOptions={committeeLevelOptions}
                   committeeCandidates={committeeCandidates}
+                  locked={committeeLocked}
+                  pickerLabels={pickerLabels}
                   calibrationEnd={scheduleOf('calibration')?.end ?? ''}
                   committeeCandidatesLoading={committeeCandidatesLoading}
                   committeeCandidatesError={committeeCandidatesError}
