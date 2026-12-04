@@ -29,6 +29,7 @@
 .admin-inv-csv-note {
   margin: 0;
   font-size: var(--font-size-text-xs);
+  line-height: 1.6;
   color: var(--text-secondary);
 }
 .admin-inv-csv-toggle {
