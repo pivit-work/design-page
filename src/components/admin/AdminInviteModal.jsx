@@ -1678,6 +1678,7 @@ export default function AdminInviteModal({
                     fieldOptions={csvFieldOptions}
                     labels={labels}
                     disabled={sending}
+                    summaryNote={csvPrepared?.summaryNote ?? ''}
                     onChangeCell={patchCsvCell}
                   />
                 </>

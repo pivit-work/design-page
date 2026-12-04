@@ -25,6 +25,12 @@
   font-weight: 600;
   color: var(--text-primary);
 }
+/* 요약 바로 아래 보조 글씨 — 읽어야 할 안내라 보조 회색(--text-secondary)이다. */
+.admin-inv-csv-note {
+  margin: 0;
+  font-size: var(--font-size-text-xs);
+  color: var(--text-secondary);
+}
 .admin-inv-csv-toggle {
   display: inline-flex;
   align-items: center;
