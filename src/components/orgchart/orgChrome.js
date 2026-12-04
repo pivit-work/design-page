@@ -343,3 +343,30 @@ export function treeWheelAction(w) {
   const room = Math.max(0, w.areaTop - w.innerTop);
   return room > 0 ? { type: 'scroll', dy: Math.min(-dy, room) } : { type: 'hold' };
 }
+
+/**
+ * 페이지 칸은 옆으로 움직이지 않는다 (§5.1 «탭을 바꿀 때 — 화면 틀은 제자리» · PW-3454).
+ * 페이지 칸(.org-tree-page · .content-area · .app · #root)은 overflow-x:hidden 이라 사용자는 못 밀지만,
+ * 안쪽 부품의 scrollIntoView(inline:'center') · 포커스 이동이 칸을 가로로 밀어 화면 틀 전체가 «통으로 옆으로 넘어간다».
+ * 창 폭이 앱 최소 폭 1400 이상일 때 그 칸의 가로 자리가 0 에서 벗어나면 바로 0 으로 되돌린다.
+ * 1400 보다 좁으면 앱 전체 가로 스크롤(#root)이 정상이라 건드리지 않는다. 세 탭 캔버스가 모두 부른다.
+ */
+export const ORG_PAGE_MIN_W = 1400;
+const PAGE_X_SELECTOR = '.org-tree-page, .content-area, .app';
+export function usePinPageX() {
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const onScroll = (e) => {
+      if (window.innerWidth < ORG_PAGE_MIN_W) return;
+      const t = e.target;
+      if (!t || t === document) {
+        const se = document.scrollingElement;
+        if (se && se.scrollLeft !== 0) se.scrollLeft = 0;
+        return;
+      }
+      if (typeof t.matches === 'function' && t.matches(PAGE_X_SELECTOR) && t.scrollLeft !== 0) t.scrollLeft = 0;
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener('scroll', onScroll, { capture: true });
+  }, []);
+}

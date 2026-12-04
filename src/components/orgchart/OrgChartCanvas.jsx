@@ -9,7 +9,7 @@ import ProfileModal from './ProfileModal.jsx';
 import { PositionsContext, ModalContext, MoveContext, DragContext, MemberPatchContext } from './contexts.js';
 import { loadPositions, savePositions, collapsedStorageKey, loadCollapsed } from './hooks.js';
 import { OrgLabelsContext, makeOrgLabels } from './orgchart-labels.jsx';
-import { useOrgChrome, ORG_VIEW_ATTR } from './orgChrome.js';
+import { useOrgChrome, usePinPageX, ORG_VIEW_ATTR } from './orgChrome.js';
 
 /** 조직도 본문 표지 — 이 안에서 굴린 세로 휠로 머리 · 탭 줄이 접히고 펴진다(orgChrome.js · pivit-work PW-3314). */
 const orgView = { [ORG_VIEW_ATTR]: '' };
@@ -187,6 +187,7 @@ export default function OrgChartCanvas({ orgData: initialOrgData, icons, statIco
 
   // 열 때 · 탭을 바꿀 때 머리 · 탭 줄이 보이는 채로 열고, 본문 휠로 접고 편다(§5.1 «탭 줄 숨김»)
   useOrgChrome();
+  usePinPageX();
 
   return (
     // scale 은 카드 드래그가 화면 좌표를 캔버스 로컬 좌표로 되돌릴 때 쓴다(PW-248) — 뷰포트가 넣는다.

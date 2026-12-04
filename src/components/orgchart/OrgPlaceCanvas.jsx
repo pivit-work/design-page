@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useFillToBottom, ORG_VIEW_ATTR } from './orgChrome.js';
+import { useFillToBottom, usePinPageX, ORG_VIEW_ATTR } from './orgChrome.js';
 import Icon from '../shared/Icon.jsx';
 import Button from '../shared/Button.jsx';
 import EmptyState from '../shared/EmptyState.jsx';
@@ -136,6 +136,7 @@ export default function OrgPlaceCanvas({
   const viewRef = useRef(null);
   const narrow = useNarrowPlace();
   const fixedH = building && !narrow;
+  usePinPageX();
   useFillToBottom(viewRef, { prop: fixedH ? 'height' : 'minHeight', key: building ? `building|${narrow}` : 'region' });
 
   let body;

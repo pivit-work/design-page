@@ -81,7 +81,7 @@ import { todayIsoInZone } from '../shared/calendarDate.js';
 import { clampToToday } from './squadEffectiveDate.js';
 import LoadingState from '../shared/LoadingState.jsx';
 import Skeleton from '../shared/Skeleton.jsx';
-import { ORG_VIEW_ATTR } from './orgChrome.js';
+import { ORG_VIEW_ATTR, usePinPageX } from './orgChrome.js';
 
 /**
  * 셀 툴팁의 마지막 줄 — 이 셀을 눌렀을 때 무엇을 할 수 있는지.
@@ -1095,6 +1095,7 @@ export default function SquadCanvas({
   // 생성 폼 팀장 후보 — 비활성(퇴사·휴직) 구성원은 제외한다(서버도 422 로 재검증)
   const leadCandidates = people.filter(isAssignable);
 
+  usePinPageX();
   // 머리 · 탭 줄은 휠로 접히지 않는다 — 휠로 접히는 건 조직도 탭뿐이다(useOrgChrome · 2026-12 디자이너 결정)
 
   const tabStrip = (
