@@ -53,6 +53,7 @@ function resolveActionKind(action) {
 export const DEFAULT_LABELS = {
   addSchedule: '1on1 일정 추가',
   coachingHeading: '이번 달 내 1on1 코칭 지표',
+  coachingBasis: '',
   briefingTeamHealth: '팀 헬스 평균',
   briefingRedFlags: '레드 플래그',
   briefingOneOnOneAvg: '1on1 평균',
@@ -364,7 +365,14 @@ export default function OneOnOneCanvasV2({
 
           {kpis && (
             <section className="ono-section">
-              <h2 className="ono-section-heading">{L.coachingHeading}</h2>
+              {L.coachingBasis ? (
+                <div className="ono-section-heading-row">
+                  <h2 className="ono-section-heading">{L.coachingHeading}</h2>
+                  <span className="ono-section-basis">{L.coachingBasis}</span>
+                </div>
+              ) : (
+                <h2 className="ono-section-heading">{L.coachingHeading}</h2>
+              )}
               <div className="ono-kpi-grid">
                 <CompletionKpi data={kpis.completion} labels={L} onClick={onKpiClick} />
                 <ActionRateKpi value={kpis.actionRate} labels={L} onClick={onKpiClick} />

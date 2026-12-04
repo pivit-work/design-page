@@ -733,6 +733,15 @@
   line-height: 30px;
 }
 
+/* 제목 옆 기준 안내 — 시안 CoachingMetricsWidget 의 보조 문구(PW-720 · policy §20.6 CM3) */
+.ono-section-basis {
+  font-family: var(--font-family-body);
+  font-weight: 500;
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  color: var(--text-secondary);
+}
+
 /* ── KPI grid ── */
 .ono-kpi-grid {
   display: grid;
