@@ -23,6 +23,8 @@ function healthLevel(h) {
  *
  * labels: 표 셀 텍스트. 헬스 아이콘은 /icons/check-heart.svg (ReportWeeklyRow 와 동일).
  *
+ * labels.emptyCell — 헬스·레드플래그 값이 없을 때 칸 글. 기본 «—», 앱은 빈 글을 넘겨 공란으로 둔다(pivit-work PW-3476).
+ *
  * 🔴 레드플래그 칩의 경고 표시는 이모지(⚠)가 아니라 인라인 SVG 다 (PW-298).
  * 이모지는 OS·폰트마다 모양이 갈리고, 컬러 글리프가 흑백 UI 에서 혼자 튀며, 라틴/CJK
  * 폭이 달라 칩 안 정렬이 흔들린다. 무엇보다 `color` 를 상속하지 않아 **상태색을 줄 수
@@ -93,7 +95,7 @@ export default function AdminTeamRow({ row, labels, baseUrl = '', renderAvatar, 
             {row.health}
           </span>
         ) : (
-          <span className="admin-team-empty-cell">—</span>
+          <span className="admin-team-empty-cell">{labels.emptyCell ?? '—'}</span>
         )}
       </Cell>
       <Cell>
@@ -104,7 +106,7 @@ export default function AdminTeamRow({ row, labels, baseUrl = '', renderAvatar, 
               {labels.detected}
             </StatusBadge>
           )
-          : <span className="admin-team-empty-cell">—</span>}
+          : <span className="admin-team-empty-cell">{labels.emptyCell ?? '—'}</span>}
       </Cell>
       <Cell><StatusBadge className="admin-pill is-active">{labels.activeStatus}</StatusBadge></Cell>
     </Row>
