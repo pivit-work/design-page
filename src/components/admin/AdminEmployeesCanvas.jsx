@@ -6101,6 +6101,79 @@ function DetailPageHead({ member, labels, renderAvatar, deptText, dutyText, page
   );
 }
 
+/* 구성원 상세 «로그인 보안» 의 «2단계 인증» 줄 (pivit-work PW-2320 · admin-spec §3.2.12).
+   `twoFactor` = { state:'ready', statusText, tone, enrolledAtText?, canReset } | { state:'error', message } — 문구는 앱이 만든다.
+   어드민이 남의 인증을 켜거나 등록하는 컨트롤은 없다. [초기화]만 있고(인증 앱·패스키가 있을 때), 사유가 비면 확인 버튼이 잠긴다.
+   사람이 바뀌면 부르는 쪽이 `key` 로 새로 그린다(열린 확인 영역·사유가 다음 사람에게 남지 않게).
+   `onReset(memberId, reason) => Promise` — 거절되면 던진 Error 의 message 를 창 안 사유 칸 아래에 보인다(사유는 남긴다). */
+function MemberTwoFactorRow({ memberId, twoFactor, labels, onReset }) {
+  const L = labels.panel.twoFactor || {};
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  if (twoFactor.state === 'error') {
+    return (
+      <span className="admin-emp-status-date-note is-error" role="alert" data-testid="employees-panel-two-factor-error">
+        {twoFactor.message}
+      </span>
+    );
+  }
+  const close = () => { setOpen(false); setReason(''); setError(''); };
+  const submit = async () => {
+    if (busy || !reason.trim() || !onReset) return;
+    setBusy(true);
+    setError('');
+    try {
+      await onReset(memberId, reason.trim());
+      setBusy(false);
+      close();
+    } catch (e) {
+      setBusy(false);
+      setError((e && e.message) || L.resetFailed || '초기화하지 못했습니다');
+    }
+  };
+  return (
+    <>
+      <div className="admin-emp-manager-readonly is-wrap" data-testid="employees-panel-two-factor">
+        <span className="admin-emp-manager-name">{L.row || '2단계 인증'}</span>
+        <DpStatusBadge tone={twoFactor.tone || 'neutral'} className="admin-emp-status" data-testid="employees-panel-two-factor-status">
+          {twoFactor.statusText}
+        </DpStatusBadge>
+        {twoFactor.enrolledAtText ? (
+          <span className="admin-emp-manager-note" data-testid="employees-panel-two-factor-enrolled-at">{twoFactor.enrolledAtText}</span>
+        ) : null}
+        {twoFactor.canReset && onReset && !open ? (
+          <button type="button" className="admin-emp-btn is-secondary is-sm admin-emp-two-factor-reset"
+            onClick={() => setOpen(true)} data-testid="employees-panel-two-factor-reset">{L.reset || '초기화'}</button>
+        ) : null}
+      </div>
+      {open ? (
+        <div className="admin-emp-two-factor-confirm" data-testid="employees-panel-two-factor-confirm"
+          onKeyDown={(e) => { if (e.key === 'Escape' && !busy) { e.stopPropagation(); close(); } }}>
+          <p className="admin-emp-manager-note">{L.resetHint}</p>
+          <label className="admin-emp-field">
+            <span className="admin-emp-field-label">{L.reasonLabel || '초기화 사유'}<span aria-hidden="true"> *</span></span>
+            <input className="admin-emp-input" value={reason} autoFocus disabled={busy}
+              placeholder={L.reasonPlaceholder}
+              onChange={(e) => setReason(e.target.value)}
+              data-testid="employees-panel-two-factor-reason" />
+          </label>
+          {error ? (
+            <span className="admin-emp-status-date-note is-error" role="alert" data-testid="employees-panel-two-factor-reset-error">{error}</span>
+          ) : null}
+          <div className="admin-emp-two-factor-actions">
+            <button type="button" className="admin-emp-btn is-secondary is-sm" disabled={busy} onClick={close}
+              data-testid="employees-panel-two-factor-cancel">{L.cancel || '취소'}</button>
+            <button type="button" className="admin-emp-btn is-primary is-sm" disabled={busy || !reason.trim()} onClick={submit}
+              data-testid="employees-panel-two-factor-confirm-btn">{busy ? (L.resetting || '초기화 중…') : (L.confirm || '초기화하기')}</button>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 function EmployeesEditPanel({
   /* 상세 페이지로 그릴 때(pivit-work PW-2797) — `{ tab, onTab(tab), editing, onEdit(), onCancel(), onSaved({ draft }), pos, total,
      canPrev, canNext, onPrev(), onNext(), onBack(), canViewComp, confirmLeave() => Promise<boolean>, onDirtyChange(bool), loadFailed, onRetry }`.
@@ -6109,6 +6182,8 @@ function EmployeesEditPanel({
   /* 상세 페이지 «매니저» 줄의 사진 — 매니저의 명단 행(호스트 사진 · PW-2895). 없으면 이름 글자 동그라미 */
   managerRow,
   onRehireMember,
+  /* 구성원 2단계 인증 초기화 (pivit-work PW-2320) — `(memberId, reason) => Promise`. 없으면 [초기화]를 그리지 않는다. */
+  onTwoFactorReset,
   member, orgUnits, labels, renderAvatar, canEdit,
   /* 소속 팝업에서 고를 수 없는 조직(회사 맨 위 · pivit-work PW-3161) — 목록 · 미배정 팝업과 같은 `(member) => string[]` */
   affiliationLockedIds,
@@ -7445,11 +7520,21 @@ function EmployeesEditPanel({
     </>
   ));
 
-  const loginLockBlock = inTab('person') && member.loginLock && (
-
+  /* «로그인 보안» — 섹션은 늘 보인다(pivit-work PW-2320). 위에서부터 «2단계 인증» 줄 · 잠긴 동안에만 «로그인 잠금» 줄.
+     머리의 `필수 대상 / 대상 아님` 배지는 앱이 판정을 내려 준다(`twoFactor.requiredLabel`). 해제 버튼은 두지 않는다(§3.9-G-5). */
+  const loginLockBlock = inTab('person') && (member.twoFactor || member.loginLock) && (
     <>
-      <SectionLabel>{labels.panel.loginSecuritySection || '로그인 보안'}</SectionLabel>
-      {member.loginLock.state === 'locked' ? (
+      <SectionLabel>
+        {labels.panel.loginSecuritySection || '로그인 보안'}
+        {member.twoFactor && member.twoFactor.state === 'ready' && member.twoFactor.requiredLabel ? (
+          <DpStatusBadge tone={member.twoFactor.required ? 'info' : 'neutral'} className="admin-emp-status admin-emp-login-sec-badge"
+            data-testid="employees-panel-two-factor-required">{member.twoFactor.requiredLabel}</DpStatusBadge>
+        ) : null}
+      </SectionLabel>
+      {member.twoFactor ? (
+        <MemberTwoFactorRow key={member.id} memberId={member.id} twoFactor={member.twoFactor} labels={labels} onReset={onTwoFactorReset} />
+      ) : null}
+      {member.loginLock && member.loginLock.state === 'locked' ? (
         <div className="admin-emp-manager-readonly is-wrap" data-testid="employees-panel-login-lock">
           <span className="admin-emp-manager-name">{labels.panel.loginLockRow || '로그인 잠금'}</span>
           <DpStatusBadge tone="danger" className="admin-emp-status" data-testid="employees-panel-login-lock-badge">
@@ -7457,11 +7542,12 @@ function EmployeesEditPanel({
           </DpStatusBadge>
           <span className="admin-emp-manager-note">{member.loginLock.hint}</span>
         </div>
-      ) : (
+      ) : null}
+      {member.loginLock && member.loginLock.state === 'error' ? (
         <span className="admin-emp-status-date-note is-error" role="alert" data-testid="employees-panel-login-lock-error">
           {member.loginLock.message}
         </span>
-      )}
+      ) : null}
     </>
   );
 
@@ -8182,9 +8268,8 @@ function EmployeesEditPanel({
           </>)}
           </>)}
 
-          {/* 로그인 잠김 — 잠긴 동안에만 그린다. 잠기지 않았으면 섹션째 없다(«잠기지 않음»도 쓰지 않는다).
-              해제 버튼은 두지 않는다(admin-spec §3.2.12 · §3.9-G-5 · pivit-work PW-2286). 2단계 인증 줄이 생기면
-              이 섹션의 위 줄로 들어온다(PW-2320). 줄 모양은 바로 위 «매니저» 읽기 전용 줄을 그대로 쓴다. */}
+          {/* 로그인 보안 — 섹션은 늘 보인다: «2단계 인증» 줄 + 잠긴 동안에만 «로그인 잠금» 줄(잠기지 않음은 쓰지 않는다).
+              해제 버튼은 두지 않는다(admin-spec §3.2.12 · §3.9-G-5 · pivit-work PW-2286 · PW-2320). 줄 모양은 바로 위 «매니저» 읽기 전용 줄을 그대로 쓴다. */}
           {!inlineNames && loginLockBlock}
 
           {inTab('work') && (<>
@@ -8964,6 +9049,8 @@ export default function AdminEmployeesCanvas({
      미가입 행(`member.unjoined`)의 ⋯ 메뉴(«비활성화» 대신)에 뜬다. 가입한 사람을 거르는 판정·확인 창은
      부르는 쪽이 한다. 미주입이면 두 자리 모두 없다. */
   onCancelRegistration,
+  /* 구성원 상세 «로그인 보안» 2단계 인증 [초기화] (pivit-work PW-2320) — `(memberId, reason) => Promise` */
+  onTwoFactorReset,
   /* 일괄 처리 부분 실패 — 목록 뷰로 그대로 넘긴다(`EmployeesListView` 주석). */
   bulkFailure,
   onDismissBulkFailure,
@@ -9437,6 +9524,7 @@ export default function AdminEmployeesCanvas({
             onClose={extra.onClose}
             onSave={onSaveMembers}
             onRehireMember={canEdit && canInvite ? openRehire : undefined}
+            onTwoFactorReset={onTwoFactorReset}
             onChangeAffiliations={onChangeAffiliations}
             appointmentTypeOptions={canEdit ? appointmentTypeOptions : undefined}
             inferAppointmentType={inferAppointmentType}
