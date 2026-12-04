@@ -29,8 +29,9 @@ import { FRAME_TEXT_CLAMP_TWO, FRAME_TABLE } from './frameValues.js';
  * @param {number} [props.maxRows] 이 줄 수를 넘으면 표 안에서 세로로 넘긴다(머리 고정). 없으면 다 보인다
  * @param {string} [props.ariaLabel]
  * @param {string} [props.testId]
+ * @param {(row, i: number) => object} [props.rowProps] 줄에 얹을 속성 — 줄 전체가 상세를 여는 표(§7.1)는 `rowOpenProps` 를 준다
  */
-export function FrameTable({ columns, rows, rowKey, empty, maxRows, ariaLabel, testId }) {
+export function FrameTable({ columns, rows, rowKey, empty, maxRows, ariaLabel, testId, rowProps }) {
   const scroll = maxRows ? 'both' : 'x';
   const maxHeight = maxRows ? FRAME_TABLE.headHeight + FRAME_TABLE.rowHeight * maxRows : undefined;
   return (
@@ -50,6 +51,7 @@ export function FrameTable({ columns, rows, rowKey, empty, maxRows, ariaLabel, t
       }))}
       rows={rows}
       rowKey={rowKey}
+      rowProps={rowProps}
       empty={empty}
       scroll={scroll}
       maxHeight={maxHeight}

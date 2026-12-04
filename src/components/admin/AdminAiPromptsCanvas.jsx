@@ -9,6 +9,8 @@ import StatusBadge from '../shared/StatusBadge.jsx';
 import AiMark from '../shared/AiMark.jsx';
 import MemberAiButton from '../oneonone/MemberAiButton.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
+import RowDrawer from '../shared/RowDrawer.jsx';
+import { rowOpenProps, useRowFocusReturn } from '../shared/rowOpen.js';
 import { AlertTriangleGlyph, ArrowLeftGlyph, ChevronRightGlyph, InfoGlyph as InfoLineGlyph } from '../shared/lineIcons.jsx';
 import { FrameTable, NoticeLines, PageHead, Panel } from '../frames/index.js';
 
@@ -88,7 +90,9 @@ const DEFAULT_LABELS = {
   versionHistory: '변경 이력',
   versionsEmpty: '변경 이력이 없습니다.',
   restore: '이 버전으로 복구',
-  historyColumns: { at: '날짜 · 수정자', type: '변경 유형 · 적용 방식', content: '내용' },
+  historyColumns: { at: '날짜 · 수정자', type: '변경 유형 · 적용 방식' },
+  versionDrawer: { title: '프롬프트 전문', prompt: '프롬프트', promptEmpty: '비어 있는 프롬프트입니다.' },
+  drawer: { loading: '로딩 중...', loadFailed: '내용을 불러오지 못했습니다.', retry: '다시 시도', gone: '지워진 항목입니다.', close: '닫기' },
   changeTypes: {
     edit: '수정',
     activate: '활성화',
@@ -240,6 +244,8 @@ export default function AdminAiPromptsCanvas({
   showVersions = false,
   // 변경 이력 못 불러옴 — 구역 안에 「불러오지 못했습니다」 + [다시 시도] (policy §6-2)
   versionsError = false,
+  // 변경 이력을 받는 중 — 서랍을 열어 둔 채 다시 받을 때 서랍 본문이 «로딩 중...»
+  versionsLoading = false,
   onRetryVersions,
   testResult = null,
   testLoading = false,
@@ -271,6 +277,9 @@ export default function AdminAiPromptsCanvas({
   const [closedCats, setClosedCats] = useState(() => new Set());
   const [showVariables, setShowVariables] = useState(true);
   const [showDefaultPrompt, setShowDefaultPrompt] = useState(false);
+  // 변경 이력 줄 상세 서랍 — 줄을 누르면 열린다(admin-spec §7.1-A · 분류 가 · PW-3451). 닫으면 초점이 그 줄로 돌아온다
+  const [openVersionId, setOpenVersionId] = useState(null);
+  const versionFocus = useRowFocusReturn();
 
   const selected = features.find((f) => f.key === selectedKey) || null;
 
@@ -633,6 +642,12 @@ export default function AdminAiPromptsCanvas({
               maxRows={6}
               rowKey={(v) => v.id}
               rows={versions}
+              rowProps={(v) => rowOpenProps({
+                onOpen: (row) => { versionFocus.remember(row); setOpenVersionId(v.id); },
+                selected: openVersionId === v.id,
+                rowKey: `version-${v.id}`,
+                testId: `version-row-${v.id}`,
+              })}
               empty={labels.versionsEmpty}
               columns={[
                 // spec §4 [E] «날짜 + 수정자 이름» 한 칸 — 두 줄(날짜 · 이름). 칸을 줄여 1440 에서 [이 버전으로 복구]가 판 안에 든다.
@@ -665,28 +680,47 @@ export default function AdminAiPromptsCanvas({
                     </span>
                   ),
                 },
-                { key: 'content', header: labels.historyColumns.content, lines: 2, width: 190, render: (v) => v.customPrompt },
-                {
-                  key: 'restore',
-                  header: '',
-                  align: 'right',
-                  render: (v) => (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={saving}
-                      onClick={() => onRestoreVersion?.(v.id)}
-                      data-testid={`restore-${v.id}`}
-                    >
-                      {labels.restore}
-                    </Button>
-                  ),
-                },
               ]}
             />
           )}
         </Section>
       </Panel>
+      {openVersionId != null && (() => {
+        const v = versions.find((x) => x.id === openVersionId);
+        const state = versionsLoading ? 'loading' : versionsError ? 'failed' : v ? 'ready' : 'gone';
+        const close = () => { setOpenVersionId(null); versionFocus.restore(); };
+        return (
+          <RowDrawer
+            title={v?.changedAt ?? labels.versionDrawer.title}
+            sub={v?.changedByName}
+            ariaLabel={labels.versionDrawer.title}
+            state={state}
+            onRetry={() => onRetryVersions?.()}
+            onClose={close}
+            labels={labels.drawer}
+            testId="version-drawer"
+            foot={v && (
+              <Button variant="primary" size="sm" disabled={saving} onClick={() => { onRestoreVersion?.(v.id); }} data-testid={`restore-${v.id}`}>
+                {labels.restore}
+              </Button>
+            )}
+          >
+            {v && (
+              <>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-md)', flexWrap: 'wrap' }}>
+                  {v.changeType && labels.changeTypes[v.changeType] && (
+                    <StatusBadge tone="neutral" className="rbac-badge">{labels.changeTypes[v.changeType]}</StatusBadge>
+                  )}
+                  <span className="aip-by">{v.mode === 'override' ? labels.modeOverride : labels.modeAppend}</span>
+                </span>
+                <div className="ono-my-readbox aip-readbox" data-testid="version-drawer-prompt" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
+                  {v.customPrompt || labels.versionDrawer.promptEmpty}
+                </div>
+              </>
+            )}
+          </RowDrawer>
+        );
+      })()}
     </Shell>
   );
 }

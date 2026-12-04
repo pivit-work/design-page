@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Icon from '../shared/Icon.jsx';
 import DatePicker from '../shared/DatePicker.jsx';
@@ -9,6 +9,9 @@ import Checkbox from '../shared/Checkbox.jsx';
 import Select from '../shared/Select.jsx';
 import Button from '../shared/Button.jsx';
 import Skeleton from '../shared/Skeleton.jsx';
+import Tooltip from '../shared/Tooltip.jsx';
+import { rowOpenProps, useRowFocusReturn } from '../shared/rowOpen.js';
+import { BadgeCap } from '../shared/RowBadgeCap.jsx';
 import { Panel } from '../frames/Panel.jsx';
 import { StatStrip } from '../frames/StatStrip.jsx';
 import { NoticeLines } from '../frames/NoticeLines.jsx';
@@ -104,6 +107,8 @@ const DEFAULT_LABELS = {
   mandatoryBadge: '필수', // 회사가 올렸거나 처음부터 필수인 줄(pivit-work PW-3258 · admin-spec §6.3-A)
   alwaysOn: '끌 수 없음',
   editBtn: '수정',
+  viewBtn: '보기', // «보기»만 받은 사람은 같은 창이 읽기 전용(admin-spec §7.1-A · PW-3451)
+  more: (n) => `외 ${n}`,
   enableAll: '전체 알림 활성화',
   disableAll: '전체 알림 비활성화',
   roles: { member: '팀원', manager: '매니저', admin: '어드민' },
@@ -395,7 +400,7 @@ function Preview({ label, text, baseUrl }) {
 }
 
 /* ── 규칙 수정 모달 ───────────────────────────────────── */
-function EditRuleModal({ rule, labels, cooldownOptions, formatCondition, formatCooldown, onClose, onSave, baseUrl, validateRule, busy = false }) {
+function EditRuleModal({ rule, labels, cooldownOptions, formatCondition, formatCooldown, onClose, onSave, baseUrl, validateRule, busy = false, readOnly = false }) {
   const [enabled, setEnabled] = useState(rule.enabled);
   // 필수 알림(pivit-work PW-3258) — 다른 칸처럼 [저장]할 때만 반영된다
   const [mandatory, setMandatory] = useState(Boolean(rule.mandatory));
@@ -457,7 +462,10 @@ function EditRuleModal({ rule, labels, cooldownOptions, formatCondition, formatC
       bodyClassName="adm-shell-body admin-notif-edit-body"
       testId="edit-modal"
       overlayTestId="modal-backdrop"
-      footer={
+      // «보기»만 받은 사람은 저장 버튼 없이 [닫기] 하나(§7.1 상태별 화면 · PW-3451)
+      footer={readOnly ? (
+        <Button variant="secondary" onClick={onClose} data-testid="notif-readonly-close">{labels.modal.close}</Button>
+      ) : (
         <>
           <button type="button" className="tl-group-modal-btn tl-group-modal-btn-secondary" onClick={onClose}>{labels.modal.cancel}</button>
           <button
@@ -475,8 +483,10 @@ function EditRuleModal({ rule, labels, cooldownOptions, formatCondition, formatC
             {labels.modal.save}
           </button>
         </>
-      }
+      )}
     >
+        {/* «보기»만 받은 사람은 같은 창이 읽기 전용 — 칸은 값으로만 보이고 누를 수 없다(§7.1 상태별 화면) */}
+        <div style={{ display: 'contents' }} inert={readOnly ? true : undefined} data-testid={readOnly ? 'notif-edit-readonly' : undefined}>
         {/* 활성화와 필수 알림은 한 짝 — 본문 칸 사이(24)보다 좁게 12 로 붙인다(pivit-work PW-3258 · 기획 시안 «위 칸과 붙여 둔다») */}
         <div className="admin-notif-enable-group">
         {/* 활성화 — 끌 수 없는 알림이면 스위치 자리에 안내(기획서 EditRuleModal · PW-3125) */}
@@ -635,6 +645,7 @@ function EditRuleModal({ rule, labels, cooldownOptions, formatCondition, formatC
             </div>
           </FormModal.Field>
         )}
+        </div>
     </ModalShell>
   );
 }
@@ -645,14 +656,44 @@ function EditRuleModal({ rule, labels, cooldownOptions, formatCondition, formatC
  */
 const STAGE_CHANNEL_COLUMN_WIDTH = 88;
 
-/* ── 규칙 행 — 이름 / 조건 / 받는 사람·채널 세 줄 ─────────── */
-function RuleRow({ rule, labels, formatCondition, formatCooldown, onEdit, onToggle, baseUrl, busy = false, readOnly = false }) {
-  const conditionText = formatCondition(rule.id, rule.conditionValues, rule.conditionFixed);
+/* ── 규칙 행 — 이름(+배지) / 받는 사람·채널 · 줄 전체가 그 줄의 수정 창을 연다 (admin-spec §7.1-A 분류 나 · PW-3451) ─────────── */
+function RuleRow({ rule, labels, formatCooldown, onEdit, onToggle, baseUrl, busy = false, readOnly = false, focusReturn }) {
   const fixedTargets = rule.stageChannels || rule.targetsFixed ? rule.targetsFixed : rule.recipientsFixed;
+  const fixedShort = rule.stageChannels || rule.targetsFixed ? rule.targetsFixedShort : rule.recipientsFixedShort;
   const fixedTestId = rule.stageChannels || rule.targetsFixed ? 'notif-rule-targets-fixed' : 'notif-rule-recipients-fixed';
   const showChannels = !(rule.targetsFixed && !rule.stageChannels);
+  const moreLabel = typeof labels.more === 'function' ? labels.more : (n) => labels.more.replace('{n}', String(n));
+  const badges = [
+    // 필수 — 이름 바로 뒤 · «조건 편집 가능» 앞, 같은 크기(pivit-work PW-3258 · admin-spec §6.3-A). 꺼진 줄에도 남는다. 배지·경고 셈에 든다
+    rule.mandatory && {
+      key: 'mandatory',
+      text: labels.mandatoryBadge,
+      node: (
+        <StatusBadge tone="neutral" className="admin-notif-tag admin-notif-editable-badge" data-testid="notif-rule-mandatory">
+          {labels.mandatoryBadge}
+        </StatusBadge>
+      ),
+    },
+    rule.conditionSchema && {
+      key: 'editable',
+      text: labels.editableBadge,
+      node: (
+        <StatusBadge tone="neutral" className="admin-notif-tag admin-notif-editable-badge">
+          <Icon src={ICON_EDIT} size={12} color="var(--text-tertiary)" baseUrl={baseUrl} />
+          {labels.editableBadge}
+        </StatusBadge>
+      ),
+    },
+  ].filter(Boolean);
   return (
-    <div className={`admin-notif-rule${rule.enabled ? '' : ' is-off'}`} data-testid="notif-rule">
+    <div
+      className={`admin-notif-rule is-clickable${rule.enabled ? '' : ' is-off'}`}
+      {...rowOpenProps({
+        onOpen: (row) => { focusReturn.remember(row); onEdit(rule); },
+        rowKey: `notif-${rule.id}`,
+        testId: 'notif-rule',
+      })}
+    >
       {/* 회사도 끌 수 없는 알림(pivit-work PW-2597 · 조직 변경 승인 요청)은 스위치 자리에 «끌 수 없음»(기획서 RuleRow · PW-3125) */}
       {rule.alwaysOn ? (
         <StatusBadge tone="neutral" className="admin-notif-tag" data-testid="notif-rule-always-on">
@@ -665,23 +706,13 @@ function RuleRow({ rule, labels, formatCondition, formatCooldown, onEdit, onTogg
       <div className="admin-notif-rule-main">
         <div className="admin-notif-rule-head">
           <span className="admin-notif-rule-label">{rule.label}</span>
-          {/* 필수 — 이름 바로 뒤 · «조건 편집 가능» 앞, 같은 크기(pivit-work PW-3258 · admin-spec §6.3-A). 꺼진 줄에도 남는다 */}
-          {rule.mandatory && (
-            <StatusBadge tone="neutral" className="admin-notif-tag admin-notif-editable-badge" data-testid="notif-rule-mandatory">
-              {labels.mandatoryBadge}
-            </StatusBadge>
-          )}
-          {rule.conditionSchema && (
-            <StatusBadge tone="neutral" className="admin-notif-tag admin-notif-editable-badge">
-              <Icon src={ICON_EDIT} size={12} color="var(--text-tertiary)" baseUrl={baseUrl} />
-              {labels.editableBadge}
-            </StatusBadge>
-          )}
+          <BadgeCap items={badges} moreLabel={moreLabel} testId="notif-rule-badges" />
         </div>
-        <div className="admin-notif-rule-condition">{conditionText}</div>
         <div className="admin-notif-rule-meta">
           {fixedTargets ? (
-            <span className="admin-notif-meta-text" data-testid={fixedTestId}>{fixedTargets}</span>
+            <Tooltip content={fixedTargets}>
+              <span className="admin-notif-meta-text" tabIndex={0} data-row-skip="" data-testid={fixedTestId}>{fixedShort || fixedTargets}</span>
+            </Tooltip>
           ) : rule.recipients.map((r) => (
             <StatusBadge key={r} tone="neutral" className="admin-notif-tag admin-notif-role-chip">{labels.roles[r]}</StatusBadge>
           ))}
@@ -697,11 +728,9 @@ function RuleRow({ rule, labels, formatCondition, formatCooldown, onEdit, onTogg
         </div>
       </div>
       <span className="admin-notif-rule-cooldown">{formatCooldown(rule.cooldown)}</span>
-      {!readOnly && (
-        <Button variant="secondary" size="sm" className="admin-notif-btn" onClick={() => onEdit(rule)} data-testid="edit-rule-btn">
-          {labels.editBtn}
-        </Button>
-      )}
+      <Button variant="secondary" size="sm" className="admin-notif-btn" onClick={(e) => { focusReturn.remember(e.currentTarget.closest('[data-row-key]')); onEdit(rule); }} data-testid="edit-rule-btn">
+        {readOnly ? labels.viewBtn : labels.editBtn}
+      </Button>
     </div>
   );
 }
@@ -760,6 +789,7 @@ export default function AdminNotificationsCanvas({
   const labels = merge(DEFAULT_LABELS, providedLabels);
   const [editTarget, setEditTarget] = useState(null);
   const [filterRole, setFilterRole] = useState(null);
+  const focusReturn = useRowFocusReturn();
 
   if (loading) return <LoadingCanvas />;
 
@@ -843,8 +873,8 @@ export default function AdminNotificationsCanvas({
                 key={rule.id}
                 rule={rule}
                 labels={labels}
-                formatCondition={formatCondition}
                 formatCooldown={formatCooldown}
+                focusReturn={focusReturn}
                 onEdit={setEditTarget}
                 onToggle={onToggleRule}
                 busy={busy}
@@ -868,14 +898,15 @@ export default function AdminNotificationsCanvas({
         </div>
       )}
 
-      {!readOnly && editTarget && (
+      {editTarget && (
         <EditRuleModal
           rule={editTarget}
           labels={labels}
           cooldownOptions={cooldownOptions}
           formatCondition={formatCondition}
           formatCooldown={formatCooldown}
-          onClose={() => setEditTarget(null)}
+          onClose={() => { setEditTarget(null); focusReturn.restore(); }}
+          readOnly={readOnly}
           onSave={onSaveRule}
           baseUrl={baseUrl}
           validateRule={validateRule}

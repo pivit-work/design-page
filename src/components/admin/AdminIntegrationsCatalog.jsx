@@ -177,7 +177,11 @@ export function AdminCatalogPanel({
                               onChange={(next) => askPersonal(t, next)}
                             />
                           ) : (
-                            <span className="intg-catalog-muted">{t.group === 'workflow' ? L.companyRecord : t.companyOnly ? (t.memberOptOutOnly ? L.companyOnlyOptOut : L.companyOnly) : L.companyChannel}</span>
+                            // 회사 채널·회사 연결은 개인 연동이 없는 자리라 «— …(해당 없음)» 글을 두지 않고 칸을 비운다(admin-spec §7.1-A · TC-INT-010 · PW-3451).
+                            // 같은 칸에서 «회사 연결만»·«해제만 가능» 같은 이름이 정해진 안내는 그대로 둔다.
+                            t.companyOnly && t.group !== 'workflow'
+                              ? <span className="intg-catalog-muted">{t.memberOptOutOnly ? L.companyOnlyOptOut : L.companyOnly}</span>
+                              : null
                           )}
                         </RosterTable.Cell>
                         {!readOnly && <RosterTable.Cell>

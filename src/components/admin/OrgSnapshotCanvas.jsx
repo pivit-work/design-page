@@ -25,6 +25,8 @@ import Skeleton, { SkeletonList } from '../shared/Skeleton.jsx';
 import Select from '../shared/Select.jsx';
 import OrgChartTreeView from '../orgchart/OrgChartTreeView.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
+import { rowOpenProps, useRowFocusReturn } from '../shared/rowOpen.js';
+import { BadgeCap } from '../shared/RowBadgeCap.jsx';
 import { failureText } from '../shared/notifiedFailure.js';
 
 /**
@@ -282,6 +284,8 @@ const DEFAULT_LABELS = {
   pendingOverwriteAsk: '예정된 발령이 있어요({date} {fields}). 덮어쓸까요?',
   pendingOverwriteConfirm: '덮어쓰기',
   historyScheduled: '예정',
+  /** 발령일 칸 배지가 둘을 넘을 때 — `{n}` 자리에 나머지 수 (admin-spec §7.1-A · PW-3451) */
+  historyMore: '외 {n}',
   historyCancelScheduled: '발효 전 취소',
   /** 예약 개편 줄 — 취소는 조직단위 설정의 예약 배너에서 묶음째 한다 (PW-2349 · org-snapshot-spec §4 «예약 개편 행») */
   historyReservationCancel: '조직단위 설정에서 취소',
@@ -2043,6 +2047,15 @@ function AppointmentHistoryView({
   /** 발령 유형 필터 — '' 전체 · 유형 키 · `revision` 구조 개정 (§4 · PW-1422) */
   const [typeFilter, setTypeFilter] = useState('');
   const [selected, setSelected] = useState(null);
+  // 상세를 닫으면 초점이 열었던 줄로 돌아온다(admin-spec §7.1 «키보드» · PW-3451)
+  const rowFocus = useRowFocusReturn();
+  const restoreRowFocus = rowFocus.restore;
+  // 상세가 닫히면(× · 취소 · 필터) 초점을 열었던 줄로 — 다른 줄로 바뀔 때는 아니다
+  const prevSelected = useRef(null);
+  useEffect(() => {
+    if (prevSelected.current && !selected) restoreRowFocus();
+    prevSelected.current = selected;
+  }, [selected, restoreRowFocus]);
   const [cancelError, setCancelError] = useState('');
   const [cancellingId, setCancellingId] = useState(null);
   /** 구조 개정 상세 — `{ version, status: 'loading'|'ready'|'error', changes, error }` */
@@ -2309,32 +2322,56 @@ function AppointmentHistoryView({
                     key={rec.id}
                     className="admin-snap-hist-row"
                     tone={selected?.id === rec.id ? 'selected' : undefined}
-                    onClick={() => { setRevision(null); setSelected(rec); }}
+                    // 줄 전체가 오른쪽 상세를 연다 — 줄 안 버튼은 그것만, Enter 로 열고 닫으면 초점이 줄로(§7.1-A 분류 나 · PW-3451)
+                    {...rowOpenProps({
+                      onOpen: (row) => { rowFocus.remember(row); setRevision(null); setSelected(rec); },
+                      selected: selected?.id === rec.id,
+                      rowKey: `appt-${rec.id}`,
+                      testId: `snap-hist-row-${rec.id}`,
+                    })}
                   >
                     <RosterTable.Cell className="admin-snap-hist-date">
                       {/* 날짜 글은 «-» 뒤에서 꺾지 않는다 — 딱지만 자리가 모자라면 아래로(pivit-work PW-3002) */}
                       <span className="admin-snap-hist-datetext">{rec.date ?? ''}</span>
-                      {rec.scheduled && (
-                        <StatusBadge className="admin-snap-type-badge is-gray admin-snap-sched-badge">{labels.historyScheduled}</StatusBadge>
-                      )}
-                      {/* 조직 변경 승인(PW-2597 · 정책 §3) — «승인 대기» · «승인자 없음»(앰버). 앱이 글과 톤을 넘긴다. */}
-                      {rec.approvalBadge && (
-                        <StatusBadge
-                          // «승인자 없음»은 막힌 상태라 빨강(위험), «승인 대기»는 주황(주의) — status-badge.css 뜻 표(pivit-work PW-3134)
-                          className={`admin-snap-type-badge is-${APPROVAL_BADGE_TONE[rec.approvalBadge.tone] ?? 'gray'} admin-snap-sched-badge`}
-                          data-testid={`snap-hist-approval-${rec.id}`}
-                        >
-                          {rec.approvalBadge.text}
-                        </StatusBadge>
-                      )}
-                      {rec.correctionCancelled && (
-                        <StatusBadge
-                          className="admin-snap-type-badge is-gray admin-snap-sched-badge"
-                          data-testid={`snap-hist-correction-cancelled-${rec.id}`}
-                        >
-                          {labels.historyCorrectionCancelled ?? '수정으로 취소'}
-                        </StatusBadge>
-                      )}
+                      {/* 배지는 합쳐 둘까지 + «외 {N}» — «승인자 없음»(어드민이 할 일) 먼저 (§7.1-A · PW-3451) */}
+                      <BadgeCap
+                        moreLabel={(n) => String(labels.historyMore ?? '외 {n}').replace('{n}', String(n))}
+                        testId={`snap-hist-badges-${rec.id}`}
+                        items={[
+                          rec.scheduled && {
+                            key: 'scheduled',
+                            text: labels.historyScheduled,
+                            node: <StatusBadge className="admin-snap-type-badge is-gray admin-snap-sched-badge">{labels.historyScheduled}</StatusBadge>,
+                          },
+                          // 조직 변경 승인(PW-2597 · 정책 §3) — «승인 대기» · «승인자 없음»(앰버). 앱이 글과 톤을 넘긴다.
+                          rec.approvalBadge && {
+                            key: 'approval',
+                            text: rec.approvalBadge.text,
+                            urgent: rec.approvalBadge.tone === 'red',
+                            node: (
+                              <StatusBadge
+                                // «승인자 없음»은 막힌 상태라 빨강(위험), «승인 대기»는 주황(주의) — status-badge.css 뜻 표(pivit-work PW-3134)
+                                className={`admin-snap-type-badge is-${APPROVAL_BADGE_TONE[rec.approvalBadge.tone] ?? 'gray'} admin-snap-sched-badge`}
+                                data-testid={`snap-hist-approval-${rec.id}`}
+                              >
+                                {rec.approvalBadge.text}
+                              </StatusBadge>
+                            ),
+                          },
+                          rec.correctionCancelled && {
+                            key: 'correction-cancelled',
+                            text: labels.historyCorrectionCancelled ?? '수정으로 취소',
+                            node: (
+                              <StatusBadge
+                                className="admin-snap-type-badge is-gray admin-snap-sched-badge"
+                                data-testid={`snap-hist-correction-cancelled-${rec.id}`}
+                              >
+                                {labels.historyCorrectionCancelled ?? '수정으로 취소'}
+                              </StatusBadge>
+                            ),
+                          },
+                        ].filter(Boolean)}
+                      />
                     </RosterTable.Cell>
                     <RosterTable.Cell className="admin-snap-hist-name" title={rec.name ?? undefined}>{rec.name ?? ''}</RosterTable.Cell>
                     <RosterTable.Cell>

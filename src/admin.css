@@ -3736,6 +3736,8 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
   border-top: 1px solid var(--border-secondary);
 }
 .admin-notif-rule:first-child { border-top: none; padding-top: 0; }
+/* 줄 전체가 수정 창을 연다 — 마우스를 올리면 배경이 바뀐다(admin-spec §7.1-A 분류 나 · PW-3451) */
+.admin-notif-rule.is-clickable:hover { background: var(--bg-secondary); }
 .admin-notif-rule:last-child { padding-bottom: 0; }
 /* 꺼진 줄 — 글만 옅게. 스위치와 [수정]은 또렷하게 둔다 (PW-3125) */
 .admin-notif-rule.is-off .admin-notif-rule-label,
@@ -3770,6 +3772,10 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
   line-height: var(--line-height-text-xs);
   color: var(--text-secondary);
   word-break: keep-all;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 /* 단계 표 첫 칸 — 단계 이름 + 아래 작은 받는 사람 줄(기획서 EditRuleModal · PW-3125) · 줄마다 넘치면 «…» */
 .admin-notif-stage-cell { display: flex; flex-direction: column; min-width: 0; }

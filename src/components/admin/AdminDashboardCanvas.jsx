@@ -101,7 +101,6 @@ export default function AdminDashboardCanvas({
   onManageIntegrations,
   onConnectIntegration,
   onStatClick,   // (id) => void — 클릭 가능한 stat 타일(팀원 현황 필터 토글)
-  onRowClick,    // (memberId) => void — 팀원 행 클릭
   renderAvatar,
   // 대표(CEO) 미지정 안내 — 차단이 아니라 경고(amber)다. 미지정(0명)은 정상 상태이며
   // 모든 기능이 동작한다(arch-core-data-model.md §1-3-c R2).
@@ -215,7 +214,6 @@ export default function AdminDashboardCanvas({
                   labels={labels}
                   baseUrl={baseUrl}
                   renderAvatar={renderAvatar}
-                  onRowClick={onRowClick}
                 />
               ))}
               {teamRows.length === 0 && (

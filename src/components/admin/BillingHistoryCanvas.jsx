@@ -11,6 +11,7 @@ import { BillingPage, BillingPageHead } from './kit/BillingSurface.jsx';
 import { billingReadableHeads } from './kit/billingReadableHeads.jsx';
 import { BILLING_PAGE_WIDTH } from './kit/billingPageWidth.js';
 import { won } from '../shared/money.js';
+import { BadgeCap, HeadInfo } from '../shared/RowBadgeCap.jsx';
 
 // ─────────────────────────────────────────────────────────────
 // 결제·구독 — 청구 내역·영수증(카드매출전표) (BillingHistoryCanvas)  /admin/billing/history
@@ -93,6 +94,12 @@ const DEFAULT_LABELS = {
   // 운영팀이 결제사 밖에서 돌려주고 «환불 완료»를 기록한 환불(pivit-work PW-2476 · cancellation-refund-policy §7-B · history policy §7)
   refundOffPgNote: (paidAt) => `운영팀이 ${paidAt} 결제사 밖에서 돌려드렸습니다. 카드 취소 전표는 없습니다`,
   voidNote: '취소됨',
+  // 상태 칸 머리 ⓘ — 같은 문장이 줄마다 되풀이되던 환불 안내를 한 번만 (admin-spec §7.1-A «결제 › 청구 내역» · PW-3451). 두 문장 · 120자 안
+  statusHeadInfo:
+    '환불 승인은 PIVIT 운영팀이 승인한 환불로, [환불 받기]를 누르면 원 결제수단으로 돌려드립니다. 환불 실패는 자동 재시도가 끝난 환불이며 운영팀이 연락드립니다.',
+  headInfoLabel: (name) => `${name} 설명`,
+  // 상태 칸 배지가 둘을 넘을 때 «외 N» (말풍선에 나머지 배지와 사유)
+  moreBadges: (n) => `외 ${n}`,
 
   // 운영자가 승인한 예외 환불·오결제 정정 — 받기 전 «환불 승인» 줄 (pivit-work PW-2525 · history policy §2·§4·§5 · cancellation-refund-policy §7-A)
   refundApprovalLabel: '환불 승인',
@@ -277,58 +284,57 @@ function refundReasonText(labels, reason) {
   return typeof text === 'string' ? text : '';
 }
 
-/** 상태 칸의 환불 한 건 — 딱지와 그 밑 안내(부분취소 전표 · 운영팀 연락 · 결제사 밖 환불). */
-function RefundStatusLines({ refund, labels, onEditRefundAccount }) {
+/**
+ * 상태 칸의 환불 한 건 — 배지는 상태 낱말 하나(사유를 붙이지 않는다). 사유와 그 줄의 안내 문장(부분취소 전표 · 운영팀 연락 · 송금 · 결제사 밖 환불)은
+ * 행에 두지 않고 배지 말풍선으로 옮긴다(admin-spec §7.1-A «결제 › 청구 내역» · PW-3451). 말풍선은 «{사유} · {안내}».
+ * 돌려주는 항목: `{ key, text(«외 N» 말풍선용), urgent, node }`.
+ */
+function refundBadgeItem(refund, labels, index) {
   const tone = REFUND_TONE[refundMetaKey(refund)] || REFUND_TONE.processing;
   // 회사 통장 송금 결제의 환불 — 운영팀이 송금한다(pivit-work PW-3272 · history policy [계좌 고치기] 행 · 정본 §4-5)
   const bank = refund.bankRefund;
-  const rl = labels.refundLabels[refundMetaKey(refund)] || '';
+  const word = labels.refundLabels[refundMetaKey(refund)] || '';
+  const reason = refundReasonText(labels, refund.reason);
+  const notes = [];
+  // 부분취소 전표는 환불이 끝난 뒤에 나온다(policy §7 「완료 후 노출」)
+  if (refund.type === 'partial' && refund.status === 'completed' && !refund.offPg) notes.push(labels.partialRefundNote);
+  // 환불 실패는 사용자가 할 일이 없다 — 운영팀이 연락한다
+  if (refund.status === 'failed') notes.push(labels.refundFailedNote);
+  // 운영팀이 송금할 환불이 «처리 중»인 동안 — 은행 계좌 안내. 아직 계좌를 받지 않았으면(bankLabel 없음) 안내 문장이 없다
+  if (bank && refund.status !== 'completed' && refund.status !== 'failed' && bank.bankLabel) {
+    notes.push(bank.edited ? labels.refundBankNoteEdited(bank.bankLabel) : labels.refundBankNote(bank.bankLabel));
+  }
+  if (bank && refund.status === 'completed') notes.push(labels.refundBankDone(bank.paidAtLabel));
+  // 결제사 밖에서 끝낸 환불 — 취소 전표가 없다(PW-2476)
+  if (!bank && refund.offPg && refund.status === 'completed') notes.push(labels.refundOffPgNote(refund.offPg.paidAt));
+  const tip = [reason, ...notes].filter(Boolean).join(' · ');
+  return {
+    key: `refund-${index}`,
+    text: [word, reason].filter(Boolean).join(' — '),
+    // 환불 실패는 운영팀 연락을 기다려야 하는 줄이라 먼저 보인다
+    urgent: refund.status === 'failed',
+    node: (
+      <Tooltip content={tip || null}>
+        <StatusBadge className="ono-done-badge bill-hist-badge" tone={tone} style={REFUND_BADGE_WRAP_STYLE} tabIndex={tip ? 0 : undefined}
+          data-testid={`billing-history-refund-badge-${refund.status}`}>
+          {word}
+        </StatusBadge>
+      </Tooltip>
+    ),
+  };
+}
+
+/** 송금 환불의 [계좌 고치기] — 어드민이 할 일이라 행에 그대로 둔다(문장은 배지 말풍선으로). */
+function RefundAccountButton({ refund, labels, onEditRefundAccount }) {
+  const bank = refund.bankRefund;
+  if (!bank || refund.status === 'completed' || refund.status === 'failed' || !onEditRefundAccount) return null;
   return (
-    <>
-      <StatusBadge className="ono-done-badge bill-hist-badge" tone={tone} style={REFUND_BADGE_WRAP_STYLE}>
-        {/* 사유 문구 표에 없는 값(DB 에 손으로 넣은 줄 등)은 코드값을 보이지 않고 상태만 — «환불 승인» 딱지와 같다 (pivit-work PW-3131) */}
-        {[rl, refundReasonText(labels, refund.reason)].filter(Boolean).join(' · ')}
-      </StatusBadge>
-      {/* 부분취소 전표는 환불이 끝난 뒤에 나온다(policy §7 「완료 후 노출」) */}
-      {refund.type === 'partial' && refund.status === 'completed' && !refund.offPg && (
-        <span style={NOTE_STYLE}>{labels.partialRefundNote}</span>
-      )}
-      {/* 환불 실패는 사용자가 할 일이 없다 — 운영팀이 연락한다는 안내를 같은 모양으로 붙인다 */}
-      {refund.status === 'failed' && (
-        <span style={NOTE_STYLE}>{labels.refundFailedNote}</span>
-      )}
-      {/* 운영팀이 송금할 환불이 «처리 중»인 동안 늘 — 배지 밑 작은 글 + [계좌 고치기] (PW-3272) */}
-      {/* 아직 계좌를 받지 않았으면(bankLabel 없음) 송금 안내 문장 없이 [계좌 고치기]만 — 해지 뒤 화면을 떠났다 다시 들어오는 길 */}
-      {bank && refund.status !== 'completed' && refund.status !== 'failed' && (!bank.bankLabel ? onEditRefundAccount && (
-        <span data-testid="billing-history-refund-bank" style={NOTE_STYLE}>
-          <button type="button" onClick={() => onEditRefundAccount(refund)} style={TEXT_BUTTON_STYLE}
-            data-testid="billing-history-refund-edit-account">
-            {labels.refundEditAccount}
-          </button>
-        </span>
-      ) : (
-        <span data-testid="billing-history-refund-bank" style={NOTE_STYLE}>
-          {bank.edited ? labels.refundBankNoteEdited(bank.bankLabel) : labels.refundBankNote(bank.bankLabel)}{' '}
-          {onEditRefundAccount && (
-            <button type="button" onClick={() => onEditRefundAccount(refund)} style={TEXT_BUTTON_STYLE}
-              data-testid="billing-history-refund-edit-account">
-              {labels.refundEditAccount}
-            </button>
-          )}
-        </span>
-      ))}
-      {bank && refund.status === 'completed' && (
-        <span data-testid="billing-history-refund-bank-done" style={NOTE_STYLE}>
-          {labels.refundBankDone(bank.paidAtLabel)}
-        </span>
-      )}
-      {/* 결제사 밖에서 끝낸 환불 — 같은 자리·같은 모양(작은 회색). 결제사 취소가 아니라 취소 전표가 없다(PW-2476) */}
-      {!bank && refund.offPg && refund.status === 'completed' && (
-        <span data-testid="billing-history-refund-offpg" style={NOTE_STYLE}>
-          {labels.refundOffPgNote(refund.offPg.paidAt)}
-        </span>
-      )}
-    </>
+    <span data-testid="billing-history-refund-bank" style={NOTE_STYLE}>
+      <button type="button" onClick={() => onEditRefundAccount(refund)} style={TEXT_BUTTON_STYLE}
+        data-testid="billing-history-refund-edit-account">
+        {labels.refundEditAccount}
+      </button>
+    </span>
   );
 }
 
@@ -621,7 +627,10 @@ export default function BillingHistoryCanvas({
     {
       // 상태 딱지 (+ 환불 딱지)
       key: 'status',
-      header: labels.tableHeaders.status,
+      // 열 머리 ⓘ — 환불 승인·환불 실패 설명을 줄마다 되풀이하지 않고 한 번만(§7.1-A). ⓘ 는 정렬을 바꾸지 않는다
+      header: labels.statusHeadInfo
+        ? <HeadInfo label={labels.tableHeaders.status} info={labels.statusHeadInfo} infoLabel={labels.headInfoLabel(labels.tableHeaders.status)} testId="billing-history-status-info" />
+        : labels.tableHeaders.status,
       render: (inv) => {
         // 회사 통장 송금 — 입금 대기(앰버) · 만료(회색 · 미납이 아니다) · 기한 지난 갱신·구성원 추가는 «미결제» 그대로(PW-3272)
         const depositState = inv.deposit?.state;
@@ -638,40 +647,54 @@ export default function BillingHistoryCanvas({
         const fullyRefunded = refunds.some((r) => refundMetaKey(r) === 'completed_full');
         const approval = inv.refund_approval;
         const approvalBlocked = approval?.receivable === false;
+        // 한 칸에 배지는 합쳐 둘까지 + «외 N»(말풍선에 나머지 «{배지} — {사유}») — 급한 것(환불 실패 · 환불 승인) 먼저 (§7.1 E-4)
+        const items = [
+          !fullyRefunded && {
+            key: 'status',
+            text: statusLabel,
+            node: <StatusBadge className="ono-done-badge bill-hist-badge" tone={tone}>{statusLabel}</StatusBadge>,
+          },
+          ...refunds.map((r, i) => refundBadgeItem(r, labels, i)),
+          approval && {
+            key: 'approval',
+            text: [labels.refundApprovalLabel, refundReasonText(labels, approval.reason)].filter(Boolean).join(' — '),
+            urgent: canReceiveRefund,
+            node: (
+              // 받기 전 «환불 승인» 딱지 — 사유와 안내(+문의 번호)는 말풍선 (PW-2525 · history policy §2·§4·§6)
+              <Tooltip content={[
+                refundReasonText(labels, approval.reason),
+                approval.inquiry_no
+                  ? `${labels.refundApprovalNote} ${labels.refundApprovalInquiry(approval.inquiry_no)}`
+                  : labels.refundApprovalNote,
+              ].filter(Boolean).join(' · ')}>
+                <StatusBadge className="ono-done-badge" tone="info" tabIndex={0} data-testid="billing-history-approval-badge">
+                  {labels.refundApprovalLabel}
+                </StatusBadge>
+              </Tooltip>
+            ),
+          },
+        ].filter(Boolean);
         return (
           <div style={CELL_STACK_STYLE}>
-            {!fullyRefunded && <StatusBadge className="ono-done-badge bill-hist-badge" tone={tone}>{statusLabel}</StatusBadge>}
+            <BadgeCap items={items} moreLabel={labels.moreBadges} testId="billing-history-status-badges" />
             {partialReceived && (
               <span data-testid="billing-history-deposit-partial" style={NOTE_STYLE}>
                 {labels.depositPartialLine(inv.deposit.received_amount, inv.deposit.remaining_amount)}
               </span>
             )}
             {refunds.map((r, i) => (
-              <RefundStatusLines key={i} refund={r} labels={labels}
+              <RefundAccountButton key={i} refund={r} labels={labels}
                 onEditRefundAccount={role !== 'hr_admin' && onEditRefundAccount ? (ref) => onEditRefundAccount(inv, ref) : undefined} />
             ))}
-            {/* 받기 전 «환불 승인» 딱지 + 안내 + [환불 받기] (PW-2525 · history policy §2·§4·§6).
-                버튼은 결제 권한자에게만, 같은 결제에 처리 중인 다른 환불이 있으면 꺼짐 + 말풍선 */}
-            {approval && (
-              <>
-                <StatusBadge className="ono-done-badge" tone="info">
-                  {[labels.refundApprovalLabel, refundReasonText(labels, approval.reason)].filter(Boolean).join(' · ')}
-                </StatusBadge>
-                <span data-testid="billing-history-approval-note" style={NOTE_STYLE}>
-                  {approval.inquiry_no
-                    ? `${labels.refundApprovalNote} ${labels.refundApprovalInquiry(approval.inquiry_no)}`
-                    : labels.refundApprovalNote}
-                </span>
-                {canReceiveRefund && (
-                  <Tooltip content={approvalBlocked ? labels.receiveRefundBlocked : null}>
-                    <Button variant="secondary" size="sm" disabled={approvalBlocked}
-                      data-testid="billing-history-receive-refund"
-                      onClick={() => openReceive(inv)}>
-                      {labels.receiveRefundButton}
-                    </Button>
-                  </Tooltip>
-                )}
-              </>
+            {/* [환불 받기] — 결제 권한자에게만, 같은 결제에 처리 중인 다른 환불이 있으면 꺼짐 + 말풍선. 행에 그대로 둔다 */}
+            {approval && canReceiveRefund && (
+              <Tooltip content={approvalBlocked ? labels.receiveRefundBlocked : null}>
+                <Button variant="secondary" size="sm" disabled={approvalBlocked}
+                  data-testid="billing-history-receive-refund"
+                  onClick={() => openReceive(inv)}>
+                  {labels.receiveRefundButton}
+                </Button>
+              </Tooltip>
             )}
           </div>
         );
