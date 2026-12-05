@@ -128,7 +128,9 @@ export default function OfficeSpace({
     : floor ? [...floor.desks].sort(byDeskName).map((d) => ({ d, r: floor })) : [];
   const norm = (s) => String(s || '').trim().toLowerCase();
   const hitP = (x) => !norm(q) || [x.p.name, x.p.unit, x.p.unitPath, x.p.title, x.deskName].some((s) => norm(s).includes(norm(q)));
-  const hitD = (d) => !norm(q) || [d.name, d.seatId && personOf(d.seatId) && personOf(d.seatId).name].some((s) => norm(s).includes(norm(q)));
+  const noZero = (s) => norm(s).replace(/(^|\D)0+(?=\d)/g, '$1');
+  const hitD = (d) => !norm(q) || [d.name, d.seatId && personOf(d.seatId) && personOf(d.seatId).name].some((s) => norm(s).includes(norm(q)))
+    || (!!d.deskNo && noZero(d.deskNo).includes(noZero(q)));
   const keyOf = (p) => (bldgView ? p.top || p.group : p.group);
   const baseTone = (p) => (bldgView ? (p.topTone !== undefined ? p.topTone : p.tone) : p.tone);
   // 색 자리 — 지금 보이는 조직(층 보기 = 소속 조직 · 건물 보기 = 최상위 조직)을 많은 순으로 세워 여덟 색을 차례로 준다.
