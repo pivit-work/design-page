@@ -29,10 +29,13 @@ const PALETTE_VARS = {
  * @param {{ current: Map<string, [number, number, number]> }} flightRef  재생 중 기둥 자리(바닥 좌표) — 무대의 재생 루프가 쓴다
  * @param {{ current: { yaw: number, pitch: number } }} projRef  지금 카메라 각도(`pillarProjector` 결과) — 프레임마다 읽는다
  * @param {string} dimKeys  흐리게 할 기둥 key 를 줄바꿈으로 이은 글자(없으면 '')
+ * @param {string} flowKeys  그라데이션이 위아래로 흐를 기둥 key 를 줄바꿈으로 이은 글자(고른 사람의 기둥 · 없으면 '')
  * @param {string} tints  판 색 — «판 id ⇥ css 색 ⇥ 1(고름)|0(평소)» 을 줄바꿈으로 이은 글자(없으면 ''). 색은 스쿼드 색(데이터)이나 토큰이다
- * @param {(on: boolean) => void} onReady  3D 그림이 준비되면 true — 무대가 SVG 의 몸을 숨긴다
+ * @param {string} lift  떠오를 판 — «판 id ⇥ 뜨는 높이(바닥 단위) ⇥ 그 위 기둥 key 들(쉼표)» (없으면 '')
+ * @param {(on: boolean, introMs?: number) => void} onReady  3D 그림이 준비되면 true — 무대가 SVG 의 몸을 숨긴다.
+ *   introMs 는 들어오는 움직임(판이 올라오고 기둥이 자람)이 끝나기까지의 시간 — 그동안 무대는 이름표를 감춘다
  */
-export default function SquadPillarScene3D({ svgRef, model, side, shapeSide, plates, playing, flightRef, projRef, dimKeys = '', tints = '', onReady }) {
+export default function SquadPillarScene3D({ svgRef, model, side, shapeSide, plates, playing, flightRef, projRef, dimKeys = '', flowKeys = '', tints = '', lift = '', onReady }) {
   const canvasRef = useRef(null);
   const ctrlRef = useRef(null);
   const propsRef = useRef(null);
@@ -52,7 +55,7 @@ export default function SquadPillarScene3D({ svgRef, model, side, shapeSide, pla
     el.style.color = '';
     return out;
   };
-  const pack = () => ({ model, side, shapeSide, plates, playing, dim: dimKeys ? new Set(dimKeys.split('\n')) : null, tint: tintMap() });
+  const pack = () => ({ model, side, shapeSide, plates, playing, dim: dimKeys ? new Set(dimKeys.split('\n')) : null, flow: flowKeys ? new Set(flowKeys.split('\n')) : null, tint: tintMap() });
   // 지금 값 — 장면이 늦게 뜬 뒤 첫 그림에 쓴다
   useEffect(() => { propsRef.current = pack; });
 
@@ -84,6 +87,8 @@ export default function SquadPillarScene3D({ svgRef, model, side, shapeSide, pla
     import('./squadPillarScene.js')
       .then(({ createPillarScene }) => createPillarScene(canvas, {
         palette, getView, getFlight: () => flightRef.current,
+        // 움직임을 줄이라고 한 사람에게는 들어오는 움직임을 틀지 않는다
+        intro: !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
         // 시험 — 다듬기 가중치를 앱 정적 폴더에서 받는다. 쓰기로 정하면 호스트가 주소를 props 로 넘기게 바꾼다
         denoiseWeightsUrl: `${import.meta.env.BASE_URL}oidn/rt_hdr_alb_nrm_small.tza`,
       }))
@@ -92,12 +97,12 @@ export default function SquadPillarScene3D({ svgRef, model, side, shapeSide, pla
         ctrlRef.current = ctrl;
         canvas.dataset.mode = ctrl.mode;
         ctrl.set(propsRef.current());
-        onReadyRef.current?.(true);
+        onReadyRef.current?.(true, ctrl.introMs);
       })
       .catch((err) => {
         // 3D 를 못 띄우면 종전 SVG 그림으로 남는다
         console.warn('[squad-pillar-3d] unavailable — falling back to the flat stage', err);
-        if (!dead) onReadyRef.current?.(false);
+        if (!dead) onReadyRef.current?.(false, 0); // 0 = 못 띄웠다(움직임 없음) — 부품이 내려갈 때의 false 와 구분한다
       });
     return () => {
       dead = true;
@@ -111,7 +116,14 @@ export default function SquadPillarScene3D({ svgRef, model, side, shapeSide, pla
   useEffect(() => {
     ctrlRef.current?.set(pack());
     // pack 은 아래 값으로만 달라진다
-  }, [model, side, shapeSide, plates, playing, dimKeys, tints]);
+  }, [model, side, shapeSide, plates, playing, dimKeys, flowKeys, tints]);
+
+  const liftRef = useRef(lift);
+  const sendLift = () => {
+    const [id, dz, keys] = liftRef.current ? liftRef.current.split('\t') : [];
+    ctrlRef.current?.lift(id ? { id, dz: Number(dz) || 0, keys: keys ? keys.split(',') : [] } : null);
+  };
+  useEffect(() => { liftRef.current = lift; sendLift(); }, [lift]);
 
   return <canvas ref={canvasRef} className="sq-pillar-canvas" aria-hidden data-testid="squad-pillar-canvas" />;
 }

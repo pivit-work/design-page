@@ -826,6 +826,19 @@ export default function SquadCanvas({
   const showGraph = view === 'graph' && squads.length > 0;
   const showStage = view === 'stage' && squads.length > 0 && !error;
   const viewOnly = showGraph || showStage;
+  // 보기 전환 — 카드·그림에서는 설명 줄 오른쪽, «한눈에»에서는 무대 머리줄에 선다
+  const viewSwitch = squads.length > 0 ? (
+    <SegmentedControl
+      ariaLabel={L('squad.view.label')}
+      items={[
+        { value: 'stage', label: L('squad.view.stage'), testId: 'squad-view-stage' },
+        { value: 'card', label: L('squad.view.card'), testId: 'squad-view-card' },
+        { value: 'graph', label: L('squad.view.graph'), testId: 'squad-view-graph' },
+      ]}
+      value={view}
+      onChange={changeView}
+    />
+  ) : null;
   // [스쿼드] 탭을 다시 누르면 «한눈에»를 새로 재생한다. 조직도로 돌아갈 때는 움직임 없이 곧바로 탭을 옮긴다(pivit-work PW-2616 · 커트 2026-11-10).
   const onTopTab = (tab) => {
     if (tab === 'squad') {
@@ -1220,7 +1233,7 @@ export default function SquadCanvas({
 
         <div className="pj-body">
           {/* 헤더 + 편집 모드 토글 */}
-          <div className="sq-toolbar">
+          <div className={`sq-toolbar${showStage ? ' is-stage' : ''}`}>
             <div>
               <p className="pj-table-title">{L('squad.desc.title')}</p>
               {/*
@@ -1245,18 +1258,8 @@ export default function SquadCanvas({
                     : L('squad.desc.view')}
               </p>
             </div>
-            {squads.length > 0 && (
-              <SegmentedControl
-                ariaLabel={L('squad.view.label')}
-                items={[
-                  { value: 'stage', label: L('squad.view.stage'), testId: 'squad-view-stage' },
-                  { value: 'card', label: L('squad.view.card'), testId: 'squad-view-card' },
-                  { value: 'graph', label: L('squad.view.graph'), testId: 'squad-view-graph' },
-                ]}
-                value={view}
-                onChange={changeView}
-              />
-            )}
+            {/* «한눈에»에서는 보기 전환이 무대 머리줄(요약 글 앞)로 내려간다 (Figma 17946:81178) */}
+            {!showStage && viewSwitch}
           </div>
 
           {/* ── 「내 캐파」 요약 배너 (§5-3.7 · §4 배너 행 v3.48) ──
@@ -1348,7 +1351,7 @@ export default function SquadCanvas({
           {!error && (loading ? squads.length > 0 : true) && (
             <>
               {/* 완료 전환 넛지 — 자동 전이는 하지 않고 안내만. p013 미보유자에게는 미노출 */}
-              {overdueSquads.length > 0 && (
+              {overdueSquads.length > 0 && !showStage && (
                 <div className="sq-banner sq-banner-warn" data-testid="squad-overdue-banner">
                   <div className="sq-banner-title">
                     <WarningIcon size={14} /> {L('squad.overdueTitle', { count: overdueSquads.length })}
@@ -1387,6 +1390,16 @@ export default function SquadCanvas({
                 <SquadPillarStage
                   fill
                   key={`squad-${stageRun}`}
+                  headStart={viewSwitch}
+                  /* 완료 전환 넛지 — «한눈에»에서는 캔버스 위 칩 줄에 한 줄로 선다(누구인지 · 안내는 풍선말) (Figma 17945:80677) */
+                  notice={overdueSquads.length > 0 ? (
+                    <div
+                      className="sq-pillar-notice" data-testid="squad-overdue-banner" role="status"
+                      title={`${overdueSquads.map((sq) => `${sq.name} (${fmtYmd(sq.endDate, L('squad.dateUndecided'))})`).join(' · ')}\n${L('squad.overdueNote')}`}
+                    >
+                      <WarningIcon size={14} /> {L('squad.overdueTitle', { count: overdueSquads.length })}
+                    </div>
+                  ) : null}
                   side="squad"
                   playFrom={stagePlay ? 'org' : null}
                   squads={squads}

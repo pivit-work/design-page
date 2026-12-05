@@ -164,13 +164,17 @@ function buildBulk() {
     });
     const head = BULK_SQUAD_HEADS[i % BULK_SQUAD_HEADS.length];
     const tail = BULK_SQUAD_TAILS[Math.floor(i / BULK_SQUAD_HEADS.length) % BULK_SQUAD_TAILS.length];
+    // 넷에 하나는 주 프로젝트가 있다(사업장 수 3 과 서로소라 사업장마다 고루 섞인다) — 무대에서 이름 아래 목표율 막대가 보인다(난수 차례를 건드리지 않게 i 로 정한다)
+    const projects = i % 4 === 1
+      ? [{ id: `pj-bulk-${i}`, name: `${head} 프로젝트`, status: 'active', progress: (i * 37 + 12) % 101, isPrimary: true, linkedSquads: [{ squadId: `sq-bulk-${i}`, name: `${head} ${tail}` }] }]
+      : [];
     squads.push({
       id: `sq-bulk-${i}`, kind: tail === 'TF' ? 'tf' : 'squad', name: `${head} ${tail}`,
       mission: `${head} 과제를 분기 안에 마친다`,
       color: BULK_COLORS[i % BULK_COLORS.length], status: rnd() < 0.8 ? 'active' : 'planned',
       startDate: '2026-08-01', endDate: '2027-02-28',
       members: [...new Map(members.map((x) => [x.userId, x])).values()],
-      projects: [],
+      projects,
       // 일곱에 하나는 어느 사업장에도 묶이지 않은 스쿼드다 — 받침 없이 바닥에 선다
       groupId: i % 7 === 6 ? null : SQUAD_GROUPS_MANY[i % SQUAD_GROUPS_MANY.length].id,
     });

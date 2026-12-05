@@ -12,7 +12,7 @@
  * 이 파일은 `import()` 로 늦게 불린다 — three.js 는 이 보기에 들어올 때만 내려받는다.
  */
 import * as THREE from 'three/webgpu';
-import { attribute, float, max, min, mix, smoothstep, uv, vec2, vec3 } from 'three/tsl';
+import { attribute, float, max, min, mix, smoothstep, userData, uv, vec2, vec3 } from 'three/tsl';
 
 import { WebGPUPathTracer, OIDNDenoiser } from 'three-gpu-pathtracer/webgpu';
 import { initUNetFromURL } from 'oidn-webgpu';
@@ -32,6 +32,8 @@ const PATH_TRACE = false;
 const REFLECT_ORDER = 1;
 /** 스쿼드판 밝기 — 판 색 토큰에 곱한다(1 = 토큰 그대로) */
 const PLATE_DIM = 0.97;
+/** 캔버스(바닥) 밝기 — 바닥 색 토큰에 곱한다(1 = 토큰 그대로) */
+const FLOOR_DIM = 0.975;
 const TOKEN_ORDER = 2;
 const MAX_SAMPLES = 96;
 /** 빛 모으기에 프레임마다 쓰는 GPU 시간(ms) — 화면(60fps = 16ms)의 절반 아래로 묶어 브라우저가 버벅이지 않게 한다 */
@@ -219,9 +221,10 @@ function dotTexture(dot) {
  * @param {{ clay: string, floor: string, plate: string, dot: string, accent: string, accentSoft: string, glow: string, hot: string }} opts.palette  토큰에서 읽은 색(css 색 글자)
  * @param {() => ({ l: number, t: number, r: number, b: number, w: number, h: number } | null)} opts.getView
  *   지금 캔버스에 보여야 할 등각 화면 좌표의 네모(l·t·r·b)와 캔버스 css 크기(w·h). 프레임마다 묻는다
+ * @param {boolean} [opts.intro]  처음 뜰 때 들어오는 움직임(판이 올라오고 기둥이 자람)을 틀지 — 기본 true
  * @param {() => (Map<string, [number, number, number]> | null)} opts.getFlight  재생 중 기둥 자리(바닥 좌표) — 없으면 null
  */
-export async function createPillarScene(canvas, { palette, getView, getFlight, denoiseWeightsUrl = null }) {
+export async function createPillarScene(canvas, { palette, getView, getFlight, denoiseWeightsUrl = null, intro = true }) {
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, trackTimestamp: true });
   await renderer.init();
   const traced = PATH_TRACE && renderer.backend?.isWebGPUBackend === true;
@@ -233,7 +236,8 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
 
   const col = (v) => new THREE.Color(v);
   const scene = new THREE.Scene();
-  scene.background = col(palette.floor);
+  const floorCol = () => col(palette.floor).convertLinearToSRGB().multiplyScalar(FLOOR_DIM).convertSRGBToLinear();
+  scene.background = floorCol();
   const sky = skyTexture(new THREE.Color(0.54, 0.58, 0.6), new THREE.Color(0.27, 0.3, 0.32), traced ? [] : [
     [0.2, 0.8, 0.11, 0.09, 3],   // 윗면에 번지는 큰 판 — 카메라 맞은편 위
     [0.62, 0.62, 0.035, 0.2, 7], // 기둥 옆구리에 세로로 맺히는 띠
@@ -263,7 +267,7 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
     });
   };
   const mat = {
-    floor: new THREE.MeshPhysicalMaterial({ color: col(palette.floor), roughness: 0.55, metalness: 0, map: dotTexture(col(palette.dot)) }),
+    floor: new THREE.MeshPhysicalMaterial({ color: floorCol(), roughness: 0.55, metalness: 0, map: dotTexture(col(palette.dot)) }),
     // 스쿼드·팀 판 — 평소에는 흰 점토. 고른 판만 색 유리(tintMaterial)로 바뀐다
     // 스쿼드판 — 토큰 색에서 화면 밝기로 3% 낮춘다(실시간 그림에서만)
     clay: new THREE.MeshPhysicalMaterial({ color: traced ? col(palette.plate) : col(palette.plate).convertLinearToSRGB().multiplyScalar(PLATE_DIM).convertSRGBToLinear(), roughness: 0.42, metalness: 0, ...coat }),
@@ -271,6 +275,9 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
     body: bodyMaterial(palette.accent, traced ? palette.clay : palette.accentSoft),
     // 자기 시간을 넘긴 사람의 기둥 — 발치는 같은 브랜드 색, 위로 갈수록 희미한 분홍으로 물든다(실시간 그림에서만 쓴다)
     bodyHot: bodyMaterial(palette.accent, palette.hot, 0.7), // 시안: 분홍 30%
+    // 고른 사람의 기둥 — 같은 그라데이션이 위아래로 천천히 흐른다(무늬를 거울처럼 이어 붙여 끊기지 않게 민다 · stepFlow)
+    bodyFlow: bodyMaterial(palette.accent, traced ? palette.clay : palette.accentSoft),
+    bodyHotFlow: bodyMaterial(palette.accent, palette.hot, 0.7),
     // 기둥 받침(코스터) · 스쿼드 없는 사람의 타일 — 판과 같은 점토지만 기둥과 같은 차례에 그린다
     tokenClay: new THREE.MeshPhysicalMaterial({ color: col(palette.clay), roughness: 0.42, metalness: 0, ...coat, ...late }),
     step: new THREE.MeshPhysicalMaterial({ color: col(palette.floor), roughness: 0.6, metalness: 0 }),
@@ -428,7 +435,8 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
     const pc = col(palette.plate);
     // 옆면은 윗면보다 한 톤 어둡다 — 비친 것도 그 색이다
     m.colorNode = mirror ? vec3(pc.r * 0.93, pc.g * 0.94, pc.b * 0.96) : vec3(0.12, 0.15, 0.22);
-    m.opacityNode = mirror ? img.mul(0.24) : sum.div(total).mul(step ? 0.225 : 0.36);
+    // 비친 그림은 메시마다 옅기(userData.fade)를 따로 받는다 — 판이 뜨고 내려앉을 때 스르르 사라지고 나타난다
+    m.opacityNode = mirror ? img.mul(0.24).mul(userData('fade', 'float')) : sum.div(total).mul(step ? 0.225 : 0.36);
     if (!step) {
       // 받침 위 판의 그림자·비침은 받침 윗면 안에서만 — 밖으로 나가면 허공에 뜬다. 받침 자리는 도형이 꼭지 값(clipRect)으로 준다
       const cr = attribute('clipRect', 'vec4');
@@ -463,7 +471,7 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
     return g;
   });
 
-  const state = { model: null, side: 'squad', shapeSide: 'squad', plates: 'squad', playing: false, dim: null, tint: null };
+  const state = { model: null, side: 'squad', shapeSide: 'squad', plates: 'squad', playing: false, dim: null, tint: null, flow: null };
   // 받침(묶음 층 · 본부) — 그 묶음 색을 옅게 탄 몸. 위에 선 판(흰색)과 층이 갈린다
   const stepMats = new Map();
   const stepMat = (c) => {
@@ -530,6 +538,7 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
       if (!isStep) {
         const ml = Math.round(n.t * 2.6);
         const mr = new THREE.Mesh(dropGeo(n.w, n.d, ml, clip), dropMat(n.w, n.d, r, ml, 'mirror'));
+        mr.userData.fade = 1;
         mr.position.set(n.ax + n.w / 2, n.z + 0.1, n.ay + n.d / 2);
         mr.renderOrder = -0.5; // 그림자 위
         out.push(mr);
@@ -538,7 +547,18 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
     return out;
   }
 
-  function tokenMeshes(tk, side, dim) {
+  // 흐르는 그라데이션 — 무늬 자리를 사인 물결로 위아래로 민다. 한 번 오가는 데 FLOW_MS
+  const FLOW_MS = 3600; const FLOW_SPAN = 0.42;
+  [mat.bodyFlow, mat.bodyHotFlow].forEach((m) => { m.map.wrapT = THREE.MirroredRepeatWrapping; m.map.needsUpdate = true; });
+  let flowing = false; // 지금 장면에 흐르는 기둥이 있는가
+  function stepFlow(now) {
+    if (!flowing || traced || !intro) return; // 움직임을 줄이라고 한 사람에게는 멈춘 그라데이션 그대로
+    const off = Math.sin((now / FLOW_MS) * Math.PI * 2) * FLOW_SPAN;
+    mat.bodyFlow.map.offset.y = off; mat.bodyHotFlow.map.offset.y = off;
+    dirty = true;
+  }
+
+  function tokenMeshes(tk, side, dim, flow = false) {
     const out = [];
     const { a, h } = tk;
     const isCyl = side === 'squad' ? tk.lead : tk.head;
@@ -554,7 +574,7 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
       return out;
     }
     const hot = !traced && tk.x?.total > PILLAR_OVER;
-    const body = dim ? mat.dim : a.unset ? mat.glass : hot ? mat.bodyHot : mat.body;
+    const body = dim ? mat.dim : a.unset ? mat.glass : flow ? (hot ? mat.bodyHotFlow : mat.bodyFlow) : hot ? mat.bodyHot : mat.body;
     let y0 = 0;
     if (isCyl && (side === 'squad' || tk.bottom)) {
       out.push(mesh(geo('coaster', () => prismGeometry(circleOutline(PILLAR.rad + 5.5), 1.4, 0.4, 3)), base, 0, 0, 0));
@@ -568,7 +588,7 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
       const s = PILLAR.half * 2;
       out.push(mesh(geo(`box:${hk}`, () => prismGeometry(roundRectOutline(s, s, 1.4, 4), hh, 0.7, 4, true)), body, 0, y0, 0));
     }
-    if (!traced && (body === mat.body || body === mat.bodyHot || body === mat.glass)) {
+    if (!traced && body !== mat.dim) {
       // 비치는 깊이 — 코스터(리드) 둘레를 넘겨야 보인다. 판 가장자리를 넘기 전에 사라질 만큼만
       const R = Math.min(hh, isCyl ? 32 : 20);
       const rg = isCyl
@@ -599,23 +619,112 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
     return out;
   }
 
+  // 들어오는 움직임(처음 한 번) — 화면 왼쪽 묶음부터 바닥 밑에서 제자리로 올라오고, 올라온 묶음의 기둥이 0 에서 제 높이로 자란다.
+  // 바닥이 불투명해 밑에 있는 동안은 가려진다. 도중에 다시 지어도(rebuild) 시각으로 이어 간다
+  const INTRO = { wait: 250, spread: 900, rise: 620, grow: 520, drop: 46 };
+  const introMs = traced || !intro ? 0 : INTRO.wait + INTRO.spread + INTRO.rise * 0.7 + INTRO.grow + 160;
+  let introAt = 0; // 시작 시각 — 첫 그림을 지을 때 정한다
+  const introItems = [];
+  const clamp01 = (x) => Math.min(1, Math.max(0, x));
+  function stepIntro(now) {
+    if (!introItems.length) return;
+    const t = now - introAt;
+    if (t >= introMs) {
+      introItems.forEach((it) => { it.o.position.y = it.y; if (it.grow) { it.o.scale.y = 1; it.o.visible = true; } });
+      introItems.length = 0;
+    } else {
+      introItems.forEach((it) => {
+        const u = clamp01((t - it.d) / INTRO.rise);
+        it.o.position.y = it.y - (1 - u) ** 3 * INTRO.drop;
+        if (it.grow) {
+          const g = clamp01((t - it.d - INTRO.rise * 0.7) / INTRO.grow);
+          // 자라기 전에는 숨긴다 — 비친 그림은 깊이 검사 없이 그려 바닥 밑에서도 비친다
+          it.o.visible = g > 0;
+          it.o.scale.y = Math.max(0.001, 1 - (1 - g) ** 3);
+        }
+      });
+    }
+    dirty = true;
+  }
+
+  // 떠오르기 — 마우스를 올려 둔 판과 그 위 기둥이 위로 뜬다. 그림자·비친 그림은 바닥에 남아 떠 보인다
+  const LIFT_MS = 320;
+  const LIFT_SHADE = 1.6; // 뜬 높이 1 에 그림자가 바닥에서 밀리는 거리
+  const plateBody = new Map(); // 판 id → { o: 몸 메시, y: 제자리 높이 }
+  const lifting = new Map(); // 판 id → { keys, dz, from, to, t0, v }
+  let liftStale = false; // 다시 지으면 자리가 제자리로 돌아간다 — 한 번 더 얹는다
+  function setLift(next) {
+    const now = performance.now();
+    lifting.forEach((l, id) => { if ((!next || next.id !== id) && l.to !== 0) { l.from = l.v; l.to = 0; l.t0 = now; } });
+    if (next) {
+      const l = lifting.get(next.id) || { v: 0 };
+      Object.assign(l, { from: l.v, to: 1, t0: now, dz: next.dz, keys: next.keys });
+      lifting.set(next.id, l);
+    }
+  }
+  function stepLift(now) {
+    if (!lifting.size) return;
+    lifting.forEach((l, id) => {
+      const u = clamp01((now - l.t0) / LIFT_MS);
+      l.v = l.from + (l.to - l.from) * (1 - (1 - u) ** 3);
+      const dy = l.v * l.dz;
+      const b = plateBody.get(id);
+      if (b) {
+        b.o.position.y = b.y + dy;
+        if (b.mirror) b.mirror.userData.fade = 1 - l.v;
+        if (b.shade) { b.shade.o.position.x = b.shade.x + SHADE_DIR.x * dy * LIFT_SHADE; b.shade.o.position.z = b.shade.z + SHADE_DIR.y * dy * LIFT_SHADE; }
+      }
+      l.keys.forEach((k) => { const g = tokenMesh.get(k); if (g) g.position.y = (g.userData.baseY ?? 0) + dy; });
+      if (u < 1 || liftStale) dirty = true;
+      if (u >= 1 && l.to === 0) lifting.delete(id);
+    });
+    liftStale = false;
+  }
+
   function rebuild() {
     content.clear();
     tokenMesh.clear();
-    const { model, side, shapeSide, plates, dim } = state;
+    plateBody.clear();
+    liftStale = true;
+    introItems.length = 0;
+    const { model, side, shapeSide, plates, dim, flow } = state;
+    flowing = false;
     if (!model) return;
     const tree = plates === 'squad' ? model.sTree : model.oTree;
     const parentOf = new Map();
     const walk = (n) => (n.children || []).forEach((c) => { parentOf.set(c, n); walk(c); });
     walk(tree);
-    flattenNodes(tree).forEach((n) => plateMeshes(n, parentOf.get(n)).forEach((o) => content.add(o)));
+    // 맨 위 묶음마다 «화면 왼쪽에서 몇 번째인가»로 늦춤을 정한다 — 화면 가로는 바닥의 (x − y) 다
+    if (introMs && !introAt) introAt = performance.now() + INTRO.wait;
+    const introOn = introMs > 0 && performance.now() - introAt < introMs;
+    const tops = tree.kind === 'root' ? (tree.children || []) : [tree];
+    const sxOf = (n) => n.ax + n.w / 2 - (n.ay + n.d / 2);
+    const sxs = tops.map(sxOf);
+    const sx0 = Math.min(...sxs); const sxSpan = Math.max(1, Math.max(...sxs) - sx0);
+    const delayOf = new Map(tops.map((n) => [n, ((sxOf(n) - sx0) / sxSpan) * INTRO.spread]));
+    const topOf = (n) => { let c = n; while (parentOf.get(c) && parentOf.get(c).kind !== 'root') c = parentOf.get(c); return c; };
+    flattenNodes(tree).forEach((n) => plateMeshes(n, parentOf.get(n)).forEach((o, i) => {
+      content.add(o);
+      if (i === 0) plateBody.set(n.id, { o, y: o.position.y }); // 첫 메시가 판의 몸 — 그림자는 바닥에 남는다
+      else if (i === 1) plateBody.get(n.id).shade = { o, x: o.position.x, z: o.position.z }; // 바닥 그림자 — 판이 뜬 만큼 해 반대쪽으로 밀린다
+      else if (i === 2) plateBody.get(n.id).mirror = o; // 판 발치에 비친 그림 — 뜨면 발치가 떨어지므로 숨긴다
+      if (introOn) introItems.push({ o, y: o.position.y, d: delayOf.get(topOf(n)) ?? 0, grow: false });
+    }));
     model.tokens.forEach((tk) => {
       const p = side === 'squad' ? tk.S : tk.O;
       const g = new THREE.Group();
       g.position.set(p.x, p.z, p.y);
-      tokenMeshes(tk, shapeSide, dim ? dim.has(tk.key) : false).forEach((o) => g.add(o));
+      g.userData.baseY = p.z;
+      const fl = !!flow && flow.has(tk.key) && !(dim && dim.has(tk.key));
+      if (fl && tk.a && !tk.a.unset) flowing = true;
+      tokenMeshes(tk, shapeSide, dim ? dim.has(tk.key) : false, fl).forEach((o) => g.add(o));
       content.add(g);
       tokenMesh.set(tk.key, g);
+      if (introOn) {
+        const top = tops.find((n) => p.x >= n.ax && p.x <= n.ax + n.w && p.y >= n.ay && p.y <= n.ay + n.d);
+        const d = top ? delayOf.get(top) : clamp01((p.x - p.y - sx0) / sxSpan) * INTRO.spread;
+        introItems.push({ o: g, y: p.z, d, grow: true });
+      }
     });
     // 조명·그림자 범위를 그림 크기에 맞춘다
     const box = new THREE.Box3().setFromObject(content);
@@ -721,7 +830,10 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
       last.l = v.l; last.t = v.t; last.r = v.r; last.b = v.b; moved = true;
     }
     if (moved) fitShadow();
+    stepIntro(performance.now());
+    stepFlow(performance.now());
     const flight = state.playing ? getFlight() : null;
+    if (!flight) stepLift(performance.now());
     if (flight) {
       flight.forEach((p, k) => { tokenMesh.get(k)?.position.set(p[0], p[2], p[1]); });
       dirty = true;
@@ -768,9 +880,12 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
   return {
     /** 'trace' = 패스 트레이싱 · 'raster' = 보통 그림 */
     mode: traced ? 'trace' : 'raster',
+    /** 들어오는 움직임이 끝나기까지 걸리는 시간(ms) — 0 이면 없다 */
+    introMs,
     /**
      * @param {object} next  { model, side, shapeSide, plates, playing, dim } 가운데 바뀐 것만
      *  - side: 기둥이 서는 쪽 · shapeSide: 기둥 모양(리드/조직장 원기둥)을 정하는 쪽 · plates: 판을 보이는 쪽
+     *  - flow: 그라데이션이 흐를 기둥 key 의 Set (고른 사람의 기둥 · 없으면 null)
      *  - dim: 흐리게 할 기둥 key 의 Set (없으면 null) · tint: 색을 입힐 판 Map(판 id → css 색, 없으면 null)
      */
     set(next) {
@@ -779,6 +894,8 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
       rebuild();
       if (was && !state.playing) dirty = true;
     },
+    /** 떠오를 판 — { id: 판 id, keys: 그 위 기둥 key 들, dz: 뜨는 높이(바닥 단위) } · 없으면 null(내려앉는다) */
+    lift(next) { setLift(next); },
     dispose() {
       disposed = true;
       cancelAnimationFrame(raf);

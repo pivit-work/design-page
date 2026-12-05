@@ -73,14 +73,19 @@ export const mixWhite = (c, pct) => `color-mix(in srgb, ${c} ${pct}%, white)`;
 /** 검정과 섞기 — 글자·점 테두리처럼 진하게 쓸 때. */
 export const shadeDark = (c, pct) => `color-mix(in srgb, ${c} ${pct}%, black)`;
 
-/** 자식을 가로로 놓다가 넘치면 다음 줄 */
+/** 이름 아래 목표율 막대가 서는 판(주 프로젝트가 있는 스쿼드) — 그 줄 앞은 막대만큼 더 띄운다 */
+const BAR_LANE = 16;
+const hasBar = (it) => it.bar ?? !!it.info?.project;
+
+/** 자식을 가로로 놓다가 넘치면 다음 줄. 줄에 목표율 막대가 있으면 다음 줄(· 받침 끝)과의 사이를 BAR_LANE 만큼 넓힌다 */
 function pack(items, maxW, gapX, lane) {
-  let x = 0; let y = 0; let rowD = 0; let W = 0;
+  let x = 0; let y = 0; let rowD = 0; let W = 0; let rowBar = false;
   items.forEach((it) => {
-    if (x > 0 && x + it.w > maxW) { x = 0; y += rowD + lane; rowD = 0; }
+    if (x > 0 && x + it.w > maxW) { x = 0; y += rowD + lane + (rowBar ? BAR_LANE : 0); rowD = 0; rowBar = false; }
     it.x = x; it.y = y; x += it.w + gapX; rowD = Math.max(rowD, it.d); W = Math.max(W, x - gapX);
+    rowBar = rowBar || hasBar(it);
   });
-  return { w: W, d: y + rowD };
+  return { w: W, d: y + rowD + (rowBar ? BAR_LANE : 0) };
 }
 
 function plate(id, name, people, opts = {}) {
@@ -142,7 +147,7 @@ function aspectWidth(items, gapX, lane, rho) {
   let best = minW; let bestErr = Infinity;
   for (let k = 0; k <= 24; k++) {
     const maxW = minW + ((total - minW) * k) / 24;
-    const p = pack(items.map((it) => ({ w: it.w, d: it.d })), maxW, gapX, lane);
+    const p = pack(items.map((it) => ({ w: it.w, d: it.d, bar: hasBar(it) })), maxW, gapX, lane);
     const err = Math.abs(Math.log((p.w + PILLAR.pad * 2 + 6) / (p.d + PILLAR.pad + 6 + PILLAR.lane) / rho));
     if (err < bestErr - 1e-6) { bestErr = err; best = maxW; }
   }

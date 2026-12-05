@@ -411,6 +411,8 @@ export const ORGCHART_LABELS = {
   'squad.iso.summarySquads': '스쿼드(목적 조직) {{count}}개',
   'squad.iso.skip': '건너뛰기 ›',
   'squad.iso.zoomFitTip': '무대 전체가 판에 들어오게 줄입니다',
+  'squad.pillar.tiltUp': '위로 기울이기',
+  'squad.pillar.tiltDown': '아래로 기울이기',
   'squad.iso.headTeam': '팀장',
   'squad.iso.headSquad': '리드',
   'squad.iso.unset': '미지정',

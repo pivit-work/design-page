@@ -66,6 +66,7 @@ export const NOT_A_BADGE = {
   'okr_resource.css|.rsx-suggest-chip': '누르는 것 — 추천 넣기 버튼',
   'org_squad.css|.sq-pillar-results': '목록 상자 — 스쿼드 무대 찾기 결과를 담는 떠 있는 상자(PW-2616)',
   'org_squad.css|.dp-btn.sq-pillar-chip': '누르는 것 — 스쿼드 무대 «살펴보기» 거르기 버튼(PW-2616)',
+  'org_squad.css|.sq-pillar-notice': '알림 줄 — 종료일이 지난 스쿼드 안내 띠(.sq-banner-warn)를 무대 캔버스 위 한 줄로 줄인 것. 상태 딱지가 아니다 (Figma 17945:80677)',
   'org_squad.css|.dp-btn.sq-pillar-fam': '누르는 것 — 스쿼드 무대 범례의 직군 거르기 버튼(PW-2616)',
   'okr_resource.css|.rsx-chip-btn': '누르는 것 — 칩 모양 버튼',
   'onboarding.css|.onb-btn-pill': '누르는 것 — 온보딩 버튼',
