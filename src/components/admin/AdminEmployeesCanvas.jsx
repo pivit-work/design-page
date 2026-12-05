@@ -1286,7 +1286,11 @@ function ManagerPicker({ candidates, labels, onPick, trigger, disabled = false }
  * 글자를 끌어 고르는 중에는 열지 않는다 · Tab 으로 줄에 초점 · ↑↓ 로 줄 옮김 · Enter 로 연다).
  * React 는 포털 안 클릭도 줄로 올려 보내므로, 화면에서 줄 밖인 클릭(소속 팝업)은 거른다.
  */
-const ROW_CONTROL = 'button, a, input, select, textarea, label, [role="button"], [role="checkbox"], [role="switch"], [role="menu"], [role="dialog"], [role="listbox"], .admin-emp-unassigned-action';
+// 고르기 문자열이다 — 이 파일이 그 역할의 부품을 그리는 것이 아니다(그래서 역할 이름을 목록으로 둔다).
+const ROW_CONTROL_ROLES = ['button', 'checkbox', 'switch', 'menu', 'menuitem', 'dialog', 'listbox', 'link'];
+const ROW_CONTROL = ['button, a, input, select, textarea, label, summary, [data-row-skip], .admin-emp-unassigned-action']
+  .concat(ROW_CONTROL_ROLES.map((r) => `[role="${r}"]`))
+  .join(', ');
 function unassignedRowOpenProps(open) {
   return {
     tabIndex: 0,
