@@ -343,16 +343,25 @@ function HrCardText({ text }) {
 /**
  * 퇴사가 확정돼 따로 보관한 칸의 자리 (PW-1429 · 퇴사 처리 정책서 v1.19 §3-C 「옮긴 칸 자리」).
  * 빈 입력창으로 두면 «입력 안 함»으로 읽혀 HR 이 다시 넣는다 — 그래서 고칠 수 없는 칸으로 한 줄을 둔다.
+ * `restricted` — 열람이 막힌 칸(PW-3556)에도 같은 한 줄을 쓴다. 꼭 읽을 글이라 흐린 회색이 아니라 보조 글 색.
  */
-function HrArchivedPair({ k, text }) {
+function HrArchivedPair({ k, text, testId = 'hr-archived-note', restricted = false }) {
   return (
-    <div className="adm-hr-pair" style={{ alignItems: 'center' }} data-testid="hr-archived-note">
+    <div className="adm-hr-pair" style={{ alignItems: 'center' }} data-testid={testId}>
       <span className="adm-hr-pair-k">{k}</span>
-      <span style={{ flex: 1, padding: '6px 10px', borderRadius: 8, border: `1px dashed ${T.border}`, background: T.bg, color: T.muted }}>
+      <span style={{ flex: 1, padding: '6px 10px', borderRadius: 8, border: `1px dashed ${T.border}`, background: T.bg, color: restricted ? 'var(--text-secondary)' : T.muted }}>
         {text}
       </span>
     </div>
   );
+}
+/**
+ * 보는 사람에게 열람이 막혀 서버가 응답에서 거둔 칸 이름(`restrictedFields` — 직급이 낮은 조직장이 더 높은 구성원을 볼 때의
+ * 생년월일·학력). 빈칸·빈 목록으로 그리면 «미입력»으로 읽히고, 입력 칸을 열면 쳐도 서버가 거부한다 —
+ * 그래서 보관한 칸처럼 값 대신 고칠 수 없는 한 줄로 둔다(pivit-work PW-3556 · spec-access-control §4-2 «값 자리에 열람 권한 없음»).
+ */
+function restrictedFieldsOf(data) {
+  return new Set(Array.isArray(data?.restrictedFields) ? data.restrictedFields : []);
 }
 function HrList({ items, render, empty }) {
   if (items.length === 0) {
@@ -1193,9 +1202,12 @@ export function HrProfileModal({
   const L = labels || {};
   const todayIso = today || todayIsoInZone();
   const archivedText = L.hrArchivedNote || '퇴사가 확정되어 따로 보관 중입니다';
-  /* 옮긴 칸이면 한 줄, 아니면 원래 칸 */
-  const kept = (k, node) => (archived ? <HrArchivedPair k={k} text={archivedText} /> : node);
   const [data, setData] = useState(null);
+  const restricted = restrictedFieldsOf(data);
+  const restrictedText = L.hrRestricted || '열람 권한 없음';
+  /* 옮긴 칸이면 한 줄, 열람이 막힌 칸(`key`)이면 «열람 권한 없음» 한 줄, 아니면 원래 칸 */
+  const kept = (k, node, key) => (archived ? <HrArchivedPair k={k} text={archivedText} />
+    : key && restricted.has(key) ? <HrArchivedPair k={k} text={restrictedText} testId="hr-restricted-note" restricted /> : node);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   // 신원 정보 편집 draft — onSaveIdentity 가 없으면 읽기 전용(기존 동작).
@@ -1250,10 +1262,12 @@ export function HrProfileModal({
     if (lastDayAfterResign || rehireDateBad || targetBonusBad) return;
     setIdentityState('saving');
     /* [보기]로 연 번호를 그대로 두었으면 보내지 않는다 — 계좌는 손대지 않은 것이다. */
-    const draftToSave =
+    const unrevealed =
       bankRevealed != null && idDraft.bankAccount === bankRevealed
         ? { ...idDraft, bankAccount: '' }
         : idDraft;
+    /* 열람이 막힌 칸은 보내지 않는다 — 빈 값이 «지운다»로 읽혀 서버가 저장 전체를 거부한다(PW-3556) */
+    const draftToSave = Object.fromEntries(Object.entries(unrevealed).filter(([key]) => !restricted.has(key)));
     Promise.resolve(onSaveIdentity(row?.id, shapeIdentityForSave(draftToSave)))
       .then((saved) => {
         // 서버가 돌려준 값이 정본 — 정규화(빈 문자열→null)를 화면에 반영한다.
@@ -1330,7 +1344,7 @@ export function HrProfileModal({
                   {kept(L.hrBirthDate || '생년월일', (
                     <HrEditPair k={L.hrBirthDate || '생년월일'} date value={idDraft.birthDate} onChange={setIdField('birthDate')}
                     startView="year" max={todayIso} today={todayIso} />
-                  ))}
+                  ), 'birthDate')}
                   {kept(L.hrGender || '성별', (
                     <HrEditPair
                     k={L.hrGender || '성별'}
@@ -1468,7 +1482,7 @@ export function HrProfileModal({
                   <HrPair k={L.hrPersonalEmail || '개인 이메일'} v={identity.personalEmail} />
                   {kept(L.hrBirthDate || '생년월일', (
                     <HrPair k={L.hrBirthDate || '생년월일'} v={identity.birthDate} />
-                  ))}
+                  ), 'birthDate')}
                   {kept(L.hrGender || '성별', (
                     <HrPair k={L.hrGender || '성별'} v={(L.hrGenderOptions || []).find((o) => o.value === identity.gender)?.label ?? identity.gender} />
                   ))}
@@ -1588,9 +1602,9 @@ export function HrProfileModal({
               items={deps}
               {...recordHandlers('dependents')}
             />
-            {archived ? (
+            {archived || restricted.has('education') ? (
             <HrSection title={L.hrEducation || '학력'}>
-            <HrArchivedPair k={L.hrEducation || '학력'} text={archivedText} />
+            {kept(L.hrEducation || '학력', null, 'education')}
             </HrSection>
             ) : (
               <HrRecordListSection
@@ -1708,12 +1722,16 @@ export function HrProfileInline({
   const memberId = row?.id;
   const todayIso = today || todayIsoInZone();
   const archivedText = L.hrArchivedNote || '퇴사가 확정되어 따로 보관 중입니다';
-  const kept = (k, node) => (archived ? <HrArchivedPair k={k} text={archivedText} /> : node);
+  const restrictedText = L.hrRestricted || '열람 권한 없음';
+  /* 옮긴 칸이면 한 줄, 열람이 막힌 칸(`key` · 아래 `restricted`)이면 «열람 권한 없음» 한 줄, 아니면 원래 칸 */
+  const kept = (k, node, key) => (archived ? <HrArchivedPair k={k} text={archivedText} />
+    : key && restricted.has(key) ? <HrArchivedPair k={k} text={restrictedText} testId="hr-restricted-note" restricted /> : node);
   const yesNo = L.hrYesNoOptions || [{ value: 'no', label: '아니오' }, { value: 'yes', label: '예' }];
   const genderOptions = L.hrGenderOptions || [{ value: 'male', label: '남성' }, { value: 'female', label: '여성' }, { value: 'other', label: '기타' }];
 
   // 읽기로 붙을 때만 방금 불러온 값으로 먼저 그린다 — 칸에 채우는 것(seed)은 새로 불러온 값으로만
   const [data, setData] = useState(() => (editable ? null : recentLoad(onLoad, 'profile', memberId)));
+  const restricted = restrictedFieldsOf(data);
   const [fresh, setFresh] = useState(false);
   const [loading, setLoading] = useState(() => data === null);
   const [error, setError] = useState(false);
@@ -2034,7 +2052,7 @@ export function HrProfileInline({
           ? <HrEditPair key="phone" k={phone.label} value={phone.value ?? ''} onChange={phone.onChange} />
           : <HrPair key="phone" k={phone.label} v={phone.value} />)}
         {field('personalEmail', L.hrPersonalEmail || '개인 이메일', { edit: { type: 'email' } })}
-        {kept(L.hrBirthDate || '생년월일', field('birthDate', L.hrBirthDate || '생년월일', { edit: { date: true, startView: 'year', max: todayIso, today: todayIso } }))}
+        {kept(L.hrBirthDate || '생년월일', field('birthDate', L.hrBirthDate || '생년월일', { edit: { date: true, startView: 'year', max: todayIso, today: todayIso } }), 'birthDate')}
         {kept(L.hrGender || '성별', field('gender', L.hrGender || '성별', { show: (v) => optionText(genderOptions, v), edit: { options: genderOptions } }))}
         {kept(L.hrNationality || '국적', field('nationality', L.hrNationality || '국적'))}
         {archived ? (
@@ -2227,9 +2245,9 @@ export function HrProfileInline({
   const renderRecords = () => (
     <>
       {/* «추가 · 삭제는 [수정]에서 할 수 있어요»는 읽기에서 묶음마다 줄 아래(HrSection · PW-3012) */}
-      {archived ? (
+      {archived || restricted.has('education') ? (
         <HrSection title={L.hrEducation || '학력'}>
-          <HrArchivedPair k={L.hrEducation || '학력'} text={archivedText} />
+          {kept(L.hrEducation || '학력', null, 'education')}
         </HrSection>
       ) : (
         <HrRecordListSection {...recordDefs.education} items={shownRows('education', org.education ?? [])} {...recordProps('education')} />
