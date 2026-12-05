@@ -778,8 +778,9 @@ export default function BillingCheckoutCanvas({
                         : labels.anchorNoteMonthly(anchor.chargeDate, anchor.anchorDay)]}
                     />
                   )}
-                  {/* 첫 주기 좌석 추가 = 즉시 일할 추가청구 (PW-324). 2주기 이후 재진입에는 없다. */}
-                  {wirePicked ? (
+                  {/* 첫 주기 좌석 추가 = 즉시 일할 추가청구 (PW-324). 2주기 이후 재진입에는 없다.
+                      연간(요금제 변경 모드 밖)은 첫 주기 일할을 하지 않는다 — 결제 조건 ③ 과 같은 갈래로 뺀다(pivit-work PW-3506 · checkout §2-F 2026-11-30). */}
+                  {annual && !planChange ? null : wirePicked ? (
                     <NoticeLines lines={[labels.firstCycleNoteWire]} />
                   ) : anchor && anchor.firstCycle && (
                     <NoticeLines lines={[labels.firstCycleNote(anchor.anchorDay)]} />
