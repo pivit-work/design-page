@@ -1792,7 +1792,7 @@ function MemberAnalysisBanner({ session, L, icons, baseUrl }) {
     return (
       <div className="ono-done-banner is-busy" data-testid="ono-member-analysis-banner" data-state="processing">
         <Spinner size={20} />
-        <span>{`${L.analysisBusy} — ${L.analysisBusyDesc}`}</span>
+        <span>{`${L.analysisBusy}. ${L.analysisBusyDesc}`}</span>
       </div>
     );
   }
@@ -1817,7 +1817,7 @@ function MemberAnalysisBanner({ session, L, icons, baseUrl }) {
     return (
       <div className="ono-done-banner is-ok" data-testid="ono-member-analysis-banner" data-state="done">
         <Icon src={icons.check} size={16} color="currentColor" baseUrl={baseUrl} />
-        <span>{`${L.analysisDone} — ${L.analysisDoneDesc}`}</span>
+        <span>{`${L.analysisDone}. ${L.analysisDoneDesc}`}</span>
       </div>
     );
   }
