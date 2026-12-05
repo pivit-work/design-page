@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 
 /**
- * 조직도 세 탭(조직도 · 스쿼드 · 근무지)의 «창» — 상단 머리 줄(내 프로필 · 알림 · 검색) · 제목 줄(탭 + 서브라인) · 본문 위 여백 8.
+ * 조직도 탭의 «창» — 상단 머리 줄(내 프로필 · 알림 · 검색) · 제목 줄(탭 + 서브라인) · 본문 위 여백 8.
+ * 스쿼드 · 근무지 탭은 창을 접지 않는다(2026-12 디자이너 결정) — 그 탭들은 useOrgChrome 을 부르지 않는다.
  * 보기 위에서 휠을 내리면 함께 접혀 보기가 화면 맨 위에 닿고, 올리면 돌아온다 (pivit-work PW-3314 ·
  * 기획 org-chart-public-card-spec.md §5.1 «탭 줄 숨김» · «창이 움직여도 그림은 제자리» · «창 먼저, 그다음 트리»).
  *
@@ -19,6 +20,9 @@ const listeners = new Set();
 let hidden = false;
 let lockUntil = 0;
 let owners = 0;
+// 개발 서버가 이 파일만 바꿔 끼우면(HMR) 새 사본은 owners 0 으로 시작해 접힘 표지(data-org-chrome)를 지워 버린다 —
+// 그러면 휠을 굴려도 머리가 접히지도 펴지지도 않는다. 이 파일이 바뀌면 페이지를 통째로 새로 연다.
+if (import.meta.hot) import.meta.hot.accept(() => window.location.reload());
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -93,8 +97,8 @@ export function isOrgBodyWheelTarget(t) {
 }
 
 /**
- * 조직도 탭 하나가 떠 있는 동안 창을 맡는다 — 열 때 · 탭을 바꿀 때 보이는 상태로 열고, 본문에서 굴린 세로 휠로 접고 편다.
- * 세 탭 캔버스(OrgChartCanvas · SquadCanvas · OrgPlaceCanvas)가 한 번씩 부른다. 닫히면 머리 줄을 원래대로 둔다.
+ * 조직도 탭이 떠 있는 동안 창을 맡는다 — 열 때 보이는 상태로 열고, 본문에서 굴린 세로 휠로 접고 편다.
+ * 조직도 탭 캔버스(OrgChartCanvas)만 부른다. 닫히면(다른 탭 · 다른 화면) 머리 줄을 원래대로 둔다.
  */
 export function useOrgChrome(enabled = true) {
   useLayoutEffect(() => {
@@ -311,28 +315,23 @@ export function useFillToBottom(ref, { enabled = true, key = '', prop = 'height'
   }, [ref, enabled, key, prop]);
 }
 
-/** 대표 카드 윗변이 캔버스 윗변에서 이만큼 아래로 들어와야 «보인다»(§5.1 «창 먼저, 그다음 트리» — 기획 판단 56). */
-export const ORG_ROOT_SHOWN_GAP = 56;
-
 /**
  * 조직도 트리 캔버스 안 휠 — «창 먼저, 그다음 트리» (§5.1). 화면 좌표(px)만 받아 할 일을 돌려준다.
  *   { type: 'hide' }  창을 접는다(트리 그대로)       { type: 'show' }  창을 편다(트리 그대로)
+ * 접힌 창은 반대 방향(위로) 첫 휠에 바로 펴진다 — 트리를 얼마나 내려 봤든 맨 위까지 되감지 않아도 된다(2026-12 디자이너 결정).
+ * 예전에는 대표 카드가 다시 보일 때까지 트리를 먼저 올려야 창이 펴졌다(기획 판단 56) — 내려 본 만큼 되감아야 해서 창이 안 돌아오는 것처럼 보였다.
  *   { type: 'hold' }  아무것도 안 움직인다           { type: 'scroll', dy }  트리를 dy 만큼(양수 = 아래로) 옮긴다
  * 트리는 스크롤 칸처럼 끝이 있다 — 트리 윗변이 캔버스 윗변 아래로(스크롤 0 너머로), 아랫변이 캔버스 아랫변 위로 넘어가지 않는다.
  *
  * @param {{deltaY:number, deltaX?:number, hidden:boolean, moving:boolean,
- *          areaTop:number, areaBottom:number, innerTop:number, innerBottom:number, rootTop:number|null}} w
+ *          areaTop:number, areaBottom:number, innerTop:number, innerBottom:number}} w
  */
 export function treeWheelAction(w) {
   if (w.moving) return { type: 'hold' };   // 접히고 펴지는 0.28초 — 트리 안 휠은 트리를 움직이지 않는다
   const dy = w.deltaY || 0;
-  const atTop = w.innerTop >= w.areaTop - 0.5;   // 스크롤 0
   if (isChromeWheel(w)) {
     if (dy > 0 && !w.hidden) return { type: 'hide' };
-    if (dy < 0 && w.hidden) {
-      const rootShown = atTop || (w.rootTop != null && w.rootTop >= w.areaTop + ORG_ROOT_SHOWN_GAP);
-      if (rootShown) return { type: 'show' };
-    }
+    if (dy < 0 && w.hidden) return { type: 'show' };
   }
   if (Math.abs(dy) < Math.abs(w.deltaX || 0) || !dy) return { type: 'hold' };
   // 창이 보일 때 내림은 트리를 스크롤하지 않는다 — 트랙패드가 처음 보내는 1~3 짜리도(창이 접히기 전에 트리가 먼저 움직였다 · TC-ORG-209 Fail)

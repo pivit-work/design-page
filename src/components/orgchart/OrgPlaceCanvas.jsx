@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useOrgChrome, useFillToBottom, usePinPageX, ORG_VIEW_ATTR } from './orgChrome.js';
+import { useFillToBottom, usePinPageX, ORG_VIEW_ATTR } from './orgChrome.js';
 import Icon from '../shared/Icon.jsx';
 import Button from '../shared/Button.jsx';
 import EmptyState from '../shared/EmptyState.jsx';
@@ -129,13 +129,12 @@ export default function OrgPlaceCanvas({
     </div>
   );
 
-  // 보기 영역 — 화면 아래 끝까지(§5.1 «보기 영역» · 정책 place §1). 머리 · 탭 줄은 휠로 접힌다(PW-3314)
+  // 보기 영역 — 화면 아래 끝까지(§5.1 «보기 영역» · 정책 place §1). 머리 · 탭 줄은 휠로 접히지 않는다 — 접히는 건 조직도 탭뿐이다(2026-12)
   //   «지역» — 최소 높이(카드가 길면 늘어난다)
   //   «빌딩 · 층» 넓은 화면 — 높이(왼쪽 목록 · 오른쪽 층 그림이 그 높이를 채운다 · 층 그림은 제 크기가 커서 최소 높이면 판 밖으로 자란다)
   //   «빌딩 · 층» 좁은 화면(1024 미만 · 위아래로 쌓임) — 최소 높이([목록 보기]로 목록이 위에 서면 판이 늘고 페이지가 스크롤된다)
   const viewRef = useRef(null);
   const narrow = useNarrowPlace();
-  useOrgChrome();
   const fixedH = building && !narrow;
   usePinPageX();
   useFillToBottom(viewRef, { prop: fixedH ? 'height' : 'minHeight', key: building ? `building|${narrow}` : 'region' });

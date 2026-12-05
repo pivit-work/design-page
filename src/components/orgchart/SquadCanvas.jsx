@@ -81,7 +81,7 @@ import { todayIsoInZone } from '../shared/calendarDate.js';
 import { clampToToday } from './squadEffectiveDate.js';
 import LoadingState from '../shared/LoadingState.jsx';
 import Skeleton from '../shared/Skeleton.jsx';
-import { useOrgChrome, usePinPageX, ORG_VIEW_ATTR } from './orgChrome.js';
+import { ORG_VIEW_ATTR, usePinPageX } from './orgChrome.js';
 
 /**
  * 셀 툴팁의 마지막 줄 — 이 셀을 눌렀을 때 무엇을 할 수 있는지.
@@ -1108,8 +1108,7 @@ export default function SquadCanvas({
   const leadCandidates = people.filter(isAssignable);
 
   usePinPageX();
-  // 열 때 · 탭을 바꿀 때 머리 · 탭 줄이 보이는 채로 열고, 본문 휠로 접고 편다(pivit-work PW-3314 · 기획 §5.1 «탭 줄 숨김»)
-  useOrgChrome();
+  // 머리 · 탭 줄은 휠로 접히지 않는다 — 휠로 접히는 건 조직도 탭뿐이다(useOrgChrome · 2026-12 디자이너 결정)
 
   const tabStrip = (
     <OrgTabNav active="squad" onSubTabChange={onTopTab} showProjectTab={showProjectTab} L={L} help={titleHelp} />
