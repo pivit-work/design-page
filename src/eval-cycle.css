@@ -5886,6 +5886,10 @@ button.evm-ai-source {
 .evs-lp-delta.is-up { color: var(--utility-green-600); font-variant-numeric: tabular-nums; font-weight: 700; }
 .evs-lp-delta.is-down { color: var(--utility-error-600); font-variant-numeric: tabular-nums; font-weight: 700; }
 .evs-lp-delta.is-muted { color: var(--text-tertiary); }
+/* PW-3605 — «2명 (▲1 · ▼1)»: 사람 수는 본문 글자색, ▲·▼ 숫자만 초록·빨강(위 is-up/is-down). 한 줄로 둔다. */
+.evs-lp-adjusted { color: var(--fg-primary); font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.evs-lp-row-tail { display: flex; align-items: center; gap: var(--spacing-sm); }
+.evs-lp-adjusted-badge { font-size: var(--font-size-text-xs); }
 
 /* §5.B 부서별 분석 */
 .evs-dept-outlier {

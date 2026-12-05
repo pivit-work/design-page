@@ -3822,7 +3822,25 @@ export default function EvalCycleSummaryCanvas({
       ))}
     </div>
   );
-  const renderPatternRows = (withTestId) => (
+  // PW-3605 · 정책서 §6.C.2 — 리더 줄 «조정된 인원»은 조정된 사람 수 + 상향·하향 내역 «2명 (▲1 · ▼1)».
+  //   순변화(올린 수 − 내린 수) 하나는 쓰지 않는다. 0 인 쪽은 적지 않고, 조정된 사람이 0명이면 비운다.
+  const calibAdjustedOf = (p) => (p.calibUp ?? 0) + (p.calibDown ?? 0);
+  const calibAdjustedText = (p) => {
+    const up = p.calibUp ?? 0;
+    const down = p.calibDown ?? 0;
+    if (up + down === 0) return null;
+    return (
+      <>
+        {up + down}{L.unit} (
+        {up > 0 && <span className="evs-lp-delta is-up">▲{up}</span>}
+        {up > 0 && down > 0 && ' · '}
+        {down > 0 && <span className="evs-lp-delta is-down">▼{down}</span>}
+        )
+      </>
+    );
+  };
+  // withCalibBadge — 탭 F 경영진 J2 리더 카드(§9.F.3). 캘리브레이션을 끈 사이클은 배지를 그리지 않는다(S7 OFF).
+  const renderPatternRows = (withTestId, withCalibBadge = false) => (
     <div className="evs-lp-list">
       {leaderPatterns.map((p) => (
         <div className="evs-lp-row" key={p.leaderId} data-testid={withTestId ? 'evs-lp-row' : undefined}>
@@ -3832,7 +3850,14 @@ export default function EvalCycleSummaryCanvas({
               <span className="evs-leader-name">{p.name || p.leaderId}</span>
               <span className="evs-lp-dept">{p.dept}</span>
             </span>
-            {tendencyCell(p)}
+            {withCalibBadge && calibrationEnabled ? (
+              <span className="evs-lp-row-tail">
+                {tendencyCell(p)}
+                {calibAdjustedOf(p) > 0 && (
+                  <span className="evs-lp-adjusted evs-lp-adjusted-badge" data-testid="evs-exec-j2-calib">{calibAdjustedText(p)}</span>
+                )}
+              </span>
+            ) : tendencyCell(p)}
           </div>
           <div className="evs-lp-bar" role="img" aria-label={p.gradeDistribution.map((g) => `${g.label} ${g.pct}%`).join(', ')}>
             {p.gradeDistribution.map((g, i) => (
@@ -4464,7 +4489,7 @@ export default function EvalCycleSummaryCanvas({
               {/* Block 3 — 캘리브레이션 전후 등급 변화 */}
               <section className="evc-card evs-ov-card" data-testid="evs-lp-calib">
                 <h3 className="evc-card-name">{L.lpCalibTitle}</h3>
-                {leaderPatterns.every((p) => p.calibDelta === 0) ? (
+                {leaderPatterns.every((p) => calibAdjustedOf(p) === 0) ? (
                   <p className="evs-ov-search-empty" data-testid="evs-lp-calib-empty">{L.lpCalibEmpty}</p>
                 ) : (
                   <div className="evs-leader-table">
@@ -4479,8 +4504,8 @@ export default function EvalCycleSummaryCanvas({
                         <span className="evs-leader-name">{p.name || p.leaderId}</span>
                         <span className="evs-leader-dept">{p.dept}</span>
                         {tendencyCell(p)}
-                        <span className={`evs-leader-num evs-lp-delta${p.calibDelta > 0 ? ' is-up' : p.calibDelta < 0 ? ' is-down' : ' is-muted'}`}>
-                          {p.calibDelta === 0 ? '' : p.calibDelta > 0 ? `▲ ${p.calibDelta}${L.unit}` : `▼ ${Math.abs(p.calibDelta)}${L.unit}`}
+                        <span className="evs-leader-num evs-lp-adjusted" data-testid="evs-lp-calib-adjusted">
+                          {calibAdjustedText(p)}
                         </span>
                       </div>
                     ))}
@@ -4743,7 +4768,7 @@ export default function EvalCycleSummaryCanvas({
                 ) : (
                   <>
                     {renderPatternBanner()}
-                    {renderPatternRows(false)}
+                    {renderPatternRows(false, true)}
                   </>
                 )}
               </section>
