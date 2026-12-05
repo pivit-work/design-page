@@ -2089,6 +2089,9 @@ function newCommitteeCard(seed = {}) {
     added: [...(seed.added ?? [])],
     excluded: [...(seed.excluded ?? [])],
     members: [...(seed.members ?? [])],
+    /* PW-550 — 앱이 넘긴 서버 대상 명단(캘리브레이션이 시작돼 고칠 수 없는 카드만). 있으면 조건으로 다시 세지 않고 이 명단을 그린다 —
+       판정 기준이 다른 옛 위원회가 한 사이클에 섞여도 카드마다 서버 대상과 같다. 고칠 수 있는 카드는 null. */
+    fixedMemberIds: Array.isArray(seed.fixedMemberIds) ? [...seed.fixedMemberIds] : null,
   };
 }
 
@@ -2125,6 +2128,7 @@ function initialCommitteeCards(D, CI) {
         added: one.added,
         excluded: one.excluded,
         members: one.committee,
+        fixedMemberIds: one.fixedMemberIds,
       }),
     );
   }
@@ -2146,6 +2150,10 @@ function matchesCommitteeCardScope(card, m) {
 /* 유효 대상 = (조건 매칭 ∪ 추가) − 제외. 위원 겸 대상자도 대상자다(PW-3362 · spec-calibration §3.3 —
    위원장 표에서만 [이해상충 제외]로 숨고, 막는 것은 본인 등급 조정뿐). 서버 resolveCalibrationTargets 와 같은 명단. */
 function committeeRosterOf(card, targetMembers) {
+  if (card.fixedMemberIds) {
+    const fixed = new Set(card.fixedMemberIds);
+    return targetMembers.filter((m) => fixed.has(m.id));
+  }
   const added = new Set(card.added);
   const excluded = new Set(card.excluded);
   return targetMembers.filter(
