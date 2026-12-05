@@ -1346,6 +1346,8 @@
   transition: background 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .admin-emp-row:hover { background: var(--colors-grayLight-50, #fafafa); }
+/* 상세가 없는 줄(초대 탭) — 손 모양 · 올림 배경 없음(admin-spec §7.1 «상세가 없는 표» · PW-3451) */
+.admin-emp-row.is-static:hover { background: var(--bg-quaternary); }
 .admin-emp-row-main {
   display: flex;
   align-items: center;
@@ -1544,6 +1546,10 @@
   border-color: var(--bg-brand-solid);
   box-shadow: 0 8px 20px rgba(10, 13, 18, 0.06);
 }
+/* 줄 전체가 구성원 상세를 연다(admin-spec §7.1-A «소속 미지정 탭은 나» · PW-3451) — 손 모양 · 올림 배경 */
+.admin-emp-unassigned-row.is-clickable { cursor: pointer; transition: border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), background 0.15s cubic-bezier(0.16, 1, 0.3, 1); }
+.admin-emp-unassigned-row.is-clickable:hover { background: var(--colors-grayLight-50, #fafafa); }
+.admin-emp-unassigned-row.is-clickable:focus-visible { outline: 2px solid var(--bg-brand-solid); outline-offset: 2px; }
 .admin-emp-unassigned-info { flex: 1; min-width: 0; }
 .admin-emp-unassigned-name {
   display: flex;

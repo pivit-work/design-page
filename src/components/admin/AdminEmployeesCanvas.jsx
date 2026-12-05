@@ -1281,6 +1281,31 @@ function ManagerPicker({ candidates, labels, onPick, trigger, disabled = false }
   );
 }
 
+/**
+ * 줄 전체가 상세를 여는 목록 줄(admin-spec §7.1 — 줄 안의 버튼·링크·입력·팝업을 누를 때와
+ * 글자를 끌어 고르는 중에는 열지 않는다 · Tab 으로 줄에 초점 · Enter 로 연다).
+ * React 는 포털 안 클릭도 줄로 올려 보내므로, 화면에서 줄 밖인 클릭(소속 팝업)은 거른다.
+ */
+const ROW_CONTROL = 'button, a, input, select, textarea, label, [role="button"], [role="checkbox"], [role="switch"], [role="menu"], [role="dialog"], [role="listbox"], .admin-emp-unassigned-action';
+function unassignedRowOpenProps(open) {
+  return {
+    tabIndex: 0,
+    onClick: (e) => {
+      const row = e.currentTarget;
+      if (!(e.target instanceof Node) || !row.contains(e.target)) return;
+      const ctl = e.target instanceof Element ? e.target.closest(ROW_CONTROL) : null;
+      if (ctl && ctl !== row && row.contains(ctl)) return;
+      if (typeof window !== 'undefined' && String(window.getSelection?.() ?? '').length > 0) return;
+      open();
+    },
+    onKeyDown: (e) => {
+      if (!isEnterKey(e) || e.target !== e.currentTarget) return;
+      e.preventDefault();
+      open();
+    },
+  };
+}
+
 /* ── 탭 B: 미배정 관리 ──────────────────────────────────── */
 function UnassignedTab({
   members, orgUnits, labels, renderAvatar, onAssignOrgUnit, onChangeAffiliations, affiliationApproval,
@@ -1290,6 +1315,9 @@ function UnassignedTab({
      [조직장 지정 →]을 비활성으로 두고 이 글을 툴팁으로 단다. 지정 자격이 아니라 «이동할 화면을
      열 수 있는가»라 버튼을 숨기지 않는다. */
   goOrgUnitsBlockedTip,
+  /* 줄 빈 곳을 누르면 구성원 상세(admin-spec §7.1-A «소속 미지정 탭은 구성원 목록과 같이 나» · PW-2797 · PW-3451).
+     (member, rows) — 구성원 목록 이름 버튼과 같은 길. 없으면 줄은 눌리지 않는다. */
+  onOpenMember,
 }) {
   const [pickerFor, setPickerFor] = useState(null);
   const orgTree = useMemo(() => buildOrgTree(orgUnits), [orgUnits]);
@@ -1337,7 +1365,12 @@ function UnassignedTab({
         ) : (
           <div className="admin-emp-unassigned-list">
             {noOrg.map((m) => (
-              <div key={m.id} className="admin-emp-unassigned-row">
+              <div
+                key={m.id}
+                className={`admin-emp-unassigned-row${onOpenMember ? ' is-clickable' : ''}`}
+                data-testid={`unassigned-row-${m.id}`}
+                {...(onOpenMember ? unassignedRowOpenProps(() => onOpenMember(m, noOrg)) : {})}
+              >
                 {renderAvatar ? renderAvatar(m, 32) : <AvatarFallback row={m} size={32} />}
                 <div className="admin-emp-unassigned-info">
                   <div className="admin-emp-unassigned-name">
@@ -1760,7 +1793,8 @@ function InvitesTab({
         ) : (
           <div className="admin-emp-list">
             {filtered.map((inv) => (
-              <div key={inv.id} className="admin-emp-row">
+              /* 초대 줄은 상세가 없다 — 눌리지 않고 올려도 배경이 그대로(admin-spec §7.1-A «초대 탭은 다» · PW-3451) */
+              <div key={inv.id} className="admin-emp-row is-static" data-testid={`invite-row-${inv.id}`}>
                 <div className="admin-emp-row-info">
                   {/* 칩이 여럿이면 다음 줄로 — 한 줄에 몰면 한글이 글자마다 꺾여 행이 세로로 늘어난다 */}
                   <div className="admin-emp-row-name" style={{ flexWrap: 'wrap', rowGap: 'var(--spacing-xs)' }}>
@@ -9357,6 +9391,12 @@ export default function AdminEmployeesCanvas({
     setDetailSeq(Array.isArray(rows) ? rows.map((r) => r.id) : null);
     detailRoute.onNavigate({ memberId: m.id, tab: 'person', replace: false });
   };
+  /** 목록에서 한 사람을 연다 — 구성원 목록 이름 버튼 · 소속 미지정 탭 줄이 같은 길(PW-3451). */
+  const openMemberFromList = (m, rows) => guardMember(m, () => {
+    if (detailRoute) openDetail(m, rows);
+    else setEditMemberId(m.id);
+    onOpenMember?.(m.id);
+  });
   /** 순서의 앞/뒤 사람 — 그 사이 등록 취소돼 없는 사람은 건너뛰고 알린다(정책서 E2) */
   /* 목록에는 아직 있는데 열어 보니 서버에 없던 사람(다른 창에서 등록 취소 · 404) — 다시 넘길 때도 건너뛴다 */
   const [goneIds, setGoneIds] = useState(() => new Set());
@@ -9670,11 +9710,7 @@ export default function AdminEmployeesCanvas({
             affiliationApproval={canEdit ? affiliationApproval : undefined}
             affiliationLockedIds={affiliationLockedIds}
             /* 같은 사람을 다른 길로 고칠 때(PW-1333 · §3.1-G 권고 2) — 저장 전 칸이 있는 사람만 막는다 */
-            onOpenEdit={(m, rows) => guardMember(m, () => {
-              if (detailRoute) openDetail(m, rows);
-              else setEditMemberId(m.id);
-              onOpenMember?.(m.id);
-            })}
+            onOpenEdit={openMemberFromList}
             onDeactivate={canEdit && onDeactivateMember ? (m) => guardMember(m, () => onDeactivateMember(m)) : undefined}
             onCancelOffboarding={canEdit ? onCancelOffboarding : undefined}
             onAssignManager={onAssignManager}
@@ -9750,6 +9786,7 @@ export default function AdminEmployeesCanvas({
           leaderGaps={leaderGaps}
           onGoAssignLeader={canEdit ? onGoAssignLeader : undefined}
           goOrgUnitsBlockedTip={goOrgUnitsBlockedTip}
+          onOpenMember={openMemberFromList}
           /* 대표는 전체 구성원 행 메뉴에서 지정한다 — 그 메뉴가 서는 조건과 같게 건다. */
           onGoAssignCeo={canEdit && onAssignCeo && onReleaseCeo ? () => goTab('members') : undefined}
         />
