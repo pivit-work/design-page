@@ -6230,6 +6230,79 @@ function MemberTwoFactorRow({ memberId, twoFactor, labels, onReset }) {
   );
 }
 
+/* 구성원 상세 «로그인 보안» 의 «비밀번호» 줄 (pivit-work PW-3567 · admin-spec §3.2.12 «비밀번호 재설정 메일» 행 · 상세 정책서 v1.6 §5~§7).
+   어드민은 비밀번호를 정하거나 보지 않는다 — 그 사람의 업무 이메일로 재설정 메일만 보낸다. 사유는 받지 않는다.
+   `passwordReset` = { state:'ready', confirmTitle, confirmHint, hint?, disabledReason? } | { state:'unjoined', message } — 문구는 앱이 만든다.
+   퇴사가 실행된 사람은 부르는 쪽이 `passwordReset` 을 넘기지 않는다(줄이 없다). `disabledReason` 이 있으면(대신 로그인 세션) 버튼을 끄고 그 글을 툴팁으로.
+   `onSend(memberId) => Promise` — 풀리면 상자를 닫는다(성공 · 발송 제한 토스트는 앱 몫). 던지면 상자를 두고 그 message 를 상자 안에 보인다.
+   줄 모양은 위 «2단계 인증» 줄 · 확인 상자는 [초기화] 확인 영역 그대로(새 시각 언어 0건). 사람이 바뀌면 부르는 쪽이 `key` 로 새로 그린다. */
+function MemberPasswordResetRow({ memberId, passwordReset, labels, onSend }) {
+  const L = labels.panel.passwordReset || {};
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const close = () => { setOpen(false); setError(''); };
+  const submit = async () => {
+    if (busy || !onSend) return;
+    setBusy(true);
+    setError('');
+    try {
+      await onSend(memberId);
+      setBusy(false);
+      close();
+    } catch (e) {
+      setBusy(false);
+      if (!isNotifiedFailure(e)) setError(failureText(e, L.failed || '메일을 보내지 못했어요. 다시 시도해 주세요.'));
+    }
+  };
+  const rowName = <span className="admin-emp-manager-name">{L.row || '비밀번호'}</span>;
+  if (passwordReset.state === 'unjoined') {
+    return (
+      <div className="admin-emp-manager-readonly is-wrap" data-testid="employees-panel-password-reset">
+        {rowName}
+        <span className="admin-emp-manager-note" data-testid="employees-panel-password-reset-unjoined">{passwordReset.message}</span>
+      </div>
+    );
+  }
+  const sendBtn = (
+    <Button className="admin-emp-btn is-secondary is-sm admin-emp-two-factor-reset"
+      disabled={!!passwordReset.disabledReason || !onSend}
+      aria-disabled={passwordReset.disabledReason ? 'true' : undefined}
+      onClick={() => setOpen(true)} data-testid="employees-panel-password-reset-open">{L.send || '재설정 메일 보내기'}</Button>
+  );
+  return (
+    <>
+      <div className="admin-emp-manager-readonly is-wrap" data-testid="employees-panel-password-reset">
+        {rowName}
+        {passwordReset.hint ? <span className="admin-emp-manager-note">{passwordReset.hint}</span> : null}
+        {!open ? (
+          passwordReset.disabledReason ? (
+            <Tooltip content={passwordReset.disabledReason}>
+              <span className="admin-emp-two-factor-reset" tabIndex={0} data-testid="employees-panel-password-reset-blocked">{sendBtn}</span>
+            </Tooltip>
+          ) : sendBtn
+        ) : null}
+      </div>
+      {open ? (
+        <div className="admin-emp-two-factor-confirm" data-testid="employees-panel-password-reset-confirm"
+          onKeyDown={(e) => { if (e.key === 'Escape' && !busy) { e.stopPropagation(); close(); } }}>
+          <p className="admin-emp-field-label" data-testid="employees-panel-password-reset-confirm-title">{passwordReset.confirmTitle}</p>
+          <p className="admin-emp-manager-note">{passwordReset.confirmHint}</p>
+          {error ? (
+            <span className="admin-emp-status-date-note is-error" role="alert" data-testid="employees-panel-password-reset-error">{error}</span>
+          ) : null}
+          <div className="admin-emp-two-factor-actions">
+            <Button className="admin-emp-btn is-secondary is-sm" disabled={busy} onClick={close}
+              data-testid="employees-panel-password-reset-cancel">{L.cancel || '취소'}</Button>
+            <Button className="admin-emp-btn is-primary is-sm" disabled={busy} autoFocus onClick={() => { submit(); }}
+              data-testid="employees-panel-password-reset-send">{busy ? (L.sending || '보내는 중…') : (L.confirm || '보내기')}</Button>
+          </div>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 function EmployeesEditPanel({
   /* 상세 페이지로 그릴 때(pivit-work PW-2797) — `{ tab, onTab(tab), editing, onEdit(), onCancel(), onSaved({ draft }), pos, total,
      canPrev, canNext, onPrev(), onNext(), onBack(), canViewComp, confirmLeave() => Promise<boolean>, onDirtyChange(bool), loadFailed, onRetry }`.
@@ -6240,6 +6313,8 @@ function EmployeesEditPanel({
   onRehireMember,
   /* 구성원 2단계 인증 초기화 (pivit-work PW-2320) — `(memberId, reason) => Promise`. 없으면 [초기화]를 그리지 않는다. */
   onTwoFactorReset,
+  /* 구성원 비밀번호 재설정 메일 (pivit-work PW-3567) — `(memberId) => Promise`. 없으면 «비밀번호» 줄의 버튼이 꺼진다. */
+  onPasswordResetMail,
   member, orgUnits, labels, renderAvatar, canEdit,
   /* 소속 팝업에서 고를 수 없는 조직(회사 맨 위 · pivit-work PW-3161) — 목록 · 미배정 팝업과 같은 `(member) => string[]` */
   affiliationLockedIds,
@@ -7582,7 +7657,7 @@ function EmployeesEditPanel({
 
   /* «로그인 보안» — 섹션은 늘 보인다(pivit-work PW-2320). 위에서부터 «2단계 인증» 줄 · 잠긴 동안에만 «로그인 잠금» 줄.
      머리의 `필수 대상 / 대상 아님` 배지는 앱이 판정을 내려 준다(`twoFactor.requiredLabel`). 해제 버튼은 두지 않는다(§3.9-G-5). */
-  const loginLockBlock = inTab('person') && (member.twoFactor || member.loginLock) && (
+  const loginLockBlock = inTab('person') && (member.twoFactor || member.loginLock || member.passwordReset) && (
     <>
       <SectionLabel>
         {labels.panel.loginSecuritySection || '로그인 보안'}
@@ -7607,6 +7682,10 @@ function EmployeesEditPanel({
         <span className="admin-emp-status-date-note is-error" role="alert" data-testid="employees-panel-login-lock-error">
           {member.loginLock.message}
         </span>
+      ) : null}
+      {/* pivit-work PW-3567 — «로그인 잠금» 줄(없으면 «2단계 인증» 줄) 아래 «비밀번호» 줄. 잠금 해제 버튼은 여전히 없다(§3.9-G-5) */}
+      {member.passwordReset ? (
+        <MemberPasswordResetRow key={member.id} memberId={member.id} passwordReset={member.passwordReset} labels={labels} onSend={onPasswordResetMail} />
       ) : null}
     </>
   );
@@ -9117,6 +9196,8 @@ export default function AdminEmployeesCanvas({
   onCancelRegistration,
   /* 구성원 상세 «로그인 보안» 2단계 인증 [초기화] (pivit-work PW-2320) — `(memberId, reason) => Promise` */
   onTwoFactorReset,
+  /* 구성원 상세 «로그인 보안» [재설정 메일 보내기] (pivit-work PW-3567) — `(memberId) => Promise` */
+  onPasswordResetMail,
   /* 일괄 처리 부분 실패 — 목록 뷰로 그대로 넘긴다(`EmployeesListView` 주석). */
   bulkFailure,
   onDismissBulkFailure,
@@ -9601,6 +9682,7 @@ export default function AdminEmployeesCanvas({
             onSave={onSaveMembers}
             onRehireMember={canEdit && canInvite ? openRehire : undefined}
             onTwoFactorReset={onTwoFactorReset}
+            onPasswordResetMail={onPasswordResetMail}
             onChangeAffiliations={onChangeAffiliations}
             appointmentTypeOptions={canEdit ? appointmentTypeOptions : undefined}
             inferAppointmentType={inferAppointmentType}
