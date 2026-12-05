@@ -2024,7 +2024,8 @@
 .sq-graph-band-name { position: absolute; left: var(--spacing-md); top: var(--spacing-xxs); font-size: 12px; font-weight: 600; line-height: 18px; color: var(--text-tertiary); }
 
 /* 무대 위 줄 «팀 … → 스쿼드 …» (PW-2607) — 지금 쪽만 진하게 */
-.sq-iso-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-xs); min-height: 32px; margin: 0; }
+/* 요약 줄 — 14/24 500 · text-primary (Figma 17945:80317) */
+.sq-iso-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-xs); min-height: 32px; margin: 0; font-size: 14px; line-height: 24px; font-weight: 500; color: var(--text-primary); }
 .sq-iso-off { color: var(--text-tertiary); transition: color 0.4s; }
 
 /* ── 기둥 무대 «한눈에» · 조직도 «입체» (pivit-work PW-2616 · 기획 §5-7 v3.49 임시 적용) ──
@@ -2042,10 +2043,10 @@
 .sq-pillar-results .dp-btn.is-on, .sq-pillar-results .dp-btn:hover { background: var(--alpha-black-5); }
 .sq-pillar-empty { padding: var(--spacing-md); font-size: 13px; line-height: 20px; color: var(--text-secondary); }
 .sq-pillar-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-md); padding: 0 var(--spacing-3xl) var(--spacing-lg); }
-.sq-pillar-tools-label { font-size: 12px; font-weight: 700; color: var(--text-tertiary); margin-right: var(--spacing-xxs); }
-.dp-btn.sq-pillar-chip { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: var(--spacing-sm); height: 28px; padding: 0 var(--spacing-md); border-radius: 8px; background: var(--alpha-black-5); color: var(--text-tertiary); font-size: 13px; line-height: 18px; font-weight: 600; }
-.dp-btn.sq-pillar-chip b { font-weight: 700; color: var(--text-primary); }
-.dp-btn.sq-pillar-chip[aria-pressed='true'] { background: var(--bg-brand-solid); color: var(--text-white); }
+/* 살펴보기 칩 — 흰 알약(Figma 17945:81100): 12·8 안쪽 여백 · 테두리 alpha-black-5 · 13/20 600 */
+.dp-btn.sq-pillar-chip { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: var(--spacing-xs); padding: var(--spacing-md) var(--spacing-lg); border: 1px solid var(--alpha-black-5); border-radius: var(--radius-full); background: var(--bg-quaternary); color: var(--text-tertiary); font-size: 13px; line-height: 20px; font-weight: 600; }
+.dp-btn.sq-pillar-chip b { font-weight: 600; color: var(--text-primary); }
+.dp-btn.sq-pillar-chip[aria-pressed='true'] { background: var(--bg-brand-solid); border-color: transparent; color: var(--text-white); }
 .dp-btn.sq-pillar-chip[aria-pressed='true'] b { color: var(--text-white); }
 .dp-btn.sq-pillar-chip:focus-visible, .dp-btn.sq-pillar-fam:focus-visible { outline: 2px solid var(--border-brand); outline-offset: 2px; }
 .sq-pillar-overload { margin: 0 var(--spacing-3xl) var(--spacing-lg); }
@@ -2055,6 +2056,16 @@
 .sq-pillar-scroll { overflow: auto; height: clamp(560px, calc(100vh - 300px), 760px); cursor: grab; display: flex; user-select: none; }
 .sq-pillar-scroll:active { cursor: grabbing; }
 .sq-pillar-svg { display: block; flex: none; margin: auto; }
+/* 3D 캔버스(SquadPillarScene3D) — 판 전체에 깔리고, 그 위의 SVG 가 이름표·누름 자리를 맡는다 */
+.sq-pillar-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; opacity: 0; transition: opacity 320ms; transform-origin: 0 0; will-change: transform; }
+.sq-pillar.is-3d .sq-pillar-canvas { opacity: 1; }
+/* 끌어서 그림 밖이 드러나는 동안 보이는 바탕 — 3D 바닥과 가까운 회색 */
+.sq-pillar.is-3d .sq-pillar-wrap { background: var(--utility-gray-100); }
+.sq-pillar-scroll { position: relative; }
+.sq-pillar-body { opacity: 0; }
+.sq-pillar-token:focus-visible .sq-pillar-body { opacity: 0.5; }
+/* 마우스로 눌러 고른 기둥에는 브라우저 기본 테두리(파란 네모)를 그리지 않는다 — 고름은 판 색과 이름표가 알린다 */
+.sq-pillar-token:focus:not(:focus-visible) { outline: none; }
 .sq-pillar-zoom { position: absolute; top: 12px; right: 12px; z-index: 2; }
 .sq-pillar-plates, .sq-pillar-labels { transition: opacity 380ms; }
 .sq-pillar-node { cursor: pointer; }
@@ -2062,6 +2073,12 @@
 .sq-pillar-token:focus-visible { outline: none; }
 .sq-pillar-token:focus-visible > :first-child { stroke: var(--border-brand); }
 .sq-pillar.is-far .sq-pillar-tag.is-name:not(.is-lit) { display: none; }
+/* 고른 사람 이름표 알약 — Shadows/shadow-2xl (Figma 17945:81130) */
+.sq-pillar-pick-pill { filter: var(--shadows-tooltip-lg); }
+/* 바닥에 누운 달성률 막대의 빈 길 — 흰 길에 옅은 테두리 */
+.sq-pillar-floor-track { fill: var(--utility-gray-100); }
+.sq-pillar-floor-lip { fill: var(--alpha-white-90); }
+.sq-pillar-floor-shade { stop-color: var(--alpha-black-40); }
 .sq-pillar-dock { position: absolute; z-index: 3; top: 12px; left: 12px; width: 340px; max-height: calc(100% - 24px); overflow: auto; padding: var(--spacing-3xl); border: 1px solid var(--border-secondary); border-radius: 16px; background: var(--bg-primary); box-shadow: var(--shadows-shadow-md); font-size: 14px; line-height: 20px; color: var(--text-secondary); }
 .sq-pillar-dock[hidden] { display: none; }
 .dp-btn.sq-pillar-dock-x { all: unset; cursor: pointer; position: absolute; top: 16px; right: 16px; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; color: var(--text-tertiary); }

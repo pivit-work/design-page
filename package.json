@@ -101,9 +101,12 @@
   "dependencies": {
     "gsap": "^3.15.0",
     "html-to-image": "^1.11.13",
+    "oidn-webgpu": "^0.6.2",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
-    "three": "^0.183.2"
+    "three": "^0.187.0",
+    "three-gpu-pathtracer": "^0.0.30",
+    "three-mesh-bvh": "^0.10.0"
   },
   "devDependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "^4.7.1",

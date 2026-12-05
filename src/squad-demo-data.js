@@ -108,3 +108,76 @@ export const SQUADS = [
     ],
   },
 ];
+
+/* ── 「항목 수: 아주 많음」 — 기본 데모의 10배 ───────────────────────────────
+   사람 110명 · 팀 70개 · 스쿼드 50개 · 사업장 받침 3개. 기본 명부·원장을 그대로 두고 그 뒤에 만든 것을 붙인다.
+   무대(한눈에)가 큰 조직에서도 읽히는지, 그리는 속도가 버티는지 보는 데 쓴다. 난수는 씨앗이 정해져 있어 늘 같은 그림이다. */
+const BULK_SURNAMES = ['김', '이', '박', '최', '정', '강', '조', '윤', '장', '임', '한', '오', '서', '신', '권', '황', '안', '송', '류', '홍'];
+const BULK_GIVEN = ['민서', '도윤', '하준', '서연', '지호', '수아', '예준', '지유', '시우', '하린', '주원', '채원', '건우', '소율', '유준', '다인', '현준', '나은', '선우', '지안', '은호', '가윤', '태윤', '서아', '준서'];
+const BULK_TITLES = ['사원', '사원', '대리', '대리', '과장', '매니저', '차장'];
+const BULK_TEAM_HEADS = ['플랫폼', '결제', '검색', '추천', '데이터', '인프라', '보안', '모바일', '웹', '디자인', '브랜드', '콘텐츠', '영업', '파트너', '고객성공', '재무', '법무', '채용', '교육', '운영', '품질'];
+const BULK_TEAM_TAILS = ['1팀', '2팀', '기획팀', '운영팀'];
+const BULK_SQUAD_HEADS = ['온보딩', '결제 전환', '검색 품질', '추천 모델', '알림', '대시보드', '권한 관리', '리포트', '모바일 앱', '디자인 토큰', '성능 개선', '데이터 마트', '보안 점검', '파트너 연동', '글로벌 진출', '가격 정책', '고객 여정', '채용 브랜딩', '교육 과정', '운영 자동화', '품질 지표', '실험 플랫폼', '메시지 센터'];
+const BULK_SQUAD_TAILS = ['스쿼드', 'TF', '개선 스쿼드'];
+const BULK_COLORS = ['#2e90fa', '#7a5af8', '#f79009', '#d444f1', '#6172f3', '#17b26a', '#ee46bc', '#0ba5ec', '#ff692e', '#3ccb7f', '#fac515', '#9b8afb'];
+const BULK_STATUS = ['working', 'working', 'working', 'working', 'standby', 'leave'];
+
+/** 묶음 층 한 단(「사업장」) — 스쿼드 판이 사업장 받침 위에 올라선다. 실제 앱(스쿼드 편성 › 한눈에)의 쌓임과 같다 */
+export const SQUAD_GROUP_LEVELS_MANY = ['사업장'];
+export const SQUAD_GROUPS_MANY = [
+  { id: 'g-seoul', level: 0, name: '서울타운', color: '#6172f3', headUserId: null, parentId: null },
+  { id: 'g-cheonan', level: 0, name: '천안타운', color: '#17b26a', headUserId: null, parentId: null },
+  { id: 'g-yongin', level: 0, name: '용인 물류센터', color: '#fac515', headUserId: null, parentId: null },
+];
+
+function buildBulk() {
+  let seed = 20261205;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  const pick = (list) => list[Math.floor(rnd() * list.length)];
+
+  const baseTeams = [...new Set(SQUAD_PEOPLE.map((p) => p.team))];
+  const teams = [...baseTeams];
+  for (let i = 0; teams.length < baseTeams.length * 10; i += 1) {
+    teams.push(`${BULK_TEAM_HEADS[i % BULK_TEAM_HEADS.length]} ${BULK_TEAM_TAILS[Math.floor(i / BULK_TEAM_HEADS.length) % BULK_TEAM_TAILS.length]}`);
+  }
+
+  const people = [...SQUAD_PEOPLE];
+  const names = new Set(people.map((p) => p.name));
+  for (let i = 0; people.length < SQUAD_PEOPLE.length * 10; i += 1) {
+    let name = `${pick(BULK_SURNAMES)}${pick(BULK_GIVEN)}`;
+    if (names.has(name)) name = `${name}${i}`;
+    names.add(name);
+    // 새 팀부터 한 명씩 돌려 채운다 — 빈 팀이 없다
+    const team = teams[baseTeams.length + (i % (teams.length - baseTeams.length))];
+    people.push(person(`u-bulk-${i}`, name, pick(BULK_TITLES), team, { color: pick(BULK_COLORS), status: pick(BULK_STATUS) }));
+  }
+
+  const squads = [...SQUADS];
+  const extra = people.slice(SQUAD_PEOPLE.length);
+  for (let i = 0; squads.length < SQUADS.length * 10; i += 1) {
+    const size = 1 + Math.floor(rnd() * 7);
+    const start = Math.floor(rnd() * extra.length);
+    const members = Array.from({ length: size }, (_, k) => {
+      const u = extra[(start + k * 7) % extra.length];
+      // 열에 하나는 캐파를 정하지 않은 사람이다
+      return m(u.id, Math.round(100 / size), rnd() < 0.1 ? null : 10 + Math.floor(rnd() * 6) * 10, k === 0 ? 'lead' : 'member');
+    });
+    const head = BULK_SQUAD_HEADS[i % BULK_SQUAD_HEADS.length];
+    const tail = BULK_SQUAD_TAILS[Math.floor(i / BULK_SQUAD_HEADS.length) % BULK_SQUAD_TAILS.length];
+    squads.push({
+      id: `sq-bulk-${i}`, kind: tail === 'TF' ? 'tf' : 'squad', name: `${head} ${tail}`,
+      mission: `${head} 과제를 분기 안에 마친다`,
+      color: BULK_COLORS[i % BULK_COLORS.length], status: rnd() < 0.8 ? 'active' : 'planned',
+      startDate: '2026-08-01', endDate: '2027-02-28',
+      members: [...new Map(members.map((x) => [x.userId, x])).values()],
+      projects: [],
+      // 일곱에 하나는 어느 사업장에도 묶이지 않은 스쿼드다 — 받침 없이 바닥에 선다
+      groupId: i % 7 === 6 ? null : SQUAD_GROUPS_MANY[i % SQUAD_GROUPS_MANY.length].id,
+    });
+  }
+  return { people, squads };
+}
+
+const BULK = buildBulk();
+export const SQUAD_PEOPLE_MANY = BULK.people;
+export const SQUADS_MANY = BULK.squads;

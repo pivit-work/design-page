@@ -1,0 +1,795 @@
+/**
+ * 기둥 무대의 3D 그림 (three.js · WebGPU). `SquadPillarStage` 의 SVG 가 이름표·누름 자리를 그대로 맡고, 이 장면은 그 밑에서
+ * 판·받침·기둥의 «몸»만 그린다 — 자리 계산(`squadPillarLayout.js`)은 한 벌이고, 카메라가 SVG 의 등각 투영과 똑같다.
+ *
+ * 투영: 바닥 좌표 (x, y, z↑) → three (X = x, Y = z, Z = y). 카메라는 (1,1,1) 방향의 직교 카메라라
+ * 화면 = ((X − Z)·cos30°, (X + Z)·sin30° − Y) / √1.5 — `pillarIso` 를 √1.5 로 나눈 것과 같다.
+ *
+ * 그리는 방법 두 가지:
+ *  - WebGPU 가 되면 `three-gpu-pathtracer` 로 빛을 따라가며(간접광 · 부드러운 그림자 · 유리 굴절) 멈춘 화면을 다듬는다.
+ *  - 안 되면(WebGL2 대체) 그림자 지도를 쓰는 보통 그림 한 장이다. 재생(기둥이 날아가는 동안)도 이쪽으로 그린다.
+ *
+ * 이 파일은 `import()` 로 늦게 불린다 — three.js 는 이 보기에 들어올 때만 내려받는다.
+ */
+import * as THREE from 'three/webgpu';
+import { attribute, float, max, min, mix, smoothstep, uv, vec2, vec3 } from 'three/tsl';
+
+import { WebGPUPathTracer, OIDNDenoiser } from 'three-gpu-pathtracer/webgpu';
+import { initUNetFromURL } from 'oidn-webgpu';
+import { PILLAR, PILLAR_OVER, flattenNodes } from './squadPillarLayout.js';
+
+const ISO = Math.sqrt(1.5);
+const CAM_DIST = 20000;
+const FLOOR_SIZE = 24000;
+const DOT_PERIOD = PILLAR.cell;
+/** 멈춘 화면을 이만큼 모으면 그만 그린다 */
+/**
+ * 패스 트레이싱(멈추면 빛을 모아 다듬는 그림)을 쓸지 — 끈다. 매 프레임 같은 실시간 그림만 그려, 움직일 때와 멈췄을 때가 같고 가볍다.
+ * 켜면 WebGPU 에서 멈춘 뒤 몇 초에 걸쳐 다듬은 그림으로 바뀐다(유리 굴절 · 번지는 빛).
+ */
+const PATH_TRACE = false;
+/** 그리는 차례(투명 차례 안에서) — 판에 비친 그림 다음에 기둥 */
+const REFLECT_ORDER = 1;
+/** 스쿼드판 밝기 — 판 색 토큰에 곱한다(1 = 토큰 그대로) */
+const PLATE_DIM = 0.97;
+const TOKEN_ORDER = 2;
+const MAX_SAMPLES = 96;
+/** 빛 모으기에 프레임마다 쓰는 GPU 시간(ms) — 화면(60fps = 16ms)의 절반 아래로 묶어 브라우저가 버벅이지 않게 한다 */
+const TRACE_FRAME_MS = 6;
+/** 움직임이 멎고 이만큼 지나야 빛을 모으기 시작한다 · 이만큼 모이면 보통 그림 대신 내보인다(그 전의 거친 그림은 안 보인다) */
+const SETTLE_MS = 140;
+const REVEAL_SAMPLES = 8;
+
+// ── 모서리가 둥근 기둥꼴 ── 윤곽(바닥에서 본 닫힌 선)을 위로 세우고 윗모서리를 둥글린다. 법선을 식으로 넣어 면이 매끈하다.
+function circleOutline(r, n = 48) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    out.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, nx: Math.cos(a), nz: Math.sin(a) });
+  }
+  return out;
+}
+function roundRectOutline(w, d, r, n = 8) {
+  const rr = Math.min(r, w / 2 - 0.01, d / 2 - 0.01);
+  const out = [];
+  const corner = (cx, cz, a0) => {
+    for (let i = 0; i <= n; i++) {
+      const a = a0 + (i / n) * (Math.PI / 2);
+      out.push({ x: cx + Math.cos(a) * rr, z: cz + Math.sin(a) * rr, nx: Math.cos(a), nz: Math.sin(a) });
+    }
+  };
+  corner(w / 2 - rr, d / 2 - rr, 0);
+  corner(-w / 2 + rr, d / 2 - rr, Math.PI / 2);
+  corner(-w / 2 + rr, -d / 2 + rr, Math.PI);
+  corner(w / 2 - rr, -d / 2 + rr, Math.PI * 1.5);
+  return out;
+}
+function prismGeometry(outline, h, bevel, seg = 6, grad = false, tint = null) {
+  // tint: 꼭지점 색 — 옆면은 위 테두리(edge)에서 발치(foot)로 물들고, 윗면은 자리마다 `at(x, z)` 가 정한다
+  const colr = [];
+  const pushC = (c) => colr.push(c.r, c.g, c.b);
+  const sideC = new THREE.Color();
+  // grad: uv 의 v 를 높이(0 = 바닥 · 1 = 꼭대기)로 — 아래에서 위로 물드는 그라데이션 재질이 이 값을 읽는다
+  const gv = (y) => 0.02 + 0.96 * (y / h);
+  const b = Math.max(0.05, Math.min(bevel, h * 0.48));
+  const n = outline.length;
+  const pos = []; const nor = []; const uv = []; const idx = [];
+  const rings = [{ inset: 0, y: 0, phi: 0 }];
+  for (let k = 0; k <= seg; k++) {
+    const phi = (k / seg) * (Math.PI / 2);
+    rings.push({ inset: b * (1 - Math.cos(phi)), y: h - b + b * Math.sin(phi), phi });
+  }
+  rings.forEach(({ inset, y, phi }) => {
+    const c = Math.cos(phi); const s = Math.sin(phi);
+    outline.forEach((p) => {
+      pos.push(p.x - p.nx * inset, y, p.z - p.nz * inset);
+      nor.push(p.nx * c, s, p.nz * c);
+      if (grad) uv.push(0.5, gv(y)); else uv.push(p.x / DOT_PERIOD, p.z / DOT_PERIOD);
+      if (tint) pushC(sideC.copy(tint.foot).lerp(tint.edge, Math.min(1, y / h) ** 1.4));
+    });
+  });
+  for (let j = 0; j < rings.length - 1; j++) {
+    for (let i = 0; i < n; i++) {
+      const i2 = (i + 1) % n;
+      const A = j * n + i; const B = j * n + i2; const C = (j + 1) * n + i2; const D = (j + 1) * n + i;
+      idx.push(A, C, B, A, D, C);
+    }
+  }
+  const cap = (y, ny, inset) => {
+    const base = pos.length / 3;
+    pos.push(0, y, 0); nor.push(0, ny, 0); if (grad) uv.push(0.5, gv(y)); else uv.push(0, 0);
+    if (tint) pushC(ny > 0 ? tint.at(0, 0) : tint.foot);
+    outline.forEach((p) => {
+      pos.push(p.x - p.nx * inset, y, p.z - p.nz * inset);
+      nor.push(0, ny, 0);
+      if (grad) uv.push(0.5, gv(y)); else uv.push(p.x / DOT_PERIOD, p.z / DOT_PERIOD);
+      if (tint) pushC(ny > 0 ? tint.at(p.x, p.z) : tint.foot);
+    });
+    for (let i = 0; i < n; i++) {
+      const i2 = (i + 1) % n;
+      if (ny > 0) idx.push(base, base + 1 + i2, base + 1 + i);
+      else idx.push(base, base + 1 + i, base + 1 + i2);
+    }
+  };
+  cap(h, 1, b);
+  cap(0, -1, 0);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  if (tint) g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3));
+  g.setIndex(idx);
+  return g;
+}
+
+/** 아래(v=0)는 강조색, 위(v=1)는 몸 색 — 기둥을 아래에서 위로 물들인다 */
+function gradientTexture(bottom, top) {
+  const h = 64;
+  const data = new Uint8Array(4 * h);
+  const b = bottom.clone().convertLinearToSRGB(); const t = top.clone().convertLinearToSRGB();
+  for (let y = 0; y < h; y++) {
+    const k = y / (h - 1);
+    const e = Math.min(1, k * 1.25); const m = e * e * (3 - 2 * e);
+    data[y * 4] = Math.round(255 * (b.r + (t.r - b.r) * m));
+    data[y * 4 + 1] = Math.round(255 * (b.g + (t.g - b.g) * m));
+    data[y * 4 + 2] = Math.round(255 * (b.b + (t.b - b.b) * m));
+    data[y * 4 + 3] = 255;
+  }
+  const tex = new THREE.DataTexture(data, 1, h, THREE.RGBAFormat);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+// ── 빛 ── 위가 밝고 아래가 조금 어두운 하늘 한 장. 큰 네모 조명이 왼쪽 위에서 비춰 그림자가 오른쪽 아래로 부드럽게 떨어진다.
+/**
+ * 둘레 빛 — 아래는 어둡고 위는 밝은 하늘. `boxes` 는 스튜디오 조명판(밝은 네모)이다: 매끈한 겉면에 이 판이 비쳐
+ * 모서리와 기둥 옆구리에 밝은 반사가 맺힌다. `[u, t, 반너비, 반높이, 세기]` — u 는 방위(0~1), t 는 높이(0 아래 · 1 위)
+ */
+function skyTexture(top, bottom, boxes = []) {
+  const w = boxes.length ? 256 : 32; const h = w / 2;
+  const data = new Float32Array(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    // 줄 0 = 아래(천저) · 마지막 줄 = 위(천정)
+    const t = y / (h - 1);
+    const k = Math.min(1, Math.max(0, (t - 0.35) / 0.4));
+    const e = k * k * (3 - 2 * k);
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      data[i] = bottom.r + (top.r - bottom.r) * e;
+      data[i + 1] = bottom.g + (top.g - bottom.g) * e;
+      data[i + 2] = bottom.b + (top.b - bottom.b) * e;
+      data[i + 3] = 1;
+      const u = x / w;
+      for (const [bu, bt, hu, ht, gain] of boxes) {
+        let du = Math.abs(u - bu); du = Math.min(du, 1 - du);
+        // 가장자리가 부드러운 네모
+        const fx = 1 - Math.min(1, Math.max(0, (du - hu * 0.6) / (hu * 0.4)));
+        const fy = 1 - Math.min(1, Math.max(0, (Math.abs(t - bt) - ht * 0.6) / (ht * 0.4)));
+        const g = gain * fx * fx * fy * fy;
+        data[i] += g; data[i + 1] += g; data[i + 2] += g;
+      }
+    }
+  }
+  const tex = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.FloatType);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.LinearSRGBColorSpace;
+  tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** 판에 비친 기둥의 짙기 — 판에 닿은 쪽(v=0)이 가장 짙고 판 속으로 들어갈수록(v=1) 사라진다. 흰 바탕에 알파만 담는다 */
+function reflectionTexture() {
+  const h = 64;
+  const data = new Uint8Array(h * 4);
+  for (let y = 0; y < h; y++) {
+    const v = y / (h - 1);
+    data[y * 4] = 255; data[y * 4 + 1] = 255; data[y * 4 + 2] = 255; data[y * 4 + 3] = Math.round(255 * (1 - v) ** 1.5);
+  }
+  const tex = new THREE.DataTexture(data, 1, h, THREE.RGBAFormat);
+  tex.minFilter = THREE.LinearFilter; tex.magFilter = THREE.LinearFilter;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/** 바닥 점 무늬 — 칸(30)마다 점 하나 */
+function dotTexture(dot) {
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = size; c.height = size;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, size, size);
+  g.fillStyle = `#${dot.getHexString()}`;
+  g.beginPath(); g.arc(size / 2, size / 2, size * 0.028, 0, Math.PI * 2); g.fill();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/**
+ * @param {HTMLCanvasElement} canvas
+ * @param {object} opts
+ * @param {{ clay: string, floor: string, plate: string, dot: string, accent: string, accentSoft: string, glow: string, hot: string }} opts.palette  토큰에서 읽은 색(css 색 글자)
+ * @param {() => ({ l: number, t: number, r: number, b: number, w: number, h: number } | null)} opts.getView
+ *   지금 캔버스에 보여야 할 등각 화면 좌표의 네모(l·t·r·b)와 캔버스 css 크기(w·h). 프레임마다 묻는다
+ * @param {() => (Map<string, [number, number, number]> | null)} opts.getFlight  재생 중 기둥 자리(바닥 좌표) — 없으면 null
+ */
+export async function createPillarScene(canvas, { palette, getView, getFlight, denoiseWeightsUrl = null }) {
+  const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, trackTimestamp: true });
+  await renderer.init();
+  const traced = PATH_TRACE && renderer.backend?.isWebGPUBackend === true;
+  // 밝은 흰 장면이라 톤을 누르지 않는다 — 눌러 담으면 윗면·옆면·그림자가 한 덩어리로 뭉개진다
+  renderer.toneMapping = THREE.LinearToneMapping;
+  renderer.toneMappingExposure = 1.3;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.VSMShadowMap;
+
+  const col = (v) => new THREE.Color(v);
+  const scene = new THREE.Scene();
+  scene.background = col(palette.floor);
+  const sky = skyTexture(new THREE.Color(0.54, 0.58, 0.6), new THREE.Color(0.27, 0.3, 0.32), traced ? [] : [
+    [0.2, 0.8, 0.11, 0.09, 3],   // 윗면에 번지는 큰 판 — 카메라 맞은편 위
+    [0.62, 0.62, 0.035, 0.2, 7], // 기둥 옆구리에 세로로 맺히는 띠
+    [0.9, 0.6, 0.05, 0.12, 3],
+  ]);
+  scene.environment = sky;
+  // 실시간 그림 — 둘레 빛을 낮추고 해를 세워 그림자가 또렷이 진다
+  if (!traced) scene.environmentIntensity = 0.46;
+
+  const camera = new THREE.OrthographicCamera(-100, 100, 100, -100, 10, CAM_DIST * 2);
+  camera.position.set(1, 1, 1).normalize().multiplyScalar(CAM_DIST);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
+
+  // 재질 — 모두 흰 점토 한 가지 계열. 캐파 미설정 기둥만 젖빛 유리다
+  // 실시간 그림 — 매끈한 겉칠을 씌워 조명판이 비치게 한다
+  const coat = traced ? {} : { clearcoat: 0.7, clearcoatRoughness: 0.18 };
+  // 기둥 재질 — 실시간 그림에서는 «투명» 차례로 보내 비친 그림 다음에 그린다(불투명도 1 · 깊이는 그대로 쓴다)
+  const late = traced ? {} : { transparent: true, opacity: 1, depthWrite: true };
+  // 기둥 몸 — 아래는 진한 색, 위로 갈수록 옅은 색. 실시간 그림에서는 같은 그라데이션으로 살짝 스스로 빛나 그늘 쪽에서도 색이 죽지 않는다
+  const bodyMaterial = (low, high, fade = 0) => {
+    // fade: 윗색을 흰색 쪽으로 풀어 희미하게 한다
+    const map = gradientTexture(col(low), col(high).lerp(new THREE.Color(1, 1, 1), fade));
+    return new THREE.MeshPhysicalMaterial({
+      color: 0xffffff, roughness: 0.42, metalness: 0, map, ...coat, ...late,
+      ...(traced ? {} : { emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.16 }),
+    });
+  };
+  const mat = {
+    floor: new THREE.MeshPhysicalMaterial({ color: col(palette.floor), roughness: 0.55, metalness: 0, map: dotTexture(col(palette.dot)) }),
+    // 스쿼드·팀 판 — 평소에는 흰 점토. 고른 판만 색 유리(tintMaterial)로 바뀐다
+    // 스쿼드판 — 토큰 색에서 화면 밝기로 3% 낮춘다(실시간 그림에서만)
+    clay: new THREE.MeshPhysicalMaterial({ color: traced ? col(palette.plate) : col(palette.plate).convertLinearToSRGB().multiplyScalar(PLATE_DIM).convertSRGBToLinear(), roughness: 0.42, metalness: 0, ...coat }),
+    // 기둥 몸 — 아래는 브랜드 색, 위로 갈수록 흰색
+    body: bodyMaterial(palette.accent, traced ? palette.clay : palette.accentSoft),
+    // 자기 시간을 넘긴 사람의 기둥 — 발치는 같은 브랜드 색, 위로 갈수록 희미한 분홍으로 물든다(실시간 그림에서만 쓴다)
+    bodyHot: bodyMaterial(palette.accent, palette.hot, 0.7), // 시안: 분홍 30%
+    // 기둥 받침(코스터) · 스쿼드 없는 사람의 타일 — 판과 같은 점토지만 기둥과 같은 차례에 그린다
+    tokenClay: new THREE.MeshPhysicalMaterial({ color: col(palette.clay), roughness: 0.42, metalness: 0, ...coat, ...late }),
+    step: new THREE.MeshPhysicalMaterial({ color: col(palette.floor), roughness: 0.6, metalness: 0 }),
+    // 젖빛 유리 — 캐파를 정하지 않은 기둥 · «스쿼드 없음» 판. 빛이 속으로 번지고 모서리에 밝은 반사가 맺힌다
+    // 거의 비치지 않게 둔다 — 뒤에 선 기둥의 «비친 그림»(깊이 검사 없이 그린다)이 유리 몸을 뚫고 보이면 이상한 조각이 된다
+    // 실시간 그림에서는 빛을 꺾지 않는다 — 반쯤 비치는 몸에 매끈한 겉면만 씌운다(굴절은 패스 트레이싱일 때만)
+    glass: traced
+      ? new THREE.MeshPhysicalMaterial({ color: col(palette.clay), roughness: 0.5, metalness: 0, transmission: 1, ior: 1.22, thickness: 10 })
+      : new THREE.MeshPhysicalMaterial({ color: col(palette.clay), roughness: 0.2, metalness: 0, transparent: true, opacity: 0.86, clearcoat: 1, clearcoatRoughness: 0.1 }),
+    dim: new THREE.MeshPhysicalMaterial({ color: col(palette.clay), roughness: 0.5, metalness: 0, transparent: true, opacity: 0.16 }),
+  };
+
+  // 판에 비친 기둥(실시간 그림에서만 — 패스 트레이싱은 진짜로 비친다). 기둥 밑동을 판 아래로 뒤집어 한 번 더 그린다:
+  // 판에 가려지지 않게 깊이 검사 없이, 판 다음 · 기둥보다 먼저 그린다(REFLECT_ORDER < TOKEN_ORDER). 판 속으로 갈수록 사라진다
+  // 빛을 받지 않는 밝은 색으로 그린다 — 판(조금 어두운 흰색)보다 밝아야 «비친 빛»으로 읽힌다
+  const reflectOf = (c, opacity = 0.95) => new THREE.MeshBasicMaterial({
+    color: col(c).lerp(new THREE.Color(1, 1, 1), 0.12), map: reflectionTexture(),
+    transparent: true, opacity, depthTest: false, depthWrite: false,
+  });
+  const reflectMat = reflectOf(palette.accent);
+  // «캐파 미설정» 유리 기둥이 비친 것 — 판 색이라 거의 보이지 않지만, 뒤에 선 기둥의 반사가 이 기둥 발치로 삐져나오는 것을 덮는다
+  const reflectGlass = reflectOf(palette.plate, 0.665);
+
+  // 기둥 그림자(실시간 그림) — 그림자 지도 대신 판 위에 눕힌 그림으로 그린다: 발치는 짙고 멀수록 옅게 퍼지며, 발치에 기둥 색이 되비친다.
+  // 판·받침이 바닥에 드리우는 그림자는 그림자 지도가 그대로 맡는다
+  // 색·짙기는 셰이더가 uv 로 계산한다 — 발치(v=0)에서 가장 짙고, 멀어질수록 옅어지며 가장자리가 넓게 풀린다
+  const shadowMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+  {
+    const v = uv().y; // 0 = 발치, 1 = 끝
+    const d = uv().x.sub(0.5).abs().mul(2);
+    const soft = v.mul(0.5).add(0.1);
+    const lateral = smoothstep(soft.mul(-1).add(0.6), soft.mul(0.7).add(0.6), d).oneMinus();
+    const tintC = col(palette.accent);
+    shadowMat.colorNode = mix(vec3(0.1, 0.13, 0.17), vec3(tintC.r, tintC.g, tintC.b), v.oneMinus().pow(3).mul(0.3));
+    shadowMat.opacityNode = v.oneMinus().pow(1.5).mul(lateral).mul(0.8);
+  }
+  const shadowGeo = (wd, len) => geo(`shd:${wd.toFixed(0)}:${len.toFixed(0)}`, () => {
+    const g = new THREE.PlaneGeometry(wd, len, 12, 16);
+    g.rotateX(-Math.PI / 2);
+    g.rotateY(Math.PI);      // v=0(발치)이 원점 쪽, 끝이 +z
+    g.translate(0, 0, len / 2 - wd * 0.2);
+    g.rotateY(Math.atan2(0.82, -0.3)); // 해 반대쪽(+x · -z)으로 눕힌다 — 해 방향은 rebuild 의 dir 과 같다
+    return g;
+  });
+
+  const floorGeo = new THREE.PlaneGeometry(FLOOR_SIZE, FLOOR_SIZE);
+  floorGeo.rotateX(-Math.PI / 2);
+  {
+    const uv = floorGeo.attributes.uv; const p = floorGeo.attributes.position;
+    // 점이 칸 가운데가 아니라 칸 모서리(판 둘레 여백 쪽)에 오게 반 칸 민다
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) / DOT_PERIOD + 0.5, p.getZ(i) / DOT_PERIOD + 0.5);
+  }
+  const floor = new THREE.Mesh(floorGeo, mat.floor);
+  floor.receiveShadow = true;
+  scene.add(floor);
+
+  const key = new THREE.RectAreaLight(0xffffff, 1, 1, 1);
+  scene.add(key);
+  // 보통 그림(패스 트레이싱이 아닐 때)에만 쓰는 조명 — 그릴 때만 장면에 넣는다
+  const sun = new THREE.DirectionalLight(0xffffff, 0.8);
+  // 실시간 그림에서는 그림자 지도를 쓰지 않는다 — 판·기둥 그림자는 모두 눕힌 그림(dropMat · shadowMat)이 그린다.
+  // 지도 그림자는 얇은 판에서 짧고 딱딱한 띠로만 남아 부드럽게 퍼지는 그림자와 겹쳐 지저분했다
+  sun.castShadow = traced;
+  sun.shadow.mapSize.set(4096, 4096);
+  sun.shadow.radius = 12;
+  sun.shadow.blurSamples = 16;
+  sun.shadow.bias = -0.0006;
+  sun.shadow.normalBias = 0.6;
+  // 세기는 패스 트레이싱 그림과 비슷한 밝기가 되게 잰 값이다 — 바꾸면 처음 뜰 때와 다듬어진 뒤 밝기가 어긋난다
+  const fill = new THREE.HemisphereLight(0xffffff, 0xffffff, 0.3);
+
+  // 카메라 쪽 옆면을 밝히는 약한 보조광 — 패스 트레이싱에서는 바닥에서 튄 빛이 옆면을 밝힌다
+  const bounce = new THREE.DirectionalLight(0xffffff, 0.5);
+  bounce.position.set(1, 0.12, 0.75);
+
+  const content = new THREE.Group();
+  scene.add(content);
+
+  const geoCache = new Map();
+  const geo = (k, make) => {
+    if (!geoCache.has(k)) geoCache.set(k, make());
+    return geoCache.get(k);
+  };
+  const mesh = (g, m, x, y, z) => {
+    const o = new THREE.Mesh(g, m);
+    o.position.set(x, y, z);
+    // 흐리게 한 기둥은 그림자를 드리우지 않는다 — 몸은 비치는데 그림자만 짙게 남는다
+    // VSM 은 그림자를 «받는» 물체도 그림자 지도에 그린다 — 흐린 기둥은 둘 다 꺼야 그림자가 남지 않는다
+    o.castShadow = m !== mat.dim; o.receiveShadow = m !== mat.dim;
+    return o;
+  };
+
+  let tracer = null;
+  if (traced) {
+    tracer = new WebGPUPathTracer(renderer);
+    tracer.maxBounces = 6;
+    tracer.maxSamples = MAX_SAMPLES;
+    tracer.filterGlossyFactor = 0.5;
+    tracer.renderDelay = 60;
+    tracer.fadeDuration = 220;
+    tracer.minSamples = 2;
+    tracer.targetFrameTime = TRACE_FRAME_MS;
+    tracer.frameBudget = 120000;
+    tracer.dynamicLowRes = false;
+    tracer.renderToCanvas = false;
+    // 다 모은 그림을 한 번 다듬는다(Open Image Denoise) — 유리처럼 빛이 꺾이는 재질에 남는 얼룩을 지운다.
+    // 가중치 파일이 없거나 못 받으면 다듬지 않은 그림 그대로 남는다
+    if (denoiseWeightsUrl) {
+      const denoiser = new OIDNDenoiser({ initUNetFromURL, auxWeightsUrl: denoiseWeightsUrl });
+      denoiser.addEventListener('error', (e) => console.warn('[squad-pillar-3d] denoise unavailable', e.error));
+      tracer.setDenoiser(denoiser);
+    }
+    tracer.addEventListener('progress', (e) => {
+      if (e.stage !== 'rendering' || !e.samples) return;
+      canvas.dataset.samples = e.samples.avg.toFixed(1);
+      // 멈춘 직후 잠깐은 그 전 그림의 숫자가 늦게 올 수 있어 버린다
+      if (performance.now() - movedAt > SETTLE_MS + 120) samples = e.samples.avg;
+    });
+  }
+
+  // 판·받침이 아랫면에 드리우는 그림자(실시간 그림) — 판 모양을 해 반대쪽으로 여러 번 밀어 겹친다:
+  // 판에 붙은 쪽은 짙고 또렷하며, 멀어질수록 옅어지고 가장자리가 넓게 풀린다. 그림자 지도만으로는 얇은 판의 그림자가 거의 남지 않는다
+  // 화면 오른쪽으로만 뻗는다 — 왼쪽·앞쪽으로는 번지지 않는다
+  const SHADE_DIR = new THREE.Vector2(0.8, -0.5).normalize();
+  const dropMats = new Map();
+  // 사업장 받침은 더 엷게, 화면 오른쪽으로 더 길게 뻗는다
+  const STEP_DIR = new THREE.Vector2(0.72, -0.69).normalize();
+  // 판이 아랫면에 비친 그림 — 같은 방법으로 판 모양을 «보는 쪽»(화면 아래)으로 짧게 밀어 흰빛으로 겹친다.
+  // 등각으로 내려다보면 판 옆면의 거울상이 바로 그 자리(옆면 아래 띠)에 맺힌다
+  const STEP_R = 12; // 받침 꼭지 반지름
+  const STEP_SHADOW = true; // 받침(사업장 판) 그림자 — false 면 끈다
+  const MIRROR_DIR = new THREE.Vector2(1, 1).normalize();
+  const dropMat = (w, d, r, len, kind) => {
+    const key = `${w}:${d}:${r}:${len}:${kind}`;
+    const step = kind === 'step'; const mirror = kind === 'mirror';
+    const dir = mirror ? MIRROR_DIR : step ? STEP_DIR : SHADE_DIR;
+    if (dropMats.has(key)) return dropMats.get(key);
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+    // 자리는 uv 로 잰다 — 판 가운데가 원점, 도형(dropGeo)의 크기와 맞춘다
+    const pad = len * 1.6 + 8;
+    const p = vec2(uv().x.sub(0.5).mul(w + pad * 2), uv().y.oneMinus().sub(0.5).mul(d + pad * 2));
+    const N = mirror ? 16 : 12;
+    let sum = float(0); let total = 0; let img = float(0);
+    for (let k = 0; k < N; k++) {
+      const s = (k / (N - 1)) * len;
+      const q = p.sub(vec2(dir.x * s, dir.y * s)).abs().sub(vec2(w / 2 - r, d / 2 - r));
+      const sd = max(q, vec2(0, 0)).length().add(min(max(q.x, q.y), float(0))).sub(float(r));
+      const blur = mirror ? 0.5 + (len / (N - 1)) * 0.5 : 3 + s * 0.55;
+      const wt = (1 - k / N) ** 1.5;
+      sum = sum.add(smoothstep(float(-blur), float(blur), sd).oneMinus().mul(float(wt)));
+      // 거울상 — 겹쳐 더하지 않고 «가장 가까운 깊이»만 남긴다: 판 밑동에서 또렷하고 내려갈수록 옅어지는 옆면이 된다
+      if (mirror) img = max(img, smoothstep(float(-blur), float(blur), sd).oneMinus().mul(float((1 - k / (N - 1)) ** 1.3)));
+      total += wt;
+    }
+    const pc = col(palette.plate);
+    // 옆면은 윗면보다 한 톤 어둡다 — 비친 것도 그 색이다
+    m.colorNode = mirror ? vec3(pc.r * 0.93, pc.g * 0.94, pc.b * 0.96) : vec3(0.12, 0.15, 0.22);
+    m.opacityNode = mirror ? img.mul(0.24) : sum.div(total).mul(step ? 0.225 : 0.36);
+    if (!step) {
+      // 받침 위 판의 그림자·비침은 받침 윗면 안에서만 — 밖으로 나가면 허공에 뜬다. 받침 자리는 도형이 꼭지 값(clipRect)으로 준다
+      const cr = attribute('clipRect', 'vec4');
+      const cq = p.sub(cr.xy).abs().sub(cr.zw.sub(float(STEP_R)));
+      const csd = max(cq, vec2(0, 0)).length().add(min(max(cq.x, cq.y), float(0))).sub(float(STEP_R));
+      m.opacityNode = m.opacityNode.mul(smoothstep(float(-1.5), float(0.5), csd).oneMinus());
+    }
+    dropMats.set(key, m);
+    return m;
+  };
+  // clip = [받침 가운데 x·y(판 가운데 기준), 받침 반폭·반깊이] — 받침이 없으면 아주 크게
+  const NO_CLIP = [0, 0, 1e6, 1e6];
+  const dropGeo = (w, d, len, clip = NO_CLIP) => geo(`drop:${w}:${d}:${len}:${clip.join(',')}`, () => {
+    const pad = len * 1.6 + 8;
+    const g = new THREE.PlaneGeometry(w + pad * 2, d + pad * 2);
+    g.rotateX(-Math.PI / 2);
+    g.setAttribute('clipRect', new THREE.Float32BufferAttribute([...clip, ...clip, ...clip, ...clip], 4));
+    return g;
+  });
+
+  // 리드 기둥 발치의 빛 — 받침 밑에서 브랜드 색이 판 위로 둥글게 번진다(실시간 그림에서만)
+  const glowMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+  {
+    const r = uv().sub(0.5).length().mul(2); // 0 = 가운데, 1 = 가장자리
+    const gc = col(palette.glow);
+    glowMat.colorNode = vec3(gc.r, gc.g, gc.b);
+    glowMat.opacityNode = smoothstep(0.25, 1, r).oneMinus().pow(1.6).mul(0.28);
+  }
+  const glowGeo = (rad) => geo(`glow:${rad.toFixed(0)}`, () => {
+    const g = new THREE.PlaneGeometry(rad * 2, rad * 2);
+    g.rotateX(-Math.PI / 2);
+    return g;
+  });
+
+  const state = { model: null, side: 'squad', shapeSide: 'squad', plates: 'squad', playing: false, dim: null, tint: null };
+  // 받침(묶음 층 · 본부) — 그 묶음 색을 옅게 탄 몸. 위에 선 판(흰색)과 층이 갈린다
+  const stepMats = new Map();
+  const stepMat = (c) => {
+    if (!stepMats.has(c)) stepMats.set(c, new THREE.MeshPhysicalMaterial({ color: col(palette.clay).lerp(col(c), 0.3), roughness: 0.5, metalness: 0 }));
+    return stepMats.get(c);
+  };
+  // 색 판(젖빛 유리 느낌) — 색은 도형의 꼭지점 색이 정한다: 윗면은 한쪽 모서리에 색이 고였다가 맞은편으로 희게 풀리고,
+  // 윗 테두리는 밝게 빛나며 옆면은 발치로 갈수록 색이 짙어진다(유리 단면에 색이 모이는 모양). 고른 판은 같은 그림이 진해질 뿐이다
+  const tintMaterial = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.32, metalness: 0, ...coat });
+  const white = new THREE.Color(1, 1, 1);
+  const tintOf = (key, w, d) => {
+    const [c, flag] = key.split('|');
+    const strong = flag === '1';
+    const base = col(c);
+    const paper = col(palette.plate);
+    const k = strong ? 0.8 : 0.34;
+    return {
+      at: (x, z) => {
+        const t = Math.min(1, Math.max(0, 0.5 - (x / w) * 0.5 + (z / d) * 0.5)); // 화면 앞·왼쪽 모서리에 색이 고인다
+        return paper.clone().lerp(base, k * (0.12 + 0.88 * t));
+      },
+      edge: white.clone().lerp(base, strong ? 0.2 : 0.06),
+      foot: white.clone().lerp(base, strong ? 0.6 : 0.26),
+    };
+  };
+  const tokenMesh = new Map(); // key → [meshes]
+  let disposed = false;
+  let movedAt = 0; let samples = 0; let revealed = false; let camDirty = false;
+  // 지금 캔버스에 떠 있는 «다듬은 그림»이 담은 화면 네모. 끌기·확대 중에는 다시 그리지 않고 이 그림을 css 로 옮기고 늘린다 —
+  // 직교 등각이라 옮김·확대가 그림을 밀고 늘리는 것과 같아, 멈춘 뒤 새로 다듬은 그림으로 바꿔도 밝기·그림자가 튀지 않는다
+  let shown = null;
+  const place = (v) => {
+    if (!shown) { if (canvas.style.transform) canvas.style.transform = ''; return; }
+    const k = (shown.r - shown.l) / (v.r - v.l);
+    const tx = ((shown.l - v.l) / (v.r - v.l)) * v.w; const ty = ((shown.t - v.t) / (v.b - v.t)) * v.h;
+    const same = Math.abs(k - 1) < 1e-4 && Math.abs(tx) < 0.05 && Math.abs(ty) < 0.05;
+    canvas.style.transform = same ? '' : `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) scale(${k.toFixed(5)})`;
+  };
+  let dirty = true; // 보통 그림을 다시 그려야 한다
+  let version = 0; let builtVersion = -1; let building = false; let ready = false;
+  const last = { l: NaN, t: NaN, r: NaN, b: NaN, w: 0, h: 0 };
+
+  function plateMeshes(n, parent) {
+    const out = [];
+    const isStep = n.kind !== 'plate';
+    // 바닥에서 본 꼭지는 둥글게, 윗모서리는 좁게 깎는다 — 판이 또렷하게 선다
+    const r = isStep ? STEP_R : 8;
+    const clip = !isStep && parent && parent.kind !== 'root'
+      ? [parent.ax + parent.w / 2 - (n.ax + n.w / 2), parent.ay + parent.d / 2 - (n.ay + n.d / 2), parent.w / 2, parent.d / 2]
+      : undefined;
+    const bevel = 0.8;
+    const tc = state.tint?.get(n.id);
+    const g = tc
+      ? geo(`tint:${n.w}:${n.d}:${n.t}:${r}:${tc}`, () => prismGeometry(roundRectOutline(n.w, n.d, r, 10), n.t, bevel, 6, false, tintOf(tc, n.w, n.d)))
+      : geo(`plate:${n.w}:${n.d}:${n.t}:${r}`, () => prismGeometry(roundRectOutline(n.w, n.d, r, 10), n.t, bevel));
+    // «스쿼드 없음» 판은 젖빛 유리 — 점선 테두리는 SVG 가 윗면에 얹는다
+    out.push(mesh(g, tc ? tintMaterial : isStep ? (n.color ? stepMat(n.color) : mat.step) : n.dashed ? mat.glass : mat.clay, n.ax + n.w / 2, n.z, n.ay + n.d / 2));
+    if (!traced && !n.dashed && (!isStep || STEP_SHADOW)) {
+      const len = isStep ? 63 : 180;
+      const sh = new THREE.Mesh(dropGeo(n.w, n.d, len, clip), dropMat(n.w, n.d, r, len, isStep ? 'step' : 'plate'));
+      sh.position.set(n.ax + n.w / 2, n.z + 0.08, n.ay + n.d / 2);
+      sh.renderOrder = -1; // 기둥 그림자·빛보다 먼저
+      out.push(sh);
+      if (!isStep) {
+        const ml = Math.round(n.t * 2.6);
+        const mr = new THREE.Mesh(dropGeo(n.w, n.d, ml, clip), dropMat(n.w, n.d, r, ml, 'mirror'));
+        mr.position.set(n.ax + n.w / 2, n.z + 0.1, n.ay + n.d / 2);
+        mr.renderOrder = -0.5; // 그림자 위
+        out.push(mr);
+      }
+    }
+    return out;
+  }
+
+  function tokenMeshes(tk, side, dim) {
+    const out = [];
+    const { a, h } = tk;
+    const isCyl = side === 'squad' ? tk.lead : tk.head;
+    const base = dim ? mat.dim : mat.tokenClay;
+    const H = Math.max(0.8, h);
+    if (!a && side === 'org' && tk.head) {
+      out.push(mesh(geo('coaster', () => prismGeometry(circleOutline(PILLAR.rad + 5.5), 1.4, 0.4, 3)), base, 0, 0, 0));
+      out.push(mesh(geo('cyl:3', () => prismGeometry(circleOutline(PILLAR.rad), 3, 0.7, 4)), base, 0, 1.4, 0));
+      return out;
+    }
+    if (!a) {
+      out.push(mesh(geo('tile', () => prismGeometry(roundRectOutline(14, 14, 1.6, 4), PILLAR.noneH, 0.5, 3)), base, 0, 0, 0));
+      return out;
+    }
+    const hot = !traced && tk.x?.total > PILLAR_OVER;
+    const body = dim ? mat.dim : a.unset ? mat.glass : hot ? mat.bodyHot : mat.body;
+    let y0 = 0;
+    if (isCyl && (side === 'squad' || tk.bottom)) {
+      out.push(mesh(geo('coaster', () => prismGeometry(circleOutline(PILLAR.rad + 5.5), 1.4, 0.4, 3)), base, 0, 0, 0));
+      y0 = 1.4;
+    }
+    const hh = Math.max(0.8, H - y0);
+    const hk = hh.toFixed(1);
+    if (isCyl) {
+      out.push(mesh(geo(`cyl:${hk}`, () => prismGeometry(circleOutline(PILLAR.rad), hh, 0.8, 4, true)), body, 0, y0, 0));
+    } else {
+      const s = PILLAR.half * 2;
+      out.push(mesh(geo(`box:${hk}`, () => prismGeometry(roundRectOutline(s, s, 1.4, 4), hh, 0.7, 4, true)), body, 0, y0, 0));
+    }
+    if (!traced && (body === mat.body || body === mat.bodyHot || body === mat.glass)) {
+      // 비치는 깊이 — 코스터(리드) 둘레를 넘겨야 보인다. 판 가장자리를 넘기 전에 사라질 만큼만
+      const R = Math.min(hh, isCyl ? 32 : 20);
+      const rg = isCyl
+        ? geo(`rcyl:${R.toFixed(1)}`, () => prismGeometry(circleOutline(PILLAR.rad), R, 0.05, 1, true))
+        : geo(`rbox:${R.toFixed(1)}`, () => prismGeometry(roundRectOutline(PILLAR.half * 2, PILLAR.half * 2, 1.4, 4), R, 0.05, 1, true));
+      const r = new THREE.Mesh(rg, body === mat.glass ? reflectGlass : reflectMat); // 색 기둥의 발치는 모두 브랜드 색이다
+      r.scale.y = -1; // 판 윗면(y=0)을 거울 삼아 뒤집는다
+      r.position.set(0, -y0, 0);
+      r.renderOrder = REFLECT_ORDER;
+      out.push(r);
+    }
+    if (!traced && !dim && a) {
+      const wd = (isCyl ? PILLAR.rad * 2 : PILLAR.half * 2.8) * 1.5;
+      const sh = new THREE.Mesh(shadowGeo(wd, Math.min(84, 34 + H * 1.1)), shadowMat);
+      sh.position.set(0, 0.1, 0);
+      out.push(sh);
+      if (isCyl && side === 'squad') {
+        const gl = new THREE.Mesh(glowGeo(PILLAR.rad * 3.4), glowMat);
+        gl.position.set(0, 0.14, 0);
+        gl.renderOrder = 0.5; // 그림자 위 · 비친 그림과 기둥 아래
+        out.push(gl);
+      }
+      // 기둥은 그림자 지도에서 뺀다 — VSM 은 그림자를 받는 물체도 지도에 그린다
+      out.forEach((o) => { o.castShadow = false; o.receiveShadow = false; });
+    }
+    // 기둥은 비친 그림 위에 그린다 — 같은 «투명» 차례에 넣어야 순서를 정할 수 있다(재질은 불투명 그대로다)
+    if (!traced) out.forEach((o) => { if (o.material !== reflectMat && o.material !== reflectGlass && o.material !== shadowMat && o.material !== glowMat) o.renderOrder = TOKEN_ORDER; });
+    return out;
+  }
+
+  function rebuild() {
+    content.clear();
+    tokenMesh.clear();
+    const { model, side, shapeSide, plates, dim } = state;
+    if (!model) return;
+    const tree = plates === 'squad' ? model.sTree : model.oTree;
+    const parentOf = new Map();
+    const walk = (n) => (n.children || []).forEach((c) => { parentOf.set(c, n); walk(c); });
+    walk(tree);
+    flattenNodes(tree).forEach((n) => plateMeshes(n, parentOf.get(n)).forEach((o) => content.add(o)));
+    model.tokens.forEach((tk) => {
+      const p = side === 'squad' ? tk.S : tk.O;
+      const g = new THREE.Group();
+      g.position.set(p.x, p.z, p.y);
+      tokenMeshes(tk, shapeSide, dim ? dim.has(tk.key) : false).forEach((o) => g.add(o));
+      content.add(g);
+      tokenMesh.set(tk.key, g);
+    });
+    // 조명·그림자 범위를 그림 크기에 맞춘다
+    const box = new THREE.Box3().setFromObject(content);
+    if (box.isEmpty()) box.set(new THREE.Vector3(-100, 0, -100), new THREE.Vector3(100, 10, 100));
+    const c = box.getCenter(new THREE.Vector3()); const sz = box.getSize(new THREE.Vector3());
+    const span = Math.max(400, sz.x, sz.z);
+    const dir = new THREE.Vector3(-0.82, 1, 0.3).normalize();
+    // 멀리 · 크게 — 같은 부드러움으로 바닥 전체가 고르게 밝다
+    key.position.copy(c).addScaledVector(dir, span * 14);
+    // 조명이 클수록 그림자 가장자리가 넓게 퍼진다 — 세기는 넓이에 반비례로 낮춰 밝기를 지킨다
+    key.width = span * 6; key.height = span * 6;
+    key.intensity = 38 * (1.5 / 6) ** 2;
+    key.lookAt(c);
+    sunDir.copy(dir); sunSpan = span; sunCenter.copy(c);
+    fitShadow();
+    content.updateMatrixWorld(true);
+    dirty = true;
+    version++;
+    ready = false;
+  }
+
+  async function buildTracer() {
+    if (!tracer || building || disposed) return;
+    building = true;
+    try {
+      while (builtVersion !== version && !disposed) {
+        const v = version;
+        await tracer.setScene(scene, camera);
+        builtVersion = v;
+      }
+      ready = !disposed;
+    } catch (err) {
+      // 패스 트레이싱을 못 쓰면 보통 그림으로 남는다
+      console.warn('[squad-pillar-3d] path tracer unavailable', err);
+      tracer = null;
+    } finally {
+      building = false;
+    }
+  }
+
+  // 그림자 지도를 «지금 보이는 곳»에만 쓴다 — 장면 전체에 펴면 판이 많을 때 그림자가 뭉개져 사라진다
+  const sunDir = new THREE.Vector3(-0.82, 1, 0.3).normalize();
+  const sunCenter = new THREE.Vector3();
+  let sunSpan = 400;
+  const tmpA = new THREE.Vector3(); const tmpB = new THREE.Vector3();
+  function fitShadow() {
+    const cw = camera.right - camera.left; const ch = camera.top - camera.bottom;
+    let e = sunSpan; const at = tmpA.copy(sunCenter);
+    if (cw > 0 && ch > 0) {
+      // 화면 가운데가 닿는 바닥 자리
+      tmpA.set((camera.left + camera.right) / 2, (camera.top + camera.bottom) / 2, 0).applyMatrix4(camera.matrixWorld);
+      camera.getWorldDirection(tmpB);
+      if (tmpB.y < -1e-3) tmpA.addScaledVector(tmpB, -tmpA.y / tmpB.y);
+      // 기울여 볼수록 바닥이 화면 세로로 길게 잡힌다
+      e = Math.min(sunSpan, Math.max(cw, ch / Math.max(0.25, -tmpB.y)) * 0.62 + 160);
+      // 텍셀 격자에 맞춰 옮긴다 — 끌 때 그림자 가장자리가 일렁이지 않게
+      const q = (e * 2) / sun.shadow.mapSize.x * 8;
+      at.set(Math.round(tmpA.x / q) * q, 0, Math.round(tmpA.z / q) * q);
+    }
+    sun.position.copy(at).addScaledVector(sunDir, sunSpan * 2 + 600);
+    sun.target.position.copy(at);
+    sun.target.updateMatrixWorld();
+    const sc = sun.shadow.camera;
+    sc.left = -e; sc.right = e; sc.top = e; sc.bottom = -e; sc.near = 1; sc.far = sunSpan * 5 + 1500;
+    sc.updateProjectionMatrix();
+  }
+
+  function raster() {
+    key.visible = false;
+    scene.add(sun, sun.target, fill, bounce);
+    renderer.render(scene, camera);
+    scene.remove(sun, sun.target, fill, bounce);
+    key.visible = true;
+  }
+
+  function frame() {
+    if (disposed) return;
+    raf = requestAnimationFrame(frame);
+    const v = getView();
+    if (!v || v.w < 2 || v.h < 2) return;
+    let moved = false;
+    if (v.w !== last.w || v.h !== last.h) {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      renderer.setPixelRatio(dpr);
+      // 빛은 css 픽셀의 1.5배까지만 모은다(레티나에서 픽셀 수 절반 남짓) — 가장자리는 또렷하고 전부 모으는 것보다 가볍다
+      if (tracer) tracer.renderScale = Math.min(1, 1.5 / dpr);
+      renderer.setSize(v.w, v.h, false);
+      last.w = v.w; last.h = v.h; moved = true;
+      shown = null; // 크기를 바꾸면 캔버스가 비워진다
+    }
+    if (v.yaw !== last.yaw || v.pitch !== last.pitch) {
+      // 카메라 각도 — 바닥 원점을 바라보며 그 둘레를 돈다. SVG 쪽 투영(`pillarProjector`)과 같은 식이다
+      const c = Math.cos(v.yaw); const s = Math.sin(v.yaw); const ce = Math.cos(v.pitch);
+      camera.position.set(((c + s) / Math.SQRT2) * ce, Math.sin(v.pitch), ((c - s) / Math.SQRT2) * ce).multiplyScalar(CAM_DIST);
+      camera.lookAt(0, 0, 0);
+      camera.updateMatrixWorld();
+      last.yaw = v.yaw; last.pitch = v.pitch; moved = true;
+      shown = null; // 각도가 바뀌면 떠 있는 그림을 밀어 맞출 수 없다
+    }
+    if (v.l !== last.l || v.t !== last.t || v.r !== last.r || v.b !== last.b) {
+      camera.left = v.l / ISO; camera.right = v.r / ISO; camera.top = -v.t / ISO; camera.bottom = -v.b / ISO;
+      camera.updateProjectionMatrix();
+      last.l = v.l; last.t = v.t; last.r = v.r; last.b = v.b; moved = true;
+    }
+    if (moved) fitShadow();
+    const flight = state.playing ? getFlight() : null;
+    if (flight) {
+      flight.forEach((p, k) => { tokenMesh.get(k)?.position.set(p[0], p[2], p[1]); });
+      dirty = true;
+    }
+    // 커널을 엮는 동안(compiling)에도 renderSample 을 불러야 엮기가 끝난다 — 그동안 화면은 마지막 보통 그림이 남는다
+    const tracing = tracer && ready && !state.playing;
+    // 지금 어느 쪽으로 그리는지 — 시험·확인용 표시
+    const phase = tracing && revealed ? (tracer.complete ? 'traced' : 'tracing') : shown ? 'held' : 'raster';
+    if (canvas.dataset.phase !== phase) canvas.dataset.phase = phase;
+    const now = performance.now();
+    if (dirty || !tracing) shown = null;
+    // 떠 있는 그림이 지금 화면을 다 덮지 못하면(끌어서 밖이 드러남 · 축소) 밀고 늘리지 않는다 — 빈 자리가 생긴다.
+    // 그때는 보통 그림으로 전부 그린다. 너무 크게 늘려 흐려질 때(2배 넘게 확대)도 같다.
+    if (shown && moved) {
+      const e = (v.r - v.l) * 0.002;
+      const covers = shown.l <= v.l + e && shown.t <= v.t + e && shown.r >= v.r - e && shown.b >= v.b - e;
+      if (!covers || (shown.r - shown.l) / (v.r - v.l) > 2) shown = null;
+    }
+    if (moved || dirty) { movedAt = now; samples = 0; revealed = false; if (tracer) tracer.renderToCanvas = false; }
+    if (tracing) {
+      // 카메라는 움직임이 멎은 뒤 한 번만 넘긴다 — 끄는 내내 넘기면 그때마다 모은 그림을 비운다
+      if (moved) camDirty = true;
+      const settled = now - movedAt > SETTLE_MS;
+      if (settled && camDirty) { tracer.updateCamera(); camDirty = false; }
+      if (!revealed) {
+        // 움직이는 동안과 멎은 직후 — 떠 있는 다듬은 그림을 밀고 늘려 보여 주고(없으면 보통 그림), 뒤에서 빛을 모은다
+        if (shown) place(v);
+        else if (moved || dirty) { place(v); raster(); }
+        dirty = false;
+        if (settled) tracer.renderSample();
+        if (samples >= REVEAL_SAMPLES) {
+          revealed = true; tracer.renderToCanvas = true; tracer.renderSample();
+          shown = { l: v.l, t: v.t, r: v.r, b: v.b };
+          place(v);
+        }
+      } else if (!tracer.complete) tracer.renderSample();
+    } else {
+      if (tracer && !state.playing && builtVersion !== version) buildTracer();
+      if (moved || dirty) { place(v); raster(); dirty = false; }
+    }
+  }
+  let raf = requestAnimationFrame(frame);
+
+  return {
+    /** 'trace' = 패스 트레이싱 · 'raster' = 보통 그림 */
+    mode: traced ? 'trace' : 'raster',
+    /**
+     * @param {object} next  { model, side, shapeSide, plates, playing, dim } 가운데 바뀐 것만
+     *  - side: 기둥이 서는 쪽 · shapeSide: 기둥 모양(리드/조직장 원기둥)을 정하는 쪽 · plates: 판을 보이는 쪽
+     *  - dim: 흐리게 할 기둥 key 의 Set (없으면 null) · tint: 색을 입힐 판 Map(판 id → css 색, 없으면 null)
+     */
+    set(next) {
+      const was = state.playing;
+      Object.assign(state, next);
+      rebuild();
+      if (was && !state.playing) dirty = true;
+    },
+    dispose() {
+      disposed = true;
+      cancelAnimationFrame(raf);
+      tracer?.dispose();
+      geoCache.forEach((g) => g.dispose());
+      floorGeo.dispose();
+      Object.values(mat).forEach((m) => { m.map?.dispose(); m.dispose(); });
+      tintMaterial.dispose();
+      stepMats.forEach((m) => m.dispose());
+      sky.dispose();
+      renderer.dispose();
+    },
+  };
+}

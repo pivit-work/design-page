@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { OrgChartCanvas, OrgMemberListCanvas, ProfileModal, ProjectCanvas, SquadCanvas } from './components';
-import { PROJECT_OPTIONS, SQUADS, SQUAD_PEOPLE } from './squad-demo-data.js';
+import {
+  PROJECT_OPTIONS, SQUADS, SQUADS_MANY, SQUAD_GROUPS_MANY, SQUAD_GROUP_LEVELS_MANY, SQUAD_PEOPLE, SQUAD_PEOPLE_MANY,
+} from './squad-demo-data.js';
 import { CHRIS_PROFILE_TABS } from './profile-demo-data.js';
 import StateSwitcher from './devtools/StateSwitcher.jsx';
 import { LABEL_KNOB, VOLUME_KNOB, knobKey, useKnobs } from './devtools/knobs.js';
@@ -208,7 +210,7 @@ const VIEWER_KNOB = {
 };
 
 const KNOBS = [VOLUME_KNOB, LABEL_KNOB, VIEWER_KNOB];
-const SWITCHER_NOTE = '항목 수: 노드별 멤버·하위 조직 (0개면 회사 노드만 남는다) / 라벨: 조직 이름·직급·구성원 이름 / 보는 사람: 프로필 창의 어드민 칸(사번·입사일·전화·고용형태·직급)';
+const SWITCHER_NOTE = '항목 수: 노드별 멤버·하위 조직 (0개면 회사 노드만 남는다) / 라벨: 조직 이름·직급·구성원 이름 / 보는 사람: 프로필 창의 어드민 칸(사번·입사일·전화·고용형태·직급) / 스쿼드 탭의 «아주 많음»: 사람·팀·스쿼드 10배';
 
 /**
  * 조직 트리 전체에 knob 을 적용한다. volume 은 노드마다 멤버·자식 수를 바꾸고,
@@ -277,8 +279,11 @@ const ASOF_MAX = '2026-10-25';
  * 「스쿼드 만들기」·「편집」·셀 편집이 보이려면 호스트가 콜백을 넘겨야 하고, 데모는 그 콜백을
  * 상태 갱신으로 받는다. pivit-work 는 같은 자리에서 서버를 부른다.
  */
-function useSquadLedger() {
-  const [squads, setSquads] = useState(SQUADS);
+function useSquadLedger(initial) {
+  const [squads, setSquads] = useState(initial);
+  // 「항목 수」 knob 이 원장을 바꾸면 처음 값부터 다시 시작한다
+  const [source, setSource] = useState(initial);
+  if (source !== initial) { setSource(initial); setSquads(initial); }
   const patchSquad = (id, fn) => setSquads((all) => all.map((sq) => (sq.id === id ? fn(sq) : sq)));
   const patchMember = (squadId, userId, fn) => patchSquad(squadId, (sq) => ({
     ...sq,
@@ -349,7 +354,9 @@ export default function OrgChartPage({ icons, statIcons, baseUrl, subTab, onSubT
   const { values: knobs, set: setKnob, reset: resetKnobs } = useKnobs(KNOBS);
   const adminMode = knobs.viewer !== 'member';
   const [asOfValue, setAsOfValue] = useState('2026-04-10');
-  const ledger = useSquadLedger();
+  // 스쿼드 탭의 「아주 많음」 — 명부·원장을 10배로(사람 110 · 팀 70 · 스쿼드 50)
+  const manySquads = knobs.volume === 'many';
+  const ledger = useSquadLedger(manySquads ? SQUADS_MANY : SQUADS);
   // 스쿼드 표에서 이름을 누르면 조직도 카드와 같은 프로필 창 — 명부 한 줄을 카드 모양으로 옮긴다.
   const [squadMember, setSquadMember] = useState(null);
 
@@ -372,7 +379,8 @@ export default function OrgChartPage({ icons, statIcons, baseUrl, subTab, onSubT
         <SquadCanvas
           key={knobKey(knobs)}
           headcount={orgData.summaryCount ?? orgData.count ?? ''}
-          people={SQUAD_PEOPLE}
+          people={manySquads ? SQUAD_PEOPLE_MANY : SQUAD_PEOPLE}
+          {...(manySquads ? { groupLevelNames: SQUAD_GROUP_LEVELS_MANY, squadGroups: SQUAD_GROUPS_MANY } : {})}
           projectOptions={PROJECT_OPTIONS}
           canManageLedger
           canEditAssignments

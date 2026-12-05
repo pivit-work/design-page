@@ -37,6 +37,35 @@ const nameTagW = (len) => len * 10.2 + 4;
 
 const { cos: COS, sin: SIN } = PILLAR;
 export const pillarIso = (x, y, z = 0) => [(x - y) * COS, (x + y) * SIN - z];
+/** 기본 카메라 기울기 — 수평에서 올려다본 각(라디안). 이 각에서 `pillarIso` 와 같은 그림이 된다 */
+export const PILLAR_PITCH0 = Math.asin(1 / Math.sqrt(3));
+export const PILLAR_PITCH_MIN = 0.3;
+export const PILLAR_PITCH_MAX = 1.4;
+
+/**
+ * 카메라 각도에 맞춘 투영 — 바닥을 원점 둘레로 yaw 만큼 돌리고, 기울기 pitch 로 내려다본다.
+ * 기본값(yaw 0 · pitch PILLAR_PITCH0)이면 `pillarIso` 와 같다. 배치(판·기둥 자리)는 각도와 무관하다 — 보는 각만 바뀐다.
+ * @returns {{ yaw, pitch, iso: (x, y, z?) => [sx, sy], kz: number, ux: [number, number], uy: [number, number],
+ *   depth: (x, y) => number, ground: (sx, sy) => [x, y] }}
+ *   kz = 높이 1 이 화면에서 차지하는 길이 · ux/uy = 바닥 x·y 축 한 칸의 화면 방향 · depth = 클수록 카메라에 가깝다 ·
+ *   ground = 화면 점이 가리키는 바닥(z = 0) 자리
+ */
+export function pillarProjector(yaw = 0, pitch = PILLAR_PITCH0) {
+  const c = Math.cos(yaw); const s = Math.sin(yaw);
+  const ky = COS * Math.sin(pitch);
+  const kz = Math.sqrt(1.5) * Math.cos(pitch);
+  const ax = (c - s) * COS; const bx = -(s + c) * COS;
+  const ay = (c + s) * ky; const by = (c - s) * ky;
+  const det = ax * by - bx * ay;
+  return {
+    yaw, pitch, kz, ux: [ax, ay], uy: [bx, by],
+    iso: (x, y, z = 0) => [ax * x + bx * y, ay * x + by * y - z * kz],
+    depth: (x, y) => (c + s) * x + (c - s) * y,
+    ground: (sx, sy) => [(sx * by - bx * sy) / det, (ax * sy - ay * sx) / det],
+  };
+}
+export const PILLAR_PROJ0 = pillarProjector();
+
 export const pillarPts = (list) => list.map(([x, y, z]) => pillarIso(x, y, z).map((v) => v.toFixed(1)).join(',')).join(' ');
 
 /** 흰색과 섞기 — pct 100 이면 원색. c 는 토큰(var)이나 스쿼드 색(데이터)이다. SVG 에서는 style 로만 칠한다(속성은 var 를 못 푼다). */
@@ -74,9 +103,17 @@ function box(kind, id, name, children, maxW, opts = {}) {
   return { kind, id, name, children, w: p.w + PILLAR.pad * 2 + 6, d: p.d + PILLAR.pad + 6 + PILLAR.lane, ...opts };
 }
 
+/** 두께 — 판은 plateT, 받침은 그 위에 얹힌 것의 절반(위로 갈수록 두껍고, 아래 받침일수록 얇다) */
+function thicknessOf(node) {
+  if (node.kind === 'plate') return PILLAR.plateT;
+  if (node.kind === 'root') return 0;
+  const kids = (node.children || []).map(thicknessOf).filter((v) => v > 0);
+  return kids.length ? Math.min(...kids) / 2 : PILLAR.stepT;
+}
+
 function place(node, ox, oy, z) {
   node.ax = ox; node.ay = oy; node.z = z;
-  const t = node.kind === 'plate' ? PILLAR.plateT : node.kind === 'root' ? 0 : PILLAR.stepT;
+  const t = thicknessOf(node);
   node.t = t; node.top = z + t;
   const inset = node.kind === 'root' ? 0 : PILLAR.pad + 3;
   (node.children || []).forEach((c) => place(c, ox + inset + c.x, oy + inset + c.y, node.top));
@@ -309,7 +346,7 @@ export function pillarModel({ squads = [], people = [], orgUnits = [], groupLeve
   shown.forEach((sq) => { if (!used.has(sq.id)) tops.push(plateOf.get(sq.id)); });
   const nonePlate = NONE.length ? plate('none', '', NONE, { dashed: true, wide: true, cell: noneCell(NONE) }) : null;
   if (nonePlate) tops.push(nonePlate);
-  const sTree = rootOf(tops, 34, 124);
+  const sTree = rootOf(tops, 68, 124);
 
   // ── 조직도 쪽 ──
   const teamMap = new Map();
@@ -399,11 +436,11 @@ export function pillarModel({ squads = [], people = [], orgUnits = [], groupLeve
 }
 
 /** 그 쪽 그림 전체가 들어가는 viewBox */
-export function pillarViewBox(tree) {
+export function pillarViewBox(tree, iso = pillarIso) {
   const X = []; const Y = [];
   flattenNodes(tree).forEach((n) => {
     [[n.ax, n.ay], [n.ax + n.w, n.ay], [n.ax, n.ay + n.d + PILLAR.lane], [n.ax + n.w, n.ay + n.d + PILLAR.lane]].forEach(([x, y]) => {
-      const [a, b] = pillarIso(x, y, n.z);
+      const [a, b] = iso(x, y, n.z);
       X.push(a); Y.push(b);
     });
   });
@@ -431,13 +468,13 @@ export function tagBox(tk, side, name, mine) {
  * (11-10 dev: 높이 34 인 내 이름표 바로 뒤 이름이 세 줄 상한에 걸려 통째로 덮였다).
  * @returns [{ key, x, top, w, h, dy }] (화면 단위 · 배율 k · 올린 뒤 자리 · dy = 위로 올린 거리)
  */
-export function placeTagBoxes(list, side, k, nameOf, isMine) {
+export function placeTagBoxes(list, side, k, nameOf, isMine, proj = PILLAR_PROJ0) {
   const items = list.map((t) => {
     const q = side === 'squad' ? t.S : t.O;
-    const [x, y] = pillarIso(q.x, q.y, q.z + t.h);
+    const [x, y] = proj.iso(q.x, q.y, q.z + t.h);
     const b = tagBox(t, side, nameOf(t), isMine(t));
     const over = t.a && t.x.total > PILLAR_OVER ? 20 : 0;
-    return { key: t.key, x, top: y - (b.top + over) * k, w: b.w * k, h: b.h * k, lead: b.lead, order: q.x + q.y };
+    return { key: t.key, x, top: y - (b.top + over) * k, w: b.w * k, h: b.h * k, lead: b.lead, order: proj.depth(q.x, q.y) };
   });
   items.sort((a, b) => (b.lead - a.lead) || (b.order - a.order));
   const placed = [];
@@ -455,8 +492,8 @@ export function placeTagBoxes(list, side, k, nameOf, isMine) {
 }
 
 /** @returns Map<key, dy> (화면 단위 · 위로 올린 거리, 배율 k 를 곱한 값) */
-export function layoutTags(list, side, k, nameOf, isMine) {
-  return new Map(placeTagBoxes(list, side, k, nameOf, isMine).map((p) => [p.key, p.dy]));
+export function layoutTags(list, side, k, nameOf, isMine, proj = PILLAR_PROJ0) {
+  return new Map(placeTagBoxes(list, side, k, nameOf, isMine, proj).map((p) => [p.key, p.dy]));
 }
 
 // ── 찾기 (초성 포함) ──
