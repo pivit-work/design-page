@@ -349,7 +349,7 @@ function HrArchivedPair({ k, text, testId = 'hr-archived-note', restricted = fal
   return (
     <div className="adm-hr-pair" style={{ alignItems: 'center' }} data-testid={testId}>
       <span className="adm-hr-pair-k">{k}</span>
-      <span style={{ flex: 1, padding: '6px 10px', borderRadius: 8, border: `1px dashed ${T.border}`, background: T.bg, color: restricted ? 'var(--text-secondary)' : T.muted }}>
+      <span style={{ flex: 1, padding: 'var(--spacing-sm) var(--spacing-md)', borderRadius: 'var(--radius-sm)', border: `1px dashed ${T.border}`, background: T.bg, color: restricted ? 'var(--text-secondary)' : T.muted }}>
         {text}
       </span>
     </div>
