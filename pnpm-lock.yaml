@@ -14,6 +14,9 @@ importers:
       html-to-image:
         specifier: ^1.11.13
         version: 1.11.13
+      oidn-webgpu:
+        specifier: ^0.6.2
+        version: 0.6.2
       react:
         specifier: ^19.2.4
         version: 19.3.0
@@ -21,8 +24,14 @@ importers:
         specifier: ^19.2.4
         version: 19.3.0(react@19.3.0)
       three:
-        specifier: ^0.183.2
-        version: 0.183.2
+        specifier: ^0.187.0
+        version: 0.187.0
+      three-gpu-pathtracer:
+        specifier: ^0.0.30
+        version: 0.0.30(react@19.3.0)(three-mesh-bvh@0.10.0(three@0.187.0))(three@0.187.0)
+      three-mesh-bvh:
+        specifier: ^0.10.0
+        version: 0.10.0(three@0.187.0)
     devDependencies:
       '@eslint-community/eslint-plugin-eslint-comments':
         specifier: ^4.7.1
@@ -212,6 +221,9 @@ packages:
 
   '@oxc-project/types@0.152.0':
     resolution: {integrity: sha512-oM/5rLBm2tPkg0iBgkH/FOeR3PCDpY19GTgAZjMFM8h9WI9VW7cLgzp6nwtarYKmovavIQZ+Fe/RKX/8C8O/Rw==}
+
+  '@petamoriken/float16@3.9.3':
+    resolution: {integrity: sha512-8awtpHXCx/bNpFt4mt2xdkgtgVvKqty8VbjHI/WWWQuEw+KLzFot3f4+LkQY9YmOtq7A5GdOnqoIC8Pdygjk2g==}
 
   '@rolldown/binding-android-arm-eabi@1.2.12':
     resolution: {integrity: sha512-dB/a1214qKfHMXCpgqR4OZT+jS4kTyEXbQGJPqzobt5EwH5rX080pxE37alt3RzvR1bf1Yz/yGqRfrYAxuPw0A==}
@@ -1102,6 +1114,9 @@ packages:
     resolution: {integrity: sha512-gXah6aZrcUxjWg2zR2MwouP2eHlCBzdV4pygudehaKXSGW4v2AsRQUK+lwwXhii6KFZcunEnmSUoYp5CXibxtA==}
     engines: {node: '>= 0.4'}
 
+  oidn-webgpu@0.6.2:
+    resolution: {integrity: sha512-g+n5sLNthHIuixPav76Ya1axX9iZayk+dJXeszQuPqPqPdIZFca0F4XLdGVZeQZcwdFdi46AHIqnVX023SXUog==}
+
   optionator@0.9.4:
     resolution: {integrity: sha512-6IpQ7mKUxRcZNLIObR0hz7lxsapSSIYNZJwXPGeF0mTVqGKFIXj1DQcMoT22S3ROcLyY/rz0PWaWZ9ayWmad9g==}
     engines: {node: '>= 0.8.0'}
@@ -1287,8 +1302,26 @@ packages:
     resolution: {integrity: sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w==}
     engines: {node: '>= 0.4'}
 
-  three@0.183.2:
-    resolution: {integrity: sha512-di3BsL2FEQ1PA7Hcvn4fyJOlxRRgFYBpMTcyOgkwJIaDOdJMebEFPA+t98EvjuljDx4hNulAGwF6KIjtwI5jgQ==}
+  three-gpu-pathtracer@0.0.30:
+    resolution: {integrity: sha512-TjzSu5Q68chKLDFxJ435lrzIHdzLblpNvg2z2IdUBkCZWhsN/oPOQ/wZIBncKAF7IbyULeq/0fTHaUimbM6J6A==}
+    peerDependencies:
+      '@react-three/fiber': ^9.0.0
+      react: ^19.0.0
+      three: '>=0.187.0'
+      three-mesh-bvh: '>=0.10.0'
+    peerDependenciesMeta:
+      '@react-three/fiber':
+        optional: true
+      react:
+        optional: true
+
+  three-mesh-bvh@0.10.0:
+    resolution: {integrity: sha512-QHKCD67pgd7YkAcPa4rvuPJjeUm1shFKcFSW8QqnJ0t2uhwi+yyadLpDWI8t0VQsivfFjhVCYvf6rVk9Z0R1gQ==}
+    peerDependencies:
+      three: '>= 0.159.0'
+
+  three@0.187.0:
+    resolution: {integrity: sha512-Qiu7R+Cmh8CstZsY1uJOSWnVlfo7ZtNLV7mF8Jltk3LB3AtDu9cRZlcnRKkAk8Y4z6KKw35z7Y7Urd7jWY8etA==}
 
   tinyglobby@0.2.17:
     resolution: {integrity: sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==}
@@ -1601,6 +1634,8 @@ snapshots:
       '@jridgewell/sourcemap-codec': 1.6.0
 
   '@oxc-project/types@0.152.0': {}
+
+  '@petamoriken/float16@3.9.3': {}
 
   '@rolldown/binding-android-arm-eabi@1.2.12':
     optional: true
@@ -2538,6 +2573,10 @@ snapshots:
       define-properties: 1.2.1
       es-object-atoms: 1.1.2
 
+  oidn-webgpu@0.6.2:
+    dependencies:
+      '@petamoriken/float16': 3.9.3
+
   optionator@0.9.4:
     dependencies:
       deep-is: 0.1.4
@@ -2794,7 +2833,18 @@ snapshots:
 
   supports-preserve-symlinks-flag@1.0.0: {}
 
-  three@0.183.2: {}
+  three-gpu-pathtracer@0.0.30(react@19.3.0)(three-mesh-bvh@0.10.0(three@0.187.0))(three@0.187.0):
+    dependencies:
+      three: 0.187.0
+      three-mesh-bvh: 0.10.0(three@0.187.0)
+    optionalDependencies:
+      react: 19.3.0
+
+  three-mesh-bvh@0.10.0(three@0.187.0):
+    dependencies:
+      three: 0.187.0
+
+  three@0.187.0: {}
 
   tinyglobby@0.2.17:
     dependencies:

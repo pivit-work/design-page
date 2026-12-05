@@ -288,6 +288,7 @@ const DEFAULT_LABELS = {
     /* 「초대 보내기」 (PW-1331 · PW-1352) — 고른 사람을 그대로 넘긴다. 가입한 사람·퇴사자를 건너뛰는 판정과
        확인 창은 부르는 쪽이 한다. 모두 가입했어도 항목은 켜 둔다(admin-spec §3.1-D 엣지 ① — 누르면 토스트). */
     inviteSend: '초대 보내기',
+    copyRows: '선택한 줄 복사',
     /* 「등록 취소」 (PW-1351 · admin-spec §3.1-D) — 고른 사람을 그대로 넘긴다. 가입한 사람을 건너뛰는
        판정과 확인 창은 부르는 쪽이 한다. 파괴적이라 맨 아래 · 구분선 아래 · 빨간 글씨. */
     cancelRegistration: '등록 취소',
@@ -3163,6 +3164,11 @@ function EmployeesListView({
      주입하면 항목이 이것을 부르고 이 캔버스의 조직 트리 팝업은 뜨지 않는다. 미주입이면 종전대로 `onAppendAffiliations` 팝업. */
   onOpenBulkAppend,
   onInviteMembers,
+  /* 「선택한 줄 복사」 (pivit-work PW-3601 · admin-spec §3.1-G-1 ① «선택한 줄 복사») — `onCopySelectedRows({ columns, rows })`.
+     columns = 표에 지금 보이는 열(체크 · ⋯ 빼고 표 순서 · `{ id, label }`), rows = 체크한 사람 전부(다른 쪽 · 필터에 가려진 사람 포함)의
+     `{ id, cells: { [열 id]: 글자 } }`. 칸 글자는 화면이 아니라 값에서 만든다 — 다른 쪽 사람의 줄은 그려져 있지 않다. 연봉은 null(비운다).
+     클립보드 쓰기 · 머리글 · 키 열 · 토스트는 부르는 쪽이 한다. 미주입이면 항목이 없다. */
+  onCopySelectedRows,
   /* 「등록 취소」 (PW-1351) — `onCancelRegistration(memberIds)`. 일괄은 고른 사람 전부, 행 메뉴는
      미가입(`unjoined`) 행 한 명을 넘긴다. 미주입이면 두 자리 모두 없다. */
   onCancelRegistration,
@@ -3704,6 +3710,23 @@ function EmployeesListView({
       onPick: () => onInviteMembers(selectedRows.map((m) => m.id)),
     });
   }
+  /* 「선택한 줄 복사」 (pivit-work PW-3601) — 기획 §3.1 «일괄 처리 드롭다운» «맨 아래(등록 취소 구분선 위)». 고치지 않는 항목이라 비활성화 · 등록 취소보다 위다. */
+  if (selectable && onCopySelectedRows) {
+    bulkItems.push({
+      id: 'copy-rows',
+      label: labels.listBulk.copyRows,
+      onPick: () => {
+        const shown = cols.filter((c) => c.id !== 'select' && c.id !== 'actions');
+        onCopySelectedRows({
+          columns: shown.map((c) => ({ id: c.id, label: c.label })),
+          rows: selectedRows.map((m) => ({
+            id: m.id,
+            cells: Object.fromEntries(shown.map((c) => [c.id, plainTextOf(m, c.id)])),
+          })),
+        });
+      },
+    });
+  }
   if (selectable && onCancelRegistration) {
     bulkItems.push({
       id: 'cancel-registration',
@@ -4001,6 +4024,44 @@ function EmployeesListView({
   const shownReportRef = useRef(null);
   shownReportRef.current = te?.onShownChange ?? null;
   useEffect(() => { shownReportRef.current?.(orderedKey ? orderedKey.split('|') : []); }, [orderedKey]);
+  /** 값에서 만든 칸 글자 — «선택한 줄 복사»(PW-3601)가 쓴다. 다른 쪽 사람은 줄이 그려져 있지 않아 `copyTextOf` 처럼 화면을 읽을 수 없다.
+      글자는 그 칸이 그리는 값과 같다(배지 · 조직장 표시 같은 꾸밈은 뺀다). 연봉은 null(비운다). 저장된 값이다 — 일괄 처리는 저장 전 칸이 있으면 꺼진다. */
+  function plainTextOf(m, colId) {
+    const s = (v) => (v === null || v === undefined ? '' : String(v));
+    switch (colId) {
+      case 'salary': return null;
+      case 'name': return s(m.displayName || m.name);
+      case 'dept': {
+        const legacy = legacyDeptOf(m);
+        const list = Array.isArray(m.depts) && m.depts.length > 0 ? m.depts : legacy ? [{ name: legacy, isPrimary: true }] : [];
+        if (list.length === 0) return s(directLabelOf(m));
+        const primary = list.find((d) => d.isPrimary) || list[0];
+        const pathOf = (d) => {
+          const entry = d.orgUnitId ? findOrgEntry(orgTree, d.orgUnitId) : d === primary ? primaryOrgEntry(orgTree, m.orgUnitIds) : null;
+          return entry?.pathLabel || d.name;
+        };
+        return [primary, ...list.filter((d) => d !== primary)].map(pathOf).filter(Boolean).join(' | ');
+      }
+      case 'squads': {
+        const byId = new Map((squadOptions || []).map((q) => [String(q.id), q]));
+        return (Array.isArray(m.squads) ? m.squads : [])
+          .map((a) => byId.get(String(a.squadId)))
+          .filter((q) => q && isVisibleSquadStatus(q.status))
+          .map((q) => q.name)
+          .join(', ');
+      }
+      case 'employmentStatus': return s(labels.status[m.employmentStatus] || labels.status.other);
+      case 'manager': return s(m.managerName);
+      case 'jobPosition': case 'jobLevel': case 'jobRank': case 'jobFamily': case 'workLocation':
+      case 'jobCategory': case 'businessTitle': case 'workCountry': case 'workBuilding':
+        return s(axisValueLabel(valueLabels, colId, m[colId]));
+      case 'ftePercent': return m.ftePercent === null || m.ftePercent === undefined ? '' : `${m.ftePercent}%`;
+      case 'hireDate': case 'terminationDate': return s(m[colId]).slice(0, 10);
+      case 'squadLead': return (m.squadLeadNames || []).join(', ');
+      case 'hrbp': return s(m.hrbpName);
+      default: return s(m[colId]);
+    }
+  }
   /** 복사할 칸 글자 — 화면에 보이는 글자(저장 전 칸이면 저장 전 값). 빈 칸 «—» 은 빈 글자. 연봉은 null(비운다). */
   function copyTextOf(m, colId) {
     if (colId === 'salary') return null;
@@ -9182,6 +9243,8 @@ export default function AdminEmployeesCanvas({
   /* 「초대 보내기」 (PW-1331 · PW-1352) — `onInviteMembers(memberIds)`. 일괄은 고른 사람 전부, 미가입 행(`unjoined` · 퇴사 아님)의
      ⋯ 메뉴는 그 한 명을 넘긴다. 가입한 사람·퇴사자를 거르는 판정과 확인 창은 부르는 쪽이 한다. */
   onInviteMembers,
+  /* 「선택한 줄 복사」 (pivit-work PW-3601) — 목록 뷰 `onCopySelectedRows` 로 그대로 넘긴다. */
+  onCopySelectedRows,
   /* 편집 패널을 연 사람 (PW-1355) — `onOpenMember(memberId)`. 패널에만 쓰는 값(«재직 구간» 줄)을 부르는 쪽이
      그때 불러와 그 사람 행에 실어 준다(`employmentPeriodsNote`). 미주입이면 아무 일도 없다. */
   onOpenMember,
@@ -9853,6 +9916,7 @@ export default function AdminEmployeesCanvas({
             /* 「여러 칸 한 번에 고치기」 (PW-901) — 고른 사람 id 만 넘긴다. */
             onBulkEditFields={canEdit ? onBulkEditFields : undefined}
             onInviteMembers={canEdit ? onInviteMembers : undefined}
+            onCopySelectedRows={canEdit ? onCopySelectedRows : undefined}
             onCancelRegistration={canEdit ? onCancelRegistration : undefined}
             bulkFailure={bulkFailure}
             onDismissBulkFailure={onDismissBulkFailure}
