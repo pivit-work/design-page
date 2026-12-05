@@ -119,7 +119,7 @@ const DEFAULT_START_LABELS = {
   meManager: '나 (매니저)',
   readiness: '준비도',
   // 전체 생성 CTA
-  ctaDone: 'AI 초안 생성 완료 — {{confirmed}}/{{total}} 항목 확정됨',
+  ctaDone: 'AI 초안 생성 완료: {{confirmed}}/{{total}} 항목 확정됨',
   ctaDoneHint: '검토 후 확정하세요',
   ctaGenerating: 'AI 초안 생성 중...',
   ctaGenerate: 'AI 브리핑 및 매니저 관점 초안 전체 생성',

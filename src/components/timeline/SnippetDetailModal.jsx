@@ -135,7 +135,7 @@ export default function SnippetDetailModal({ snippet, anchorRect, onClose, onOpe
           )}
 
           {snippet.healthNote && (
-            <p className="tl-snippet-detail-note">— {snippet.healthNote}</p>
+            <p className="tl-snippet-detail-note">{snippet.healthNote}</p>
           )}
 
           {(krs.length > 0 || projects.length > 0) && (

@@ -181,7 +181,7 @@ const DEFAULT_LABELS = {
 
   /* ── 대화 원문 화자 고치기 · 요약 다시 만들기 (PW-1486 · 1on1-stt-spec §3) ── */
   speakerToggleHint: '눌러서 매니저/멤버를 바꿉니다',
-  speakerToggleAria: '화자 {speaker} — 눌러서 바꾸기',
+  speakerToggleAria: '화자 {speaker}: 눌러서 바꾸기',
   speakerToggleConflict: '대화 원문이 그 사이 바뀌었습니다. 새로고침 후 다시 시도해 주세요.',
   speakerToggleFailed: '화자를 바꾸지 못했습니다. 다시 시도해 주세요.',
   staleSummaryNotice: '대화 원문의 화자를 고쳤습니다. AI 요약에는 아직 반영되지 않았습니다.',

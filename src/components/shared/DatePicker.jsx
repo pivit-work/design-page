@@ -322,7 +322,7 @@ export default function DatePicker({
 
   // 연도·월 보기 문구는 호출부가 넘기는 일이 없어 화면 언어에서만 만든다.
   const head = {
-    year: `${pageStart} – ${pageStart + YEAR_PAGE - 1}`,
+    year: `${pageStart} ~ ${pageStart + YEAR_PAGE - 1}`,
     month: auto.yearLabel(viewYear),
     day: monthLabel,
   }[view];
