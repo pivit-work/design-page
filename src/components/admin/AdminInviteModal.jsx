@@ -78,6 +78,8 @@ const DEFAULT_LABELS = {
   seatsWillGrow: '초대 시 {n}명 증가',
   seatShort: '남은 좌석 {left}석 — {need}명을 초대하려면 플랜을 변경해야 합니다.',
   seatNone: '남은 좌석이 없습니다. 플랜을 변경해야 초대할 수 있습니다.',
+  /* pivit-work PW-3506 — 연간 구독 머리(`seatsVacant`): «남은 좌석»·«활성 좌석» 대신 «빈 자리» */
+  seatsVacant: '빈 자리 {n}석',
   goBilling: '결제·구독',
   // 협의 단가 계약 좌석 범위 초과 (§4-4-B) — 막지 않는다. 금액이 늘어난다는 안내일 뿐이다.
   contractOverMax: '계약 좌석 범위({max}명) 초과 — 초대는 그대로 발송되며, 수락 후 초과분은 ₩{price} 단가로 청구되고 영업팀에 통지됩니다',
@@ -594,8 +596,14 @@ function sendFailureNotified(e) {
 }
 /* 실패가 전부 좌석 부족이면 좌석 배너로 말한다(§8 `SEAT_LIMIT_EXCEEDED` — 행 유지 + 빨간 배너).
    「N건 실패 — 사유를 확인하세요」로는 무엇을 해야 하는지(플랜 변경)가 안 보인다. */
+function allSeatFailures(failed) {
+  return failed.length > 0 && failed.every((f) => f.reason === 'SEAT_LIMIT_EXCEEDED');
+}
+function isSeatFailure(e) {
+  return Boolean(e) && typeof e === 'object' && e.code === 'SEAT_LIMIT_EXCEEDED' && !sendFailureNotified(e);
+}
 function partialFailBanner(failed, labels) {
-  return failed.length > 0 && failed.every((f) => f.reason === 'SEAT_LIMIT_EXCEEDED')
+  return allSeatFailures(failed)
     ? labels.seatNone
     : fmt(labels.partialFail, { n: failed.length });
 }
@@ -729,6 +737,15 @@ export default function AdminInviteModal({
   /** 층 · 자리 유형 열 — 앱이 회사 자산을 끈 곳(pivit-work prod)은 `false` 로 넘겨 양식 · 표 · 검사에서 뺀다(PW-2834). */
   seatFieldsEnabled = true,
   onGoBilling,
+  /**
+   * pivit-work PW-3506 (초대 정책 §4-4-C «연간 구독 — 보낼 때 막힘») — 주면 좌석 막힘 줄을 앱이 그린다.
+   * `({ left, need }) => ReactNode | null` · 보내려는 수(need)가 빈 자리(left)보다 많을 때와, 보내는 순간 서버가 좌석으로
+   * 거절했을 때(left 0) 부른다. 이때 창의 «남은 좌석 없음»·«모자람» 배너는 그리지 않는다(결제 권한자 [좌석 n개 추가] ·
+   * 그 밖 «결제 권한자에게 요청»처럼 역할에 따라 갈리는 줄은 앱만 안다). 안 주면 종전 그대로.
+   */
+  renderSeatBlock,
+  /** pivit-work PW-3506 — 참이면 머리의 좌석 표기가 `labels.seatsVacant`(«빈 자리 {n}석», n = 남은 좌석)다. 연간 구독. */
+  seatsVacant = false,
   maxRows = INVITE_MAX_ROWS,
   /*
     ── 앱이 정하는 규칙 (PW-1057) ──
@@ -818,6 +835,11 @@ export default function AdminInviteModal({
     if (confirmDiscard) discardKeepRef.current?.focus();
   }, [confirmDiscard]);
   const [banner, setBanner] = useState('');
+  /* PW-3506 — 보내는 순간 서버가 좌석으로 거절함(`renderSeatBlock` 이 있을 때만). 앱이 좌석을 다시 읽어 오면(seats 바뀜) 푼다. */
+  const seatKey = seats ? `${seats.limit}/${seats.remaining}` : '';
+  const [seatRejectedAt, setSeatRejectedAt] = useState(null);
+  const seatRejected = seatRejectedAt !== null && seatRejectedAt === seatKey;
+  const setSeatRejected = () => setSeatRejectedAt(seatKey);
   const [sending, setSending] = useState(false);
   const [undoRows, setUndoRows] = useState(null);
   const [applyToast, setApplyToast] = useState('');
@@ -1024,7 +1046,10 @@ export default function AdminInviteModal({
        사람들도 초대된 줄 안다.
      · CSV — **정상 줄만 보낸다**(기획서 탭 4 「부분 발송을 막지 않는다」 · PW-902). 빠지는 줄이
        있다는 것은 버튼 곁 요약(`csvSummarySkip`)이 적고, 보낸 뒤 오류 줄은 표에 남는다. */
-  const canSend = !sending && !seatShort && (isCsv
+  const seatBlockNode = renderSeatBlock && (seatShort || seatRejected)
+    ? renderSeatBlock({ left: seatShort ? seatsLeft : 0, need: seatNeed })
+    : null;
+  const canSend = !sending && !seatShort && !(renderSeatBlock && seatRejected) && (isCsv
     ? validCount > 0
     : activeRows.length > 0 && validCount === activeRows.length);
 
@@ -1201,12 +1226,14 @@ export default function AdminInviteModal({
         return;
       }
       setCsvRows(remaining);
+      if (renderSeatBlock && allSeatFailures(failed)) { setSeatRejected(); setBanner(''); return; }
       setBanner(failed.length > 0
         ? partialFailBanner(failed, labels)
         : fmt(labels.csvSentKeepErrors, { n: sentKeys.size, m: remaining.length }));
     } catch (e) {
       // 전건 실패 — 표를 그대로 두고 창 안에 사유를 남긴다(§3).
       if (sendFailureClosesModal(e)) { onClose?.(); return; }
+      if (renderSeatBlock && isSeatFailure(e)) { setSeatRejected(); setBanner(''); return; }
       setBanner(sendFailureBanner(e, labels));
     } finally {
       setSending(false);
@@ -1259,7 +1286,8 @@ export default function AdminInviteModal({
       /* 부분 성공 — 모달을 유지하고 **실패 행만** 남긴다(§3).
          닫아 버리면 그 행들의 이름·소속·직군 입력이 통째로 사라져
          처음부터 다시 입력해야 한다. */
-      setBanner(partialFailBanner(failed, labels));
+      if (renderSeatBlock && allSeatFailures(failed)) { setSeatRejected(); setBanner(''); }
+      else setBanner(partialFailBanner(failed, labels));
       setActiveRows((rs) =>
         failed
           .map((f) => {
@@ -1276,6 +1304,7 @@ export default function AdminInviteModal({
     } catch (e) {
       // 전건 실패 — 입력을 보존한 채 모달에 사유를 남긴다(§3).
       if (sendFailureClosesModal(e)) { onClose?.(); return; }
+      if (renderSeatBlock && isSeatFailure(e)) { setSeatRejected(); setBanner(''); return; }
       setBanner(sendFailureBanner(e, labels));
     } finally {
       setSending(false);
@@ -1298,6 +1327,10 @@ export default function AdminInviteModal({
         : seats.limit === null
           ? labels.seatsUnlimited
           : fmt(labels.seatsLeft, { n: seats.remaining });
+  /* PW-3506 — 연간 구독은 머리가 «빈 자리 {n}석»(활성 좌석 수를 넘겨받아도) — 초대 정책 §4-4-C «연간 구독 — 보낼 때 막힘» */
+  const seatHeader = seatsVacant && seats !== null && seats.limit !== null
+    ? fmt(labels.seatsVacant, { n: Math.max(0, seats.remaining) })
+    : seatSummary;
 
   /* 선택 칸 공통 — 못 불러왔으면 [다시 시도] (§3). 비었으면 칸은 «옵션 없음»만 쓰고 [조직 설정 →] 은
      아래 `emptyFieldNames` 안내 줄에 한 번만 둔다(§2-2 · pivit-work PW-2695). */
@@ -1463,7 +1496,7 @@ export default function AdminInviteModal({
       description={
         !showSeatSummary && !billingNotice?.text ? undefined : (
         <>
-          {showSeatSummary && `${seatSummary} · ${fmt(labels.seatsWillGrow, { n: seatNeed })}`}
+          {showSeatSummary && `${seatHeader} · ${fmt(labels.seatsWillGrow, { n: seatNeed })}`}
           {billingNotice?.text && (
             <>
               {showSeatSummary && ' · '}
@@ -1505,9 +1538,10 @@ export default function AdminInviteModal({
         </div>
         )}
 
-        {(seatShort || seatNone || contractOverMax || banner || emptyFieldNames.length > 0) && (
+        {((!renderSeatBlock && (seatShort || seatNone)) || seatBlockNode || contractOverMax || banner || emptyFieldNames.length > 0) && (
           <div className="admin-inv-banners">
-            {seatNone && (
+            {seatBlockNode}
+            {!renderSeatBlock && seatNone && (
               <div className="admin-inv-banner is-error" role="alert" data-testid="admin-invite-seat-none">
                 <IconAlert size={16} />
                 <span>{labels.seatNone}</span>
@@ -1518,7 +1552,7 @@ export default function AdminInviteModal({
                 )}
               </div>
             )}
-            {seatShort && !seatNone && (
+            {!renderSeatBlock && seatShort && !seatNone && (
               <div className="admin-inv-banner is-warn" role="status">
                 <IconAlert size={16} />
                 <span>{fmt(labels.seatShort, { left: seatsLeft, need: seatNeed })}</span>

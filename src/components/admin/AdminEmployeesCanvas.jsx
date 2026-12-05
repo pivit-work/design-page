@@ -9172,6 +9172,9 @@ export default function AdminEmployeesCanvas({
   dutiesByLadder,
   /** 초대 모달 문구 — i18n 은 소비자(pivit-work)가 소유한다. */
   inviteLabels,
+  /** pivit-work PW-3506 — 초대 창 좌석 막힘 줄을 앱이 그린다(`AdminInviteModal` `renderSeatBlock`) · 연간 머리 «빈 자리». */
+  renderInviteSeatBlock,
+  inviteSeatsVacant = false,
   /**
    * 초대 창이 쓸 규칙 — 앱이 서버와 맞춰 넘긴다 (PW-1057). 그대로 초대 창 props 로 간다:
    * `{ emailValid, nameMaxLength, csvFieldLimits, resolveOrgPath, seatExemptEmails }`.
@@ -9950,6 +9953,8 @@ export default function AdminEmployeesCanvas({
           // 직종은 조직이 켰을 때만 받는다(PW-644). 목록 열과 같은 스위치·같은 직종 목록을 쓴다.
           jobCategoryEnabled={optionalFields?.job_category === true}
           onGoBilling={onGoBilling}
+          renderSeatBlock={renderInviteSeatBlock}
+          seatsVacant={inviteSeatsVacant}
           {...(inviteRules || {})}
           billingNotice={inviteBillingNotice}
           onSeatNeedChange={onInviteSeatNeedChange}
