@@ -78,7 +78,8 @@
   transition: background-color 0.15s ease;
 }
 .report-row:hover {
-  background: var(--colors-grayLight-50);
+  /* bg-quaternary-hover — 원시 색(grayLight-50 #fafafa)은 다크에서 흰 판이 돼 글자가 안 보였다 */
+  background: var(--colors-background-bgQuaternaryHover);
 }
 .report-row:focus-visible {
   outline: 2px solid var(--colors-foreground-fgBrandPrimary);
@@ -107,12 +108,10 @@
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
-  color: var(--text-primary);
+  /* 글자 text-secondary · 구분선 border-tertiary — 이번 주 줄도 같다 (2026-12 시안 토큰 정리 16883:28063 · 16883:28076) */
+  color: var(--text-secondary);
   border-right: 1px solid var(--colors-border-borderTertiary);
   white-space: nowrap;
-}
-.report-row.is-active .report-row-datecell {
-  border-right-color: var(--colors-border-borderDisabledSubtle);
 }
 
 /* 요약 미리보기 — 2줄 클램프 */
@@ -214,7 +213,8 @@
   border: none;
   border-radius: 10px;
   background: linear-gradient(90deg, #7873f5 0%, #ec77ab 100%);
-  color: var(--colors-base-white);
+  /* 글자·아이콘 text-primary_on-brand (16961:28104) — 밝은 화면 흰색, 다크 Gray-dark/50 */
+  color: var(--colors-text-textPrimaryOnBrand);
   font-family: inherit;
   font-size: 16px;
   font-weight: 600;
@@ -238,7 +238,7 @@
   transition: background-color 0.15s ease;
 }
 .report-mrow:hover {
-  background: var(--colors-grayLight-50);
+  background: var(--colors-background-bgQuaternaryHover);
 }
 .report-mrow.is-active {
   background: var(--colors-background-bgBrandPrimary);

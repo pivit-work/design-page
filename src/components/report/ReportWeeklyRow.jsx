@@ -86,7 +86,7 @@ export default function ReportWeeklyRow({
               <Icon
                 src="/icons-solid/ai-chat-01.svg"
                 size={20}
-                color="var(--colors-base-white)"
+                color="currentColor"
                 baseUrl={baseUrl}
               />
               <span>{generateLabel}</span>
