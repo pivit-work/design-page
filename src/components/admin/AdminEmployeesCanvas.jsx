@@ -1283,7 +1283,7 @@ function ManagerPicker({ candidates, labels, onPick, trigger, disabled = false }
 
 /**
  * 줄 전체가 상세를 여는 목록 줄(admin-spec §7.1 — 줄 안의 버튼·링크·입력·팝업을 누를 때와
- * 글자를 끌어 고르는 중에는 열지 않는다 · Tab 으로 줄에 초점 · Enter 로 연다).
+ * 글자를 끌어 고르는 중에는 열지 않는다 · Tab 으로 줄에 초점 · ↑↓ 로 줄 옮김 · Enter 로 연다).
  * React 는 포털 안 클릭도 줄로 올려 보내므로, 화면에서 줄 밖인 클릭(소속 팝업)은 거른다.
  */
 const ROW_CONTROL = 'button, a, input, select, textarea, label, [role="button"], [role="checkbox"], [role="switch"], [role="menu"], [role="dialog"], [role="listbox"], .admin-emp-unassigned-action';
@@ -1299,6 +1299,16 @@ function unassignedRowOpenProps(open) {
       open();
     },
     onKeyDown: (e) => {
+      if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target === e.currentTarget) {
+        // ↑·↓ 로 줄을 옮긴다(§7.1 «키보드») — 같은 목록의 줄끼리만 · pivit-work rowOpen.ts 와 같은 규칙
+        const rows = Array.from(e.currentTarget.parentElement?.querySelectorAll(':scope > [tabindex="0"]') ?? []);
+        const next = rows[rows.indexOf(e.currentTarget) + (e.key === 'ArrowDown' ? 1 : -1)];
+        if (next) {
+          e.preventDefault();
+          next.focus();
+        }
+        return;
+      }
       if (!isEnterKey(e) || e.target !== e.currentTarget) return;
       e.preventDefault();
       open();
