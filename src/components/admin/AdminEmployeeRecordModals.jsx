@@ -2245,9 +2245,11 @@ export function HrProfileInline({
   const renderRecords = () => (
     <>
       {/* «추가 · 삭제는 [수정]에서 할 수 있어요»는 읽기에서 묶음마다 줄 아래(HrSection · PW-3012) */}
-      {archived || restricted.has('education') ? (
+      {/* 열람이 막힌 학력은 묶음을 그리지 않는다 — 상세 페이지 «기록 › 학력» 줄이 이미 «열람 권한 없음» 한 줄이라
+          여기 또 그리면 같은 글이 두 번 보인다(pivit-work PW-3556 · 코어 §4-0 «목록 대신 그 한 줄») */}
+      {restricted.has('education') && !archived ? null : archived ? (
         <HrSection title={L.hrEducation || '학력'}>
-          {kept(L.hrEducation || '학력', null, 'education')}
+          <HrArchivedPair k={L.hrEducation || '학력'} text={archivedText} />
         </HrSection>
       ) : (
         <HrRecordListSection {...recordDefs.education} items={shownRows('education', org.education ?? [])} {...recordProps('education')} />
