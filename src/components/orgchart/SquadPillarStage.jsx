@@ -740,7 +740,7 @@ export default function SquadPillarStage({
   };
 
   // 「내 캐파」 배너 — 그 스쿼드의 내 기둥으로 옮겨 가 그 자리에서 창을 연다
-  const openMine = useCallback((tk) => {
+  const openMine = useCallback((tk, { fitWhole = false } = {}) => {
     const el = svgRef.current?.querySelector(`[data-pillar-key="${tk.key}"]`);
     if (!el || !onOpenMine) return;
     const selector = `[data-pillar-key="${tk.key}"]`;
@@ -779,7 +779,7 @@ export default function SquadPillarStage({
       }
     }
     requestAnimationFrame(() => {
-      onOpenMine({ squadId: tk.a.squadId, userId: tk.x.id, rect: el.getBoundingClientRect(), selector });
+      onOpenMine({ squadId: tk.a.squadId, userId: tk.x.id, rect: el.getBoundingClientRect(), selector, fitWhole });
     });
   }, [onOpenMine]);
   const focusKey = focusMine ? `${focusMine.squadId}:${focusMine.n}` : null;
@@ -788,7 +788,8 @@ export default function SquadPillarStage({
     const tk = tokens.find((t) => t.x.id === currentUserId && t.a?.squadId === focusMine.squadId);
     if (!tk) return;
     const [x, y] = tokenTopOnScreen(tk);
-    flyTo(x - 160, y - 120, x + 160, y + 160, 1.4, () => openMine(tk));
+    // 배너로 연 창은 창 전체가 스크롤 없이 — 흰 판 안에서 맞춘다(PW-3526) · 기둥을 직접 누른 창은 종전대로
+    flyTo(x - 160, y - 120, x + 160, y + 160, 1.4, () => openMine(tk, { fitWhole: true }));
     // focusKey 가 바뀔 때만 — 같은 요청을 두 번 열지 않는다
   }, [focusKey, playing, view]);
 

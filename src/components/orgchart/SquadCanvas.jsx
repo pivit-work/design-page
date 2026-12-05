@@ -992,15 +992,15 @@ export default function SquadCanvas({
   }, [squads, currentUserId]);
 
   /** 무대의 내 기둥을 눌렀다 — 그 기둥 바로 아래 배정 편집 창(본인 모드 · §5-7 «내 블록» v3.48) */
-  const openMineFromStage = ({ squadId, userId, rect, selector }) => setPopover({
-    squadId, userId, x: rect.left + 8, y: rect.bottom + 8, anchorSelector: selector, anchorRect: rect,
+  const openMineFromStage = ({ squadId, userId, rect, selector, fitWhole = false }) => setPopover({
+    squadId, userId, x: rect.left + 8, y: rect.bottom + 8, anchorSelector: selector, anchorRect: rect, fitWhole,
     // 흰 판 안에만 — 판 아래 범례 줄을 덮지 않게(PW-3003)
     boundsSelector: '[data-testid="squad-pillar-stage"] .sq-pillar-wrap',
   });
   /** 카드 보기 — 표의 본인 칸으로 옮겨 가 그 칸 아래 창을 연다. 칸이 없으면 가운데.
       가리켜 온 배정을 열 때와 같이 칸을 화면 위쪽으로 올린다 — 가운데에 두면 아래 공간이 창보다 모자라 창이 눌리고
       «개인 캐파 사용» 칸이 창 안 스크롤 아래로 숨었다(pivit-work PW-3526). */
-  const openCellPopover = (squadId, userId) => {
+  const openCellPopover = (squadId, userId, { fitWhole = false } = {}) => {
     const selector = `[data-testid="squad-cell-${squadId}-${userId}"]`;
     const cell = document.querySelector(selector);
     if (!cell) {
@@ -1009,14 +1009,15 @@ export default function SquadCanvas({
     }
     scrollCellForPopover(cell);
     const rect = cell.getBoundingClientRect();
-    setPopover({ squadId, userId, x: rect.left + 8, y: rect.bottom + 8, anchorSelector: selector, anchorRect: rect });
+    setPopover({ squadId, userId, x: rect.left + 8, y: rect.bottom + 8, anchorSelector: selector, anchorRect: rect, fitWhole });
   };
   /** 「내 캐파」 배너 버튼 — 보기마다(§4 배너 행 v3.48): 한눈에 = 내 기둥 · 그림 = 한눈에로 바꾼 뒤 같다 · 카드 = 표의 본인 칸 */
   const openMyCapacity = () => {
     const target = myCapacity?.target;
     if (!target || !currentUserId) return;
     if (view === 'card') {
-      openCellPopover(target.id, currentUserId);
+      // 매트릭스가 짧아 칸을 더 올릴 수 없으면(작은 조직) 칸 아래 자리가 창보다 모자란다 — 창 전체 높이로 배치를 고른다(PW-3526)
+      openCellPopover(target.id, currentUserId, { fitWhole: true });
       return;
     }
     if (view !== 'stage') changeView('stage');
@@ -1056,6 +1057,8 @@ export default function SquadCanvas({
             squadId: focusSquadId, userId: focusUserId,
             x: rect.left + 8, y: rect.bottom + 8,
             anchorSelector: selector, anchorRect: rect,
+            // 배너 버튼과 같이 칸을 올려 여는 길 — 칸을 더 올릴 수 없는 짧은 매트릭스에서도 창 전체가 보이게(PW-3526)
+            fitWhole: true,
           });
         } else {
           setPopover({ squadId: focusSquadId, userId: focusUserId, x: window.innerWidth / 2, y: 220 });
@@ -2074,10 +2077,12 @@ export default function SquadCanvas({
       {/* 배정 편집 팝오버 */}
       {popover && popSquad && popAssign && (
         <SquadAssignPopover
+          key={`${popover.squadId}:${popover.userId}`}
           pos={popover}
           anchorSelector={popover.anchorSelector || null}
           anchorRect={popover.anchorRect || null}
           boundsSelector={popover.boundsSelector || null}
+          fitWhole={!!popover.fitWhole}
           squad={popSquad}
           assignment={popAssign}
           personName={nameOf(popover.userId)}

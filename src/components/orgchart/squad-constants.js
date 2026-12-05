@@ -479,8 +479,12 @@ export const POP_MIN_H = 240; // 이 높이도 안 나오는 쪽에는 붙이지
  *
  * `anchorTop` — 위로 뒤집을 때 창 아래 끝을 붙일 선(기본 = `anchorY`). 무대의 기둥은 그 위 끝을 준다 — 기준점(기둥 아래 끝 + 8)에
  * 붙이면 누른 기둥을 덮는다(PW-3003 리뷰).
+ *
+ * `minH` — 규칙 1·2 의 «최소 높이»(기본 `POP_MIN_H`). 「내 캐파」 배너 버튼으로 처음 캐파를 정하러 열 때는 창 내용 전체 높이를 준다 —
+ * 아래·위 어느 쪽에도 창이 다 안 들어가면 규칙 3(뷰포트에 맞춤)으로 가 창 안 스크롤 없이 다 보인다. 매트릭스가 짧아 칸을 더 올릴 수
+ * 없는 조직에서 240 기준으로 아래에 붙여 «개인 캐파 사용» 아래가 창 안 스크롤에 숨었다(pivit-work PW-3526 · David QA 12-05).
  */
-export function assignPopoverVertical(anchorY, viewportH, topLimit = 0, bottomLimit = viewportH, anchorTop = anchorY) {
+export function assignPopoverVertical(anchorY, viewportH, topLimit = 0, bottomLimit = viewportH, anchorTop = anchorY, minH = POP_MIN_H) {
   // `topLimit` — 그 위로는 올라가지 않는 선(뷰포트 좌표). 스쿼드 탭은 sticky 머리 줄의 아랫변을 준다:
   // 팝오버가 따라 올라가다 제목·탭을 덮으면 화면의 「어디」가 사라진다.
   const topMin = topLimit + POP_GUTTER;
@@ -488,11 +492,11 @@ export function assignPopoverVertical(anchorY, viewportH, topLimit = 0, bottomLi
   const bottomMax = Math.min(viewportH, bottomLimit) - POP_GUTTER;
   const spaceBelow = bottomMax - top;
   const spaceAbove = anchorTop - POP_ANCHOR_GAP - topMin;
-  if (Math.max(spaceBelow, spaceAbove) < POP_MIN_H) {
+  if (Math.max(spaceBelow, spaceAbove) < minH) {
     // 초단신 뷰포트 — 앵커를 포기한다. 앵커에 붙이는 것보다 조작 가능한 것이 먼저다.
     return { top: topMin, maxHeight: Math.max(0, bottomMax - topMin) };
   }
-  if (spaceBelow >= POP_MIN_H) return { top, maxHeight: spaceBelow };
+  if (spaceBelow >= minH) return { top, maxHeight: spaceBelow };
   return { bottom: viewportH - anchorTop + POP_ANCHOR_GAP, maxHeight: spaceAbove };
 }
 
@@ -503,18 +507,28 @@ export function assignPopoverVertical(anchorY, viewportH, topLimit = 0, bottomLi
  *   판을 버리고 종전 화면 기준으로 둔다 — 판 안에 넣느라 ②·[배정 해제]에 못 닿게 하지 않는다(정책서 §10-A A26).
  * - 위로 뒤집을 때는 누른 기둥의 **위 끝**(`anchorTop`) 위에 붙인다 — 기둥 아래 끝에 붙이면 누른 기둥을 덮는다.
  */
-export function assignPopoverVerticalIn(anchorY, viewportH, topLimit = 0, board = null, anchorTop = anchorY) {
+export function assignPopoverVerticalIn(anchorY, viewportH, topLimit = 0, board = null, anchorTop = anchorY, minH = POP_MIN_H) {
   if (board && board.height > 0) {
     const tl = Math.max(topLimit, board.top);
     const bl = Math.min(viewportH, board.bottom);
     const topMin = tl + POP_GUTTER;
     const below = bl - POP_GUTTER - Math.max(anchorY, topMin);
     const above = anchorTop - POP_ANCHOR_GAP - topMin;
-    if (Math.max(below, above) >= POP_MIN_H) {
-      return assignPopoverVertical(anchorY, viewportH, tl, bl, anchorTop);
+    if (minH > POP_MIN_H && Math.max(below, above) < minH) {
+      // 창 전체(「내 캐파」 배너)가 기둥 아래·위 어디에도 안 들어가도 판 높이가 넉넉하면 판 안에서 밀어 맞춘다 — 판을 버리면 범례를
+      // 덮고(PW-3003), 240 로 돌아가면 ② 가 창 안 스크롤에 숨는다(PW-3526 로컬 1280×800 · 7px 잘림). 판에도 안 들어가면 종전 규칙
+      const room = bl - POP_GUTTER - topMin;
+      if (room >= minH) {
+        const top = Math.max(topMin, Math.min(Math.max(anchorY, topMin), bl - POP_GUTTER - minH));
+        return { top, maxHeight: bl - POP_GUTTER - top };
+      }
+      minH = POP_MIN_H;
+    }
+    if (Math.max(below, above) >= minH) {
+      return assignPopoverVertical(anchorY, viewportH, tl, bl, anchorTop, minH);
     }
   }
-  return assignPopoverVertical(anchorY, viewportH, topLimit, viewportH, anchorTop);
+  return assignPopoverVertical(anchorY, viewportH, topLimit, viewportH, anchorTop, minH);
 }
 
 /** 상태 이력 팝오버 목록의 최대 높이 — append-only 감사 로그라 행이 쌓이기만 한다(§5-3.8). */

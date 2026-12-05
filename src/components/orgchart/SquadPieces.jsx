@@ -9,12 +9,13 @@
  * 구성비 스택 바의 트랙은 프로젝트 카드의 진행 바(`pj-progress-bar`)를 그대로 쓴다.
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useDismissLayer, useFrameTick, useViewportTick } from './hooks.js';
 import Tooltip from '../shared/Tooltip.jsx';
 import {
   CAPACITY,
   HIST_LIST_MAX_H,
+  POP_MIN_H,
   POP_W,
   SQUAD_BASE,
   SQUAD_MENU_Z,
@@ -289,6 +290,12 @@ export function SquadAssignPopover({
    * (`.sq-pillar-wrap`)을 준다: 판 아래 범례 줄을 덮지 않게(PW-3003). 없으면 종전대로 뷰포트 기준.
    */
   boundsSelector = null,
+  /**
+   * 창 전체가 창 안 스크롤 없이 보이게 놓는다 — 「내 캐파」 배너 버튼(카드 보기 · «한눈에» — «한눈에»는 흰 판 안에서) · ?squad=&member= 로 연 창(카드 본문 «처음 캐파를 정할 때 창 전체가 한 화면에» ·
+   * pivit-work PW-3526). 배치 규칙(§5-3.8)의 «최소 높이»를 240 대신 창 내용 전체 높이로 잰다 — 아래·위 어느 쪽에도 다 안 들어가면
+   * 규칙 3(뷰포트에 맞춤). 칸을 직접 눌러 연 창은 종전대로(규칙 1 · 아래에 붙고 본문만 스크롤).
+   */
+  fitWhole = false,
   onSetShare, onSetPct, onToggleLead, onRemove, onClose,
 }) {
   const L = useOrgLabels();
@@ -356,9 +363,21 @@ export function SquadAssignPopover({
   // 세로 배치는 **가용 공간을 재서** 고른다 — 높이를 상수로 가정하면 뷰포트 하단에서
   // ②·액션이 화면 밖으로 밀려나고 스크롤도 걸리지 않는다(§5-3.8 · PW-109).
   // 따라가는 중에도 매번 다시 계산해야 한다 — 안 그러면 따라가다 화면 밖으로 나간다.
+  // 창 내용 전체 높이 — 머리 · 아래 줄 + 본문이 스크롤 없이 다 들어간 높이. 연 직후 한 번만 재고 묶는다(칠하기 전이라 깜빡이지 않는다).
+  // 묶는 이유: 미설정 안내 · 계획 초과 경고 같은 줄이 슬라이더를 끄는 동안 생기고 사라져, 그때마다 다시 재면 창이 규칙 1 · 3 사이를 오가며 뛴다(리뷰 1회차)
+  const [wholeH, setWholeH] = useState(0);
+  useLayoutEffect(() => {
+    if (!fitWhole || wholeH) return;
+    const box = boxRef.current;
+    const body = box?.querySelector('.sq-pop-body');
+    if (!box || !body) return;
+    const h = Math.ceil(box.offsetHeight - body.clientHeight + body.scrollHeight);
+    if (h > 0) setWholeH(h);
+  }, [fitWhole, wholeH]);
+  const minH = fitWhole && wholeH > POP_MIN_H ? wholeH : POP_MIN_H;
   const vert = bounds
-    ? assignPopoverVerticalIn(origin.y, window.innerHeight, topLimit, bounds, live ? live.top : origin.y)
-    : assignPopoverVertical(origin.y, window.innerHeight, topLimit);
+    ? assignPopoverVerticalIn(origin.y, window.innerHeight, topLimit, bounds, live ? live.top : origin.y, minH)
+    : assignPopoverVertical(origin.y, window.innerHeight, topLimit, window.innerHeight, origin.y, minH);
 
   const sharePct = assignment.sharePct || 0;
   // ① 배분 합계는 **스쿼드 상태와 무관**하다 — 그 스쿼드 안의 사실이기 때문(§5-3.3).
