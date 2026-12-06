@@ -38,7 +38,8 @@
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: var(--bg-overlay);
+  /* 확인 창 막(.pw-confirm-overlay · 0.45)과 같은 반투명 — 토큰 막 색을 45% 로 비친다 */
+  background: color-mix(in srgb, var(--bg-overlay) 45%, transparent);
   border: none;
   padding: 0;
   margin: 0;
@@ -244,8 +245,10 @@
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
-.lv-m-item { padding: 0; gap: 0; }
-.lv-m-item.is-pending { border-style: dashed; border-color: var(--border-warning, var(--border-secondary)); }
+/* .leave-card 의 안쪽 16 을 걷는다 — 여백은 줄(.lv-m-item-row)이 갖는다(leave.css 가 뒤에 읽혀도 이기게 두 클래스) */
+.leave-card.lv-m-item { padding: 0; gap: 0; }
+/* 결재 중 — 휴가 캘린더 범례 칩(.lv-cal-legend-chip)과 같은 경고색 점선 */
+.leave-card.lv-m-item.is-pending { border-style: dashed; border-color: var(--colors-warning-400); }
 .lv-m-item-row {
   display: flex;
   align-items: center;
@@ -271,8 +274,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* 둘째 줄은 줄바꿈 — 시간 · 일수 · D-N 같은 값을 말줄임으로 자르지 않는다 */
-.lv-m-item-main .lv-m-line { overflow-wrap: anywhere; }
+/* 둘째 줄은 한 줄 말줄임 · 카드 높이 고정(휴가 모바일 E4). 일수 · D-N 처럼 자르면 안 되는 값은 LeaveMobileSplit 의 keep 쪽에 둬 늘 보인다 */
+.lv-m-item-main .lv-m-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv-m-split { display: flex; min-width: 0; }
+.lv-m-split-clip { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-m-split-keep { flex: none; white-space: pre; }
 .lv-m-item-aside { flex: none; display: flex; align-items: center; gap: var(--spacing-xs); }
 .lv-m-item-below { display: flex; flex-wrap: wrap; gap: var(--spacing-xs); padding: 0 var(--spacing-xl) var(--spacing-md); }
 
@@ -294,3 +300,6 @@
 
 /* 공용 Button 으로 그린 줄 · 머리 버튼 — 글 자리(span)를 없는 것처럼 두어 안의 칸이 버튼 칸에 바로 놓인다 */
 .lv-m-item-row > .dp-btn__label { display: contents; }
+
+/* 대신 로그인 띠 — 휴대폰 배치엔 왼쪽 메뉴 자리가 없어 화면 왼쪽 끝부터(app-overlays.css 는 left 240) */
+:root[data-pw-mobile] .pw-impersonation-banner { left: 0; }

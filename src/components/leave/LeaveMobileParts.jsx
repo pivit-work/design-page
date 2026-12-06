@@ -49,3 +49,17 @@ export function LeaveMobileItem({ title, sub, aside, leading, pending = false, o
     </div>
   );
 }
+
+/**
+ * 휴가 카드 둘째 줄을 «자를 수 있는 글 + 늘 보이는 값»으로 — 긴 라벨은 말줄임(E4), 일수 · D-N 은 자르지 않는다(pivit-work PW-3465).
+ * @param {import('react').ReactNode} clip  라벨(넘치면 «…»)
+ * @param {import('react').ReactNode} keep  값(앞 « · » 포함 · 늘 다 보임)
+ */
+export function LeaveMobileSplit({ clip, keep }) {
+  return (
+    <span className="lv-m-split">
+      <span className="lv-m-split-clip">{clip}</span>
+      <span className="lv-m-split-keep">{keep}</span>
+    </span>
+  );
+}
