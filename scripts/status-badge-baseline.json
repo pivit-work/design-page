@@ -290,7 +290,7 @@
    "padding": "0 10px",
    "font-size": "12px",
    "font-weight": "500",
-   "background": "#f9fafb / 어두운 화면 #484b51",
+   "background": "#f9fafb / 어두운 화면 #3a3c40",
    "color": "#596069 / 어두운 화면 #ececed",
    "display": "flex",
    "align-items": "center",
@@ -626,7 +626,7 @@
    "padding": "1px 6px",
    "font-size": "12px",
    "font-weight": "700",
-   "background": "#e6e8ea / 어두운 화면 #484b51",
+   "background": "#e6e8ea / 어두운 화면 #3a3c40",
    "color": "#b1b6be / 어두운 화면 #76797f"
   },
   "eval-cycle.css|.evs-lp-tag": {
@@ -648,7 +648,7 @@
    "padding": "2px 8px",
    "font-size": "12px",
    "font-weight": "500",
-   "background": "#f9fafb / 어두운 화면 #484b51",
+   "background": "#f9fafb / 어두운 화면 #3a3c40",
    "color": "#596069 / 어두운 화면 #ececed",
    "line-height": "var(--line-height-text-xs)",
    "font-family": "var(--font-family-body)",
@@ -692,7 +692,7 @@
    "padding": "1px 7px",
    "font-size": "12px",
    "font-weight": "500",
-   "background": "#f9fafb / 어두운 화면 #484b51",
+   "background": "#f9fafb / 어두운 화면 #3a3c40",
    "color": "#596069 / 어두운 화면 #ececed",
    "line-height": "18px",
    "border": "1px solid var(--utility-gray-200)"
@@ -702,7 +702,7 @@
    "padding": "2px 9px",
    "font-size": "14px",
    "font-weight": "500",
-   "background": "#fcfcfd / 어두운 화면 #484b51",
+   "background": "#fcfcfd / 어두운 화면 #3a3c40",
    "color": "#687079 / 어두운 화면 #ececed",
    "line-height": "20px",
    "border": "1px solid var(--componentColors-alpha-alphaBlack3, rgba(0, 0, 0, 0.03))"
@@ -738,7 +738,7 @@
    "padding": "4px 6px",
    "font-size": "12px",
    "font-weight": "600",
-   "background": "#fcfcfd / 어두운 화면 #484b51",
+   "background": "#fcfcfd / 어두운 화면 #3a3c40",
    "color": "#596069 / 어두운 화면 #cecfd2",
    "display": "inline-flex",
    "align-items": "center",
@@ -773,7 +773,7 @@
    "padding": "2px 8px",
    "font-size": "12px",
    "font-weight": "500",
-   "background": "#f9fafb / 어두운 화면 #484b51",
+   "background": "#f9fafb / 어두운 화면 #3a3c40",
    "color": "#596069 / 어두운 화면 #ececed",
    "line-height": "18px",
    "border": "1px solid var(--utility-gray-200)"
@@ -1010,7 +1010,7 @@
    "padding": "2px 8px",
    "font-size": "12px",
    "font-weight": "500",
-   "background": "#f9fafb / 어두운 화면 #484b51",
+   "background": "#f9fafb / 어두운 화면 #3a3c40",
    "color": "#596069 / 어두운 화면 #ececed",
    "display": "inline-flex",
    "align-items": "center",
@@ -1073,7 +1073,7 @@
    "padding": "2px 6px",
    "font-size": "12px",
    "font-weight": "500",
-   "background": "#f9fafb / 어두운 화면 #484b51",
+   "background": "#f9fafb / 어두운 화면 #3a3c40",
    "color": "#596069 / 어두운 화면 #ececed",
    "display": "inline-flex",
    "align-items": "center",
@@ -1086,7 +1086,7 @@
    "padding": "2px 8px",
    "font-size": "12px",
    "font-weight": "500",
-   "background": "#f9fafb / 어두운 화면 #484b51",
+   "background": "#f9fafb / 어두운 화면 #3a3c40",
    "color": "#596069 / 어두운 화면 #ececed",
    "display": "inline-flex",
    "align-items": "center",
@@ -1148,7 +1148,7 @@
    "padding": "2px 8px",
    "font-size": "12px",
    "font-weight": "500",
-   "background": "#f9fafb / 어두운 화면 #484b51",
+   "background": "#f9fafb / 어두운 화면 #3a3c40",
    "color": "#596069 / 어두운 화면 #ececed",
    "line-height": "18px",
    "border": "1px solid var(--utility-gray-200)"
@@ -1450,7 +1450,7 @@
    "padding": "2px 9px",
    "font-size": "14px",
    "font-weight": "500",
-   "background": "#fcfcfd / 어두운 화면 #484b51",
+   "background": "#fcfcfd / 어두운 화면 #3a3c40",
    "color": "#687079 / 어두운 화면 #ececed",
    "display": "inline-flex",
    "align-items": "center",
@@ -1538,7 +1538,7 @@
    "padding": "2px 8px",
    "font-size": "12px",
    "font-weight": "500",
-   "background": "#f9fafb / 어두운 화면 #484b51",
+   "background": "#f9fafb / 어두운 화면 #3a3c40",
    "color": "#596069 / 어두운 화면 #ececed",
    "line-height": "var(--line-height-text-xs)",
    "font-family": "var(--font-family-body)",
@@ -1559,7 +1559,7 @@
    "padding": "2px 8px",
    "font-size": "12px",
    "font-weight": "500",
-   "background": "#f9fafb / 어두운 화면 #484b51",
+   "background": "#f9fafb / 어두운 화면 #3a3c40",
    "color": "#596069 / 어두운 화면 #ececed",
    "line-height": "var(--line-height-text-xs)",
    "font-family": "var(--font-family-body)",
@@ -1840,7 +1840,7 @@
    "padding": "0 8px",
    "font-size": "13px",
    "font-weight": "600",
-   "background": "#fcfcfd / 어두운 화면 #484b51",
+   "background": "#fcfcfd / 어두운 화면 #3a3c40",
    "color": "#687079 / 어두운 화면 #ececed",
    "display": "inline-flex",
    "align-items": "center",
@@ -1933,7 +1933,7 @@
    "color": "#2f25dc / 어두운 화면 #9b8afb"
   },
   "admin-kit.css|.admin-kit-members-status.is-terminated": {
-   "background": "#f9fafb / 어두운 화면 #484b51",
+   "background": "#f9fafb / 어두운 화면 #3a3c40",
    "color": "#8b929c / 어두운 화면 #cecfd2"
   },
   "admin.css|.admin-activity-tag.is-alert": {
@@ -2142,7 +2142,7 @@
    "color": "#1570ef / 어두운 화면 #b2ddff"
   },
   "eval-cycle.css|.evc-status-badge.tone-neutral": {
-   "background": "#f9fafb / 어두운 화면 #484b51",
+   "background": "#f9fafb / 어두운 화면 #3a3c40",
    "color": "#596069 / 어두운 화면 #ececed"
   },
   "eval-cycle.css|.evc-status-badge.tone-purple": {
