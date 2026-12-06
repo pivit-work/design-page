@@ -491,13 +491,17 @@ export function assignPopoverVertical(anchorY, viewportH, topLimit = 0, bottomLi
   const top = Math.max(anchorY, topMin);
   const bottomMax = Math.min(viewportH, bottomLimit) - POP_GUTTER;
   const spaceBelow = bottomMax - top;
-  const spaceAbove = anchorTop - POP_ANCHOR_GAP - topMin;
+  // 위 공간은 화면 안에서만 센다 — 붙일 선(칸 위 끝 − 간격)이 뷰포트 아래로 나가면 그 밖 높이는 못 쓴다(PW-3526 확인 28)
+  const flipLine = Math.min(anchorTop - POP_ANCHOR_GAP, bottomMax);
+  const spaceAbove = flipLine - topMin;
   if (Math.max(spaceBelow, spaceAbove) < minH) {
     // 초단신 뷰포트 — 앵커를 포기한다. 앵커에 붙이는 것보다 조작 가능한 것이 먼저다.
     return { top: topMin, maxHeight: Math.max(0, bottomMax - topMin) };
   }
   if (spaceBelow >= minH) return { top, maxHeight: spaceBelow };
-  return { bottom: viewportH - anchorTop + POP_ANCHOR_GAP, maxHeight: spaceAbove };
+  // 위로 뒤집을 때 붙일 선이 화면(아래 한계) 밖이면 그 한계에 붙인다 — 칸이 화면 아래 끝에 걸친 채 휠로 내리면 칸 위 끝 − 간격이
+  // 뷰포트 밖이라 창 아래 끝이 8·48px 잘린 채 남았다(pivit-work PW-3526 dev 확인 28). 창 높이도 그 선에서 잰다
+  return { bottom: viewportH - flipLine, maxHeight: spaceAbove };
 }
 
 /**
@@ -513,7 +517,7 @@ export function assignPopoverVerticalIn(anchorY, viewportH, topLimit = 0, board 
     const bl = Math.min(viewportH, board.bottom);
     const topMin = tl + POP_GUTTER;
     const below = bl - POP_GUTTER - Math.max(anchorY, topMin);
-    const above = anchorTop - POP_ANCHOR_GAP - topMin;
+    const above = Math.min(anchorTop - POP_ANCHOR_GAP, bl - POP_GUTTER) - topMin;
     if (minH > POP_MIN_H && Math.max(below, above) < minH) {
       // 창 전체(「내 캐파」 배너)가 기둥 아래·위 어디에도 안 들어가도 판 높이가 넉넉하면 판 안에서 밀어 맞춘다 — 판을 버리면 범례를
       // 덮고(PW-3003), 240 로 돌아가면 ② 가 창 안 스크롤에 숨는다(PW-3526 로컬 1280×800 · 7px 잘림). 판에도 안 들어가면 종전 규칙

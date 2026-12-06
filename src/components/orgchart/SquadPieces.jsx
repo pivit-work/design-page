@@ -296,6 +296,11 @@ export function SquadAssignPopover({
    * 규칙 3(뷰포트에 맞춤). 칸을 직접 눌러 연 창은 종전대로(규칙 1 · 아래에 붙고 본문만 스크롤).
    */
   fitWhole = false,
+  /**
+   * 칸이 화면을 벗어나도 닫지 않는다 — 프로그램이 칸을 올려 놓고 연 창이 늦게 오는 자료에 칸이 잠깐 밀릴 때(부모가 칸을 되돌리는 동안).
+   * 사람이 화면을 만지면 부모가 끈다(pivit-work PW-3526 dev 확인 27).
+   */
+  holdOpen = false,
   onSetShare, onSetPct, onToggleLead, onRemove, onClose,
 }) {
   const L = useOrgLabels();
@@ -357,7 +362,7 @@ export function SquadAssignPopover({
   );
   const closeRef = useRef(onClose);
   useEffect(() => { closeRef.current = onClose; });
-  useEffect(() => { if (anchorGone) closeRef.current(); }, [anchorGone]);
+  useEffect(() => { if (anchorGone && !holdOpen) closeRef.current(); }, [anchorGone, holdOpen]);
 
   const x = Math.max(8, Math.min(origin.x, window.innerWidth - POP_W - 16));
   // 세로 배치는 **가용 공간을 재서** 고른다 — 높이를 상수로 가정하면 뷰포트 하단에서

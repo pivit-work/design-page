@@ -25,6 +25,7 @@
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import Icon from '../shared/Icon.jsx';
+import useKeepCellPlaced from './useKeepCellPlaced.js';
 import Button from '../shared/Button.jsx';
 import DateInput from '../shared/DateInput.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
@@ -1022,7 +1023,8 @@ export default function SquadCanvas({
     }
     scrollCellForPopover(cell);
     const rect = cell.getBoundingClientRect();
-    setPopover({ squadId, userId, x: rect.left + 8, y: rect.bottom + 8, anchorSelector: selector, anchorRect: rect, fitWhole });
+    // 칸을 올려 연 창(fitWhole)은 늦게 오는 자료에 칸이 밀려도 사람이 만지기 전까지 자리를 지킨다(settle · PW-3526 확인 27)
+    setPopover({ squadId, userId, x: rect.left + 8, y: rect.bottom + 8, anchorSelector: selector, anchorRect: rect, fitWhole, settle: fitWhole });
   };
   /** 「내 캐파」 배너 버튼 — 보기마다(§4 배너 행 v3.48): 한눈에 = 내 기둥 · 그림 = 한눈에로 바꾼 뒤 같다 · 카드 = 표의 본인 칸 */
   const openMyCapacity = () => {
@@ -1036,6 +1038,9 @@ export default function SquadCanvas({
     if (view !== 'stage') changeView('stage');
     setStageFocus((f) => ({ squadId: target.id, n: (f?.n || 0) + 1 }));
   };
+
+  useKeepCellPlaced(!!popover?.settle, popover?.anchorSelector || null,
+    () => setPopover((p) => (p && p.settle ? { ...p, settle: false } : p)));
 
   const popSquad = popover && squads.find((sq) => sq.id === popover.squadId);
   const popAssign = popSquad && (popSquad.members || []).find((m) => m.userId === popover.userId);
@@ -1072,6 +1077,8 @@ export default function SquadCanvas({
             anchorSelector: selector, anchorRect: rect,
             // 배너 버튼과 같이 칸을 올려 여는 길 — 칸을 더 올릴 수 없는 짧은 매트릭스에서도 창 전체가 보이게(PW-3526)
             fitWhole: true,
+            // 주소로 열면 스쿼드 목록만 온 뒤라 다른 자료가 늦게 와 칸이 밀린다 — 사람이 만지기 전까지 칸 자리를 지킨다(PW-3526 확인 27)
+            settle: true,
           });
         } else {
           setPopover({ squadId: focusSquadId, userId: focusUserId, x: window.innerWidth / 2, y: 220 });
@@ -2101,6 +2108,7 @@ export default function SquadCanvas({
           anchorRect={popover.anchorRect || null}
           boundsSelector={popover.boundsSelector || null}
           fitWhole={!!popover.fitWhole}
+          holdOpen={!!popover.settle}
           squad={popSquad}
           assignment={popAssign}
           personName={nameOf(popover.userId)}
