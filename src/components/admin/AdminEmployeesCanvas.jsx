@@ -1490,7 +1490,10 @@ function UnassignedTab({
       <Card>
         <div className="admin-emp-section-head">
           <SectionLabel>{labels.unassigned.leaderGapTitle}</SectionLabel>
-          <DpStatusBadge className="admin-emp-pill is-amber">{fill(labels.unassigned.leaderGapPill, { count: gapCount })}</DpStatusBadge>
+          {/* 빈 상태면 개수 배지도 띄우지 않는다(admin-spec §3.3 섹션 1 «빈 상태» 행 · PW-3628 기획 대조) */}
+          {gapCount > 0 && (
+            <DpStatusBadge className="admin-emp-pill is-amber" data-testid="leader-gap-pill">{fill(labels.unassigned.leaderGapPill, { count: gapCount })}</DpStatusBadge>
+          )}
         </div>
         {/* 조직장 미지정 조직 · 빈 조직 — 조직단위 설정 머리와 같은 정의 · 같은 숫자(PW-3628 · admin-spec §3.3 섹션 1 PW-3619).
             안내 톤 회색 한 줄 · 빨간 숫자 아님 · 둘 다 0 이면 없다. [조직단위 설정 →] 은 행의 [조직장 지정]과 같은 이동 · 같은 막힘. */}
