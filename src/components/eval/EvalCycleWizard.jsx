@@ -2149,10 +2149,13 @@ function matchesCommitteeCardScope(card, m) {
 
 /* 유효 대상 = (조건 매칭 ∪ 추가) − 제외. 위원 겸 대상자도 대상자다(PW-3362 · spec-calibration §3.3 —
    위원장 표에서만 [이해상충 제외]로 숨고, 막는 것은 본인 등급 조정뿐). 서버 resolveCalibrationTargets 와 같은 명단. */
-function committeeRosterOf(card, targetMembers) {
+/* PW-550 — 잠긴 카드(서버 명단 `fixedMemberIds`)는 후보 전체(`rosterPool`)에서 찾는다. 대상자 후보(targetMembers)는
+   퇴사자를 «퇴사» 규칙 제외로 미리 빼서, 캘리브레이션 뒤 퇴사한 대상자가 탭 카드에서만 빠졌다(서버·캘리브레이션 화면 8명 · 탭 7명). */
+function committeeRosterOf(card, targetMembers, rosterPool = targetMembers) {
   if (card.fixedMemberIds) {
     const fixed = new Set(card.fixedMemberIds);
-    return targetMembers.filter((m) => fixed.has(m.id));
+    const seen = new Set();
+    return rosterPool.filter((m) => fixed.has(m.id) && !seen.has(m.id) && seen.add(m.id));
   }
   const added = new Set(card.added);
   const excluded = new Set(card.excluded);
@@ -2191,6 +2194,8 @@ function CommitteeCard({
   onRemove,
   labels: L,
   targetMembers,
+  /** PW-550 — 잠긴 카드가 서버 명단을 찾는 후보 전체(퇴사자 포함). 없으면 targetMembers. */
+  rosterPool,
   deptOptions: committeeDeptOptions,
   levelOptions: committeeLevelOptions,
   committeeCandidates: allCommitteeCandidates,
@@ -2245,7 +2250,7 @@ function CommitteeCard({
   /* PW-3362 · §3.3 «이해상충 표시» — 위원이자 대상자인 사람은 명단에 남고 경고 딱지를 단다(같은 줄 «추가»·«중복» 딱지와 같은 모양, 뜻은 경고). */
   const committeeMemberSet = new Set(card.members);
   const matchesCommitteeScope = (m) => matchesCommitteeCardScope(card, m);
-  const committeeRoster = committeeRosterOf(card, targetMembers);
+  const committeeRoster = committeeRosterOf(card, targetMembers, rosterPool ?? targetMembers);
   const committeeRosterIds = new Set(committeeRoster.map((m) => m.id));
   /* 제외 목록에는 «조건에 걸렸는데 사람이 뺀» 사람만 둔다. 개별 추가를 취소한 것은
      제외가 아니라 추가 철회라, 되돌리기 목록에 두면 뭘 되돌리는지 알 수 없다. */
@@ -7546,7 +7551,7 @@ export default function EvalCycleWizard({
     return (ia < 0 ? Infinity : ia) - (ib < 0 ? Infinity : ib);
   });
   /* PW-1460 — 카드마다 명단을 한 번 구해 완성·중복·빠진 대상 판정이 같은 명단을 본다. */
-  const committeeRosters = committees.map((c) => committeeRosterOf(c, targetMembers));
+  const committeeRosters = committees.map((c) => committeeRosterOf(c, targetMembers, candidates));
   const incompleteCommitteeCount = committees.filter(
     (c, i) => !isCommitteeCardComplete(c, committeeRosters[i]),
   ).length;
@@ -12417,6 +12422,7 @@ export default function EvalCycleWizard({
                   }
                   labels={L}
                   targetMembers={targetMembers}
+                  rosterPool={candidates}
                   deptOptions={committeeDeptOptions}
                   levelOptions={committeeLevelOptions}
                   committeeCandidates={committeeCandidates}
