@@ -137,6 +137,7 @@ export { default as MobileBottomBar, MobileBarSlot } from './layout/MobileBottom
 export { default as MobileNavScrim } from './layout/MobileNavScrim.jsx';
 export { default as MobilePcOnly } from './layout/MobilePcOnly.jsx';
 export { default as MobileHScroll } from './layout/MobileHScroll.jsx';
+export { default as MobileClamp } from './layout/MobileClamp.jsx';
 export { LeaveMobileHero, LeaveMobileItem } from './leave/LeaveMobileParts.jsx';
 export { default as ImpersonationBanner } from './layout/ImpersonationBanner.jsx';
 

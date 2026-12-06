@@ -1,3 +1,4 @@
+import Button from '../shared/Button.jsx';
 import '../../mobile-layout.css';
 import '../../leave.css';
 
@@ -38,9 +39,9 @@ export function LeaveMobileItem({ title, sub, aside, leading, pending = false, o
   return (
     <div className={cls} data-testid={testId}>
       {onClick ? (
-        <button type="button" className="lv-m-item-row" onClick={onClick} data-testid={testId ? `${testId}-open` : undefined}>
+        <Button className="lv-m-item-row" onClick={onClick} data-testid={testId ? `${testId}-open` : undefined}>
           {body}
-        </button>
+        </Button>
       ) : (
         <div className="lv-m-item-row">{body}</div>
       )}

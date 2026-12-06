@@ -38,7 +38,7 @@
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(10, 13, 18, 0.4);
+  background: var(--bg-overlay);
   border: none;
   padding: 0;
   margin: 0;
@@ -206,7 +206,7 @@
   flex-direction: column;
   align-items: center;
   gap: var(--spacing-xl);
-  padding: var(--spacing-6xl) var(--spacing-xl);
+  padding: var(--spacing-5xl) var(--spacing-xl);
   text-align: center;
 }
 .pw-m-pc-only-title { margin: 0; font-size: 16px; font-weight: 700; line-height: 24px; color: var(--text-primary); }
@@ -277,3 +277,19 @@
 
 /* 본문 둘레 — 머리 아래 · 좌우 16(휴가 모바일 그림 · `--containerPaddingMobile` 16) */
 .pw-m-body { padding: var(--spacing-xl) var(--spacing-xl) var(--spacing-3xl); min-width: 0; }
+
+/* 폭 전체 버튼 묶음 — 기안 상세 기다림 카드 · 기안자 버튼(기안 상세 §2-M · PW-3465) */
+:root[data-pw-mobile] .pw-m-full-btns .dp-btn { width: 100%; }
+
+/* 카드 제목 두 줄까지 — 넘치면 «…»(결재함 §2-M · PW-3465) */
+.pw-m-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* 공용 Button 으로 그린 줄 · 머리 버튼 — 글 자리(span)를 없는 것처럼 두어 안의 칸이 버튼 칸에 바로 놓인다 */
+.lv-m-item-row > .dp-btn__label { display: contents; }

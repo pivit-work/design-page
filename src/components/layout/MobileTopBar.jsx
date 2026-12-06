@@ -1,5 +1,6 @@
 import '../../mobile-layout.css';
 import { ChevronLeftGlyph, MenuGlyph } from '../shared/lineIcons.jsx';
+import Button from '../shared/Button.jsx';
 
 /**
  * 휴대폰 배치의 머리(h52) — «‹ 뒤로 + 화면 이름» · 오른쪽 버튼 · [메뉴](pivit-work PW-3465).
@@ -17,15 +18,14 @@ export default function MobileTopBar({ title, onBack, backLabel, onMenu, menuLab
   return (
     <header className="pw-m-head" data-testid={testId}>
       {onBack && (
-        <button type="button" className="pw-m-head-btn" aria-label={backLabel} onClick={onBack} data-testid={testId ? `${testId}-back` : undefined}>
+        <Button className="pw-m-head-btn" aria-label={backLabel} onClick={onBack} data-testid={testId ? `${testId}-back` : undefined}>
           <ChevronLeftGlyph size={22} />
-        </button>
+        </Button>
       )}
       <h1 className="pw-m-head-title">{title}</h1>
       {actions && <div className="pw-m-head-actions">{actions}</div>}
       {onMenu && (
-        <button
-          type="button"
+        <Button
           className="pw-m-head-btn"
           aria-label={menuLabel}
           aria-expanded={menuOpen}
@@ -33,7 +33,7 @@ export default function MobileTopBar({ title, onBack, backLabel, onMenu, menuLab
           data-testid={testId ? `${testId}-menu` : undefined}
         >
           <MenuGlyph size={22} />
-        </button>
+        </Button>
       )}
     </header>
   );
