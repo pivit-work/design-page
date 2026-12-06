@@ -3850,7 +3850,7 @@ function EmployeesListView({
     || level !== LIST_ALL || family !== LIST_ALL || ladder !== LIST_ALL || duty !== LIST_ALL
     || category !== LIST_ALL || bizTitle !== LIST_ALL
     || location !== LIST_ALL || country !== LIST_ALL || building !== LIST_ALL
-    || empType !== LIST_ALL || mgrFilter !== 'all' || status !== 'all'
+    || empType !== LIST_ALL || mgrFilter !== 'all' || status !== STATUS_WORKING
     || roleFilter !== LIST_ALL || addedRange !== null
     || jobRankF !== LIST_ALL || scheduleF !== LIST_ALL || fteF !== LIST_ALL
     || hrbpF !== LIST_ALL || nameEnF !== LIST_ALL || hireDateF !== LIST_ALL || referrerF !== LIST_ALL;
