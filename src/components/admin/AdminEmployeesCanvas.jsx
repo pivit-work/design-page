@@ -420,6 +420,7 @@ const DEFAULT_LABELS = {
     referrerUnknown: '알 수 없는 구성원',
     referrerLoadError: '구성원 목록을 불러오지 못했어요',
     referrerRetry: '다시 시도',
+    referrerNone: '없음',
     classifySection: '인사 분류',
     workSection: '근무',
     workCountry: '근무지(국가)',
@@ -7979,7 +7980,8 @@ function EmployeesEditPanel({
               data-testid={`employees-panel-${f.key}`}
               onChange={(e) => set(f.key, e.target.value)}
             >
-              <option value="">{labels.panel.none}</option>
+              {/* 내부 추천인의 빈 선택지는 «없음»(admin-spec §3.2.2 «칸» · pivit-work PW-3618) — 담당 HRBP 는 종전 «미지정» */}
+              <option value="">{f.key === 'referrerId' ? labels.panel.referrerNone ?? labels.panel.none : labels.panel.none}</option>
               {optionsFor(f).map((o) => (
                 <option key={o.value} value={o.value} disabled={!!o.disabled}>{o.label}</option>
               ))}
