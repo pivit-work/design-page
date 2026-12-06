@@ -39,7 +39,7 @@ export function LeaveSheetPart({ title, aside, testId, children }) {
 
 /**
  * 이름만 늘어놓는 묶음 — «그 밖에 신청할 수 있는 휴가»(PW-2816 · PW-2930).
- * 머리 한 줄: 제목 · 개수 · 옅은 안내. 아래 회색 딱지(`StatusBadge neutral`)를 공용 칩 줄 접기(`ChipFold`)로
+ * 머리 한 줄: 제목 · 개수 · 옅은 안내. 아래 회색 딱지(`StatusBadge neutral` + `.evc-status-badge.tone-neutral` gray-50 / gray-700 — 휴가 이름은 읽을 글이라 흐린 회색 아님 · PW-3466)를 공용 칩 줄 접기(`ChipFold`)로
  * 앞 `max` 개(두 줄 안)만 보이고 «더 보기»로 전부 연다.
  */
 export function LeaveNameFold({ title, count, note, items = [], max = 8, moreLabel, lessLabel, testId }) {
@@ -60,7 +60,7 @@ export function LeaveNameFold({ title, count, note, items = [], max = 8, moreLab
         moreLabel={moreLabel}
         lessLabel={lessLabel}
         renderItem={(i) => (
-          <StatusBadge key={i.key} tone="neutral" className="evc-status-badge">
+          <StatusBadge key={i.key} tone="neutral" className="evc-status-badge tone-neutral">
             {i.label}
           </StatusBadge>
         )}
