@@ -188,8 +188,9 @@ function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ0, part = 'all' }) {
             <stop offset="0" className="sq-pillar-floor-shade" stopOpacity="0.22" /><stop offset="0.55" className="sq-pillar-floor-shade" stopOpacity="0" />
           </linearGradient>
         </defs>
-        {/* 바닥에 파인 홈 — 아래 턱에 밝은 선, 홈 안 위쪽에 그늘(안쪽 그림자) */}
-        <rect x={0} y={26.8} width={W} height={7} rx={3.5} className="sq-pillar-floor-lip" />
+        {/* 바닥에 파인 홈 — 바닥이 비치는 옅은 길, 아래 턱에 가는 밝은 선, 홈 안 위쪽에 그늘(안쪽 그림자).
+            턱은 선으로만 긋는다 — 길이 비치므로 그 밑에 흰 면을 깔면 길이 통째로 희게 보인다 */}
+        <path d={`M3.5 33.5H${(W - 3.5).toFixed(1)}`} fill="none" strokeWidth={0.8} strokeLinecap="round" className="sq-pillar-floor-lip" />
         <rect x={0} y={26} width={W} height={7} rx={3.5} className="sq-pillar-floor-track" />
         <rect x={0} y={26} width={W} height={7} rx={3.5} fill={`url(#${barId}-in)`} />
         {fillW > 0 && <rect x={0} y={26} width={fillW} height={7} rx={3.5} fill={`url(#${barId})`} />}
@@ -889,9 +890,19 @@ export default function SquadPillarStage({
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keydown', onSlash, true); };
   });
 
-  // ── 휠 = 확대·축소 — 마우스가 가리키는 자리가 그대로 남는다 ──
+  // ── 휠 = 확대·축소 — 마우스가 가리키는 자리가 그대로 남는다(조직도 트리와 같다) ──
+  // 그림이 판보다 작거나 끝에 닿아 있으면 스크롤만으로는 그 자리를 지킬 수 없다(가운데로 끌려갔다) —
+  // 모자란 만큼 둘레에 빈 여백(slack)을 붙여 스크롤할 자리를 만든다. 다가가기(flyTo)와 같은 수다
   const zRef = useRef(z); zRef.current = z;
   const playingRef = useRef(playing); playingRef.current = playing;
+  const wheelFix = useRef(null);
+  useLayoutEffect(() => {
+    const f = wheelFix.current; const el = scrollRef.current;
+    if (!f || !el) return;
+    wheelFix.current = null;
+    // 배율을 바꾼 그림이 그려진 바로 뒤 — 마우스 밑 자리가 제자리에 오게 옮긴다
+    el.scrollLeft = f.x; el.scrollTop = f.y;
+  });
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return undefined;
@@ -902,15 +913,24 @@ export default function SquadPillarStage({
       const unit = e.deltaMode === 1 ? 16 : 1; const rate = e.ctrlKey ? 0.01 : 0.0015;
       const next = Math.min(PILLAR_ZOOM_MAX, Math.max(PILLAR_ZOOM_MIN, zRef.current * Math.exp(-e.deltaY * unit * rate)));
       const svg = svgRef.current; if (!svg) return;
-      const a = svg.getBoundingClientRect();
-      const fx = (e.clientX - a.left) / a.width; const fy = (e.clientY - a.top) / a.height;
+      const a = svg.getBoundingClientRect(); const b = el.getBoundingClientRect();
+      const vb = svg.viewBox.baseVal;
+      if (!vb || vb.width <= 0 || a.width <= 0) return;
+      // 마우스 밑 그림 자리(그림 왼쪽 위에서 잰 viewBox 길이) — 화면에 지금 그려진 배율로 잰다
+      const zDom = a.width / vb.width;
+      const wx = (e.clientX - a.left) / zDom; const wy = (e.clientY - a.top) / zDom;
+      const px = e.clientX - b.left - el.clientLeft; const py = e.clientY - b.top - el.clientTop;
+      // 여백이 없을 때 그 자리가 마우스 밑에 오려면 필요한 스크롤 — 음수거나 끝을 넘으면 그만큼 여백을 붙인다
+      const sx = wx * next - px; const sy = wy * next - py;
+      const cw = el.clientWidth; const ch = el.clientHeight;
+      const W = Math.round(vb.width * next); const H = Math.round(vb.height * next);
+      const sl = { l: Math.ceil(Math.max(0, -sx)), t: Math.ceil(Math.max(0, -sy)), r: Math.ceil(Math.max(0, sx + cw - W)), b: Math.ceil(Math.max(0, sy + ch - H)) };
+      const useSl = sl.l || sl.t || sl.r || sl.b ? sl : null;
       recenter.current = false;
+      zRef.current = next; // 그리기 전에 휠이 또 와도 이어서 센다
+      wheelFix.current = { x: sl.l + sx, y: sl.t + sy };
+      setSlack(useSl);
       setZoom(next);
-      requestAnimationFrame(() => {
-        const b = svg.getBoundingClientRect();
-        el.scrollLeft += b.left + fx * b.width - e.clientX;
-        el.scrollTop += b.top + fy * b.height - e.clientY;
-      });
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);

@@ -125,6 +125,13 @@ function prismGeometry(outline, h, bevel, seg = 6, grad = false, tint = null) {
 }
 
 /** 아래(v=0)는 강조색, 위(v=1)는 몸 색 — 기둥을 아래에서 위로 물들인다 */
+/** 그라데이션의 한 자리 색(k: 0 = 아래 · 1 = 위) — `gradientTexture` 와 같은 식 */
+function gradientAt(bottom, top, k) {
+  const b = bottom.clone().convertLinearToSRGB(); const t = top.clone().convertLinearToSRGB();
+  const e = Math.min(1, k * 1.25); const m = e * e * (3 - 2 * e);
+  return new THREE.Color(b.r + (t.r - b.r) * m, b.g + (t.g - b.g) * m, b.b + (t.b - b.b) * m).convertSRGBToLinear();
+}
+
 function gradientTexture(bottom, top) {
   const h = 64;
   const data = new Uint8Array(4 * h);
@@ -275,7 +282,7 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
     body: bodyMaterial(palette.accent, traced ? palette.clay : palette.accentSoft),
     // 자기 시간을 넘긴 사람의 기둥 — 발치는 같은 브랜드 색, 위로 갈수록 희미한 분홍으로 물든다(실시간 그림에서만 쓴다)
     bodyHot: bodyMaterial(palette.accent, palette.hot, 0.7), // 시안: 분홍 30%
-    // 고른 사람의 기둥 — 같은 그라데이션이 위아래로 천천히 흐른다(무늬를 거울처럼 이어 붙여 끊기지 않게 민다 · stepFlow)
+    // 고른 사람의 기둥 — 같은 그라데이션이 아래에서 위로 천천히 흐른다(무늬를 거울처럼 이어 붙여 끊기지 않게 민다 · stepFlow)
     bodyFlow: bodyMaterial(palette.accent, traced ? palette.clay : palette.accentSoft),
     bodyHotFlow: bodyMaterial(palette.accent, palette.hot, 0.7),
     // 기둥 받침(코스터) · 스쿼드 없는 사람의 타일 — 판과 같은 점토지만 기둥과 같은 차례에 그린다
@@ -298,6 +305,9 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
     transparent: true, opacity, depthTest: false, depthWrite: false,
   });
   const reflectMat = reflectOf(palette.accent);
+  // 그라데이션이 흐르는 기둥이 비친 것 — 색은 프레임마다 그때 기둥 발치 색을 따른다(stepFlow)
+  const reflectFlow = reflectOf(palette.accent);
+  const reflectHotFlow = reflectOf(palette.accent);
   // «캐파 미설정» 유리 기둥이 비친 것 — 판 색이라 거의 보이지 않지만, 뒤에 선 기둥의 반사가 이 기둥 발치로 삐져나오는 것을 덮는다
   const reflectGlass = reflectOf(palette.plate, 0.665);
 
@@ -547,14 +557,23 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
     return out;
   }
 
-  // 흐르는 그라데이션 — 무늬 자리를 사인 물결로 위아래로 민다. 한 번 오가는 데 FLOW_MS
-  const FLOW_MS = 3600; const FLOW_SPAN = 0.42;
+  // 흐르는 그라데이션 — 무늬를 아래에서 위로 쉬지 않고 민다. 거울처럼 이어 붙인 무늬(진한 색 → 옅은 색 → 진한 색) 한 바퀴에 FLOW_MS
+  const FLOW_MS = 5200;
   [mat.bodyFlow, mat.bodyHotFlow].forEach((m) => { m.map.wrapT = THREE.MirroredRepeatWrapping; m.map.needsUpdate = true; });
   let flowing = false; // 지금 장면에 흐르는 기둥이 있는가
+  const WHITE = new THREE.Color(1, 1, 1);
+  // [비친 그림 재질, 발치 색, 꼭대기 색] — 기둥 재질(bodyFlow · bodyHotFlow)과 같은 두 끝
+  const flowEnds = [
+    [reflectFlow, col(palette.accent), col(palette.accentSoft)],
+    [reflectHotFlow, col(palette.accent), col(palette.hot).lerp(new THREE.Color(1, 1, 1), 0.7)],
+  ];
   function stepFlow(now) {
     if (!flowing || traced || !intro) return; // 움직임을 줄이라고 한 사람에게는 멈춘 그라데이션 그대로
-    const off = Math.sin((now / FLOW_MS) * Math.PI * 2) * FLOW_SPAN;
+    const off = -((now % FLOW_MS) / FLOW_MS) * 2; // 무늬 자리를 줄이면 그림은 위로 간다 · 2 = 거울 무늬 한 바퀴
     mat.bodyFlow.map.offset.y = off; mat.bodyHotFlow.map.offset.y = off;
+    // 발치(v = 0)에 지금 와 있는 무늬 자리 — 거울처럼 이어 붙인 무늬라 1 을 넘으면 되돌아온다. 판에 비친 색도 그 색을 따른다
+    const u = ((off % 2) + 2) % 2; const k = u <= 1 ? u : 2 - u;
+    flowEnds.forEach(([m, lo, hi]) => m.color.copy(gradientAt(lo, hi, k)).lerp(WHITE, 0.12));
     dirty = true;
   }
 
@@ -594,7 +613,8 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
       const rg = isCyl
         ? geo(`rcyl:${R.toFixed(1)}`, () => prismGeometry(circleOutline(PILLAR.rad), R, 0.05, 1, true))
         : geo(`rbox:${R.toFixed(1)}`, () => prismGeometry(roundRectOutline(PILLAR.half * 2, PILLAR.half * 2, 1.4, 4), R, 0.05, 1, true));
-      const r = new THREE.Mesh(rg, body === mat.glass ? reflectGlass : reflectMat); // 색 기둥의 발치는 모두 브랜드 색이다
+      // 색 기둥의 발치는 모두 브랜드 색이다 — 그라데이션이 흐르는 기둥만 그때그때 발치 색을 따른다
+      const r = new THREE.Mesh(rg, body === mat.glass ? reflectGlass : body === mat.bodyFlow ? reflectFlow : body === mat.bodyHotFlow ? reflectHotFlow : reflectMat);
       r.scale.y = -1; // 판 윗면(y=0)을 거울 삼아 뒤집는다
       r.position.set(0, -y0, 0);
       r.renderOrder = REFLECT_ORDER;

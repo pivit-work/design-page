@@ -1236,7 +1236,7 @@ export default function SquadCanvas({
 
         <div className="pj-body">
           {/* 헤더 + 편집 모드 토글 */}
-          <div className={`sq-toolbar${showStage ? ' is-stage' : ''}`}>
+          <div className="sq-toolbar">
             <div>
               <p className="pj-table-title">{L('squad.desc.title')}</p>
               {/*
@@ -1261,9 +1261,9 @@ export default function SquadCanvas({
                     : L('squad.desc.view')}
               </p>
             </div>
-            {/* «한눈에»에서는 보기 전환이 무대 머리줄(요약 글 앞)로 내려간다 (Figma 17946:81178) */}
-            {!showStage && viewSwitch}
           </div>
+          {/* 보기 전환 — 설명 아래 줄 왼쪽. «한눈에»에서는 무대 머리줄(요약 글 앞)이 같은 자리에 세운다 (Figma 17946:81178) */}
+          {!showStage && viewSwitch && <div className="sq-view-row">{viewSwitch}</div>}
 
           {/* ── 「내 캐파」 요약 배너 (§5-3.7 · §4 배너 행 v3.48) ──
               캐파의 소유자는 본인이므로, 본인이 자기 값을 어디서 정하는지가 화면에 늘 보여야 한다.
