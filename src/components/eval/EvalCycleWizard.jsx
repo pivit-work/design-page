@@ -2207,7 +2207,7 @@ function CommitteeCard({
   committeeLeaderChains,
   dupIds,
   complete,
-  /** PW-550 — 캘리브레이션이 시작돼 카드 전체가 읽기 전용이다(개최일 칸은 비면 «—»). */
+  /** PW-550 — 캘리브레이션이 시작돼 카드 전체가 읽기 전용이다(개최일 칸은 비면 공란 · PW-3479). */
   locked = false,
   /** PW-550 — 개최일 달력 글자(월·요일 이름). 위자드 본체가 만든 값을 그대로 쓴다. */
   pickerLabels,
@@ -2430,7 +2430,7 @@ function CommitteeCard({
           ariaLabel={L.wizardCommitteeDateLabel ?? '개최일 (선택)'}
           testId="evc-wiz-committee-date"
           disabled={locked}
-          placeholder={locked ? '—' : 'YYYY-MM-DD'}
+          placeholder={locked ? '' : 'YYYY-MM-DD'}
         />
         {dateInvalid && (
           <FieldError>{L.wizardCommitteeDateInvalid ?? '날짜를 YYYY-MM-DD 로 적어 주세요.'}</FieldError>

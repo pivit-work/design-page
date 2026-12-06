@@ -107,7 +107,8 @@ const DEFAULT_LABELS = {
   cwSessionMeta: '대상자 {members}명 · 위원 {committee}명',
   // §3.2 조견표 칸 — 소관 조직 · 개최 날짜. 범위 조건이 없으면 전 조직이다(빈 축 = 전체).
   cwScopeAll: '전체 조직',
-  cwScheduledUnset: '날짜 미정',
+  // PW-3479 — 개최일이 비면 공란(hr.policy §4.6.2 «비어 있으면 보이는 자리에서 공란» · 종전 «날짜 미정»).
+  cwScheduledUnset: '',
   cwRoleChair: '위원장',
   cwRoleMember: '위원',
   cwRoleHrView: '참관(HR)',
@@ -398,9 +399,10 @@ const DEFAULT_LABELS = {
   cwDetailPeer: '동료 리뷰 요약',
   cwDetailUpward: '상향 리뷰 요약(익명)',
   cwDetailUpwardEmpty: '',
-  // [pivit-work PW-2583] 캘리브레이션 뒤에 둔 동료 리뷰는 등급에 들어가지 않아 싣지 않았다는 표기(§4.1-C).
-  // PW-3479 — 이 «—» 는 «일부러 숨김»이라는 뜻이라 빈 값 손질에서 남기고 카드에 남겼다(기획이 정한다).
-  cwDetailPeerAfterCalib: '—',
+  // [pivit-work PW-2583] 캘리브레이션 뒤에 둔 동료 리뷰는 등급에 들어가지 않아 싣지 않는다(§4.1-C).
+  // PW-3479 — David 2026-12-05 결정으로 그 칸도 답 없는 칸도 공란(spec-calibration §4.5 · 종전 «—»·«내용 없음»).
+  cwDetailPeerAfterCalib: '',
+  cwDetailPeerEmpty: '',
   cwDetailTrait: '강점 · 보완',
   cwDetailTimeline: '직급·레벨 변동',
   cwTimelineEmpty: '직급 변동 이력 없음',
@@ -446,7 +448,7 @@ const DEFAULT_LABELS = {
   cwCreateNamePlaceholder: '예: Engineering 팀장급 캘리브레이션',
   // PW-1611 — 개최 날짜(선택). 상태(예정/진행 중)와는 엮지 않는 «언제 모이나» 표시다.
   cwCreateDateLabel: '개최 날짜 (선택)',
-  cwCreateDateHint: '비워 두면 «날짜 미정»으로 보입니다. 위원 관리에서 나중에 바꿀 수 있습니다.',
+  cwCreateDateHint: '비워 두어도 됩니다. 위원 관리에서 나중에 바꿀 수 있습니다.',
   cwCreateTargetLabel: '① 평가 대상자 · 조직',
   cwCreateTargetHint: '여러 개 고를 수 있습니다. 고른 조직의 대상자가 자동으로 들어가고, 대상 인원은 만든 뒤 표에서 확인할 수 있습니다.',
   cwCreatePreview: '예상 대상자 {n}명',
@@ -5858,7 +5860,8 @@ export default function EvalCycleSummaryCanvas({
                           </div>
                           <div className="evs-cw-session-meta">
                             <span data-testid="evs-cw-session-scope">{calibScopeLabel(s.scope, L)}</span>
-                            {' · '}
+                            {/* PW-3479 — 개최일이 비면 공란이라, 그 앞 구분점도 함께 뺀다(«QA · · 대상자» 겹침 방지). */}
+                            {(s.scheduledAt || L.cwScheduledUnset) && ' · '}
                             <span data-testid="evs-cw-session-date">
                               {s.scheduledAt ? fmtDate(s.scheduledAt) : L.cwScheduledUnset}
                             </span>
@@ -6865,8 +6868,8 @@ export default function EvalCycleSummaryCanvas({
                                             {secOpen('peer') && (
                                               <QuestionAnswerList
                                                 answers={detail.peer?.answers}
-                                                /* [pivit-work PW-2583] 캘리브레이션 뒤에 둔 동료 리뷰는 등급에 들어가지 않아 싣지 않았다 — «—» (§4.1-C). */
-                                                empty={detail.peer?.afterCalibration ? L.cwDetailPeerAfterCalib : L.cwDetailEmpty}
+                                                /* [pivit-work PW-2583] 캘리브레이션 뒤에 둔 동료 리뷰는 싣지 않는다(§4.1-C). PW-3479 — 그 칸도 답 없는 칸도 공란(§4.5). */
+                                                empty={detail.peer?.afterCalibration ? L.cwDetailPeerAfterCalib : (L.cwDetailPeerEmpty ?? '')}
                                                 testId="evs-cw-peer-answers"
                                                 L={L}
                                                 authorOf={(a) => peerAuthorLabel(a, L)}
