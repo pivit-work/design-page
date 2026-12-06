@@ -7802,7 +7802,7 @@ function EmployeesEditPanel({
         ) : null}
       </SectionLabel>
       {member.twoFactor ? (
-        <MemberTwoFactorRow key={member.id} memberId={member.id} twoFactor={member.twoFactor} labels={labels} onReset={onTwoFactorReset} />
+        <MemberTwoFactorRow key={`2fa-${member.id}`} memberId={member.id} twoFactor={member.twoFactor} labels={labels} onReset={onTwoFactorReset} />
       ) : null}
       {member.loginLock && member.loginLock.state === 'locked' ? (
         <div className="admin-emp-manager-readonly is-wrap" data-testid="employees-panel-login-lock">
@@ -7820,7 +7820,7 @@ function EmployeesEditPanel({
       ) : null}
       {/* pivit-work PW-3567 — «로그인 잠금» 줄(없으면 «2단계 인증» 줄) 아래 «비밀번호» 줄. 잠금 해제 버튼은 여전히 없다(§3.9-G-5) */}
       {member.passwordReset ? (
-        <MemberPasswordResetRow key={member.id} memberId={member.id} passwordReset={member.passwordReset} labels={labels} onSend={onPasswordResetMail} />
+        <MemberPasswordResetRow key={`pw-${member.id}`} memberId={member.id} passwordReset={member.passwordReset} labels={labels} onSend={onPasswordResetMail} />
       ) : null}
     </>
   );
