@@ -11,6 +11,7 @@ import Tooltip from '../shared/Tooltip.jsx';
  *   <LeaveTiles tiles={[{ key, label, value, valueAside, sub, tone, testId }]} />
  *
  * `tone` — 'brand'(사용 가능 강조) · 'warning'(소멸 · 기한 숫자). `valueAside` — 숫자 옆 작은 회색 글(«D-10»).
+ * `valueTone` — 숫자 글자색만: 'empty'(값 0 «없음» · 읽을 회색) · 'danger'(음수 빨강). 칸 바탕(tone)은 그대로(pivit-work PW-3466).
  * `labelTitle` — 칸 이름 전체(길면 칸에서 «…»로 줄고 공용 말풍선으로 보인다).
  * `onClick` — 칸을 누를 수 있다(pivit-work PW-2816 «다른 휴가» 카드 → 부여 내역 그 종류). 생김새는 같고 `<button>` 으로 그린다.
  *
@@ -36,7 +37,7 @@ export default function LeaveTiles({ tiles = [], layout = 'band', columns, role,
             onClick={x.onClick}
             role={x.role}
             aria-checked={x.role === 'radio' ? !!x.checked : undefined}
-            className={`manager-kpi-card manager-stat-tile leave-tile${x.tone ? ` is-${x.tone}` : ''}${x.onClick ? ' is-openable' : ''}${x.clip ? ' is-clip' : ''}`}
+            className={`manager-kpi-card manager-stat-tile leave-tile${x.tone ? ` is-${x.tone}` : ''}${x.valueTone ? ` is-value-${x.valueTone}` : ''}${x.onClick ? ' is-openable' : ''}${x.clip ? ' is-clip' : ''}`}
             data-testid={x.testId}
             data-tone={x.tone || undefined}
           >

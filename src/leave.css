@@ -82,6 +82,17 @@
   color: var(--text-tertiary);
 }
 
+/* 숫자 글자색만 바꾼다 — 칸 바탕(tone)은 그대로(pivit-work PW-3466 · 내 휴가 정책서 E72 · E74).
+   `valueTone="empty"` 값이 0 이라 «없음» — 읽을 회색(흐린 회색은 30px 에서도 대비 2.04 : 1 이라 쓰지 않는다).
+   `valueTone="danger"` 음수(당겨쓰기). tone 규칙보다 뒤에 두어 «사용 가능»(brand) 칸 글자색도 덮는다. */
+.leave-tile.is-value-empty .manager-stat-value {
+  color: var(--text-secondary);
+}
+
+.leave-tile.is-value-danger .manager-stat-value {
+  color: var(--text-error-primary);
+}
+
 /* 설명 줄 한 줄 «…» — 켠 칸만(`clip` · pivit-work PW-3470 고르는 카드 격자는 칸이 좁다). 다른 칸 줄은 그대로 꺾인다. */
 .leave-tile.is-clip .dp-note-text {
   overflow: hidden;
