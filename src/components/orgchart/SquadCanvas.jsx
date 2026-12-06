@@ -1037,11 +1037,11 @@ export default function SquadCanvas({
     setStageFocus((f) => ({ squadId: target.id, n: (f?.n || 0) + 1 }));
   };
 
-  useKeepCellPlaced(!!popover?.settle, popover?.anchorSelector || null,
-    () => setPopover((p) => (p && p.settle ? { ...p, settle: false } : p)));
-
   const popSquad = popover && squads.find((sq) => sq.id === popover.squadId);
   const popAssign = popSquad && (popSquad.members || []).find((m) => m.userId === popover.userId);
+  // 창이 그려질 때만 지킨다 — 다시 받은 자료에서 배정이 빠져 창이 안 그려지면 칸 없는 빈 재기를 돌리지 않는다(리뷰 2회차)
+  useKeepCellPlaced(!!popover?.settle && !!popAssign, popover?.anchorSelector || null,
+    () => setPopover((p) => (p && p.settle ? { ...p, settle: false } : p)));
 
   // 가리켜 온 배정을 한 번 연다 (PW-2319). 칸이 그려진 다음 프레임에 재서 연다 — 처리한 값은 기억해
   // 같은 값으로 다시 그려도 두 번 열지 않는다. 그 프레임 전에 값이 바뀌면 취소하고 새 값으로 다시 한다.

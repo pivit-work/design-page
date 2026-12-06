@@ -38,7 +38,7 @@ export default function useKeepCellPlaced(active, anchorSelector, onSettled, top
     if (!active || !anchorSelector) return undefined;
     const cell0 = document.querySelector(anchorSelector);
     if (!cell0) { settle(); return undefined; }
-    const wantTop = cell0.getBoundingClientRect().top;
+    let wantTop = cell0.getBoundingClientRect().top;
     let frame = 0;
     let done = false;
     const keep = () => {
@@ -51,7 +51,12 @@ export default function useKeepCellPlaced(active, anchorSelector, onSettled, top
         const r = cell.getBoundingClientRect();
         const b = topBoundarySelector ? document.querySelector(topBoundarySelector)?.getBoundingClientRect() : null;
         const topLimit = b ? Math.max(0, b.bottom) : 0;
-        if (r.height > 0 && (r.top < topLimit || r.bottom > window.innerHeight)) cell.scrollIntoView?.({ block: 'center' });
+        // 창이 닫히는 기준(칸이 완전히 벗어남 · SquadPieces anchorGone)과 같은 기준으로 들인다 — 조금 걸린 것으로 페이지를 뛰게 하지 않는다.
+        // 들인 뒤엔 그 자리를 새 기준으로 잡는다 — 연 때 자리가 화면 밖이 되면(창 높이를 줄임 · 머리 줄이 길어짐) 되돌리기와 들이기를 끝없이 되풀이했다(리뷰 2회차)
+        if (r.height > 0 && (r.bottom <= topLimit || r.top >= window.innerHeight)) {
+          cell.scrollIntoView?.({ block: 'center' });
+          wantTop = cell.getBoundingClientRect().top;
+        }
       }
       frame = requestAnimationFrame(keep);
     };
