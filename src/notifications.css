@@ -206,6 +206,12 @@
   background: var(--ncc-teal-50);
   border-color: var(--ncc-teal-200);
 }
+/* 결재 · 휴가(PW-3464) — 노랑은 «경고»에만 쓰므로 다른 분류와 겹치지 않는 분홍 */
+.ncc-cat-approval {
+  color: var(--utility-pink-600);
+  background: var(--utility-pink-50);
+  border-color: var(--utility-pink-200);
+}
 .ncc-cat-system {
   color: var(--utility-gray-600);
   background: var(--utility-gray-50);

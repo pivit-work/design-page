@@ -11,6 +11,8 @@ const CATEGORY_ICONS = {
   oneonone: '/icons-solid/calendar.svg',
   okr: '/icons-solid/target-04.svg',
   snippet: '/icons-solid/clipboard.svg',
+  // 결재 · 휴가(pivit-specs 알림 데이터 모델 v1.78 §4-C · pivit-work PW-3464) — 기안 문서 아이콘
+  approval: '/icons-solid/file-check-02.svg',
   system: '/icons-solid/settings-01.svg',
 };
 
@@ -28,7 +30,7 @@ const CATEGORY_ICONS = {
  * Props:
  *   baseUrl      정적 에셋 base path (아이콘). 생략하면 사이트 루트
  *   items        [{ id, category, title, body, timeLabel, unread, actionable, actionLabel?, statusLabel? }]
- *                category ∈ eval | feedback | oneonone | okr | snippet | system
+ *                category ∈ eval | feedback | oneonone | okr | snippet | approval | system
  *                actionable=false 면 바로가기 버튼을 그리지 않는다(연결된 화면 없음)
  *                actionLabel 이 있으면 분류 이름 대신 그 버튼 이름을 쓴다 — 한 분류 안에 가는 곳이
  *                다른 알림이 섞일 때(1on1 탭의 회의록 알림 → 「회의 보기」) (PW-975)
