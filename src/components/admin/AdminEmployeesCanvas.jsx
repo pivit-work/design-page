@@ -118,6 +118,12 @@ const DEFAULT_LABELS = {
     suspendedNote: '정지 중에는 구성원을 늘리거나 줄일 수 없습니다. 결제하시면 그 순간 다시 이용하고, 결제한 날이 새 청구일이 됩니다.',
   },
   countSuffix: '명',
+  /** 전체 구성원 인원 합계 한 줄(pivit-work PW-3628 · admin-spec §3.1 PW-3619 물음 3) — 회사 전체 값. */
+  headcount: {
+    line: '재직 {n}명 = 소속 {a} + 대표 · 직속 {b} + 미배정 {c}',
+    concurrent: ' · 겸직 {count}건',
+    resigned: ' · 퇴사 {count}명',
+  },
   // `dept` 는 «소속(기능조직)» 이다 — 구 «부서»·단일 select 는 폐기됐다(§3.8.1).
   /* 목록 뷰의 필터 칩 (PW-400 · §3.1).
      「직종」은 저장 컬럼이 없어 오래 빠져 있었는데 PW-502 에서 생겼다. 다만 이 칩은
@@ -144,6 +150,10 @@ const DEFAULT_LABELS = {
     // PW-693 — 「매니저」 바로 옆이라 이름이 붙어 다닌다. 재는 것은 서로 다르다.
     role: '권한',
     status: '재직상태',
+    /** 재직상태 거르기 처음 값 — 재직 · 수습 · 휴직(퇴사 빼고) (pivit-work PW-3628 · admin-spec §3.1 PW-3619 물음 4). */
+    statusWorking: '재직 중',
+    /** 처음 값 «재직 중» 때문에 가려진 퇴사자 수 — 누르면 재직상태 «전체». `{count}` 치환. */
+    hiddenResigned: ' · 퇴사 {count}명 숨김',
     /* 「새 멤버 합류」 알림의 「구성원 보기」가 이 필터를 건 채 연다 (2026-09-23 커트 결정).
        값·범위 규칙은 `addedAtFilter.js`. */
     addedAt: '추가된 날',
@@ -691,7 +701,12 @@ const DEFAULT_LABELS = {
     noOrgEmpty: '모든 구성원에게 조직이 배정되었습니다',
     // PW-873 — 매니저가 빈 사람 대신 그 원인(조직장이 빈 조직 · 대표 미지정)을 경고한다.
     // `{count}` 는 캔버스가 치환한다.
-    leaderGapTitle: '조직장이 없는 조직',
+    // PW-3628 — 섹션 이름을 «매니저가 없는 구성원»으로(조직단위 설정 머리 «조직장이 없는 조직»과 다른 것을 센다).
+    leaderGapTitle: '매니저가 없는 구성원',
+    /** 섹션 머리 아래 회색 한 줄 — 조직단위 설정 머리와 같은 정의 · 같은 숫자(PW-3628). */
+    leaderlessLine: '조직장 미지정 조직 {count}곳',
+    leaderlessEmpty: ' · 빈 조직 {count}곳',
+    leaderlessGo: '조직단위 설정 →',
     leaderGapPill: '{count}건',
     leaderGapEmpty: '조직장이 비어 매니저가 없는 구성원이 없습니다',
     leaderGapMeta: '조직장이 비어 매니저가 없는 구성원 {count}명',
@@ -1338,7 +1353,7 @@ function unassignedRowOpenProps(open) {
 function UnassignedTab({
   members, orgUnits, labels, renderAvatar, onAssignOrgUnit, onChangeAffiliations, affiliationApproval,
   affiliationLockedIds,
-  leaderGaps = EMPTY_LEADER_GAPS, onGoAssignLeader, onGoAssignCeo,
+  leaderGaps = EMPTY_LEADER_GAPS, leaderlessCounts = null, onGoAssignLeader, onGoAssignCeo,
   /* 조직단위 설정 화면을 열 수 없는 어드민(PW-2494 · admin-spec §3.3 «권한» 행) — 이 글이 오면
      [조직장 지정 →]을 비활성으로 두고 이 글을 툴팁으로 단다. 지정 자격이 아니라 «이동할 화면을
      열 수 있는가»라 버튼을 숨기지 않는다. */
@@ -1477,6 +1492,29 @@ function UnassignedTab({
           <SectionLabel>{labels.unassigned.leaderGapTitle}</SectionLabel>
           <DpStatusBadge className="admin-emp-pill is-amber">{fill(labels.unassigned.leaderGapPill, { count: gapCount })}</DpStatusBadge>
         </div>
+        {/* 조직장 미지정 조직 · 빈 조직 — 조직단위 설정 머리와 같은 정의 · 같은 숫자(PW-3628 · admin-spec §3.3 섹션 1 PW-3619).
+            안내 톤 회색 한 줄 · 빨간 숫자 아님 · 둘 다 0 이면 없다. [조직단위 설정 →] 은 행의 [조직장 지정]과 같은 이동 · 같은 막힘. */}
+        {leaderlessCounts && (leaderlessCounts.missing > 0 || leaderlessCounts.empty > 0) && (
+          <div className="admin-emp-section-head admin-emp-leaderless" data-testid="leaderless-line">
+            <span className="admin-emp-count">
+              {fill(labels.unassigned.leaderlessLine, { count: leaderlessCounts.missing })}
+              {leaderlessCounts.empty > 0 ? fill(labels.unassigned.leaderlessEmpty, { count: leaderlessCounts.empty }) : null}
+            </span>
+            {onGoAssignLeader && (
+              <Tooltip content={goOrgUnitsBlockedTip || undefined}>
+                <button
+                  type="button"
+                  className="admin-emp-btn is-ghost is-sm"
+                  disabled={Boolean(goOrgUnitsBlockedTip)}
+                  data-testid="leaderless-go"
+                  onClick={() => onGoAssignLeader(null)}
+                >
+                  {labels.unassigned.leaderlessGo}
+                </button>
+              </Tooltip>
+            )}
+          </div>
+        )}
         {gapCount === 0 ? (
           <div className="admin-emp-unassigned-empty is-ok"><IconCheck size={16} />{labels.unassigned.leaderGapEmpty}</div>
         ) : (
@@ -2213,6 +2251,14 @@ const emailsWhere = (members, pred) => members.filter(pred).map((m) => m.email).
  * 판정**을 같이 쓴다. 따로 세면 목록 272명·탭 275·③ 275명처럼 숫자가 갈리고, 창에 적힌
  * 인원과 받은 파일 줄 수가 어긋난다(PW-1126).
  */
+/** 재직상태 거르기 값 «재직 중»(재직 · 수습 · 휴직 — 퇴사만 뺀다 · pivit-work PW-3628). 목록 · 탭 숫자 · 내보내기가 같이 쓴다. */
+const STATUS_WORKING = 'working';
+function statusPasses(status, m) {
+  if (status === 'all') return true;
+  if (status === STATUS_WORKING) return m.employmentStatus !== 'terminated';
+  return m.employmentStatus === status;
+}
+
 function isListedMember(m) {
   return m.employmentStatus !== 'pending';
 }
@@ -3137,6 +3183,9 @@ function ListManagerCell({ member, labels, candidates, onAssignManager, renderAv
 }
 
 function EmployeesListView({
+  /* pivit-work PW-3628 — `headcount` 합계 한 줄(소비자가 회사 전체로 센 값 · 없으면 줄 없음) · `onStatusChange` 탭 숫자가 따라갈 재직상태 ·
+     `revealTerminatedId` 넘겨받은 퇴사자(상세가 열린 사람)면 재직상태를 «전체»로 연다. */
+  headcount = null, onStatusChange, revealTerminatedId = null,
   members, orgUnits, labels, canEdit, pageSize, renderAvatar, jobAxis, valueLabels,
   canViewSalary, referrerHidden = false, managerCandidates, optCols: providedOptCols, onOptColsChange,
   leaderUnitIdsByMember, onToggleOrgLeader, onChangeAffiliations, affiliationApproval, affiliationLockedIds,
@@ -3256,7 +3305,11 @@ function EmployeesListView({
       : initialFilters.managerName === MANAGER_FILTER_UNASSIGNED ? 'unassigned'
       : 'all',
   );
-  const [status, setStatus] = useState(initialFilters.employmentStatus ?? 'all');
+  // 처음 값은 «재직 중»(PW-3628) — 주소 · 세션에 값이 없으면 퇴사자를 뺀 채 연다. «전체»를 고르면 `all` 로 남는다.
+  const [status, setStatus] = useState(initialFilters.employmentStatus ?? STATUS_WORKING);
+  const onStatusChangeRef = useRef(onStatusChange);
+  useEffect(() => { onStatusChangeRef.current = onStatusChange; }, [onStatusChange]);
+  useEffect(() => { onStatusChangeRef.current?.(status); }, [status]);
   /* 권한 필터 (PW-693). 되살리기 키는 **시트의 컬럼 id `orgRole`** 이다 — 소비자의
      번역표(`employeeExportParams.ts`)가 그 이름으로 서버 파라미터를 찾는다. */
   const [roleFilter, setRoleFilter] = useState(initialFilters.orgRole ?? LIST_ALL);
@@ -3267,6 +3320,13 @@ function EmployeesListView({
     [addedAt],
   );
   const [page, setPage] = useState(1);
+  /* 넘겨받은 사람(상세 주소 `?member=` 등)이 퇴사자면 그 사람을 목록에서도 찾을 수 있게 재직상태를 «전체»로 연다(PW-3628 ·
+     admin-spec §3.1 PW-3619 물음 4 셋째 줄). 처음 값 «재직 중»일 때만 — 어드민이 고른 값은 건드리지 않는다. 그리는 중에 맞춘다(효과 안 setState 금지). */
+  const [revealSeen, setRevealSeen] = useState(null);
+  if (revealTerminatedId !== revealSeen) {
+    setRevealSeen(revealTerminatedId);
+    if (revealTerminatedId && status === STATUS_WORKING) { setStatus('all'); setPage(1); }
+  }
   const [openMenu, setOpenMenu] = useState(null);
   const closeRowMenu = useCallback(() => setOpenMenu(null), []);
   // 소속 팝업을 연 구성원 id. 조직장 지정([매니저로])이 사는 유일한 자리다(PW-400).
@@ -3451,6 +3511,7 @@ function EmployeesListView({
   // 4종만 축으로 둔다. 「대기」(`pending`)는 탭 C 소관이라 여기 목록에 없고,
   // 「기타」(`other`)는 마이그레이션 잔여라 칩을 만들면 「있으나 마나 한 칩」이 는다.
   const statusOpts = [
+    { id: STATUS_WORKING, label: labels.filters.statusWorking },
     { id: 'all', label: labels.filters.all },
     { id: 'active', label: labels.status.active },
     { id: 'probation', label: labels.status.probation },
@@ -3512,7 +3573,7 @@ function EmployeesListView({
   ], [squad, category, family, ladder, duty, position, level, jobRankF, bizTitle, empType, scheduleF, country, location, fteF, building, hrbpF, nameEnF, hireDateF, referrerF, visibleSquadsOf]);
   /* 값 하나로 거르지 않는 조건 — 검색 · 소속 · 매니저 · 재직상태 · 권한 · 추가된 날 · 가입 대기 빼기. */
   const passesBase = useCallback(
-    (m) => {
+    (m, statusOverride) => {
       const names = deptNamesOf(m);
       if (q) {
         /* 스쿼드명도 검색에 걸린다(§3.1 · SQ1) — 셀에 보이는 값은 검색으로도
@@ -3541,7 +3602,7 @@ function EmployeesListView({
       // 대표는 상급자를 가질 수 없으므로 「매니저 미배정」 대상이 아니다 — 넣으면
       // 영원히 처리되지 않는 한 건이 목록에 남는다.
       if (mgrFilter === 'unassigned' && (m.managerName || m.isCeo)) return false;
-      if (status !== 'all' && m.employmentStatus !== status) return false;
+      if (!statusPasses(statusOverride ?? status, m)) return false;
       /* 권한 (PW-693). 값끼리 **배타가 아니다** — 어드민이면서 조직장인 사람은
          「어드민」으로 걸러도 「조직장」으로 걸러도 나온다. 그래서 한 축으로 묶어
          비교하지 않고 고른 값마다 따로 판정한다. */
@@ -3566,6 +3627,13 @@ function EmployeesListView({
   const filtered = useMemo(
     () => members.filter((m) => passesBase(m) && valueAxes.every((ax) => axisPasses(ax, m))),
     [members, passesBase, valueAxes],
+  );
+  /** « · 퇴사 {r}명 숨김»의 r — 다른 거르기는 그대로 둔 채 재직상태만 «전체»로 하면 더 보일 사람(PW-3628). 처음 값일 때만 센다. */
+  const hiddenResigned = useMemo(
+    () => (status === STATUS_WORKING
+      ? members.filter((m) => m.employmentStatus === 'terminated' && passesBase(m, 'all') && valueAxes.every((ax) => axisPasses(ax, m))).length
+      : 0),
+    [members, passesBase, valueAxes, status],
   );
   /** 깔때기 «값 없음 (N명)»의 N — 다른 거르기 · 검색은 그대로 두고 이 열만 «값 없음»으로 바꾸면 남을 사람 수(깔때기를 열 때 센다). */
   const emptyCountOf = (key) => members.filter((m) => passesBase(m)
@@ -3800,7 +3868,7 @@ function EmployeesListView({
     setFamily(LIST_ALL); setLadder(LIST_ALL); setDuty(LIST_ALL); setLocation(LIST_ALL);
     setCategory(LIST_ALL); setBizTitle(LIST_ALL);
     setCountry(LIST_ALL); setBuilding(LIST_ALL);
-    setEmpType(LIST_ALL); setMgrFilter('all'); setStatus('all');
+    setEmpType(LIST_ALL); setMgrFilter('all'); setStatus(STATUS_WORKING);
     setRoleFilter(LIST_ALL); setAddedAt(LIST_ALL); setPage(1);
     setJobRankF(LIST_ALL); setScheduleF(LIST_ALL); setFteF(LIST_ALL);
     setHrbpF(LIST_ALL); setNameEnF(LIST_ALL); setHireDateF(LIST_ALL); setReferrerF(LIST_ALL);
@@ -3927,7 +3995,7 @@ function EmployeesListView({
       : {}),
     employmentType: { testId: 'list-filter-employmentType', emptyOption: true, menuLabel: labels.filters.employmentType, value: empType, all: LIST_ALL, options: empTypes, searchable: true, onChange: (v) => { setEmpType(v); setPage(1); } },
     workSchedule: { testId: 'list-filter-workSchedule', emptyOption: true, menuLabel: labels.filters.workSchedule ?? cl.workSchedule, value: scheduleF, all: LIST_ALL, options: ONLY_ALL, searchable: false, onChange: (v) => { setScheduleF(v); setPage(1); } },
-    employmentStatus: { testId: 'list-filter-employmentStatus', menuLabel: labels.filters.status, value: status, all: 'all', options: statusOpts, searchable: false, onChange: (v) => { setStatus(v); setPage(1); } },
+    employmentStatus: { testId: 'list-filter-employmentStatus', menuLabel: labels.filters.status, value: status, all: STATUS_WORKING, options: statusOpts, searchable: false, onChange: (v) => { setStatus(v); setPage(1); } },
     workCountry: { testId: 'list-filter-workCountry', emptyOption: true, menuLabel: labels.filters.workCountry, value: country, all: LIST_ALL, options: countries, searchable: true, onChange: (v) => { setCountry(v); setPage(1); } },
     workLocation: { testId: 'list-filter-workLocation', emptyOption: true, menuLabel: labels.filters.workLocation, value: location, all: LIST_ALL, options: locations, searchable: true, onChange: (v) => { setLocation(v); setPage(1); } },
     ftePercent: { testId: 'list-filter-ftePercent', emptyOption: true, menuLabel: labels.filters.ftePercent ?? cl.ftePercent, value: fteF, all: LIST_ALL, options: ONLY_ALL, searchable: false, onChange: (v) => { setFteF(v); setPage(1); } },
@@ -3965,6 +4033,7 @@ function EmployeesListView({
     const found = f.options.some((o) => (typeof o === 'object' ? !o.group && o.id === f.value : o === f.value));
     if (found) return filterOptionLabel(f.options, f.value);
     if (!CODE_VALUED_FILTERS.has(colId)) return f.value;
+    if (colId === 'employmentStatus' && f.value === 'all') return labels.filters.all;
     if (colId === 'employmentStatus' && labels.status?.[f.value]) return labels.status[f.value];
     return '';
   }
@@ -4698,6 +4767,7 @@ function EmployeesListView({
   if (nameEnF !== LIST_ALL) exportFilters.nameEn = nameEnF;
   if (hireDateF !== LIST_ALL) exportFilters.hireDate = hireDateF;
   if (referrerF !== LIST_ALL) exportFilters.referrer = referrerF;
+  // «전체»는 거르지 않는다 · «재직 중»(처음 값)은 서버도 퇴사자를 뺀다(`working` · PW-3628 — 내보내기 ① 이 보이는 목록과 같게).
   if (status !== 'all') exportFilters.employmentStatus = status;
   // 매니저는 사람 이름이 아니라 **상태 2종**이다(PW-300). 시트와 같은 sentinel 을 써야
   // 소비자의 번역표를 두 벌로 만들지 않는다.
@@ -4721,7 +4791,11 @@ function EmployeesListView({
      쓰는데, 정렬은 «저장하지 않는다. 화면에 다시 들어오면 해제»다(admin-spec §3.1 «기억»). */
   const onViewStateChangeRef = useRef(onViewStateChange);
   useEffect(() => { onViewStateChangeRef.current = onViewStateChange; }, [onViewStateChange]);
-  const viewStateKey = JSON.stringify([q, exportFilters]);
+  /* 주소 · 세션에는 처음 값 «재직 중»을 싣지 않고 «전체»를 싣는다 — 값이 없으면 «재직 중»으로 되살린다(PW-3628). */
+  const viewFilters = { ...exportFilters };
+  if (status === STATUS_WORKING) delete viewFilters.employmentStatus;
+  else if (status === 'all') viewFilters.employmentStatus = 'all';
+  const viewStateKey = JSON.stringify([q, viewFilters]);
   const lastViewStateKey = useRef(null);
   useEffect(() => {
     if (lastViewStateKey.current === viewStateKey) return;
@@ -5022,6 +5096,14 @@ function EmployeesListView({
 
   return (
     <Card>
+      {/* 인원 합계 한 줄(PW-3628 · admin-spec §3.1 PW-3619 물음 3) — 탭 바 아래 · 검색 줄 위 · 회사 전체 값(거르기 · 검색 · 쪽과 상관없다) */}
+      {headcount && (
+        <div className="admin-emp-count admin-emp-headcount" data-testid="list-headcount">
+          {fill(labels.headcount.line, { n: headcount.employed, a: headcount.inOrg, b: headcount.direct, c: headcount.unassigned })}
+          {headcount.concurrent > 0 ? fill(labels.headcount.concurrent, { count: headcount.concurrent }) : null}
+          {headcount.resigned > 0 ? fill(labels.headcount.resigned, { count: headcount.resigned }) : null}
+        </div>
+      )}
       <div className="admin-emp-toolbar">
         <div className="admin-emp-search-wrap">
           <SearchInput
@@ -5045,6 +5127,16 @@ function EmployeesListView({
               ? ` · ${labels.listCountSubtree}`
               : null}
           </span>
+          {/* 처음 값 «재직 중» 때문에 가려진 퇴사자(PW-3628) — 누르면 재직상태 «전체». 글자 링크 모양은 같은 화면 `admin-emp-count` 글자 그대로 */}
+          {hiddenResigned > 0 && (
+            <Button
+              className="admin-emp-count admin-emp-count-link"
+              data-testid="list-hidden-resigned"
+              onClick={() => { setStatus('all'); setPage(1); }}
+            >
+              {fill(labels.filters.hiddenResigned, { count: hiddenResigned })}
+            </Button>
+          )}
         </div>
         <div className="admin-emp-toolbar-actions">
           {/* 「일괄 처리 (N)」 은 표 바로 위 선택 바로 옮겼다 (PW-3188 · §3.1-G-2 «일괄 처리»). */}
@@ -9379,6 +9471,10 @@ export default function AdminEmployeesCanvas({
    * 서버 매니저 계산과 같아야 해서 **소비자가** 만든다. 미주입이면 경고할 것이 없는 것으로 그린다.
    */
   leaderGaps = EMPTY_LEADER_GAPS,
+  /* pivit-work PW-3628 — 미배정 관리 섹션 1 아래 `{ missing, empty }`(조직장 미지정 조직 · 빈 조직) · 전체 구성원 인원 합계
+     `{ employed, inOrg, direct, unassigned, concurrent, resigned }`. 둘 다 부르는 쪽이 회사 전체로 센다 — 안 주면 그 줄이 없다. */
+  leaderlessCounts = null,
+  headcount = null,
   /** [조직장 지정] `(unitId) => void` — 조직단위 설정으로 보낸다. 미주입이면 버튼이 없다. */
   onGoAssignLeader,
   /* 조직단위 설정을 열 수 없는 어드민(p011 꺼짐)에게 줄 툴팁 — 오면 그 화면으로 가는 버튼이 비활성이 된다 (PW-2494). */
@@ -9637,6 +9733,9 @@ export default function AdminEmployeesCanvas({
   const defaultSeq = useMemo(() => sortListMembers(members, null).map((m) => m.id), [members]);
   const detailOrder = detailId && detailSeq && detailSeq.includes(detailId) ? detailSeq : defaultSeq;
   const detailFound = Boolean(detailId) && members.some((m) => m.id === detailId);
+  /* 목록의 재직상태(탭 숫자가 따라간다) · 상세가 열린 퇴사자(목록을 «전체»로 연다) — PW-3628. */
+  const [listStatus, setListStatus] = useState((initialFilters ?? EMPTY_OBJECT).employmentStatus ?? STATUS_WORKING);
+  const revealTerminatedId = detailFound && members.find((m) => m.id === detailId)?.employmentStatus === 'terminated' ? detailId : null;
   const onDetailNotFound = detailRoute?.onNotFound;
   useEffect(() => {
     if (detailId && !loading && members.length > 0 && !detailFound) onDetailNotFound?.();
@@ -9778,7 +9877,8 @@ export default function AdminEmployeesCanvas({
   );
 
   const tabs = [
-    { id: 'members', label: labels.tabs.members, count: members.filter(isListedMember).length },
+    // 탭 숫자는 보이는 목록과 같은 재직상태로 센다 — 처음 값 «재직 중»이면 퇴사자를 뺀다(PW-3628).
+    { id: 'members', label: labels.tabs.members, count: members.filter((m) => isListedMember(m) && statusPasses(listStatus, m)).length },
     { id: 'unassigned', label: labels.tabs.unassigned, count: unassignedCount, warn: unassignedCount > 0 },
     { id: 'invites', label: labels.tabs.invites, count: pendingInviteCount },
     ...(appointmentsTab
@@ -9954,6 +10054,9 @@ export default function AdminEmployeesCanvas({
       ) : tab === 'members' ? (
         <div data-testid="employees-view-list">
             <EmployeesListView
+            headcount={headcount}
+            onStatusChange={setListStatus}
+            revealTerminatedId={revealTerminatedId}
             members={members}
             orgUnits={orgUnits}
             labels={labels}
@@ -10049,6 +10152,7 @@ export default function AdminEmployeesCanvas({
           affiliationApproval={affiliationApproval}
           affiliationLockedIds={affiliationLockedIds}
           leaderGaps={leaderGaps}
+          leaderlessCounts={leaderlessCounts}
           onGoAssignLeader={canEdit ? onGoAssignLeader : undefined}
           goOrgUnitsBlockedTip={goOrgUnitsBlockedTip}
           onOpenMember={openMemberFromList}

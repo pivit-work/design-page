@@ -774,6 +774,21 @@
   font-size: var(--font-size-text-sm, 14px);
   color: var(--text-secondary);
 }
+/* pivit-work PW-3628 — 전체 구성원 인원 합계 한 줄(검색 줄 위) · « · 퇴사 n명 숨김» 글자 단추. 글씨는 `.admin-emp-count` 그대로. */
+.admin-emp-headcount {
+  margin-bottom: var(--spacing-md);
+}
+.admin-emp-count-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font-family: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.admin-emp-count-link:hover {
+  color: var(--text-primary);
+}
 .admin-emp-toolbar-actions {
   display: flex;
   align-items: center;
