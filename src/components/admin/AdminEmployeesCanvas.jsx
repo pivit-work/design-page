@@ -3137,7 +3137,7 @@ function ListManagerCell({ member, labels, candidates, onAssignManager, renderAv
 
 function EmployeesListView({
   members, orgUnits, labels, canEdit, pageSize, renderAvatar, jobAxis, valueLabels,
-  canViewSalary, managerCandidates, optCols: providedOptCols, onOptColsChange,
+  canViewSalary, referrerHidden = false, managerCandidates, optCols: providedOptCols, onOptColsChange,
   leaderUnitIdsByMember, onToggleOrgLeader, onChangeAffiliations, affiliationApproval, affiliationLockedIds,
   onOpenEdit: onOpenEditWithOrder, onDeactivate, onCancelOffboarding, onAssignManager, onCsvUpload,
   /* 스쿼드 원장(§1-5-b). **배정 값에는 이름이 없다**(`{ squadId, isLead }`) — 원장을
@@ -3839,6 +3839,8 @@ function EmployeesListView({
   const optOn = (id) => {
     if (optCols[id] === false) return false;
     if (id === 'salary' && !canViewSalary) return false;
+    // 내부 추천인은 어드민(HR)만(pivit-work PW-3618 · §3.2.2 «누가 보나») — 앱이 후보를 null 로 주면 열도 없다
+    if (id === 'referrer' && referrerHidden) return false;
     const field = LIST_OPTIONAL_COLS.find((c) => c.id === id)?.optionalField;
     return !field || optionalFields[field] === true;
   };
@@ -4640,6 +4642,7 @@ function EmployeesListView({
   const optionalForMenu = LIST_OPTIONAL_COLS.filter(
     (c) =>
       (c.id !== 'salary' || canViewSalary) &&
+      (c.id !== 'referrer' || !referrerHidden) &&
       (!c.optionalField || optionalFields[c.optionalField] === true),
   );
 
@@ -6951,8 +6954,11 @@ function EmployeesEditPanel({
   /* «인사 정보» 이름 칸을 HR 정보와 한 묶음으로 — 성 · 영어 닉네임이 HR 정보에서 와서 HrProfileInline 이 이름 칸을 함께 그린다
      (§3.2-D «탭별 칸» 인사 정보 «이름 · 닉네임 · 성 · …» · PW-2797). HR 정보를 부를 수 없는 화면이면 종전처럼 묶음 목록에서 그린다. */
   const inlineNames = Boolean(page && onLoadHrProfile && page.tab === 'person');
+  /* 내부 추천인은 어드민(HR)만 본다 — 앱이 후보를 null 로 주면 칸이 없고 계약 칸은 담당 HRBP 뒤에 붙는다 (pivit-work PW-3618) */
+  const referrerHidden = referrerOptions === null;
   const fieldOn = (f) =>
-    (!f.needsSeat || Boolean(seatFields)) && (!f.optionalKey || (optionalFields || {})[f.optionalKey] === true);
+    (!f.needsSeat || Boolean(seatFields)) && (!f.optionalKey || (optionalFields || {})[f.optionalKey] === true)
+    && !(f.key === 'referrerId' && referrerHidden);
   /* 자유석 · 원격이면 책상 칸을 받지 않는다 — 칸이 잠기고 값이 빈다(spec-company-assets §1-1) */
   const deskRefused = Boolean(seatFields?.refusesDesk?.(draft.seatType));
   const seatPreview = seatFields?.lineOf
@@ -8171,7 +8177,7 @@ function EmployeesEditPanel({
       />
     );
     if (archivedNow) {
-      out.referrerId = [['start', CL.startLabel], ['end', CL.endLabel], ['history', CL.historyLabel]].map(([k, label]) => (
+      out[referrerHidden ? 'hrbpId' : 'referrerId'] = [['start', CL.startLabel], ['end', CL.endLabel], ['history', CL.historyLabel]].map(([k, label]) => (
         <FormField key={`contract-${k}`} className="admin-emp-field" labelClassName="admin-emp-field-label" label={label}>
           <ArchivedNote text={archivedLabels.note} testId={`employees-panel-archived-contract-${k}`} />
         </FormField>
@@ -8181,7 +8187,7 @@ function EmployeesEditPanel({
     if (!editing) {
       const startText = contractOwnStart
         || (contractBasis.date ? fill(contractBasis.from === 'typeStart' ? CL.startReadTypeStart : CL.startReadHire, { date: contractBasis.date }) : '');
-      out.referrerId = (
+      out[referrerHidden ? 'hrbpId' : 'referrerId'] = (
         <Fragment key="contract-read">
           <DetailReadField label={CL.startLabel} value={identityReady ? startText : ''} testId="employees-detail-read-contractStartDate" />
           <DetailReadField label={CL.endLabel} testId="employees-detail-read-contractEndDate" value={contractEnd}>
@@ -8237,7 +8243,7 @@ function EmployeesEditPanel({
     const endError = contractRangeError
       ? fill(CL.endBeforeStart, { date: contractStart })
       : saveError && saveError.fields.includes('contractEndDate') ? saveError.message : null;
-    out.referrerId = (
+    out[referrerHidden ? 'hrbpId' : 'referrerId'] = (
       <Fragment key="contract-edit">
         <FormField className="admin-emp-field" labelClassName="admin-emp-field-label" label={CL.startLabel}>
           <DateInput
@@ -9862,7 +9868,7 @@ export default function AdminEmployeesCanvas({
             buildingOptions={buildingOptions ?? EMPTY_ARRAY}
             workLocationOptions={fieldOptions?.workLocation ?? EMPTY_ARRAY}
             hrbpOptions={hrbpOptions ?? EMPTY_ARRAY}
-            referrerOptions={referrerOptions ?? EMPTY_ARRAY}
+            referrerOptions={referrerOptions === null ? null : referrerOptions ?? EMPTY_ARRAY}
             referrerOptionsFailed={!!referrerOptionsFailed}
             onRetryReferrerOptions={onRetryReferrerOptions}
             jobAxis={jobAxis}
@@ -9953,6 +9959,7 @@ export default function AdminEmployeesCanvas({
             jobAxis={jobAxis}
             valueLabels={valueLabels}
             canViewSalary={canViewSalary}
+            referrerHidden={referrerOptions === null}
             managerCandidates={managerCandidates}
             optCols={listOptCols}
             onOptColsChange={onListOptColsChange}
@@ -10142,6 +10149,7 @@ export default function AdminEmployeesCanvas({
           // [PW-1331 · V5] 가입 전 구성원은 «이미 멤버»로 막고 목록 «초대 보내기»를 안내, 퇴사자는 막는다 — 호스트가 판정을 넘길 때만.
           resendEmails={emailsWhere(members, (m) => m.inviteBlock === null)}
           terminatedEmails={emailsWhere(members, (m) => m.inviteBlock === 'terminated')}
+          referrerBlockedEmails={emailsWhere(members, (m) => m.employmentStatus === 'other')}
           // [PW-1355] 퇴사자 이메일은 막지 않고 재입사 모드 — 재입사 대상이 위 막기보다 먼저다.
           rehireMembers={rehireMembers}
           rehireOf={rehireOf}

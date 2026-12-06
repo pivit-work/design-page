@@ -647,6 +647,8 @@ export default function AdminInviteModal({
   resendEmails = [],
   /** 명부의 퇴사자 이메일 — 초대를 보내지 않는다 (PW-1331). 재입사 대상(`rehireMembers`)이면 그쪽이 먼저다. */
   terminatedEmails = [],
+  /** 내부 추천인으로 받지 않는 회사 사람(재직상태 «기타») — 칸만 «구성원이 아닌 이메일» (pivit-work PW-3618) */
+  referrerBlockedEmails = [],
   /**
    * 재입사 대상 퇴사자 (PW-1355 · 초대 §9 E8) — `{ email, name, employeeCode, teamIds, primaryTeamId, jobLevel,
    * jobPosition, jobFamily, jobTitle(직렬), jobDuty, workLocation, employmentType, revertOpen }`.
@@ -1005,7 +1007,7 @@ export default function AdminInviteModal({
   const csvPreparedNotices = csvPrepared?.notices ?? [];
   const csvCtx = buildInviteCsvContext(csvRows, {
     orgTree: tree, fieldOptions: csvFieldOptions, laddersByFamily, dutiesByLadder, jobCategoryEnabled, seatFieldsEnabled,
-    squadNames, memberEmails: existingEmails, supervisorEmails, pendingEmails, resendEmails, terminatedEmails, rehireEmails: rehireMembers.map((m) => m.email), headTeamIds, teamHeads, labels,
+    squadNames, memberEmails: existingEmails, supervisorEmails, pendingEmails, resendEmails, terminatedEmails, referrerBlockedEmails, rehireEmails: rehireMembers.map((m) => m.email), headTeamIds, teamHeads, labels,
     emailValid, nameMaxLength, fieldLimits: csvFieldLimits, resolveOrgPath,
     blockedEmploymentStatuses: csvBlockedEmploymentStatuses, employeeCodeOwners: csvEmployeeCodeOwners,
   });

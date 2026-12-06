@@ -970,6 +970,7 @@ export function parseInviteCsv(
  * @param {string[]} [opts.pendingEmails]  대기 중 초대 이메일
  * @param {string[]} [opts.resendEmails]  명부에 있지만 아직 가입하지 않은 사람 — «이미 멤버»로 막고 목록 «초대 보내기»를 안내 (PW-1331 · V5)
  * @param {string[]} [opts.terminatedEmails]  명부의 퇴사자 — 막는다 (PW-1331)
+ * @param {string[]} [opts.referrerBlockedEmails]  내부 추천인으로 받지 않는 회사 사람 — 재직상태 «기타» (pivit-work PW-3618)
  * @param {string[]} [opts.headTeamIds]    조직장이 있는 조직 id(상급자 안내)
  * @param {Record<string, {id: string, name: string}>} [opts.teamHeads] 조직 id → 지금 조직장(«교체 예정» 안내 · PW-2348)
  * @param {object} [opts.labels]
@@ -988,7 +989,7 @@ export function parseInviteCsv(
 export function buildInviteCsvContext(rows, {
   orgTree = [], fieldOptions = {}, laddersByFamily = {}, dutiesByLadder = {},
   jobCategoryEnabled = false, seatFieldsEnabled = true, squadNames = null, memberEmails = [], supervisorEmails = null,
-  pendingEmails = [], resendEmails = [], terminatedEmails = [], rehireEmails = [], headTeamIds = [], teamHeads = {}, labels = {},
+  pendingEmails = [], resendEmails = [], terminatedEmails = [], referrerBlockedEmails = [], rehireEmails = [], headTeamIds = [], teamHeads = {}, labels = {},
   emailValid = emailOk, nameMaxLength = null, fieldLimits = {}, resolveOrgPath = null,
   blockedEmploymentStatuses = [], employeeCodeOwners = null,
 } = {}) {
@@ -1013,6 +1014,7 @@ export function buildInviteCsvContext(rows, {
     pendingEmails: new Set(pendingEmails.map(normEmail)),
     resendEmails: new Set(resendEmails.map(normEmail)),
     terminatedEmails: new Set(terminatedEmails.map(normEmail)),
+    referrerBlockedEmails: new Set(referrerBlockedEmails.map(normEmail)),
     rehireEmails: new Set(rehireEmails.map(normEmail)),
     fileEmailCount,
     headTeamIds: new Set(headTeamIds),
@@ -1287,6 +1289,8 @@ function referrerCellNote(row, ctx) {
   if (ctx.fileEmailCount.has(referrer)) return null;
   // 퇴사자를 «회사 사람» 확인보다 먼저 — 온보딩 탭이 넘기는 회사 사람 목록에는 퇴사자도 들어 있다
   if (ctx.terminatedEmails.has(referrer)) return l.csvNoteReferrerResigned;
+  // 재직상태 «기타»는 후보가 아니다(pivit-work PW-3618 · §3.2.2 «재직 · 수습 · 휴직») — 회사 사람 목록에 들어 있어도 거른다
+  if (ctx.referrerBlockedEmails?.has(referrer)) return l.csvNoteReferrerUnknown;
   if (ctx.supervisorEmails.has(referrer)) return null;
   return l.csvNoteReferrerUnknown;
 }
