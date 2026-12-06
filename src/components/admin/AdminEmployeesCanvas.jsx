@@ -6985,7 +6985,9 @@ function EmployeesEditPanel({
     const now = draft.referrerId;
     if (!now || usable.some((o) => o.value === now)) return usable;
     const known = all.find((o) => o.value === now);
-    const label = known ? `${known.name ?? known.label}${labels.panel.referrerResigned}` : labels.panel.referrerUnknown;
+    // 퇴사자는 «{이름} · 퇴사», 재직상태 «기타»(앱이 `resigned:false` 로 싣는다)는 이름 그대로 — 둘 다 고를 수 없는 지금 값
+    const name = known ? known.name ?? known.label : null;
+    const label = !known ? labels.panel.referrerUnknown : known.resigned === false ? name : `${name}${labels.panel.referrerResigned}`;
     return [{ value: now, label, disabled: true }, ...usable];
   };
   /* 읽기 · 내부 추천인 — 이름 · «· 퇴사» 회색 · 지워진 계정은 «알 수 없는 구성원» 회색 (pivit-work PW-3618 · TC-ADM-790 1) */
@@ -6994,7 +6996,7 @@ function EmployeesEditPanel({
     if (!now) return undefined;
     const known = catalogs.referrerOptions.find((o) => o.value === now);
     if (!known) return <span className="admin-emp-referrer-off">{labels.panel.referrerUnknown}</span>;
-    if (!known.disabled) return known.label;
+    if (!known.disabled || known.resigned === false) return known.name ?? known.label;
     return (<>{known.name ?? known.label}<span className="admin-emp-referrer-off">{labels.panel.referrerResigned}</span></>);
   };
   /** 상세 페이지 «읽기»의 칸 값 — 고른 값은 화면 글자로(코드값을 내보내지 않는다) · 비면 '' → «—» (PW-2797) */
