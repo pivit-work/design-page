@@ -34,7 +34,7 @@
   visibility: visible;
   transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.pw-m-nav-scrim {
+:root[data-pw-mobile] .pw-m-nav-scrim {
   position: fixed;
   inset: 0;
   z-index: 1000;
@@ -271,7 +271,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.lv-m-item-main .lv-m-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 둘째 줄은 줄바꿈 — 시간 · 일수 · D-N 같은 값을 말줄임으로 자르지 않는다 */
+.lv-m-item-main .lv-m-line { overflow-wrap: anywhere; }
 .lv-m-item-aside { flex: none; display: flex; align-items: center; gap: var(--spacing-xs); }
 .lv-m-item-below { display: flex; flex-wrap: wrap; gap: var(--spacing-xs); padding: 0 var(--spacing-xl) var(--spacing-md); }
 

@@ -133,7 +133,7 @@ export { default as AppFrame } from './layout/AppFrame.jsx';
 export { default as ContentArea } from './layout/ContentArea.jsx';
 // 휴대폰 배치(폭 768px 미만 · pivit-work PW-3465)
 export { default as MobileTopBar } from './layout/MobileTopBar.jsx';
-export { default as MobileBottomBar, MobileBarSlot } from './layout/MobileBottomBar.jsx';
+export { default as MobileBottomBar, MobileBarSlot, MobileBarSpacer } from './layout/MobileBottomBar.jsx';
 export { default as MobileNavScrim } from './layout/MobileNavScrim.jsx';
 export { default as MobilePcOnly } from './layout/MobilePcOnly.jsx';
 export { default as MobileHScroll } from './layout/MobileHScroll.jsx';
