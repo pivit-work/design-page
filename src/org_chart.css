@@ -582,6 +582,10 @@
 :root[data-org-chrome='hidden'] .content-area.org-view-page { top: var(--broadcast-bar-h, 0px); }
 :root[data-org-chrome] .pj-header.org-head { transition: margin-top 0.22s ease, opacity 0.18s ease; }
 :root[data-org-chrome='hidden'] .pj-header.org-head { margin-top: calc(-1 * var(--org-head-h, 59px)); opacity: 0; pointer-events: none; }
+/* 머리와 함께 접는 소개 줄(스쿼드 «한눈에» · «그림» 의 제목 + 설명) — 판이 화면을 채우는 보기라 페이지가 스크롤되지 않아,
+   접지 않으면 판이 조직도 탭처럼 맨 위에 닿지 못한다. 높이는 접기 직전에 잰다(--org-fold-h · orgChrome.js) */
+:root[data-org-chrome] .org-chrome-fold { transition: margin-top 0.22s ease, opacity 0.18s ease; }
+:root[data-org-chrome='hidden'] .org-chrome-fold { margin-top: calc(-1 * var(--org-fold-h, 0px)); opacity: 0; pointer-events: none; }
 /* 보기 아래 여백 20 — 판이 화면 아래 20 까지 차므로 본문 아래 여백도 같게(종전 본문 60 + 내용 60 이면 페이지가 더 내려간다) */
 .org-view-page .pj-body { padding-bottom: var(--spacing-2xl); }
 .org-view-page > .content-canvas { padding-bottom: 0; }

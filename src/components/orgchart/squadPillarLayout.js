@@ -66,6 +66,22 @@ export function pillarProjector(yaw = 0, pitch = PILLAR_PITCH0) {
 }
 export const PILLAR_PROJ0 = pillarProjector();
 
+/**
+ * 2D(위에서 내려다본 평면) 카메라 — 바로 위에서 내려다보고(pitch ≈ 90°), 바닥 x 축이 화면 가로와 나란하게 돌린다(yaw −45°).
+ * 판은 반듯한 사각형, 판 이름은 똑바로 선 글자가 된다. 정확히 90° 면 3D 카메라의 위쪽 방향이 정해지지 않아 조금 덜 세운다
+ */
+export const PILLAR_TOP_YAW = -Math.PI / 4;
+export const PILLAR_TOP_PITCH = Math.PI / 2 - 0.002;
+/** 높이가 화면에서 거의 사라진 각(위에서 내려다봄) — 기둥 대신 윗면 + 캐파 숫자로 그린다 */
+export const isFlatProj = (proj) => proj.kz < 0.05;
+/** 평면 그림에서 이름표가 서는 자리 — 기둥 윗면(사각 반 폭 10 · 리드 원기둥 고리 반지름 약 17) 위 끝에서 조금 띄운다 */
+const flatTagGap = (tk, side) => ((side === 'squad' ? tk.lead : tk.head) ? 19 : 13);
+/** 사람 이름표 밑점(화면 자리) — 3D 는 기둥 꼭대기, 평면은 윗면 위 끝 */
+export function pillarTagAnchor(tk, side, proj = PILLAR_PROJ0) {
+  const q = side === 'squad' ? tk.S : tk.O;
+  return isFlatProj(proj) ? proj.iso(q.x, q.y - flatTagGap(tk, side), q.z) : proj.iso(q.x, q.y, q.z + tk.h);
+}
+
 export const pillarPts = (list) => list.map(([x, y, z]) => pillarIso(x, y, z).map((v) => v.toFixed(1)).join(',')).join(' ');
 
 /** 흰색과 섞기 — pct 100 이면 원색. c 는 토큰(var)이나 스쿼드 색(데이터)이다. SVG 에서는 style 로만 칠한다(속성은 var 를 못 푼다). */
@@ -473,18 +489,36 @@ export function tagBox(tk, side, name, mine) {
  * (11-10 dev: 높이 34 인 내 이름표 바로 뒤 이름이 세 줄 상한에 걸려 통째로 덮였다).
  * @returns [{ key, x, top, w, h, dy }] (화면 단위 · 배율 k · 올린 뒤 자리 · dy = 위로 올린 거리)
  */
-export function placeTagBoxes(list, side, k, nameOf, isMine, proj = PILLAR_PROJ0) {
+export function placeTagBoxes(list, side, k, nameOf, isMine, proj = PILLAR_PROJ0, obstacles = []) {
+  const flat = isFlatProj(proj);
   const items = list.map((t) => {
     const q = side === 'squad' ? t.S : t.O;
-    const [x, y] = proj.iso(q.x, q.y, q.z + t.h);
+    const [x, y] = pillarTagAnchor(t, side, proj);
     const b = tagBox(t, side, nameOf(t), isMine(t));
-    const over = t.a && t.x.total > PILLAR_OVER ? 20 : 0;
-    return { key: t.key, x, top: y - (b.top + over) * k, w: b.w * k, h: b.h * k, lead: b.lead, order: proj.depth(q.x, q.y) };
+    // 평면 그림에는 기둥 위 경고 표가 없다(숫자를 빨갛게 칠한다) — 이름표를 올리지 않는다
+    const over = t.a && t.x.total > PILLAR_OVER && !flat ? 20 : 0;
+    const top = y - (b.top + over) * k;
+    // 평면 그림의 아래 자리 — 윗면 가운데를 사이에 두고 위 자리와 마주 본다(윗면과 이름표 사이 틈이 같다)
+    const cy = proj.iso(q.x, q.y, q.z)[1];
+    const below = cy + (cy - (top + b.h * k));
+    return { key: t.key, x, top, below, w: b.w * k, h: b.h * k, lead: b.lead, order: proj.depth(q.x, q.y) };
   });
   items.sort((a, b) => (b.lead - a.lead) || (b.order - a.order));
   const placed = [];
   items.forEach((it) => {
     let top = it.top;
+    // 평면 그림 — 이름표가 다른 사람의 윗면(캐파 숫자)·판 이름을 덮지 않게, 위 자리가 막히면 아래 자리와 견줘 덜 덮는 쪽에 둔다.
+    // 사람 윗면·다른 이름표를 덮는 것은 판 이름을 조금 덮는 것보다 무겁게 친다(soft = 판 이름)
+    if (flat && obstacles.length) {
+      const cost = (tp) => [...obstacles, ...placed].reduce((acc, p) => {
+        if (p.key === it.key) return acc;
+        const ox = Math.min(p.x + p.w / 2, it.x + it.w / 2) - Math.max(p.x - p.w / 2, it.x - it.w / 2);
+        const oy = Math.min(p.top + p.h, tp + it.h) - Math.max(p.top, tp);
+        return ox > 0 && oy > 0 ? acc + ox * oy * (p.soft ? 1 : 4) : acc;
+      }, 0);
+      const up = cost(top);
+      if (up > 0 && cost(it.below) < up) top = it.below;
+    }
     // 한 번 올릴 때마다 겹친 상자 하나의 위로 넘어가므로, 놓인 상자 수만큼이면 반드시 빈 자리에 닿는다
     for (let i = 0; i <= placed.length; i++) {
       const c = placed.find((p) => Math.abs(p.x - it.x) < (p.w + it.w) / 2 && top < p.top + p.h && top + it.h > p.top);
@@ -497,8 +531,12 @@ export function placeTagBoxes(list, side, k, nameOf, isMine, proj = PILLAR_PROJ0
 }
 
 /** @returns Map<key, dy> (화면 단위 · 위로 올린 거리, 배율 k 를 곱한 값) */
-export function layoutTags(list, side, k, nameOf, isMine, proj = PILLAR_PROJ0) {
-  return new Map(placeTagBoxes(list, side, k, nameOf, isMine, proj).map((p) => [p.key, p.dy]));
+/**
+ * @param {Array<{ key: string, x: number, top: number, w: number, h: number }>} [obstacles]  평면 그림에서 이름표가 피할 자리
+ *   (사람 윗면 · 판 이름 — 화면 단위, x 는 가운데 · soft = 조금 덮어도 되는 판 이름). key 가 같은 이름표는 제 윗면을 피하지 않는다
+ */
+export function layoutTags(list, side, k, nameOf, isMine, proj = PILLAR_PROJ0, obstacles = []) {
+  return new Map(placeTagBoxes(list, side, k, nameOf, isMine, proj, obstacles).map((p) => [p.key, p.dy]));
 }
 
 // ── 찾기 (초성 포함) ──

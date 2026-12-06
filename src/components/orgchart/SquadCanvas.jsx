@@ -81,7 +81,7 @@ import { todayIsoInZone } from '../shared/calendarDate.js';
 import { clampToToday } from './squadEffectiveDate.js';
 import LoadingState from '../shared/LoadingState.jsx';
 import Skeleton from '../shared/Skeleton.jsx';
-import { ORG_VIEW_ATTR, usePinPageX } from './orgChrome.js';
+import { ORG_VIEW_ATTR, useOrgChrome, usePinPageX } from './orgChrome.js';
 
 /**
  * 셀 툴팁의 마지막 줄 — 이 셀을 눌렀을 때 무엇을 할 수 있는지.
@@ -338,6 +338,12 @@ export default function SquadCanvas({
   companyName = '',
   /** 그림 보기 구조 갈래의 근무지 쪽 — 필드 옵션 «근무지» 값을 순번 순으로(«사용 중»을 끈 값 포함 · PW-2599 7회차) */
   placeOrder = [],
+  /**
+   * «한눈에» 무대의 보는 방식 — '3d'(기둥을 세운 입체 · 기본) | '2d'(위에서 내려다본 평면). 주면 앱이 쥔다(사용자 선택을 기억할 때
+   * `onStageDimensionChange` 와 함께). 안 주면 캔버스가 쥐어, 탭을 다시 눌러 무대를 새로 그려도 고른 방식이 남는다.
+   */
+  stageDimension,
+  onStageDimensionChange,
 }) {
   const [editMode, setEditMode] = useState(false);
   // 보기 — 화면 안 상태라 탭을 다시 열면 처음 보기로 돌아온다(주소·저장 없음)
@@ -346,6 +352,13 @@ export default function SquadCanvas({
   const [stagePlay, setStagePlay] = useState(playEntrance);
   // [스쿼드] 탭을 다시 누르면 «한눈에»를 새로 재생한다 — 값이 바뀌면 무대를 새로 그린다.
   const [stageRun, setStageRun] = useState(0);
+  // 무대의 보는 방식(2D · 3D) — 무대는 다시 그릴 때 새로 붙으므로 여기서 쥔다
+  const [stageDimOwn, setStageDimOwn] = useState('3d');
+  const stageDim = stageDimension ?? stageDimOwn;
+  const changeStageDim = useCallback((next) => {
+    if (stageDimension == null) setStageDimOwn(next);
+    onStageDimensionChange?.(next);
+  }, [stageDimension, onStageDimensionChange]);
   const [popover, setPopover] = useState(null); // { squadId, userId, x, y }
   const [addTarget, setAddTarget] = useState(null);
   const [addQuery, setAddQuery] = useState('');
@@ -1124,7 +1137,9 @@ export default function SquadCanvas({
   const leadCandidates = people.filter(isAssignable);
 
   usePinPageX();
-  // 머리 · 탭 줄은 휠로 접히지 않는다 — 휠로 접히는 건 조직도 탭뿐이다(useOrgChrome · 2026-12 디자이너 결정)
+  // 열 때 머리 · 탭 줄이 보이는 채로 열고, 본문 휠로 접고 편다 — 조직도 탭과 같다(useOrgChrome · 2026-12-07 디자이너 요청).
+  // «한눈에» 무대 안 휠은 «창 먼저, 그다음 확대»(SquadPillarStage onWheel)
+  useOrgChrome();
 
   const tabStrip = (
     <OrgTabNav active="squad" onSubTabChange={onTopTab} showProjectTab={showProjectTab} L={L} help={titleHelp} />
@@ -1235,8 +1250,8 @@ export default function SquadCanvas({
         </div>
 
         <div className="pj-body">
-          {/* 헤더 + 편집 모드 토글 */}
-          <div className="sq-toolbar">
+          {/* 헤더 + 편집 모드 토글 — 판이 화면을 채우는 보기(한눈에 · 그림)에서는 머리 줄과 함께 휠로 접힌다(org-chrome-fold) */}
+          <div className={`sq-toolbar${viewOnly ? ' org-chrome-fold' : ''}`}>
             <div>
               <p className="pj-table-title">{L('squad.desc.title')}</p>
               {/*
@@ -1415,6 +1430,8 @@ export default function SquadCanvas({
                   onOpenMine={openMineFromStage}
                   onOpenProfile={onMemberClick}
                   focusMine={stageFocus}
+                  dimension={stageDim}
+                  onDimensionChange={changeStageDim}
                   onDone={() => setStagePlay(false)}
                 />
               )}

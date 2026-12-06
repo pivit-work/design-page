@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 
 /**
- * 조직도 탭의 «창» — 상단 머리 줄(내 프로필 · 알림 · 검색) · 제목 줄(탭 + 서브라인) · 본문 위 여백 8.
- * 스쿼드 · 근무지 탭은 창을 접지 않는다(2026-12 디자이너 결정) — 그 탭들은 useOrgChrome 을 부르지 않는다.
+ * 조직도 · 스쿼드 탭의 «창» — 상단 머리 줄(내 프로필 · 알림 · 검색) · 제목 줄(탭 + 서브라인) · 본문 위 여백 8.
+ * 근무지 탭은 창을 접지 않는다(2026-12 디자이너 결정) — 그 탭은 useOrgChrome 을 부르지 않는다.
+ * 스쿼드 탭은 2026-12-07 디자이너 요청으로 다시 접힌다.
  * 보기 위에서 휠을 내리면 함께 접혀 보기가 화면 맨 위에 닿고, 올리면 돌아온다 (pivit-work PW-3314 ·
  * 기획 org-chart-public-card-spec.md §5.1 «탭 줄 숨김» · «창이 움직여도 그림은 제자리» · «창 먼저, 그다음 트리»).
  *
@@ -50,6 +51,9 @@ export function setOrgChromeHidden(next) {
   if (want && typeof document !== 'undefined') {
     const head = document.querySelector('.pj-header.org-head');
     if (head) document.documentElement.style.setProperty('--org-head-h', `${head.offsetHeight}px`);
+    // 머리와 함께 접는 소개 줄(.org-chrome-fold · 스쿼드 «한눈에» · «그림») — 바깥 여백이 없는 줄이라 높이만큼 당기면 다 접힌다
+    const fold = document.querySelector('.org-chrome-fold');
+    document.documentElement.style.setProperty('--org-fold-h', `${fold ? fold.offsetHeight : 0}px`);
   }
   hidden = want;
   lockUntil = now() + ORG_CHROME_LOCK_MS;
@@ -97,8 +101,8 @@ export function isOrgBodyWheelTarget(t) {
 }
 
 /**
- * 조직도 탭이 떠 있는 동안 창을 맡는다 — 열 때 보이는 상태로 열고, 본문에서 굴린 세로 휠로 접고 편다.
- * 조직도 탭 캔버스(OrgChartCanvas)만 부른다. 닫히면(다른 탭 · 다른 화면) 머리 줄을 원래대로 둔다.
+ * 조직도 · 스쿼드 탭이 떠 있는 동안 창을 맡는다 — 열 때 보이는 상태로 열고, 본문에서 굴린 세로 휠로 접고 편다.
+ * 조직도 탭 캔버스(OrgChartCanvas) · 스쿼드 탭 캔버스(SquadCanvas)가 부른다. 닫히면(다른 탭 · 다른 화면) 머리 줄을 원래대로 둔다.
  */
 export function useOrgChrome(enabled = true) {
   useLayoutEffect(() => {
@@ -119,7 +123,8 @@ export function useOrgChrome(enabled = true) {
   useEffect(() => {
     if (!enabled || typeof window === 'undefined') return undefined;
     const onWheel = (e) => {
-      if (!isChromeWheel(e)) return;
+      // 트랙패드 집기 · Ctrl + 휠은 확대 몸짓이다 — 창을 움직이지 않는다(«한눈에» 무대 · 층 그림이 확대로 쓴다)
+      if (e.ctrlKey || !isChromeWheel(e)) return;
       const t = e.target;
       if (!t || typeof t.closest !== 'function') return;
       if (!isOrgBodyWheelTarget(t)) return;

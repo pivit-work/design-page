@@ -12,6 +12,7 @@
  */
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Button from '../shared/Button.jsx';
+import SegmentedControl from '../shared/SegmentedControl.jsx';
 import SearchInput from '../shared/SearchInput.jsx';
 import { ArrowDownGlyph, ArrowUpGlyph, CloseGlyph, MinusGlyph, PlusGlyph } from '../shared/lineIcons.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
@@ -19,7 +20,7 @@ import { useOrgLabels } from './orgchart-labels.jsx';
 import { LeadTag, UserIcon, WarningIcon } from './squadIcons.jsx';
 import { GAUGE_SCALE, OVER_HATCH, gaugeSegWidth, gaugeSegs } from './squad-constants.js';
 import Tooltip from '../shared/Tooltip.jsx';
-import { useFillToBottom, useHoldInPlace, ORG_CHROME_SHIFT_EVENT } from './orgChrome.js';
+import { useFillToBottom, useHoldInPlace, isOrgChromeMoving, ORG_CHROME_SHIFT_EVENT } from './orgChrome.js';
 import SquadPillarScene3D from './SquadPillarScene3D.jsx';
 import {
   PILLAR,
@@ -40,8 +41,13 @@ import {
   pillarIso,
   pillarProjector,
   PILLAR_PROJ0,
+  PILLAR_PITCH0,
   PILLAR_PITCH_MIN,
   PILLAR_PITCH_MAX,
+  PILLAR_TOP_PITCH,
+  PILLAR_TOP_YAW,
+  isFlatProj,
+  pillarTagAnchor,
   pillarModel,
   pillarPts,
   pillarViewBox,
@@ -156,6 +162,8 @@ function Plate({ n, ghost, proj = PILLAR_PROJ0 }) {
 /** 기울기 버튼 한 번에 바뀌는 각(rad) — 오른쪽 끌기 20px 과 같다 */
 const PILLAR_TILT_STEP = 0.1;
 const PILLAR_TILT_MS = 280;
+/** 2D ↔ 3D 전환 때 카메라가 돌아가는 시간(ms) */
+const PILLAR_TURN_MS = 650;
 /** 떠오르기 — 스쿼드판에 마우스를 이만큼(ms) 올려 두면 화면에서 이만큼(px) 뜬다 */
 const PILLAR_LIFT_WAIT = 0;
 const PILLAR_LIFT_PX = 5;
@@ -313,6 +321,40 @@ function PillarShade({ tk, side, kz = 1 }) {
   return <g transform={kz === 1 ? undefined : `scale(1 ${kz.toFixed(3)})`}>{body}</g>;
 }
 
+/**
+ * 평면(2D · 위에서 내려다봄) 그림의 사람 — 윗면(사각 = 사람 · 고리 두른 원 = 리드·조직장)은 3D 캔버스가 그린다.
+ * 높이가 보이지 않으므로 윗면 가운데에 캐파 숫자(자기 시간 중 %)를 얹는다. 자기 시간을 넘긴 사람은 숫자를 빨갛게 칠한다(3D 의 경고 표 대신).
+ * 누름 자리는 윗면만 한 안 보이는 동그라미다
+ */
+function PillarFlat({ tk, side }) {
+  const { a } = tk;
+  const isCyl = side === 'squad' ? tk.lead : tk.head;
+  // 스쿼드 쪽 = 그 스쿼드 몫 · 조직도 쪽 = 쌓인 기둥의 꼭대기 조각에만 그 사람의 합
+  let text = null;
+  if (a && side === 'squad') text = a.unset ? '–' : `${a.capa}%`;
+  else if (a && tk.top) text = `${tk.x.total}%`;
+  const over = !!a && tk.x.total > PILLAR_OVER;
+  // 겸임 점(맡은 스쿼드 수) — 3D 윗면의 점과 같다. 숫자 아래에 둔다
+  const dots = side === 'squad' && a && tk.multi > 1 ? tk.multi : 0;
+  const ty = dots ? 1.2 : 3.2;
+  return (
+    <>
+      <circle className="sq-pillar-body" cx={0} cy={0} r={isCyl ? 20 : 15} style={{ fill: C.paper }} />
+      {[...Array(dots).keys()].map((i) => (
+        <circle key={i} data-pillar-dot cx={(i - (dots - 1) / 2) * 4.6} cy={7} r={1.5} strokeWidth={0.6} pointerEvents="none"
+          style={{ fill: C.paper, stroke: shadeDark(colorOf(tk.x.person), 70) }} />
+      ))}
+      {text && (
+        <text
+          data-pillar-pct x={0} y={ty} textAnchor="middle" fontSize={8.5} fontWeight={700}
+          paintOrder="stroke" strokeWidth={2.4} strokeLinejoin="round" pointerEvents="none"
+          style={{ fill: over ? C.err : shadeDark(colorOf(tk.x.person), 55), stroke: 'var(--alpha-white-80)' }}
+        >{text}</text>
+      )}
+    </>
+  );
+}
+
 /** LEAD 칩 글자(Figma 17945:81123 · 22.53×6.33) — 글꼴이 아니라 시안의 윤곽선 그대로다 */
 const LEAD_GLYPH = [
   'M16.7783 6.327V0H19.2443C21.1163 0 22.5293 1.332 22.5293 3.159C22.5293 4.986 21.1163 6.327 19.2623 6.327H16.7783ZM19.2263 1.089H18.0023V5.238H19.2263C20.4413 5.238 21.2693 4.419 21.2693 3.15C21.2693 1.899 20.4323 1.089 19.2263 1.089Z',
@@ -344,9 +386,10 @@ function textW(text, size = 11.5, weight = 600) {
 }
 
 /** 이름표 — 리드 = LEAD 알약 · 조직장 = «이름 · 팀장» 알약 · 나 = 초록 테두리 두 줄 · 고른 사람 = 민트 알약 · 그 밖 = 이름만 */
-function Tag({ tk, side, name, mine, L, picked, pickFill }) {
+function Tag({ tk, side, name, mine, L, picked, pickFill, flat = false }) {
   const p = tk.x;
-  const lift = tk.a && p.total > PILLAR_OVER ? 20 : 0;
+  // 3D 는 기둥 위 경고 표만큼 이름표를 올린다 — 평면 그림에는 경고 표가 없다
+  const lift = tk.a && p.total > PILLAR_OVER && !flat ? 20 : 0;
   if (side === 'squad' && mine) {
     const w = Math.max([...name].length + 2, 7) * 11 + 24;
     const y = -10 - lift;
@@ -430,6 +473,24 @@ function Mini({ h, c, cyl, dash, dots, warn }) {
   );
 }
 
+/** 평면(2D) 범례의 작은 윗면 — 사각(사람) · 고리 두른 원(리드·조직장) + 숫자 */
+function FlatMini({ c, cyl, text, warn, dots = 0 }) {
+  return (
+    <svg width={26} height={22} viewBox="0 0 26 22" aria-hidden>
+      {cyl ? (
+        <>
+          <circle cx={13} cy={11} r={10} strokeWidth={1.2} style={{ fill: C.paper, stroke: C.ink }} />
+          <circle cx={13} cy={11} r={7.5} style={{ fill: mixWhite(c, 34) }} />
+        </>
+      ) : <rect x={3} y={1} width={20} height={20} rx={3} style={{ fill: mixWhite(c, 30) }} />}
+      {text && <text x={13} y={dots ? 12 : 14} textAnchor="middle" fontSize={8.5} fontWeight={700} style={{ fill: warn ? C.err : shadeDark(c, 55) }}>{text}</text>}
+      {[...Array(dots).keys()].map((i) => (
+        <circle key={i} cx={13 + (i - (dots - 1) / 2) * 4.6} cy={17} r={1.5} strokeWidth={0.6} style={{ fill: C.paper, stroke: shadeDark(c, 70) }} />
+      ))}
+    </svg>
+  );
+}
+
 /**
  * @param {'squad'|'org'} side  그리는 쪽(재생이 끝난 뒤의 쪽)
  * @param {'squad'|'org'|null} playFrom  이 쪽에서 출발해 side 로 날아간다. 없으면 바로 그린다
@@ -438,6 +499,10 @@ function Mini({ h, c, cyl, dash, dots, warn }) {
  * @param {React.ReactNode} headStart  머리줄 요약 글 앞에 세울 것(스쿼드 탭의 보기 전환)
  * @param {React.ReactNode} notice  캔버스 위 칩 줄 끝에 세울 알림(종료일이 지난 스쿼드 안내)
  * @param {{ squadId: string, n: number } | null} focusMine  「내 캐파」 배너 — 그 스쿼드의 내 기둥으로 옮겨 가 창을 연다
+ * @param {'2d'|'3d'} [dimension]  보는 방식 — '3d' = 기둥을 세운 입체(기본) · '2d' = 위에서 내려다본 평면(카메라가 바로 위로 옮겨 가고
+ *   판 이름은 똑바로 선다 · 사람 자리에 캐파 숫자). 주면 바깥이 쥔다(앱이 사용자 선택을 기억할 때). 안 주면 안에서 쥔다
+ * @param {'2d'|'3d'} [defaultDimension]  안에서 쥘 때 처음 보는 방식
+ * @param {(next: '2d'|'3d') => void} [onDimensionChange]  [2D | 3D] 전환을 눌렀을 때
  */
 export default function SquadPillarStage({
   side, playFrom = null,
@@ -448,6 +513,7 @@ export default function SquadPillarStage({
   headStart = null, notice = null,
   // renderAvatar(person, size) — 사람 카드 머리의 사진 동그라미. 앱이 넘긴다(안 주면 이름만)
   renderAvatar = null,
+  dimension, defaultDimension = '3d', onDimensionChange,
 }) {
   const L = useOrgLabels();
   const uid = useId().replace(/:/g, '');
@@ -492,6 +558,14 @@ export default function SquadPillarStage({
   useEffect(() => { introTimer.current = window.setTimeout(() => setIntro(false), 4000); }, []);
   useEffect(() => () => window.clearTimeout(introTimer.current), []);
   const [angle, setAngle] = useState(null);
+  // 보는 방식(2D · 3D) — dimension 을 주면 바깥이 쥔다
+  const [dimOwn, setDimOwn] = useState(defaultDimension);
+  const dim = dimension ?? dimOwn;
+  const changeDim = (next) => {
+    if (next === dim) return;
+    if (dimension == null) setDimOwn(next);
+    onDimensionChange?.(next);
+  };
   const orbit = useRef(null);
   const flight = useRef(null);
   const recenter = useRef(true);
@@ -523,6 +597,8 @@ export default function SquadPillarStage({
   );
   const projRef = useRef(proj);
   useLayoutEffect(() => { projRef.current = proj; });
+  // 위에서 내려다본 평면 — 높이가 화면에서 사라져 기둥 대신 윗면 + 캐파 숫자로 그린다
+  const flat = isFlatProj(proj);
   const VB = useMemo(() => pillarViewBox(tree, proj.iso), [tree, proj]);
   const fitZoom = Math.min(1.5, Math.max(PILLAR_ZOOM_MIN, Math.min((box.w - 8) / VB.w, (box.h - 8) / VB.h)));
   const z = zoom == null ? fitZoom : zoom;
@@ -565,6 +641,18 @@ export default function SquadPillarStage({
   const zNowRef = useRef(z);
   const zoomNowRef = useRef(zoom);
   useLayoutEffect(() => { zNowRef.current = z; zoomNowRef.current = zoom; });
+  // 다가가기(flyTo)가 이 배율에 맞춰 둘 스크롤 — 그 배율이 그려진 직후에 맞춘다
+  const flyScroll = useRef(null);
+  function applyFlyScroll() {
+    const f = flyScroll.current; const el = scrollRef.current;
+    flyScroll.current = null;
+    if (!f || !el || f.id !== flyRef.current) return;
+    el.scrollLeft = f.x; el.scrollTop = f.y;
+    f.then?.();
+  }
+  useLayoutEffect(() => {
+    if (flyScroll.current && flyScroll.current.z === zoom) applyFlyScroll();
+  });
   useEffect(() => {
     const onShift = () => { if (zoomNowRef.current == null) setZoom(zNowRef.current); };
     window.addEventListener(ORG_CHROME_SHIFT_EVENT, onShift);
@@ -730,20 +818,23 @@ export default function SquadPillarStage({
     // 여백을 지금 바로 붙이고 같은 만큼 스크롤해 첫 그림에서 무대가 튀지 않게 한다(다음 그림은 state 가 같은 값을 그린다)
     const offX = a.left - b.left + el.scrollLeft; const offY = a.top - b.top + el.scrollTop;
     svg.style.margin = useSl ? `${sl.t}px ${sl.r}px ${sl.b}px ${sl.l}px` : '';
+    // offX · offY 는 보이는 그림(«제자리» 이동 translateY 포함)으로 잰 자리다 — 이동을 같은 때 걷어야 첫 그림이 제자리에 남고,
+    // 이후 스크롤(이동 없이 셈한 값)과도 맞는다. 남겨 두면 다가간 뒤 그 이동만큼 어긋난 자리에 멈췄다
+    resetHold();
     el.scrollLeft += ox - offX; el.scrollTop += oy - offY;
     setSlack(useSl);
+    // «맞춤»(배율 없음)에서 떠날 때 지금 배율로 묶는다 — 여백이 붙어 스크롤 줄이 생기면 맞춤 배율이 줄어, 다가가기 전에 한 번 물러났다
+    setZoom(z0);
     const frame = (now) => {
       if (id !== flyRef.current) return;
-      const u = Math.min(1, (now - t0) / T); const e = 1 - (1 - u) ** 3;
+      // 프레임 시각(now)은 그 프레임이 시작된 때라 누른 순간(t0)보다 앞설 수 있다 — 음수면 배율이 출발점 아래로 내려가
+      // 한 번 물러났다 다가갔다(떨림). 0 아래로 내려가지 않게 묶는다. 기울이기 · 보는 방식 전환도 같다
+      const u = Math.min(1, Math.max(0, (now - t0) / T)); const e = 1 - (1 - u) ** 3;
       const [sx, sy, zz] = want(e);
-      setZoom(zz);
-      // 배율을 바꾼 그림이 그려진 다음에 옮긴다
-      requestAnimationFrame(() => {
-        if (id !== flyRef.current && u < 1) return;
-        el.scrollLeft = ox + sx;
-        el.scrollTop = oy + sy;
-        if (u >= 1) then?.();
-      });
+      // 스크롤은 이 배율이 그려진 바로 그때(그리기 전 layout effect) 맞춘다. 다음 프레임에 맞추면 배율만 바뀐 그림이 한 번씩 끼어
+      // 무대가 떨었다(새 배율 · 옛 스크롤). 배율이 그대로면 다시 그리지 않으므로 곧바로 맞춘다
+      flyScroll.current = { id, z: zz, x: ox + sx, y: oy + sy, then: u >= 1 ? then : null };
+      if (zz === zoomNowRef.current) applyFlyScroll(); else setZoom(zz);
       if (u < 1) requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
@@ -930,15 +1021,21 @@ export default function SquadPillarStage({
     const f = wheelFix.current; const el = scrollRef.current;
     if (!f || !el) return;
     wheelFix.current = null;
-    // 배율을 바꾼 그림이 그려진 바로 뒤 — 마우스 밑 자리가 제자리에 오게 옮긴다
+    // 배율을 바꾼 그림이 그려진 바로 뒤 — 마우스 밑 자리가 제자리에 오게 옮긴다.
+    // 자리는 화면에 보이는 그림(창이 접히고 펴질 때 붙인 «제자리» 이동 translateY 포함)으로 쟀고, 여백 · 스크롤은 그 이동 없이 셈한 값이다 —
+    // 이동을 함께 걷는다. 남겨 두면 휠 한 번마다 그 이동만큼 그림이 밀려, 접힌 뒤 무대를 굴리면 그림이 통째로 화면 밖으로 사라졌다
+    resetHold();
     el.scrollLeft = f.x; el.scrollTop = f.y;
   });
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return undefined;
     const onWheel = (e) => {
+      // 창 먼저, 그다음 확대(조직도 탭 트리와 같다) — 머리 · 탭 줄을 접고 편 휠(창이 먼저 받아 막아 둔다)과 접히고 펴지는 0.28초 동안의
+      // 휠로는 확대하지 않는다. 집기 · Ctrl + 휠은 창을 움직이지 않으므로 늘 확대한다
+      const chromeFirst = !e.ctrlKey && (e.defaultPrevented || isOrgChromeMoving());
       e.preventDefault();
-      if (playingRef.current) return;
+      if (chromeFirst || playingRef.current) return;
       flyRef.current++;
       const unit = e.deltaMode === 1 ? 16 : 1; const rate = e.ctrlKey ? 0.01 : 0.0015;
       const next = Math.min(PILLAR_ZOOM_MAX, Math.max(PILLAR_ZOOM_MIN, zRef.current * Math.exp(-e.deltaY * unit * rate)));
@@ -971,7 +1068,7 @@ export default function SquadPillarStage({
     const el = scrollRef.current;
     if (!el) return;
     // 오른쪽 끌기 = 카메라 기울기(3D 일 때만) — 위아래로 끌어 내려다보는 각을 바꾼다. 화면 가운데가 가리키는 바닥 자리가 그대로 남는다
-    if (e.button === 2 && solid && !playing) {
+    if (e.button === 2 && solid && !playing && dim === '3d') {
       const svg = svgRef.current; if (!svg) return;
       e.preventDefault();
       flyRef.current++;
@@ -1013,7 +1110,7 @@ export default function SquadPillarStage({
     }
     const run = { to, raf: 0, done: false, ...axis };
     const step = (now) => {
-      const k = Math.min(1, (now - t0) / PILLAR_TILT_MS);
+      const k = Math.min(1, Math.max(0, (now - t0) / PILLAR_TILT_MS));
       const e = 1 - (1 - k) ** 3; // 빨리 떠나 천천히 멈춘다
       setAngle({ yaw, pitch: from + (to - from) * e });
       if (k < 1) run.raf = requestAnimationFrame(step); else run.done = true; // 마지막 그림까지 축을 맞춘 뒤 아래 effect 가 치운다
@@ -1021,6 +1118,42 @@ export default function SquadPillarStage({
     tilt.current = run;
     run.raf = requestAnimationFrame(step);
   };
+  // 보는 방식 전환 — 카메라가 그 각(2D = 바로 위 · 3D = 기본 각)으로 PILLAR_TURN_MS 동안 돌아간다. 축은 기울이기와 같다
+  const turnTo = (yaw, pitch) => {
+    hideCard();
+    const from = projRef.current;
+    stopTilt();
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setAngle({ yaw, pitch }); return; }
+    const el = scrollRef.current; const svg = svgRef.current;
+    let axis = null;
+    if (el && svg) {
+      const sr = svg.getBoundingClientRect(); const er = el.getBoundingClientRect();
+      const cx = er.left + er.width / 2; const cy = er.top + er.height / 2; const s = sr.width / VB.w;
+      axis = { cx, cy, pivot: from.ground(VB.x + (cx - sr.left) / s, VB.y + (cy - sr.top) / s) };
+    }
+    const t0 = performance.now();
+    const run = { to: pitch, raf: 0, done: false, ...axis };
+    const step = (now) => {
+      const u = Math.min(1, Math.max(0, (now - t0) / PILLAR_TURN_MS));
+      const e = easeInOut(u);
+      setAngle({ yaw: from.yaw + (yaw - from.yaw) * e, pitch: from.pitch + (pitch - from.pitch) * e });
+      if (u < 1) run.raf = requestAnimationFrame(step); else run.done = true;
+    };
+    tilt.current = run;
+    run.raf = requestAnimationFrame(step);
+  };
+  const turnRef = useRef(turnTo);
+  useLayoutEffect(() => { turnRef.current = turnTo; });
+  // 보는 방식이 바뀌면(처음 2D 로 뜰 때 · 재생이 끝난 뒤 포함) 카메라를 옮긴다 — 3D 그림이 떠 있고 재생 중이 아닐 때만
+  const dimShown = useRef(null);
+  useEffect(() => {
+    if (!solid || playing || dimShown.current === dim) return;
+    const prev = dimShown.current;
+    dimShown.current = dim;
+    if (dim === '2d') turnRef.current(PILLAR_TOP_YAW, PILLAR_TOP_PITCH);
+    else if (prev === '2d') turnRef.current(0, PILLAR_PITCH0);
+  }, [dim, solid, playing]);
+
   const onMove = (e) => {
     const o = orbit.current;
     if (o) {
@@ -1123,7 +1256,8 @@ export default function SquadPillarStage({
     }, PILLAR_LIFT_WAIT);
   };
   useEffect(() => () => window.clearTimeout(liftArm.current.timer), []);
-  const liftOn = lift && view === 'squad' && solid && !playing ? lift : null;
+  // 평면 그림에서는 띄우지 않는다 — 위에서 보면 뜬 높이가 보이지 않는다
+  const liftOn = lift && view === 'squad' && solid && !playing && !flat ? lift : null;
   const liftKeys = useMemo(() => {
     const sq = liftOn ? squadPlates.squadOf.get(liftOn.id) : null;
     return new Set(sq ? tokens.filter((t) => t.a?.squad?.id === sq).map((t) => t.key) : []);
@@ -1139,7 +1273,29 @@ export default function SquadPillarStage({
   }), [tokens, shapeSide, proj]);
   const tagList = useMemo(() => (view === 'squad' ? tokens : tokens.filter((t) => t.top)), [tokens, view]);
   const tagNameOf = useCallback((t) => nameOf(t.x), [nameOf]);
-  const lifts = useMemo(() => layoutTags(tagList, view, k, tagNameOf, (t) => view === 'squad' && isMine(t), proj), [tagList, view, k, tagNameOf, isMine, proj]);
+  // 평면 그림에서 이름표가 피할 자리 — 사람 윗면(캐파 숫자 · 리드는 고리 두른 원)과 판 이름(아래 달성률 막대까지)
+  const nodeNameKey = nodes.map((n) => (n.kind === 'plate' ? nodeName(n) : '')).join('\n');
+  const tagObstacles = useMemo(() => {
+    if (!flat) return [];
+    const out = [];
+    tokens.forEach((t) => {
+      if (view !== 'squad' && !t.top) return;
+      const q = at(t, view);
+      const [x, y] = proj.iso(q.x, q.y, q.z);
+      const r = (view === 'squad' ? t.lead : t.head) ? 20 : 13;
+      out.push({ key: t.key, x, top: y - r, w: r * 2, h: r * 2 });
+    });
+    const sc = Math.hypot(proj.ux[0], proj.ux[1]);
+    const names = nodeNameKey.split('\n');
+    nodes.forEach((n, i) => {
+      if (n.kind !== 'plate') return;
+      const [lx, ly] = proj.iso(n.ax + 2, n.ay + n.d + 5, n.z);
+      const w = (textW(names[i], 15, 700) + 18) * sc;
+      out.push({ key: `plate:${n.id}`, x: lx + w / 2, top: ly, w, h: 34 * sc, soft: true });
+    });
+    return out;
+  }, [flat, tokens, view, proj, nodes, nodeNameKey]);
+  const lifts = useMemo(() => layoutTags(tagList, view, k, tagNameOf, (t) => view === 'squad' && isMine(t), proj, tagObstacles), [tagList, view, k, tagNameOf, isMine, proj, tagObstacles]);
   const tagsSorted = useMemo(() => [...tagList].sort((a, b) => (at(a, view).x + at(a, view).y) - (at(b, view).x + at(b, view).y)), [tagList, view]);
 
   // 잇는 선의 두께(무대 단위) — 화면 두께 2.2/√배율 px 을 PILLAR_LINK_PX_MIN~MAX 로 묶어 배율로 나눈다
@@ -1273,8 +1429,21 @@ export default function SquadPillarStage({
         </div>
         <div className="org-toolbar org-toolbar-right sq-pillar-zoom" data-testid="squad-iso-tools">
           <div className="org-toolbar-group">
-            {/* 기울기 — 마우스 오른쪽 끌기와 같은 일(위아래 기울기)을 한 번에 한 칸씩. 3D 그림일 때만 */}
+            {/* 보는 방식 — 3D(기둥) · 2D(위에서 내려다본 평면). 3D 캔버스가 떠야 카메라를 옮길 수 있다 */}
             {solid && (
+              <SegmentedControl
+                className="sq-pillar-dim"
+                ariaLabel={L('squad.pillar.dim.label')}
+                items={[
+                  { value: '2d', label: L('squad.pillar.dim.2d'), title: L('squad.pillar.dim.2dTip'), disabled: playing, testId: 'squad-pillar-dim-2d' },
+                  { value: '3d', label: L('squad.pillar.dim.3d'), title: L('squad.pillar.dim.3dTip'), disabled: playing, testId: 'squad-pillar-dim-3d' },
+                ]}
+                value={dim}
+                onChange={changeDim}
+              />
+            )}
+            {/* 기울기 — 마우스 오른쪽 끌기와 같은 일(위아래 기울기)을 한 번에 한 칸씩. 3D 그림일 때만(2D 는 바로 위에서 본다) */}
+            {solid && dim === '3d' && (
               <>
                 <Button type="button" className="org-tool-btn" disabled={playing || proj.pitch <= PILLAR_PITCH_MIN} onClick={() => tiltBy(-PILLAR_TILT_STEP)} title={L('squad.pillar.tiltUp')} aria-label={L('squad.pillar.tiltUp')} data-action="tilt-up"><ArrowUpGlyph size={20} /></Button>
                 <Button type="button" className="org-tool-btn" disabled={playing || proj.pitch >= PILLAR_PITCH_MAX} onClick={() => tiltBy(PILLAR_TILT_STEP)} title={L('squad.pillar.tiltDown')} aria-label={L('squad.pillar.tiltDown')} data-action="tilt-down"><ArrowDownGlyph size={20} /></Button>
@@ -1282,7 +1451,7 @@ export default function SquadPillarStage({
             )}
             <Button type="button" className="org-tool-btn" onClick={() => setZoomCentered(Math.min(z + 0.1, PILLAR_ZOOM_MAX))} title={L('org.zoomIn')} aria-label={L('org.zoomIn')} data-action="zoom-in"><PlusGlyph size={20} /></Button>
             <Button type="button" className="org-tool-btn" onClick={() => setZoomCentered(Math.max(z - 0.1, PILLAR_ZOOM_MIN))} title={L('org.zoomOut')} aria-label={L('org.zoomOut')} data-action="zoom-out"><MinusGlyph size={20} /></Button>
-            <Button type="button" className="org-tool-btn has-label" onClick={() => { stopTilt(); setAngle(null); setZoomCentered(null); }} title={L('squad.iso.zoomFitTip')} data-action="zoom-fit"><span>{L('squad.graph.zoomFit')}</span></Button>
+            <Button type="button" className="org-tool-btn has-label" onClick={() => { stopTilt(); setAngle(dim === '2d' ? { yaw: PILLAR_TOP_YAW, pitch: PILLAR_TOP_PITCH } : null); setZoomCentered(null); }} title={L('squad.iso.zoomFitTip')} data-action="zoom-fit"><span>{L('squad.graph.zoomFit')}</span></Button>
           </div>
         </div>
         <div className="sq-pillar-dock" hidden={!dock} data-testid="squad-pillar-dock">
@@ -1366,7 +1535,9 @@ export default function SquadPillarStage({
                     aria-label={mine ? L('squad.pillar.mineAria', { name: nameOf(t.x), squad: t.a.squad.name }) : nameOf(t.x)}
                   >
                     <g className="sq-pillar-lift" style={liftKeys.has(t.key) ? liftStyle : undefined}>
-                      <Pillar tk={t} side={shapeSide} gradId={gradId} hatchId={hatchId} unsetOn ghost={solid} kz={proj.kz} />
+                      {flat
+                        ? <PillarFlat tk={t} side={shapeSide} />
+                        : <Pillar tk={t} side={shapeSide} gradId={gradId} hatchId={hatchId} unsetOn ghost={solid} kz={proj.kz} />}
                     </g>
                   </g>
                 );
@@ -1410,8 +1581,7 @@ export default function SquadPillarStage({
             )}
             <g pointerEvents="none" style={{ opacity: playing ? 0 : 1 }} data-testid="squad-pillar-tags">
               {!playing && tagsSorted.map((t) => {
-                const qq = at(t, view);
-                const [sx, sy] = proj.iso(qq.x, qq.y, qq.z + t.h);
+                const [sx, sy] = pillarTagAnchor(t, view, proj);
                 const lead = view === 'squad' ? t.lead : t.head;
                 const mine = view === 'squad' && isMine(t);
                 const on = matcher ? matcher(t) : false;
@@ -1425,7 +1595,7 @@ export default function SquadPillarStage({
                       transform={`translate(0 ${(-(lifts.get(t.key) || 0)).toFixed(1)}) scale(${tagK.toFixed(3)})`}
                       style={{ opacity: matcher ? (on ? 1 : 0.1) : 1, pointerEvents: 'auto', cursor: 'pointer' }}
                     >
-                      <Tag tk={t} side={view} name={nameOf(t.x)} mine={mine} L={L} picked={sel?.type === 'person' && sel.id === t.x.id} pickFill={`url(#${pickGradId})`} />
+                      <Tag tk={t} side={view} name={nameOf(t.x)} mine={mine} L={L} picked={sel?.type === 'person' && sel.id === t.x.id} pickFill={`url(#${pickGradId})`} flat={flat} />
                     </g>
                     </g>
                   </g>
@@ -1437,16 +1607,28 @@ export default function SquadPillarStage({
       </div>
 
       <div className="sq-pillar-legend" data-testid="squad-iso-legend">
-        <span className="sq-pillar-legend-item"><b>{L('squad.pillar.legendHeight')}</b></span>
-        {[25, 50, 100].map((v) => (
-          <span key={v} className="sq-pillar-legend-item"><Mini h={v * PILLAR.heightPerPct * 0.5} c={PILLAR_FAMILY_COLOR.dev} />{`${v}%`}</span>
-        ))}
-        <span className="sq-pillar-legend-item"><Mini h={12} c={PILLAR_FAMILY_COLOR.dev} cyl />{L(atSquad ? 'squad.pillar.legendLead' : 'squad.pillar.legendHead')}</span>
-        {atSquad
-          ? <span className="sq-pillar-legend-item"><Mini h={12} c={PILLAR_FAMILY_COLOR.dev} dots />{L('squad.pillar.legendDots')}</span>
-          : <span className="sq-pillar-legend-item"><Mini h={16} c={PILLAR_FAMILY_COLOR.dev} />{L('squad.pillar.legendStack')}</span>}
-        <span className="sq-pillar-legend-item"><Mini h={10} c={PILLAR_FAMILY_COLOR.dev} dash />{L('squad.pillar.legendUnset')}</span>
-        <span className="sq-pillar-legend-item"><Mini h={10} c={PILLAR_FAMILY_COLOR.dev} warn />{L('squad.pillar.legendOver')}</span>
+        {flat ? (
+          <>
+            <span className="sq-pillar-legend-item"><FlatMini c={PILLAR_FAMILY_COLOR.dev} text="60%" /><b>{L(atSquad ? 'squad.pillar.legendNumber' : 'squad.pillar.legendNumberOrg')}</b></span>
+            <span className="sq-pillar-legend-item"><FlatMini c={PILLAR_FAMILY_COLOR.dev} cyl />{L(atSquad ? 'squad.pillar.legendLeadFlat' : 'squad.pillar.legendHeadFlat')}</span>
+            {atSquad && <span className="sq-pillar-legend-item"><FlatMini c={PILLAR_FAMILY_COLOR.dev} text="30%" dots={2} />{L('squad.pillar.legendDotsFlat')}</span>}
+            <span className="sq-pillar-legend-item"><FlatMini c={PILLAR_FAMILY_COLOR.dev} text="–" />{L('squad.pillar.legendUnsetFlat')}</span>
+            <span className="sq-pillar-legend-item"><FlatMini c={PILLAR_FAMILY_COLOR.dev} text="120%" warn />{L('squad.pillar.legendOverFlat')}</span>
+          </>
+        ) : (
+          <>
+            <span className="sq-pillar-legend-item"><b>{L('squad.pillar.legendHeight')}</b></span>
+            {[25, 50, 100].map((v) => (
+              <span key={v} className="sq-pillar-legend-item"><Mini h={v * PILLAR.heightPerPct * 0.5} c={PILLAR_FAMILY_COLOR.dev} />{`${v}%`}</span>
+            ))}
+            <span className="sq-pillar-legend-item"><Mini h={12} c={PILLAR_FAMILY_COLOR.dev} cyl />{L(atSquad ? 'squad.pillar.legendLead' : 'squad.pillar.legendHead')}</span>
+            {atSquad
+              ? <span className="sq-pillar-legend-item"><Mini h={12} c={PILLAR_FAMILY_COLOR.dev} dots />{L('squad.pillar.legendDots')}</span>
+              : <span className="sq-pillar-legend-item"><Mini h={16} c={PILLAR_FAMILY_COLOR.dev} />{L('squad.pillar.legendStack')}</span>}
+            <span className="sq-pillar-legend-item"><Mini h={10} c={PILLAR_FAMILY_COLOR.dev} dash />{L('squad.pillar.legendUnset')}</span>
+            <span className="sq-pillar-legend-item"><Mini h={10} c={PILLAR_FAMILY_COLOR.dev} warn />{L('squad.pillar.legendOver')}</span>
+          </>
+        )}
         <span className="sq-pillar-legend-item" data-testid="squad-pillar-families">
           {PILLAR_FAMILIES.map((f) => (
             <Button key={f} type="button" className="sq-pillar-fam" aria-pressed={fam === f} disabled={playing}
@@ -1455,7 +1637,7 @@ export default function SquadPillarStage({
             </Button>
           ))}
         </span>
-        <span className="sq-pillar-legend-item"><b>{L(atSquad ? 'squad.pillar.legendBand' : 'squad.pillar.legendDiv')}</b></span>
+        <span className="sq-pillar-legend-item"><b>{L(atSquad ? (flat ? 'squad.pillar.legendBandFlat' : 'squad.pillar.legendBand') : 'squad.pillar.legendDiv')}</b></span>
         {atSquad && model.layers > 0 && <span className="sq-pillar-legend-item">{L('squad.pillar.legendLayers', { layers: groupLevelNames.slice(0, model.layers).join('·') })}</span>}
         {atSquad && hasMine && <span className="sq-pillar-legend-item">{L('squad.pillar.legendMine')}</span>}
       </div>

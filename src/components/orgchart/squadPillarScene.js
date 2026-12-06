@@ -12,11 +12,11 @@
  * 이 파일은 `import()` 로 늦게 불린다 — three.js 는 이 보기에 들어올 때만 내려받는다.
  */
 import * as THREE from 'three/webgpu';
-import { attribute, float, max, min, mix, smoothstep, userData, uv, vec2, vec3 } from 'three/tsl';
+import { attribute, float, max, min, mix, smoothstep, uniform, userData, uv, vec2, vec3 } from 'three/tsl';
 
 import { WebGPUPathTracer, OIDNDenoiser } from 'three-gpu-pathtracer/webgpu';
 import { initUNetFromURL } from 'oidn-webgpu';
-import { PILLAR, PILLAR_OVER, flattenNodes } from './squadPillarLayout.js';
+import { PILLAR, PILLAR_OVER, PILLAR_PITCH_MAX, flattenNodes } from './squadPillarLayout.js';
 
 const ISO = Math.sqrt(1.5);
 const CAM_DIST = 20000;
@@ -300,10 +300,21 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
   // 판에 비친 기둥(실시간 그림에서만 — 패스 트레이싱은 진짜로 비친다). 기둥 밑동을 판 아래로 뒤집어 한 번 더 그린다:
   // 판에 가려지지 않게 깊이 검사 없이, 판 다음 · 기둥보다 먼저 그린다(REFLECT_ORDER < TOKEN_ORDER). 판 속으로 갈수록 사라진다
   // 빛을 받지 않는 밝은 색으로 그린다 — 판(조금 어두운 흰색)보다 밝아야 «비친 빛»으로 읽힌다
-  const reflectOf = (c, opacity = 0.95) => new THREE.MeshBasicMaterial({
-    color: col(c).lerp(new THREE.Color(1, 1, 1), 0.12), map: reflectionTexture(),
-    transparent: true, opacity, depthTest: false, depthWrite: false,
-  });
+  // 비스듬히 내려다볼 때의 모습을 흉내 낸 그림(기둥 그림자 · 판 옆면이 비친 그림 · 기둥이 판에 비친 그림)의 짙기 — 1 = 그대로, 0 = 없음.
+  // 실제 빛 계산이 아니라 «그 각에서 보일 자리»에 그려 둔 것이라, 바로 위에서 보면(평면 2D) 윗면 옆의 엉뚱한 조각으로 남는다.
+  // 기울기 버튼 끝(PILLAR_PITCH_MAX)까지는 그대로, 거기서 바로 위까지 가는 동안 거둔다(frame 이 각도를 바꿀 때 맞춘다).
+  // 해가 정하는 판·받침 그림자와 리드 발치 빛은 보는 각과 무관하므로 그대로 둔다
+  const sideFade = uniform(1);
+  const reflectMats = [];
+  const reflectOf = (c, opacity = 0.95) => {
+    const m = new THREE.MeshBasicMaterial({
+      color: col(c).lerp(new THREE.Color(1, 1, 1), 0.12), map: reflectionTexture(),
+      transparent: true, opacity, depthTest: false, depthWrite: false,
+    });
+    m.userData.baseOpacity = opacity;
+    reflectMats.push(m);
+    return m;
+  };
   const reflectMat = reflectOf(palette.accent);
   // 그라데이션이 흐르는 기둥이 비친 것 — 색은 프레임마다 그때 기둥 발치 색을 따른다(stepFlow)
   const reflectFlow = reflectOf(palette.accent);
@@ -322,7 +333,7 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
     const lateral = smoothstep(soft.mul(-1).add(0.6), soft.mul(0.7).add(0.6), d).oneMinus();
     const tintC = col(palette.accent);
     shadowMat.colorNode = mix(vec3(0.1, 0.13, 0.17), vec3(tintC.r, tintC.g, tintC.b), v.oneMinus().pow(3).mul(0.3));
-    shadowMat.opacityNode = v.oneMinus().pow(1.5).mul(lateral).mul(0.8);
+    shadowMat.opacityNode = v.oneMinus().pow(1.5).mul(lateral).mul(0.8).mul(sideFade);
   }
   const shadowGeo = (wd, len) => geo(`shd:${wd.toFixed(0)}:${len.toFixed(0)}`, () => {
     const g = new THREE.PlaneGeometry(wd, len, 12, 16);
@@ -446,7 +457,7 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
     // 옆면은 윗면보다 한 톤 어둡다 — 비친 것도 그 색이다
     m.colorNode = mirror ? vec3(pc.r * 0.93, pc.g * 0.94, pc.b * 0.96) : vec3(0.12, 0.15, 0.22);
     // 비친 그림은 메시마다 옅기(userData.fade)를 따로 받는다 — 판이 뜨고 내려앉을 때 스르르 사라지고 나타난다
-    m.opacityNode = mirror ? img.mul(0.24).mul(userData('fade', 'float')) : sum.div(total).mul(step ? 0.225 : 0.36);
+    m.opacityNode = mirror ? img.mul(0.24).mul(userData('fade', 'float')).mul(sideFade) : sum.div(total).mul(step ? 0.225 : 0.36);
     if (!step) {
       // 받침 위 판의 그림자·비침은 받침 윗면 안에서만 — 밖으로 나가면 허공에 뜬다. 받침 자리는 도형이 꼭지 값(clipRect)으로 준다
       const cr = attribute('clipRect', 'vec4');
@@ -920,6 +931,10 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
       camera.lookAt(0, 0, 0);
       camera.updateMatrixWorld();
       last.yaw = v.yaw; last.pitch = v.pitch; moved = true;
+      // 비스듬한 각을 흉내 낸 그림자·비친 그림 — 기울기 버튼 끝까지는 그대로, 거기서 바로 위까지 가는 동안 거둔다(sideFade 주석)
+      const fade = Math.min(1, Math.max(0, (Math.PI / 2 - 0.01 - v.pitch) / (Math.PI / 2 - 0.01 - PILLAR_PITCH_MAX)));
+      sideFade.value = fade;
+      reflectMats.forEach((m) => { m.opacity = m.userData.baseOpacity * fade; m.visible = fade > 0; });
       shown = null; // 각도가 바뀌면 떠 있는 그림을 밀어 맞출 수 없다
     }
     if (v.l !== last.l || v.t !== last.t || v.r !== last.r || v.b !== last.b) {
