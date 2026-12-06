@@ -170,6 +170,8 @@ const DEFAULT_LABELS = {
     hrbp: '담당 HRBP',
     nameEn: '영문명',
     hireDate: '입사일',
+    /* 내부 추천인(pivit-work PW-3618 · admin-spec §3.1-G-2) — 담당 HRBP 와 같은 «전체 · 값 없음» */
+    referrer: '내부 추천인',
   },
   addedAtFilter: {
     start: '시작일',
@@ -355,6 +357,8 @@ const DEFAULT_LABELS = {
       squadLead: '스쿼드 리드',
       hrbp: '담당 HRBP',
       nameEn: '영문명',
+      /* 내부 추천인 — ⚙ 기본 숨김 · 영문명 뒤 (pivit-work PW-3618 · admin-spec §3.1) */
+      referrer: '내부 추천인',
       finalGrade: '확정등급',
     },
   },
@@ -409,6 +413,13 @@ const DEFAULT_LABELS = {
     workDesk: '근무 위치(책상)',
     officePhone: '사무실 전화',
     hrbp: '담당 HRBP',
+    /* 내부 추천인 (pivit-work PW-3618 · admin-spec §3.2.2 «내부 추천인» · 상세 정책 E26~E28) */
+    referrer: '내부 추천인',
+    referrerHint: '이 사람을 회사에 추천한 동료입니다. 보고 라인 · 조직도와 무관합니다',
+    referrerResigned: ' · 퇴사',
+    referrerUnknown: '알 수 없는 구성원',
+    referrerLoadError: '구성원 목록을 불러오지 못했어요',
+    referrerRetry: '다시 시도',
     classifySection: '인사 분류',
     workSection: '근무',
     workCountry: '근무지(국가)',
@@ -2063,6 +2074,8 @@ const LIST_OPTIONAL_COLS = [
   { id: 'squadLead', width: 130 },
   { id: 'hrbp', width: 120 },
   { id: 'nameEn', width: 130 },
+  /** 내부 추천인 — 영문명 뒤 · 기본 숨김(pivit-work PW-3618 · admin-spec §3.1 «[L] 2026-12-05»). */
+  { id: 'referrer', width: 120 },
   { id: 'terminationDate', width: 110 },
   { id: 'education', width: 120 },
   /** 확정등급 — 입사일 뒤, 기본 숨김(평가 결과 노출을 막는다). 앱은 어드민에게만 값을 싣는다. */
@@ -2230,7 +2243,7 @@ function clipTipWidth(textWidth) {
  * 명단 표 칸(td)의 «…» 규칙은 칸 바로 안의 글에만 닿는다. 표에서 고칠 수 있는 칸은 글을 상자로 한 번 더
  * 싸므로 글 자체가 자기 폭에서 줄인다(`.admin-emp-cell-clip`). 열 폭은 고정이라 값이 바뀔 때만 다시 잰다.
  */
-function TextCell({ value, className }) {
+function TextCell({ value, className, suffix }) {
   const ref = useRef(null);
   const report = useContext(ClipReportContext);
   const [cut, setCut] = useState(false);
@@ -2241,17 +2254,31 @@ function TextCell({ value, className }) {
     const width = next ? clipTipWidth(el.scrollWidth) : undefined;
     setCut(next);
     setTipWidth(width);
-    if (report) report(next ? { text: String(value), width } : null);
+    if (report) report(next ? { text: `${value}${suffix || ''}`, width } : null);
   };
   // 마우스를 올릴 때도 다시 잰다 — 칸에 값을 넣고 Enter 친 순간은 칸이 아직 열린 모양(가로로 늘어나는 상자)이라
   // 그때 잰 «안 잘림»이 남는다. 말풍선은 늘 달아 두고 안 잘렸으면 열지 않는다(open=false).
-  useLayoutEffect(measure, [value, report]);
+  useLayoutEffect(measure, [value, suffix, report]);
   if (!value) return <Dash />;
   const text = (
-    <span ref={ref} onMouseEnter={measure} className={['admin-emp-cell-text', 'admin-emp-cell-clip', className].filter(Boolean).join(' ')}>{value}</span>
+    <span ref={ref} onMouseEnter={measure} className={['admin-emp-cell-text', 'admin-emp-cell-clip', className].filter(Boolean).join(' ')}>
+      {value}
+      {/* 값 뒤 꺼진 상태 표시(«· 퇴사» — pivit-work PW-3618) — 값과 한 줄로 잘리고 말풍선엔 함께 실린다 */}
+      {suffix ? <span className="admin-emp-referrer-off">{suffix}</span> : null}
+    </span>
   );
   if (report) return text;
-  return <Tooltip content={String(value)} open={cut ? undefined : false} maxWidth={tipWidth}>{text}</Tooltip>;
+  return <Tooltip content={`${value}${suffix || ''}`} open={cut ? undefined : false} maxWidth={tipWidth}>{text}</Tooltip>;
+}
+
+/**
+ * 내부 추천인 칸 (pivit-work PW-3618 · admin-spec §3.2.2 «명부 표 열») — 이름 · 비면 «—» · 퇴사한 추천인은 «{이름} · 퇴사»
+ * («· 퇴사» 회색) · 지워진 계정은 «알 수 없는 구성원»(회색). 행의 `referrerName` · `referrerResigned` 는 소비자가 채운다.
+ */
+function ReferrerCell({ m, labels }) {
+  if (!m.referrerId) return <Dash />;
+  if (!m.referrerName) return <TextCell value={labels.referrerUnknown} className="admin-emp-referrer-off" />;
+  return <TextCell value={m.referrerName} suffix={m.referrerResigned ? labels.referrerResigned : ''} />;
 }
 
 /** 말풍선이 이미 있는 칸 — 안의 글이 잘렸으면 전체 글자를 첫 줄에, 칸 말풍선을 다음 줄에 둔다. */
@@ -3219,6 +3246,7 @@ function EmployeesListView({
   const [hrbpF, setHrbpF] = useState(initialFilters['hrbp'] ?? LIST_ALL);
   const [nameEnF, setNameEnF] = useState(initialFilters['nameEn'] ?? LIST_ALL);
   const [hireDateF, setHireDateF] = useState(initialFilters['hireDate'] ?? LIST_ALL);
+  const [referrerF, setReferrerF] = useState(initialFilters['referrer'] ?? LIST_ALL);
   // ALL 은 `'all'` 이다 — 라벨을 sentinel 로 쓰면(옛 `'전체'`) 로케일을 바꾸는 순간
   // 「필터 안 걸림」 판정이 깨진다.
   const [mgrFilter, setMgrFilter] = useState(
@@ -3474,7 +3502,9 @@ function EmployeesListView({
     { key: 'hrbp', value: hrbpF, get: (m) => m.hrbpName },
     { key: 'nameEn', value: nameEnF, get: (m) => m.nameEn },
     { key: 'hireDate', value: hireDateF, get: (m) => m.hireDate },
-  ], [squad, category, family, ladder, duty, position, level, jobRankF, bizTitle, empType, scheduleF, country, location, fteF, building, hrbpF, nameEnF, hireDateF, visibleSquadsOf]);
+    // 내부 추천인 «값 없음» = 추천인 칸이 빈 사람 — 지워진 계정을 가리켜도 값이 있다(pivit-work PW-3618 · E-5)
+    { key: 'referrer', value: referrerF, get: (m) => m.referrerId },
+  ], [squad, category, family, ladder, duty, position, level, jobRankF, bizTitle, empType, scheduleF, country, location, fteF, building, hrbpF, nameEnF, hireDateF, referrerF, visibleSquadsOf]);
   /* 값 하나로 거르지 않는 조건 — 검색 · 소속 · 매니저 · 재직상태 · 권한 · 추가된 날 · 가입 대기 빼기. */
   const passesBase = useCallback(
     (m) => {
@@ -3750,7 +3780,7 @@ function EmployeesListView({
     || empType !== LIST_ALL || mgrFilter !== 'all' || status !== 'all'
     || roleFilter !== LIST_ALL || addedRange !== null
     || jobRankF !== LIST_ALL || scheduleF !== LIST_ALL || fteF !== LIST_ALL
-    || hrbpF !== LIST_ALL || nameEnF !== LIST_ALL || hireDateF !== LIST_ALL;
+    || hrbpF !== LIST_ALL || nameEnF !== LIST_ALL || hireDateF !== LIST_ALL || referrerF !== LIST_ALL;
 
   /* 선택 적용을 끈 항목의 거르기는 함께 푼다 (PW-3188 · admin-spec §3.1-G-2 E19). 끄면 열 · ⚙ 항목 · 깔때기가
      사라지는데 값만 남으면 «보이지 않는 거르기»로 목록이 좁혀진 채 이유가 안 보인다. 직종도 같은 꼴이라 함께 본다.
@@ -3768,7 +3798,7 @@ function EmployeesListView({
     setEmpType(LIST_ALL); setMgrFilter('all'); setStatus('all');
     setRoleFilter(LIST_ALL); setAddedAt(LIST_ALL); setPage(1);
     setJobRankF(LIST_ALL); setScheduleF(LIST_ALL); setFteF(LIST_ALL);
-    setHrbpF(LIST_ALL); setNameEnF(LIST_ALL); setHireDateF(LIST_ALL);
+    setHrbpF(LIST_ALL); setNameEnF(LIST_ALL); setHireDateF(LIST_ALL); setReferrerF(LIST_ALL);
     setLadderCleared(false);
   }
 
@@ -3853,6 +3883,7 @@ function EmployeesListView({
     ...(optOn('squadLead') ? [{ id: 'squadLead', label: cl.squadLead, width: 130 }] : []),
     ...(optOn('hrbp') ? [{ id: 'hrbp', label: cl.hrbp, width: 120 }] : []),
     ...(optOn('nameEn') ? [{ id: 'nameEn', label: cl.nameEn, width: 130 }] : []),
+    ...(optOn('referrer') ? [{ id: 'referrer', label: cl.referrer, width: 120 }] : []),
     { id: 'hireDate', label: cl.hireDate, width: 110 },
     ...(optOn('finalGrade') ? [{ id: 'finalGrade', label: cl.finalGrade, width: 100 }] : []),
     /* 연봉 — 확정등급 바로 뒤 (admin-spec §3.1 ⚙ 정본표). */
@@ -3898,6 +3929,7 @@ function EmployeesListView({
     hrbp: { testId: 'list-filter-hrbp', emptyOption: true, menuLabel: labels.filters.hrbp ?? cl.hrbp, value: hrbpF, all: LIST_ALL, options: ONLY_ALL, searchable: false, onChange: (v) => { setHrbpF(v); setPage(1); } },
     nameEn: { testId: 'list-filter-nameEn', emptyOption: true, menuLabel: labels.filters.nameEn ?? cl.nameEn, value: nameEnF, all: LIST_ALL, options: ONLY_ALL, searchable: false, onChange: (v) => { setNameEnF(v); setPage(1); } },
     hireDate: { testId: 'list-filter-hireDate', emptyOption: true, menuLabel: labels.filters.hireDate ?? cl.hireDate, value: hireDateF, all: LIST_ALL, options: ONLY_ALL, searchable: false, onChange: (v) => { setHireDateF(v); setPage(1); } },
+    referrer: { testId: 'list-filter-referrer', emptyOption: true, menuLabel: labels.filters.referrer, value: referrerF, all: LIST_ALL, options: ONLY_ALL, searchable: false, onChange: (v) => { setReferrerF(v); setPage(1); } },
   };
   /* ⚙ 메뉴의 작은 깔때기 — 거르기가 있는 열 항목에만(§3.1-G-2 «둘째 회차» 물음 3). */
   const filterableColIds = new Set(Object.keys(headFilters));
@@ -4657,6 +4689,7 @@ function EmployeesListView({
   if (hrbpF !== LIST_ALL) exportFilters.hrbp = hrbpF;
   if (nameEnF !== LIST_ALL) exportFilters.nameEn = nameEnF;
   if (hireDateF !== LIST_ALL) exportFilters.hireDate = hireDateF;
+  if (referrerF !== LIST_ALL) exportFilters.referrer = referrerF;
   if (status !== 'all') exportFilters.employmentStatus = status;
   // 매니저는 사람 이름이 아니라 **상태 2종**이다(PW-300). 시트와 같은 sentinel 을 써야
   // 소비자의 번역표를 두 벌로 만들지 않는다.
@@ -4935,6 +4968,7 @@ function EmployeesListView({
       case 'squadLead': return <TextCell value={(m.squadLeadNames || []).join(', ')} />;
       case 'hrbp': return <TextCell value={m.hrbpName} />;
       case 'nameEn': return <TextCell value={m.nameEn} />;
+      case 'referrer': return <ReferrerCell m={m} labels={labels.panel} />;
       case 'finalGrade': return <TextCell value={m.finalGrade} />;
       case 'actions':
         return (
@@ -5601,6 +5635,8 @@ const PANEL_PATCH_FIELDS = [
   'hireDate', 'employmentStatus', 'terminationDate',
   // PW-1345 — 중간 이름·영문명·책상·사무실 전화·담당 HRBP
   'middleName', 'nameEn', 'workDesk', 'officePhone', 'hrbpId',
+  // pivit-work PW-3618 — 내부 추천인(admin-spec §3.2.2)
+  'referrerId',
   // PW-2600 — 층 · 자리 유형 (admin-spec §3.2.5)
   'workFloor', 'seatType',
 ];
@@ -5675,6 +5711,10 @@ const PANEL_FIELD_GROUPS = [
          선택지는 소비자가 `{ value, label, disabled? }` 로 넘긴다 — 고를 수 없지만 지금 값인 사람
          (퇴사한 HRBP)은 `disabled` 로 실려 이름은 보이고 다시 고를 수는 없다. */
       { key: 'hrbpId', labelKey: 'hrbp', kind: 'person', catalog: 'hrbpOptions' },
+      /* 내부 추천인 — 담당 HRBP 바로 아래 · 같은 구성원 고르기 (pivit-work PW-3618 · admin-spec §3.2.2 «내부 추천인»).
+         후보는 소비자가 넘기는 재직 · 수습 · 휴직 구성원이고 자기 자신은 여기서 뺀다. 지금 값이 후보 밖(퇴사 · 지워진 계정)이면
+         `{이름} · 퇴사` / «알 수 없는 구성원»으로 `disabled` 하나를 더 실어 값을 지우지 않는다(E26 · E28). */
+      { key: 'referrerId', labelKey: 'referrer', kind: 'person', catalog: 'referrerOptions' },
     ],
   },
   {
@@ -6130,7 +6170,7 @@ function ChangeReasonModal({ prompt, labels }) {
    그대로 두고, 페이지에서만 묶음을 탭에 맞게 다시 나눈다(`PAGE_FIELD_GROUPS`). */
 const DETAIL_TABS = ['person', 'org', 'work', 'comp', 'records', 'history'];
 /* 담당 HRBP 는 §3.2.2 «고용 정보» 표의 칸이라 «근무·고용» 탭 «고용 정보» 묶음에 둔다(§3.2-D «탭별 칸» 근무·고용 «고용 정보»). */
-const PAGE_EMPLOY_KEYS = ['hireDate', SERVICE_START_FIELD, 'employeeCode', 'employmentType', 'hrbpId'];
+const PAGE_EMPLOY_KEYS = ['hireDate', SERVICE_START_FIELD, 'employeeCode', 'employmentType', 'hrbpId', 'referrerId'];
 /* «인사 정보» 이름 칸 — §3.2-D 표 «이름 · 닉네임 · 성 · 중간 이름 · 영문명 · 영어 닉네임 · 이메일» 순서.
    성 · 영어 닉네임은 HR 정보 칸이라 HrProfileInline 이 닉네임 · 영문명 바로 뒤에 끼운다.
    표시 이름은 표에 없지만 이름 표기 칸(admin-spec «이름 표기 4필드»)이라 이름 칸 끝(이메일 앞)에 둔다.
@@ -6396,6 +6436,9 @@ function EmployeesEditPanel({
   countryOptions, buildingOptions, workLocationOptions, jobAxis, optionalFields,
   /* 담당 HRBP 후보 `[{ value, label, disabled? }]` (PW-1345). 못 받으면 «미지정»만 남는다. */
   hrbpOptions,
+  /* 내부 추천인 후보 `[{ value, label, disabled? }]` (pivit-work PW-3618) — 담당 HRBP 와 같은 모양. `disabled` 는 퇴사자이고
+     후보에 서지 않는다(지금 값일 때만 그 이름으로 남는다). `referrerOptionsFailed` 면 칸을 잠그고 [다시 시도](E27). */
+  referrerOptions, referrerOptionsFailed = false, onRetryReferrerOptions,
   canViewSalary, onLoadSalaryHistory, onAddSalaryHistory,
   /* 회사 «기본 통화» — 보상 이력 창 통화 칸의 시작값 (W69). 미주입이면 KRW. */
   defaultCurrency,
@@ -6890,6 +6933,7 @@ function EmployeesEditPanel({
     businessTitleOptions, employmentTypeOptions, countryOptions, buildingOptions,
     workLocationOptions: workLocationOptions || [],
     hrbpOptions: hrbpOptions || [],
+    referrerOptions: referrerOptions || [],
     seatTypeOptions: seatFields?.typeOptions || [],
     jobFamilies: axis.families,
     jobLadders: axis.ladders,
@@ -6927,9 +6971,30 @@ function EmployeesEditPanel({
   if (inTab('work')) shownFieldKeys.add('terminationDate');
 
   const optionsFor = (f) => {
+    if (f.key === 'referrerId') return referrerChoices();
     if (!f.narrowBy) return catalogs[f.catalog] || [];
     const [all, byParent] = narrowMaps[f.key] || [];
     return narrowByParent(all || [], byParent || {}, draft[f.narrowBy]);
+  };
+  /* 내부 추천인 선택지 (pivit-work PW-3618 · admin-spec §3.2.2) — 자기 자신 · 퇴사자는 후보에 없다. 지금 값이 후보 밖이면
+     그 사람 하나를 `disabled` 로 더한다: 퇴사자는 `{이름} · 퇴사`, 지워진 계정은 «알 수 없는 구성원»(E26 · E28) — 값을 지우지 않는다. */
+  const referrerChoices = () => {
+    const all = catalogs.referrerOptions;
+    const usable = all.filter((o) => !o.disabled && o.value !== member.id);
+    const now = draft.referrerId;
+    if (!now || usable.some((o) => o.value === now)) return usable;
+    const known = all.find((o) => o.value === now);
+    const label = known ? `${known.name ?? known.label}${labels.panel.referrerResigned}` : labels.panel.referrerUnknown;
+    return [{ value: now, label, disabled: true }, ...usable];
+  };
+  /* 읽기 · 내부 추천인 — 이름 · «· 퇴사» 회색 · 지워진 계정은 «알 수 없는 구성원» 회색 (pivit-work PW-3618 · TC-ADM-790 1) */
+  const referrerReadNode = () => {
+    const now = draft.referrerId;
+    if (!now) return undefined;
+    const known = catalogs.referrerOptions.find((o) => o.value === now);
+    if (!known) return <span className="admin-emp-referrer-off">{labels.panel.referrerUnknown}</span>;
+    if (!known.disabled) return known.label;
+    return (<>{known.name ?? known.label}<span className="admin-emp-referrer-off">{labels.panel.referrerResigned}</span></>);
   };
   /** 상세 페이지 «읽기»의 칸 값 — 고른 값은 화면 글자로(코드값을 내보내지 않는다) · 비면 '' → «—» (PW-2797) */
   const readValueOf = (f) => {
@@ -7793,7 +7858,9 @@ function EmployeesEditPanel({
       if (reading && !(seatedAt && SEAT_FIELD_KEYS.has(f.key))) {
         if (f.key === SERVICE_START_FIELD && !onLoadHrProfile) return null;
         return (
-          <DetailReadField key={f.key} label={labels.panel[f.labelKey]} value={readValueOf(f)} testId={`employees-detail-read-${f.key}`} />
+          <DetailReadField key={f.key} label={labels.panel[f.labelKey]} value={readValueOf(f)} testId={`employees-detail-read-${f.key}`}>
+            {f.key === 'referrerId' ? referrerReadNode() : undefined}
+          </DetailReadField>
         );
       }
       /* 책상 배치에 앉은 사람 — 자리 네 칸 자리에 읽기 전용 상자 하나(§3.2.5 · spec-company-assets §13-A-5) */
@@ -7904,11 +7971,11 @@ function EmployeesEditPanel({
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
             </Select>
-          ) : f.kind === 'person' ? (
+          ) : f.kind === 'person' ? (<>
             <Select
               className="admin-emp-input"
               value={draft[f.key] || ''}
-              disabled={!canEdit}
+              disabled={!canEdit || (f.key === 'referrerId' && referrerOptionsFailed)}
               data-testid={`employees-panel-${f.key}`}
               onChange={(e) => set(f.key, e.target.value)}
             >
@@ -7917,7 +7984,19 @@ function EmployeesEditPanel({
                 <option key={o.value} value={o.value} disabled={!!o.disabled}>{o.label}</option>
               ))}
             </Select>
-          ) : f.kind === 'select' && opts.length > 0 ? (
+            {/* 내부 추천인 — 칸 아래 안내 · 후보를 못 불러오면 잠그고 [다시 시도] (pivit-work PW-3618 · 상세 정책 E27).
+                다른 칸의 저장은 막지 않는다. */}
+            {f.key === 'referrerId' && (referrerOptionsFailed ? (
+              <span className="admin-emp-manager-note" role="status" data-testid="employees-panel-referrerId-loadError">
+                {labels.panel.referrerLoadError}{' '}
+                <Button variant="ghost" size="sm" onClick={onRetryReferrerOptions} data-testid="employees-panel-referrerId-retry">
+                  {labels.panel.referrerRetry}
+                </Button>
+              </span>
+            ) : (
+              <span className="admin-emp-manager-note" data-testid="employees-panel-referrerId-hint">{labels.panel.referrerHint}</span>
+            ))}
+          </>) : f.kind === 'select' && opts.length > 0 ? (
             <Select
               className="admin-emp-input"
               value={draft[f.key] || ''}
@@ -8088,7 +8167,7 @@ function EmployeesEditPanel({
       />
     );
     if (archivedNow) {
-      out.hrbpId = [['start', CL.startLabel], ['end', CL.endLabel], ['history', CL.historyLabel]].map(([k, label]) => (
+      out.referrerId = [['start', CL.startLabel], ['end', CL.endLabel], ['history', CL.historyLabel]].map(([k, label]) => (
         <FormField key={`contract-${k}`} className="admin-emp-field" labelClassName="admin-emp-field-label" label={label}>
           <ArchivedNote text={archivedLabels.note} testId={`employees-panel-archived-contract-${k}`} />
         </FormField>
@@ -8098,7 +8177,7 @@ function EmployeesEditPanel({
     if (!editing) {
       const startText = contractOwnStart
         || (contractBasis.date ? fill(contractBasis.from === 'typeStart' ? CL.startReadTypeStart : CL.startReadHire, { date: contractBasis.date }) : '');
-      out.hrbpId = (
+      out.referrerId = (
         <Fragment key="contract-read">
           <DetailReadField label={CL.startLabel} value={identityReady ? startText : ''} testId="employees-detail-read-contractStartDate" />
           <DetailReadField label={CL.endLabel} testId="employees-detail-read-contractEndDate" value={contractEnd}>
@@ -8154,7 +8233,7 @@ function EmployeesEditPanel({
     const endError = contractRangeError
       ? fill(CL.endBeforeStart, { date: contractStart })
       : saveError && saveError.fields.includes('contractEndDate') ? saveError.message : null;
-    out.hrbpId = (
+    out.referrerId = (
       <Fragment key="contract-edit">
         <FormField className="admin-emp-field" labelClassName="admin-emp-field-label" label={CL.startLabel}>
           <DateInput
@@ -9384,6 +9463,10 @@ export default function AdminEmployeesCanvas({
   buildingOptions,
   /** 담당 HRBP 후보 `[{ value: userId, label, disabled? }]` — 편집 패널의 «담당 HRBP» 칸 (PW-1345). */
   hrbpOptions,
+  /** 내부 추천인 후보 · 불러오기 실패 · [다시 시도] — 편집 패널의 «내부 추천인» 칸 (pivit-work PW-3618). */
+  referrerOptions,
+  referrerOptionsFailed,
+  onRetryReferrerOptions,
   /** 직종·직함 카탈로그 — 시트의 두 열로 그대로 내려간다(PW-502). */
   categoryOptions,
   businessTitleOptions,
@@ -9775,6 +9858,9 @@ export default function AdminEmployeesCanvas({
             buildingOptions={buildingOptions ?? EMPTY_ARRAY}
             workLocationOptions={fieldOptions?.workLocation ?? EMPTY_ARRAY}
             hrbpOptions={hrbpOptions ?? EMPTY_ARRAY}
+            referrerOptions={referrerOptions ?? EMPTY_ARRAY}
+            referrerOptionsFailed={!!referrerOptionsFailed}
+            onRetryReferrerOptions={onRetryReferrerOptions}
             jobAxis={jobAxis}
             onOpenFieldOptions={onOpenFieldOptions}
             inactiveFieldValues={inactiveFieldValues}

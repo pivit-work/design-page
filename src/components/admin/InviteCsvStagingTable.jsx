@@ -173,11 +173,14 @@ const StagingRow = memo(function StagingRow({
 }) {
   const badKeys = new Set(issues.map((i) => i.key));
   if (row.failField) badKeys.add(row.failField);
+  // 그 칸만 오류인 안내(내부 추천인 · pivit-work PW-3618) — 칸은 빨갛게, 행은 보낼 수 있는 행 그대로
+  for (const n of notes) if (n.invalid) badKeys.add(n.key);
   const isBad = issues.length > 0 || Boolean(row.failReason);
 
   const cell = (c, stickyLeft) => {
     const invalid = badKeys.has(c.key);
-    const message = issues.filter((i) => i.key === c.key).map((i) => i.message).join(' · ');
+    const message = [...issues, ...notes.filter((n) => n.invalid)]
+      .filter((i) => i.key === c.key).map((i) => i.message).join(' · ');
     return (
       <RosterTable.Cell key={c.key} stickyLeft={stickyLeft}>
         {c.masked ? (

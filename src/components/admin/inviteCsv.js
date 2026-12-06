@@ -109,6 +109,8 @@ export const INVITE_CSV_COLUMNS = [
   { key: 'primaryPath', labelKey: 'csvColPrimaryPath', width: 160 },
   { key: 'squad', labelKey: 'csvColSquad', kind: 'list', width: 140 },
   { key: 'hrbpEmail', labelKey: 'csvColHrbp', kind: 'email', width: 190 },
+  // 내부 추천인(pivit-work PW-3618 · 초대 정책 탭 4 «⑦ 더한 1열») — 틀린 값은 그 칸만 빼고 행은 보낸다(`inviteCsvNotes`)
+  { key: 'referrerEmail', labelKey: 'csvColReferrer', kind: 'email', width: 190 },
   { key: 'managerEmail', labelKey: 'csvColManager', kind: 'email', width: 190, aliases: ['상급자'], templateHidden: true },
   { key: 'leader', labelKey: 'csvColLeader', kind: 'leader', width: 110, aliases: ['조직장'], templateHidden: true },
   // 고용
@@ -402,6 +404,7 @@ export const INVITE_CSV_DEFAULT_LABELS = {
   csvColIsVeteranFamily: '보훈 대상 여부',
   csvColTshirtSize: '티셔츠 사이즈',
   csvColHrbp: '담당 HRBP(이메일)',
+  csvColReferrer: '내부 추천인(이메일)',
   csvColProbationEndDate: '수습 종료일',
   csvColLeaveStartDate: '휴직 시작일',
   csvColLeaveEndDate: '휴직 종료일',
@@ -415,6 +418,10 @@ export const INVITE_CSV_DEFAULT_LABELS = {
   csvColCurrentWorks: '수행 중인 주요 업무',
   csvColEducation: '학력',
   csvErrHrbpUnknown: '담당 HRBP «{value}» 은(는) 이 회사의 재직 구성원이 아닙니다',
+  // 내부 추천인 — 그 칸만 오류 · 행은 보낸다(pivit-work PW-3618 · 초대 정책 탭 4 «⑦» 사유 칩 문구 그대로)
+  csvNoteReferrerUnknown: '내부 추천인: 구성원이 아닌 이메일',
+  csvNoteReferrerResigned: '내부 추천인: 퇴사한 구성원',
+  csvNoteReferrerSelf: '내부 추천인: 자기 자신',
   csvErrMilitary: '병역은 군필·미필·면제·복무중·해당없음 중 하나로 적어 주세요',
   // 층 · 자리 유형 (pivit-work PW-2600 · 서버 `hr-cell.util.ts` 와 같은 문구)
   csvErrSeatType: '자리 유형은 책상·개인실·자유석·원격 중 하나로 적어 주세요',
@@ -1271,6 +1278,16 @@ const EDUCATION_MAX_LENGTH = 120;
  * 적은 상급자가 쓰이지 않는다는 것을 그 줄에서 말한다 — 말하지 않으면 올린 사람은 파일대로
  * 들어간 줄 안다.
  */
+function referrerCellNote(row, ctx) {
+  const l = ctx.labels;
+  const referrer = normEmail(row.values.referrerEmail);
+  if (!referrer) return null;
+  if (referrer === normEmail(row.values.email)) return l.csvNoteReferrerSelf;
+  if (ctx.supervisorEmails.has(referrer) || ctx.fileEmailCount.has(referrer)) return null;
+  if (ctx.terminatedEmails.has(referrer)) return l.csvNoteReferrerResigned;
+  return l.csvNoteReferrerUnknown;
+}
+
 export function inviteCsvNotes(row, ctx) {
   const notes = [];
   const email = normEmail(row.values.email);
@@ -1293,6 +1310,10 @@ export function inviteCsvNotes(row, ctx) {
   if (education.length > EDUCATION_MAX_LENGTH && !(requestMax && education.length > requestMax)) {
     notes.push({ key: 'education', message: fmtCsv(ctx.labels.csvNoteEducationTooLong, { max: EDUCATION_MAX_LENGTH }) });
   }
+  // [pivit-work PW-3618 · 탭 4 «⑦»] 내부 추천인 — 이 회사 구성원(재직·수습·휴직) 또는 같은 파일의 사람이어야 한다.
+  //   없는 이메일 · 퇴사자 · 그 행 자신이면 «그 칸만 오류»이고 행은 보낸다 — 칸을 빨갛게(`invalid`) 칠하고 값은 보내지 않는다.
+  const referrerNote = referrerCellNote(row, ctx);
+  if (referrerNote) notes.push({ key: 'referrerEmail', message: referrerNote, invalid: true });
   if (!normEmail(row.values.managerEmail)) return notes;
   if (primaryTeamId && (ctx.headTeamIds.has(primaryTeamId) || ctx.reservedLeaderTeamIds.has(primaryTeamId))) {
     notes.push({ key: 'managerEmail', message: ctx.labels.csvNoteManagerIgnored });
@@ -1339,6 +1360,8 @@ export function inviteCsvPayload(row, ctx) {
         break;
       case 'managerEmail': put('managerEmail', normEmail(raw)); break;
       case 'hrbpEmail': put('hrbpEmail', normEmail(raw)); break;
+      // 틀린 추천인은 그 칸만 빼고 보낸다(PW-3618) — 맞는 값만 싣는다
+      case 'referrerEmail': if (!referrerCellNote(row, ctx)) put('referrerEmail', normEmail(raw)); break;
       case 'employmentStatus': put('employmentStatus', r.employmentStatus); break;
       default: put(col.key, raw);
     }

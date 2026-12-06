@@ -4500,6 +4500,9 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
 /* 바꾼 사람이 퇴사·삭제됨(E7) — 이름은 남기고 흐리게 */
 .admin-emp-hist-who.is-resigned { color: var(--text-disabled, var(--text-tertiary)); }
 .admin-emp-hist-resigned { margin-left: 4px; }
+/* 내부 추천인(pivit-work PW-3618 · admin-spec §3.2.2) — 퇴사한 추천인의 «· 퇴사» · 지워진 계정 «알 수 없는 구성원»은
+   변경 이력의 퇴사 표시(.admin-emp-hist-who.is-resigned)와 같은 꺼진 상태 색 */
+.admin-emp-referrer-off { color: var(--text-tertiary); }
 
 /* 자리 표시는 공용 `Skeleton`(src/loading.css)으로 옮겼다 (PW-1010) */
 

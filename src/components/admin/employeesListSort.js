@@ -67,6 +67,9 @@ export function listSortValue(m, colId, ctx = {}) {
     }
     case 'hrbp':
       return isEmpty(m.hrbpName) ? null : m.hrbpName;
+    // 내부 추천인(pivit-work PW-3618) — 이름으로 · 지워진 계정은 값이 있어도 이름이 없어 맨 뒤
+    case 'referrer':
+      return isEmpty(m.referrerName) ? null : m.referrerName;
     case 'hireDate':
     case 'terminationDate':
       return isEmpty(m[colId]) ? null : String(m[colId]).slice(0, 10);
