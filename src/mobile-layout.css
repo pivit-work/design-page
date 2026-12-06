@@ -303,3 +303,6 @@
 
 /* 대신 로그인 띠 — 휴대폰 배치엔 왼쪽 메뉴 자리가 없어 화면 왼쪽 끝부터(app-overlays.css 는 left 240) */
 :root[data-pw-mobile] .pw-impersonation-banner { left: 0; }
+
+/* 알림(토스트) — 휴대폰에선 하단 고정 바(77) · 시트 버튼 줄 위로 올린다. 아래 24 그대로면 [반려] · [취소] 를 가렸다 */
+:root[data-pw-mobile] .pw-toast { bottom: calc(77px + var(--spacing-3xl)); }
