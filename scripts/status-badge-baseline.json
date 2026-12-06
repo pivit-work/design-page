@@ -1720,13 +1720,13 @@
   },
   "org_squad.css|.sq-pillar-dock": {
    "border-radius": "16px",
-   "padding": "24px",
+   "padding": "32px 24px 24px",
    "font-size": "14px",
-   "background": "#f3f4f6 / 어두운 화면 #18191b",
+   "background": "#ffffff / 어두운 화면 #282a2f",
    "color": "#687079 / 어두운 화면 #ececed",
    "line-height": "20px",
-   "border": "1px solid var(--border-secondary)",
-   "box-shadow": "var(--shadows-shadow-md)",
+   "border": "0",
+   "box-shadow": "var(--shadows-shadow3xl)",
    "width": "340px",
    "overflow": "auto"
   },
@@ -1745,15 +1745,15 @@
    "gap": "6px"
   },
   "org_squad.css|.sq-pillar-hovercard": {
-   "border-radius": "12px",
-   "padding": "12px 12px",
+   "border-radius": "16px",
+   "padding": "32px 24px 24px",
    "font-size": "12px",
-   "background": "#f3f4f6 / 어두운 화면 #18191b",
+   "background": "#ffffff / 어두운 화면 #282a2f",
    "color": "#b1b6be / 어두운 화면 #76797f",
    "display": "none",
    "line-height": "18px",
-   "box-shadow": "var(--shadows-shadow-md)",
-   "width": "252px"
+   "box-shadow": "var(--shadows-shadow3xl)",
+   "width": "340px"
   },
   "status-badge.css|.mtg-room-badge": {
    "border-radius": "6px",

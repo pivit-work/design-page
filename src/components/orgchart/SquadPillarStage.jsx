@@ -16,7 +16,7 @@ import SearchInput from '../shared/SearchInput.jsx';
 import { ArrowDownGlyph, ArrowUpGlyph, CloseGlyph, MinusGlyph, PlusGlyph } from '../shared/lineIcons.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
 import { useOrgLabels } from './orgchart-labels.jsx';
-import { LeadTag, WarningIcon } from './squadIcons.jsx';
+import { LeadTag, UserIcon, WarningIcon } from './squadIcons.jsx';
 import { GAUGE_SCALE, OVER_HATCH, gaugeSegWidth, gaugeSegs } from './squad-constants.js';
 import Tooltip from '../shared/Tooltip.jsx';
 import { useFillToBottom, useHoldInPlace, ORG_CHROME_SHIFT_EVENT } from './orgChrome.js';
@@ -159,6 +159,12 @@ const PILLAR_TILT_MS = 280;
 /** 떠오르기 — 스쿼드판에 마우스를 이만큼(ms) 올려 두면 화면에서 이만큼(px) 뜬다 */
 const PILLAR_LIFT_WAIT = 0;
 const PILLAR_LIFT_PX = 5;
+/** 기둥 잇는 점선의 화면 두께(px) 아래·위 끝 — 아무리 다가가도 MIN 보다 가늘지 않고, 아무리 물러나도 MAX 보다 굵지 않다 */
+const PILLAR_LINK_PX_MIN = 1.2;
+const PILLAR_LINK_PX_MAX = 2.0;
+/** 점선 굵기의 길이 방향 배율 — 가운데는 MID 배, 양 끝(기둥 쪽)은 END 배. 사이는 사인 곡선으로 부드럽게 잇는다 */
+const PILLAR_LINK_MID = 1.5;
+const PILLAR_LINK_END = 0.3;
 
 /** 판 앞 글자 — 이름만(스쿼드는 색 상자 + 이름 · 받침은 층 이름 + 이름). 판이 놓인 바닥에 판과 같은 방향으로 눕는다 */
 function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ0, part = 'all' }) {
@@ -315,6 +321,28 @@ const LEAD_GLYPH = [
   'M0 6.327V0H1.224V5.238H4.122V6.327H0Z',
 ];
 
+/**
+ * 이름표 글자의 실제 너비(무대 단위) — 글자 수로 어림하면 숫자·영문이 섞인 이름에서 알약 좌우 여백이 달라진다.
+ * 캔버스로 재고, 못 재면(캔버스 없음) 종전 어림값을 쓴다
+ */
+const textWCache = new Map();
+let textWCtx;
+function textW(text, size = 11.5, weight = 600) {
+  const key = `${weight}|${size}|${text}`;
+  const hit = textWCache.get(key);
+  if (hit != null) return hit;
+  if (textWCtx === undefined) {
+    textWCtx = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
+    // 글꼴이 늦게 실리면 잰 값이 달라진다 — 다 실린 뒤 다시 잰다
+    document.fonts?.ready?.then(() => textWCache.clear());
+  }
+  if (!textWCtx) return [...text].length * size;
+  textWCtx.font = `${weight} ${size}px ${getComputedStyle(document.body).fontFamily}`;
+  const w = textWCtx.measureText(text).width;
+  textWCache.set(key, w);
+  return w;
+}
+
 /** 이름표 — 리드 = LEAD 알약 · 조직장 = «이름 · 팀장» 알약 · 나 = 초록 테두리 두 줄 · 고른 사람 = 민트 알약 · 그 밖 = 이름만 */
 function Tag({ tk, side, name, mine, L, picked, pickFill }) {
   const p = tk.x;
@@ -337,7 +365,7 @@ function Tag({ tk, side, name, mine, L, picked, pickFill }) {
     // 시안(14)을 무대 글자(11.5)에 맞춰 줄였다
     const y = -10 - lift;
     const chip = tk.lead ? 31.5 : 0;
-    const w = [...name].length * 11.5 + 20 + chip; const x0 = -w / 2;
+    const w = textW(name) + 20 + chip; const x0 = -w / 2;
     return (
       <g data-pillar-pick-tag>
         <rect x={x0} y={y - 19} width={w} height={26} rx={6.5} className="sq-pillar-pick-pill" fill={pickFill} />
@@ -351,7 +379,7 @@ function Tag({ tk, side, name, mine, L, picked, pickFill }) {
   if (lead) {
     const y = -10 - lift;
     if (side === 'squad') {
-      const w = [...name].length * 11.5 + 44; const x0 = -w / 2;
+      const w = textW(name) + 44; const x0 = -w / 2;
       return (
         <g>
           <rect x={x0} y={y - 15} width={w} height={22} rx={8} style={{ fill: C.paper, stroke: C.line }} />
@@ -418,10 +446,12 @@ export default function SquadPillarStage({
   // fill — 판을 화면 아래 끝까지 채운다(스쿼드 탭 «한눈에» · pivit-work PW-3314 · 기획 §5.1 «보기 영역»). 안 주면 종전 높이
   fill = false,
   headStart = null, notice = null,
+  // renderAvatar(person, size) — 사람 카드 머리의 사진 동그라미. 앱이 넘긴다(안 주면 이름만)
+  renderAvatar = null,
 }) {
   const L = useOrgLabels();
   const uid = useId().replace(/:/g, '');
-  const gradId = `pl-cyl-${uid}`; const hatchId = `pl-hatch-${uid}`; const barMaskId = `pl-barmask-${uid}`; const pickGradId = `pl-pick-${uid}`;
+  const gradId = `pl-cyl-${uid}`; const hatchId = `pl-hatch-${uid}`; const barMaskId = `pl-barmask-${uid}`; const pickGradId = `pl-pick-${uid}`; const linkGradId = `pl-link-${uid}`;
   const model = useMemo(
     () => pillarModel({ squads, people, orgUnits, groupLevelNames, squadGroups }),
     [squads, people, orgUnits, groupLevelNames, squadGroups],
@@ -973,12 +1003,20 @@ export default function SquadPillarStage({
     stopTilt();
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setAngle({ yaw, pitch: to }); return; }
     const t0 = performance.now();
-    const run = { to, raf: 0 };
+    // 축 — 끌어 기울일 때와 같다: 화면 가운데가 가리키던 바닥 자리가 가운데에 그대로 남는다. 이어 누르면 처음 축을 그대로 쓴다
+    const el = scrollRef.current; const svg = svgRef.current;
+    let axis = tilt.current && !tilt.current.done ? { cx: tilt.current.cx, cy: tilt.current.cy, pivot: tilt.current.pivot } : null;
+    if (!axis && el && svg) {
+      const sr = svg.getBoundingClientRect(); const er = el.getBoundingClientRect();
+      const cx = er.left + er.width / 2; const cy = er.top + er.height / 2; const s = sr.width / VB.w;
+      axis = { cx, cy, pivot: proj.ground(VB.x + (cx - sr.left) / s, VB.y + (cy - sr.top) / s) };
+    }
+    const run = { to, raf: 0, done: false, ...axis };
     const step = (now) => {
       const k = Math.min(1, (now - t0) / PILLAR_TILT_MS);
       const e = 1 - (1 - k) ** 3; // 빨리 떠나 천천히 멈춘다
       setAngle({ yaw, pitch: from + (to - from) * e });
-      if (k < 1) run.raf = requestAnimationFrame(step); else if (tilt.current === run) tilt.current = null;
+      if (k < 1) run.raf = requestAnimationFrame(step); else run.done = true; // 마지막 그림까지 축을 맞춘 뒤 아래 effect 가 치운다
     };
     tilt.current = run;
     run.raf = requestAnimationFrame(step);
@@ -1007,20 +1045,21 @@ export default function SquadPillarStage({
   const onUp = () => { orbit.current = null; setTimeout(() => { drag.current = null; }, 0); };
   // 돌리는 동안 축(화면 가운데가 가리키던 바닥 자리)이 화면 가운데에 그대로 남게 스크롤을 맞춘다 — 각도가 바뀌면 그림 범위도 바뀐다
   useLayoutEffect(() => {
-    const o = orbit.current; const el = scrollRef.current; const svg = svgRef.current;
+    const o = orbit.current || (tilt.current?.pivot ? tilt.current : null); const el = scrollRef.current; const svg = svgRef.current;
     if (!o || !el || !svg) return;
     const sr = svg.getBoundingClientRect();
     const s = sr.width / VB.w;
     const [px, py] = proj.iso(o.pivot[0], o.pivot[1], 0);
     el.scrollLeft += sr.left + (px - VB.x) * s - o.cx;
     el.scrollTop += sr.top + (py - VB.y) * s - o.cy;
+    if (o === tilt.current && o.done) tilt.current = null;
   }, [proj, VB]);
 
   // ── 마우스 올림 카드 — 매 움직임마다 화면 전체를 다시 그리지 않게 자리만 직접 옮긴다 ──
   function hideCard() { if (cardRef.current) cardRef.current.style.display = 'none'; }
   const moveCard = (e) => {
     const c = cardRef.current; if (!c) return;
-    const w = 252;
+    const w = 340;
     c.style.left = `${Math.min(e.clientX + 16, window.innerWidth - w - 12)}px`;
     c.style.top = `${Math.min(e.clientY + 14, window.innerHeight - c.offsetHeight - 12)}px`;
   };
@@ -1103,6 +1142,8 @@ export default function SquadPillarStage({
   const lifts = useMemo(() => layoutTags(tagList, view, k, tagNameOf, (t) => view === 'squad' && isMine(t), proj), [tagList, view, k, tagNameOf, isMine, proj]);
   const tagsSorted = useMemo(() => [...tagList].sort((a, b) => (at(a, view).x + at(a, view).y) - (at(b, view).x + at(b, view).y)), [tagList, view]);
 
+  // 잇는 선의 두께(무대 단위) — 화면 두께 2.2/√배율 px 을 PILLAR_LINK_PX_MIN~MAX 로 묶어 배율로 나눈다
+  const linkW = Math.min(PILLAR_LINK_PX_MAX, Math.max(PILLAR_LINK_PX_MIN, 2.2 / Math.sqrt(z))) / z;
   const litPid = hov || (sel?.type === 'person' ? sel.id : null);
   const links = (() => {
     const pid = hov || (sel?.type === 'person' ? sel.id : null);
@@ -1111,7 +1152,18 @@ export default function SquadPillarStage({
     const out = [];
     for (let i = 1; i < tops.length; i++) {
       const [a, b] = tops[i - 1]; const [c, d] = tops[i]; const my = Math.min(b, d) - 46;
-      out.push(`M${a} ${b}Q${(a + c) / 2} ${my} ${c} ${d}`);
+      // 굵기가 달라지는 선 — 획 하나로는 못 그려, 곡선을 따라 «가운데가 굵고 양 끝이 가는» 띠 모양을 만들고 점선은 가림막(mask)으로 낸다
+      const mx = (a + c) / 2; const N = 28; const L = []; const R = [];
+      for (let j = 0; j <= N; j++) {
+        const t = j / N; const u = 1 - t;
+        const x = u * u * a + 2 * u * t * mx + t * t * c; const y = u * u * b + 2 * u * t * my + t * t * d;
+        const tx = 2 * u * (mx - a) + 2 * t * (c - mx); const ty = 2 * u * (my - b) + 2 * t * (d - my);
+        const len = Math.hypot(tx, ty) || 1;
+        const hw = (linkW * (PILLAR_LINK_END + (PILLAR_LINK_MID - PILLAR_LINK_END) * Math.sin(Math.PI * t))) / 2;
+        L.push(`${(x - (ty / len) * hw).toFixed(2)} ${(y + (tx / len) * hw).toFixed(2)}`);
+        R.push(`${(x + (ty / len) * hw).toFixed(2)} ${(y - (tx / len) * hw).toFixed(2)}`);
+      }
+      out.push({ d: `M${a} ${b}Q${mx} ${my} ${c} ${d}`, shape: `M${L.join('L')}L${R.reverse().join('L')}Z` });
     }
     return out;
   })();
@@ -1119,7 +1171,7 @@ export default function SquadPillarStage({
   // ── 고정·요약 카드 ──
   const overList = model.persons.filter((x) => x.total > PILLAR_OVER);
   const hovPerson = hov ? personById.get(hov) : null;
-  const personCard = (x, pinned) => <PersonCard x={x} L={L} nameOf={nameOf} unitName={unitName} famName={famName} mineHint={!pinned && view === 'squad' && x.id === currentUserId && x.as.length > 0} />;
+  const personCard = (x, pinned) => <PersonCard x={x} L={L} avatar={renderAvatar ? renderAvatar(x.person, 32) : null} nameOf={nameOf} unitName={unitName} famName={famName} mineHint={!pinned && view === 'squad' && x.id === currentUserId && x.as.length > 0} />;
   let dock = null;
   if (sel?.type === 'person') {
     const x = personById.get(sel.id);
@@ -1206,7 +1258,8 @@ export default function SquadPillarStage({
 
       <div className="sq-pillar-wrap">
         {/* 살펴보기 칩 + 알림 — 캔버스 왼쪽 위에 얹는다 (Figma 17946:81144) */}
-        <div className="sq-pillar-tools" data-testid="squad-pillar-chips" role="group" aria-label={L('squad.pillar.chipsLabel')}>
+        {/* 왼쪽 카드가 뜨면 그 자리의 칩 줄은 물러난다(겹치지 않게) — 카드를 닫으면 돌아온다 */}
+        <div className={`sq-pillar-tools${dock ? ' is-away' : ''}`} inert={dock ? true : undefined} data-testid="squad-pillar-chips" role="group" aria-label={L('squad.pillar.chipsLabel')}>
           {PILLAR_CHIPS.map(([key, fn]) => (
             <Button
               key={key} type="button" className="sq-pillar-chip" aria-pressed={chip === key} disabled={playing}
@@ -1265,6 +1318,10 @@ export default function SquadPillarStage({
             onKeyDown={onKeyDown}
           >
             <defs>
+              {/* 여러 스쿼드에 선 사람의 기둥을 잇는 선 — 브랜드 그라데이션(양 끝이 짙고 가운데가 조금 밝다) */}
+              <linearGradient id={linkGradId} x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" style={{ stopColor: 'var(--utility-brand-700)' }} /><stop offset=".5" style={{ stopColor: 'var(--utility-brand-500)' }} /><stop offset="1" style={{ stopColor: 'var(--utility-brand-700)' }} />
+              </linearGradient>
               <linearGradient id={pickGradId} x1="0" x2="1" y1="0" y2="0">
                 <stop offset="0" style={{ stopColor: 'var(--utility-brand-300)' }} /><stop offset="1" style={{ stopColor: 'var(--utility-brand-50)' }} />
               </linearGradient>
@@ -1315,8 +1372,17 @@ export default function SquadPillarStage({
                 );
               })}
             </g>
-            <g pointerEvents="none">
-              {links.map((d) => <path key={d} d={d} fill="none" strokeWidth={1.4} strokeDasharray="4 3" style={{ stroke: C.ink }} />)}
+            <g pointerEvents="none" className="sq-pillar-links">
+              {/* 화면에서 본 두께 — 다가갈수록 가늘고(기둥을 가리지 않게) 물러날수록 굵다(멀리서도 보이게). 마디도 두께를 따라간다 */}
+              {links.map((l, i) => (
+                <g key={l.d}>
+                  {/* 가림막 — 흐르는 점선(넉넉한 굵기). 보이는 굵기는 아래 띠 모양이 정한다: 가운데가 굵고 양 끝으로 갈수록 가늘다 */}
+                  <mask id={`${linkGradId}-m${i}`} maskUnits="userSpaceOnUse" x={VB.x} y={VB.y} width={VB.w} height={VB.h}>
+                    <path className="sq-pillar-link-dash" d={l.d} fill="none" stroke="white" strokeWidth={linkW * PILLAR_LINK_MID + 2} strokeDasharray={`${(linkW * 2.6).toFixed(2)} ${(linkW * 1.9).toFixed(2)}`} style={{ '--link-period': (linkW * 4.5).toFixed(2) }} />
+                  </mask>
+                  <path d={l.shape} fill={`url(#${linkGradId})`} mask={`url(#${linkGradId}-m${i})`} />
+                </g>
+              ))}
             </g>
             {['org', 'squad'].map((s) => (
               <g key={s} className="sq-pillar-labels" style={{ opacity: platesUp === s ? 1 : 0 }}>
@@ -1400,47 +1466,52 @@ export default function SquadPillarStage({
   );
 }
 
-/** 사람 정보 — 마우스 올림 카드와 고정 카드가 같이 쓴다 */
-function PersonCard({ x, L, nameOf, unitName, famName, mineHint }) {
+/** 사람 정보 — 마우스 올림 카드와 고정 카드가 같이 쓴다. 생김새는 배정 창과 같다(Figma 17765:39341 people_modal) */
+function PersonCard({ x, L, avatar = null, nameOf, unitName, famName, mineHint }) {
   const p = x.person;
   // 캐파 게이지와 같은 규칙 — 트랙 125 고정 · 100 넘은 몫은 빨간 빗금 (pivit-work PW-3067 · §5-3.2-A)
   const segs = gaugeSegs(x.as.filter((a) => !a.unset).map((a) => ({ a, v: a.capa })), 100).filter((s) => s.w > 0);
   const over = x.total > PILLAR_OVER;
   return (
     <div data-testid="squad-pillar-person">
-      <div className="sq-pillar-person-name">{nameOf(x)}</div>
-      <div>{[p.businessTitle, p.unitName || unitName({ kind: p.unitKind }), famName(famOf(p))].filter(Boolean).join(' · ')}</div>
+      <div className="sq-pillar-person-head">
+        {avatar}
+        <div className="sq-pillar-person-name">{nameOf(x)}</div>
+      </div>
+      <div className="sq-pillar-person-sub">{[p.businessTitle, p.unitName || unitName({ kind: p.unitKind }), famName(famOf(p))].filter(Boolean).join(' · ')}</div>
       {x.as.length > 0 ? (
         <>
-          <div className="sq-pillar-gwrap">
-            <div className="sq-pillar-gauge">
-              {segs.map(({ a, w, fill, over: ov }, i) => (
-                <i key={a.squadId} className="sq-pillar-gseg" style={{ width: gaugeSegWidth(w, i < segs.length - 1) }}>
-                  <i style={{ width: `${(fill / w) * 100}%`, background: a.squad.color }} />
-                  {ov > 0 && <i style={{ width: `${(ov / w) * 100}%`, background: OVER_HATCH }} />}
-                </i>
-              ))}
+          <p className="sq-pillar-axis"><UserIcon size={20} /> {L('squad.pop.capacityAxis')}</p>
+          <div className="sq-pillar-person-body">
+            <div className={`sq-pillar-capline${over ? ' is-over' : ''}`} data-testid="squad-pillar-capline">
+              <span className="sq-pillar-caplabel">{L('squad.pop.capacityPreview')}</span>
+              {over && <WarningIcon size={14} />}
+              <b>{x.total}</b><span className="sq-pillar-capmax">/ 100</span>
+              <span className="sq-pillar-capstate">{L(over ? 'squad.mycap.over' : 'squad.mycap.slack', { diff: Math.abs(x.total - 100) })}</span>
             </div>
-            {over && (
-              <Tooltip content={L('squad.gauge.capacity100')}>
-                <i className="sq-pillar-gmark" style={{ left: `${(100 / GAUGE_SCALE) * 100}%` }} />
-              </Tooltip>
-            )}
-          </div>
-          <div className={`sq-pillar-capline${over ? ' is-over' : ''}`} data-testid="squad-pillar-capline">
-            {over && <WarningIcon size={14} />}
-            <b>{x.total}</b><span className="sq-pillar-capmax">/ 100</span>
-            {over
-              ? <span>{L('squad.mycap.over', { diff: x.total - 100 })}</span>
-              : <span className="sq-pillar-capmax">{L('squad.mycap.slack', { diff: 100 - x.total })}</span>}
-          </div>
-          {x.as.map((a) => (
-            <div key={a.squadId} className="sq-pillar-row">
-              <span><i className="sq-pillar-dot" style={{ background: a.squad.color }} />{a.squad.name}{a.lead && <> <LeadTag /></>}</span>
-              <span>{a.unset ? L('squad.pillar.rowUnset', { share: a.share }) : L('squad.pillar.row', { capa: a.capa, share: a.share })}</span>
+            <div className="sq-pillar-gwrap">
+              <div className="sq-pillar-gauge">
+                {segs.map(({ a, w, fill, over: ov }, i) => (
+                  <i key={a.squadId} className="sq-pillar-gseg" style={{ width: gaugeSegWidth(w, i < segs.length - 1) }}>
+                    <i style={{ width: `${(fill / w) * 100}%`, background: a.squad.color }} />
+                    {ov > 0 && <i style={{ width: `${(ov / w) * 100}%`, background: OVER_HATCH }} />}
+                  </i>
+                ))}
+              </div>
+              {over && (
+                <Tooltip content={L('squad.gauge.capacity100')}>
+                  <i className="sq-pillar-gmark" style={{ left: `${(100 / GAUGE_SCALE) * 100}%` }} />
+                </Tooltip>
+              )}
             </div>
-          ))}
-          {mineHint && <div className="sq-pillar-note">{L('squad.pillar.mineHint')}</div>}
+            {x.as.map((a) => (
+              <div key={a.squadId} className="sq-pillar-row">
+                <span><i className="sq-pillar-dot" style={{ background: a.squad.color }} />{a.squad.name}{a.lead && <> <LeadTag /></>}</span>
+                <span>{a.unset ? L('squad.pillar.rowUnset', { share: a.share }) : L('squad.pillar.row', { capa: a.capa, share: a.share })}</span>
+              </div>
+            ))}
+            {mineHint && <div className="sq-pillar-note">{L('squad.pillar.mineHint')}</div>}
+          </div>
         </>
       ) : <div className="sq-pillar-note">{L('squad.pillar.noActiveSquad')}</div>}
     </div>

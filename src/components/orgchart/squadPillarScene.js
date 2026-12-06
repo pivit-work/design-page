@@ -481,6 +481,84 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
     return g;
   });
 
+  // 고른 판의 빛 물결 — 판을 고른 동안 판 발치에서 그 판 색의 빛이 띠가 되어 바깥으로 번지며 스러지기를 되풀이한다(물결 사이 PULSE_GAP_MS 쉼).
+  // 판 모양(둥근 네모)에서 잰 거리로 그린다: 번져 가는 띠 + 띠 안쪽에 남는 옅은 빛. 판 밑은 판이 가린다
+  const PULSE_MS = 1100; const PULSE_GAP_MS = 1000; const PULSE_SPREAD = 54; const PULSE_R = 8;
+  const pulseMats = new Map();
+  const pulseMat = (w, d) => {
+    const key = `${w}:${d}`;
+    if (pulseMats.has(key)) return pulseMats.get(key);
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+    const pad = PULSE_SPREAD * 1.5 + 8;
+    const p = vec2(uv().x.sub(0.5).mul(w + pad * 2), uv().y.oneMinus().sub(0.5).mul(d + pad * 2));
+    const q = p.abs().sub(vec2(w / 2 - PULSE_R, d / 2 - PULSE_R));
+    const sd = max(q, vec2(0, 0)).length().add(min(max(q.x, q.y), float(0))).sub(float(PULSE_R));
+    const t = userData('t', 'float'); // 0 → 1
+    const front = t.oneMinus().pow(2.4).oneMinus().mul(PULSE_SPREAD); // 빨리 떠나 천천히 멈춘다
+    const width = front.mul(0.45).add(7); // 띠는 번질수록 넓게 풀린다
+    const band = smoothstep(float(0), width, sd.sub(front).abs()).oneMinus();
+    // 띠 안쪽(판과 띠 사이)도 띠와 같은 색·같은 짙기로 채운다 — 가운데가 뚫려 보이지 않고 한 덩어리의 빛이 번진다
+    const fill = smoothstep(front.sub(1), front, sd).oneMinus();
+    m.colorNode = userData('tint', 'color');
+    // 받침(사업장 판) 위의 판은 물결이 받침 윗면 안에서만 보인다 — 밖으로 나가면 허공에 뜬다(그림자와 같은 clipRect)
+    const cr = attribute('clipRect', 'vec4');
+    const cq = p.sub(cr.xy).abs().sub(cr.zw.sub(float(STEP_R)));
+    const csd = max(cq, vec2(0, 0)).length().add(min(max(cq.x, cq.y), float(0))).sub(float(STEP_R));
+    m.opacityNode = max(band, fill).mul(0.72).mul(smoothstep(float(-3), float(1), sd)).mul(t.oneMinus().pow(1.4)).mul(0.9)
+      .mul(smoothstep(float(-1.5), float(0.5), csd).oneMinus());
+    pulseMats.set(key, m);
+    return m;
+  };
+  const pulseGeo = (w, d, clip) => geo(`pulse:${w}:${d}:${clip.join(',')}`, () => {
+    const pad = PULSE_SPREAD * 1.5 + 8;
+    const g = new THREE.PlaneGeometry(w + pad * 2, d + pad * 2);
+    g.rotateX(-Math.PI / 2);
+    g.setAttribute('clipRect', new THREE.Float32BufferAttribute([...clip, ...clip, ...clip, ...clip], 4));
+    return g;
+  });
+  const fx = new THREE.Group(); // 장면을 다시 지어도(rebuild) 남는다
+  scene.add(fx);
+  const pulses = new Map(); // 판 id → { o, t0, key, live }
+  // 고른 판(tint 의 «|1»)에 맞춘다 — 새로 고른 판은 물결을 시작하고, 고름이 풀린 판은 거둔다. 판 자리는 매번 다시 읽는다
+  function syncPulses() {
+    const want = new Map();
+    if (!traced && intro && state.model) state.tint?.forEach((v, id) => { if (v.endsWith('|1')) want.set(id, v); }); // 움직임을 줄이라고 한 사람에게는 틀지 않는다
+    pulses.forEach((pl, id) => { if (want.get(id) !== pl.key) { fx.remove(pl.o); pulses.delete(id); dirty = true; } });
+    if (!want.size) return;
+    const tree = state.plates === 'squad' ? state.model.sTree : state.model.oTree;
+    const nodes = flattenNodes(tree);
+    const parentOf = new Map();
+    const walk = (x) => (x.children || []).forEach((c) => { parentOf.set(c, x); walk(c); });
+    walk(tree);
+    want.forEach((key, id) => {
+      const n = nodes.find((x) => x.id === id);
+      const had = pulses.get(id);
+      if (!n || n.kind !== 'plate') { if (had) { fx.remove(had.o); pulses.delete(id); } return; }
+      let pl = had;
+      if (!pl) {
+        const par = parentOf.get(n);
+        const clip = par && par.kind !== 'root' ? [par.ax + par.w / 2 - (n.ax + n.w / 2), par.ay + par.d / 2 - (n.ay + n.d / 2), par.w / 2, par.d / 2] : NO_CLIP;
+        const o = new THREE.Mesh(pulseGeo(n.w, n.d, clip), pulseMat(n.w, n.d));
+        o.userData.t = 0;
+        o.userData.tint = col(key.split('|')[0]).lerp(new THREE.Color(1, 1, 1), 0.15);
+        o.renderOrder = -0.25; // 그림자·비친 그림 위, 기둥 아래
+        fx.add(o);
+        pl = { o, t0: performance.now(), key, live: true };
+        pulses.set(id, pl);
+      }
+      pl.o.position.set(n.ax + n.w / 2, n.z + 0.12, n.ay + n.d / 2);
+    });
+  }
+  function stepPulse(now) {
+    pulses.forEach((pl) => {
+      const u = ((now - pl.t0) % (PULSE_MS + PULSE_GAP_MS)) / PULSE_MS;
+      const live = u < 1;
+      // 쉬는 동안에는 다시 그리지 않는다 — 막 끝난 프레임만 한 번 지운다
+      if (live || pl.live) { pl.o.userData.t = live ? u : 1; dirty = true; }
+      pl.live = live;
+    });
+  }
+
   const state = { model: null, side: 'squad', shapeSide: 'squad', plates: 'squad', playing: false, dim: null, tint: null, flow: null };
   // 받침(묶음 층 · 본부) — 그 묶음 색을 옅게 탄 몸. 위에 선 판(흰색)과 층이 갈린다
   const stepMats = new Map();
@@ -852,6 +930,7 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
     if (moved) fitShadow();
     stepIntro(performance.now());
     stepFlow(performance.now());
+    stepPulse(performance.now());
     const flight = state.playing ? getFlight() : null;
     if (!flight) stepLift(performance.now());
     if (flight) {
@@ -912,6 +991,7 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
       const was = state.playing;
       Object.assign(state, next);
       rebuild();
+      syncPulses();
       if (was && !state.playing) dirty = true;
     },
     /** 떠오를 판 — { id: 판 id, keys: 그 위 기둥 key 들, dz: 뜨는 높이(바닥 단위) } · 없으면 null(내려앉는다) */
@@ -925,6 +1005,7 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
       Object.values(mat).forEach((m) => { m.map?.dispose(); m.dispose(); });
       tintMaterial.dispose();
       stepMats.forEach((m) => m.dispose());
+      pulseMats.forEach((m) => m.dispose());
       sky.dispose();
       renderer.dispose();
     },

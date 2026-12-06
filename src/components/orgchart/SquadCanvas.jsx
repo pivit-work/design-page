@@ -1394,6 +1394,7 @@ export default function SquadCanvas({
                   fill
                   key={`squad-${stageRun}`}
                   headStart={viewSwitch}
+                  renderAvatar={personAvatar}
                   /* 완료 전환 넛지 — «한눈에»에서는 캔버스 위 칩 줄에 한 줄로 선다(누구인지 · 안내는 풍선말) (Figma 17945:80677) */
                   notice={overdueSquads.length > 0 ? (
                     <div
