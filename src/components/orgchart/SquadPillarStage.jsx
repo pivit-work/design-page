@@ -162,6 +162,8 @@ function Plate({ n, ghost, proj = PILLAR_PROJ0 }) {
 /** 기울기 버튼 한 번에 바뀌는 각(rad) — 오른쪽 끌기 20px 과 같다 */
 const PILLAR_TILT_STEP = 0.1;
 const PILLAR_TILT_MS = 280;
+/** 확대 · 축소 단추 한 번에 배율이 넘어가는 시간(ms) */
+const PILLAR_ZOOM_BTN_MS = 240;
 /** 2D ↔ 3D 전환 때 카메라가 돌아가는 시간(ms) */
 const PILLAR_TURN_MS = 650;
 /** 떠오르기 — 스쿼드판에 마우스를 이만큼(ms) 올려 두면 화면에서 이만큼(px) 뜬다 */
@@ -643,16 +645,57 @@ export default function SquadPillarStage({
   useLayoutEffect(() => { zNowRef.current = z; zoomNowRef.current = zoom; });
   // 다가가기(flyTo)가 이 배율에 맞춰 둘 스크롤 — 그 배율이 그려진 직후에 맞춘다
   const flyScroll = useRef(null);
-  function applyFlyScroll() {
+  // ref 만 읽는다 — 다가가기(flyTo · useCallback)가 의존하지 않아도 늘 같다
+  const applyFlyScroll = useCallback(() => {
     const f = flyScroll.current; const el = scrollRef.current;
     flyScroll.current = null;
     if (!f || !el || f.id !== flyRef.current) return;
+    // 스크롤은 «제자리» 이동(translateY) 없이 셈한 값이다 — 이동을 같은 때 걷는다(휠 확대와 같다 · resetHold)
+    holdY.current = 0;
+    if (svgRef.current) svgRef.current.style.transform = '';
     el.scrollLeft = f.x; el.scrollTop = f.y;
     f.then?.();
-  }
+  }, []);
   useLayoutEffect(() => {
     if (flyScroll.current && flyScroll.current.z === zoom) applyFlyScroll();
   });
+
+  // 확대 · 축소 단추(+ − 키 포함) — 지금 보고 있는 화면 가운데를 축으로 PILLAR_ZOOM_BTN_MS 동안 부드럽게 바꾼다.
+  // 종전에는 배율을 한 번에 바꾸고 무대 전체 가운데로 되돌려, 보던 자리를 잃었다. 잇달아 누르면 가던 목표에서 한 칸 더 간다
+  const zoomBtn = useRef(null);
+  const zoomAtView = (dir) => {
+    const el = scrollRef.current; const svg = svgRef.current;
+    const going = zoomBtn.current && zoomBtn.current.id === flyRef.current ? zoomBtn.current.to : z;
+    const to = Math.min(PILLAR_ZOOM_MAX, Math.max(PILLAR_ZOOM_MIN, going + dir * 0.1));
+    if (!el || !svg) { setZoomCentered(to); return; }
+    const vb = svg.viewBox.baseVal;
+    const a = svg.getBoundingClientRect(); const b = el.getBoundingClientRect();
+    if (!vb || vb.width <= 0 || a.width <= 0) { setZoomCentered(to); return; }
+    hideCard();
+    const id = ++flyRef.current;
+    zoomBtn.current = { id, to };
+    recenter.current = false;
+    // 화면 가운데가 가리키는 그림 자리(그림 왼쪽 위에서 잰 viewBox 길이) — 보이는 그림으로 잰다
+    const zDom = a.width / vb.width;
+    const px = el.clientWidth / 2; const py = el.clientHeight / 2;
+    const wx = (b.left + el.clientLeft + px - a.left) / zDom; const wy = (b.top + el.clientTop + py - a.top) / zDom;
+    const z0 = z; const t0 = performance.now();
+    const T = prefersReducedMotion() ? 0 : PILLAR_ZOOM_BTN_MS;
+    const frame = (now) => {
+      if (id !== flyRef.current) return;
+      const u = T ? Math.min(1, Math.max(0, (now - t0) / T)) : 1;
+      const zz = z0 + (to - z0) * easeOut(u);
+      // 그 자리가 화면 가운데에 남게 — 스크롤이 음수거나 끝을 넘으면 그만큼 둘레에 빈 여백을 붙인다(휠 확대와 같다)
+      const sx = wx * zz - px; const sy = wy * zz - py;
+      const W = Math.round(vb.width * zz); const H = Math.round(vb.height * zz);
+      const sl = { l: Math.ceil(Math.max(0, -sx)), t: Math.ceil(Math.max(0, -sy)), r: Math.ceil(Math.max(0, sx + el.clientWidth - W)), b: Math.ceil(Math.max(0, sy + el.clientHeight - H)) };
+      setSlack(sl.l || sl.t || sl.r || sl.b ? sl : null);
+      flyScroll.current = { id, z: zz, x: sl.l + sx, y: sl.t + sy, then: null };
+      if (zz === zoomNowRef.current) applyFlyScroll(); else setZoom(zz);
+      if (u < 1) requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  };
   useEffect(() => {
     const onShift = () => { if (zoomNowRef.current == null) setZoom(zNowRef.current); };
     window.addEventListener(ORG_CHROME_SHIFT_EVENT, onShift);
@@ -838,7 +881,7 @@ export default function SquadPillarStage({
       if (u < 1) requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
-  }, [z, VB]);
+  }, [z, VB, applyFlyScroll]);
 
   const tokenTopOnScreen = (tk) => { const qq = at(tk, view); return proj.iso(qq.x, qq.y, qq.z + tk.h / 2); };
   const selectPerson = (pid) => {
@@ -994,8 +1037,8 @@ export default function SquadPillarStage({
       const typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
       if (e.key === 'Escape' && (ae === qRef.current || !typing)) { clearAll(); qRef.current?.blur(); return; }
       if (typing || playing) return;
-      if (e.key === '+' || e.key === '=') setZoomCentered(Math.min(z + 0.1, PILLAR_ZOOM_MAX));
-      else if (e.key === '-') setZoomCentered(Math.max(z - 0.1, PILLAR_ZOOM_MIN));
+      if (e.key === '+' || e.key === '=') zoomAtView(1);
+      else if (e.key === '-') zoomAtView(-1);
       else if (e.key === '0') setZoomCentered(null);
     };
     // «/» 만 캡처 단계에서 받는다 — 앱이 document 에 단 «/» 전체 검색보다 먼저 받아 무대 찾기 칸으로 보낸다
@@ -1449,8 +1492,8 @@ export default function SquadPillarStage({
                 <Button type="button" className="org-tool-btn" disabled={playing || proj.pitch >= PILLAR_PITCH_MAX} onClick={() => tiltBy(PILLAR_TILT_STEP)} title={L('squad.pillar.tiltDown')} aria-label={L('squad.pillar.tiltDown')} data-action="tilt-down"><ArrowDownGlyph size={20} /></Button>
               </>
             )}
-            <Button type="button" className="org-tool-btn" onClick={() => setZoomCentered(Math.min(z + 0.1, PILLAR_ZOOM_MAX))} title={L('org.zoomIn')} aria-label={L('org.zoomIn')} data-action="zoom-in"><PlusGlyph size={20} /></Button>
-            <Button type="button" className="org-tool-btn" onClick={() => setZoomCentered(Math.max(z - 0.1, PILLAR_ZOOM_MIN))} title={L('org.zoomOut')} aria-label={L('org.zoomOut')} data-action="zoom-out"><MinusGlyph size={20} /></Button>
+            <Button type="button" className="org-tool-btn" onClick={() => zoomAtView(1)} title={L('org.zoomIn')} aria-label={L('org.zoomIn')} data-action="zoom-in"><PlusGlyph size={20} /></Button>
+            <Button type="button" className="org-tool-btn" onClick={() => zoomAtView(-1)} title={L('org.zoomOut')} aria-label={L('org.zoomOut')} data-action="zoom-out"><MinusGlyph size={20} /></Button>
             <Button type="button" className="org-tool-btn has-label" onClick={() => { stopTilt(); setAngle(dim === '2d' ? { yaw: PILLAR_TOP_YAW, pitch: PILLAR_TOP_PITCH } : null); setZoomCentered(null); }} title={L('squad.iso.zoomFitTip')} data-action="zoom-fit"><span>{L('squad.graph.zoomFit')}</span></Button>
           </div>
         </div>
