@@ -1,4 +1,5 @@
 import Button from './Button.jsx';
+import Spinner from './Spinner.jsx';
 import { CloseGlyph } from './lineIcons.jsx';
 import { closeButtonLabel } from './closeButtonLabel.js';
 import { useEffect, useRef } from 'react';
@@ -175,15 +176,18 @@ export default function ConfirmModal({
               {extraLabel}
             </Button>
           )}
+          {/* busy 면 공용 버튼의 «요청 중» 층(button.css 1층 · .dp-btn.is-pending + Spinner)을 얹는다 — 누른 버튼에 도는 표시(pivit-work PW-3464 · 기안 상세 정책서 §5 «처리 중») */}
           <button
             type="button"
             ref={confirmRef}
-            className={`pw-confirm-btn ${danger ? 'is-danger' : 'is-primary'}`}
+            className={`pw-confirm-btn ${danger ? 'is-danger' : 'is-primary'}${busy ? ' dp-btn is-pending' : ''}`}
             data-testid={confirmTestId}
             onClick={onConfirm}
             disabled={busy || confirmDisabled}
+            aria-busy={busy || undefined}
           >
-            {confirmLabel}
+            {busy ? <span className="dp-btn__label">{confirmLabel}</span> : confirmLabel}
+            {busy && <Spinner className="dp-btn__spinner" />}
           </button>
         </div>
       </div>
