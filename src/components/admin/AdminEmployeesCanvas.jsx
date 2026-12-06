@@ -1498,7 +1498,7 @@ function UnassignedTab({
         {/* 조직장 미지정 조직 · 빈 조직 — 조직단위 설정 머리와 같은 정의 · 같은 숫자(PW-3628 · admin-spec §3.3 섹션 1 PW-3619).
             안내 톤 회색 한 줄 · 빨간 숫자 아님 · 둘 다 0 이면 없다. [조직단위 설정 →] 은 행의 [조직장 지정]과 같은 이동 · 같은 막힘. */}
         {leaderlessCounts && (leaderlessCounts.missing > 0 || leaderlessCounts.empty > 0) && (
-          <div className="admin-emp-section-head admin-emp-leaderless" data-testid="leaderless-line">
+          <div className="admin-emp-section-head" data-testid="leaderless-line">
             <span className="admin-emp-count">
               {fill(labels.unassigned.leaderlessLine, { count: leaderlessCounts.missing })}
               {leaderlessCounts.empty > 0 ? fill(labels.unassigned.leaderlessEmpty, { count: leaderlessCounts.empty }) : null}
