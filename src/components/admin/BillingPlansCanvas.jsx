@@ -1516,10 +1516,14 @@ export default function BillingPlansCanvas({
   const bundlePlan = plans.find((p) => p.bundleSavings);
   // 올리는 창의 덧붙임 줄 — 1on1 · 스니핏이 Free 만큼으로 줄어드는 길(Starter → 워크) · 사 둔 패키지가 끝나는 길(→ 세 기능 든 요금제)
   const ownedAddon = addonOwned(addon);
+  // 1on1 이 온전히 들어 있던 요금제에서 회사당 횟수만 되는 요금제로 가는 길(Starter → 워크 · 목표 → 워크) — 올림 · 같은 값 창이 함께 쓴다
+  // (pivit-work PW-3260 · plans 정책 §2-B «Starter · Growth → Work 확인 창» · §7 «Growth → Work 로 내림» 엣지)
+  const limitedOneOnOneNote = confirmTarget && currentPlan?.featureStatus?.oneon1 === true
+    && confirmTarget.featureStatus?.oneon1 && confirmTarget.featureStatus.oneon1 !== true
+    ? labels.confirmUpgradeLimitedNote : null;
   const upgradeNotes = confirmKind === 'upgrade'
     ? [
-      currentPlan?.featureStatus?.oneon1 === true && confirmTarget.featureStatus?.oneon1 && confirmTarget.featureStatus.oneon1 !== true
-        ? labels.confirmUpgradeLimitedNote : null,
+      limitedOneOnOneNote,
       ownedAddon && confirmTarget.includesOps
         ? labels.confirmUpgradeAddonEndsNote(labels.addonName, confirmTarget.label) : null,
     ].filter(Boolean)
@@ -2075,6 +2079,7 @@ export default function BillingPlansCanvas({
                   : confirmKind === 'same'
                     ? [
                       labels.confirmSameBody(confirmTarget.label, lostFeatureText),
+                      limitedOneOnOneNote,
                       switchedInterval && labels.confirmIntervalSwitch ? labels.confirmIntervalSwitch(switchedInterval) : null,
                       // 사 둔 패키지는 세 기능이 든 요금제로 바꾸는 날 끝난다 — 같은 값(목표 → 워크)도 서버가 끝낸다(정책서 §2-B «→ Work 확인 창» · 시안 confirmAddonEnd)
                       ownedAddon && confirmTarget.includesOps ? labels.confirmUpgradeAddonEndsNote(labels.addonName, confirmTarget.label) : null,
