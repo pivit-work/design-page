@@ -158,6 +158,17 @@ export function ChevronLeftGlyph(props) {
   );
 }
 
+/** 메뉴 — 가로줄 셋. 휴대폰 배치 머리 오른쪽에서 왼쪽 메뉴 서랍을 여는 자리(PW-3465). */
+export function MenuGlyph(props) {
+  return (
+    <LineSvg {...props}>
+      <line x1="4" y1="6" x2="20" y2="6" />
+      <line x1="4" y1="12" x2="20" y2="12" />
+      <line x1="4" y1="18" x2="20" y2="18" />
+    </LineSvg>
+  );
+}
+
 export function ChevronRightGlyph(props) {
   return (
     <LineSvg {...props}>

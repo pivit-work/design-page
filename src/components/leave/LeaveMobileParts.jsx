@@ -1,0 +1,50 @@
+import '../../mobile-layout.css';
+import '../../leave.css';
+
+/**
+ * 휴가 휴대폰 배치 부품(pivit-work PW-3465 · 휴가 모바일 정책서 §2-A · §2-B). 디자이너 원본이 없어 같은 화면 데스크톱
+ * 디자이너 모양을 그대로 옮겨 썼다(design-review) — 카드 면 `.leave-card` · 칸 이름 `.manager-stat-label` ·
+ * 큰 숫자 `.manager-stat-value` · 브랜드 칸 `.leave-tile.is-brand` 색.
+ */
+
+/** «사용 가능» 한 칸을 크게 + 아래 한 줄(잔여 · 사용 예정 · 소멸일) */
+export function LeaveMobileHero({ label, value, line, testId, children }) {
+  return (
+    <div className="leave-card lv-m-hero" data-testid={testId}>
+      <span className="manager-stat-label">{label}</span>
+      <span className="manager-stat-value lv-m-hero-value" data-testid={testId ? `${testId}-value` : undefined}>{value}</span>
+      {line && <span className="lv-m-line" data-testid={testId ? `${testId}-line` : undefined}>{line}</span>}
+      {children}
+    </div>
+  );
+}
+
+/**
+ * 목록 카드 한 장 — 첫 줄 굵게(기간) · 둘째 줄 회색(라벨 · 차감) · 오른쪽 상태 딱지 · 앞 칸(아바타).
+ * `pending` 이면 점선 테두리(휴가 캘린더 «결재 중» — 정책서 §2-B). `below` 는 카드 안 아래 줄(링크 등).
+ */
+export function LeaveMobileItem({ title, sub, aside, leading, pending = false, onClick, below, testId }) {
+  const cls = `leave-card lv-m-item${pending ? ' is-pending' : ''}${onClick ? ' is-openable' : ''}`;
+  const body = (
+    <>
+      {leading && <span className="lv-m-item-lead">{leading}</span>}
+      <span className="lv-m-item-main">
+        <span className="lv-m-item-title">{title}</span>
+        {sub && <span className="lv-m-line">{sub}</span>}
+      </span>
+      {aside && <span className="lv-m-item-aside">{aside}</span>}
+    </>
+  );
+  return (
+    <div className={cls} data-testid={testId}>
+      {onClick ? (
+        <button type="button" className="lv-m-item-row" onClick={onClick} data-testid={testId ? `${testId}-open` : undefined}>
+          {body}
+        </button>
+      ) : (
+        <div className="lv-m-item-row">{body}</div>
+      )}
+      {below && <div className="lv-m-item-below">{below}</div>}
+    </div>
+  );
+}

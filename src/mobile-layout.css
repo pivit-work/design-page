@@ -1,0 +1,279 @@
+/*
+ * 휴대폰 배치(폭 768px 미만) — pivit-work PW-3465 · 휴가 정본 §13 머리 · S171 · arch-design-tokens §9-E-2 «모바일 예외».
+ *
+ * 앱(호스트)이 «지원 화면 + 폭 768px 미만»일 때만 문서 뿌리에 `data-pw-mobile` 을 단다. 그 밖(데스크톱 · 지원 밖 화면)은
+ * 이 파일의 규칙이 하나도 걸리지 않는다 — 데스크톱 셸은 «셸은 협상 대상이 아니다» 그대로다.
+ *
+ * 디자이너 원본이 없는 모양이라 같은 앱 디자이너 모양을 따라 만들었다(design-review):
+ *   머리 h52 · 글 16/700  ← 휴가 모바일 기획 그림 머리 · 앱 창 제목(.tl-group-modal-title) 굵기
+ *   하단 고정 버튼 h48   ← arch-design-tokens §6 xl · 창 주 버튼(.tl-group-modal-btn 16/600 · 모서리 10)
+ *   시트                 ← 앱 창 틀(.tl-group-modal · 바탕 · 모서리 16 · 그림자)을 위 모서리만 둥글게
+ *   메뉴 서랍            ← 데스크톱 왼쪽 메뉴(.sidebar) 그대로 — 자리만 왼쪽 밖 → 왼쪽 위로 밀어 넣음
+ * 바꾸지 않은 것: 색 · 글꼴 · 메뉴 항목 모양 · 창 안 칸과 버튼.
+ */
+
+/* ── 셸: 최소 폭 · 왼쪽 메뉴 · 위쪽 머리 줄을 푼다 ── */
+:root[data-pw-mobile] .app { min-width: 0; }
+:root[data-pw-mobile] .top-nav { display: none; }
+:root[data-pw-mobile] .content-area {
+  left: 0;
+  top: var(--broadcast-bar-h, 0px);
+}
+:root[data-pw-mobile] .sidebar {
+  top: 0;
+  width: 240px;
+  background: var(--bg-primary);
+  box-shadow: 0 32px 64px -12px var(--colors-effects-shadows-shadowMd01);
+  transform: translateX(-100%);
+  visibility: hidden;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear 0.22s;
+  z-index: 1001;
+}
+:root[data-pw-mobile][data-pw-nav-open] .sidebar {
+  transform: none;
+  visibility: visible;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.pw-m-nav-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(10, 13, 18, 0.4);
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+/* ── 머리(h52): ‹ 뒤로 + 화면 이름 · 오른쪽 버튼 · [메뉴] ── */
+.pw-m-head {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding: 0 var(--spacing-md) 0 var(--spacing-xs);
+  background: var(--bg-primary);
+  border-bottom: 1px solid var(--colors-border-borderTertiary, #e6e8ea);
+  box-sizing: border-box;
+}
+.pw-m-head-btn {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  border-radius: 10px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0;
+}
+.pw-m-head-btn:hover { background: var(--bg-active); }
+.pw-m-head-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 24px;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pw-m-head-actions { flex: none; display: flex; align-items: center; gap: var(--spacing-sm); }
+
+/* ── 하단 고정 바: 주 버튼 h48 · 위 줄 회색 글(처리 바) ── */
+.pw-m-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-lg) var(--spacing-xl) calc(var(--spacing-xl) + env(safe-area-inset-bottom, 0px));
+  background: var(--bg-primary);
+  border-top: 1px solid var(--colors-border-borderTertiary, #e6e8ea);
+  box-sizing: border-box;
+}
+.pw-m-bar[hidden] { display: none; }
+.pw-m-bar-caption {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pw-m-bar-row { display: flex; gap: var(--spacing-md); }
+.pw-m-bar-row > * { flex: 1 1 0; min-width: 0; }
+.pw-m-bar-row > .is-third { flex: 1 1 0; }
+.pw-m-bar-row > .is-two-thirds { flex: 2 1 0; }
+.pw-m-bar .dp-btn {
+  width: 100%;
+  height: 48px;
+  min-height: 48px;
+  font-size: 16px;
+  border-radius: 10px;
+}
+.pw-m-bar .dp-btn > span,
+.pw-m-bar .dp-btn {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 본문 끝이 바에 가리지 않게 바 높이만큼 비운다(바가 숨으면 함께 접힌다) */
+.pw-m-bar-spacer { flex: none; height: 96px; }
+.pw-m-bar-spacer.is-tall { height: 124px; }
+.pw-m-bar-spacer[hidden] { display: none; }
+
+/* ── 창 · 확인 창 · 오른쪽 패널 → 아래에서 올라오는 시트 ──
+   같은 부품을 그대로 두고 자리만 바꾼다 — 폭이 768px 을 넘나들어도 열린 창과 안에 적던 글이 남는다
+   (휴가 모바일 E1 · 결재함 E52 · 새 기안 E114 · 기안 상세 E140). */
+:root[data-pw-mobile] .tl-modal-overlay,
+:root[data-pw-mobile] .pw-confirm-overlay {
+  align-items: flex-end;
+  padding: 0;
+}
+:root[data-pw-mobile] .tl-group-modal,
+:root[data-pw-mobile] .pw-confirm-modal {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: 92vh;
+  border-radius: 16px 16px 0 0;
+  overflow-y: auto;
+  animation: pw-m-sheet-up 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+/* 결재선 편집처럼 화면 높이 전체를 쓰는 시트(새 기안 §2-M «결재선 편집 창») */
+:root[data-pw-mobile] .tl-group-modal.is-m-full {
+  height: 100%;
+  max-height: 100%;
+  border-radius: 0;
+}
+:root[data-pw-mobile] .tl-group-modal-actions,
+:root[data-pw-mobile] .pw-confirm-actions {
+  position: sticky;
+  bottom: 0;
+  padding: var(--spacing-lg) var(--spacing-xl) calc(var(--spacing-xl) + env(safe-area-inset-bottom, 0px));
+  background: inherit;
+}
+:root[data-pw-mobile] .tl-group-modal-btn,
+:root[data-pw-mobile] .pw-confirm-btn { min-height: 48px; }
+:root[data-pw-mobile] .tl-group-modal-content { padding-left: var(--spacing-xl); padding-right: var(--spacing-xl); }
+
+:root[data-pw-mobile] .pw-side-panel-root { align-items: flex-end; }
+:root[data-pw-mobile] .pw-side-panel {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: 88vh;
+  overflow-y: auto;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -8px 32px var(--colors-effects-shadows-shadowSm01);
+  animation: pw-m-sheet-up 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes pw-m-sheet-up {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* ── 줄 하나만 가로로 미는 칸(탭 · 기간 · «다른 휴가» 카드) ── */
+.pw-m-hscroll {
+  display: flex;
+  gap: var(--spacing-md);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+.pw-m-hscroll::-webkit-scrollbar { display: none; }
+.pw-m-hscroll > * { flex: none; }
+
+/* ── «PC 에서 열어 주세요» 한 장 · 한 줄 ── */
+.pw-m-pc-only {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-xl);
+  padding: var(--spacing-6xl) var(--spacing-xl);
+  text-align: center;
+}
+.pw-m-pc-only-title { margin: 0; font-size: 16px; font-weight: 700; line-height: 24px; color: var(--text-primary); }
+.pw-m-pc-only-line { margin: 0; font-size: 13px; line-height: 18px; color: var(--text-secondary); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-pw-mobile] .sidebar,
+  :root[data-pw-mobile] .tl-group-modal,
+  :root[data-pw-mobile] .pw-confirm-modal,
+  :root[data-pw-mobile] .pw-side-panel { animation: none; transition: none; }
+}
+
+/* ── 휴가 휴대폰 배치(정책서 §2-A · §2-B) — 값은 데스크톱 휴가 카드 · 칸 그대로 ── */
+:root[data-pw-mobile] .leave-sheet { padding: var(--spacing-xl); }
+:root[data-pw-mobile] .leave-sheet > * + *,
+:root[data-pw-mobile] .leave-sheet > * + .leave-card.is-plain {
+  margin-top: var(--spacing-xl);
+  padding-top: var(--spacing-xl);
+}
+/* «다른 휴가» 칸 줄 — 줄 하나만 가로로 민다 */
+:root[data-pw-mobile] .leave-tiles.is-row {
+  display: flex;
+  gap: var(--spacing-md);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+:root[data-pw-mobile] .leave-tiles.is-row::-webkit-scrollbar { display: none; }
+:root[data-pw-mobile] .leave-tiles.is-row > .leave-tile.manager-kpi-card { flex: none; width: 150px; }
+
+.lv-m-hero { gap: var(--spacing-xs); }
+.lv-m-hero .manager-stat-value.lv-m-hero-value { color: var(--text-brand-secondary); }
+.lv-m-line {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.lv-m-item { padding: 0; gap: 0; }
+.lv-m-item.is-pending { border-style: dashed; border-color: var(--border-warning, var(--border-secondary)); }
+.lv-m-item-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-lg);
+  width: 100%;
+  padding: var(--spacing-lg) var(--spacing-xl);
+  border: none;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  box-sizing: border-box;
+}
+.lv-m-item.is-openable .lv-m-item-row { cursor: pointer; }
+.lv-m-item-lead { flex: none; display: flex; }
+.lv-m-item-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-xxs); }
+.lv-m-item-title {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lv-m-item-main .lv-m-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv-m-item-aside { flex: none; display: flex; align-items: center; gap: var(--spacing-xs); }
+.lv-m-item-below { display: flex; flex-wrap: wrap; gap: var(--spacing-xs); padding: 0 var(--spacing-xl) var(--spacing-md); }
+
+/* 본문 둘레 — 머리 아래 · 좌우 16(휴가 모바일 그림 · `--containerPaddingMobile` 16) */
+.pw-m-body { padding: var(--spacing-xl) var(--spacing-xl) var(--spacing-3xl); min-width: 0; }
