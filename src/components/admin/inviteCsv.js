@@ -1283,8 +1283,11 @@ function referrerCellNote(row, ctx) {
   const referrer = normEmail(row.values.referrerEmail);
   if (!referrer) return null;
   if (referrer === normEmail(row.values.email)) return l.csvNoteReferrerSelf;
-  if (ctx.supervisorEmails.has(referrer) || ctx.fileEmailCount.has(referrer)) return null;
+  // 같은 파일 사람(재입사 줄 포함)은 받는다 — 그 사람이 가입한 뒤 서버가 잇는다
+  if (ctx.fileEmailCount.has(referrer)) return null;
+  // 퇴사자를 «회사 사람» 확인보다 먼저 — 온보딩 탭이 넘기는 회사 사람 목록에는 퇴사자도 들어 있다
   if (ctx.terminatedEmails.has(referrer)) return l.csvNoteReferrerResigned;
+  if (ctx.supervisorEmails.has(referrer)) return null;
   return l.csvNoteReferrerUnknown;
 }
 
