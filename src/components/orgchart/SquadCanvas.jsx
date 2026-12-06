@@ -25,7 +25,7 @@
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import Icon from '../shared/Icon.jsx';
-import useKeepCellPlaced from './useKeepCellPlaced.js';
+import useKeepCellPlaced, { findCellScroller } from './useKeepCellPlaced.js';
 import Button from '../shared/Button.jsx';
 import DateInput from '../shared/DateInput.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
@@ -130,10 +130,8 @@ function scrollCellForPopover(cell) {
   cell.scrollIntoView?.({ block: 'center', inline: 'center' });
   const lift = cell.getBoundingClientRect().top - window.innerHeight * 0.27;
   if (lift > 0) {
-    let scroller = cell.parentElement;
-    while (scroller && !(scroller.scrollHeight > scroller.clientHeight
-      && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) scroller = scroller.parentElement;
-    (scroller || window).scrollBy?.(0, lift);
+    // 칸 되돌리기(useKeepCellPlaced)와 같은 상자를 본다(PW-3526 리뷰 1회차)
+    (findCellScroller(cell) || window).scrollBy?.(0, lift);
   }
 }
 
