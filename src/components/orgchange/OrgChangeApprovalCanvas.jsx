@@ -157,8 +157,8 @@ function RequestCard({ card, labels, onToggle, onAction, onReasonChange, onToggl
               <div className="oca-line-head">
                 <div className="oca-line-main">
                   <div className="oca-line-title">{line.title}</div>
-                  {(line.peopleGroups ?? []).map((g) => (
-                    <div key={g.note} data-testid={`oca-group-${line.id}`}>
+                  {(line.peopleGroups ?? []).map((g, gi) => (
+                    <div key={g.note} data-testid={`oca-group-${line.id}-${gi}`}>
                       <div className="oca-line-note">{g.note}</div>
                       {g.people?.length > 0 && (
                         <ul className="oca-people">
