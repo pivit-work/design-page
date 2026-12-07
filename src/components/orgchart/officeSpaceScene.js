@@ -426,7 +426,8 @@ export function buildScene(f, C, opt = {}) {
     const c = d.kind === 'room' ? { x: r.x + 1.5, y: r.y + 1, w: 3, h: 2 } : r;
     const x0 = X(c.x) + 0.08, x1 = X(c.x + c.w) - 0.08, z0 = Z(c.y) + 0.08, z1 = Z(c.y + c.h) - 0.08;
     shadow(x0, z0, x1, z1);
-    box(x0, 0.66, z0, x1, 0.73, z1, C.desk);
+    // 상판 색 표시(tint) — 모양 있는 책상과 같다(도면 맞추기 «바뀜» 초록 · «미확인» 노랑 · pivit-work PW-3357). tint 가 없으면 종전 색 그대로
+    box(x0, 0.66, z0, x1, 0.73, z1, tinted(C.desk, d.tint, C));
     box(x0 + 0.03, 0, z0 + 0.03, x0 + 0.08, 0.66, z1 - 0.03, C.leg);
     box(x1 - 0.08, 0, z0 + 0.03, x1 - 0.03, 0.66, z1 - 0.03, C.leg);
     const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
