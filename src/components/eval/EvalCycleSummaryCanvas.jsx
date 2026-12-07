@@ -39,6 +39,7 @@ import assetUrl from '../shared/assetUrl.js';
 import { isEnterKey } from '../shared/enterKey.js';
 import { FieldInfo } from './evalFieldMeta.jsx';
 import { failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
+import { highestFirst } from '../shared/hierarchyPickOrder.js';
 
 /**
  * 탭이 열리는 사이클 단계 (요약 정책 §3). 통합 요약·캘리브레이션 워크스페이스는 캘리브레이션부터,
@@ -2482,7 +2483,7 @@ function rangeHit(row, key, range) {
   return true;
 }
 // 행에서 필터 필드값 추출. grade 는 유효등급(위원회 조정 우선).
-function calibFilterFields(rows, L) {
+function calibFilterFields(rows, L, positionOrder) {
   const defs = [
     { key: 'team', label: L.cwColTeam, get: (r) => r.team },
     {
@@ -2528,11 +2529,26 @@ function calibFilterFields(rows, L) {
     ...(L.cwFilterOrgLevels ? orgLevelFields(rows) : []),
   ];
   return defs
-    .map((f) => ({
-      ...f,
-      values: [...new Set(rows.flatMap((r) => f.get(r)).filter(Boolean))],
-    }))
+    .map((f) => {
+      const values = [...new Set(rows.flatMap((r) => f.get(r)).filter(Boolean))];
+      return { ...f, values: hierarchyValueOrder(f.key, values, rows, positionOrder) };
+    })
     .filter((f) => f.label && (!f.optional || f.values.length > 0));
+}
+/**
+ * 직급 · 직책 칩은 높은 자리부터(pivit-work PW-3560 · field-options §4-4 ⑨). 직급은 행이 실은 회사 직급 순번
+ * (`jobLevelOrder`, 클수록 높음)으로, 직책은 앱이 준 직책 순번 목록(`positionOrder`, 오름차순)으로 가른다.
+ * 순번을 모르는 값은 뒤에 처음 나온 순서대로. 다른 축은 그대로.
+ */
+export function hierarchyValueOrder(key, values, rows, positionOrder) {
+  if (key === 'position') return positionOrder?.length ? highestFirst(values, positionOrder) : values;
+  if (key !== 'jobLevel') return values;
+  const rank = new Map();
+  for (const r of rows) {
+    if (r.jobLevel && typeof r.jobLevelOrder === 'number' && !rank.has(r.jobLevel)) rank.set(r.jobLevel, r.jobLevelOrder);
+  }
+  const known = values.filter((v) => rank.has(v)).sort((a, b) => rank.get(b) - rank.get(a));
+  return [...known, ...values.filter((v) => !rank.has(v))];
 }
 /** 행의 조직 경로(위 층 → 아래 층)에 나온 층을 처음 나온 깊이 순으로 한 칸씩. */
 function orgLevelFields(rows) {
@@ -2937,6 +2953,8 @@ function PeriodSelector({ periods, selectedCycleId, onChange, L }) {
 export default function EvalCycleSummaryCanvas({
   /** 제목 바로 오른쪽 «?» 튜토리얼 도움말 버튼 (pivit-work PW-2567). 안 주면 지금과 같다. */
   titleHelp,
+  /** 회사 직책 순번 목록(저장 순번 오름차순) — 캘리브레이션 필터 «직책» 칩을 높은 직책부터 (pivit-work PW-3560). 안 주면 처음 나온 순서. */
+  positionOrder,
   cycle,
   // TC-095/118 조회 기간 선택기(분기/반기/연간 → cycleId 재조회).
   periods = [],
@@ -3255,7 +3273,7 @@ export default function EvalCycleSummaryCanvas({
       ),
   ) || (activeRangeKeys(calibFilter.ranges).length > 0 && !colOn('joined'));
   /** 표·CSV·미리보기가 함께 쓰는 「지금 화면에 보이는 행」. */
-  const calibFields = calibFilterFields(calibTable?.rows ?? [], L);
+  const calibFields = calibFilterFields(calibTable?.rows ?? [], L, positionOrder);
   /**
    * §6.3 · §8 · §10.G.7 이해상충 — 처음에 숨기고 [이해상충 제외]를 눌러 다시 보인다. 세션을 바꾸면 다시 숨긴 채로 시작한다.
    * 숨기는 사람: ① 이 세션의 위원이기도 한 대상자(서버가 `committeeConflict` 로 표시 · PW-3362)
