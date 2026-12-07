@@ -25,6 +25,7 @@ import { IconAlert } from '../admin/employeesIcons.jsx';
  * Card: { id, open, title, meta, badge: { text, tone }, count?, badges?, lines: Line[], reason?, result?, error?, warning?,
  *         rejecting, reasonValue, reasonInvalid, actions: [{ key, label, variant, disabled, pending, testId }] }
  * Line: { id, title, notes: string[], people?: string[], moreLabel?, rejectLabel?, rejectChecked?, rejectDisabled?, rejected?, closedText? }
+ *   peopleGroups?: [{ note, people: string[] }] — 머리 하나 아래 목록 여럿(글 한 줄 + 목록 · 줄 글 · 목록과 같은 모양 · pivit-work PW-3596)
  *   rejectDisabled — 결정 요청이 도는 동안 거절 체크를 잠근다(버튼과 함께 · pivit-work PW-3596)
  * closedBadge?: { text, tone } — 묶음 안에서 그 줄만 닫혔을 때 줄 머리 오른쪽 배지(«취소됨» — 흐림만으로는 까닭을 못 읽는다 · pivit-work PW-2597)
  * warning: string[] — 승인하지 못한 까닭 · 할 일(첫 줄은 굵게) · 앰버 경고 띠(warningBg). 다시 눌러도 같은 실패라 빨간 «다시 시도» 대신 쓴다
@@ -156,6 +157,16 @@ function RequestCard({ card, labels, onToggle, onAction, onReasonChange, onToggl
               <div className="oca-line-head">
                 <div className="oca-line-main">
                   <div className="oca-line-title">{line.title}</div>
+                  {(line.peopleGroups ?? []).map((g) => (
+                    <div key={g.note} data-testid={`oca-group-${line.id}`}>
+                      <div className="oca-line-note">{g.note}</div>
+                      {g.people?.length > 0 && (
+                        <ul className="oca-people">
+                          {g.people.map((p) => <li key={p}>{p}</li>)}
+                        </ul>
+                      )}
+                    </div>
+                  ))}
                   {(line.notes ?? []).map((n) => (
                     <div key={n} className="oca-line-note">{n}</div>
                   ))}
