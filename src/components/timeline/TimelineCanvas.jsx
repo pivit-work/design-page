@@ -913,7 +913,7 @@ export default function TimelineCanvas({
 
       {/* Body — 캘린더 탭이면 monthly grid, 간트 탭이면 기존 name col + grid */}
       {currentTab === 'calendar' ? (
-        <div className={`tl-body tl-body-calendar${recordsPending ? ' is-records-pending' : ''}`} aria-busy={recordsPending || undefined}>
+        <div className={`tl-body tl-body-calendar${recordsPending ? ' is-records-pending' : ''}`}>
           {recordsPending && (
             <LoadingState size="page" className="tl-body-pending">{recordsPendingLabel}</LoadingState>
           )}
@@ -940,7 +940,7 @@ export default function TimelineCanvas({
           )}
         </div>
       ) : (
-        <div className={`tl-body${recordsPending ? ' is-records-pending' : ''}`} aria-busy={recordsPending || undefined}>
+        <div className={`tl-body${recordsPending ? ' is-records-pending' : ''}`}>
           {recordsPending && (
             <LoadingState size="page" className="tl-body-pending">{recordsPendingLabel}</LoadingState>
           )}
