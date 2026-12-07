@@ -17,6 +17,7 @@ import useTimelineDnD from './hooks/useTimelineDnD.js';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import StepNavButton, { StepNav } from '../shared/StepNav.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
+import LoadingState from '../shared/LoadingState.jsx';
 
 // 보기 고르기 — 툴바 맨 앞 segmented control (Figma 17757:36490). 종전 머리글 탭 줄은 시안에서 빠졌다.
 // 이름은 화면 언어 문구(labels)에서 — 아래 렌더에서 붙인다 (PW-2373).
@@ -164,6 +165,11 @@ export default function TimelineCanvas({
   // 지금 보이는 날짜 범위 — { fromDate, toDate } ('YYYY-MM-DD'). 캘린더 월 보기는 그리는 주 전부(위아래로 끝없이
   // 붙는다), 주 보기는 그 주, 간트는 고른 하루. 호스트가 받아 둔 일정 범위 밖이면 이 값을 보고 더 받아 온다.
   onVisibleRangeChange,
+  // 기록(일정 · 회의 · 스니핏)을 아직 다 못 받았나 (pivit-work PW-3564 · 기획서 §9-A.1 «로딩 완료 조건 — 타임라인 기록을 다 불러왔을 때»).
+  // true 면 본문(간트 행 · 캘린더)을 자리는 그대로 두고 감춘 채 그 자리에 «불러오는 중» 글(recordsPendingLabel)을 둔다 —
+  // 기록 없는 행이 먼저 그려졌다가 단이 나뉘며 커지지 않게. 감춰도 본문은 그려져 있어 폭 재기·스크롤·«지금 보이는 기간» 알림은 그대로 돈다.
+  recordsPending = false,
+  recordsPendingLabel,
 }) {
   // 간트 / 캘린더 탭 — 캘린더 탭은 별도의 월/주 뷰.
   const [currentTab, setCurrentTab] = useState(initialTab ?? 'gantt'); // 'gantt' | 'calendar'
@@ -907,7 +913,10 @@ export default function TimelineCanvas({
 
       {/* Body — 캘린더 탭이면 monthly grid, 간트 탭이면 기존 name col + grid */}
       {currentTab === 'calendar' ? (
-        <div className="tl-body tl-body-calendar">
+        <div className={`tl-body tl-body-calendar${recordsPending ? ' is-records-pending' : ''}`} aria-busy={recordsPending || undefined}>
+          {recordsPending && (
+            <LoadingState size="page" className="tl-body-pending">{recordsPendingLabel}</LoadingState>
+          )}
           {calViewUnit === 'month' ? (
             <CalendarMonthView
               selectedDate={selectedDate}
@@ -931,7 +940,10 @@ export default function TimelineCanvas({
           )}
         </div>
       ) : (
-        <div className="tl-body">
+        <div className={`tl-body${recordsPending ? ' is-records-pending' : ''}`} aria-busy={recordsPending || undefined}>
+          {recordsPending && (
+            <LoadingState size="page" className="tl-body-pending">{recordsPendingLabel}</LoadingState>
+          )}
           <NameColumn
             ref={leftMidRef}
             contentRef={leftContentRef}

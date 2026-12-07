@@ -425,6 +425,18 @@
   margin: 0;
 }
 
+/* 기록을 다 받기 전 (pivit-work PW-3564 · 기획서 §9-A.1) — 본문은 자리·폭을 그대로 둔 채 감추고 «불러오는 중» 글만 가운데에.
+   display:none 이 아니라 visibility 인 까닭: 간트가 처음 그릴 때 폭을 재 «지금» 자리로 스크롤하고 캘린더가 보이는 주를 잰다. */
+.tl-body.is-records-pending { position: relative; }
+.tl-body.is-records-pending > :not(.tl-body-pending) { visibility: hidden; }
+.tl-body-pending {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 /* ---------- Left column (fixed) ---------- */
 .tl-left {
   display: flex;
