@@ -631,12 +631,12 @@ export default function SquadPillarStage({
   // 배율을 단추·키·맞춤으로 바꾸면 가운데로 — 휠·다가가기는 스스로 자리를 잡는다
   useLayoutEffect(() => {
     const el = scrollRef.current;
-    // 창이 접히고 펴져 그림을 «제자리» 이동(translateY)으로 붙들고 있는 동안은 건너뛴다 — 그 이동으로 늘어난 스크롤 높이로 가운데를 다시 잡아
+    // 창이 접히고 펴져 그림을 «제자리» 이동(translateY)으로 붙들고 있는 동안은 세로를 건너뛴다(가로는 이동과 무관해 맞춘다) — 그 이동으로 늘어난 스크롤 높이로 가운데를 다시 잡아
     // 접혀 있는 동안(재생이 끝난 뒤 포함) 판이 113px 위로 올라가 있었다(pivit-work PW-3454 로컬 확인 25 · 12-05 «빠진 것 1»).
     // 이동이 걷히면(펼침 · [맞춤] · 확대 단추) 다시 맞춘다
-    if (!el || !recenter.current || holdY.current) return;
+    if (!el || !recenter.current) return;
     el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
-    el.scrollTop = (el.scrollHeight - el.clientHeight) / 2;
+    if (!holdY.current) el.scrollTop = (el.scrollHeight - el.clientHeight) / 2;
   });
   const setZoomCentered = (v) => { flyRef.current++; recenter.current = true; setSlack(null); resetHold(); setZoom(v); };
 
@@ -714,7 +714,9 @@ export default function SquadPillarStage({
     const s = svgRef.current;
     if (!s) return;
     holdY.current += dy;
-    s.style.transform = Math.abs(holdY.current) > 0.3 ? `translateY(${holdY.current}px)` : '';
+    // 접었다 펴면 1px 안쪽 찌꺼기가 남는다(0.3px 미만 프레임은 버림) — 그 찌꺼기가 가운데 맞춤을 영영 막지 않게 0 으로 걷는다(PW-3454 리뷰 2회차)
+    if (Math.abs(holdY.current) <= 1) holdY.current = 0;
+    s.style.transform = holdY.current ? `translateY(${holdY.current}px)` : '';
   }, {
     // 판보다 작으면 가운데에 놓여 높이 변화의 절반만큼도 움직인다
     center: () => !!svgRef.current && !!scrollRef.current
