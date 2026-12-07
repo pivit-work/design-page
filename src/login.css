@@ -47,9 +47,9 @@
    카드가 화면 폭 − 양옆 16 으로 줄고 위 띠 · 카드 안쪽 여백이 준다 */
 .login-page.is-fluid { min-width: 0; }
 @media (max-width: 480px) {
-  .login-page.is-fluid .login-topbar { gap: 12px; padding: 16px 16px 48px; }
-  .login-page.is-fluid .login-main { width: calc(100% - 32px); }
-  .login-page.is-fluid .login-card { width: 100%; padding: 24px; }
+  .login-page.is-fluid .login-topbar { gap: var(--spacing-lg); padding: var(--spacing-xl) var(--spacing-xl) calc(var(--spacing-4xl) + var(--spacing-xl)); }
+  .login-page.is-fluid .login-main { width: calc(100% - var(--spacing-4xl)); }
+  .login-page.is-fluid .login-card { width: 100%; padding: var(--spacing-3xl); }
 }
 .login-heading { display: flex; flex-direction: column; gap: 16px; text-align: center; }
 .login-title { margin: 0; font-family: var(--font-family-display); font-size: 24px; font-weight: 600; line-height: 32px; color: var(--text-primary); }
