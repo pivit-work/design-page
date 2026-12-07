@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { MySettingsCanvas } from './components/settings/index.js';
+import { useThemeMode } from './components/shared/themeMode.js';
 import { EyeGlyph, LockGlyph } from './components/shared/lineIcons.jsx';
 import StateSwitcher from './devtools/StateSwitcher.jsx';
 import { ASYNC_KNOB, LABEL_KNOB, VOLUME_KNOB, knobKey, resize, useKnobs } from './devtools/knobs.js';
@@ -147,6 +148,8 @@ export default function SettingsPage() {
   const volume = knobs.volume;
 
   const [tab, setTab] = useState('my_profile');
+  // 화면 모드 — «화면» 탭이 고르고, 저장·화면 적용은 shared/themeMode.js (기본 라이트)
+  const [themeMode, setThemeMode] = useThemeMode();
   const [preference, setPreference] = useState(DEMO_PREFERENCE);
   const [photos, setPhotos] = useState([{ id: 'p1', url: 'https://i.pravatar.cc/150?img=11' }]);
   const [activePhotoId, setActivePhotoId] = useState('p1');
@@ -291,6 +294,8 @@ export default function SettingsPage() {
       key={knobKey(knobs)}
       activeTab={tab}
       onTabChange={setTab}
+      themeMode={themeMode}
+      onThemeModeChange={setThemeMode}
       me={{ name: '민현식', title: profile.title, initial: '민', color: '#EC4899' }}
       myProfile={myProfile}
       onEditProfile={() => setTab('profile_basic')}

@@ -1743,3 +1743,22 @@
 [data-theme="dark"] :is(.msc-edu-menu) {
   box-shadow: var(--popover-shadow-dark);
 }
+
+/* ── 화면 탭 (화면 모드) — 왼쪽 이름표 · 오른쪽 아이콘 세 칸(공용 SegmentedControl) 한 줄 ── */
+.msc-display-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-lg);
+}
+.msc-display-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+/* 아이콘만 있는 칸 — 글자 칸 여백(4 8) 대신 네모 칸(36)에 아이콘(20)을 가운데 둔다 */
+.msc-display-modes .seg-item {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}

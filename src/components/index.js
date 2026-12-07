@@ -1,6 +1,7 @@
 // Shared
 export { default as Icon } from './shared/Icon.jsx';
 export { default as SegmentedControl } from './shared/SegmentedControl.jsx';
+export { applyThemeMode, readThemeMode, resolveThemeMode, setThemeMode, startThemeMode, useThemeMode, THEME_MODES, DEFAULT_THEME_MODE } from './shared/themeMode.js';
 export { default as Tabs } from './shared/Tabs.jsx';
 export { default as Button } from './shared/Button.jsx';
 export { default as DatePicker } from './shared/DatePicker.jsx';

@@ -24,6 +24,7 @@ import {
   RecordIconButton, RecordList, RecordRow,
 } from './recordParts.jsx';
 import PreferenceTab from './PreferenceTab.jsx';
+import DisplayTab from './DisplayTab.jsx';
 import PersonalTagsField from './PersonalTagsField.jsx';
 import { formatEduPeriod, formatYm, fromRange, nowYm, ymNum, isYm } from './educationForm.js';
 import Button from '../shared/Button.jsx';
@@ -41,7 +42,8 @@ import Stack from '../shared/Stack.jsx';
  * 순수/controlled 컴포넌트 — 데이터는 전부 props, 사용자 액션은 on* 콜백으로 방출.
  * 내부 state 는 편집 draft(프로필 폼, 비밀번호 폼)와 모달 open 여부 등 ephemeral UI 뿐.
  *
- * 탭 구성(설정 그룹): profile | visibility | preference | notifications | integrations | security.
+ * 탭 구성(설정 그룹): profile | visibility | preference | display | notifications | integrations | security.
+ * display(화면 모드)는 onThemeModeChange 를 넘길 때만 보인다.
  * 프로필 그룹 확장 탭(내 프로필/가족/조직/성과/보상, PF1~PF4)은 백엔드 준비 후
  * tabs prop 에 추가하는 방식으로 확장한다.
  *
@@ -61,6 +63,7 @@ const DEFAULT_LABELS = {
     profile_history: '변경 이력',
     visibility: '공개 범위',
     preference: '선호 설정',
+    display: '화면',
     notifications: '알림',
     integrations: '개인 연동',
     security: '보안',
@@ -372,6 +375,10 @@ const DEFAULT_LABELS = {
     saveError: '공개 범위 저장에 실패했습니다. 잠시 후 다시 시도해 주세요.',
   },
   // 선호 설정 (pivit-work PW-1366) — 동의 문안은 문안집 §1-9 원문. 호스트가 회사 이름을 넣은 문장으로 덮는다.
+  display: {
+    title: '화면 모드',
+    options: { system: '시스템 설정 따르기', light: '라이트', dark: '다크' },
+  },
   preference: {
     banner:
       '여기서 정한 선호의 값은 다른 사람에게 그대로 보이지 않습니다. AI 피드백 초안·AI Chat·1on1 준비가 이 값을 참고하고, 매니저·평가자가 나에 대한 AI 초안을 만들 때에도 참고됩니다(아래 동의 문안).\n알림을 실제로 켜고 끄는 것은 알림 탭입니다.',
@@ -1805,6 +1812,7 @@ export default function MySettingsCanvas({
     { id: 'profile_comp', group: 'profile' },
     { id: 'visibility', group: 'settings' },
     { id: 'preference', group: 'settings' },
+    { id: 'display', group: 'settings' },
     { id: 'notifications', group: 'settings' },
     { id: 'integrations', group: 'settings' },
     { id: 'security', group: 'settings' },
@@ -1928,6 +1936,9 @@ export default function MySettingsCanvas({
   onSavePreference,
   onWithdrawPreference,
   preferenceWithdrawing = false,
+  /* 화면 (화면 모드) — onThemeModeChange 를 넘길 때만 «화면» 탭이 보인다 */
+  themeMode = 'light',
+  onThemeModeChange,
   /* 알림 */
   notifGroups = [],
   onToggleNotif,
@@ -2169,7 +2180,9 @@ export default function MySettingsCanvas({
     photos.length > 1 && activePhoto
       ? photos.filter((p) => p.id !== activePhoto.id)
       : photos;
-  const groups = [...new Set(tabs.map((t) => t.group))];
+  // «화면» 탭은 고를 곳(onThemeModeChange)이 있을 때만 — 없으면 눌러도 아무 일 없는 탭이 된다
+  const shownTabs = tabs.filter((t) => t.id !== 'display' || onThemeModeChange);
+  const groups = [...new Set(shownTabs.map((t) => t.group))];
 
   const saveLabel =
     profileSaveState === 'saving'
@@ -2201,7 +2214,7 @@ export default function MySettingsCanvas({
             <div key={group} style={{ display: 'contents' }}>
               {gi > 0 && <hr className="msc-nav-divider" />}
               <div className="msc-nav-group-label">{labels.navGroups[group] || group}</div>
-              {tabs
+              {shownTabs
                 .filter((t) => t.group === group)
                 .map((t) => (
                   <button
@@ -2748,6 +2761,11 @@ export default function MySettingsCanvas({
                 onToggleVisibility={onToggleVisibility}
               />
             </>
+          )}
+
+          {/* ═══ 화면 (화면 모드) ═══ */}
+          {activeTab === 'display' && onThemeModeChange && (
+            <DisplayTab mode={themeMode} onChange={onThemeModeChange} labels={labels} baseUrl={baseUrl} />
           )}
 
           {/* ═══ 선호 설정 ═══ */}
