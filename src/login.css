@@ -43,6 +43,14 @@
 .login-body.is-top { padding: 124px 0 134px; }
 .login-body.is-top .login-main { display: flex; flex-direction: column; gap: 40px; }
 .login-main { position: relative; width: 394px; }
+/* 좁은 폭 허용(LoginShell fluid) — 휴대폰에서 여는 바깥 앱 연결 화면. 1280 이상 · 480 이상은 위와 같고, 480 아래에서만
+   카드가 화면 폭 − 양옆 16 으로 줄고 위 띠 · 카드 안쪽 여백이 준다 */
+.login-page.is-fluid { min-width: 0; }
+@media (max-width: 480px) {
+  .login-page.is-fluid .login-topbar { gap: 12px; padding: 16px 16px 48px; }
+  .login-page.is-fluid .login-main { width: calc(100% - 32px); }
+  .login-page.is-fluid .login-card { width: 100%; padding: 24px; }
+}
 .login-heading { display: flex; flex-direction: column; gap: 16px; text-align: center; }
 .login-title { margin: 0; font-family: var(--font-family-display); font-size: 24px; font-weight: 600; line-height: 32px; color: var(--text-primary); }
 .login-subtitle { margin: 0; font-size: 12px; font-weight: 400; line-height: 18px; color: var(--text-secondary); }

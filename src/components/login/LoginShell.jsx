@@ -17,6 +17,7 @@ import assetUrl from '../shared/assetUrl.js';
  *   above          카드 바로 위에 두는 것(선택)
  *   children       카드 — 호출부가 <form className="login-card"> 를 넘긴다
  *   foot           아래 안내(선택)
+ *   fluid          true 면 1280 아래 폭에서도 화면 폭에 맞춘다(휴대폰으로 여는 바깥 앱 연결 화면) — 1280 이상은 같다
  */
 export default function LoginShell({
   layout = 'center',
@@ -29,9 +30,10 @@ export default function LoginShell({
   above,
   children,
   foot,
+  fluid = false,
 }) {
   return (
-    <div className="login-page" data-mode={mode}>
+    <div className={fluid ? 'login-page is-fluid' : 'login-page'} data-mode={mode}>
       {/* 위 띠 — 로고 · 전환 컨트롤 · 로고 폭 빈칸(컨트롤이 정중앙에 오게). 스크롤해도 위에 붙고 뒤가 흐려진다 */}
       <div className="login-topbar">
         <img className="login-logo" src={assetUrl(baseUrl, 'logo.svg')} alt="Pivit" draggable={false} />
