@@ -412,8 +412,8 @@
   --colors-text-textErrorPrimaryHover: #f97066;
   --colors-text-textWarningPrimary: #dc6803;
   --colors-text-textSuccessPrimary: #47cd89;
-  --colors-border-borderPrimary: #35373b;
-  --colors-border-borderSecondary: #3a3c40;
+  --colors-border-borderPrimary: rgba(255, 255, 255, 0.17);
+  --colors-border-borderSecondary: rgba(255, 255, 255, 0.12);
   --colors-border-borderSecondaryAlt: #3a3c40;
   --colors-border-borderTertiary: #3a3c40;
   --colors-border-borderDisabled: #94979c;
