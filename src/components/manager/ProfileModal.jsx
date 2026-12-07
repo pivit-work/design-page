@@ -119,7 +119,7 @@ export default function ProfileModal({
             <>
               {canOneOnOne && (
                 <button type="button" className="profile-btn-primary" onClick={onOneOnOneClick}>
-                  <Icon src={icons?.userOutline} size={20} color="var(--text-white)" baseUrl={baseUrl} />
+                  <Icon src={icons?.userOutline} size={20} color="var(--text-primary-on-brand)" baseUrl={baseUrl} />
                   <span>1on1</span>
                 </button>
               )}

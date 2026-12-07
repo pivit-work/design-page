@@ -195,14 +195,15 @@ export default function MemberCard({ member: rawMember, parentId, index, showWor
         )}
         {adminMode && member.hcScore != null && (() => {
           const score = member.hcScore;
-          const hcColor = score >= 7 ? '#2dbd82' : score >= 5 ? '#f79009' : '#f04438';
+          // 색은 토큰(org_chart.css .hc-score-section.is-*) — hex 를 박으면 다크 모드에서도 라이트 색이 나왔다
+          const tone = score >= 7 ? 'is-good' : score >= 5 ? 'is-warn' : 'is-bad';
           return (
-            <div className="hc-score-section">
+            <div className={`hc-score-section ${tone}`}>
               <div className="hc-score-bar">
-                <div className="hc-score-active" style={{ width: `${score * 10}%`, background: hcColor }} />
+                <div className="hc-score-active" style={{ width: `${score * 10}%` }} />
               </div>
-              <div className="hc-score-info" style={{ color: hcColor }}>
-                <Icon src="/icons/check-heart.svg" size={14} color={hcColor} baseUrl={baseUrl} />
+              <div className="hc-score-info">
+                <Icon src="/icons/check-heart.svg" size={14} baseUrl={baseUrl} />
                 <span>{score}</span>
               </div>
             </div>

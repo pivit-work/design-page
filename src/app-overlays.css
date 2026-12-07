@@ -170,7 +170,7 @@
 
 .pw-confirm-btn.is-primary {
   background: var(--bg-brand-solid);
-  color: var(--text-white, #fff);
+  color: var(--text-primary-on-brand);
 }
 
 .pw-confirm-btn.is-primary:hover {
@@ -179,7 +179,7 @@
 
 .pw-confirm-btn.is-danger {
   background: var(--bg-error-solid);
-  color: var(--text-white, #fff);
+  color: var(--text-primary-on-brand);
 }
 
 .pw-confirm-btn.is-danger:hover {
@@ -430,3 +430,4 @@
 .pw-impersonation-banner__actions .pw-impersonation-banner__return {
   margin-left: 0;
 }
+

@@ -281,6 +281,21 @@ body {
   overflow-y: hidden;
 }
 
+/* 다크 — 눌러서 뜨는 팝오버(날짜 선택 · 필터 · 메뉴) 그림자. Figma «_Date picker menu» (16627:57054) 다크 값.
+   다크 shadow 토큰(shadow-3xl 등)은 투명이라 쓸 수 없다 — TODO: token 없음 */
+/* AI 버튼 보라 — 라이트 purple-500(#7a5af8) · 다크 purple-400(#7a5af8). Figma 17260:20206 «AI 비전 이미지 생성» · 배너 «설정».
+   다크 purple-500 은 연보라(#bdb4fe)라 흰 글자가 안 읽혔다 */
+:root { --ai-solid: var(--utility-purple-500); }
+[data-theme="dark"] {
+  --ai-solid: var(--componentColors-utility-purple-utilityPurple400);
+  --popover-shadow-dark: 0 21px 120px -12px rgba(0, 0, 0, 0.44), 0 14px 60px -2.5px rgba(0, 0, 0, 0.37);
+}
+
+/* 줄 마우스 오버 바탕 — 라이트는 종전 grayLight-50(#fafafa) 그대로, 다크는 한 단 밝은 bg-quaternary-hover.
+   grayLight-50 은 모드 구분 없는 원색이라 다크에서 줄이 하얗게 떠 글자가 안 보였다 */
+:root { --row-hover-bg: var(--colors-grayLight-50); }
+[data-theme="dark"] { --row-hover-bg: var(--colors-background-bgQuaternaryHover); }
+
 /* ── Global scrollbar ──────────────────────────────────────────────────
    스크롤되는 칸마다 얇은(8) 스크롤바가 늘 보인다 — 손잡이로 어디까지 봤고 얼마나 남았는지 가늠하는 자리라
    숨기지 않는다. 예전의 «스크롤할 때만 0.8초 보이는» 자동 숨김은 손잡이를 평소 투명으로 두어 어느 화면에서도

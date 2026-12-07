@@ -93,7 +93,7 @@ export function MemberRequestHeaderSlot({
         )}
         {canRequest && (
           <button type="button" className="ono-add-btn" onClick={onOpen} data-testid="ono-request-open">
-            <Icon src={icons?.plus} size={20} color="var(--text-white)" baseUrl={baseUrl} />
+            <Icon src={icons?.plus} size={20} color="var(--text-primary-on-brand)" baseUrl={baseUrl} />
             <span>{L.requestButton}</span>
             {requestBadge && <span data-testid="ono-btn-badge" style={{ display: 'inline-flex', marginLeft: 'var(--spacing-xs)', lineHeight: 1 }}>{requestBadge}</span>}
           </button>
@@ -104,7 +104,7 @@ export function MemberRequestHeaderSlot({
   if (!pending) {
     return (
       <button type="button" className="ono-add-btn" onClick={onOpen} data-testid="ono-request-open">
-        <Icon src={icons?.plus} size={20} color="var(--text-white)" baseUrl={baseUrl} />
+        <Icon src={icons?.plus} size={20} color="var(--text-primary-on-brand)" baseUrl={baseUrl} />
         <span>{L.requestButton}</span>
         {requestBadge && <span data-testid="ono-btn-badge" style={{ display: 'inline-flex', marginLeft: 'var(--spacing-xs)', lineHeight: 1 }}>{requestBadge}</span>}
       </button>

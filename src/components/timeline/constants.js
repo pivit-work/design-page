@@ -91,3 +91,13 @@ export const memberPalette = (memberOrKey) => {
     typeof memberOrKey === 'string' ? memberOrKey : memberOrKey?.color;
   return MEMBER_COLORS[key] || MEMBER_COLORS.gray;
 };
+
+// 같은 단계(50·100·200·600·700)를 디자인 시스템 토큰 변수로 — 다크 모드에서 utility 색이 다크 값으로 바뀐다.
+// MEMBER_COLORS 의 hex 는 라이트 값이라 다크에서도 연한 바탕·진한 글자로 남았다(스니핏 블록, Figma 16634:66867).
+// hex 로 셈을 하는 곳(미팅 그라데이션 등)은 그대로 memberPalette 를 쓴다.
+export const memberTokenPalette = (memberOrKey) => {
+  const raw = typeof memberOrKey === 'string' ? memberOrKey : memberOrKey?.color;
+  const key = MEMBER_COLORS[raw] ? raw : 'gray';
+  const t = (n) => `var(--componentColors-utility-${key}-utility${key[0].toUpperCase()}${key.slice(1)}${n})`;
+  return { bg: t(50), bgHover: t(100), border: t(200), timeText: t(600), titleText: t(700) };
+};

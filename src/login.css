@@ -29,7 +29,7 @@
   -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%); mask-image: linear-gradient(180deg, #000 0%, #000 45%, transparent 100%);
 }
 .login-topbar > * { pointer-events: auto; }
-.login-logo { width: 76px; height: 27px; display: block; flex-shrink: 0; }
+.login-logo { width: 76px; height: 27px; display: block; flex-shrink: 0; background: var(--fg-primary); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .login-topbar-spacer { width: 76px; height: 27px; flex-shrink: 0; pointer-events: none; }
 .login-mode { flex-shrink: 0; }
 
@@ -73,7 +73,7 @@
 /* [로그인] — 44 · r10 · 16/600 흰 글자 · 브랜드 바탕 */
 .login-submit {
   display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 100%; height: 44px; padding: 10px 12px;
-  border: none; border-radius: 10px; background: var(--bg-brand-solid); font-family: inherit; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--text-white); cursor: pointer;
+  border: none; border-radius: 10px; background: var(--bg-brand-solid); font-family: inherit; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--text-primary-on-brand); cursor: pointer;
 }
 .login-submit:not(:disabled):not([aria-disabled='true']):hover { background: var(--bg-brand-solid-hover); }
 /* 또는 — 선 1px border-secondary · 글자 14/500/24 text-tertiary · 사이 8 */
@@ -196,3 +196,20 @@ a.login-link:hover { text-decoration: underline; }
 .login-tool-end { align-self: flex-end; }
 /* 완료 — 큰 체크 원 56, 브랜드 */
 .login-done { align-self: center; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: 50%; background: var(--utility-brand-100); color: var(--text-brand-secondary); }
+
+/* ══ 다크 — Figma «login darkmode»(17963:81348). 라이트와 토큰이 다른 곳만 덮는다 ══
+   바탕: bg-tertiary 위에 아래쪽 민트(brand-200 — 두 모드 같은 원색 #b3fade)가 40% 지점부터 짙어지는 막(시안의 눈금 그대로).
+   아래 안내: 민트 위라 밝은 글자가 묻혀 «비밀번호를 잊으셨나요?» · «계정이 없으신가요? 회원가입»은 text-quaternary
+   (안내 한 줄 note 는 라이트와 같은 text-tertiary). 카드 안의 같은 클래스(2단계 인증 안내 등)는 그대로 둔다 */
+[data-theme="dark"] .login-page {
+  background: linear-gradient(180deg,
+    var(--bg-tertiary) 39.846%,
+    color-mix(in srgb, var(--colors-brand-200) 2%, var(--bg-tertiary)) 48.439%,
+    color-mix(in srgb, var(--colors-brand-200) 8.2%, var(--bg-tertiary)) 57.033%,
+    color-mix(in srgb, var(--colors-brand-200) 18.4%, var(--bg-tertiary)) 65.626%,
+    color-mix(in srgb, var(--colors-brand-200) 32.7%, var(--bg-tertiary)) 74.22%,
+    color-mix(in srgb, var(--colors-brand-200) 51%, var(--bg-tertiary)) 82.813%,
+    color-mix(in srgb, var(--colors-brand-200) 73.5%, var(--bg-tertiary)) 91.406%,
+    var(--colors-brand-200) 100%);
+}
+[data-theme="dark"] .login-foot :is(.login-foot-text, .login-link:not(.is-legal)) { color: var(--text-quaternary); }

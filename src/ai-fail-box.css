@@ -53,7 +53,7 @@
   border: none;
   border-radius: var(--radius-sm);
   background: var(--colors-background-bgErrorSolid, #f04438);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;

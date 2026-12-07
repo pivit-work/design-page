@@ -21,7 +21,9 @@ let server;
 let frames;
 
 before(async () => {
-  server = await createServer({ root, configFile: resolve(root, 'vite.config.js'), logLevel: 'silent', server: { middlewareMode: true, hmr: false } });
+  // cacheDir 를 따로 둔다 — 같은 node_modules/.vite 를 쓰면 이 점검이 미리 묶음을 다시 만들어, 켜 둔 개발 서버가
+  // 브라우저에 «Outdated Optimize Dep(504)»를 내고 화면이 하얗게 비었다
+  server = await createServer({ root, configFile: resolve(root, 'vite.config.js'), cacheDir: resolve(root, 'node_modules/.vite-check'), logLevel: 'silent', server: { middlewareMode: true, hmr: false } });
   frames = await server.ssrLoadModule('/src/components/frames/index.js');
 });
 after(async () => server?.close());

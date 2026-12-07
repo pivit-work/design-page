@@ -1,4 +1,4 @@
-import { memberPalette } from './constants.js';
+import { memberTokenPalette } from './constants.js';
 import { useTimelineLabels } from './timelineLabels.js';
 
 /**
@@ -26,7 +26,8 @@ import { useTimelineLabels } from './timelineLabels.js';
  */
 export default function SnippetBlock({ snippet, member, left, top, width, height, compact = false, onClick }) {
   const L = useTimelineLabels();
-  const palette = memberPalette(member);
+  // 색은 토큰 변수 — Figma: 바탕 utility-50 · 테두리 200 · 본문 700 (다크는 다크 값)
+  const palette = memberTokenPalette(member);
 
   return (
     <button

@@ -130,7 +130,7 @@
 
 /* ── 줄 ─────────────────────────────────────────────────────── */
 /* 올림 배경은 눌리는 줄에만 — 상세가 없는 표의 줄은 올려도 배경이 안 바뀐다(admin-spec §7.1 «상세가 없는 표» · PW-3451) */
-.rt-row.is-clickable:not([data-tone]):hover { background: var(--colors-grayLight-50, #fafafa); }
+.rt-row.is-clickable:not([data-tone]):hover { background: var(--row-hover-bg); }
 .rt-row.is-clickable { cursor: pointer; }
 .rt-row.is-warn { background: var(--colors-warning-50, #fffaeb); }
 .rt-row.is-error { background: var(--utility-error-50, #fef3f2); }

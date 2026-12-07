@@ -559,8 +559,9 @@ export default function SnippetModal({
   };
 
   // Progress: 채워진 섹션 수 / 전체 섹션 수 → active bar width %
-  const filledCount = SECTIONS.filter((s) => sectionTexts[s.key].trim()).length;
-  const progressPct = (filledCount / SECTIONS.length) * 100;
+  // 칸마다 채움 여부 — 위에서부터가 아니라 «채운 그 칸»만 상단바에서 차오른다.
+  const filledFlags = SECTIONS.map((s) => !!sectionTexts[s.key].trim());
+  const filledCount = filledFlags.filter(Boolean).length;
 
 
   // Body scrollTop >= 40 → top bar 에 "데일리 스니펫 · {date}" 타이틀 노출
@@ -965,8 +966,10 @@ export default function SnippetModal({
             </section>
           )}
 
-          {/* Progress bar — 섹션 채움 수만큼 active bar 가 그라디언트로 확장.
-              Figma Frame 205, r=6, active bar r=6, 5등분. */}
+          {/* Progress bar — 채운 섹션의 칸만 차오른다 (Figma Frame 205, r=6, 5등분).
+              칸마다 채움 조각이 하나씩 있고, 그라디언트는 막대 전체 폭 기준으로 칠해 떨어진 칸도
+              원래 그 자리 색이 나오며 이웃한 칸끼리는 끊김 없이 이어진다. 이어진 칸 사이 모서리는 편다.
+              차오름·비움은 clip-path 로 왼쪽에서부터 (예전 width 늘어남과 같은 0.4s 곡선). */}
           {!compactRead && (
           <div
             className="tl-snippet-progress"
@@ -974,23 +977,37 @@ export default function SnippetModal({
             aria-valuenow={filledCount}
             aria-valuemax={SECTIONS.length}
           >
-            <span
-              className="tl-snippet-progress-fill"
-              style={{ width: `${progressPct}%` }}
-              aria-hidden="true"
-            />
             {SECTIONS.map((s, i) => {
-              const thresholdPct = ((i + 1) / SECTIONS.length) * 100;
-              const isActive = progressPct >= thresholdPct - 0.01;
+              const n = SECTIONS.length;
+              const on = filledFlags[i];
+              const l = on && filledFlags[i - 1] ? 0 : 6;
+              const r = on && filledFlags[i + 1] ? 0 : 6;
               return (
                 <span
-                  key={s.key}
-                  className={`tl-snippet-progress-segment ${isActive ? 'is-active' : ''}`}
-                >
-                  {s.progressLabel || s.label}
-                </span>
+                  key={`fill-${s.key}`}
+                  className="tl-snippet-progress-fill"
+                  aria-hidden="true"
+                  style={{
+                    left: `${(i / n) * 100}%`,
+                    /* 이웃 조각과 반 픽셀 틈이 생기지 않게 마지막 칸 말고는 1px 겹친다 */
+                    width: i === n - 1 ? `${100 / n}%` : `calc(${100 / n}% + 1px)`,
+                    backgroundSize: `${n * 100}% 100%`,
+                    backgroundPosition: `${n > 1 ? (i / (n - 1)) * 100 : 0}% 0`,
+                    clipPath: on
+                      ? `inset(0 0 0 0 round ${l}px ${r}px ${r}px ${l}px)`
+                      : 'inset(0 100% 0 0 round 6px)',
+                  }}
+                />
               );
             })}
+            {SECTIONS.map((s, i) => (
+              <span
+                key={s.key}
+                className={`tl-snippet-progress-segment ${filledFlags[i] ? 'is-active' : ''}`}
+              >
+                {s.progressLabel || s.label}
+              </span>
+            ))}
           </div>
           )}
 

@@ -62,7 +62,7 @@
   justify-content: center;
   padding: 10px 12px;
   gap: 6px;
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   border: none;
   font-size: 16px;
   font-family: var(--font-family-body);
@@ -633,7 +633,7 @@
   background: var(--bg-brand-solid);
   border: none;
   border-radius: var(--radius-md);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   font-family: var(--font-family-body);
   font-weight: 600;
   font-size: var(--font-size-text-md);
@@ -1099,7 +1099,7 @@
   padding: 7px 11px;
   background: var(--bg-brand-solid);
   border-color: transparent;
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
 }
 
 .ono-member-btn-primary:hover {
@@ -1378,7 +1378,7 @@
 
 .ono-add-modal-btn-primary {
   background: var(--bg-brand-solid);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
 }
 
 .ono-add-modal-btn-primary:hover:not(:disabled) { filter: brightness(0.96); }
@@ -1411,7 +1411,7 @@ button.ono-add-modal-input { cursor: pointer; }
   min-width: 100%;
   max-height: 256px;
   overflow-y: auto;
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   border: 1px solid var(--colors-border-borderSecondary);
   border-radius: var(--radius-md);
   box-shadow: 0 12px 24px -6px rgba(10, 13, 18, 0.12), 0 4px 8px -2px rgba(10, 13, 18, 0.06);
@@ -1477,7 +1477,7 @@ button.ono-add-modal-input { cursor: pointer; }
   top: calc(100% + 4px);
   left: 0;
   width: 328px;
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   border: 1px solid var(--colors-border-borderSecondary);
   border-radius: var(--radius-md);
   box-shadow: 0 12px 24px -6px rgba(10, 13, 18, 0.12), 0 4px 8px -2px rgba(10, 13, 18, 0.06);
@@ -1722,7 +1722,7 @@ button.ono-add-modal-input { cursor: pointer; }
   font-size: 16px;
   font-weight: 600;
   line-height: 24px;
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   cursor: pointer;
 }
 /* 일시정지 / 재개 토글. 종료(빨강) 옆이라 amber 로 구분한다 —
@@ -1845,7 +1845,7 @@ button.ono-add-modal-input { cursor: pointer; }
   font-size: 12px;
   font-weight: 600;
   line-height: 18px;
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   cursor: pointer;
   /* 로케일마다 길이가 다른 문장이 들어온다 — 넘치면 줄바꿈한다. */
   overflow-wrap: anywhere;
@@ -1969,6 +1969,13 @@ button.ono-add-modal-input { cursor: pointer; }
   line-height: 20px;
   color: var(--text-tertiary);
 }
+/* 「준비도」 머리 — 아래 «매니저 관점» 같은 흐린 소제목이 아니라 굵은 제목 (Figma 16972:15528 · Text lg/Bold · text-primary) */
+.ono-start-section-title.is-strong {
+  font-weight: 700;
+  font-size: var(--font-size-text-lg);
+  line-height: 28px;
+  color: var(--text-primary);
+}
 
 /* 준비도 progress bars */
 .ono-start-prep {
@@ -1999,13 +2006,13 @@ button.ono-add-modal-input { cursor: pointer; }
 .ono-start-progress-track {
   width: 100%;
   height: 12px;
-  border-radius: 9999px;
-  background: var(--componentColors-alpha-alphaBlack5, rgba(0, 0, 0, 0.05));
+  border-radius: 4px; /* Figma 16972:15533 */
+  background: var(--componentColors-alpha-alphaBlack3);
   overflow: hidden;
 }
 .ono-start-progress-fill {
   height: 100%;
-  border-radius: 9999px;
+  border-radius: 4px;
   background: var(--componentColors-utility-blue-utilityBlue100);
 }
 
@@ -2030,7 +2037,7 @@ button.ono-add-modal-input { cursor: pointer; }
 }
 .ono-start-cta.is-cta {
   background: linear-gradient(90deg, #7873f5 0%, #ec77ab 100%);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   cursor: pointer;
   transition: filter 0.15s ease;
 }
@@ -2043,7 +2050,7 @@ button.ono-add-modal-input { cursor: pointer; }
   color: var(--utility-purple-500);
 }
 .ono-start-cta.is-done .ono-start-cta-hint {
-  color: var(--utility-purple-400);
+  color: var(--utility-purple-500); /* Figma 16972:15545 */
 }
 .ono-start-cta-left {
   display: inline-flex;
@@ -2053,7 +2060,8 @@ button.ono-add-modal-input { cursor: pointer; }
   color: var(--text-brand-secondary);
 }
 .ono-start-cta-hint {
-  font-size: 14px;
+  font-size: var(--font-size-text-xs);
+  line-height: 18px;
   font-weight: 400;
   color: var(--text-tertiary);
 }
@@ -2064,12 +2072,9 @@ button.ono-add-modal-input { cursor: pointer; }
   flex-direction: column;
   gap: 20px;
   padding: 16px;
-  border-radius: 16px;
-  /* Figma "Gradient/Linear/37": Colors/Base/white 위에 11% 불투명 핑크(#FFA4F6 0%)→블루(#B7DCFF 100%) 리니어 그라디언트(45°). tokens.css 에 그라디언트 토큰 없음 */
-  background:
-    linear-gradient(45deg, rgba(255, 164, 246, 0.11) 0%, rgba(183, 220, 255, 0.11) 100%),
-    var(--colors-base-white);
-  border: 1px solid var(--componentColors-alpha-alphaBlack5, rgba(0, 0, 0, 0.05));
+  border-radius: 8px;
+  /* Figma 16972:15546 — utility-purple-50 한 색 · 테두리 없음 (예전 «Gradient/Linear/37» 흰 바탕 그라디언트는 시안에서 빠졌다) */
+  background: var(--utility-purple-50);
 }
 .ono-start-briefing-head {
   display: flex;
@@ -2088,12 +2093,12 @@ button.ono-add-modal-input { cursor: pointer; }
   padding: 6px;
   border: 1px solid var(--componentColors-alpha-alphaBlack3, rgba(0, 0, 0, 0.03));
   border-radius: 6px;
-  background: var(--utility-purple-50);
+  background: var(--utility-purple-100); /* Figma 16972:15551 */
   font-family: inherit;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 20px;
-  color: var(--utility-purple-600);
+  color: var(--utility-purple-500);
   cursor: pointer;
 }
 /* 카드 머리 브리핑 버튼이 만드는 중 (PW-2279) — 흐리게 하지 않고 손가락만 거둔다 (정본표 «AI 기다리는 표시») */
@@ -2113,8 +2118,8 @@ button.ono-add-modal-input { cursor: pointer; }
 }
 .ono-start-briefing-text-box {
   padding: 16px;
-  border-radius: 12px;
-  background: var(--colors-base-white);
+  border-radius: 8px; /* Figma 16972:15557 */
+  background: var(--bg-quaternary);
 }
 .ono-start-briefing-text {
   margin: 0;
@@ -2168,9 +2173,8 @@ button.ono-add-modal-input { cursor: pointer; }
   flex-direction: column;
   gap: 8px;
   padding: 16px;
-  border-radius: 12px;
-  background: var(--colors-base-white);
-  border: 1px solid var(--componentColors-alpha-alphaBlack5, rgba(0, 0, 0, 0.05));
+  border-radius: 8px; /* Figma 16972:15567 — 테두리 없음 */
+  background: var(--bg-quaternary);
 }
 .ono-start-coaching-title {
   margin: 0;
@@ -2193,9 +2197,8 @@ button.ono-add-modal-input { cursor: pointer; }
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border-radius: 10px;
+  border-radius: 8px; /* Figma 16972:15582 — 테두리 없음 */
   background: var(--colors-background-bgQuaternary);
-  border: 1px solid var(--componentColors-alpha-alphaBlack5, rgba(0, 0, 0, 0.05));
 }
 .ono-start-report-text {
   margin: 0;
@@ -2217,9 +2220,8 @@ button.ono-add-modal-input { cursor: pointer; }
   flex-direction: column;
   gap: 16px;
   padding: 16px;
-  border-radius: 10px;
+  border-radius: 16px; /* Figma 16972:15587 — 테두리 없음 */
   background: var(--colors-background-bgQuaternary);
-  border: 1px solid var(--componentColors-alpha-alphaBlack5, rgba(0, 0, 0, 0.05));
 }
 .ono-start-okr-row {
   display: flex;
@@ -2245,6 +2247,7 @@ button.ono-add-modal-input { cursor: pointer; }
 }
 .ono-start-okr-bar-label {
   font-size: 12px;
+  font-weight: 600;
   color: var(--text-tertiary);
 }
 .ono-start-okr-bar-line {
@@ -2252,7 +2255,7 @@ button.ono-add-modal-input { cursor: pointer; }
   align-items: center;
   gap: 8px;
 }
-.ono-start-okr-bar-line .ono-start-progress-track { flex: 1; }
+.ono-start-okr-bar-line .ono-start-progress-track { flex: 1; background: var(--bg-secondary); /* Figma 16972:15594 */ }
 .ono-start-okr-bar-pct {
   font-size: 16px;
   font-weight: 700;
@@ -2265,6 +2268,7 @@ button.ono-add-modal-input { cursor: pointer; }
   align-items: center;
   gap: 6px;
   font-size: 12px;
+  font-weight: 500;
   color: var(--colors-text-textErrorPrimary);
 }
 /* Upward Feedback — warning(연한 크림) 박스 + 주황 텍스트 */
@@ -2277,15 +2281,17 @@ button.ono-add-modal-input { cursor: pointer; }
   background: var(--colors-background-bgWarningPrimary);
 }
 .ono-start-upward-label {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--colors-text-textWarningPrimary);
+  font-size: var(--font-size-text-xs);
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--utility-warning-700); /* Figma 16972:15622 */
 }
 .ono-start-upward-text {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--font-size-text-sm);
   line-height: 24px;
-  color: var(--colors-text-textWarningPrimary);
+  font-weight: 500;
+  color: var(--utility-warning-600); /* Figma 16972:15623 */
 }
 
 /* 매니저 관점 / Recognition 필드 */
@@ -2344,31 +2350,31 @@ button.ono-add-modal-input { cursor: pointer; }
   padding: 4px 8px;
   border: none;
   border-radius: 6px;
-  background: var(--utility-purple-500);
+  background: var(--ai-solid);
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
   line-height: 18px;
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   cursor: pointer;
 }
 .ono-start-regen-btn {
   padding: 4px 8px;
-  border: 1px solid var(--componentColors-alpha-alphaBlack3, rgba(0, 0, 0, 0.03));
+  border: 1px solid transparent; /* Figma 16972:15670 — 테두리 없음(크기는 확정 단추와 맞춰 둠) */
   border-radius: 6px;
   background: var(--utility-purple-50);
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
   line-height: 18px;
-  color: var(--utility-purple-600);
+  color: var(--utility-purple-500);
   cursor: pointer;
 }
 .ono-start-edit-btn {
   padding: 4px 8px;
   border: 1px solid var(--colors-border-borderSecondary);
   border-radius: 6px;
-  background: var(--colors-base-white);
+  background: transparent; /* Figma 16972:15637 — 테두리만 (base-white 는 다크에서 흰 단추로 떴다) */
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -2429,7 +2435,7 @@ button.ono-add-modal-input { cursor: pointer; }
   border: none;
   border-radius: 8px;
   background: var(--componentColors-utility-error-utilityError600);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -2466,10 +2472,29 @@ button.ono-add-modal-input { cursor: pointer; }
   box-sizing: border-box;
 }
 .ono-start-textarea.is-ai {
-  background: var(--utility-purple-50);
-  border-color: var(--componentColors-utility-purple-utilityPurple200);
+  background: var(--utility-purple-50); /* Figma 16972:15677 — 테두리는 기본 alpha-black-5 그대로 */
 }
 .ono-start-textarea::placeholder { color: var(--text-placeholder); }
+/* 확정한 글 칸 — 상자(테두리·바탕)는 바깥 div 가 맡고, 안에 «✓ 확정됨» + 글 (Figma 16972:15650: 패딩 12/14 · 간격 6) */
+.ono-start-textarea.is-confirmed {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  resize: none;
+}
+.ono-start-textarea.is-confirmed:focus-within { border-color: var(--colors-foreground-fgBrandPrimary); }
+.ono-start-textarea.is-confirmed .ono-start-confirmed-label { font-size: var(--font-size-text-xs); line-height: 18px; }
+.ono-start-textarea-inner {
+  flex: 1;
+  min-height: 72px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  outline: none;
+  resize: vertical;
+}
 .ono-start-textarea:focus {
   border-color: var(--colors-foreground-fgBrandPrimary);
 }
@@ -2479,7 +2504,8 @@ button.ono-add-modal-input { cursor: pointer; }
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: var(--colors-text-textWarningPrimary);
+  font-weight: 500;
+  color: var(--colors-text-textErrorPrimary); /* Figma 16972:15680 */
 }
 
 /* 역량 평가 5-segment 바 */
@@ -2497,6 +2523,7 @@ button.ono-add-modal-input { cursor: pointer; }
   width: 110px;
   flex-shrink: 0;
   font-size: 14px;
+  font-weight: 600;
   color: var(--text-secondary);
 }
 .ono-start-rating {
@@ -2513,8 +2540,8 @@ button.ono-add-modal-input { cursor: pointer; }
 .ono-start-rating-seg {
   flex: 1;
   height: 12px;
-  border-radius: 9999px;
-  background: var(--componentColors-alpha-alphaBlack5, rgba(0, 0, 0, 0.05));
+  border-radius: 4px; /* Figma 16972:15724 */
+  background: var(--componentColors-alpha-alphaBlack3);
 }
 /* 매니저가 직접 클릭해 평가하는 막대 — cursor + hover 피드백 (spec §4.1.5) */
 .ono-start-rating-seg.is-clickable {
@@ -2540,7 +2567,7 @@ button.ono-add-modal-input { cursor: pointer; }
   text-align: right;
   font-size: 14px;
   font-weight: 600;
-  color: var(--text-primary);
+  color: var(--text-secondary); /* Figma 16972:15729 */
   flex-shrink: 0;
 }
 .ono-start-rating-num.is-warn { color: var(--colors-text-textWarningPrimary); }
@@ -2698,14 +2725,14 @@ button.ono-add-modal-input { cursor: pointer; }
 }
 .ono-start-footer-disabled {
   background: var(--bg-brand-solid);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   opacity: 0.45;
   cursor: not-allowed;
 }
 /* 녹음 중일 때 푸터 우측 버튼: "1on1 종료" (error solid) */
 .ono-start-footer-end {
   background: var(--colors-background-bgErrorSolid);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   border: none;
   border-radius: 10px;
 }
@@ -3156,7 +3183,7 @@ button.ono-add-modal-input { cursor: pointer; }
   font-family: inherit;
   font-size: var(--font-size-text-sm);
   font-weight: 600;
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   cursor: pointer;
 }
 /* 생성 중(aria-busy)은 회색으로 바꾸지 않는다 — 도는 표시가 보여야 한다 */
@@ -3582,7 +3609,7 @@ button.ono-add-modal-input { cursor: pointer; }
   font-size: 12px;
   padding: 6px 14px;
   background: var(--componentColors-utility-error-utilityError600);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   border: none;
   border-radius: 6px;
   cursor: pointer;
@@ -3693,6 +3720,11 @@ button.ono-add-modal-input { cursor: pointer; }
   color: var(--text-secondary);
   border: 0.5px solid var(--fg-quaternary);
   box-shadow: 0 4px 3px var(--colors-effects-shadows-shadowLg01, rgba(10, 13, 18, 0.08));
+}
+/* 다크 — 공용 세그먼트(.seg-control, App.css)와 같은 시안(Figma 17926:79890): 고른 칸 흰 바탕 · text-quaternary 글씨 */
+[data-theme="dark"] .ono-guide-step.is-current {
+  background: var(--colors-base-white);
+  color: var(--text-quaternary);
 }
 .ono-guide-step-num {
   font-variant-numeric: tabular-nums;
@@ -4367,7 +4399,7 @@ button.ono-add-modal-input { cursor: pointer; }
   font-size: var(--font-size-text-md);
   font-weight: 600;
   line-height: var(--line-height-text-md);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   cursor: pointer;
   overflow-wrap: anywhere;
 }
@@ -4431,7 +4463,7 @@ button.ono-add-modal-input { cursor: pointer; }
 .ono-done-share-go {
   border: none;
   background: var(--bg-brand-solid);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
 }
 .ono-done-share-abort {
   border: 1px solid var(--border-secondary);
@@ -4544,7 +4576,7 @@ button.ono-add-modal-input { cursor: pointer; }
   border: 1px solid transparent;
   border-radius: var(--radius-md);
   background: var(--bg-brand-solid);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   font-size: var(--font-size-text-md);
   font-weight: 600;
   line-height: var(--line-height-text-md);
@@ -4912,7 +4944,7 @@ button.ono-add-modal-input { cursor: pointer; }
 /* 연동 확인 동그라미는 글자 묶음에서 12 (17413:26531) */
 .ood-calendar-ok { margin-left: 4px; }
 .ood-schedule-hint { font-size: 14px; font-weight: 400; line-height: 20px; color: var(--text-tertiary); }
-.ood-schedule-btn { padding: 10px 14px; background: var(--bg-brand-solid); border: none; border-radius: 10px; font-family: inherit; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--text-white); cursor: pointer; }
+.ood-schedule-btn { padding: 10px 14px; background: var(--bg-brand-solid); border: none; border-radius: 10px; font-family: inherit; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--text-primary-on-brand); cursor: pointer; }
 .ono-member-card.is-clickable { cursor: pointer; }
 /* 코칭 지표 칸도 누르면 지난 1on1 목록으로 간다 (PW-1493) — 같은 화면 팀원 카드의 «눌리는 카드» 모양을 값 그대로 쓴다. */
 .ono-kpi-card.is-clickable { cursor: pointer; }
@@ -4981,7 +5013,7 @@ button.ono-add-modal-input { cursor: pointer; }
 .omn-field-foot .omn-status { margin-left: auto; }
 .omn-placeholder { font-size: 14px; font-weight: 500; line-height: 20px; color: var(--text-secondary); }
 .omn-error { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--utility-error-200); border-radius: var(--radius-lg); background: var(--utility-error-50); font-size: 14px; font-weight: 500; line-height: 20px; color: var(--utility-error-700); }
-.omn-error-retry { flex: none; padding: 6px 12px; border: none; border-radius: var(--radius-sm); background: var(--colors-background-bgErrorSolid); color: var(--text-white); font-family: inherit; font-size: 12px; font-weight: 600; line-height: 18px; cursor: pointer; }
+.omn-error-retry { flex: none; padding: 6px 12px; border: none; border-radius: var(--radius-sm); background: var(--colors-background-bgErrorSolid); color: var(--text-primary-on-brand); font-family: inherit; font-size: 12px; font-weight: 600; line-height: 18px; cursor: pointer; }
 .omn-limit { font-size: 12px; font-weight: 500; line-height: 18px; color: var(--utility-error-700); }
 
 /* ═══ 최초 1on1 진행 셋업 모달 (MicPermissionModal / ManagerAssignModal)
@@ -5005,7 +5037,7 @@ button.ono-add-modal-input { cursor: pointer; }
 .ons-btn { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 10px 16px; border: none; border-radius: var(--radius-md); font-family: inherit; font-size: 16px; font-weight: 600; line-height: 24px; cursor: pointer; white-space: nowrap; }
 .ons-btn.is-outline { background: transparent; border: 1px solid var(--border-secondary); color: var(--text-secondary); }
 .ons-btn.is-brand-soft { background: var(--bg-brand-secondary); color: var(--text-brand-tertiary); }
-.ons-btn.is-brand { background: var(--bg-brand-solid); color: var(--text-white); }
+.ons-btn.is-brand { background: var(--bg-brand-solid); color: var(--text-primary-on-brand); }
 
 /* 마이크 권한 모달 */
 .ons-warning { padding: 6px 16px; background: var(--bg-warning-primary); border-radius: var(--radius-md); font-size: 16px; font-weight: 600; line-height: 24px; color: var(--colors-text-textWarningPrimary); }
@@ -5996,3 +6028,24 @@ button.ono-add-modal-input { cursor: pointer; }
   align-items: center;
   gap: var(--spacing-sm);
 }
+
+/* 다크 — 팝오버 그림자는 Figma 다크 값(index.css --popover-shadow-dark) */
+[data-theme="dark"] :is(.ono-add-modal-menu, .ono-add-modal-datepicker) {
+  box-shadow: var(--popover-shadow-dark);
+}
+
+/* 다크 — AI 가이드 생성 · 다음 버튼도 시안의 AI 보라(--ai-solid)에 흰 글자로 (purple-600 은 다크에서 연보라) */
+[data-theme="dark"] :is(.ono-guide-generate, .ono-guide-nav-next) {
+  background: var(--ai-solid);
+  color: var(--text-primary-on-brand);
+}
+
+/* 다크 — 1on1 상세 창(Figma 17413:26357). AI 요약 상자의 연한 그라데이션은 라이트 전용 원색이라
+   다크에서 흰 상자로 떴다 → utility-purple-50. 안 고른 제목 탭은 fg-quaternary */
+[data-theme="dark"] :is(.ood-ai-card, .ono-done-ai) { background: var(--utility-purple-50); }
+[data-theme="dark"] .tl-group-modal.ood-shell .tl-tab:not(.is-active) { color: var(--fg-quaternary); }
+
+/* 다크 — 1on1 진행(LIVE) 화면. 흰 원색(base-white)이라 다크에서 하얗게 뜨던 상자들을 1on1 상세 창 다크 시안(17413:26357)과
+   같은 토큰으로: 녹음 바 alpha-white-90 (AI 브리핑 상자·안쪽 블록은 시안 16972:15546 대로 기본 규칙에서 토큰으로 칠한다) */
+[data-theme="dark"] .ono-start-rec-bar { background: var(--alpha-white-90); }
+

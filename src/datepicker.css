@@ -8,7 +8,7 @@
   z-index: 200;
   width: 328px;
   box-sizing: border-box;
-  background: var(--bg-quaternary, #ffffff);
+  background: var(--bg-secondary);
   border: 1px solid var(--border-secondary-alt, rgba(0, 0, 0, 0.08));
   border-radius: 16px;
   box-shadow:
@@ -319,4 +319,9 @@
 .dp-datepicker.is-flat .dp-datepicker-grid.is-months .dp-datepicker-cell,
 .dp-datepicker.is-flat .dp-datepicker-grid.is-years .dp-datepicker-cell {
   width: 100%;
+}
+
+/* 다크 — 팝오버 그림자는 Figma 다크 값(index.css --popover-shadow-dark) */
+[data-theme="dark"] :is(.dp-datepicker) {
+  box-shadow: var(--popover-shadow-dark);
 }

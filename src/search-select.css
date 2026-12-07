@@ -42,7 +42,7 @@
   z-index: 2147483100;
   min-width: 160px;
   padding: 4px;
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-md, 10px);
   box-shadow: 0 8px 32px rgba(10, 13, 18, 0.12);
@@ -103,3 +103,8 @@
   color: var(--text-secondary);
 }
 .dp-search-select-empty { padding: 16px 10px; font-size: 11px; color: var(--text-secondary); text-align: center; }
+
+/* 다크 — 팝오버 그림자는 Figma 다크 값(index.css --popover-shadow-dark) */
+[data-theme="dark"] :is(.dp-search-select-menu) {
+  box-shadow: var(--popover-shadow-dark);
+}

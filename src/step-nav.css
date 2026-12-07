@@ -14,7 +14,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--alpha-black-3);
   padding: 8px;
   border: none;
   border-radius: 8px;
@@ -27,7 +27,7 @@
 }
 
 .dp-step-nav-btn:not(:disabled):hover {
-  background: rgba(0, 0, 0, 0.05);
+  background: var(--alpha-black-5);
 }
 
 .dp-step-nav-btn:disabled {
@@ -46,5 +46,5 @@
 }
 
 .dp-step-nav-btn.dp-step-nav-btn--static:hover {
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--alpha-black-3);
 }

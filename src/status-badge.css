@@ -1220,17 +1220,18 @@
   color: var(--componentColors-utility-gray-utilityGray700);
 }
 
+/* Situation · Behavior · Impact 회색 칩 — Figma 16972:15673 (utility-gray 50/200/700) */
 .ono-start-topic-badge {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
   border-radius: 8px;
-  background: var(--colors-grayLight-50);
-  border: 1px solid var(--componentColors-alpha-alphaBlack3, rgba(0, 0, 0, 0.03));
+  background: var(--utility-gray-50);
+  border: 1px solid var(--utility-gray-200);
   font-size: 12px;
   font-weight: 500;
   line-height: 18px;
-  color: var(--text-secondary);
+  color: var(--utility-gray-700);
   white-space: nowrap;
 }
 
@@ -1245,7 +1246,7 @@
   font-size: 12px;
   font-weight: 500;
   line-height: 18px;
-  color: var(--colors-text-textBrandTertiary);
+  color: var(--utility-brand-700); /* Figma 16972:15632 */
   white-space: nowrap;
 }
 
@@ -1326,7 +1327,7 @@
 
 /* ── Role Badge ── */
 .role-badge {
-  color: white;
+  color: var(--text-primary-on-brand); /* 라이트 #ffffff 그대로 · 다크 #f7f7f7(시안) */
   font-size: 12px;
   font-weight: 700;
   line-height: 18px;

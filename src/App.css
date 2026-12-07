@@ -26,9 +26,12 @@
 .sidebar-top { display: flex; flex-direction: column; gap: 20px; flex: 1 1 auto; min-height: 0; }
 .logo-wrap { padding: 4px; display: flex; align-items: center; gap: var(--spacing-md); } /* 로고 · (베타 마크) 사이 8 (Figma 17816:27362) */
 .logo-wrap img { width: 76px; height: 27px; display: block; }
+/* Pivit 로고 · Beta 마크 — SVG 는 모양(mask)만, 색은 토큰. 라이트 #2C3744 · 다크 #ECECED(시안 16596:48857) = fg-primary */
+.logo-mark { display: block; flex-shrink: 0; background: var(--fg-primary); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
+.logo-pivit { width: 76px; height: 27px; }
 /* 「Beta」 마크 — 로고 오른쪽, 0.5px fg-tertiary 테두리 · r2 · 안쪽 4 · 글자 그림 17.68×6.66 (Figma 17816:27362). 서비스가 베타인 동안 Sidebar `beta` 로 켠다. */
 .logo-beta { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; padding: var(--spacing-xs); border: 0.5px solid var(--fg-tertiary); border-radius: 2px; flex-shrink: 0; }
-.logo-beta img { width: 17.68px; height: 6.66px; display: block; }
+.logo-beta-mark { width: 17.68px; height: 6.66px; background: var(--text-primary); } /* beta-mark.svg 의 #596069 = text-primary(라이트) */
 /* 회사 로고 (pivit-work PW-2634 · arch-nav-routing-policy §1-로고) — Pivit 로고 자리(76×27)와 같은 높이 27 에 맞추고, 아주 긴 로고는 너비 168(판 200 − 안쪽 12×2 − 로고 칸 4×2)에 맞춘다. 비율 유지 · 왼쪽 정렬 · 자르지 않는다. */
 .logo-wrap img.logo-company { width: auto; height: auto; max-height: 27px; max-width: 168px; object-fit: contain; }
 /* 회사 로고를 불러오는 동안의 빈 자리 — Pivit 로고와 같은 높이라 다 불러와도 메뉴가 밀리지 않는다. */
@@ -205,7 +208,9 @@
    active item 의 offsetLeft/Top/Width/Height 를 inline style 로 전달. */
 .seg-indicator {
   position: absolute;
-  background: var(--colors-base-white);
+  /* 시안(PDS Segmented control «Segment 1») = fg-light — 라이트 #ffffff 그대로, 다크 #76797f.
+     고정 흰색(base-white)이면 다크에서 흰 바탕에 밝은 글씨가 돼 고른 칸이 안 읽혔다 */
+  background: var(--fg-light);
   border: 0.5px solid var(--colors-foreground-fgQuaternary);
   border-radius: 8px;
   box-shadow: 0 4px 6px -1px var(--colors-effects-shadows-shadowLg01);
@@ -234,6 +239,12 @@
 .seg-item.is-active {
   color: var(--text-secondary);
 }
+/* 다크 — 시안(Figma 17926:79890 · 16538:3101 다크 프레임)은 고른 칸만 색을 따로 묶었다:
+   바탕 base-white(흰색) · 글씨 text-quaternary(짙은 회색). 테두리·바깥 틀·안 고른 글씨는 라이트와 같은 토큰.
+   글씨는 화면마다 덮어쓴 규칙(.admin-canvas / .evc-shell / .evnav-groups 의 .seg-item.is-active → text-primary)보다
+   세게 걸어야 흰 칸 위에 밝은 글씨가 올라가지 않는다 — .seg-item 을 두 번 적어 우선순위를 올린다 */
+[data-theme="dark"] .seg-control .seg-indicator { background: var(--colors-base-white); }
+[data-theme="dark"] .seg-control .seg-item.seg-item.is-active { color: var(--text-quaternary); }
 /* 고를 수 없는 segment. 값·모양은 design-page 가 이미 쓰는 disabled 관례 그대로
    (.tl-group-modal-btn:disabled / .intg-btn:disabled / .evc-btn:disabled 와 동일).
    왜 못 고르는지는 컨트롤이 모른다 — caller 가 바깥에 안내 문구로 적는다. */

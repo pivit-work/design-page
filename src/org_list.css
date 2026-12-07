@@ -239,7 +239,7 @@
 }
 /* 줄에 마우스를 올리면 붙는 이름 칸도 같은 색이 된다 — 붙는 칸은 줄 바탕을 물려받지 않는다(roster-table.css). */
 .ol-table .rt-row:not([data-tone]):hover td.is-sticky {
-  background: var(--colors-grayLight-50);
+  background: var(--row-hover-bg);
 }
 .ol-name {
   display: flex;

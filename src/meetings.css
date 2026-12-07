@@ -104,8 +104,9 @@
   border-radius: 6px;
   overflow: hidden;
 }
+/* 진행 중 행 — utility-brand-50(라이트 #f1fffa 그대로 · 다크 짙은 초록). emerald-50 원색은 다크에서도 흰빛이라 글자가 묻혔다 */
 .mtg-row.is-ongoing {
-  background: var(--colors-emerald-50);
+  background: var(--utility-brand-50);
 }
 .mtg-row.is-dimmed {
   opacity: 0.5;
@@ -256,7 +257,7 @@
   background: var(--colors-background-bgBrandSolid);
   border: none;
   border-radius: 10px;
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   font-family: inherit;
   font-size: 16px;
   line-height: 24px;
@@ -585,7 +586,7 @@
   background: var(--colors-background-bgErrorSolid);
   border: none;
   border-radius: 10px;
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   font-family: inherit;
   font-size: 16px;
   line-height: 24px;
@@ -606,7 +607,7 @@
   background: var(--colors-background-bgBrandSolid);
   border: none;
   border-radius: 10px;
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   font-family: inherit;
   font-size: 16px;
   line-height: 24px;
@@ -979,7 +980,7 @@ input.mtg-record-action-title::placeholder {
   max-height: 320px;
   overflow-y: auto;
   padding: 6px 0;
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   border-radius: 10px;
   box-shadow:
     0 12px 16px -4px rgba(10, 13, 18, 0.08),
@@ -1581,7 +1582,7 @@ input.mtg-record-action-title::placeholder {
   border-radius: 8px;
   border: none;
   background: var(--colors-background-bgErrorSolid);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   font-size: 14px;
   line-height: 20px;
   font-weight: 600;
@@ -1705,7 +1706,7 @@ input.mtg-record-action-title::placeholder {
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   cursor: pointer;
   flex-shrink: 0;
   transition: filter 0.15s ease;
@@ -1788,7 +1789,7 @@ input.mtg-record-action-title::placeholder {
 .mtg-rec-widget-wave { display: flex; align-items: flex-end; gap: 6px; height: 14px; }
 .mtg-rec-widget-wave span { width: 4px; border-radius: 6px; background: var(--utility-blue-500); }
 .mtg-rec-widget-wave.is-live span { transition: height 0.06s linear; }
-.mtg-rec-widget-stop { width: 90px; padding: 10px 12px; border: none; border-radius: 10px; background: var(--colors-background-bgErrorSolid); font-family: inherit; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--text-white); cursor: pointer; }
+.mtg-rec-widget-stop { width: 90px; padding: 10px 12px; border: none; border-radius: 10px; background: var(--colors-background-bgErrorSolid); font-family: inherit; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--text-primary-on-brand); cursor: pointer; }
 
 /* ── 대화 내비게이터 한 줄 (PW-578 · 1on1 이 이 위젯을 함께 쓴다) ──────────────
    policy §5.7.4 (ㄱ) 「한 몸」 — 녹음 줄 «아래 한 줄»로만 붙는다. 스크립트 전문은
@@ -2029,3 +2030,8 @@ input.mtg-record-action-title::placeholder {
 /* 창 높이는 내용만큼(최대 화면−48) — «그룹 추가» 창(.tl-group-modal)의 고정 높이 428 대신. 본문만 스크롤, 아래 버튼 줄은 제자리 */
 .tl-group-modal.mtg-import-shell { height: auto; max-height: calc(100vh - 48px); }
 /* 안쪽 스크롤은 modal-shell.css `.is-body-scroll` 이 본문에만 건다 — 창 제목은 제자리 (PW-2992 3회차) */
+
+/* 다크 — 팝오버 그림자는 Figma 다크 값(index.css --popover-shadow-dark) */
+[data-theme="dark"] :is(.mtg-action-person-popover, .meeting-sync-toast) {
+  box-shadow: var(--popover-shadow-dark);
+}

@@ -6,10 +6,10 @@ import {
   HEADER_H,
   SUBHEADER_H,
   BOTTOM_H,
-  SNIPPET_COLORS,
   TODAY_STR,
   getTodayStr,
   formatIsoDate,
+  memberTokenPalette,
 } from './constants.js';
 import { formatGanttHour, useTimelineLabels } from './timelineLabels.js';
 import DayEventsPopover from './DayEventsPopover.jsx';
@@ -29,6 +29,9 @@ import MeetingBlock from './MeetingBlock.jsx';
 import SnippetBlock from './SnippetBlock.jsx';
 import useTimelineData from './useTimelineData.js';
 import { ganttEmptyState } from './ganttEmptyState.js';
+
+// «+N개» 회색 상자 — 다크에서 바뀌는 utility-gray 토큰 (memberTokenPalette)
+const GRAY_TOKENS = memberTokenPalette('gray');
 
 // 스니핏 블록 여백 — 시안(timeline-feed-view.jsx GanttView)의 주별 셀과 같은 비율.
 const SNIPPET_INSET_Y = 8;
@@ -406,10 +409,10 @@ const TimelineGrid = forwardRef(function TimelineGrid(
                   width: c.width,
                   height: c.height,
                   // 주 보기 «+N개» 상자와 같은 회색 (CalendarWeekView 의 more 칸)
-                  '--event-bg': SNIPPET_COLORS.gray.bg,
-                  '--event-bg-hover': SNIPPET_COLORS.gray.bgHover,
-                  borderColor: SNIPPET_COLORS.gray.border,
-                  color: SNIPPET_COLORS.gray.titleText,
+                  '--event-bg': GRAY_TOKENS.bg,
+                  '--event-bg-hover': GRAY_TOKENS.bgHover,
+                  borderColor: GRAY_TOKENS.border,
+                  color: GRAY_TOKENS.titleText,
                 }}
                 aria-label={L.ganttMoreAria(c.items.length)}
                 onClick={(e) => {

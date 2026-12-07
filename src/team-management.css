@@ -271,7 +271,7 @@
   position: absolute;
   z-index: 500;
   min-width: 168px;
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-md, 10px);
   box-shadow:
@@ -423,7 +423,7 @@
 .tm-popover {
   position: absolute;
   z-index: 200;
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg, 12px);
   box-shadow:
@@ -672,7 +672,7 @@
   left: 0;
   right: 0;
   z-index: 100;
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-lg, 12px);
   box-shadow:
@@ -872,4 +872,9 @@
 /* 글 모양은 공용 `LoadingState`. 여기는 남은 칸을 채우는 자리만 (PW-1010) */
 .tm-loading {
   flex: 1;
+}
+
+/* 다크 — 팝오버 그림자는 Figma 다크 값(index.css --popover-shadow-dark) */
+[data-theme="dark"] :is(.tm-menu, .tm-popover, .tm-add-member-dropdown) {
+  box-shadow: var(--popover-shadow-dark);
 }

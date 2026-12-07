@@ -742,7 +742,7 @@ export default function OkrPage({ icons, baseUrl }) {
             <button className="okr-ghost-btn" onClick={() => setSetupOpen(true)}>OKR 설정</button>
             <button className="okr-ghost-btn" onClick={() => setCtxOpen(true)}>컨텍스트 설정</button>
             <button className="okr-write-btn is-inline" onClick={() => setComposeOpen(true)}>
-              <Icon src={icons.plus} size={20} color="var(--text-white)" baseUrl={baseUrl} />
+              <Icon src={icons.plus} size={20} color="var(--text-primary-on-brand)" baseUrl={baseUrl} />
               <span>작성</span>
             </button>
           </div>
@@ -751,7 +751,7 @@ export default function OkrPage({ icons, baseUrl }) {
       ) : activeTab === 'team' ? (
         <>
           <button className="okr-write-btn" onClick={() => setComposeOpen(true)}>
-            <Icon src={icons.plus} size={20} color="var(--text-white)" baseUrl={baseUrl} />
+            <Icon src={icons.plus} size={20} color="var(--text-primary-on-brand)" baseUrl={baseUrl} />
             <span>작성</span>
           </button>
           <OkrTeamCanvas data={TEAM_OKR} icons={icons} baseUrl={baseUrl} />
@@ -759,7 +759,7 @@ export default function OkrPage({ icons, baseUrl }) {
       ) : activeTab === 'personal' ? (
         <>
           <button className="okr-write-btn" onClick={() => setComposeOpen(true)}>
-            <Icon src={icons.plus} size={20} color="var(--text-white)" baseUrl={baseUrl} />
+            <Icon src={icons.plus} size={20} color="var(--text-primary-on-brand)" baseUrl={baseUrl} />
             <span>작성</span>
           </button>
           <OkrPersonalCanvas data={PERSONAL_OKR} icons={icons} baseUrl={baseUrl} />

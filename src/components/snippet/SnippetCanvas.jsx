@@ -210,7 +210,7 @@ export default function SnippetCanvas({
           </p>
         </div>
         <button type="button" className="snippet-write-btn" onClick={onWriteSnippet}>
-          <Icon src="/icons-solid/pencil-01.svg" size={20} color="var(--text-white)" baseUrl={baseUrl} />
+          <Icon src="/icons-solid/pencil-01.svg" size={20} color="var(--text-primary-on-brand)" baseUrl={baseUrl} />
           <span>{L.write}</span>
         </button>
       </div>

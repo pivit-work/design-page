@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CloseGlyph } from '../shared/lineIcons.jsx';
-import { SNIPPET_COLORS } from './constants.js';
+import { memberTokenPalette } from './constants.js';
 import { useTimelineLabels, formatWeekdayShort, formatMonthDay } from './timelineLabels.js';
 
 const parseIsoDate = (s) => {
@@ -99,7 +99,7 @@ export default function DayEventsPopover({
 
         <div className="tl-day-popover-events">
           {events.map((ev) => {
-            const palette = SNIPPET_COLORS[ev.color] || SNIPPET_COLORS.gray;
+            const palette = memberTokenPalette(ev.color);
             return (
               <div
                 key={ev.id}

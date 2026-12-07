@@ -51,7 +51,7 @@ export default function OneOnOneDashboardCanvas({
           </div>
           {onAddClick && (
             <button type="button" className="btn-add" onClick={onAddClick}>
-              {Icon && <Icon src={addIcon} size={20} color="var(--text-white)" />}
+              {Icon && <Icon src={addIcon} size={20} color="var(--text-primary-on-brand)" />}
               {addLabel && <span className="btn-text">{addLabel}</span>}
             </button>
           )}

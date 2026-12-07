@@ -32,11 +32,14 @@ export default function LoginShell({
   foot,
   fluid = false,
 }) {
+  // 로고는 SVG 를 모양(mask)으로만 쓰고 색은 토큰(fg-primary)이 칠한다 — <img> 는 파일에 박힌 색(#2C3744) 그대로라
+  // 다크에서 어두운 바탕에 묻혔다. 시안: 라이트 #2C3744 · 다크 #ECECED(Figma 17963:81405) = fg-primary
+  const logoUrl = `url("${assetUrl(baseUrl, 'logo.svg')}")`;
   return (
     <div className={fluid ? 'login-page is-fluid' : 'login-page'} data-mode={mode}>
       {/* 위 띠 — 로고 · 전환 컨트롤 · 로고 폭 빈칸(컨트롤이 정중앙에 오게). 스크롤해도 위에 붙고 뒤가 흐려진다 */}
       <div className="login-topbar">
-        <img className="login-logo" src={assetUrl(baseUrl, 'logo.svg')} alt="Pivit" draggable={false} />
+        <span className="login-logo" role="img" aria-label="Pivit" style={{ WebkitMaskImage: logoUrl, maskImage: logoUrl }} />
         <div className="login-mode">
           <SegmentedControl
             ariaLabel={`${modeLabels.login} · ${modeLabels.signup}`}

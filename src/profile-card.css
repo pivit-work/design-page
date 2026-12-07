@@ -341,7 +341,7 @@
 .profile-btn-primary {
   padding: 10px var(--spacing-lg);
   background: var(--bg-brand-solid);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
 }
 .profile-btn-primary:hover { background: var(--colors-background-bgBrandSolidHover); }
 /* 미팅잡기 · 메시지 — 옅은 초록 바탕 초록 글씨, 옆 16 */
@@ -1297,3 +1297,4 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+

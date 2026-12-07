@@ -119,7 +119,7 @@ const DEFAULT_START_LABELS = {
   meManager: '나 (매니저)',
   readiness: '준비도',
   // 전체 생성 CTA
-  ctaDone: 'AI 초안 생성 완료: {{confirmed}}/{{total}} 항목 확정됨',
+  ctaDone: 'AI 초안 생성 완료 — {{confirmed}}/{{total}} 항목 확정됨',
   ctaDoneHint: '검토 후 확정하세요',
   ctaGenerating: 'AI 초안 생성 중...',
   ctaGenerate: 'AI 브리핑 및 매니저 관점 초안 전체 생성',
@@ -759,41 +759,31 @@ export default function StartOneOnOneView({
               · 매니저: 매니저 관점 4섹션 확정 비율 (내부 confirmedCount 자동) */}
           {(() => {
             const managerReadyPct = Math.round((confirmedCount / activeTotal) * 100);
-            const managerColor =
-              managerReadyPct === 100
-                ? 'var(--utility-green-600, #16A34A)'
-                : managerReadyPct > 0
-                  ? 'var(--colors-text-textWarningPrimary, #d97706)'
-                  : 'var(--text-tertiary, #888)';
-            const memberColor = 'var(--text-brand-primary, #2563EB)';
+            /* 색은 CSS 토큰 한 벌 — 숫자 utility-blue-500 · 막대 utility-blue-100 (Figma 16972:15527).
+               예전엔 멤버가 없는 변수(--text-brand-primary)의 대체값 #2563EB 로, 매니저는 진행률별 3색으로 칠해 시안과 달랐다 */
             const rows = [
               {
                 who: member?.name ?? L.memberFallback,
                 pct: memberReadyPct,
-                color: memberColor,
               },
               {
                 who: L.meManager,
                 pct: managerReadyPct,
-                color: managerColor,
               },
             ];
             return (
               <div className="ono-start-section">
-                <span className="ono-start-section-title">{L.readiness}</span>
+                <span className="ono-start-section-title is-strong">{L.readiness}</span>
                 <div className="ono-start-prep">
                   {rows.map((b) => (
                     <div key={b.who} className="ono-start-prep-row">
                       <div className="ono-start-prep-meta">
                         <span className="ono-start-prep-who">{b.who}</span>
-                        <span
-                          className="ono-start-prep-pct"
-                          style={{ color: b.color }}
-                        >
+                        <span className="ono-start-prep-pct">
                           {b.pct == null ? '\u00a0' : `${b.pct}%`}
                         </span>
                       </div>
-                      <ProgressBar pct={b.pct} color={b.color} />
+                      <ProgressBar pct={b.pct} />
                     </div>
                   ))}
                 </div>
@@ -806,7 +796,7 @@ export default function StartOneOnOneView({
           {(anyAiGenerated || briefingGenerated) && generatingSection !== 'all' ? (
             <div className="ono-start-cta is-done">
               <span className="ono-start-cta-left">
-                <Icon src="/icons-solid/check-circle.svg" size={20} color="var(--utility-purple-500, #7a5af8)" baseUrl={baseUrl} />
+                <Icon src="/icons-solid/check.svg" size={20} color="var(--utility-purple-500)" baseUrl={baseUrl} />
                 {fill(L.ctaDone, { confirmed: confirmedCount, total: activeTotal })}
               </span>
               <span className="ono-start-cta-hint">{L.ctaDoneHint}</span>
@@ -818,7 +808,7 @@ export default function StartOneOnOneView({
               onClick={() => handleGenerate()}
               disabled={!onGenerateDrafts || isGenerating}
             >
-              <Icon src="/icons-solid/ai-chat-01.svg" size={20} color="var(--text-white)" baseUrl={baseUrl} />
+              <Icon src="/icons-solid/ai-chat-01.svg" size={20} color="var(--text-primary-on-brand)" baseUrl={baseUrl} />
               {generatingSection === 'all'
                 ? L.ctaGenerating
                 : L.ctaGenerate}
@@ -1064,7 +1054,8 @@ export default function StartOneOnOneView({
                         ))}
                       </div>
                     )}
-                    {confirmed[sec.key] && (
+                    {/* 확정 표시 — 글 칸은 상자 안 맨 위에 (Figma 16972:15652), 역량 평가는 막대 위에 */}
+                    {confirmed[sec.key] && sec.kind !== 'textarea' && (
                       <span className="ono-start-confirmed-label">✓ {L.confirmed}</span>
                     )}
                     {/* 실패는 해당 필드 안, 입력 바로 위에 붙는다. 이미 받은 초안이
@@ -1078,9 +1069,19 @@ export default function StartOneOnOneView({
                         labels={L}
                       />
                     )}
-                    {sec.kind === 'textarea' ? (
+                    {sec.kind === 'textarea' && confirmed[sec.key] ? (
+                      <div className="ono-start-textarea is-confirmed">
+                        <span className="ono-start-confirmed-label">✓ {L.confirmed}</span>
+                        <textarea
+                          className="ono-start-textarea-inner"
+                          placeholder={L.textareaPlaceholder}
+                          value={sectionValue(sec.key)}
+                          onChange={(e) => setSectionValue(sec.key, e.target.value)}
+                        />
+                      </div>
+                    ) : sec.kind === 'textarea' ? (
                       <textarea
-                        className={`ono-start-textarea ${aiGenerated[sec.key] && !confirmed[sec.key] ? 'is-ai' : ''}`}
+                        className={`ono-start-textarea ${aiGenerated[sec.key] ? 'is-ai' : ''}`}
                         placeholder={L.textareaPlaceholder}
                         value={sectionValue(sec.key)}
                         onChange={(e) => setSectionValue(sec.key, e.target.value)}
@@ -1106,9 +1107,10 @@ export default function StartOneOnOneView({
                         <p className="ono-start-cap-hint">{L.capHint}</p>
                       </>
                     )}
-                    {aiGenerated[sec.key] && (
+                    {/* 확정하면 경고를 내린다 — «미확정 내용은 반영되지 않습니다» 가 더는 맞지 않다 (Figma 16972:15657 숨김) */}
+                    {aiGenerated[sec.key] && !confirmed[sec.key] && (
                       <p className="ono-start-ai-warn">
-                        <Icon src="/icons-solid/alert-triangle.svg" size={12} color="var(--colors-text-textWarningPrimary, #dc6803)" baseUrl={baseUrl} />
+                        <Icon src="/icons-solid/alert-triangle.svg" size={12} color="var(--colors-text-textErrorPrimary)" baseUrl={baseUrl} />
                         {L.aiWarn}
                       </p>
                     )}

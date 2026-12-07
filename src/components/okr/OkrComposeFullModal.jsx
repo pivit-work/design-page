@@ -877,7 +877,7 @@ export default function OkrComposeFullModal({
                 </button>
               )}
               <button disabled={readOnly} type="button" className="okr-cf-add-btn" onClick={addObjective}>
-                <Icon src={icons.plus} size={18} color="var(--text-white)" baseUrl={baseUrl} />
+                <Icon src={icons.plus} size={18} color="var(--text-primary-on-brand)" baseUrl={baseUrl} />
                 <span>{objectives.length ? L.addObjective : L.addFirst}</span>
               </button>
             </div>

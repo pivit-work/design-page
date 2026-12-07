@@ -867,7 +867,7 @@ export default function TimelineCanvas({
             className="tl-add-event tl-add-event-secondary"
             onClick={() => handleAddEventClick(undefined, selectedIsoDate)}
           >
-            <Icon src={icons.plus} size={20} color="var(--colors-foreground-fgBrandPrimary, #2dbd82)" baseUrl={baseUrl} />
+            <Icon src={icons.plus} size={20} color="var(--tl-add-event-icon)" baseUrl={baseUrl} />
             <span>{L.addEvent}</span>
           </button>
         )}
@@ -880,7 +880,7 @@ export default function TimelineCanvas({
               disabled={headerSnippetDisabled}
               onClick={() => handleSnippetCreate(selectedIsoDate)}
             >
-              <Icon src="/icons-solid/pencil-01.svg" size={20} color="#fff" baseUrl={baseUrl} />
+              <Icon src="/icons-solid/file-06.svg" size={20} color="var(--colors-base-white)" baseUrl={baseUrl} />
               <span>{L.snippetWrite}</span>
             </button>
           </Tooltip>
@@ -892,7 +892,7 @@ export default function TimelineCanvas({
               disabled={headerSnippetDisabled}
               onClick={() => handleSnippetEdit(selectedIsoDate)}
             >
-              <Icon src="/icons-solid/pencil-01.svg" size={20} color="#fff" baseUrl={baseUrl} />
+              <Icon src="/icons-solid/pencil-01.svg" size={20} color="var(--colors-base-white)" baseUrl={baseUrl} />
               <span>{L.snippetEdit}</span>
             </button>
           </Tooltip>

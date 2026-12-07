@@ -350,7 +350,8 @@ function PillarFlat({ tk, side }) {
         <text
           data-pillar-pct x={0} y={ty} textAnchor="middle" fontSize={8.5} fontWeight={700}
           paintOrder="stroke" strokeWidth={2.4} strokeLinejoin="round" pointerEvents="none"
-          style={{ fill: over ? C.err : shadeDark(colorOf(tk.x.person), 55), stroke: 'var(--alpha-white-80)' }}
+          // 다크는 org_squad.css 의 --sq-pillar-pct-fill(밝은 글자)이 이긴다 — 어두운 사람 색 글자는 어두운 윗면에 묻혔다
+          style={{ fill: over ? `var(--sq-pillar-pct-over, ${C.err})` : `var(--sq-pillar-pct-fill, ${shadeDark(colorOf(tk.x.person), 55)})`, stroke: 'var(--alpha-white-80)' }}
         >{text}</text>
       )}
     </>

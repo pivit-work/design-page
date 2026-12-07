@@ -1,6 +1,14 @@
 @import './status-badge.css';
 @import './modal-shell.css';
 
+/* @import 는 파일 맨 앞에 있어야 한다 — 그 앞에 규칙이 오면 import 가 통째로 무시된다(스니핏 창이 안 떴다) */
+/* 타임라인 다크 — 모드 구분 없는 원색(grayNeutral-100 · grayLight-900)을 바로 쓰던 자리를 변수로 묶었다.
+   라이트는 종전 값 그대로, 다크는 격자선 border-secondary · 회의 이름표는 밝은 칩(bg-primary-solid)에 어두운 글자(text-white = 다크 #000) */
+:root { --tl-line: var(--colors-grayNeutral-100); --tl-add-event-icon: var(--colors-foreground-fgBrandPrimary); }
+[data-theme="dark"] { --tl-line: var(--border-secondary); --tl-add-event-icon: var(--colors-foreground-fgPrimary); }
+[data-theme="dark"] .tl-meeting-title-pill { background: var(--colors-background-bgPrimarySolid); }
+[data-theme="dark"] .tl-meeting-count { color: var(--text-primary); }
+
 /* ===========================
    Timeline Page
    - top: 0 + padding-top 72 → 머리 줄(TopNav 72) 바로 아래에서 시작 (전 화면 공통)
@@ -249,7 +257,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--alpha-black-3);
   padding: 8px 14px;
   border: none;
   border-radius: 8px;
@@ -263,7 +271,7 @@
 }
 
 .tl-date-picker:hover {
-  background: rgba(0, 0, 0, 0.05);
+  background: var(--alpha-black-5);
 }
 
 /* Date nav (chevron + today) — Figma .frameParent (today: .buttons7 padding 8 14) */
@@ -274,7 +282,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--alpha-black-3);
   padding: 8px;
   border: none;
   border-radius: 8px;
@@ -283,7 +291,7 @@
 
 .tl-filter-btn:hover,
 .tl-filter-btn.is-open {
-  background: rgba(0, 0, 0, 0.05);
+  background: var(--alpha-black-5);
 }
 
 /* Filter menu popover — Figma Menu: r=10, pad 4 0, white bg, 2 drop shadows.
@@ -293,7 +301,7 @@
   z-index: 100;
   min-width: 140px;
   padding: 4px 0;
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   border-radius: 10px;
   box-shadow:
     0 14px 60px -2.5px rgba(10, 13, 18, 0.04),
@@ -334,7 +342,8 @@
   flex: 1;
 }
 
-/* + 이벤트 추가 — Figma .buttons10: padding 8 12, radius 8, semibold, bg-brand-solid */
+/* 스니핏 작성 — Figma 17962:81224: padding 8 12, radius 8, semibold 13/20, bg-brand-solid,
+   글자 text-primary_on-brand · 아이콘 solid file-06 흰색 */
 .tl-add-event {
   display: flex;
   align-items: center;
@@ -344,10 +353,10 @@
   border: none;
   border-radius: 8px;
   gap: 4px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 20px;
-  color: var(--text-white);
+  color: var(--colors-text-textPrimaryOnBrand);
   cursor: pointer;
   font-family: inherit;
   white-space: nowrap;
@@ -370,7 +379,7 @@
 
 /* Secondary variant — Figma Buttons: Hierarchy=Secondary.
    bg bgBrandSecondary (#e1fef2), text textBrandTertiary (#21a67a),
-   icon fgBrandPrimary (#2dbd82), padding 8 14, no border. */
+   icon --tl-add-event-icon (라이트 fgBrandPrimary #2dbd82 · 다크 fg-primary #ececed, Figma 16638:76005), padding 8 14, no border. */
 .tl-add-event-secondary {
   background: var(--colors-background-bgBrandSecondary);
   border: none;
@@ -510,7 +519,7 @@
   align-items: center;
   gap: 4px;
   padding: 8px 14px;
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--alpha-black-3);
   border: none;
   border-radius: 8px;
   font-size: 14px;
@@ -523,7 +532,7 @@
 }
 
 .tl-btn-add-member:hover {
-  background: rgba(0, 0, 0, 0.05);
+  background: var(--alpha-black-5);
 }
 
 /* Group header row */
@@ -533,7 +542,7 @@
   justify-content: space-between;
   padding: 4px 16px;
   background: var(--bg-secondary);
-  border-bottom: 1px solid var(--colors-grayNeutral-100);
+  border-bottom: 1px solid var(--tl-line);
   box-sizing: border-box;
 }
 
@@ -636,7 +645,7 @@
   font-weight: 600;
   letter-spacing: -0.12px;
   color: var(--text-secondary);
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--alpha-black-3);
   border: 1px solid var(--colors-foreground-fgBrandPrimary);
   box-shadow: inset 0 0 0 1px var(--colors-foreground-fgBrandPrimary);
   border-radius: 4px;
@@ -654,7 +663,7 @@
   gap: 12px;
   padding: 24px 16px 24px 12px;
   background: var(--bg-quaternary);
-  border-bottom: 1px solid var(--colors-grayNeutral-100);
+  border-bottom: 1px solid var(--tl-line);
   box-sizing: border-box;
   cursor: grab;
 }
@@ -711,7 +720,7 @@
   position: fixed;
   z-index: 9000;
   width: 328px;
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   border: 1px solid var(--colors-border-borderSecondaryAlt, rgba(0, 0, 0, 0.08));
   border-radius: 16px;
   box-shadow:
@@ -823,7 +832,7 @@
 .tl-meeting-modal {
   position: fixed;
   width: 520px;
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   border-radius: 16px;
   box-shadow:
     0 21px 120px -12px rgba(10, 13, 18, 0.14),
@@ -1135,7 +1144,7 @@
   justify-content: center;
   width: 16px;
   height: 16px;
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--alpha-black-3);
   border: none;
   border-radius: 4px;
   color: var(--text-tertiary);
@@ -1152,7 +1161,7 @@
 }
 
 .tl-member-remove:hover {
-  background: rgba(0, 0, 0, 0.05);
+  background: var(--alpha-black-5);
 }
 
 .tl-member-arrow {
@@ -1227,7 +1236,7 @@
   line-height: 18px;
   color: var(--text-secondary);
   letter-spacing: -0.12px;
-  border-right: 1px solid var(--colors-grayNeutral-100);
+  border-right: 1px solid var(--tl-line);
   box-sizing: border-box;
   flex-shrink: 0;
 }
@@ -1242,7 +1251,7 @@
   position: absolute;
   left: 0;
   background: var(--bg-secondary);
-  border-bottom: 1px solid var(--colors-grayNeutral-100);
+  border-bottom: 1px solid var(--tl-line);
   box-sizing: border-box;
 }
 
@@ -1252,13 +1261,13 @@
   left: 0;
   display: flex;
   background: var(--bg-quaternary);
-  border-bottom: 1px solid var(--colors-grayNeutral-100);
+  border-bottom: 1px solid var(--tl-line);
   box-sizing: border-box;
 }
 
 .tl-grid-cell {
   height: 100%;
-  border-right: 1px solid var(--colors-grayNeutral-100);
+  border-right: 1px solid var(--tl-line);
   box-sizing: border-box;
   flex-shrink: 0;
 }
@@ -1271,7 +1280,7 @@
 }
 
 .tl-grid-cell.is-clickable:hover {
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--alpha-black-3);
 }
 
 /* ===========================
@@ -1294,7 +1303,7 @@
 .tl-cell-picker {
   width: 236px;
   min-width: 140px;
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   border-radius: 10px;
   box-shadow:
     0 14px 60px -2.5px rgba(10, 13, 18, 0.04),
@@ -1474,7 +1483,7 @@
 
 .tl-week-cal-gutter {
   flex-shrink: 0;
-  border-right: 1px solid var(--colors-grayNeutral-100);
+  border-right: 1px solid var(--tl-line);
 }
 
 .tl-week-cal-head-cell {
@@ -1488,7 +1497,7 @@
   height: 40px;
   padding: 8px 20px;
   box-sizing: border-box;
-  border-right: 1px solid var(--colors-grayNeutral-100);
+  border-right: 1px solid var(--tl-line);
   font-size: 12px;
   font-weight: 600;
   line-height: 18px;
@@ -1505,7 +1514,7 @@
 
 .tl-week-cal-hours {
   flex-shrink: 0;
-  border-right: 1px solid var(--colors-grayNeutral-100);
+  border-right: 1px solid var(--tl-line);
   box-sizing: border-box;
 }
 
@@ -1528,7 +1537,7 @@
   flex: 1 1 0;
   min-width: 0;
   position: relative;
-  border-right: 1px solid var(--colors-grayNeutral-100);
+  border-right: 1px solid var(--tl-line);
   box-sizing: border-box;
   /* 겹친 일정의 z-index 가 칸 밖(sticky 헤더)으로 새지 않게 칸마다 쌓임 맥락을 가둔다 (PW-2128). */
   isolation: isolate;
@@ -1538,7 +1547,7 @@
 }
 
 .tl-week-cal-hour-line {
-  border-top: 1px solid var(--colors-grayNeutral-100);
+  border-top: 1px solid var(--tl-line);
   box-sizing: border-box;
 }
 
@@ -1615,7 +1624,7 @@
   line-height: 18px;
   letter-spacing: -0.12px;
   color: var(--colors-text-textSecondary);
-  border-right: 1px solid var(--colors-grayNeutral-100);
+  border-right: 1px solid var(--tl-line);
 }
 
 .tl-cal-header-cell:last-child {
@@ -1646,8 +1655,8 @@
   flex-direction: column;
   gap: 4px;
   padding: 8px;
-  border-right: 1px solid var(--colors-grayNeutral-100);
-  border-bottom: 1px solid var(--colors-grayNeutral-100);
+  border-right: 1px solid var(--tl-line);
+  border-bottom: 1px solid var(--tl-line);
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -1851,7 +1860,7 @@
 /* 요일 칸 세로선 — 시간 격자 요일 칸(.tl-week-cal-day-col)의 오른쪽 선과 같다. 줄 위아래 여백까지 잇는다. */
 .tl-week-cal-allday-col {
   margin: calc(-1 * var(--spacing-xs)) 0;
-  border-right: 1px solid var(--colors-grayNeutral-100);
+  border-right: 1px solid var(--tl-line);
 }
 
 .tl-week-cal-allday-col:nth-child(7) {
@@ -1901,7 +1910,7 @@
   max-height: 60vh;
   display: flex;
   flex-direction: column;
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   border-radius: 16px;
   box-shadow:
     0 21px 120px -12px rgba(10, 13, 18, 0.14),
@@ -1988,7 +1997,7 @@
   padding: 8px 20px;
   box-sizing: border-box;
   background: var(--bg-quaternary);
-  border-right: 1px solid var(--colors-grayNeutral-100);
+  border-right: 1px solid var(--tl-line);
   font-size: 12px;
   font-weight: 600;
   line-height: 18px;
@@ -2490,7 +2499,7 @@
   font-size: 16px;
   line-height: 24px;
   color: var(--text-secondary);
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--alpha-black-3);
   border: 1px solid transparent;
   border-radius: 10px;
   outline: none;
@@ -2520,7 +2529,7 @@
   font-size: 16px;
   line-height: 24px;
   color: var(--text-secondary);
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--alpha-black-3);
   border: 1px solid transparent;
   border-radius: 10px;
   outline: none;
@@ -2559,7 +2568,7 @@
 .tl-emp-search-selected {
   min-height: 40px;
   padding: 6px 12px;
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--alpha-black-3);
   border: 1px solid transparent;
   border-radius: 10px;
   display: flex;
@@ -2600,7 +2609,7 @@
   top: calc(100% + 4px);
   max-height: 280px;
   overflow-y: auto;
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   border-radius: 10px;
   padding: 4px 0;
   box-shadow:
@@ -2849,7 +2858,7 @@
   padding: 4px 12px 4px 4px;
   border: 1px solid transparent;
   border-radius: 9999px;
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--alpha-black-3);
   font-family: inherit;
   font-size: 14px;
   font-weight: 500;
@@ -2860,7 +2869,7 @@
 }
 
 .tl-event-member-chip:hover {
-  background: rgba(0, 0, 0, 0.05);
+  background: var(--alpha-black-5);
 }
 
 .tl-event-member-chip.is-selected {
@@ -2892,7 +2901,7 @@
 .tl-event-add-btn {
   padding: 10px 16px;
   min-height: 44px;
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--alpha-black-3);
   border: none;
   border-radius: 10px;
   font-family: inherit;
@@ -3147,7 +3156,7 @@
   font-size: 16px;
   line-height: 24px;
   color: var(--text-secondary);
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--alpha-black-3);
   border: 1px solid transparent;
   border-radius: 10px;
   cursor: pointer;
@@ -3294,7 +3303,7 @@
   z-index: 2;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  background: var(--colors-background-bgSecondary);
+  background: var(--bg-tertiary); /* Figma 16626:52770 — 라이트 #fcfcfd · 다크 #3a3c40 */
   border-radius: 6px;
   height: 36px;
   overflow: hidden;
@@ -3307,15 +3316,14 @@
 .tl-snippet-progress-fill {
   position: absolute;
   top: 0;
-  left: 0;
   bottom: 0;
-  border-radius: 6px;
+  /* left · width · background-size/position · clip-path 는 칸마다 SnippetModal 이 inline 으로 준다 */
   background: linear-gradient(
     90deg,
     var(--componentColors-utility-brand-utilityBrand500) 0%,
     var(--componentColors-utility-purple-utilityPurple400) 100%
-  );
-  transition: width 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+  ) no-repeat;
+  transition: clip-path 0.4s cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 /* Segment 라벨 — Figma Text sm/Bold (14/20, weight 700), text-tertiary */
@@ -3336,7 +3344,8 @@
 }
 
 .tl-snippet-progress-segment.is-active {
-  color: var(--text-white);
+  /* Figma 16626:52757 text-primary_on-brand — text-white 는 다크에서 #000 이라 지나간 칸 글씨가 검게 떴다 */
+  color: var(--text-primary-on-brand);
 }
 
 .tl-snippet-body {
@@ -3372,31 +3381,32 @@
 .tl-snippet-label-hint {
   font-size: 13px;
   line-height: 20px;
-  font-weight: 500;
+  font-weight: 600; /* Figma 16626:53704 Text sm/Semibold */
   color: var(--text-tertiary);
 }
 
-/* AI 생성/추출 버튼 — Figma spec: bg #f4f3ff, border rgba(0,0,0,0.03) 1px,
-   r=6, pad 6, gap 4, text #7a5af8 14/20 SemiBold, "AI" 만 gradient 텍스트 */
+/* AI 생성/추출 버튼 — Figma 16626:53365: bg utility-purple-50, border alpha-black-3 1px,
+   r=6, pad 6, gap 4, text utility-purple-500 14/20 SemiBold, "AI" 만 gradient 텍스트.
+   원색(colors-purple-*)은 다크에서도 연보라·진보라 그대로라 utility 토큰으로 (라이트 값은 같다) */
 .tl-snippet-ai-btn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   padding: 6px;
-  border: 1px solid rgba(0, 0, 0, 0.03);
+  border: 1px solid var(--alpha-black-3);
   border-radius: 6px;
-  background: var(--colors-purple-50);
+  background: var(--utility-purple-50);
   font-family: inherit;
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
-  color: var(--colors-purple-500);
+  color: var(--utility-purple-500);
   cursor: pointer;
   transition: background-color 0.15s;
 }
 
 .tl-snippet-ai-btn:hover:not(:disabled) {
-  background: var(--colors-purple-100);
+  background: var(--utility-purple-100);
 }
 
 /* 글이 모자라 못 누를 때 — 같은 창 추천 태그 칩의 꺼진 모양(.tl-snippet-tag:disabled)과 같다.
@@ -3425,7 +3435,7 @@
   font-size: 14px;
   line-height: 20px;
   color: var(--text-secondary);
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--alpha-black-3);
   border: 1px solid transparent;
   border-radius: 10px;
   outline: none;
@@ -3435,7 +3445,7 @@
 }
 
 .tl-snippet-textarea::placeholder {
-  color: var(--text-tertiary);
+  color: var(--text-placeholder);
   white-space: pre-line;
 }
 
@@ -3533,7 +3543,7 @@
   font-weight: 600;
   line-height: 20px;
   color: var(--text-secondary);
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--alpha-black-3);
   border: none;
   border-radius: 8px;
   cursor: pointer;
@@ -3546,7 +3556,7 @@
 
 .tl-snippet-health-score.is-selected {
   background: var(--colors-background-bgSecondarySolid);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand); /* Figma 16626:53970 — text-white 는 다크에서 #000 */
 }
 
 .tl-snippet-health-score.is-selected:hover {
@@ -3599,7 +3609,7 @@
   gap: 8px;
   min-height: 44px;
   padding: 6px 12px;
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--alpha-black-3);
   border: 1px solid transparent;
   border-radius: 10px;
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -3642,7 +3652,7 @@
   align-items: center;
   gap: 3px;
   padding: 2px 9px;
-  border: 1px solid rgba(0, 0, 0, 0.03);
+  border: 1px solid var(--alpha-black-3);
   border-radius: 8px;
   background: var(--colors-background-bgTertiary);
   font-family: inherit;
@@ -3668,7 +3678,7 @@
    Stroke alpha-black-3 (rgba(0,0,0,0.03)) 1px inside, r=8 */
 .tl-snippet-tag-selected {
   background: var(--colors-background-bgBrandSecondary);
-  border-color: rgba(0, 0, 0, 0.03);
+  border-color: var(--alpha-black-3);
   color: var(--colors-text-textBrandTertiary);
   cursor: default;
 }
@@ -3951,7 +3961,7 @@
   font-size: 12px;
   font-weight: 600;
   line-height: 18px;
-  color: var(--colors-purple-500);
+  color: var(--utility-purple-500);
   cursor: pointer;
 }
 
@@ -3995,20 +4005,20 @@
   gap: 4px;
   flex-shrink: 0;
   padding: 6px;
-  border: 1px solid rgba(0, 0, 0, 0.03);
+  border: 1px solid var(--alpha-black-3);
   border-radius: 6px;
-  background: var(--colors-purple-50);
+  background: var(--utility-purple-50);
   font-family: inherit;
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
-  color: var(--colors-purple-500);
+  color: var(--utility-purple-500);
   cursor: pointer;
   transition: background-color 0.15s;
 }
 
 .tl-snippet-draft-link-btn:hover {
-  background: var(--colors-purple-100);
+  background: var(--utility-purple-100);
 }
 
 .tl-snippet-draft-note {
@@ -4056,20 +4066,20 @@
   display: inline-flex;
   align-items: center;
   padding: 6px;
-  border: 1px solid rgba(0, 0, 0, 0.03);
+  border: 1px solid var(--alpha-black-3);
   border-radius: 6px;
-  background: var(--colors-purple-50);
+  background: var(--utility-purple-50);
   font-family: inherit;
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
-  color: var(--colors-purple-500);
+  color: var(--utility-purple-500);
   cursor: pointer;
   transition: background-color 0.15s;
 }
 
 .tl-snippet-draft-confirm:hover {
-  background: var(--colors-purple-100);
+  background: var(--utility-purple-100);
 }
 
 .tl-snippet-textarea.is-draft-unconfirmed,
@@ -4172,7 +4182,7 @@
   border: none;
   border-radius: 12px;
   background: linear-gradient(90deg, #8265e6 0%, var(--colors-pink-500) 100%);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   font-family: inherit;
   font-size: 14px;
   font-weight: 600;
@@ -4272,7 +4282,7 @@
   font-size: 13px;
   line-height: 18px;
   font-weight: 500;
-  color: var(--colors-purple-500);
+  color: var(--utility-purple-500);
   flex-shrink: 0;
 }
 
@@ -4554,8 +4564,8 @@
 .tl-weekly-recommend-tag {
   font-size: 13px;
   font-weight: 500;
-  color: var(--colors-purple-500);
-  background: var(--colors-purple-50);
+  color: var(--utility-purple-500);
+  background: var(--utility-purple-50);
   padding: 2px 8px;
   border-radius: 4px;
 }
@@ -4563,8 +4573,8 @@
 .tl-weekly-blocker-count {
   font-size: 12px;
   font-weight: 500;
-  color: var(--colors-purple-500);
-  background: var(--colors-purple-50);
+  color: var(--utility-purple-500);
+  background: var(--utility-purple-50);
   padding: 1px 8px;
   border-radius: 9999px;
 }
@@ -4852,7 +4862,7 @@
   background: var(--colors-background-bgBrandSolid);
   border: none;
   border-radius: 10px;
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   font-family: inherit;
   font-size: 16px;
   line-height: 24px;
@@ -4959,8 +4969,26 @@
 .tl-snippet-prompt-btn-primary {
   background: var(--colors-background-bgBrandSolid);
   border: none;
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
 }
 .tl-snippet-prompt-btn-primary:hover {
   filter: brightness(0.96);
 }
+
+/* 다크 — 팝오버 그림자는 Figma 다크 값(index.css --popover-shadow-dark) */
+[data-theme="dark"] :is(.tl-filter-menu, .tl-datepicker-popover, .tl-cell-picker, .tl-day-popover, .tl-emp-search-menu, .tl-meeting-modal) {
+  box-shadow: var(--popover-shadow-dark);
+}
+/* 다크 — 일정 창 · 캘린더 일정 호버 카드는 팝오버처럼 bg-secondary 위에 테두리(border-secondary_alt)로 바탕과 가른다 */
+[data-theme="dark"] .tl-meeting-modal {
+  box-shadow: var(--popover-shadow-dark), inset 0 0 0 1px var(--border-secondary-alt);
+}
+
+/* 다크 — 스니핏 작성 창 (Figma 16626:54041 다크 프레임). 라이트 모양이 달라지는 것만 다크에 건다.
+   항목 이름 text-primary · 입력 상자 테두리 alpha-black-5 · 진행 막대 칸 사이 선 alpha-black-5 ·
+   Health Check 오버(라이트의 검정 6% 는 다크 바탕에서 안 보였다) */
+[data-theme="dark"] .tl-snippet-field-label { color: var(--text-primary); }
+[data-theme="dark"] .tl-snippet-textarea:not(:focus) { border-color: var(--alpha-black-5); }
+[data-theme="dark"] .tl-snippet-progress { box-shadow: inset 0 0 0 1px var(--alpha-black-5); }
+[data-theme="dark"] .tl-snippet-progress-segment + .tl-snippet-progress-segment { box-shadow: inset 1px 0 0 var(--alpha-black-5); }
+[data-theme="dark"] .tl-snippet-health-score:not(.is-selected):hover { background: var(--alpha-black-5); }

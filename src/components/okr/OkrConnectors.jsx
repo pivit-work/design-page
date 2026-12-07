@@ -61,7 +61,7 @@ export default function OkrConnectors({ containerRef, scale }) {
 
       // 조직도와 같은 선 — 1px 회색 실선 · 둥근 이음 (L4). 색은 조직도 `.connector-svg path` 가 쓰는 토큰
       // `--border-primary`(#d2d6db)를 그대로 — 두 화면이 같은 값을 읽는다.
-      svg.innerHTML = `<path d="${pathData}" fill="none" style="stroke: var(--border-primary)" stroke-width="1" stroke-linejoin="round"/>`;
+      svg.innerHTML = `<path d="${pathData}" fill="none" style="stroke: var(--okr-line)" stroke-width="1" stroke-linejoin="round"/>`;
       rafRef.current = requestAnimationFrame(draw);
     };
 

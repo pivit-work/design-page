@@ -97,7 +97,7 @@
 /* 되돌리기 어려운 확정(빨간 채움) — .admin-emp-btn 과 함께 쓴다 */
 .admin-emp-btn.admin-kit-btn-danger {
   background: var(--colors-error-600, #d92d20);
-  color: var(--text-white, #fff);
+  color: var(--text-primary-on-brand);
 }
 .admin-emp-btn.admin-kit-btn-danger:not(:disabled):hover { background: var(--colors-error-700, #b42318); }
 

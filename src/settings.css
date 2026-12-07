@@ -305,7 +305,7 @@
   /* --bg-error-primary 는 에러 "표면 틴트"(#fef3f2)라 흰 글자와 대비가 ~1.1:1 로
      사실상 보이지 않았다. 솔리드 에러 색을 써야 한다. */
   background: var(--utility-error-500);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   font-size: 13px;
   cursor: pointer;
   display: flex;
@@ -353,7 +353,7 @@
   border-radius: var(--radius-lg);
   border: none;
   background: var(--bg-brand-solid);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
@@ -933,7 +933,7 @@
 }
 .msc-edu-menu {
   z-index: 300;
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
   box-shadow: 0 6px 20px rgba(10, 13, 18, 0.1);
@@ -1738,3 +1738,8 @@
 
 /* 공개 범위 머리줄 아이콘 — 20 칸, 회색. 색은 감싸는 요소의 color 를 SVG 가 받는다(currentColor) */
 .msc-vis-icon { display: inline-flex; width: 20px; height: 20px; align-items: center; justify-content: center; flex-shrink: 0; color: var(--text-tertiary); }
+
+/* 다크 — 팝오버 그림자는 Figma 다크 값(index.css --popover-shadow-dark) */
+[data-theme="dark"] :is(.msc-edu-menu) {
+  box-shadow: var(--popover-shadow-dark);
+}

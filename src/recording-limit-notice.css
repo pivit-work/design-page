@@ -52,7 +52,7 @@
   border: none;
   border-radius: 8px;
   background: var(--colors-warning-500);
-  color: var(--text-white, #fff);
+  color: var(--text-primary-on-brand);
   font-family: inherit;
   font-size: 13px;
   font-weight: 600;

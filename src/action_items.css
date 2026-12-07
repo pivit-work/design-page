@@ -240,7 +240,7 @@
   color: var(--text-tertiary);
 }
 
-/* 리스트 행 — .snippet-row 문법(r=6, white, hover grayLight-50) */
+/* 리스트 행 — .snippet-row 문법(r=6, white, hover --row-hover-bg) */
 .ai-list { display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; }
 .ai-row {
   display: flex;
@@ -254,7 +254,7 @@
   transition: background-color 0.15s ease;
   box-sizing: border-box;
 }
-.ai-row:hover { background: var(--colors-grayLight-50); }
+.ai-row:hover { background: var(--row-hover-bg); }
 .ai-row.is-done .ai-row-title {
   color: var(--text-tertiary);
   text-decoration: line-through;
@@ -373,7 +373,7 @@
    흰 바탕 · 모서리 10 · 큰 그림자. */
 .ai-due-pop {
   z-index: 150;
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   border-radius: 10px;
   box-shadow: var(--shadows-shadow3xl);
 }
@@ -528,7 +528,7 @@
   text-align: left;
   cursor: pointer;
 }
-.ai-kr-head:hover { background: var(--colors-grayLight-50); }
+.ai-kr-head:hover { background: var(--row-hover-bg); }
 .ai-kr-title {
   flex: 1;
   min-width: 0;
@@ -574,4 +574,9 @@
 
 .ai-empty-state .ai-kr-btn {
   margin-top: 4px;
+}
+
+/* 다크 — 팝오버 그림자는 Figma 다크 값(index.css --popover-shadow-dark) */
+[data-theme="dark"] :is(.ai-due-pop) {
+  box-shadow: var(--popover-shadow-dark);
 }

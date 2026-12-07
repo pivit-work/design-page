@@ -5,18 +5,23 @@
  *
  * 카메라는 프레임마다 SVG 의 viewBox · 화면 자리를 읽어 맞춘다 — 끌기·휠·다가가기·재생이 SVG 를 움직이면 그대로 따라간다.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /** 장면 색 — 토큰을 읽어 넘긴다(three.js 는 css 변수를 풀지 못한다) */
 const PALETTE_VARS = {
   clay: '--bg-tertiary',
   plate: '--bg-tertiary',
-  floor: '--utility-gray-100',
+  floor: '--sq-pillar-floor', // org_squad.css — 라이트 #f3f4f6 · 다크 #25272c
   accent: '--utility-brand-400',
   accentSoft: '--utility-brand-100',
   glow: '--utility-brand-400',
-  hot: '--colors-ros-400', // 시안 값 #F97090 에 가장 가까운 토큰(#fd6f8e)
+  hot: '--sq-pillar-hot', // org_squad.css — 라이트 colors-ros-400(시안 #F97090 에 가장 가까운 #fd6f8e) · 다크는 더 짙은 로즈
   dot: '--utility-gray-400',
+  fade: '--sq-pillar-fade', // org_squad.css — 경고 기둥 윗색을 풀 상대: 라이트 흰색 · 다크 판 색
+  shade: '--sq-pillar-shade', // org_squad.css — 다크에서만: 판 · 기둥 그림자 색(검정). 비면 라이트 종전 색
+  pulseTo: '--sq-pillar-pulse-to', // org_squad.css — 고른 판 빛 물결 색을 풀 상대: 라이트 흰색 · 다크 바닥 색
+  pulseMix: '--sq-pillar-pulse-mix', // 위 색 쪽으로 푸는 정도(0~1) — 라이트 0.15 · 다크 0.45
+  pulseAlpha: '--sq-pillar-pulse-alpha', // 물결 짙기(0~1) — 라이트 0.9 · 다크 0.45
 };
 
 /**
@@ -59,6 +64,17 @@ export default function SquadPillarScene3D({ svgRef, model, side, shapeSide, pla
   // 지금 값 — 장면이 늦게 뜬 뒤 첫 그림에 쓴다
   useEffect(() => { propsRef.current = pack; });
 
+  // 화면 모드(<html data-theme>)가 바뀌면 장면을 다시 띄운다 — three.js 는 토큰 색을 띄울 때 한 번만 읽는다
+  const [theme, setTheme] = useState(() => (typeof document === 'undefined' ? '' : document.documentElement.getAttribute('data-theme') || ''));
+  useEffect(() => {
+    if (typeof MutationObserver === 'undefined') return undefined;
+    const html = document.documentElement;
+    const mo = new MutationObserver(() => setTheme(html.getAttribute('data-theme') || ''));
+    mo.observe(html, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => mo.disconnect();
+  }, []);
+  const firstScene = useRef(true);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
@@ -84,16 +100,21 @@ export default function SquadPillarScene3D({ svgRef, model, side, shapeSide, pla
     };
     const css = getComputedStyle(canvas);
     const palette = Object.fromEntries(Object.entries(PALETTE_VARS).map(([k, v]) => [k, css.getPropertyValue(v).trim()]));
+    const motion = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     import('./squadPillarScene.js')
       .then(({ createPillarScene }) => createPillarScene(canvas, {
         palette, getView, getFlight: () => flightRef.current,
         // 움직임을 줄이라고 한 사람에게는 들어오는 움직임을 틀지 않는다
-        intro: !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+        // 화면 모드를 바꿔 다시 띄울 때는 들어오는 움직임을 다시 틀지 않는다
+        intro: firstScene.current && motion,
+        // 고른 판 빛 물결 · 기둥 그라데이션 흐름은 다시 띄워도 그대로 튼다(intro 와 따로)
+        motion,
         // 시험 — 다듬기 가중치를 앱 정적 폴더에서 받는다. 쓰기로 정하면 호스트가 주소를 props 로 넘기게 바꾼다
         denoiseWeightsUrl: `${import.meta.env.BASE_URL}oidn/rt_hdr_alb_nrm_small.tza`,
       }))
       .then((ctrl) => {
         if (dead) { ctrl.dispose(); return; }
+        firstScene.current = false;
         ctrlRef.current = ctrl;
         canvas.dataset.mode = ctrl.mode;
         ctrl.set(propsRef.current());
@@ -110,8 +131,8 @@ export default function SquadPillarScene3D({ svgRef, model, side, shapeSide, pla
       ctrlRef.current = null;
       onReadyRef.current?.(false);
     };
-    // 캔버스는 한 번만 띄운다 — 바뀌는 값은 아래 effect 가 넘긴다. svgRef · flightRef 는 ref 라 바뀌지 않는다
-  }, [svgRef, flightRef, projRef]);
+    // 캔버스는 한 번만 띄운다(화면 모드가 바뀔 때만 다시) — 바뀌는 값은 아래 effect 가 넘긴다. svgRef · flightRef 는 ref 라 바뀌지 않는다
+  }, [svgRef, flightRef, projRef, theme]);
 
   useEffect(() => {
     ctrlRef.current?.set(pack());

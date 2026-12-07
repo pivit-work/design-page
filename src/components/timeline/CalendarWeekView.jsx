@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import {
-  SNIPPET_COLORS,
   formatIsoDate,
   getWeekDates,
   getTodayStr,
+  memberTokenPalette,
 } from './constants.js';
 import useTimelineData from './useTimelineData.js';
 import { layoutDayEvents } from './weekEventLayout.js';
@@ -109,7 +109,7 @@ export default function CalendarWeekView({
           )}
           {shown.map((bar) => {
             const ev = bar.ev;
-            const palette = SNIPPET_COLORS[ev.color] || SNIPPET_COLORS.gray;
+            const palette = memberTokenPalette(ev.color);
             return (
               <div
                 key={ev.id}
@@ -229,7 +229,7 @@ export default function CalendarWeekView({
                       Math.max(((ev._end - ev._start) / 60) * HOUR_H, MIN_EVENT_H),
                       GRID_H - moreTop,
                     );
-                    const gray = SNIPPET_COLORS.gray;
+                    const gray = memberTokenPalette('gray');
                     return (
                       <button
                         key={ev.id}
@@ -261,7 +261,7 @@ export default function CalendarWeekView({
                       </button>
                     );
                   }
-                  const palette = SNIPPET_COLORS[ev.color] || SNIPPET_COLORS.gray;
+                  const palette = memberTokenPalette(ev.color);
                   const top = (ev._start / 60) * HOUR_H;
                   const rawH = ((ev._end - ev._start) / 60) * HOUR_H;
                   const height = Math.min(

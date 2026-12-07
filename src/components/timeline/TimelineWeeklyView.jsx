@@ -141,7 +141,7 @@ export default function TimelineWeeklyView({
               onClick={onGenerate}
               disabled={isGenerating}
             >
-              <Icon src="/icons-solid/ai-chat-01.svg" size={20} color="#fff" baseUrl={baseUrl} />
+              <Icon src="/icons-solid/ai-chat-01.svg" size={20} color="var(--text-primary-on-brand)" baseUrl={baseUrl} />
               <span>지금 생성하기</span>
             </button>
           </div>

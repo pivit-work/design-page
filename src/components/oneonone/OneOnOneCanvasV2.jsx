@@ -292,7 +292,7 @@ export default function OneOnOneCanvasV2({
       >
         {!startMember && !bodyOverride && (
           <button type="button" className="ono-add-btn" onClick={handleAdd}>
-            <Icon src={icons?.plus} size={20} color="var(--text-white)" baseUrl={baseUrl} />
+            <Icon src={icons?.plus} size={20} color="var(--text-primary-on-brand)" baseUrl={baseUrl} />
             <span>{L.addSchedule}</span>
             {addBadge && <span data-testid="ono-btn-badge" style={{ display: 'inline-flex', marginLeft: 'var(--spacing-xs)', lineHeight: 1 }}>{addBadge}</span>}
           </button>

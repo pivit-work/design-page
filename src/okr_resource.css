@@ -52,7 +52,7 @@
 .rsx-ai-banner-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 4px; }
 .rsx-ai-banner-info { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 400; line-height: 18px; color: var(--utility-purple-500); }
 .rsx-ai-label { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--utility-purple-500); }
-.rsx-purple-btn { flex: none; padding: 4px 8px; background: var(--utility-purple-500); border: none; border-radius: 8px; font-family: inherit; font-size: 12px; font-weight: 600; line-height: 18px; letter-spacing: -0.01em; color: var(--text-white); cursor: pointer; }
+.rsx-purple-btn { flex: none; padding: 4px 8px; background: var(--ai-solid); border: none; border-radius: 8px; font-family: inherit; font-size: 12px; font-weight: 600; line-height: 18px; letter-spacing: -0.01em; color: var(--text-primary-on-brand); cursor: pointer; }
 .rsx-ai-banner-list { margin: 2px 0 0; padding: 2px 0 8px 21px; display: flex; flex-direction: column; gap: 2px; }
 .rsx-ai-banner-list li { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--utility-purple-500); }
 .rsx-ai-banner-note { font-size: 12px; font-weight: 400; line-height: 18px; color: var(--text-primary); }
@@ -114,7 +114,7 @@
 /* ── 저장 / 매니저 코멘트 ── */
 /* 막힌 이유(.rsx-total-warn)가 [저장] 왼쪽에 붙는다 — 간격은 같은 화면 .rsx-add-head 의 12px (PW-1657). */
 .rsx-save-row { display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
-.rsx-save-btn { padding: 10px 14px; background: var(--bg-brand-solid); border: none; border-radius: 10px; font-family: inherit; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--text-white); cursor: pointer; }
+.rsx-save-btn { padding: 10px 14px; background: var(--bg-brand-solid); border: none; border-radius: 10px; font-family: inherit; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--text-primary-on-brand); cursor: pointer; }
 /* 누를 수 없음 — design-page 의 disabled 관례 그대로(.seg-item:disabled · .intg-btn:disabled). */
 .rsx-save-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .rsx-comments-section { padding-left: 24px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }

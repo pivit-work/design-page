@@ -50,7 +50,7 @@
   font-size: 14px;
   line-height: 20px;
   color: var(--text-secondary);
-  background: rgba(0, 0, 0, 0.03);
+  background: var(--alpha-black-3);
   border: 1px solid transparent;
   border-radius: 10px;
   white-space: pre-wrap;

@@ -66,9 +66,15 @@ export default function Sidebar({
   const hasCompanyLogo = !!companySrc && failedSrc !== companySrc;
   const logoPending = companyLogo === 'loading';
 
+  // 로고 · Beta 마크는 SVG 를 모양(mask)으로만 쓰고 색은 토큰이 칠한다(App.css .logo-mark) — <img> 는 파일에 박힌 색(#2C3744)
+  // 그대로라 다크 모드에서 어두운 바탕에 묻혔다. 시안: 라이트 #2C3744 · 다크 #ECECED = fg-primary
+  const maskOf = (file) => {
+    const url = `url("${assetUrl(baseUrl, file)}")`;
+    return { WebkitMaskImage: url, maskImage: url };
+  };
   const betaMark = beta && (
     <span className="logo-beta" role="img" aria-label={betaLabel} data-testid="logo-beta">
-      <img src={assetUrl(baseUrl, 'beta-mark.svg')} alt="" />
+      <span className="logo-mark logo-beta-mark" style={maskOf('beta-mark.svg')} aria-hidden="true" />
     </span>
   );
   let logoImg;
@@ -92,7 +98,7 @@ export default function Sidebar({
   } else {
     logoImg = (
       <>
-        <img src={assetUrl(baseUrl, 'logo.svg')} alt="Pivit" />
+        <span className="logo-mark logo-pivit" role="img" aria-label="Pivit" style={maskOf('logo.svg')} />
         {betaMark}
       </>
     );
@@ -168,7 +174,7 @@ export default function Sidebar({
           {hasCompanyLogo && (
             <div className="sidebar-powered" data-testid="sidebar-powered-by">
               <span className="sidebar-powered-label">{poweredByLabel}</span>
-              <img className="sidebar-powered-logo" src={assetUrl(baseUrl, 'logo.svg')} alt="Pivit" />
+              <span className="logo-mark sidebar-powered-logo" role="img" aria-label="Pivit" style={maskOf('logo.svg')} />
               {betaMark}
             </div>
           )}

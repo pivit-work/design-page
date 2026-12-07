@@ -361,7 +361,7 @@ export default function MemberOneOnOneView({
               <button type="button" className="ono-start-cta is-cta" onClick={onGenerateReport} disabled={reportBusy || reportDisabled} aria-busy={reportBusy || undefined} data-testid="ono-my-cta-report">
                 {reportBusy
                   ? <Spinner size={20} />
-                  : <Icon src="/icons-solid/ai-chat-01.svg" size={20} color="var(--text-white)" baseUrl={baseUrl} />}
+                  : <Icon src="/icons-solid/ai-chat-01.svg" size={20} color="var(--text-primary-on-brand)" baseUrl={baseUrl} />}
                 {reportBusy ? L.ctaReportBusy : L.ctaReport}
               </button>
             )}

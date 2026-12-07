@@ -466,7 +466,7 @@
 }
 .evc-btn.is-primary {
   background: var(--bg-brand-solid);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
 }
 .evc-btn.is-primary:hover:not(:disabled) {
   opacity: 0.9;
@@ -482,7 +482,7 @@
 }
 .evc-btn.is-danger {
   background: var(--utility-error-500);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
 }
 .evc-btn.is-danger-ghost {
   background: transparent;
@@ -4368,7 +4368,7 @@ button.evm-ai-source {
 .evm-ai-sources-pop {
   z-index: 100;
   padding: 4px 0;
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   border-radius: 10px;
   box-shadow:
     0 14px 60px -2.5px rgba(10, 13, 18, 0.04),
@@ -6328,7 +6328,7 @@ button.evm-ai-source {
   flex-direction: column;
   gap: var(--spacing-md);
   padding: var(--spacing-lg);
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   border-radius: var(--radius-md);
   box-shadow: var(--shadows-shadow3xl);
 }
@@ -7297,7 +7297,7 @@ button.evm-ai-source {
    자리·겹침 순서는 `AnchoredLayer` 가 인라인으로 준다. */
 .evrr-row-menu {
   width: 180px;
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-primary);
   box-shadow: 0 6px 20px rgba(10, 13, 18, 0.1);
@@ -8156,7 +8156,7 @@ button.evm-ai-source {
   top: calc(100% + 6px);
   right: 0;
   min-width: 100%;
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   border: 1px solid var(--border-secondary-alt);
   border-radius: 10px;
   padding: 4px 0;
@@ -13536,7 +13536,7 @@ button.evm-ai-source {
   padding: var(--spacing-md) 0 var(--spacing-xs);
   border: 0;
   border-radius: var(--radius-md);
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   box-shadow: var(--shadows-shadow3xl);
 }
 .evc-la-pop.is-live .evc-la-pop-head {
@@ -14295,7 +14295,7 @@ button.evmh-phase:focus-visible {
 }
 .evf-btn-primary {
   background: var(--bg-brand-solid);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   border: none;
 }
 .evf-btn-primary:hover:not(:disabled) {
@@ -14305,7 +14305,7 @@ button.evmh-phase:focus-visible {
    같은 카드의 글자·아바타 색(EvalFeedbackHrCanvas C.red · C.amber)과 같은 토큰이다. */
 .evf-btn-danger {
   background: var(--utility-error-600);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   border: 1px solid transparent; /* 보조 버튼(.evf-btn-secondary)과 같은 높이 46px */
 }
 .evf-btn-danger:hover:not(:disabled) {
@@ -14313,7 +14313,7 @@ button.evmh-phase:focus-visible {
 }
 .evf-btn-warning {
   background: var(--utility-warning-700);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
   border: 1px solid transparent; /* 보조 버튼(.evf-btn-secondary)과 같은 높이 46px */
 }
 .evf-btn-warning:hover:not(:disabled) {
@@ -17741,7 +17741,7 @@ button.evmh-phase:focus-visible {
   padding: var(--spacing-xs);
   border: 1px solid var(--border-secondary);
   border-radius: var(--radius-md);
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   box-shadow: var(--shadows-shadow-md);
   box-sizing: border-box;
 }
@@ -19008,3 +19008,8 @@ button.evmh-phase:focus-visible {
 .dp-btn.evs-cw-back:hover { color: var(--text-secondary); }
 /* 워크스페이스 머리 — 조회 기간이 제목 줄 오른쪽(.evc-header 는 양끝 맞춤 · 아래 맞춤) */
 .evc-header > .evs-period { margin: 0; }
+
+/* 다크 — 팝오버 그림자는 Figma 다크 값(index.css --popover-shadow-dark) */
+[data-theme="dark"] :is(.evm-ai-sources-pop, .evs-nb-pop, .evrr-row-menu, .evs-cw-manage-menu, .evc-la-pop.is-live, .evc-pick-menu) {
+  box-shadow: var(--popover-shadow-dark);
+}

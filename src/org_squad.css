@@ -81,7 +81,7 @@
 }
 .sq-btn-primary {
   background: var(--bg-brand-solid);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
 }
 .sq-btn-primary:hover { background: var(--colors-background-bgBrandSolidHover); }
 
@@ -348,7 +348,7 @@
    **면만 남긴다.** */
 .sq-menu {
   min-width: 132px;
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   border: 1px solid var(--border-secondary);
   border-radius: 10px;
   box-shadow: 0 8px 24px rgba(10, 13, 18, 0.1), 0 2px 6px rgba(10, 13, 18, 0.04);
@@ -793,7 +793,6 @@
   background: var(--fg-error-secondary);
 }
 
-
 /* 범례(17757:32426) — 색 네모 8 · 이름 · 비중(굵게) · 「캐파 n」(흐리게) */
 .sq-comp-legend {
   display: flex;
@@ -1159,7 +1158,6 @@
   color: var(--text-secondary);
 }
 
-
 /* ── Assign popover ── */
 /* 3단 구조 — 헤더 고정 / 본문만 스크롤 / 액션 하단 고정 (§5-3.8 · PW-109).
    높이는 인라인 `maxHeight`(assignPopoverVertical)가 정한다 — 여기서 상수로 박지 않는다. */
@@ -1167,7 +1165,7 @@
 .sq-pop {
   display: flex;
   flex-direction: column;
-  background: var(--bg-quaternary);
+  background: var(--bg-secondary);
   border: 0;
   border-radius: 16px;
   box-shadow: var(--shadows-shadow3xl);
@@ -1381,7 +1379,7 @@
 /* 「리드 지정」(17765:38620) — 브랜드 솔리드 · 「리드 해제」(17765:39566) — 연한 에러 바탕 */
 .sq-btn-lead {
   background: var(--bg-brand-solid);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
 }
 .sq-btn-lead:hover { background: var(--colors-background-bgBrandSolidHover); }
 .sq-btn-lead.is-on {
@@ -1392,7 +1390,7 @@
 /* 「배정 해제」(Buttons/destructive) — 에러 솔리드 */
 .sq-btn-unassign {
   background: var(--bg-error-solid);
-  color: var(--text-white);
+  color: var(--text-primary-on-brand);
 }
 .sq-btn-unassign:hover { background: var(--bg-error-solid-hover); }
 
@@ -2073,8 +2071,22 @@
 /* 3D 캔버스(SquadPillarScene3D) — 판 전체에 깔리고, 그 위의 SVG 가 이름표·누름 자리를 맡는다 */
 .sq-pillar-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; opacity: 0; transition: opacity 320ms; transform-origin: 0 0; will-change: transform; }
 .sq-pillar.is-3d .sq-pillar-canvas { opacity: 1; }
-/* 끌어서 그림 밖이 드러나는 동안 보이는 바탕 — 3D 바닥과 가까운 회색 */
-.sq-pillar.is-3d .sq-pillar-wrap { background: var(--utility-gray-100); }
+/* 3D 장면이 읽는 색(SquadPillarScene3D PALETTE_VARS) — 바닥: 라이트 #f3f4f6 · 다크는 아래 다크 규칙(bg-quaternary).
+   utility-gray-100 은 다크에서 #76797f 라 바닥이 너무 밝았다.
+   경고 기둥 분홍: 라이트는 colors-ros-400 그대로, 다크는 더 짙은 로즈 — ros-400 은 모드 구분 없는 원색이라 다크에서 너무 밝았다 */
+.sq-pillar { --sq-pillar-floor: var(--bg-secondary-hover); --sq-pillar-hot: var(--colors-ros-400); --sq-pillar-fade: var(--colors-base-white); }
+/* 다크 — 윗색을 흰색 대신 판 색(bg-tertiary)으로 풀어 어두운 장면에 맞는 짙은 로즈가 되게 */
+[data-theme="dark"] .sq-pillar { --sq-pillar-hot: var(--colors-ros-500); --sq-pillar-fade: var(--bg-tertiary); }
+/* 다크 — 무대 바닥은 페이지 바탕(bg-primary #18191b)보다 한 톤 밝고 떠 있는 창(bg-tertiary #3a3c40)보다 어두운 bg-quaternary(#25272c). 그림자는 검정 */
+[data-theme="dark"] .sq-pillar { --sq-pillar-floor: var(--bg-quaternary); --sq-pillar-shade: var(--colors-base-black); }
+/* 고른 판의 빛 물결 — 라이트는 판 색을 흰색 쪽으로 살짝 풀어 짙게, 다크는 바닥 색 쪽으로 풀고 옅게(밝게 튀지 않게) */
+.sq-pillar { --sq-pillar-pulse-to: var(--colors-base-white); --sq-pillar-pulse-mix: 0.15; --sq-pillar-pulse-alpha: 0.9; }
+[data-theme="dark"] .sq-pillar { --sq-pillar-pulse-to: var(--sq-pillar-floor); --sq-pillar-pulse-mix: 0.45; --sq-pillar-pulse-alpha: 0.45; }
+/* 다크 2D — 윗면 캐파 숫자는 밝은 글자(text-primary) + 어두운 테두리(alpha-white-80 이 다크에선 어두운 색).
+   넘친 사람도 밝은 글자 — 빨간 글자는 분홍 윗면(--sq-pillar-hot)에 묻혔다. 넘침은 윗면 분홍이 알린다 */
+[data-theme="dark"] .sq-pillar { --sq-pillar-pct-fill: var(--text-primary); --sq-pillar-pct-over: var(--text-primary); }
+/* 끌어서 그림 밖이 드러나는 동안 보이는 바탕 — 3D 바닥과 같은 색 */
+.sq-pillar.is-3d .sq-pillar-wrap { background: var(--sq-pillar-floor); }
 .sq-pillar-scroll { position: relative; }
 .sq-pillar-body { opacity: 0; }
 .sq-pillar-token:focus-visible .sq-pillar-body { opacity: 0.5; }
@@ -2083,6 +2095,8 @@
 .sq-pillar-zoom { position: absolute; top: 12px; right: 12px; z-index: 2; }
 /* 보는 방식 [2D | 3D] — 공용 SegmentedControl 에 툴바 버튼과 같은 뒷배경 흐림만 더한다 */
 .sq-pillar-dim { backdrop-filter: blur(20px); }
+/* 다크 — 고르지 않은 칸 글자(text-tertiary #76797f)가 무대 그림 위에서 묻혔다. 옆 도구 단추 아이콘처럼 밝게(text-primary). 고른 칸은 indicator 가 가른다 */
+[data-theme="dark"] .sq-pillar-dim .seg-item:not(.is-active) { color: var(--text-primary); }
 .sq-pillar-plates, .sq-pillar-labels { transition: opacity 380ms; }
 .sq-pillar-node { cursor: pointer; }
 .sq-pillar-token { cursor: pointer; transition: opacity 150ms; }
@@ -2103,6 +2117,8 @@
 .sq-pillar-floor-shade { stop-color: var(--alpha-black-40); }
 .sq-pillar-dock { position: absolute; z-index: 3; top: 12px; left: 12px; width: 340px; max-height: calc(100% - 24px); overflow: auto; padding: var(--spacing-4xl) var(--spacing-3xl) var(--spacing-3xl); border: 0; border-radius: var(--radius-2xl); background: var(--bg-quaternary); box-shadow: var(--shadows-shadow3xl); font-size: 14px; line-height: 20px; color: var(--text-secondary); }
 .sq-pillar-dock[hidden] { display: none; }
+/* 다크 — 무대 바닥(bg-quaternary #25272c) 위에 뜨는 창은 한 단 밝은 bg-tertiary(#3a3c40)로 — 바닥과 같은 bg-quaternary 면 구별되지 않는다 */
+[data-theme="dark"] .sq-pillar-dock, [data-theme="dark"] .sq-pillar-hovercard { background: var(--bg-tertiary); }
 .dp-btn.sq-pillar-dock-x { all: unset; cursor: pointer; position: absolute; top: 16px; right: 16px; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; color: var(--text-tertiary); }
 .dp-btn.sq-pillar-dock-x:hover { background: var(--alpha-black-5); }
 .sq-pillar-dock h4 { margin: var(--spacing-3xl) 0 var(--spacing-md); font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-primary); }
@@ -2159,3 +2175,9 @@
 .sq-pillar-capline.is-over b, .sq-pillar-capline.is-over svg, .sq-pillar-capline.is-over .sq-pillar-capstate { color: var(--text-error-primary); }
 .sq-pillar-capmax { color: var(--text-tertiary); }
 .sq-pillar-note { margin-top: var(--spacing-md); font-size: 12px; line-height: 18px; color: var(--text-secondary); }
+
+/* 다크 — 팝오버 그림자는 Figma 다크 값(index.css --popover-shadow-dark) */
+[data-theme="dark"] :is(.sq-menu, .sq-pop) {
+  box-shadow: var(--popover-shadow-dark);
+}
+

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  SNIPPET_COLORS,
   TODAY_STR,
   formatIsoDate,
+  memberTokenPalette,
 } from './constants.js';
 import useTimelineData from './useTimelineData.js';
 import { weekdayShortLabels, formatMonthDay, useTimelineLabels } from './timelineLabels.js';
@@ -173,7 +173,7 @@ export default function CalendarMonthView({
   }
 
   const renderPill = (ev, extraClass, children) => {
-    const palette = SNIPPET_COLORS[ev.color] || SNIPPET_COLORS.gray;
+    const palette = memberTokenPalette(ev.color);
     return (
       <div
         key={ev.id}
