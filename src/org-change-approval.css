@@ -37,6 +37,9 @@
 .oca-line-title { font-weight: 700; color: var(--text-primary); }
 .oca-line-note { font-size: var(--font-size-text-xs); color: var(--text-secondary); }
 .oca-people { margin: var(--spacing-xs) 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--spacing-xxs); font-size: var(--font-size-text-xs); color: var(--text-secondary); }
+/* 머리 하나 아래 목록 여럿(peopleGroups) — 묶음 안은 한 목록 줄과 같은 간격, 묶음 사이는 글→목록과 같은 6px (pivit-work PW-3596) */
+.oca-line-group { display: flex; flex-direction: column; gap: var(--spacing-xxs); }
+.oca-line-group + .oca-line-group { margin-top: var(--spacing-xs); }
 
 .oca-reason-label { margin: var(--spacing-lg) 0 var(--spacing-xs); font-size: 12px; font-weight: 600; color: var(--text-secondary); }
 .oca-reason { font-size: 13px; line-height: 1.5; color: var(--text-primary); padding: var(--spacing-md); background: var(--bg-secondary); border-radius: var(--radius-sm, 8px); white-space: pre-wrap; }
