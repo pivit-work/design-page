@@ -698,7 +698,9 @@ export default function SquadPillarStage({
     requestAnimationFrame(frame);
   };
   useEffect(() => {
-    const onShift = () => { if (zoomNowRef.current == null) setZoom(zNowRef.current); };
+    // 창이 움직이면 지금 배율로 묶고 가운데 맞춤도 끈다 — 켜 둔 채면 «제자리» 이동(translateY)으로 늘어난 스크롤 높이로 다시 가운데를 잡아
+    // 접혀 있는 동안 판이 113px 위로 올라가 있었다(pivit-work PW-3454 로컬 확인 25 · 12-05 «빠진 것 1»). [맞춤]을 누르면 다시 켜진다
+    const onShift = () => { recenter.current = false; if (zoomNowRef.current == null) setZoom(zNowRef.current); };
     window.addEventListener(ORG_CHROME_SHIFT_EVENT, onShift);
     return () => window.removeEventListener(ORG_CHROME_SHIFT_EVENT, onShift);
   }, []);

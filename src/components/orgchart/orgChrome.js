@@ -236,7 +236,13 @@ export function useChromeShiftRect(ref, onChange, { key = '', enabled = true } =
       raf = requestAnimationFrame(loop);
     };
     window.addEventListener(ORG_CHROME_SHIFT_EVENT, onShift);
+    // 접힘 표지가 바뀐 바로 그 자리 · 그 뒤 마이크로태스크(화면이 그 상태를 그린 뒤)에서도 잰다 — 다음 화면(rAF)까지 기다리면
+    // 판이 한 프레임 밀린 채 그려졌다(pivit-work PW-3454 로컬 확인 17 · 25: 접는 순간 −24 · −216)
+    let alive = true;
+    const unsub = subscribeOrgChrome(() => { check(); Promise.resolve().then(() => { if (alive) check(); }); });
     return () => {
+      alive = false;
+      unsub();
       if (ro) ro.disconnect();
       cancelAnimationFrame(raf);
       window.removeEventListener(ORG_CHROME_SHIFT_EVENT, onShift);
