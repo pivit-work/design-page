@@ -171,6 +171,14 @@ export default function TimelineCanvas({
   recordsPending = false,
   recordsPendingLabel,
 }) {
+  // «불러오는 중» 글은 1초 넘게 기다릴 때만 (기획서 §9-A.4 «API 1초 이내 응답 — 오버레이 표시 없이»). 본문은 그동안에도 감춘다 —
+  // 반쯤 그린 행(빈 86 → 138)이 보이지 않게.
+  const [pendingLong, setPendingLong] = useState(false);
+  useEffect(() => {
+    if (!recordsPending) return undefined;
+    const timer = setTimeout(() => setPendingLong(true), 1000);
+    return () => { clearTimeout(timer); setPendingLong(false); };
+  }, [recordsPending]);
   // 간트 / 캘린더 탭 — 캘린더 탭은 별도의 월/주 뷰.
   const [currentTab, setCurrentTab] = useState(initialTab ?? 'gantt'); // 'gantt' | 'calendar'
   // 캘린더 탭 보기 단위 — 'week' | 'month'. (간트 탭은 항상 일(day) 뷰.)
@@ -914,7 +922,7 @@ export default function TimelineCanvas({
       {/* Body — 캘린더 탭이면 monthly grid, 간트 탭이면 기존 name col + grid */}
       {currentTab === 'calendar' ? (
         <div className={`tl-body tl-body-calendar${recordsPending ? ' is-records-pending' : ''}`}>
-          {recordsPending && (
+          {recordsPending && pendingLong && (
             <LoadingState size="page" className="tl-body-pending">{recordsPendingLabel}</LoadingState>
           )}
           {calViewUnit === 'month' ? (
@@ -941,7 +949,7 @@ export default function TimelineCanvas({
         </div>
       ) : (
         <div className={`tl-body${recordsPending ? ' is-records-pending' : ''}`}>
-          {recordsPending && (
+          {recordsPending && pendingLong && (
             <LoadingState size="page" className="tl-body-pending">{recordsPendingLabel}</LoadingState>
           )}
           <NameColumn
