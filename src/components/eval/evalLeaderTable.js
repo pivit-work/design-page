@@ -13,6 +13,7 @@ import {
   skipLeaderCell,
 } from './evalLeaderRounds.js';
 import { fill } from './evalTemplateItemModel.js';
+import { highestFirst } from '../shared/hierarchyPickOrder.js';
 
 /** 상태 칩 — 그 행의 차수 칸 중 하나라도 해당하면 남긴다(T-1). */
 export const LEADER_STATUS_FILTERS = ['recommended', 'rule', 'adjusted', 'skipped'];
@@ -83,12 +84,18 @@ export function sortLeaderRows(rows, mode, warned) {
   );
 }
 
-/** 행 목록에 나오는 직급 값(가나다순) — 빈 값이 있으면 맨 끝에 `(비어 있음)`. */
-export function leaderLevelOptions(rows) {
+/**
+ * 행 목록에 나오는 직급 값 — 빈 값이 있으면 맨 끝에 `(비어 있음)`.
+ * `levelOrder`(직급 저장 순번 오름차순)를 주면 [조직 설정] [직급] 탭과 같게 높은 직급이 위,
+ * 거기 없는 값은 뒤에 가나다순(pivit-work PW-3560 · field-options §4-4 ⑨). 안 주면 종전 가나다순.
+ */
+export function leaderLevelOptions(rows, levelOrder) {
   const vals = new Set();
   let empty = false;
   rows.forEach((r) => (r.level ? vals.add(r.level) : (empty = true)));
-  const out = [...vals].sort((a, b) => collator.compare(a, b));
+  const out = Array.isArray(levelOrder) && levelOrder.length > 0
+    ? highestFirst([...vals], levelOrder)
+    : [...vals].sort((a, b) => collator.compare(a, b));
   return empty ? [...out, LEADER_LEVEL_EMPTY] : out;
 }
 

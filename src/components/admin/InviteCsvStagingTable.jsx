@@ -3,6 +3,7 @@ import RosterTable from '../shared/RosterTable.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import Checkbox from '../shared/Checkbox.jsx';
+import { pickOrder } from '../shared/hierarchyPickOrder.js';
 
 /**
  * 초대 CSV 미리보기 표 — 두 초대 화면(어드민 「구성원 초대」 창 · 온보딩 「구성원 초대」 단계)이
@@ -113,7 +114,8 @@ export default function InviteCsvStagingTable({
           그러면 그 칸이 오류로 선다(옵션을 늘리지 않는다). */}
       {columns.filter((c) => c.option).map((c) => (
         <datalist key={c.option} id={listIdOf(c.option)}>
-          {(fieldOptions[c.option] || []).map((o) => <option key={o} value={o} />)}
+          {/* 직급 · 직책은 높은 자리가 위(pivit-work PW-3560 · field-options §4-4 ⑨) */}
+          {pickOrder(c.option, fieldOptions[c.option] || []).map((o) => <option key={o} value={o} />)}
         </datalist>
       ))}
 

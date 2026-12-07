@@ -41,6 +41,7 @@ import { withoutLeavingBefore } from './evalRetiring.js';
 import RetiringTag from './RetiringTag.jsx';
 import EvalHintTip from './EvalHintTip.jsx';
 import { axisValueLabel } from '../admin/jobAxis.js';
+import { pickOrder } from '../shared/hierarchyPickOrder.js';
 
 /** 로딩 자리 표시 줄 수 — 표 높이를 미리 잡아 레이아웃이 튀지 않게(§5.13.4 「로딩」). */
 const SKELETON_ROWS = 5;
@@ -201,7 +202,8 @@ export default function EvalLeaderAssignmentSection({
       ),
     [rows, tools.filter, query, warnOnly, warned, cellsByRow, tools.sort],
   );
-  const levelOptions = useMemo(() => leaderLevelOptions(rows), [rows]);
+  // 직급 필터는 높은 직급부터 — 규칙 폼이 받는 회사 직급 목록(저장 순번 오름차순)으로 줄 세운다(pivit-work PW-3560)
+  const levelOptions = useMemo(() => leaderLevelOptions(rows, ruleOptions.levels), [rows, ruleOptions.levels]);
   const bulkOn = typeof onBulk === 'function';
   const evaluatorView = tools.view === 'evaluator';
   const confirmBlocked = summary.blocking > 0;
@@ -718,8 +720,9 @@ export default function EvalLeaderAssignmentSection({
                   {/* 직급·직책도 조직 줄과 같은 까닭(직책 50개면 칩이 [규칙 추가]를 밀어낸다)이라 같은 방식 —
                       고른 것만 칩으로 두고 같은 «선택» 목록에서 고른다 (PW-2570 · PW-2683). */}
                   {[
-                    ['levels', L.leaderRuleAxisLevel, ruleOptions.levels, 'jobLevel'],
-                    ['positions', L.leaderRuleAxisPosition, ruleOptions.positions, 'jobPosition'],
+                    // 직급 · 직책 값은 높은 자리가 위(pivit-work PW-3560 · 평가 §5.13.11) — 받은 목록은 저장 순번 오름차순
+                    ['levels', L.leaderRuleAxisLevel, pickOrder('jobLevel', ruleOptions.levels), 'jobLevel'],
+                    ['positions', L.leaderRuleAxisPosition, pickOrder('jobPosition', ruleOptions.positions), 'jobPosition'],
                   ].map(([axis, label, opts, field]) =>
                     opts.length === 0 ? null : (
                       <div key={axis} className="evc-la-rule-axis" data-testid={`evc-la-rule-${axis}`}>

@@ -65,6 +65,7 @@ import { SkeletonList } from '../shared/Skeleton.jsx';
 import LoadingState from '../shared/LoadingState.jsx';
 import { resolveKoreanParticles } from '../shared/koreanParticle.js';
 import { won } from '../shared/money.js';
+import { highestFirst, pickOrder } from '../shared/hierarchyPickOrder.js';
 
 /**
  * AdminEmployeesCanvas — 어드민 "직원 관리" 화면 Pure 컴포넌트.
@@ -3388,8 +3389,11 @@ function EmployeesListView({
       .filter((sq) => isVisibleSquadStatus(sq.status))
       .map((sq) => ({ id: String(sq.id), label: sq.name })),
   ], [squadOptions, allLabel]);
-  const positions = useMemo(() => labeledOptions(optionsOf(members, (m) => m.jobPosition, allLabel), valueLabels, 'jobPosition'), [members, allLabel, valueLabels]);
-  const levels = useMemo(() => labeledOptions(optionsOf(members, (m) => m.jobLevel, allLabel), valueLabels, 'jobLevel'), [members, allLabel, valueLabels]);
+  /* 직책 · 직급 필터는 [조직 설정] 탭과 같은 차례 — «전체» 다음 높은 자리부터(pivit-work PW-3560 · field-options §4-4 ⑨ · TC-ADM-603 6).
+     순번 목록(`sortOrders` — 저장 순번 오름차순)에 없는 값은 뒤에 가나다순. */
+  const highestAfterAll = (opts, order) => [opts[0], ...highestFirst(opts.slice(1), order || EMPTY_ARRAY, (o) => o.id)];
+  const positions = useMemo(() => labeledOptions(highestAfterAll(optionsOf(members, (m) => m.jobPosition, allLabel), sortOrders.jobPosition), valueLabels, 'jobPosition'), [members, allLabel, valueLabels, sortOrders.jobPosition]);
+  const levels = useMemo(() => labeledOptions(highestAfterAll(optionsOf(members, (m) => m.jobLevel, allLabel), sortOrders.jobLevel), valueLabels, 'jobLevel'), [members, allLabel, valueLabels, sortOrders.jobLevel]);
   const locations = useMemo(() => labeledOptions(optionsOf(members, (m) => m.workLocation, allLabel), valueLabels, 'workLocation'), [members, allLabel, valueLabels]);
   const categories = useMemo(() => labeledOptions(optionsOf(members, (m) => m.jobCategory, allLabel), valueLabels, 'jobCategory'), [members, allLabel, valueLabels]);
   const bizTitles = useMemo(() => labeledOptions(optionsOf(members, (m) => m.businessTitle, allLabel), valueLabels, 'businessTitle'), [members, allLabel, valueLabels]);
@@ -6979,7 +6983,8 @@ function EmployeesEditPanel({
 
   const optionsFor = (f) => {
     if (f.key === 'referrerId') return referrerChoices();
-    if (!f.narrowBy) return catalogs[f.catalog] || [];
+    // 직책 · 직급은 높은 자리가 위(pivit-work PW-3560 · §4-4 ⑨) — 배열(저장 순번 오름차순)은 그대로 두고 펼칠 때만
+    if (!f.narrowBy) return pickOrder(f.key, catalogs[f.catalog] || []);
     const [all, byParent] = narrowMaps[f.key] || [];
     return narrowByParent(all || [], byParent || {}, draft[f.narrowBy]);
   };

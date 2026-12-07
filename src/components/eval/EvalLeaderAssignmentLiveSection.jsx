@@ -118,6 +118,8 @@ export default function EvalLeaderAssignmentLiveSection({
    * refs = `[{ evaluateeId, round, cell }]`. 확인 창·서버 호출·실패 토스트는 호출부가 한다(null = 취소·실패).
    */
   onBulk,
+  /* 직급 저장 순번 오름차순 값 목록 — «직급» 필터를 [조직 설정] 탭과 같게 높은 직급부터(pivit-work PW-3560). 없으면 가나다순. */
+  levelOrder,
 }) {
   const L = { ...DEFAULT_LABELS, ...LEADER_TOOL_LABELS, ...(labels ?? {}) };
   const [open, setOpen] = useState(!!defaultOpen);
@@ -215,7 +217,7 @@ export default function EvalLeaderAssignmentLiveSection({
       ),
     [toolRows, tools.filter, tools.view, tools.query, tools.sort, warned, cellsByRow],
   );
-  const levelOptions = useMemo(() => leaderLevelOptions(toolRows), [toolRows]);
+  const levelOptions = useMemo(() => leaderLevelOptions(toolRows, levelOrder), [toolRows, levelOrder]);
   const personMap = useMemo(() => {
     const m = new Map((people ?? []).map((p) => [p.id, p]));
     liveCells.forEach((c) => {

@@ -24,6 +24,7 @@ import LoadingState from '../shared/LoadingState.jsx';
 import Spinner from '../shared/Spinner.jsx';
 import { readCsvFileText } from '../shared/csvFileText.js';
 import Select from '../shared/Select.jsx';
+import { pickOrder } from '../shared/hierarchyPickOrder.js';
 import Button from '../shared/Button.jsx';
 
 /**
@@ -1415,7 +1416,7 @@ export default function AdminInviteModal({
       <OptionSelect
         {...optionState}
         id="inv-bulk-jobLevel" label={labels.jobLevel} labels={labels}
-        value={bulk.jobLevel} options={fieldOptions.jobLevel}
+        value={bulk.jobLevel} options={pickOrder('jobLevel', fieldOptions.jobLevel)}
         onChange={(v) => setBulk({ ...bulk, jobLevel: v })}
       />
       {axisFields('inv-bulk', bulk, false, (p) => setBulk((b) => cleanAxis({ ...b, ...p }, p, laddersByFamily, dutiesByLadder)))}
@@ -1849,8 +1850,9 @@ export default function AdminInviteModal({
 
                 {/* 주요 정보 — 접지 않는다(§2-3). 종전에는 전부 [상세] 안에 있었다. */}
                 <div className="admin-inv-row-fields">
-                  {sel('jobLevel', labels.jobLevel, fieldOptions.jobLevel)}
-                  {sel('jobPosition', labels.jobPosition, fieldOptions.jobPosition)}
+                  {/* 직급 · 직책은 높은 자리가 위(pivit-work PW-3560 · field-options §4-4 ⑨) */}
+                  {sel('jobLevel', labels.jobLevel, pickOrder('jobLevel', fieldOptions.jobLevel))}
+                  {sel('jobPosition', labels.jobPosition, pickOrder('jobPosition', fieldOptions.jobPosition))}
                   {axisFields(`inv-${r.key}`, r, sending, (p) => patch(r.key, p))}
                   <label className="admin-inv-field">
                     <span className="admin-inv-label">{labels.hireDate}</span>

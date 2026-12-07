@@ -155,6 +155,7 @@ import { leavesBeforeDate, withoutLeavingBefore } from './evalRetiring.js';
 import RetiringTag from './RetiringTag.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
 import Spinner from '../shared/Spinner.jsx';
+import { highestFirst, pickOrder } from '../shared/hierarchyPickOrder.js';
 
 // 고정 단계 자물쇠 아이콘 — design-page 정본 lock-keyhole-square.
 // 두 곳 이상 쓰는 그림은 design-page `shared/lineIcons.jsx` 한 벌을 부른다(PW-1011).
@@ -7541,15 +7542,13 @@ export default function EvalCycleWizard({
   const committeeDeptOptions = [
     ...new Set(targetMembers.map(committeeDeptOf).filter(Boolean)),
   ];
-  /* PW-1687 — 직급(jobLevel) 칩. 순서는 회사가 설정한 직급 순서, 설정에 없는 값은 뒤에. */
+  /* PW-1687 — 직급(jobLevel) 칩. 순서는 회사가 설정한 직급 순서로 높은 직급이 위(pivit-work PW-3560 · field-options §4-4 ⑨),
+     설정에 없는 값은 뒤에 가나다순. */
   const committeeLevelOrder = fieldOptionsAll?.jobLevel ?? fieldOptions?.jobLevel ?? [];
-  const committeeLevelOptions = [
-    ...new Set(targetMembers.map((c) => c.jobLevel).filter(Boolean)),
-  ].sort((a, b) => {
-    const ia = committeeLevelOrder.indexOf(a);
-    const ib = committeeLevelOrder.indexOf(b);
-    return (ia < 0 ? Infinity : ia) - (ib < 0 ? Infinity : ib);
-  });
+  const committeeLevelOptions = highestFirst(
+    [...new Set(targetMembers.map((c) => c.jobLevel).filter(Boolean))],
+    committeeLevelOrder,
+  );
   /* PW-1460 — 카드마다 명단을 한 번 구해 완성·중복·빠진 대상 판정이 같은 명단을 본다. */
   const committeeRosters = committees.map((c) => committeeRosterOf(c, targetMembers, candidates));
   const incompleteCommitteeCount = committees.filter(
@@ -7621,8 +7620,9 @@ export default function EvalCycleWizard({
     ];
   const axisValuesFor = (axisKey, sel) => {
     // PW-1459 §5.5.2 — 고용유형은 고정 4종, 나머지는 조직 설정의 «지금 고를 수 있는» 값(설정 순서).
+    // 직급 · 직책은 [조직 설정] 탭과 같게 높은 자리가 위(pivit-work PW-3560 · §5.5.2 «우 — 값 목록»).
     if (axisKey === 'employmentType') return EMPLOYMENT_TYPES;
-    const options = fieldOptions?.[axisKey];
+    const options = Array.isArray(fieldOptions?.[axisKey]) ? pickOrder(axisKey, fieldOptions[axisKey]) : undefined;
     if (Array.isArray(options)) {
       const fams = sel.jobFamily ?? [];
       if (axisKey === 'jobTitle' && fams.length > 0) {
