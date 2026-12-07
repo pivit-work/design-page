@@ -42,7 +42,7 @@ import { isOrgChromeMoving, useFillToBottom, useHoldInPlace } from './orgChrome.
 import {
   STRUCT_DRAG_THRESHOLD,
   STRUCT_VIEW_ALL,
-  STRUCT_PINCH_RATE,
+  STRUCT_WHEEL_RATE,
   STRUCT_ZOOM_MAX,
   STRUCT_ZOOM_MIN,
   STRUCT_ZOOM_STEP,
@@ -307,9 +307,8 @@ function StructureCanvas({
     el.scrollTop = 0;
   }, [view, zoom, centerTick, size.w, size.h]);
 
-  // 휠 = 판 스크롤 · 집기(트랙패드 두 손가락 · Ctrl + 휠) = 마우스 자리 기준 확대·축소(한도는 버튼과 같은 40~150%) — 조직도 트리 탭과 같다
-  // (pivit-work PW-3454 · 기획 org-chart-public-card-spec.md §5.1 «창 먼저, 그다음 트리» «대상» «스쿼드 «그림» 판 위 휠도 창을 먼저 접고 편 뒤에 판을 스크롤한다»
-  // · 종전: 휠 = 확대·축소). 판 위에서는 페이지가 스크롤되지 않는다. React onWheel 은 수동(passive)이라 막지 못해 직접 붙인다.
+  // 휠 = 마우스 자리 기준 확대·축소(조직도 트리 탭 usePanZoom 과 같은 세기 · 한도는 버튼과 같은 40~150% · pivit-work PW-2599 커트 11-10 결정).
+  // 판 위에서는 페이지가 스크롤되지 않는다. React onWheel 은 수동(passive)이라 막지 못해 직접 붙인다.
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return undefined;
@@ -319,16 +318,8 @@ function StructureCanvas({
       const chromeFirst = !e.ctrlKey && (e.defaultPrevented || isOrgChromeMoving());
       e.preventDefault();
       if (chromeFirst) return;
-      if (!e.ctrlKey) {
-        const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientHeight : 1;
-        el.scrollTop += e.deltaY * unit;
-        el.scrollLeft += e.deltaX * unit;
-        return;
-      }
       const z = zoomRef.current;
-      // 집기는 한 번에 작은 값이 잇달아 온다 — «한눈에» 무대와 같은 세기(지수)로 센다
-      const unit = e.deltaMode === 1 ? 16 : 1;
-      const next = Math.min(STRUCT_ZOOM_MAX, Math.max(STRUCT_ZOOM_MIN, z * Math.exp(-e.deltaY * unit * STRUCT_PINCH_RATE)));
+      const next = Math.min(STRUCT_ZOOM_MAX, Math.max(STRUCT_ZOOM_MIN, z - e.deltaY * STRUCT_WHEEL_RATE));
       if (next === z) return;
       const r = el.getBoundingClientRect();
       const s = sizerRef.current;

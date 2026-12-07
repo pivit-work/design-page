@@ -14,7 +14,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
  * 휠이 페이지 스크롤이어야 하는 곳이 쓴다 — 휠을 줌에 쓰면 판 위에서 페이지가 안 내려간다
  * (pivit-work 스쿼드 그림 보기 · screen-org-chart-squad.policy.md §5-6).
  */
-export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 3, wheelZoom = true } = {}) {
+export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 3, wheelZoom = true, wheelHold } = {}) {
   const [scale, setScale] = useState(1);
   const [translate, setTranslate] = useState({ x: 0, y: 0 });
   const scaleRef = useRef(1);
@@ -43,8 +43,14 @@ export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 
     });
   }, [applyView, minScale, maxScale]);
 
+  const holdRef = useRef(wheelHold);
+  useEffect(() => { holdRef.current = wheelHold; });
   const handleWheel = useCallback((e) => {
+    // 바깥(조직도 · 스쿼드 탭의 머리 · 탭 줄 접기)이 먼저 받아 막아 둔 휠 · 부르는 쪽이 «지금은 쉬라»고 한 동안의 휠로는 확대하지 않는다.
+    // 집기 · Ctrl + 휠은 늘 확대한다(pivit-work PW-3454 · 기획 §5.1 «창 먼저, 그다음 트리» «대상»)
+    const hold = !e.ctrlKey && (e.defaultPrevented || !!holdRef.current?.());
     e.preventDefault();
+    if (hold) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();

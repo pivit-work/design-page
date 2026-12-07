@@ -631,7 +631,10 @@ export default function SquadPillarStage({
   // 배율을 단추·키·맞춤으로 바꾸면 가운데로 — 휠·다가가기는 스스로 자리를 잡는다
   useLayoutEffect(() => {
     const el = scrollRef.current;
-    if (!el || !recenter.current) return;
+    // 창이 접히고 펴져 그림을 «제자리» 이동(translateY)으로 붙들고 있는 동안은 건너뛴다 — 그 이동으로 늘어난 스크롤 높이로 가운데를 다시 잡아
+    // 접혀 있는 동안(재생이 끝난 뒤 포함) 판이 113px 위로 올라가 있었다(pivit-work PW-3454 로컬 확인 25 · 12-05 «빠진 것 1»).
+    // 이동이 걷히면(펼침 · [맞춤] · 확대 단추) 다시 맞춘다
+    if (!el || !recenter.current || holdY.current) return;
     el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
     el.scrollTop = (el.scrollHeight - el.clientHeight) / 2;
   });
@@ -698,9 +701,7 @@ export default function SquadPillarStage({
     requestAnimationFrame(frame);
   };
   useEffect(() => {
-    // 창이 움직이면 지금 배율로 묶고 가운데 맞춤도 끈다 — 켜 둔 채면 «제자리» 이동(translateY)으로 늘어난 스크롤 높이로 다시 가운데를 잡아
-    // 접혀 있는 동안 판이 113px 위로 올라가 있었다(pivit-work PW-3454 로컬 확인 25 · 12-05 «빠진 것 1»). [맞춤]을 누르면 다시 켜진다
-    const onShift = () => { recenter.current = false; if (zoomNowRef.current == null) setZoom(zNowRef.current); };
+    const onShift = () => { if (zoomNowRef.current == null) setZoom(zNowRef.current); };
     window.addEventListener(ORG_CHROME_SHIFT_EVENT, onShift);
     return () => window.removeEventListener(ORG_CHROME_SHIFT_EVENT, onShift);
   }, []);

@@ -33,8 +33,6 @@ export const STRUCT_ZOOM_MAX = 1.5;
 export const STRUCT_ZOOM_STEP = 0.1;
 /** 휠 한 칸(deltaY)당 배율 변화 — 조직도 트리 탭(usePanZoom)과 같은 세기. */
 export const STRUCT_WHEEL_RATE = 0.002;
-/** 집기(Ctrl + 휠) 확대 세기 — 휠은 판 스크롤이고 확대는 집기로만(pivit-work PW-3454 · «한눈에» 무대와 같은 0.01) */
-export const STRUCT_PINCH_RATE = 0.01;
 /** 캔버스 최대 높이 — «한눈에»와 같은 자리(§5-6-B «큰 조직» ①). */
 export const STRUCT_CANVAS_MAX_H = 760;
 /** 끌다가 놓은 것을 클릭으로 치지 않는 거리(§5.4 · 엣지 104). */
