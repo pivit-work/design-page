@@ -455,7 +455,7 @@
   cursor: pointer;
 }
 .pd-menu-item:first-child { border-top: none; }
-.pd-menu-item:hover { background: var(--bg-secondary); }
+.pd-menu-item:hover { background: var(--alpha-black-3); /* 팝오버 항목 오버 — Figma 17963:81670 */ }
 .pd-menu-item.is-sub { display: block; padding-left: 24px; border-top: none; }
 .pd-menu-item.is-danger { color: var(--text-error-primary); }
 .pd-menu-item.is-danger:hover { background: var(--utility-error-50); }

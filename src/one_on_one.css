@@ -1456,7 +1456,7 @@ button.ono-add-modal-input { cursor: pointer; }
   transition: background 0.1s;
 }
 
-.ono-add-modal-menu-item:hover { background: var(--bg-secondary); }
+.ono-add-modal-menu-item:hover { background: var(--alpha-black-3); /* 팝오버 항목 오버 — Figma 17963:81670 */ }
 .ono-add-modal-menu-item.is-selected {
   background: var(--bg-brand-secondary);
   color: var(--text-brand-tertiary);

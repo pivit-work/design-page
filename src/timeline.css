@@ -335,7 +335,7 @@
 }
 
 .tl-filter-menu-item:hover {
-  background: var(--bg-secondary);
+  background: var(--alpha-black-3); /* 팝오버 항목 오버 — Figma 17963:81670 */
 }
 
 .tl-filter-menu-label {
@@ -1352,7 +1352,7 @@
 }
 
 .tl-cell-picker-item:hover {
-  background: var(--bg-secondary);
+  background: var(--alpha-black-3); /* 팝오버 항목 오버 — Figma 17963:81670 */
 }
 
 /* 오늘보다 뒤 날짜 칸의 「데일리 스니핏 작성」 (PW-1421 · 기획 타임라인 §7.2-A) — 옅게 · hover 없음.
@@ -1443,6 +1443,51 @@
   font-weight: 400;
   line-height: 18px;
   color: var(--text-secondary);
+}
+
+/* 타임라인 칸을 눌렀을 때 뜨는 팝오버 — Figma 17963:81609(라이트) · 17963:81706(다크).
+   면 bg-tertiary · 1px alpha-black-3 · r16 · 안쪽 16/6/12 · shadow-3xl(다크는 아래 --popover-shadow-dark).
+   항목 r8 · 안 6 · 아이콘↔글 12 · 오버 alpha-black-3. 「···」 수정·삭제 메뉴(.tl-meeting-modal-menu)는 필터 메뉴 모양 그대로라
+   is-slot-menu 에만 건다. */
+.tl-cell-picker.is-slot-menu {
+  width: 240px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--alpha-black-3);
+  border-radius: 16px;
+  padding: 16px 6px 12px;
+  box-shadow:
+    0 5px 5px -2.5px var(--colors-effects-shadows-shadow3xl02),
+    0 32px 64px -12px var(--colors-effects-shadows-shadow3xl01);
+}
+.tl-cell-picker.is-slot-menu .tl-cell-picker-time {
+  margin: 0;
+  padding: 0 6px;
+}
+.tl-cell-picker.is-slot-menu .tl-cell-picker-item {
+  margin: 0 6px 12px;
+  padding: 6px;
+  gap: 12px;
+  border-radius: 8px;
+}
+.tl-cell-picker.is-slot-menu .tl-cell-picker-time + .tl-cell-picker-item {
+  margin-top: 12px;
+}
+.tl-cell-picker.is-slot-menu .tl-cell-picker-body {
+  gap: 4px;
+}
+.tl-cell-picker.is-slot-menu .tl-cell-picker-title {
+  font-size: var(--font-size-text-sm);
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--text-primary);
+}
+.tl-cell-picker.is-slot-menu .tl-cell-picker-divider {
+  margin: 0;
+}
+.tl-cell-picker.is-slot-menu .tl-cell-picker-gcal {
+  margin: 4px 6px 0;
+  padding: 6px;
+  gap: 12px;
 }
 
 /* ===========================
@@ -2650,7 +2695,7 @@
 }
 
 .tl-emp-search-item:hover {
-  background: var(--bg-secondary);
+  background: var(--alpha-black-3); /* 팝오버 항목 오버 — Figma 17963:81670 */
 }
 
 .tl-emp-search-avatar {

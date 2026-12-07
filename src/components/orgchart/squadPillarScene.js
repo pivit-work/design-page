@@ -359,11 +359,20 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
     shadowMat.colorNode = mix(vec3(sc.r, sc.g, sc.b), vec3(tintC.r, tintC.g, tintC.b), v.oneMinus().pow(3).mul(0.3));
     shadowMat.opacityNode = v.oneMinus().pow(1.5).mul(lateral).mul(0.8).mul(sideFade);
   }
-  const shadowGeo = (wd, len) => geo(`shd:${wd.toFixed(0)}:${len.toFixed(0)}`, () => {
+  // 해 방향(0.82, -0.3)에서 본 네모 기둥 — 옆쪽 모서리가 한가운데보다 0.595 : 1.283 만큼 그림자 쪽에 있다
+  const SUN_DIR = new THREE.Vector2(0.82, -0.3).normalize();
+  const BOX_SHADOW_SHEAR = (SUN_DIR.x - Math.abs(SUN_DIR.y)) / (SUN_DIR.x + Math.abs(SUN_DIR.y));
+  // shear — 네모 기둥은 해 방향에 비스듬히 서 있어 발치 가장자리가 한쪽 모서리 앞으로 나왔다(회색 쐐기).
+  // 발치를 기둥 대각선(해 쪽 모서리 ↔ 그림자 쪽 모서리)에 맞춰 기울이면 발치가 늘 기둥 밑에 숨는다
+  const shadowGeo = (wd, len, shear = 0) => geo(`shd:${wd.toFixed(0)}:${len.toFixed(0)}:${shear.toFixed(3)}`, () => {
     const g = new THREE.PlaneGeometry(wd, len, 12, 16);
     g.rotateX(-Math.PI / 2);
     g.rotateY(Math.PI);      // v=0(발치)이 원점 쪽, 끝이 +z
-    g.translate(0, 0, len / 2 - wd * 0.2);
+    g.translate(0, 0, len / 2); // 발치(기둥 한가운데)에서 시작한다 — 앞으로 당기면 네모 기둥 모서리 밖으로 회색 쐐기가 삐져나왔다
+    if (shear) {
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - shear * p.getX(i));
+    }
     g.rotateY(Math.atan2(0.82, -0.3)); // 해 반대쪽(+x · -z)으로 눕힌다 — 해 방향은 rebuild 의 dir 과 같다
     return g;
   });
@@ -748,7 +757,7 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
     }
     if (!traced && !dim && a) {
       const wd = (isCyl ? PILLAR.rad * 2 : PILLAR.half * 2.8) * 1.5;
-      const sh = new THREE.Mesh(shadowGeo(wd, Math.min(84, 34 + H * 1.1)), shadowMat);
+      const sh = new THREE.Mesh(shadowGeo(wd, Math.min(84, 34 + H * 1.1), isCyl ? 0 : BOX_SHADOW_SHEAR), shadowMat);
       sh.position.set(0, 0.1, 0);
       out.push(sh);
       if (isCyl && side === 'squad') {

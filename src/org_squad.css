@@ -367,7 +367,7 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.sq-menu-item:hover { background: var(--bg-secondary); }
+.sq-menu-item:hover { background: var(--alpha-black-3); /* 팝오버 항목 오버 — Figma 17963:81670 */ }
 .sq-menu-item-to { color: var(--text-tertiary); font-weight: 400; }
 .sq-menu-item-danger {
   border-top: 1px solid var(--utility-gray-100);

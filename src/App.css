@@ -4,6 +4,8 @@
 @import './avatar.css';
 @import './person-pick-row.css';
 @import './empty-state.css';
+/* 확인 창 · 토스트 · 대신 로그인 띠 — pivit-work 는 패키지 출구(styles/app-overlays.css)로 가져오고, 쇼케이스는 여기서 깐다 */
+@import './app-overlays.css';
 
 /* ── Layout ── */
 /* 모든 페이지 최소 폭 1280px. 셸(사이드바/톱냅)과 각 페이지 루트가 전부

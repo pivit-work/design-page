@@ -7,8 +7,8 @@ import Checkbox from '../shared/Checkbox.jsx';
 import Chip from '../shared/Chip.jsx';
 import SearchInput from '../shared/SearchInput.jsx';
 import EmptyState from '../shared/EmptyState.jsx';
-import assetUrl from '../shared/assetUrl.js';
 import { AlertIcon, LockIcon } from './evalIcons.jsx';
+import EmptyPaper from '../shared/EmptyPaper.jsx';
 
 /**
  * EvalPeerNominateCanvas — 동료 리뷰어 지정 (본인 지명 · self_select, 멤버용).
@@ -201,7 +201,7 @@ export default function EvalPeerNominateCanvas({
         <EmptyState
           className="evpn-my-empty"
           data-testid="evpn-empty"
-          icon={<img className="evr-my-empty-paper" src={assetUrl(baseUrl, 'paper-empty.svg')} alt="" />}
+          icon={<EmptyPaper className="evr-my-empty-paper" baseUrl={baseUrl} />}
           title={L.emptyTitle}
           description={L.emptySub}
         />

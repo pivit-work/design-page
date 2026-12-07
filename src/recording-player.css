@@ -187,7 +187,8 @@
 .rec-player.is-flat .rec-player-seek-ball {
   width: 22px;
   height: 22px;
-  background: var(--fg-light);
+  /* Figma 17693:23141 — Colors/Base/white (라이트·다크 모두 흰 볼) */
+  background: var(--colors-base-white);
   border: 1px solid var(--alpha-black-5);
   box-shadow:
     0 3px 3px -1.5px var(--colors-effects-shadows-shadowXl03, rgba(10, 13, 18, 0.04)),

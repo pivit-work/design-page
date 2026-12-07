@@ -4,7 +4,6 @@ import Button from '../shared/Button.jsx';
 import { FieldError } from '../shared/FormField.jsx';
 import EmptyState from '../shared/EmptyState.jsx';
 import AiMark from '../shared/AiMark.jsx';
-import assetUrl from '../shared/assetUrl.js';
 import { ArrowRightIcon, DownloadIcon, InfoIcon } from './evalIcons.jsx';
 import { scaleMaxOf, categoryKind, storedCategoryName, answerScoreText, checkedAnswerText, peerAuthorLabel } from './evalTemplateItemModel.js';
 import {
@@ -14,6 +13,7 @@ import {
   ObjectionDecisionNote,
 } from './EvalReportObjection.jsx';
 import { OBJECTION_DEFAULT_LABELS } from './evalObjectionLabels.js';
+import EmptyPaper from '../shared/EmptyPaper.jsx';
 
 /**
  * EvalCycleReportCanvas — 내 평가 리포트 (멤버, 읽기 전용, 원페이지).
@@ -558,7 +558,7 @@ export default function EvalCycleReportCanvas({
         <EmptyState
           className="evr-my-empty"
           data-testid="evr-empty"
-          icon={<img className="evr-my-empty-paper" src={assetUrl(baseUrl, 'paper-empty.svg')} alt="" />}
+          icon={<EmptyPaper className="evr-my-empty-paper" baseUrl={baseUrl} />}
           title={L.emptyTitle}
           description={L.emptySub}
         />

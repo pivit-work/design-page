@@ -4399,7 +4399,7 @@ button.evm-ai-source {
   min-width: 0;
 }
 .evm-ai-sources-pop-item:hover {
-  background: var(--bg-secondary);
+  background: var(--alpha-black-3); /* 팝오버 항목 오버 — Figma 17963:81670 */
 }
 /* 줄 앞 칸(날짜·보낸 사람·달성률) — 타임라인 이벤트 개수(.tl-event-count). */
 .evm-ai-sources-pop-meta {
@@ -7318,7 +7318,7 @@ button.evm-ai-source {
   cursor: pointer;
   transition: background 0.15s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.evrr-row-menu-item:hover:not(:disabled) { background: var(--bg-secondary); }
+.evrr-row-menu-item:hover:not(:disabled) { background: var(--alpha-black-3); /* 팝오버 항목 오버 — Figma 17963:81670 */ }
 .evrr-row-menu-item:disabled { opacity: 0.45; cursor: not-allowed; }
 .evrr-row-menu-item.is-danger { color: var(--text-error-primary); }
 .evrr-row-menu-divider { height: 1px; background: var(--bg-secondary); margin: 4px 0; }
@@ -11101,7 +11101,7 @@ button.evm-ai-source {
 }
 .fb-combo-item:hover,
 .fb-combo-item.is-on {
-  background: var(--bg-secondary);
+  background: var(--alpha-black-3); /* 팝오버 항목 오버 — Figma 17963:81670 */
 }
 .fb-combo-name {
   font-size: var(--font-size-text-sm);
@@ -13394,7 +13394,7 @@ button.evm-ai-source {
   text-align: left;
   cursor: pointer;
 }
-.evc-la-pop-item:hover { background: var(--bg-secondary); }
+.evc-la-pop-item:hover { background: var(--alpha-black-3); /* 팝오버 항목 오버 — Figma 17963:81670 */ }
 /* 메뉴 줄은 한 줄 — 판 폭이 260·280 으로 고정이라 소속이 길면 이름이 «기태 / 오»로 꺾였다(PW-2884).
    이름·딱지는 줄이지 않고, 소속(.evc-la-pop-org)만 «…»로 줄인다 — 소속 없는 줄의 «맡은 칸»·경고는 그대로. 이름이 판보다 길 때만 이름도 줄인다. */
 .evc-la-pop-item > * {
@@ -17792,7 +17792,7 @@ button.evmh-phase:focus-visible {
   cursor: pointer;
 }
 .evc-pick-item.dp-btn .dp-btn__label { display: flex; align-items: center; gap: var(--spacing-md); min-width: 0; width: 100%; }
-.evc-pick-item.dp-btn:hover { background: var(--bg-secondary); }
+.evc-pick-item.dp-btn:hover { background: var(--alpha-black-3); /* 팝오버 항목 오버 — Figma 17963:81670 */ }
 .evc-pick-item.dp-btn.is-on { background: var(--bg-brand-secondary); color: var(--text-brand-secondary); font-weight: 600; }
 .evc-pick-box {
   display: grid;

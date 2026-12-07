@@ -69,7 +69,7 @@ export default function CellPicker({
       )}
       <AnchoredLayer
         anchorRect={pointAnchor(pos.x, pos.y)}
-        className="tl-cell-picker"
+        className="tl-cell-picker is-slot-menu"
         data-testid="timeline-cell-picker"
         role="menu"
         aria-label={L.menu}
@@ -97,7 +97,7 @@ export default function CellPicker({
             <Icon
               src="/icons-solid/file-06.svg"
               size={16}
-              color="var(--colors-foreground-fgBrandPrimary, #2dbd82)"
+              color="var(--colors-foreground-fgBrandPrimary)"
               baseUrl={baseUrl}
             />
           </span>
@@ -123,9 +123,9 @@ export default function CellPicker({
         >
           <span className="tl-cell-picker-ico">
             <Icon
-              src="/icons-solid/calendar.svg"
+              src="/icons-solid/calendar-plus-02.svg"
               size={16}
-              color="var(--colors-foreground-fgBrandPrimary, #2dbd82)"
+              color="var(--colors-foreground-fgBrandPrimary)"
               baseUrl={baseUrl}
             />
           </span>
@@ -153,7 +153,7 @@ export default function CellPicker({
               {/* 연동 중 표시 — 머리 연동 상태(.tl-gcal-status)와 같은 초록 체크. 미연동이면 비운다. */}
               <span className={`tl-cell-picker-gcal-dot ${gcalConnected ? 'is-on' : 'is-off'}`}>
                 {gcalConnected && (
-                  <Icon src="/icons-solid/check-circle.svg" size={14} color="#2dbd82" baseUrl={baseUrl} />
+                  <Icon src="/icons-solid/check-circle.svg" size={14} color="var(--componentColors-utility-green-utilityGreen500)" baseUrl={baseUrl} />
                 )}
               </span>
             </span>

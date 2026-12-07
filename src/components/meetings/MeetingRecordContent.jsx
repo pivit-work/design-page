@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Icon from '../shared/Icon.jsx';
+import assetUrl from '../shared/assetUrl.js';
 import Tabs from '../shared/Tabs.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import { CheckGlyph, CloseGlyph } from '../shared/lineIcons.jsx';
@@ -45,20 +46,6 @@ function dueDateOf(item) {
  * 이 창의 읽기 전용 회색 칸(`.mtg-record-readonly`)에 빈 입력칸 안내 글씨 색(`.tl-snippet-textarea::placeholder`)을 쓴다.
  * 문구를 안 주면 종전처럼 아무것도 그리지 않는다.
  */
-// 회의록 창 폭이 1024px 이상인가 (PW-3566). 창 폭 = 브라우저 폭 − 64px(최대 1280px) 라 브라우저 폭 1088px 부터다 —
-// meetings.css 의 `@media (min-width: 1088px)` 와 같은 값이다.
-export const RECORD_WIDE_MIN_VIEWPORT = 1088;
-function useRecordWide() {
-  const read = () => typeof window !== 'undefined' && window.innerWidth >= RECORD_WIDE_MIN_VIEWPORT;
-  const [wide, setWide] = useState(read);
-  useEffect(() => {
-    const onResize = () => setWide(read());
-    window.addEventListener('resize', onResize);
-    onResize();
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
-  return wide;
-}
 
 function EmptyBox({ children }) {
   return (
@@ -223,7 +210,7 @@ export default function MeetingRecordContent({
   // caller 가 메타 섹션 바로 아래(요약 위)에 끼워넣을 수 있는 임의 노드.
   // 녹음 플레이어, 외부 위젯 등. 패키지는 도메인을 알지 않는다.
   headerExtra,
-  // 회의록 재료 자리 (PW-3566) — 창 폭 1024px 이상이면 오른쪽 «재료 칸»(360px), 아니면 안내 아래 한 칸에 쌓인다.
+  // 회의록 재료 자리 (PW-3566) — 안내 아래 한 칸에 쌓인다(시안 650 폭 한 칸이라 오른쪽 재료 칸은 두지 않는다).
   // 접어 둘지는 그 안의 `RecordMaterialsFold` 가 정한다.
   materialsExtra,
   // 요약 자리를 「요약 | 발언 기록」 탭으로 나눈다 (PW-1704). { label, content } — label 은 탭 이름
@@ -297,20 +284,15 @@ export default function MeetingRecordContent({
     });
   };
 
-  // 두 칸 틀 (pivit-work PW-3566) — 창 폭 1024px 이상이면 왼쪽 «읽는 칸»과 오른쪽 «재료 칸»(materialsExtra)으로 나눠
-  // 따로 스크롤한다. 아니면 지금 순서(머리 → 안내 → 재료 → 요약…) 그대로 쌓는다. materialsExtra 를 안 주면 종전 그대로다.
-  const wide = useRecordWide();
+  // 재료(materialsExtra)는 늘 한 칸 — 머리 → 안내 → 재료 → 요약… 순서로 쌓는다 (Figma 16708:33213 650 폭 한 칸).
+  // materialsExtra 를 안 주면 종전 그대로다.
   const readBody = (
     <>
       <div className="mtg-record-header-block">
         <h2 id="mtg-progress-title" className="mtg-progress-title">{labels.title}</h2>
         <div className="mtg-record-ai-banner">
-          <Icon
-            src="/icons-solid/ai-chat-01.svg"
-            size={14}
-            color="#ad00fe"
-            baseUrl={baseUrl}
-          />
+          {/* Figma 16711:37043 — #AD00FE→#3EBAF9 그라디언트 아이콘. Icon(mask)은 한 색만 칠해 그라디언트가 사라져 파일 그대로 그린다 */}
+          <img className="mtg-record-ai-banner-icon" src={assetUrl(baseUrl, 'ai-chat-01.svg')} width={14} height={14} alt="" aria-hidden="true" />
           <span className="mtg-record-ai-banner-text">{labels.aiBanner}</span>
         </div>
       </div>
@@ -333,13 +315,13 @@ export default function MeetingRecordContent({
 
       {headerExtra}
 
-      {!wide && materialsExtra}
+      {materialsExtra}
 
       {!minutesHidden && (
       <>
       {/* 요약 — 발언 기록이 있으면 「요약 | 발언 기록」 탭 (PW-1704). 처음은 요약 탭이다. */}
       {transcriptTab ? (
-        <section className="mtg-progress-section mtg-record-section mtg-record-tabs-section">
+        <section className="mtg-progress-section mtg-record-section">
           <div className="tl-tabs-row mtg-record-tabs-row">
             <Tabs
               items={[
@@ -351,7 +333,7 @@ export default function MeetingRecordContent({
             />
             {tab === 'summary' && summaryStatus}
           </div>
-          <div className={`mtg-record-tab-pane${tab === 'transcript' ? ' is-transcript' : ''}`} role="tabpanel" data-testid={`meeting-record-tab-${tab}`}>
+          <div className="mtg-record-tab-pane" role="tabpanel" data-testid={`meeting-record-tab-${tab}`}>
             {tab === 'summary' ? (
               <>
                 {summaryBody}
@@ -556,10 +538,7 @@ export default function MeetingRecordContent({
       {/* 부모 구조는 한 칸·두 칸이 같다 — 창 폭을 바꿔도 읽는 칸(요약 초안·할 일 줄)이 다시 마운트되지 않는다.
           한 칸에서는 두 틀이 CSS(display: contents)로 투명하다. */}
       <div className="mtg-record-split">
-        <div className={`mtg-record-read${transcriptTab && tab === 'transcript' ? ' is-transcript-tab' : ''}`} data-testid="meeting-record-read">{readBody}</div>
-        {wide && materialsExtra && (
-          <aside className="mtg-record-materials" data-testid="meeting-record-materials-col">{materialsExtra}</aside>
-        )}
+        <div className="mtg-record-read" data-testid="meeting-record-read">{readBody}</div>
       </div>
 
       {openPicker?.field === 'person' && (

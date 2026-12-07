@@ -1,7 +1,7 @@
 import Icon from '../shared/Icon.jsx';
 import EmptyState from '../shared/EmptyState.jsx';
-import assetUrl from '../shared/assetUrl.js';
 import { isEnterKey } from '../shared/enterKey.js';
+import EmptyPaper from '../shared/EmptyPaper.jsx';
 
 /**
  * 「내 원온원」 지난 회차 목록 — Figma 17556:23218 (1on1 멤버 뷰).
@@ -69,7 +69,7 @@ export default function OneOnOnePastSessionList({
           <EmptyState
             className="ono-past-empty"
             data-testid="ono-past-empty"
-            icon={<img className="ono-past-empty-paper" src={assetUrl(baseUrl, 'paper-empty.svg')} alt="" />}
+            icon={<EmptyPaper className="ono-past-empty-paper" baseUrl={baseUrl} />}
             title={emptyTitle ?? emptyText}
             description={emptyTitle ? emptyText : undefined}
           />

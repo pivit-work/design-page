@@ -35,11 +35,11 @@ import Spinner from '../shared/Spinner.jsx';
 import MemberAiButton from '../oneonone/MemberAiButton.jsx';
 import SearchInput from '../shared/SearchInput.jsx';
 import EmptyState from '../shared/EmptyState.jsx';
-import assetUrl from '../shared/assetUrl.js';
 import { isEnterKey } from '../shared/enterKey.js';
 import { FieldInfo } from './evalFieldMeta.jsx';
 import { failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import { highestFirst } from '../shared/hierarchyPickOrder.js';
+import EmptyPaper from '../shared/EmptyPaper.jsx';
 
 /**
  * 탭이 열리는 사이클 단계 (요약 정책 §3). 통합 요약·캘리브레이션 워크스페이스는 캘리브레이션부터,
@@ -5821,7 +5821,7 @@ export default function EvalCycleSummaryCanvas({
                   <EmptyState
                     className="evs-cw-empty evs-cwl-empty-page"
                     data-testid="evs-cw-empty"
-                    icon={<img className="evs-cwl-paper" src={assetUrl('', 'paper-empty.svg')} alt="" />}
+                    icon={<EmptyPaper className="evs-cwl-paper" baseUrl={''} />}
                   >
                     <p className="dp-empty__title evs-cw-empty-title">{L.cwNoSessions}</p>
                     <p className="dp-empty__desc evs-cw-empty-sub">{L.cwNoSessionsSub}</p>

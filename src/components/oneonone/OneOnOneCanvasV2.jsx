@@ -12,8 +12,8 @@ import MicPermissionModal from './MicPermissionModal.jsx';
 import ManagerAssignModal from './ManagerAssignModal.jsx';
 import EmptyState from '../shared/EmptyState.jsx';
 import Button from '../shared/Button.jsx';
-import assetUrl from '../shared/assetUrl.js';
 import { isEnterKey } from '../shared/enterKey.js';
+import EmptyPaper from '../shared/EmptyPaper.jsx';
 
 /**
  * 액션의 «정체» 를 로케일과 무관한 키로 정한다.
@@ -390,7 +390,7 @@ export default function OneOnOneCanvasV2({
               <EmptyState
                 className="ono-team-empty"
                 data-testid="ono-team-empty"
-                icon={<img className="ono-team-empty-paper" src={assetUrl(baseUrl, 'paper-empty.svg')} alt="" />}
+                icon={<EmptyPaper className="ono-team-empty-paper" baseUrl={baseUrl} />}
                 title={teamEmpty.title}
                 description={teamEmpty.description}
                 actions={

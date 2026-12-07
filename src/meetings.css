@@ -293,14 +293,14 @@
   gap: 48px;
 }
 
-/* ─── 회의록 읽는 단계 창 — 브라우저 창에 맞춰 넓히고 두 칸으로 (pivit-work PW-3566 · 정책서 screen-minutes-review §2-A) ───
+/* ─── 회의록 읽는 단계 창 — Figma 16708:33213 «회의록»: 650×920 한 칸 (1440×1080 화면 가운데, 위아래 80) ───
    회의 진행 중·공유 단계는 650×712 그대로다(클래스 is-record-wide 는 회의록 단계에만 붙는다).
-   폭 = 브라우저 폭 − 좌우 32px(최대 1280px), 높이 = 브라우저 높이 − 위아래 32px, 폭 720px 미만이면 화면을 꽉 채운다.
-   두 칸은 창 폭 1024px 이상 = 브라우저 폭 1088px 이상(`RECORD_WIDE_MIN_VIEWPORT`)부터. 글자·색·모양은 그대로 둔다. */
+   PW-3566 의 «브라우저 폭에 맞춘 넓은 창 · 오른쪽 재료 칸 두 칸» 은 시안과 달라 걷었다 — 재료는 늘 한 칸
+   안내 아래 묶음(RecordMaterialsFold)이다. 낮은 화면에선 위아래 32px 을 남기고 줄고, 폭 720px 미만이면 화면을 꽉 채운다. */
 .tl-group-modal.mtg-progress-shell.is-record-wide {
-  width: min(1280px, calc(100vw - 64px));
-  height: calc(100vh - 64px);
-  max-width: none;
+  width: 650px;
+  height: min(920px, calc(100vh - 64px));
+  max-width: 100%;
   max-height: none;
 }
 @media (max-width: 719px) {
@@ -341,72 +341,6 @@
 .mtg-progress-shell-body.is-record-wide .mtg-record-split,
 .mtg-progress-shell-body.is-record-wide .mtg-record-read {
   display: contents;
-}
-@media (min-width: 1088px) {
-  .tl-group-modal.mtg-progress-shell.is-record-wide .mtg-progress-shell-content.is-record-wide {
-    overflow: hidden;
-    padding-bottom: 0;
-  }
-  .mtg-progress-shell-body.is-record-wide {
-    flex: 1;
-    min-height: 0;
-  }
-  .mtg-progress-shell-body.is-record-wide .mtg-record-split {
-    flex: 1;
-    min-height: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
-    grid-template-rows: minmax(0, 1fr);
-    gap: var(--spacing-4xl);
-  }
-  .mtg-progress-shell-body.is-record-wide .mtg-record-read,
-  .mtg-progress-shell-body.is-record-wide .mtg-record-materials {
-    min-width: 0;
-    min-height: 0;
-    overflow-y: auto;
-    padding-bottom: var(--spacing-3xl);
-  }
-  .mtg-progress-shell-body.is-record-wide .mtg-record-read {
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--spacing-5xl) + var(--spacing-md));
-  }
-  /* 발언 기록 탭은 읽는 칸 높이를 다 쓴다 — 머리·메타·안내 아래 탭 구역이 남는 높이를 채우고, 아래 섹션은 요약 탭에서 본다. */
-  .mtg-progress-shell-body.is-record-wide .mtg-record-read.is-transcript-tab {
-    overflow-y: hidden;
-  }
-  .mtg-progress-shell-body.is-record-wide .mtg-record-read.is-transcript-tab > .mtg-record-tabs-section {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-  }
-  .mtg-progress-shell-body.is-record-wide .mtg-record-read.is-transcript-tab > .mtg-record-tabs-section ~ .mtg-record-section {
-    display: none;
-  }
-  .mtg-progress-shell-body.is-record-wide .mtg-record-read.is-transcript-tab .mtg-record-tab-pane.is-transcript {
-    flex: 1;
-    min-height: 0;
-    height: auto;
-  }
-  /* 두 칸 — 재료 칸은 늘 펼쳐져 있다. 한 줄 요약·[펼치기] 는 한 칸에서만 쓴다. */
-  .mtg-record-fold-bar {
-    display: none;
-  }
-  .mtg-record-fold.is-collapsed .mtg-record-fold-body,
-  .mtg-record-fold-body {
-    display: flex;
-  }
-  .mtg-record-fold.is-open .mtg-record-fold-body {
-    margin-top: 0;
-  }
-  /* [공유하기] — 두 칸일 때는 오른쪽 끝에 재료 칸과 같은 폭(360px). */
-  .tl-group-modal.mtg-progress-shell.is-record-wide .tl-group-modal-actions {
-    justify-content: flex-end;
-  }
-  .tl-group-modal.mtg-progress-shell.is-record-wide .mtg-progress-share-btn {
-    width: 360px;
-  }
 }
 
 .mtg-progress-title {
@@ -626,26 +560,30 @@
   gap: 8px;
 }
 
-/* AI 배너 — 흰 배경 위 gradient 텍스트, radius 6, padding 6 */
+/* 회의록 단계 제목 — Figma 16919:35454 fg-primary (회의 진행 · 공유 단계 제목은 그대로 text-primary) */
+.mtg-record-header-block .mtg-progress-title {
+  color: var(--colors-foreground-fgPrimary);
+}
+
+/* AI 배너 — Figma 16711:37041: utility-purple-50 바탕 · utility-purple-500 글자(Text xs/Medium), radius 6, padding 6.
+   예전 그라디언트 글자 · 분홍/하늘 11% 바탕은 시안에서 단색 보라로 바뀌었다. 아이콘(ai-chat-01)은 그대로 */
 .mtg-record-ai-banner {
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 6px;
   border-radius: 6px;
-  background:
-    linear-gradient(45deg, rgba(255, 164, 246, 0.11), rgba(183, 220, 255, 0.11)),
-    var(--bg-quaternary);
+  background: var(--utility-purple-50);
+}
+.mtg-record-ai-banner-icon {
+  flex: none;
+  display: block;
 }
 .mtg-record-ai-banner-text {
   font-size: 12px;
   line-height: 18px;
   font-weight: 500;
-  background: linear-gradient(90deg, #ad00fe 0%, #3ebaf9 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
+  color: var(--utility-purple-500);
 }
 
 /* 메타 3컬럼: 회의 / 일시 / 참석 */
@@ -1011,7 +949,7 @@ input.mtg-record-action-title::placeholder {
   text-align: left;
 }
 .mtg-action-person-item:hover {
-  background: var(--colors-background-bgSecondary);
+  background: var(--alpha-black-3); /* 팝오버 항목 오버 — Figma 17963:81670 */
 }
 .mtg-action-person-item.is-selected {
   background: var(--colors-background-bgSecondary);
@@ -1276,7 +1214,7 @@ input.mtg-record-action-title::placeholder {
   border-bottom: none;
 }
 .mtg-share-dropdown-item:hover {
-  background: var(--bg-secondary);
+  background: var(--alpha-black-3); /* 팝오버 항목 오버 — Figma 17963:81670 */
 }
 .mtg-share-dropdown-avatar {
   width: 26px;

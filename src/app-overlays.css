@@ -32,13 +32,21 @@
   position: relative;
   background: var(--bg-quaternary);
   border-radius: var(--radius-2xl, 16px);
-  box-shadow: 0 20px 60px rgba(10, 13, 18, 0.24);
+  /* Figma 16920:37411 «회의록 생성 중» 창 — Shadows/shadow-3xl (두 겹 모두 x 0 · 아래로만). 다크는 아래 --popover-shadow-dark */
+  box-shadow:
+    0 5px 5px -2.5px var(--colors-effects-shadows-shadow3xl02),
+    0 32px 64px -12px var(--colors-effects-shadows-shadow3xl01);
   width: 100%;
   max-width: 400px;
   max-height: calc(100vh - 48px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+/* 다크 — shadow-3xl 토큰은 다크 값이 투명이라, 다른 다크 팝오버·창과 같은 Figma 다크 그림자(index.css)를 쓴다 */
+[data-theme="dark"] .pw-confirm-modal {
+  box-shadow: var(--popover-shadow-dark);
 }
 
 /* 창 안에 표가 있으면 앱 창 폭(.mtg-shell 560)으로 넓힌다 — 400 에 3~4칸 표를 넣으면 이름·날짜·버튼 글자가

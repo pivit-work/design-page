@@ -3,9 +3,9 @@ import StatusBadge from '../shared/StatusBadge.jsx';
 import { isNotifiedFailure } from '../shared/notifiedFailure.js';
 import Radio from '../shared/Radio.jsx';
 import EmptyState from '../shared/EmptyState.jsx';
-import assetUrl from '../shared/assetUrl.js';
 import { CloseGlyph, PlusGlyph } from '../shared/lineIcons.jsx';
 import { AlertIcon, CheckCircleIcon } from './evalIcons.jsx';
+import EmptyPaper from '../shared/EmptyPaper.jsx';
 
 /**
  * EvalPeerVolunteerCanvas — 자발적(언솔리시티드) 동료 리뷰 신청 (F3, 멤버용).
@@ -219,7 +219,7 @@ export default function EvalPeerVolunteerCanvas({
         <EmptyState
           className="evpn-my-empty"
           data-testid="evpv-empty"
-          icon={<img className="evr-my-empty-paper" src={assetUrl(baseUrl, 'paper-empty.svg')} alt="" />}
+          icon={<EmptyPaper className="evr-my-empty-paper" baseUrl={baseUrl} />}
           title={L.emptyTitle}
           description={L.emptySub}
         />

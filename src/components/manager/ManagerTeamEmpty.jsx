@@ -1,6 +1,6 @@
 import Button from '../shared/Button.jsx';
 import EmptyState from '../shared/EmptyState.jsx';
-import assetUrl from '../shared/assetUrl.js';
+import EmptyPaper from '../shared/EmptyPaper.jsx';
 
 /**
  * 팀 레벨 빈 상태 한 장 — 매니저 화면 «오늘 현황»과 «팀 스니핏»이 같은 모양으로 쓴다.
@@ -12,7 +12,7 @@ export default function ManagerTeamEmpty({ teamEmpty, baseUrl = '' }) {
     <EmptyState
       className="manager-team-empty"
       data-testid="manager-team-empty"
-      icon={<img className="manager-team-empty-paper" src={assetUrl(baseUrl, 'paper-empty.svg')} alt="" />}
+      icon={<EmptyPaper className="manager-team-empty-paper" baseUrl={baseUrl} />}
       actions={
         teamEmpty.actionLabel ? (
           <Button className="manager-team-empty-action" onClick={teamEmpty.onAction}>
