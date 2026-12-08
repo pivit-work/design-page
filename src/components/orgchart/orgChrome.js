@@ -56,8 +56,12 @@ function pageScroller() {
 }
 // 루프마다 번호를 단다 — 멈춘 루프가 이미 잡아 둔 프레임에서 다시 돌지 않게(cancelAnimationFrame 이 못 거둔 경우까지)
 let pageGen = 0;
+// 되돌리는 중인가 — 그동안 같은 쪽으로 이어 오는 본문 휠을 막는다(0.45초가 지나도). 화면이 느리면(3D · 초당 1~5 프레임) 되돌리기
+// 첫 프레임이 0.45초 뒤에야 와, 그 사이 관성 휠이 «사람 입력»으로 되돌리기를 끊어 페이지가 0 에 남고 창이 닫혔다(PW-3454 로컬 3D 재확인)
+let pageRestoring = false;
 function stopPageLoop() {
   pageGen += 1;
+  pageRestoring = false;
   caf(pageRaf);
   pageRaf = 0;
   if (pageStop) { pageStop(); pageStop = null; }
@@ -106,6 +110,7 @@ function restorePageClamp() {
   if (Math.abs(el.scrollTop - settled) > 0.5) return;
   const target = memo.before;
   if (target <= el.scrollTop + 0.5) return;
+  pageRestoring = true;
   const onInput = (e) => { if (e.type !== 'wheel' || !e.defaultPrevented) stopPageLoop(); };
   // 휠은 머리 줄 휠 판정(useOrgChrome · capture)이 막은 뒤에 보도록 거품 단계에서 듣는다
   window.addEventListener('wheel', onInput, { passive: true });
@@ -132,7 +137,8 @@ function restorePageClamp() {
     still = Math.abs(max - lastMax) < 0.5 ? still + 1 : 0;
     lastMax = max;
     // 닿았거나 · 내용이 다섯 화면 잇달아 그대로라 더 못 닿거나 · 최대 1.5초
-    if (el.scrollTop >= target - 0.5 || still >= 5 || now() - t0 >= ORG_CHROME_MAX_MS) { stopPageLoop(); return; }
+    // «못 닿음»은 펴짐(0.45초)이 끝난 뒤에만 — 느린 화면에서 내용이 늘기 전 프레임들을 «더 안 는다»로 잘못 보지 않게
+    if (el.scrollTop >= target - 0.5 || (still >= 5 && now() - t0 >= ORG_CHROME_SETTLE_MS) || now() - t0 >= ORG_CHROME_MAX_MS) { stopPageLoop(); return; }
     pageRaf = raf(loop);
   };
   pageRaf = raf(loop);
@@ -251,7 +257,7 @@ export function useOrgChrome(enabled = true) {
       // 창 탓으로 세 그림이 판 밖으로 밀렸다(리뷰 2회차 2). 판 안 확대는 판이 isOrgChromeMoving 으로 따로 막는다
       if (want === hidden) {
         // 같은 쪽으로 이어 오는 휠만 막는다 — 반대쪽 휠은 종전대로 바로 접고 편다
-        if (now() < settleUntil) e.preventDefault();
+        if (now() < settleUntil || pageRestoring) e.preventDefault();
         return;
       }
       // 창을 접고 펴는 휠은 그 일만 한다 — 같은 휠로 페이지까지 내려가면 보던 그림이 밀린다(«창 먼저»).
