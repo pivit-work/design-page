@@ -85,9 +85,11 @@ export default function LoginTwoFactorBody({
       <Button type="submit" className="login-submit" pending={busy} disabled={busy || !ready} data-testid="login-two-factor-submit">
         {l.confirm}
       </Button>
-      <Button className="login-link" onClick={onSwitch} disabled={busy} data-testid="login-two-factor-switch">
-        {app ? l.useBackup : l.useApp}
-      </Button>
+      {onSwitch && (
+        <Button className="login-link" onClick={onSwitch} disabled={busy} data-testid="login-two-factor-switch">
+          {app ? l.useBackup : l.useApp}
+        </Button>
+      )}
       <Button className="login-link" onClick={onRestart} disabled={busy} data-testid="login-two-factor-restart">
         {l.backToLogin}
       </Button>
