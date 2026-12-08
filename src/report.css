@@ -369,7 +369,7 @@
   color: var(--colors-foreground-fgSecondary);
 }
 /* 바탕이 없어진 대신 마우스를 올리면 팝오버 항목과 같은 옅은 칸이 뜬다 */
-[data-theme="dark"] .tl-group-modal.report-shell .tl-group-modal-close:hover {
+[data-theme="dark"] .tl-group-modal.report-shell .tl-group-modal-close:not(:disabled):hover {
   background: var(--alpha-black-3);
 }
 [data-theme="dark"] .report-modal-generated {
