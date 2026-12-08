@@ -2,6 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { memberPalette } from './constants.js';
 import { fitGanttLabel } from './ganttLabelFit.js';
 import StatusBadge from '../shared/StatusBadge.jsx';
+import { CalendarEventLock } from './CalendarEventMarks.jsx';
 
 /**
  * MeetingBlock
@@ -264,6 +265,8 @@ export default function MeetingBlock({
             onMouseEnter={(e) => onTitleHover?.(meeting, e.currentTarget.getBoundingClientRect())}
             onMouseLeave={() => onTitleHoverEnd?.()}
           >
+            {/* 내가 팀원에게 «바쁨»으로 가린 내 일정 — 제목 앞 자물쇠(pivit-work PW-3695 · TC-TL-MYCAL-004 «간트 · 캘린더 · 그날 목록»). */}
+            {!fit?.ellipsisOnly && <CalendarEventLock ev={meeting} />}
             {fit?.ellipsisOnly ? "…" : meeting.title}
           </button>
         )}
