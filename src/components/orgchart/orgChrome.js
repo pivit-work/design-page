@@ -54,7 +54,10 @@ let pageStop = null;   // 되돌리기 중 사람 입력 듣기를 거둔다
 function pageScroller() {
   return typeof document !== 'undefined' ? document.querySelector(ORG_PAGE_SCROLLER) : null;
 }
+// 루프마다 번호를 단다 — 멈춘 루프가 이미 잡아 둔 프레임에서 다시 돌지 않게(cancelAnimationFrame 이 못 거둔 경우까지)
+let pageGen = 0;
 function stopPageLoop() {
+  pageGen += 1;
   caf(pageRaf);
   pageRaf = 0;
   if (pageStop) { pageStop(); pageStop = null; }
@@ -74,7 +77,9 @@ function trackPageClamp() {
   let prev = el.scrollTop;
   const t0 = now();
   let quiet = 0;
+  const gen = pageGen;
   const loop = () => {
+    if (gen !== pageGen) return;
     const cur = el.scrollTop;
     if (cur < prev - 0.5 && cur >= el.scrollHeight - el.clientHeight - 1) { memo.clamped = true; quiet = 0; }
     else if (Math.abs(cur - prev) > 0.5) { pageMemo = null; pageRaf = 0; return; }
@@ -114,7 +119,9 @@ function restorePageClamp() {
   const t0 = now();
   let lastMax = -1;
   let still = 0;
+  const gen = pageGen;
   const loop = () => {
+    if (gen !== pageGen) return;
     pageRaf = 0;
     const max = el.scrollHeight - el.clientHeight;
     const want = Math.min(target, max);
