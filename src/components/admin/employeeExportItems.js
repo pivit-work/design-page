@@ -105,11 +105,11 @@ export function buildExportItems({
         id: 'full',
         label: L.scopeFull || '전체 필드',
         purpose: L.purposeFull || null,
-        caption: fill(L.scopeFullCaption || '{count}명 · 인사 항목 전부 · 계좌번호 제외', {
+        caption: fill(L.scopeFullCaption || '{count}명 · 인사 항목 전부 · 연봉·계좌·주민번호 포함', {
           count: viewRows.length,
         }),
         warn: warnOf(viewRows),
-        sensitive: L.salaryOnConfirm || '연봉은 확인 후 선택',
+        sensitive: L.salaryOnConfirm || '민감 3종은 확인 후 선택',
       }]
       : []),
     /* ⑤ 업로드 양식 그대로(§2-5 · PW-2057) — 고쳐서 «CSV 업로드»로 다시 올리는 파일. 대상은 ① 과 같고 열은

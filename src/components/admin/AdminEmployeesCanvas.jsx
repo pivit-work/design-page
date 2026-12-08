@@ -5436,14 +5436,16 @@ function EmployeesListView({
           // 보여주면 창이 말한 인원과 실제 파일의 행 수가 갈린다.
           count={salaryGateScope === 'selected' ? selectedCount : ordered.length}
           columnCount={salaryGateScope === 'upload_form' ? (uploadForm?.columnCount ?? 0) : exportColumns.length}
-          // [PW-2042] 전체 필드 창의 마지막 조각은 «계좌번호는 담지 않습니다» — 위험 표시(빨강)를 붙이지 않는다.
-          riskyLast={salaryGateScope !== 'full'}
+          // 마지막 조각은 늘 «… 포함»이라 위험 표시(빨강)를 붙인다 — 전체 필드도 «연봉·계좌번호·주민번호 포함»(pivit-work PW-3631 · 정책 §2-4 «민감 3종»).
+          riskyLast
           // 전체 필드는 화면 열 수가 아니라 인사 항목 전부라 제목·본문만 그 문구로 바꾼다.
           labels={salaryGateScope === 'full'
             ? {
               ...exportLabels,
               salaryTitle: exportLabels?.fullTitle || '전체 필드 명부를 내보냅니다',
-              salaryBody: exportLabels?.fullBody || '대상 {count}명 · 인사 항목 전부 · 은행 계좌번호는 담지 않습니다',
+              salaryBody: exportLabels?.fullBody || '대상 {count}명 · 인사 항목 전부 · 연봉·계좌번호·주민번호 포함',
+              // [민감 3종 빼고]는 연봉·은행 계좌번호·주민번호 3열을 뺀다(정책 §2-4 · 시안 admin-app.jsx 확인 창 · pivit-work PW-3631).
+              salaryExclude: exportLabels?.fullExclude || '민감 3종 빼고 내보내기',
             }
             /* 업로드 양식(⑤ · §2-5) — 보상 «열 묶음»을 묻는 창이라 제목·본문·버튼을 그 말로 바꾸고, 파일에 없는
                기록을 한 줄 알린다. */

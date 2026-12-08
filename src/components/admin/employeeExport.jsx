@@ -213,8 +213,8 @@ export function SalaryExportModal({ count, columnCount, labels, riskyLast = true
       }
     >
       {/* [PW-2042] 요약 한 줄(«대상 N명 · N열 · 연봉 열 포함»)을 « · » 마다 딱지로 — 문구는 그대로다.
-          마지막 조각(무엇이 담기나)만 빨강(매니저 팀 요약의 위험 점수 딱지 색). 전체 필드 창은 마지막이
-          «계좌번호는 담지 않습니다»라 위험이 아니어서 `riskyLast={false}` 로 회색 그대로 둔다.
+          마지막 조각(무엇이 담기나)만 빨강(매니저 팀 요약의 위험 점수 딱지 색). 전체 필드 창도 마지막이
+          «연봉·계좌번호·주민번호 포함»이라 같은 빨강이다(pivit-work PW-3631).
           감사 로그 안내는 노란 주의 상자(1on1 시작 화면 «주의» 딱지 색). 클래스는 admin.css 「PW-2042」. */}
       <div className="adm-shell-body">
         <div className="adm-modal-badges" data-testid="export-salary-badges">
