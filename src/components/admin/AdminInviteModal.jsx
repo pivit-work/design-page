@@ -1701,7 +1701,7 @@ export default function AdminInviteModal({
                     </div>
                   ))}
                   {csvPreparedNotices.map((n) => (
-                    <div key={n} className="admin-inv-banner" role="status" data-testid="admin-invite-csv-prepared-notice">
+                    <div key={n} className="admin-inv-banner is-neutral" role="status" data-testid="admin-invite-csv-prepared-notice">
                       <span>{n}</span>
                     </div>
                   ))}
