@@ -838,6 +838,26 @@ export function normalizeYearFirstDate(value) {
   return isIsoDate(iso) ? iso : v;
 }
 
+/** «겸임 조직» 열로 알아보는 헤더(접은 글자). */
+const INVITE_CSV_CONCURRENT_HEADERS = ['겸임조직', '겸임 조직', '겸직', '겸직조직', '겸직 조직'].map((h) => foldHeader(h));
+
+/**
+ * «겸임 조직» 칸을 조직경로 뒤에 겸직으로 붙인다(pivit-work PW-3683). 첫 조직이 주 소속이고,
+ * 조직장 Y/N 이 조직 하나에만 적혀 있으면 덧붙인 겸직 자리는 «N»으로 채워 개수를 맞춘다.
+ */
+function withConcurrentOrgs(values, raw) {
+  const extra = String(raw ?? '').split(/[|,]/).map(normalize).filter(Boolean);
+  if (extra.length === 0) return {};
+  const base = splitList(values.orgPath);
+  const out = { orgPath: [...base, ...extra].join(` ${ORG_PATH_LIST_SEP} `) };
+  if (base.length > 0 && !values.primaryPath) out.primaryPath = base[0];
+  const flags = splitList(values.leader);
+  if (flags.length === base.length && flags.length > 0) {
+    out.leader = [...flags, ...extra.map(() => 'N')].join(` ${ORG_PATH_LIST_SEP} `);
+  }
+  return out;
+}
+
 /** 조직장 칸 한 원소 → true/false. 알 수 없으면 null. */
 const leaderFlag = (v) => {
   const f = fold(v);
@@ -905,12 +925,15 @@ export function parseInviteCsv(
   const byKey = new Map();
   const ignoredColumns = [];
   const levelIdx = [];
+  // 다른 인사 시스템 양식의 «겸임 조직» 열(pivit-work PW-3683) — 조직경로 뒤에 겸직으로 잇는다.
+  let concurrentIdx;
   let jobCategoryIgnored = false;
   table[0].map(normalize).forEach((cell, idx) => {
     const folded = foldHeader(cell);
     if (!folded) return;
     const col = columns.find((c) => namesOf(c).includes(folded));
     if (col && !byKey.has(col.key)) { byKey.set(col.key, idx); return; }
+    if (concurrentIdx === undefined && INVITE_CSV_CONCURRENT_HEADERS.includes(folded)) { concurrentIdx = idx; return; }
     const level = INVITE_CSV_ORG_LEVEL_HEADERS.indexOf(folded);
     if (level >= 0 && levelIdx[level] === undefined) { levelIdx[level] = idx; return; }
     // 직종을 끈 조직의 직종 열 — 「모르는 열」이 아니라 «이 회사가 안 쓰는 항목»이라고
@@ -948,6 +971,9 @@ export function parseInviteCsv(
         .filter(Boolean).join(' > ');
       if (path) values.orgPath = path;
     }
+    if (concurrentIdx !== undefined) Object.assign(values, withConcurrentOrgs(values, cells[concurrentIdx]));
+    // 조직 칸이 빈 줄(대표 등)의 조직장 «N» 하나는 «조직장 아님»이라 비운다 — 남기면 «조직경로와 같은 개수» 오류로 줄이 막힌다.
+    if (!values.orgPath && values.leader && splitList(values.leader).every((f) => leaderFlag(f) === false)) values.leader = '';
     return blankInviteCsvRow(values);
   });
 
