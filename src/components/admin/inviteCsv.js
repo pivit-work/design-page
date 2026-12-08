@@ -104,15 +104,15 @@ export const INVITE_CSV_COLUMNS = [
   { key: 'jobLevel', labelKey: 'csvColJobLevel', option: 'jobLevel', width: 100, aliases: ['job_level'] },
   { key: 'jobRank', labelKey: 'csvColJobRank', option: 'jobRank', width: 100 },
   { key: 'jobPosition', labelKey: 'csvColJobPosition', option: 'jobPosition', width: 100 },
-  // 조직
-  { key: 'orgPath', labelKey: 'csvColOrgPath', width: 220, aliases: ['team', '팀', '소속팀'], legacyHeaders: ['조직경로', 'Team path'] },
+  // 조직 — «조직»·«조직장 여부»는 다른 인사 서비스(플렉스) 내보내기 열 이름이다(pivit-work PW-3675)
+  { key: 'orgPath', labelKey: 'csvColOrgPath', width: 220, aliases: ['team', '팀', '소속팀', '조직'], legacyHeaders: ['조직경로', 'Team path'] },
   { key: 'primaryPath', labelKey: 'csvColPrimaryPath', width: 160 },
   { key: 'squad', labelKey: 'csvColSquad', kind: 'list', width: 140 },
   { key: 'hrbpEmail', labelKey: 'csvColHrbp', kind: 'email', width: 190 },
   // 내부 추천인(pivit-work PW-3618 · 초대 정책 탭 4 «⑦ 더한 1열») — 틀린 값은 그 칸만 빼고 행은 보낸다(`inviteCsvNotes`)
   { key: 'referrerEmail', labelKey: 'csvColReferrer', kind: 'email', width: 190 },
   { key: 'managerEmail', labelKey: 'csvColManager', kind: 'email', width: 190, aliases: ['상급자'], templateHidden: true },
-  { key: 'leader', labelKey: 'csvColLeader', kind: 'leader', width: 110, aliases: ['조직장'], templateHidden: true },
+  { key: 'leader', labelKey: 'csvColLeader', kind: 'leader', width: 110, aliases: ['조직장', '조직장 여부'], templateHidden: true },
   // 고용
   { key: 'employmentType', labelKey: 'csvColEmploymentType', option: 'employmentType', width: 100 },
   { key: 'employmentStatus', labelKey: 'csvColEmploymentStatus', kind: 'status', width: 100, legacyHeaders: ['고용상태'] },
