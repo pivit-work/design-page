@@ -28,6 +28,8 @@ const ORG_PAGE_SCROLLER = '.content-area.org-view-page';
 const listeners = new Set();
 let hidden = false;
 let lockUntil = 0;
+// 접힘 · 펼침 뒤 본문 휠이 페이지를 굴리지 않는 때(그림 제자리가 판을 세는 동안)
+let settleUntil = 0;
 let owners = 0;
 // 개발 서버가 이 파일만 바꿔 끼우면(HMR) 새 사본은 owners 0 으로 시작해 접힘 표지(data-org-chrome)를 지워 버린다 —
 // 그러면 휠을 굴려도 머리가 접히지도 펴지지도 않는다. 이 파일이 바뀌면 페이지를 통째로 새로 연다.
@@ -41,48 +43,89 @@ function notifyChromeFrame() {
 const raf = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : 0);
 const caf = (id) => { if (id && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(id); };
 
-// 접을 때 페이지가 짧아져 브라우저가 당긴 스크롤(px) — 펼 때 그만큼 되돌린다.
+// 접을 때 페이지가 짧아져 브라우저가 당긴 스크롤 — 펼 때 «접기 직전 자리»로 되돌린다.
 // 「내 캐파」 배너가 판을 보이려 페이지를 내려 둔 채(189) 접으면 내용이 화면 높이로 줄어 스크롤이 0 으로 당겨지고, 펼 때 돌아오지 않아
 // 판이 189 아래에 섰다 — 그림은 제자리(§5.1)라 내 기둥이 판 위 끝 밖으로 잘려 캐파 창이 «기둥이 판 밖»으로 닫혔다(pivit-work PW-3454)
-let pageLost = 0;
+//   pageMemo = { el, before(접기 직전 스크롤), settled(당겨진 뒤 자리 · 아직 세는 중이면 null), clamped(당겨졌나) }
+// 버리는 때: 보기 · 탭을 바꿈(forgetOrgChromePageScroll · 창 주인이 바뀜) · 접힌 동안 사람이 스크롤을 옮김(펼 때 자리가 settled 와 다름)
+let pageMemo = null;
 let pageRaf = 0;
+let pageStop = null;   // 되돌리기 중 사람 입력 듣기를 거둔다
 function pageScroller() {
   return typeof document !== 'undefined' ? document.querySelector(ORG_PAGE_SCROLLER) : null;
 }
-/** 접는 동안 — 스크롤이 끝(최대)에 붙은 채 줄어든 몫만 센다(사람이 굴린 것은 끝에 붙어 줄지 않는다). */
+function stopPageLoop() {
+  caf(pageRaf);
+  pageRaf = 0;
+  if (pageStop) { pageStop(); pageStop = null; }
+}
+/** 보기(«한눈에» · «카드» · «그림») · 탭을 바꾸면 부른다 — 다른 보기의 내용에 앞 보기의 스크롤을 되돌리지 않는다(리뷰 2회차 1). */
+export function forgetOrgChromePageScroll() {
+  stopPageLoop();
+  pageMemo = null;
+}
+/** 접는 동안 — 스크롤이 끝(최대)에 붙은 채 줄어든 것만 «당겨짐»으로 본다. 그 밖의 움직임은 사람이 옮긴 것이라 기억을 버린다. */
 function trackPageClamp() {
   const el = pageScroller();
+  pageMemo = null;
   if (!el) return;
+  const memo = { el, before: el.scrollTop, settled: null, clamped: false };
+  pageMemo = memo;
   let prev = el.scrollTop;
   const t0 = now();
   let quiet = 0;
   const loop = () => {
     const cur = el.scrollTop;
-    if (cur < prev - 0.5 && cur >= el.scrollHeight - el.clientHeight - 1) { pageLost += prev - cur; quiet = 0; } else quiet += 1;
+    if (cur < prev - 0.5 && cur >= el.scrollHeight - el.clientHeight - 1) { memo.clamped = true; quiet = 0; }
+    else if (Math.abs(cur - prev) > 0.5) { pageMemo = null; pageRaf = 0; return; }
+    else quiet += 1;
     prev = cur;
     const t = now() - t0;
-    if ((t >= ORG_CHROME_SETTLE_MS && quiet >= 5) || t >= ORG_CHROME_MAX_MS) { pageRaf = 0; return; }
+    if ((t >= ORG_CHROME_SETTLE_MS && quiet >= 5) || t >= ORG_CHROME_MAX_MS) { memo.settled = cur; pageRaf = 0; return; }
     pageRaf = raf(loop);
   };
   pageRaf = raf(loop);
 }
 /**
- * 펴는 동안 — 내용이 다시 늘어나는 만큼 매 프레임 당겨진 몫을 되돌린다(한 번에 못 돌린다 · 내용이 아직 짧다).
+ * 펴는 동안 — 내용이 다시 늘어나는 만큼 매 프레임 «접기 직전 자리»로 되돌린다(한 번에 못 돌린다 · 내용이 아직 짧다).
  * 🔴 펼침 사건(ORG_CHROME_SHIFT_EVENT)보다 «먼저» 프레임을 잡는다 — 그림 제자리(useHoldInPlace)가 같은 프레임 안에서 이 스크롤까지 보고 되돌리게.
+ * 그만두는 때: 닿음 · 사람 입력(키 · 누름 · 막히지 않은 휠 — 사람이 굴린 스크롤을 덮어쓰지 않는다) · 내용이 더 늘지 않아 못 닿음(끝에 맞추고 멈춤).
  */
 function restorePageClamp() {
+  const memo = pageMemo;
+  pageMemo = null;
   const el = pageScroller();
-  const lost = pageLost;
-  pageLost = 0;
-  if (!el || lost < 1) return;
-  const target = el.scrollTop + lost;
+  if (!memo || !memo.clamped || !el || el !== memo.el) return;
+  // 접힌 동안 사람이 스크롤을 옮겼으면(스크롤바 · Home) 그 자리를 따른다
+  const settled = memo.settled == null ? el.scrollTop : memo.settled;
+  if (Math.abs(el.scrollTop - settled) > 0.5) return;
+  const target = memo.before;
+  if (target <= el.scrollTop + 0.5) return;
+  const onInput = (e) => { if (e.type !== 'wheel' || !e.defaultPrevented) stopPageLoop(); };
+  // 휠은 머리 줄 휠 판정(useOrgChrome · capture)이 막은 뒤에 보도록 거품 단계에서 듣는다
+  window.addEventListener('wheel', onInput, { passive: true });
+  window.addEventListener('keydown', onInput, true);
+  window.addEventListener('pointerdown', onInput, true);
+  pageStop = () => {
+    window.removeEventListener('wheel', onInput);
+    window.removeEventListener('keydown', onInput, true);
+    window.removeEventListener('pointerdown', onInput, true);
+  };
   const t0 = now();
+  let lastMax = -1;
+  let still = 0;
   const loop = () => {
-    if (el.scrollTop < target - 0.5) {
-      el.scrollTop = target;
+    pageRaf = 0;
+    const max = el.scrollHeight - el.clientHeight;
+    const want = Math.min(target, max);
+    if (el.scrollTop < want - 0.5) {
+      el.scrollTop = want;
       notifyChromeFrame();
     }
-    if (el.scrollTop >= target - 0.5 || now() - t0 >= ORG_CHROME_MAX_MS) { pageRaf = 0; return; }
+    still = Math.abs(max - lastMax) < 0.5 ? still + 1 : 0;
+    lastMax = max;
+    // 닿았거나 · 내용이 다섯 화면 잇달아 그대로라 더 못 닿거나 · 최대 1.5초
+    if (el.scrollTop >= target - 0.5 || still >= 5 || now() - t0 >= ORG_CHROME_MAX_MS) { stopPageLoop(); return; }
     pageRaf = raf(loop);
   };
   pageRaf = raf(loop);
@@ -106,8 +149,7 @@ export function isOrgChromeMoving() {
 export function setOrgChromeHidden(next) {
   const want = !!next;
   if (want === hidden) return;
-  caf(pageRaf);
-  pageRaf = 0;
+  stopPageLoop();
   if (want) trackPageClamp(); else restorePageClamp();
   // 먼저 알린다 — 캔버스들이 지금(움직이기 전) 자리를 기준으로 잡는다
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(ORG_CHROME_SHIFT_EVENT));
@@ -121,6 +163,7 @@ export function setOrgChromeHidden(next) {
   }
   hidden = want;
   lockUntil = now() + ORG_CHROME_LOCK_MS;
+  settleUntil = now() + ORG_CHROME_SETTLE_MS;
   mark();
   listeners.forEach((fn) => fn(hidden));
 }
@@ -172,16 +215,16 @@ export function useOrgChrome(enabled = true) {
   useLayoutEffect(() => {
     if (!enabled) return undefined;
     owners += 1;
+    forgetOrgChromePageScroll();
     hidden = false;
     lockUntil = 0;
+    settleUntil = 0;
     mark();
     listeners.forEach((fn) => fn(hidden));
     return () => {
       owners -= 1;
       hidden = false;
-      caf(pageRaf);
-      pageRaf = 0;
-      pageLost = 0;
+      forgetOrgChromePageScroll();   // 탭을 바꾸면(창 주인이 바뀜) 기억을 버린다
       mark();
       listeners.forEach((fn) => fn(hidden));
     };
@@ -196,7 +239,14 @@ export function useOrgChrome(enabled = true) {
       if (!t || typeof t.closest !== 'function') return;
       if (!isOrgBodyWheelTarget(t)) return;
       const want = e.deltaY > 0;
-      if (want === hidden) return;
+      // 접히고 펴진 뒤 그림 제자리가 판을 세는 0.45초(ORG_CHROME_SETTLE_MS) 동안 이어 오는 휠(트랙패드 관성 · 연속 노치)은 페이지를 굴리지 않는다 —
+      // 굴리면 그림 제자리(useChromeShiftRect)가 그 몫을 «사용자 굴림»으로 빼거나(되돌린 스크롤만큼 그림이 밀림) 부드러운 스크롤 끝자락을
+      // 창 탓으로 세 그림이 판 밖으로 밀렸다(리뷰 2회차 2). 판 안 확대는 판이 isOrgChromeMoving 으로 따로 막는다
+      if (want === hidden) {
+        // 같은 쪽으로 이어 오는 휠만 막는다 — 반대쪽 휠은 종전대로 바로 접고 편다
+        if (now() < settleUntil) e.preventDefault();
+        return;
+      }
       // 창을 접고 펴는 휠은 그 일만 한다 — 같은 휠로 페이지까지 내려가면 보던 그림이 밀린다(«창 먼저»).
       // 판 안 확대(무대 · 층 그림)는 판이 따로 맡으므로 그대로 돈다(전파는 막지 않는다)
       e.preventDefault();

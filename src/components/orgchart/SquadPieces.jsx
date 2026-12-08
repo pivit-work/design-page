@@ -10,7 +10,7 @@
  */
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useDismissLayer, useFrameTick, useViewportTick } from './hooks.js';
+import { useDismissLayer, useViewportTick } from './hooks.js';
 import { ORG_CHROME_FRAME_EVENT } from './orgChrome.js';
 import Tooltip from '../shared/Tooltip.jsx';
 import {
@@ -313,17 +313,22 @@ function measureAssignPopover({ pos, anchorSelector, anchorRect, topBoundarySele
 /**
  * 창 자리를 프레임 안에서 바로 쓴다 — 매 프레임(rAF)과, 머리 줄 쪽 부품이 판 · 페이지를 옮긴 직후(ORG_CHROME_FRAME_EVENT · 동기).
  * 렌더가 쓰는 style 과 같은 열쇠(left · top · bottom · maxHeight)만 만진다. 렌더가 나중에 와도 같은 계산이라 값이 어긋나지 않는다.
+ * 같은 측정으로 «칸이 보이는 곳을 벗어남»(anchorGone)도 그 프레임에 판정해 onGone 을 부르고, 닫기로 했으면(onGone → true) 그 프레임부터 숨긴다 — 렌더를 기다리면 칸이 머리 줄 밑으로
+ * 들어간 뒤 몇 프레임 창이 남았다(리뷰 2회차 5). 프레임 루프는 이것 하나다(종전 useFrameTick 다시 그리기 루프를 합침).
  */
-function useFollowAnchorFrame(boxRef, measure) {
+function useFollowAnchorFrame(boxRef, measure, onGone) {
   const measureRef = useRef(measure);
-  useLayoutEffect(() => { measureRef.current = measure; });
+  const goneRef = useRef(onGone);
+  useLayoutEffect(() => { measureRef.current = measure; goneRef.current = onGone; });
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
     const px = (v) => (v == null ? '' : `${v}px`);
     const apply = () => {
       const box = boxRef.current;
       if (!box) return;
-      const { x, vert } = measureRef.current();
+      const { x, vert, anchorGone } = measureRef.current();
+      // 닫기로 했으면 React 가 창을 걷기 전(일감이 밀리면 몇 프레임)까지도 그 프레임부터 보이지 않게 한다
+      if (anchorGone && goneRef.current?.()) { box.style.visibility = 'hidden'; return; }
       const next = { left: px(x), top: px(vert.top), bottom: px(vert.bottom), maxHeight: px(vert.maxHeight) };
       Object.keys(next).forEach((k) => { if (box.style[k] !== next[k]) box.style[k] = next[k]; });
     };
@@ -393,12 +398,7 @@ export function SquadAssignPopover({
   useDismissLayer(onClose, boxRef, SQUAD_ANCHOR_ASSIGN);
   // 배경이 스크롤되면 다시 그린다 — 아래에서 앵커를 실측해 따라간다.
   useViewportTick();
-  // 스크롤 없이 자리가 바뀌어도(머리 줄 접힘 등) 칸을 따라간다 — 칸 위치 · 머리 줄 아랫변이 바뀌면 다시 그린다(PW-3526)
-  useFrameTick(() => {
-    const a = anchorSelector ? document.querySelector(anchorSelector)?.getBoundingClientRect() : null;
-    const b = topBoundarySelector ? document.querySelector(topBoundarySelector)?.getBoundingClientRect() : null;
-    return `${a ? `${Math.round(a.top)},${Math.round(a.left)}` : ''}|${b ? Math.round(b.bottom) : ''}`;
-  });
+  // 스크롤 없이 자리가 바뀌어도(머리 줄 접힘 등) 칸을 따라가는 것은 아래 useFollowAnchorFrame 이 맡는다(PW-3526 · PW-3454)
 
   const isLead = assignment.role === 'lead';
 
@@ -425,11 +425,23 @@ export function SquadAssignPopover({
   // 프레임마다(그리고 머리 줄 쪽 부품이 판을 옮긴 직후) 칸을 다시 재 창 자리를 «그 프레임 안에서» 바로 옮긴다 — 위 렌더 값과 같은 계산.
   // React 다시 그리기만 기다리면 휠 직후 브라우저가 그리기를 먼저 하느라 일감을 0.06~0.1초 미뤄, 머리 줄이 펴져 칸이 내려가는 동안
   // 창이 제자리에 멈춰 칸을 덮었다(pivit-work PW-3454 · 1440×900 «카드» 칸 450 → 610, 창 차 최대 −83px)
-  useFollowAnchorFrame(boxRef, measure);
-
   const closeRef = useRef(onClose);
   useEffect(() => { closeRef.current = onClose; });
-  useEffect(() => { if (anchorGone && !holdOpen) closeRef.current(); }, [anchorGone, holdOpen]);
+  // 한 번만 닫는다 — 프레임 판정과 렌더 판정(holdOpen 이 꺼질 때 등)이 겹쳐도
+  const closedRef = useRef(false);
+  useFollowAnchorFrame(boxRef, measure, () => {
+    if (holdOpen) return false;
+    if (!closedRef.current) {
+      closedRef.current = true;
+      closeRef.current();
+    }
+    return true;
+  });
+  useEffect(() => {
+    if (!anchorGone || holdOpen || closedRef.current) return;
+    closedRef.current = true;
+    closeRef.current();
+  }, [anchorGone, holdOpen]);
 
   const sharePct = assignment.sharePct || 0;
   // ① 배분 합계는 **스쿼드 상태와 무관**하다 — 그 스쿼드 안의 사실이기 때문(§5-3.3).

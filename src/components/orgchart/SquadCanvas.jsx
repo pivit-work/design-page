@@ -82,7 +82,7 @@ import { todayIsoInZone } from '../shared/calendarDate.js';
 import { clampToToday } from './squadEffectiveDate.js';
 import LoadingState from '../shared/LoadingState.jsx';
 import Skeleton from '../shared/Skeleton.jsx';
-import { ORG_VIEW_ATTR, useOrgChrome, usePinPageX } from './orgChrome.js';
+import { ORG_VIEW_ATTR, forgetOrgChromePageScroll, useOrgChrome, usePinPageX } from './orgChrome.js';
 
 /**
  * 셀 툴팁의 마지막 줄 — 이 셀을 눌렀을 때 무엇을 할 수 있는지.
@@ -830,6 +830,8 @@ export default function SquadCanvas({
     if (structureAsOf && structureAsOf.value !== structureAsOf.max) structureAsOf.onChange?.(structureAsOf.max);
   };
   const changeView = (next) => {
+    // 접힌 채 보기를 바꾸면 앞 보기에서 당겨진 페이지 스크롤을 펼 때 새 보기에 되돌리지 않는다(pivit-work PW-3454 리뷰 2회차)
+    forgetOrgChromePageScroll();
     if (next !== 'card') closeEditing();
     if (next !== 'graph') resetAsOf();
     setStagePlay(false);
