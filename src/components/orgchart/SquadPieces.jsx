@@ -380,9 +380,12 @@ export function SquadAssignPopover({
     if (h > 0) setWholeH(h);
   }, [fitWhole, wholeH]);
   const minH = fitWhole && wholeH > POP_MIN_H ? wholeH : POP_MIN_H;
+  // 위로 뒤집을 때 붙일 선은 판이 있든 없든 칸 위 끝이다 — 카드 보기가 기준점(칸 아래 끝 + 8)을 넘겨 머리 줄이 펴져 칸이
+  // 내려가면 창이 칸을 덮었다(pivit-work PW-3454 dev 확인 12-08)
+  const flipTop = live ? live.top : origin.y;
   const vert = bounds
-    ? assignPopoverVerticalIn(origin.y, window.innerHeight, topLimit, bounds, live ? live.top : origin.y, minH)
-    : assignPopoverVertical(origin.y, window.innerHeight, topLimit, window.innerHeight, origin.y, minH);
+    ? assignPopoverVerticalIn(origin.y, window.innerHeight, topLimit, bounds, flipTop, minH)
+    : assignPopoverVertical(origin.y, window.innerHeight, topLimit, window.innerHeight, flipTop, minH);
 
   const sharePct = assignment.sharePct || 0;
   // ① 배분 합계는 **스쿼드 상태와 무관**하다 — 그 스쿼드 안의 사실이기 때문(§5-3.3).
