@@ -17,6 +17,14 @@ export const ORG_CHROME_SHIFT_EVENT = 'pivit-chrome-shift';
 /** 휠 판정 — 세로만 · 아주 작은 움직임은 무시 (§5.1 «가로 휠과 아주 작은 움직임은 무시한다»). */
 export const ORG_CHROME_MIN_DELTA = 4;
 
+/**
+ * 머리 줄 쪽 부품(그림 제자리 · 페이지 스크롤 되돌리기)이 한 프레임 안에서 판 · 페이지를 옮긴 «뒤»에 쏘는 사건 — 동기.
+ * 칸 · 기둥에 붙은 창(캐파 창)은 자기 프레임(rAF)에서 이미 쟀더라도 이 사건을 받아 같은 프레임에 다시 붙는다(pivit-work PW-3454).
+ */
+export const ORG_CHROME_FRAME_EVENT = 'pivit-chrome-frame';
+/** 조직도 보기의 페이지 스크롤 칸 — 스쿼드 탭(SquadCanvas) 본문. */
+const ORG_PAGE_SCROLLER = '.content-area.org-view-page';
+
 const listeners = new Set();
 let hidden = false;
 let lockUntil = 0;
@@ -26,6 +34,59 @@ let owners = 0;
 if (import.meta.hot) import.meta.hot.accept(() => window.location.reload());
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+
+function notifyChromeFrame() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(ORG_CHROME_FRAME_EVENT));
+}
+const raf = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : 0);
+const caf = (id) => { if (id && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(id); };
+
+// 접을 때 페이지가 짧아져 브라우저가 당긴 스크롤(px) — 펼 때 그만큼 되돌린다.
+// 「내 캐파」 배너가 판을 보이려 페이지를 내려 둔 채(189) 접으면 내용이 화면 높이로 줄어 스크롤이 0 으로 당겨지고, 펼 때 돌아오지 않아
+// 판이 189 아래에 섰다 — 그림은 제자리(§5.1)라 내 기둥이 판 위 끝 밖으로 잘려 캐파 창이 «기둥이 판 밖»으로 닫혔다(pivit-work PW-3454)
+let pageLost = 0;
+let pageRaf = 0;
+function pageScroller() {
+  return typeof document !== 'undefined' ? document.querySelector(ORG_PAGE_SCROLLER) : null;
+}
+/** 접는 동안 — 스크롤이 끝(최대)에 붙은 채 줄어든 몫만 센다(사람이 굴린 것은 끝에 붙어 줄지 않는다). */
+function trackPageClamp() {
+  const el = pageScroller();
+  if (!el) return;
+  let prev = el.scrollTop;
+  const t0 = now();
+  let quiet = 0;
+  const loop = () => {
+    const cur = el.scrollTop;
+    if (cur < prev - 0.5 && cur >= el.scrollHeight - el.clientHeight - 1) { pageLost += prev - cur; quiet = 0; } else quiet += 1;
+    prev = cur;
+    const t = now() - t0;
+    if ((t >= ORG_CHROME_SETTLE_MS && quiet >= 5) || t >= ORG_CHROME_MAX_MS) { pageRaf = 0; return; }
+    pageRaf = raf(loop);
+  };
+  pageRaf = raf(loop);
+}
+/**
+ * 펴는 동안 — 내용이 다시 늘어나는 만큼 매 프레임 당겨진 몫을 되돌린다(한 번에 못 돌린다 · 내용이 아직 짧다).
+ * 🔴 펼침 사건(ORG_CHROME_SHIFT_EVENT)보다 «먼저» 프레임을 잡는다 — 그림 제자리(useHoldInPlace)가 같은 프레임 안에서 이 스크롤까지 보고 되돌리게.
+ */
+function restorePageClamp() {
+  const el = pageScroller();
+  const lost = pageLost;
+  pageLost = 0;
+  if (!el || lost < 1) return;
+  const target = el.scrollTop + lost;
+  const t0 = now();
+  const loop = () => {
+    if (el.scrollTop < target - 0.5) {
+      el.scrollTop = target;
+      notifyChromeFrame();
+    }
+    if (el.scrollTop >= target - 0.5 || now() - t0 >= ORG_CHROME_MAX_MS) { pageRaf = 0; return; }
+    pageRaf = raf(loop);
+  };
+  pageRaf = raf(loop);
+}
 
 function mark() {
   if (typeof document === 'undefined') return;
@@ -45,6 +106,9 @@ export function isOrgChromeMoving() {
 export function setOrgChromeHidden(next) {
   const want = !!next;
   if (want === hidden) return;
+  caf(pageRaf);
+  pageRaf = 0;
+  if (want) trackPageClamp(); else restorePageClamp();
   // 먼저 알린다 — 캔버스들이 지금(움직이기 전) 자리를 기준으로 잡는다
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(ORG_CHROME_SHIFT_EVENT));
   // 흐름 안에 선 제목 줄(스쿼드 · 근무지)은 자기 높이만큼 위로 접힌다 — 접기 전에 그 높이를 잰다(CSS --org-head-h)
@@ -115,6 +179,9 @@ export function useOrgChrome(enabled = true) {
     return () => {
       owners -= 1;
       hidden = false;
+      caf(pageRaf);
+      pageRaf = 0;
+      pageLost = 0;
       mark();
       listeners.forEach((fn) => fn(hidden));
     };
@@ -212,6 +279,8 @@ export function useChromeShiftRect(ref, onChange, { key = '', enabled = true } =
       const curTop = wheeled ? cur.top + cur.scroll : cur.top;
       if (Math.abs(curTop - prevTop) > 0.3 || Math.abs(cur.h - prev.h) > 0.3) {
         fnRef.current({ top: prevTop, h: prev.h, w: prev.w }, { top: curTop, h: cur.h, w: cur.w });
+        // 판을 옮겼다 — 이 프레임에 먼저 잰 창(캐파 창)이 옮긴 자리로 다시 붙게 알린다
+        notifyChromeFrame();
         return true;
       }
       return false;

@@ -11,6 +11,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useDismissLayer, useFrameTick, useViewportTick } from './hooks.js';
+import { ORG_CHROME_FRAME_EVENT } from './orgChrome.js';
 import Tooltip from '../shared/Tooltip.jsx';
 import {
   CAPACITY,
@@ -256,6 +257,87 @@ export function SquadComposition({ squad, members, personOf }) {
  * `othersPct`   = 이 사람이 **다른 활성 스쿼드**에 이미 쓰고 있는 캐파
  * `othersShare` = **이 스쿼드의 다른 팀원들**이 이미 가져간 비중
  */
+/**
+ * 배정 편집 창의 자리 — 렌더와 프레임 따라가기(useFollowAnchorFrame)가 같은 계산을 쓴다.
+ *
+ * 앵커(셀·칩)가 열 때 자리에서 얼마나 움직였는지를 재서 팝오버도 같은 만큼 옮긴다.
+ * 따라가지 않으면 배경 스크롤이 팝오버를 엉뚱한 행 위에 남긴다 — 배경을 잠그던
+ * 종전 방식(§5-3.8)이 막으려던 것이 바로 이것이다(PW-109).
+ *
+ * 기준 좌표(`anchorRect`)는 **열 때 부모가 재서 넘긴다.** `pos`(클릭 지점)를 기준으로 삼는 것은
+ * §5-3.8 그대로다 — 따라가는 것은 그 기준점 자체다.
+ *
+ * 🔴 앵커는 **DOM 노드가 아니라 셀렉터로** 들고 있다가 매번 다시 찾는다. 노드를
+ * 그대로 붙들면 슬라이더를 한 번 움직여 저장하는 순간(부모가 목록을 다시 그린다)
+ * 그 노드가 문서에서 떨어져 나가고, 떨어진 노드의 `getBoundingClientRect()` 는
+ * 전부 0 이라 **「앵커가 화면 밖」으로 오판해 팝오버가 저 혼자 닫힌다.**
+ */
+function measureAssignPopover({ pos, anchorSelector, anchorRect, topBoundarySelector, boundsSelector, minH }) {
+  const anchorEl = anchorSelector ? document.querySelector(anchorSelector) : null;
+  const rect = anchorEl ? anchorEl.getBoundingClientRect() : null;
+  // 폭·높이가 0 이면 아직 그려지지 않았거나 숨겨진 것이다 — 그 값으로 배치를 옮기지 않는다.
+  const live = rect && (rect.width > 0 || rect.height > 0) ? rect : null;
+  const origin = live && anchorRect
+    ? { x: pos.x + (live.left - anchorRect.left), y: pos.y + (live.top - anchorRect.top) }
+    : pos;
+
+  // 위쪽 경계 — sticky 머리 줄(제목·탭)의 아랫변. 머리 줄도 셀렉터로 매번 다시 찾는다(앵커와 같은 이유).
+  const boundaryEl = topBoundarySelector ? document.querySelector(topBoundarySelector) : null;
+  const topLimit = boundaryEl ? Math.max(0, boundaryEl.getBoundingClientRect().bottom) : 0;
+  // 창이 벗어나지 않을 판 — 높이 0(아직 안 그려짐·숨김)이면 없는 것으로 친다
+  const boundsEl = boundsSelector ? document.querySelector(boundsSelector) : null;
+  const boundsRect = boundsEl ? boundsEl.getBoundingClientRect() : null;
+  const bounds = boundsRect && boundsRect.height > 0 ? boundsRect : null;
+
+  // 앵커가 보이는 영역(머리 줄 아래 ~ 뷰포트 끝)을 완전히 벗어나면 닫는다 — 보이지 않는 셀의
+  // 값을 고치고 있는 상태를 만들지 않는다. 값은 조작 즉시 저장되므로 닫혀도 잃는 것이 없다.
+  // 판이 있으면 판 밖으로(판은 넘친 그림을 잘라 숨긴다) 나간 기둥도 사라진 것이다
+  const anchorGone = !!live && (
+    live.bottom <= Math.max(topLimit, bounds ? bounds.top : 0)
+    || live.top >= (bounds ? Math.min(window.innerHeight, bounds.bottom) : window.innerHeight)
+  );
+
+  const x = Math.max(8, Math.min(origin.x, window.innerWidth - POP_W - 16));
+  // 세로 배치는 **가용 공간을 재서** 고른다 — 높이를 상수로 가정하면 뷰포트 하단에서
+  // ②·액션이 화면 밖으로 밀려나고 스크롤도 걸리지 않는다(§5-3.8 · PW-109).
+  // 따라가는 중에도 매번 다시 계산해야 한다 — 안 그러면 따라가다 화면 밖으로 나간다.
+  // 위로 뒤집을 때 붙일 선은 판이 있든 없든 칸 위 끝이다 — 카드 보기가 기준점(칸 아래 끝 + 8)을 넘겨 머리 줄이 펴져 칸이
+  // 내려가면 창이 칸을 덮었다(pivit-work PW-3454 dev 확인 12-08)
+  const flipTop = live ? live.top : origin.y;
+  const vert = bounds
+    ? assignPopoverVerticalIn(origin.y, window.innerHeight, topLimit, bounds, flipTop, minH)
+    : assignPopoverVertical(origin.y, window.innerHeight, topLimit, window.innerHeight, flipTop, minH);
+  return { anchorGone, x, vert };
+}
+
+/**
+ * 창 자리를 프레임 안에서 바로 쓴다 — 매 프레임(rAF)과, 머리 줄 쪽 부품이 판 · 페이지를 옮긴 직후(ORG_CHROME_FRAME_EVENT · 동기).
+ * 렌더가 쓰는 style 과 같은 열쇠(left · top · bottom · maxHeight)만 만진다. 렌더가 나중에 와도 같은 계산이라 값이 어긋나지 않는다.
+ */
+function useFollowAnchorFrame(boxRef, measure) {
+  const measureRef = useRef(measure);
+  useLayoutEffect(() => { measureRef.current = measure; });
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const px = (v) => (v == null ? '' : `${v}px`);
+    const apply = () => {
+      const box = boxRef.current;
+      if (!box) return;
+      const { x, vert } = measureRef.current();
+      const next = { left: px(x), top: px(vert.top), bottom: px(vert.bottom), maxHeight: px(vert.maxHeight) };
+      Object.keys(next).forEach((k) => { if (box.style[k] !== next[k]) box.style[k] = next[k]; });
+    };
+    let id = 0;
+    const loop = () => { apply(); id = requestAnimationFrame(loop); };
+    if (typeof requestAnimationFrame === 'function') id = requestAnimationFrame(loop);
+    window.addEventListener(ORG_CHROME_FRAME_EVENT, apply);
+    return () => {
+      if (id && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(id);
+      window.removeEventListener(ORG_CHROME_FRAME_EVENT, apply);
+    };
+  }, [boxRef]);
+}
+
 export function SquadAssignPopover({
   pos, anchorSelector = null, anchorRect = null,
   squad, assignment, personName, avatar = null, othersPct = 0, othersShare = 0, counted = true,
@@ -325,49 +407,6 @@ export function SquadAssignPopover({
   // 칸을 떠나면 이 표시를 지워 칸이 마지막 저장 값(미설정이면 미설정)으로 돌아간다. 창을 닫아도 저장된 것이 없다.
   const [capacityDraftEmpty, setCapacityDraftEmpty] = useState(false);
 
-  // 앵커(셀·칩)가 열 때 자리에서 얼마나 움직였는지를 재서 팝오버도 같은 만큼 옮긴다.
-  // 따라가지 않으면 배경 스크롤이 팝오버를 엉뚱한 행 위에 남긴다 — 배경을 잠그던
-  // 종전 방식(§5-3.8)이 막으려던 것이 바로 이것이다(PW-109).
-  //
-  // 기준 좌표(`anchorRect`)는 **열 때 부모가 재서 넘긴다.** 여기서 ref 에 담아 두면
-  // 렌더 중 ref 를 읽게 되고, 그러면 배치가 렌더 순서에 좌우된다. `pos`(클릭 지점)를
-  // 기준으로 삼는 것은 §5-3.8 그대로다 — 따라가는 것은 그 기준점 자체다.
-  //
-  // 🔴 앵커는 **DOM 노드가 아니라 셀렉터로** 들고 있다가 매번 다시 찾는다. 노드를
-  // 그대로 붙들면 슬라이더를 한 번 움직여 저장하는 순간(부모가 목록을 다시 그린다)
-  // 그 노드가 문서에서 떨어져 나가고, 떨어진 노드의 `getBoundingClientRect()` 는
-  // 전부 0 이라 **「앵커가 화면 밖」으로 오판해 팝오버가 저 혼자 닫힌다.**
-  const anchorEl = anchorSelector ? document.querySelector(anchorSelector) : null;
-  const rect = anchorEl ? anchorEl.getBoundingClientRect() : null;
-  // 폭·높이가 0 이면 아직 그려지지 않았거나 숨겨진 것이다 — 그 값으로 배치를 옮기지 않는다.
-  const live = rect && (rect.width > 0 || rect.height > 0) ? rect : null;
-  const origin = live && anchorRect
-    ? { x: pos.x + (live.left - anchorRect.left), y: pos.y + (live.top - anchorRect.top) }
-    : pos;
-
-  // 위쪽 경계 — sticky 머리 줄(제목·탭)의 아랫변. 머리 줄도 셀렉터로 매번 다시 찾는다(앵커와 같은 이유).
-  const boundaryEl = topBoundarySelector ? document.querySelector(topBoundarySelector) : null;
-  const topLimit = boundaryEl ? Math.max(0, boundaryEl.getBoundingClientRect().bottom) : 0;
-  // 창이 벗어나지 않을 판 — 높이 0(아직 안 그려짐·숨김)이면 없는 것으로 친다
-  const boundsEl = boundsSelector ? document.querySelector(boundsSelector) : null;
-  const boundsRect = boundsEl ? boundsEl.getBoundingClientRect() : null;
-  const bounds = boundsRect && boundsRect.height > 0 ? boundsRect : null;
-
-  // 앵커가 보이는 영역(머리 줄 아래 ~ 뷰포트 끝)을 완전히 벗어나면 닫는다 — 보이지 않는 셀의
-  // 값을 고치고 있는 상태를 만들지 않는다. 값은 조작 즉시 저장되므로 닫혀도 잃는 것이 없다.
-  // 판이 있으면 판 밖으로(판은 넘친 그림을 잘라 숨긴다) 나간 기둥도 사라진 것이다
-  const anchorGone = !!live && (
-    live.bottom <= Math.max(topLimit, bounds ? bounds.top : 0)
-    || live.top >= (bounds ? Math.min(window.innerHeight, bounds.bottom) : window.innerHeight)
-  );
-  const closeRef = useRef(onClose);
-  useEffect(() => { closeRef.current = onClose; });
-  useEffect(() => { if (anchorGone && !holdOpen) closeRef.current(); }, [anchorGone, holdOpen]);
-
-  const x = Math.max(8, Math.min(origin.x, window.innerWidth - POP_W - 16));
-  // 세로 배치는 **가용 공간을 재서** 고른다 — 높이를 상수로 가정하면 뷰포트 하단에서
-  // ②·액션이 화면 밖으로 밀려나고 스크롤도 걸리지 않는다(§5-3.8 · PW-109).
-  // 따라가는 중에도 매번 다시 계산해야 한다 — 안 그러면 따라가다 화면 밖으로 나간다.
   // 창 내용 전체 높이 — 머리 · 아래 줄 + 본문이 스크롤 없이 다 들어간 높이. 연 직후 한 번만 재고 묶는다(칠하기 전이라 깜빡이지 않는다).
   // 묶는 이유: 미설정 안내 · 계획 초과 경고 같은 줄이 슬라이더를 끄는 동안 생기고 사라져, 그때마다 다시 재면 창이 규칙 1 · 3 사이를 오가며 뛴다(리뷰 1회차)
   const [wholeH, setWholeH] = useState(0);
@@ -380,12 +419,17 @@ export function SquadAssignPopover({
     if (h > 0) setWholeH(h);
   }, [fitWhole, wholeH]);
   const minH = fitWhole && wholeH > POP_MIN_H ? wholeH : POP_MIN_H;
-  // 위로 뒤집을 때 붙일 선은 판이 있든 없든 칸 위 끝이다 — 카드 보기가 기준점(칸 아래 끝 + 8)을 넘겨 머리 줄이 펴져 칸이
-  // 내려가면 창이 칸을 덮었다(pivit-work PW-3454 dev 확인 12-08)
-  const flipTop = live ? live.top : origin.y;
-  const vert = bounds
-    ? assignPopoverVerticalIn(origin.y, window.innerHeight, topLimit, bounds, flipTop, minH)
-    : assignPopoverVertical(origin.y, window.innerHeight, topLimit, window.innerHeight, flipTop, minH);
+
+  const measure = () => measureAssignPopover({ pos, anchorSelector, anchorRect, topBoundarySelector, boundsSelector, minH });
+  const { anchorGone, x, vert } = measure();
+  // 프레임마다(그리고 머리 줄 쪽 부품이 판을 옮긴 직후) 칸을 다시 재 창 자리를 «그 프레임 안에서» 바로 옮긴다 — 위 렌더 값과 같은 계산.
+  // React 다시 그리기만 기다리면 휠 직후 브라우저가 그리기를 먼저 하느라 일감을 0.06~0.1초 미뤄, 머리 줄이 펴져 칸이 내려가는 동안
+  // 창이 제자리에 멈춰 칸을 덮었다(pivit-work PW-3454 · 1440×900 «카드» 칸 450 → 610, 창 차 최대 −83px)
+  useFollowAnchorFrame(boxRef, measure);
+
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; });
+  useEffect(() => { if (anchorGone && !holdOpen) closeRef.current(); }, [anchorGone, holdOpen]);
 
   const sharePct = assignment.sharePct || 0;
   // ① 배분 합계는 **스쿼드 상태와 무관**하다 — 그 스쿼드 안의 사실이기 때문(§5-3.3).
