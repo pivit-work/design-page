@@ -26,6 +26,23 @@
 .dp-btn.is-pending {
   cursor: progress;
 }
+/* 글로 보이는 «요청 중»(showPendingLabel, PW-3623) — 원래 글과 «…하는 중…»을 한 칸에 겹쳐
+   두 글 중 긴 쪽 폭을 처음부터 잡는다. 요청 중에는 원래 글을 숨기고 «…하는 중…»을 보인다. */
+.dp-btn__stack {
+  display: inline-grid;
+  justify-items: center;
+  align-items: center;
+}
+.dp-btn__stack > .dp-btn__label {
+  grid-area: 1 / 1;
+}
+.dp-btn.has-pending-text .dp-btn__pending-text,
+.dp-btn.has-pending-text.is-pending .dp-btn__stack > .dp-btn__label:first-child {
+  visibility: hidden;
+}
+.dp-btn.has-pending-text.is-pending .dp-btn__pending-text {
+  visibility: visible;
+}
 .dp-btn__spinner {
   position: absolute;
   inset: 0;
@@ -120,5 +137,9 @@
 }
 .dp-btn.is-pending:disabled {
   cursor: progress;
+}
+/* 글로 보이는 «요청 중»은 읽혀야 하는 글이라 꺼진 버튼처럼 흐리게 두지 않는다 (PW-3623) */
+.dp-btn.has-pending-text.is-pending:disabled {
+  opacity: 1;
 }
 

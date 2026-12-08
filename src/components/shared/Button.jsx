@@ -33,6 +33,9 @@ import Spinner from './Spinner.jsx';
  * @param {boolean} [disabled] 눌 수 없는 상태(요청 중과 별개)
  * @param {(e) => unknown} [onClick] 약속을 돌려주면 끝날 때까지 스스로 잠근다
  * @param {string} [pendingLabel] 요청 중일 때 화면 읽기 프로그램이 읽을 이름. 없으면 글자 그대로
+ * @param {boolean} [showPendingLabel] 요청 중일 때 도는 표시 대신 `pendingLabel` 을 글로 보인다 (PW-3623).
+ *   기획서가 «누른 버튼이 저장하는 중…»처럼 버튼 글을 정한 화면에서 켠다. 버튼 폭은 처음부터
+ *   두 글 중 긴 쪽에 맞춰 두어, 글이 바뀌어도 옆 버튼이 밀리지 않는다. 생김새(색·크기)는 그대로다.
  */
 export default function Button({
   variant,
@@ -41,6 +44,7 @@ export default function Button({
   disabled = false,
   onClick,
   pendingLabel,
+  showPendingLabel = false,
   type = 'button',
   className = '',
   children,
@@ -59,6 +63,8 @@ export default function Button({
   }, []);
 
   const busy = pending || running;
+  // 글로 보이는 «요청 중» — 두 글을 한 칸에 겹쳐 두고 하나만 보인다(폭은 긴 쪽).
+  const textPending = Boolean(showPendingLabel && pendingLabel);
 
   const handleClick = (e) => {
     if (busy || disabled || runningRef.current) {
@@ -82,6 +88,7 @@ export default function Button({
     variant ? `dp-btn--${variant}` : '',
     variant ? `dp-btn--${size}` : '',
     busy ? 'is-pending' : '',
+    textPending ? 'has-pending-text' : '',
     className,
   ]
     .filter(Boolean)
@@ -97,8 +104,19 @@ export default function Button({
       aria-label={busy && pendingLabel ? pendingLabel : rest['aria-label']}
       onClick={handleClick}
     >
-      <span className="dp-btn__label">{children}</span>
-      {busy && <Spinner className="dp-btn__spinner" />}
+      {textPending ? (
+        <span className="dp-btn__stack">
+          <span className="dp-btn__label" aria-hidden={busy || undefined}>
+            {children}
+          </span>
+          <span className="dp-btn__label dp-btn__pending-text" aria-hidden={!busy || undefined}>
+            {pendingLabel}
+          </span>
+        </span>
+      ) : (
+        <span className="dp-btn__label">{children}</span>
+      )}
+      {busy && !textPending && <Spinner className="dp-btn__spinner" />}
     </button>
   );
 }
