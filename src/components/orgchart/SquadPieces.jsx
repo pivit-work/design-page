@@ -273,7 +273,7 @@ export function SquadComposition({ squad, members, personOf }) {
  * 그 노드가 문서에서 떨어져 나가고, 떨어진 노드의 `getBoundingClientRect()` 는
  * 전부 0 이라 **「앵커가 화면 밖」으로 오판해 팝오버가 저 혼자 닫힌다.**
  */
-function measureAssignPopover({ pos, anchorSelector, anchorRect, topBoundarySelector, boundsSelector, minH }) {
+function measureAssignPopover({ pos, anchorSelector, anchorRect, topBoundarySelector, boundsSelector, minH, holdWhole = false }) {
   const anchorEl = anchorSelector ? document.querySelector(anchorSelector) : null;
   const rect = anchorEl ? anchorEl.getBoundingClientRect() : null;
   // 폭·높이가 0 이면 아직 그려지지 않았거나 숨겨진 것이다 — 그 값으로 배치를 옮기지 않는다.
@@ -308,9 +308,14 @@ function measureAssignPopover({ pos, anchorSelector, anchorRect, topBoundarySele
   // 위로 뒤집을 때 붙일 선은 판이 있든 없든 칸 위 끝이다 — 카드 보기가 기준점(칸 아래 끝 + 8)을 넘겨 머리 줄이 펴져 칸이
   // 내려가면 창이 칸을 덮었다(pivit-work PW-3454 dev 확인 12-08)
   const flipTop = live ? live.top : origin.y;
+  // 창 전체 높이(띠 · 주소로 연 창)는 칸이 연 자리에 있는 동안만 쓴다. 휠 · 머리 줄 펴짐으로 칸이 움직인 뒤에는 칸을 눌러 연 창과 같은
+  // 240 으로 다시 재 칸을 따라간다 — 계속 창 전체로 재면 아래 · 위 어디에도 다 안 들어가 화면에 맞추느라 칸을 덮었다
+  // (pivit-work PW-3526 dev 확인 12-08 · 정책서 §5-3.8 v3.78). 칸을 지키는 동안(holdWhole)은 늦은 자료로 잠깐 밀려도 그대로 둔다
+  const moved = !!live && !!anchorRect && Math.abs(live.top - anchorRect.top) > 1;
+  const minFit = moved && !holdWhole ? Math.min(minH, POP_MIN_H) : minH;
   const vert = bounds
-    ? assignPopoverVerticalIn(origin.y, window.innerHeight, topLimit, bounds, flipTop, minH)
-    : assignPopoverVertical(origin.y, window.innerHeight, topLimit, window.innerHeight, flipTop, minH);
+    ? assignPopoverVerticalIn(origin.y, window.innerHeight, topLimit, bounds, flipTop, minFit)
+    : assignPopoverVertical(origin.y, window.innerHeight, topLimit, window.innerHeight, flipTop, minFit);
   return { anchorGone, x, vert };
 }
 
@@ -424,7 +429,7 @@ export function SquadAssignPopover({
   }, [fitWhole, wholeH]);
   const minH = fitWhole && wholeH > POP_MIN_H ? wholeH : POP_MIN_H;
 
-  const measure = () => measureAssignPopover({ pos, anchorSelector, anchorRect, topBoundarySelector, boundsSelector, minH });
+  const measure = () => measureAssignPopover({ pos, anchorSelector, anchorRect, topBoundarySelector, boundsSelector, minH, holdWhole: holdOpen });
   const { anchorGone, x, vert } = measure();
   // 프레임마다(그리고 머리 줄 쪽 부품이 판을 옮긴 직후) 칸을 다시 재 창 자리를 «그 프레임 안에서» 바로 옮긴다 — 위 렌더 값과 같은 계산.
   // React 다시 그리기만 기다리면 휠 직후 브라우저가 그리기를 먼저 하느라 일감을 0.06~0.1초 미뤄, 머리 줄이 펴져 칸이 내려가는 동안
