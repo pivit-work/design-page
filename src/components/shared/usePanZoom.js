@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { isWheelTakenByChrome } from './pageOnlyWheel.js';
 
 /**
  * usePanZoom — 캔버스 팬/줌 공용 훅 (OrgChartCanvas 에서 추출).
@@ -48,7 +49,8 @@ export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 
   const handleWheel = useCallback((e) => {
     // 바깥(조직도 · 스쿼드 탭의 머리 · 탭 줄 접기)이 먼저 받아 막아 둔 휠 · 부르는 쪽이 «지금은 쉬라»고 한 동안의 휠로는 확대하지 않는다.
     // 집기 · Ctrl + 휠은 늘 확대한다(pivit-work PW-3454 · 기획 §5.1 «창 먼저, 그다음 트리» «대상»)
-    const hold = !e.ctrlKey && (e.defaultPrevented || !!holdRef.current?.());
+    // 페이지 스크롤만 막은 휠(창을 움직이지 않음)은 확대한다(pivit-work PW-3454 기획서 리뷰)
+    const hold = !e.ctrlKey && (isWheelTakenByChrome(e) || !!holdRef.current?.());
     e.preventDefault();
     if (hold) return;
     const canvas = canvasRef.current;

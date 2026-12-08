@@ -39,6 +39,7 @@ import PhotoOr from './PhotoOr.jsx';
 import BezierConnectors from './BezierConnectors.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
 import { isOrgChromeMoving, useFillToBottom, useHoldInPlace } from './orgChrome.js';
+import { isWheelTakenByChrome } from '../shared/pageOnlyWheel.js';
 import {
   STRUCT_DRAG_THRESHOLD,
   STRUCT_VIEW_ALL,
@@ -315,7 +316,8 @@ function StructureCanvas({
     const onWheel = (e) => {
       // 창 먼저, 그다음 확대(«한눈에» 무대 · 조직도 트리와 같다 · 기획 §5.1 «대상») — 머리 · 탭 줄을 접고 편 휠(창이 먼저 받아 막아 둔다)과
       // 접히고 펴지는 0.28초 동안의 휠로는 확대 · 축소하지 않는다. 집기 · Ctrl + 휠은 창을 움직이지 않으므로 늘 확대한다(pivit-work PW-3454 로컬 확인 24 · 26)
-      const chromeFirst = !e.ctrlKey && (e.defaultPrevented || isOrgChromeMoving());
+      // 0.28초 뒤 페이지 스크롤만 막은 휠(머리 줄 접힘 뒤 0.45초 · 되돌리는 동안)은 창을 움직이지 않았으므로 확대한다(PW-3454 기획서 리뷰)
+      const chromeFirst = !e.ctrlKey && (isWheelTakenByChrome(e) || isOrgChromeMoving());
       e.preventDefault();
       if (chromeFirst) return;
       const z = zoomRef.current;

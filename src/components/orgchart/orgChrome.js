@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { markPageOnlyWheel } from '../shared/pageOnlyWheel.js';
 
 /**
  * 조직도 · 스쿼드 탭의 «창» — 상단 머리 줄(내 프로필 · 알림 · 검색) · 제목 줄(탭 + 서브라인) · 본문 위 여백 8.
@@ -257,7 +258,8 @@ export function useOrgChrome(enabled = true) {
       // 창 탓으로 세 그림이 판 밖으로 밀렸다(리뷰 2회차 2). 판 안 확대는 판이 isOrgChromeMoving 으로 따로 막는다
       if (want === hidden) {
         // 같은 쪽으로 이어 오는 휠만 막는다 — 반대쪽 휠은 종전대로 바로 접고 편다
-        if (now() < settleUntil || pageRestoring) e.preventDefault();
+        // 페이지만 막는다 — 창을 움직인 휠이 아니므로 판 안 확대(무대 · 판)는 이 휠로 확대한다(기획 §5.1 «대상» · PW-3454 기획서 리뷰)
+        if (now() < settleUntil || pageRestoring) { e.preventDefault(); markPageOnlyWheel(e); }
         return;
       }
       // 창을 접고 펴는 휠은 그 일만 한다 — 같은 휠로 페이지까지 내려가면 보던 그림이 밀린다(«창 먼저»).

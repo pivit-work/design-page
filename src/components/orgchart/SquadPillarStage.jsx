@@ -21,6 +21,7 @@ import { LeadTag, UserIcon, WarningIcon } from './squadIcons.jsx';
 import { GAUGE_SCALE, OVER_HATCH, gaugeSegWidth, gaugeSegs } from './squad-constants.js';
 import Tooltip from '../shared/Tooltip.jsx';
 import { useFillToBottom, useHoldInPlace, isOrgChromeMoving, ORG_CHROME_SHIFT_EVENT } from './orgChrome.js';
+import { isWheelTakenByChrome } from '../shared/pageOnlyWheel.js';
 import SquadPillarScene3D from './SquadPillarScene3D.jsx';
 import {
   PILLAR,
@@ -1082,7 +1083,8 @@ export default function SquadPillarStage({
     const onWheel = (e) => {
       // 창 먼저, 그다음 확대(조직도 탭 트리와 같다) — 머리 · 탭 줄을 접고 편 휠(창이 먼저 받아 막아 둔다)과 접히고 펴지는 0.28초 동안의
       // 휠로는 확대하지 않는다. 집기 · Ctrl + 휠은 창을 움직이지 않으므로 늘 확대한다
-      const chromeFirst = !e.ctrlKey && (e.defaultPrevented || isOrgChromeMoving());
+      // 0.28초 뒤 페이지 스크롤만 막은 휠(머리 줄 접힘 뒤 0.45초 · 되돌리는 동안)은 창을 움직이지 않았으므로 확대한다(PW-3454 기획서 리뷰)
+      const chromeFirst = !e.ctrlKey && (isWheelTakenByChrome(e) || isOrgChromeMoving());
       e.preventDefault();
       if (chromeFirst || playingRef.current) return;
       flyRef.current++;
