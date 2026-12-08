@@ -441,7 +441,9 @@
 .tl-page.is-records-pending > :not(.tl-page-pending) { visibility: hidden; }
 .tl-page-pending {
   position: absolute;
-  top: calc(72px + var(--broadcast-bar-h, 0px));
+  top: 72px;
+  /* 공지 띠가 떠 있으면 화면 로더처럼 그만큼 내려선다. 띠가 없어 이름이 정의되지 않으면 translate 가 none 으로 돌아가 0 이다. */
+  translate: 0 var(--broadcast-bar-h);
   left: 0;
   right: 0;
 }
