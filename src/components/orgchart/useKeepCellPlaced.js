@@ -10,6 +10,11 @@ export const CELL_LIFT_RATIO = 0.27;
  * 넘침으로 고르면 그때는 못 찾아 칸을 되돌리지 못했다(PW-3526 리뷰 1회차). 판 밖에서 쓰이면 넘치는 가장 가까운 조상, 없으면 null(창).
  * 칸 올리기(`scrollCellForPopover`)와 칸 되돌리기가 같은 상자를 보게 이 함수 하나만 쓴다.
  */
+/** 그 상자(없으면 창)를 더 내릴 수 있는 만큼 — 칸 올리기가 연 순간 값을 지키기에 넘긴다 */
+export function scrollRoomOf(el) {
+  return el ? el.scrollHeight - el.clientHeight : document.documentElement.scrollHeight - window.innerHeight;
+}
+
 export function findCellScroller(cell) {
   const board = cell?.closest?.('[data-testid="squad-canvas"]');
   if (board && /auto|scroll/.test(getComputedStyle(board).overflowY)) return board;
@@ -31,7 +36,7 @@ export function findCellScroller(cell) {
  * `active` 가 참인 동안만 지키고, 사람 입력이 오면 `onSettled` 를 부른다(부모가 창의 «지키는 중» 표시를 끈다).
  * `topBoundarySelector` — 칸이 그 아랫변 위로 가면 안 보이는 것으로 친다(머리 줄).
  */
-export default function useKeepCellPlaced(active, anchorSelector, onSettled, topBoundarySelector = '.sq-header') {
+export default function useKeepCellPlaced(active, anchorSelector, onSettled, topBoundarySelector = '.sq-header', liftRoom = null) {
   // 부모가 매 렌더 새 함수를 넘겨도 지키기를 다시 시작하지 않게 ref 로 든다
   const settledRef = useRef(onSettled);
   useEffect(() => { settledRef.current = onSettled; });
@@ -41,9 +46,9 @@ export default function useKeepCellPlaced(active, anchorSelector, onSettled, top
     const cell0 = document.querySelector(anchorSelector);
     if (!cell0) { settle(); return undefined; }
     let wantTop = cell0.getBoundingClientRect().top;
-    const roomOf = (el) => (el ? el.scrollHeight - el.clientHeight : document.documentElement.scrollHeight - window.innerHeight);
-    // 연 순간 더 내릴 수 있던 만큼 — 이보다 늘면(늦은 자료로 페이지가 길어짐) 칸을 마저 올린다
-    let room = roomOf(findCellScroller(cell0));
+    // 칸을 올린 순간 더 내릴 수 있던 만큼(liftRoom · 없으면 지금) — 이보다 늘면(늦은 자료로 페이지가 길어짐) 칸을 마저 올린다.
+    // 지금 값으로만 재면 창이 열리기 전에 페이지가 길어진 경우를 놓쳤다(PW-3526 로컬 확인 46 다시 보기 · 7번 중 2번)
+    let room = liftRoom ?? scrollRoomOf(findCellScroller(cell0));
     let frame = 0;
     let done = false;
     const keep = () => {
@@ -55,7 +60,7 @@ export default function useKeepCellPlaced(active, anchorSelector, onSettled, top
         if (Math.abs(drift) > 1) (scroller || window).scrollBy?.(0, drift);
         // 늦게 온 자료로 페이지가 길어져 칸을 더 올릴 수 있게 되면 처음 올리려던 높이까지 마저 올린다 — 연 순간엔 페이지가 짧아 덜 올라간 칸을
         // 그 자리에 붙들면 창이 아래·위 어디에도 다 안 들어가 칸을 덮었다(PW-3526 로컬 확인 46 · 1440×900 8줄 조직 1/8줄 칸 400 → 310)
-        const roomNow = roomOf(scroller);
+        const roomNow = scrollRoomOf(scroller);
         const lift = cell.getBoundingClientRect().top - window.innerHeight * CELL_LIFT_RATIO;
         if (roomNow > room + 1) {
           room = roomNow;
@@ -93,5 +98,5 @@ export default function useKeepCellPlaced(active, anchorSelector, onSettled, top
       cancelAnimationFrame(frame);
       INPUT_EVENTS.forEach((e) => window.removeEventListener(e, stop, true));
     };
-  }, [active, anchorSelector, topBoundarySelector]);
+  }, [active, anchorSelector, topBoundarySelector, liftRoom]);
 }

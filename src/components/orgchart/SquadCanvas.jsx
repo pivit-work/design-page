@@ -25,7 +25,7 @@
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import Icon from '../shared/Icon.jsx';
-import useKeepCellPlaced, { CELL_LIFT_RATIO, findCellScroller } from './useKeepCellPlaced.js';
+import useKeepCellPlaced, { CELL_LIFT_RATIO, findCellScroller, scrollRoomOf } from './useKeepCellPlaced.js';
 import Button from '../shared/Button.jsx';
 import DateInput from '../shared/DateInput.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
@@ -133,6 +133,8 @@ function scrollCellForPopover(cell) {
     // 칸 되돌리기(useKeepCellPlaced)와 같은 상자를 본다(PW-3526 리뷰 1회차)
     (findCellScroller(cell) || window).scrollBy?.(0, lift);
   }
+  // 올린 뒤 더 내릴 수 있는 만큼 — 칸 지키기가 이보다 페이지가 길어지면 칸을 마저 올린다(PW-3526 로컬 확인 46)
+  return scrollRoomOf(findCellScroller(cell));
 }
 
 export default function SquadCanvas({
@@ -1021,10 +1023,10 @@ export default function SquadCanvas({
       setPopover({ squadId, userId, x: window.innerWidth / 2, y: 220 });
       return;
     }
-    scrollCellForPopover(cell);
+    const liftRoom = scrollCellForPopover(cell);
     const rect = cell.getBoundingClientRect();
     // 칸을 올려 연 창(fitWhole)은 늦게 오는 자료에 칸이 밀려도 사람이 만지기 전까지 자리를 지킨다(settle · PW-3526 확인 27)
-    setPopover({ squadId, userId, x: rect.left + 8, y: rect.bottom + 8, anchorSelector: selector, anchorRect: rect, fitWhole, settle: fitWhole });
+    setPopover({ squadId, userId, x: rect.left + 8, y: rect.bottom + 8, anchorSelector: selector, anchorRect: rect, fitWhole, settle: fitWhole, liftRoom });
   };
   /** 「내 캐파」 배너 버튼 — 보기마다(§4 배너 행 v3.48): 한눈에 = 내 기둥 · 그림 = 한눈에로 바꾼 뒤 같다 · 카드 = 표의 본인 칸 */
   const openMyCapacity = () => {
@@ -1043,7 +1045,8 @@ export default function SquadCanvas({
   const popAssign = popSquad && (popSquad.members || []).find((m) => m.userId === popover.userId);
   // 창이 그려질 때만 지킨다 — 다시 받은 자료에서 배정이 빠져 창이 안 그려지면 칸 없는 빈 재기를 돌리지 않는다(리뷰 2회차)
   useKeepCellPlaced(!!popover?.settle && !!popAssign, popover?.anchorSelector || null,
-    (heldTop) => setPopover((p) => (p && p.settle ? { ...p, settle: false, heldTop: heldTop ?? null } : p)));
+    (heldTop) => setPopover((p) => (p && p.settle ? { ...p, settle: false, heldTop: heldTop ?? null } : p)),
+    '.sq-header', popover?.liftRoom ?? null);
 
   // 가리켜 온 배정을 한 번 연다 (PW-2319). 칸이 그려진 다음 프레임에 재서 연다 — 처리한 값은 기억해
   // 같은 값으로 다시 그려도 두 번 열지 않는다. 그 프레임 전에 값이 바뀌면 취소하고 새 값으로 다시 한다.
@@ -1069,7 +1072,7 @@ export default function SquadCanvas({
         const selector = `[data-testid="squad-cell-${focusSquadId}-${focusUserId}"]`;
         const cell = document.querySelector(selector);
         if (cell) {
-          scrollCellForPopover(cell);
+          const liftRoom = scrollCellForPopover(cell);
           const rect = cell.getBoundingClientRect();
           setPopover({
             squadId: focusSquadId, userId: focusUserId,
@@ -1079,6 +1082,7 @@ export default function SquadCanvas({
             fitWhole: true,
             // 주소로 열면 스쿼드 목록만 온 뒤라 다른 자료가 늦게 와 칸이 밀린다 — 사람이 만지기 전까지 칸 자리를 지킨다(PW-3526 확인 27)
             settle: true,
+            liftRoom,
           });
         } else {
           setPopover({ squadId: focusSquadId, userId: focusUserId, x: window.innerWidth / 2, y: 220 });
