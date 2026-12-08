@@ -133,7 +133,7 @@ function scrollCellForPopover(cell) {
     // 칸 되돌리기(useKeepCellPlaced)와 같은 상자를 본다(PW-3526 리뷰 1회차)
     (findCellScroller(cell) || window).scrollBy?.(0, lift);
   }
-  // 올린 뒤 더 내릴 수 있는 만큼 — 칸 지키기가 이보다 페이지가 길어지면 칸을 마저 올린다(PW-3526 로컬 확인 46)
+  // 올린 순간 전체 스크롤 길이 — 칸 지키기가 이보다 페이지가 길어지면 칸을 마저 올린다(PW-3526 로컬 확인 46)
   return scrollRoomOf(findCellScroller(cell));
 }
 

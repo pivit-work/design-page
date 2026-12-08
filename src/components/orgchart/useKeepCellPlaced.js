@@ -10,7 +10,7 @@ export const CELL_LIFT_RATIO = 0.27;
  * 넘침으로 고르면 그때는 못 찾아 칸을 되돌리지 못했다(PW-3526 리뷰 1회차). 판 밖에서 쓰이면 넘치는 가장 가까운 조상, 없으면 null(창).
  * 칸 올리기(`scrollCellForPopover`)와 칸 되돌리기가 같은 상자를 보게 이 함수 하나만 쓴다.
  */
-/** 그 상자(없으면 창)를 더 내릴 수 있는 만큼 — 칸 올리기가 연 순간 값을 지키기에 넘긴다 */
+/** 그 상자(없으면 창)의 전체 스크롤 길이(내용 − 보이는 높이) — 칸을 올린 순간 값과 견줘 «페이지가 길어졌나»를 본다 */
 export function scrollRoomOf(el) {
   return el ? el.scrollHeight - el.clientHeight : document.documentElement.scrollHeight - window.innerHeight;
 }
