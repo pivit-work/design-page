@@ -98,14 +98,14 @@ export function buildExportItems({
       sensitive: null,
     },
     /* ④ 전체 필드(§2-4 · PW-1913) — 화면 열 설정과 무관하게 인사 항목 전부. 열 «수»는 조직의
-       선택 적용 항목·연봉 선택에 따라 달라져 캡션에 숫자를 쓰지 않는다. 연봉은 누를 때마다
+       선택 적용 항목에 따라 달라져 캡션에 숫자를 쓰지 않고, 라벨 «전체 필드 (N열)»의 N 은 소비자가 센 수로 채워 넘긴다(pivit-work PW-3631). 연봉은 누를 때마다
        확인 창에서 고르므로 🔒 예고를 붙인다. */
     ...(includeFull
       ? [{
         id: 'full',
         label: L.scopeFull || '전체 필드',
         purpose: L.purposeFull || null,
-        caption: fill(L.scopeFullCaption || '{count}명 · 인사 항목 전부 · 연봉·계좌·주민번호 포함', {
+        caption: fill(L.scopeFullCaption || '{count}명 · 인사 항목 전량 · 연봉·계좌·주민번호 포함', {
           count: viewRows.length,
         }),
         warn: warnOf(viewRows),
