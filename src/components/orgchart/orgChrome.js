@@ -116,11 +116,12 @@ function restorePageClamp() {
   // 휠은 머리 줄 휠 판정(useOrgChrome · capture)이 막은 뒤에 보도록 거품 단계에서 듣는다
   window.addEventListener('wheel', onInput, { passive: true });
   window.addEventListener('keydown', onInput, true);
-  window.addEventListener('pointerdown', onInput, true);
+  // 누름은 페이지 칸(스크롤바 포함)에서만 듣는다 — 창·문서 전체의 누름은 공용 바깥 누르기 훅 하나만 건다(dismissLayer 시험)
+  el.addEventListener('pointerdown', onInput, true);
   pageStop = () => {
     window.removeEventListener('wheel', onInput);
     window.removeEventListener('keydown', onInput, true);
-    window.removeEventListener('pointerdown', onInput, true);
+    el.removeEventListener('pointerdown', onInput, true);
   };
   const t0 = now();
   let lastMax = -1;
