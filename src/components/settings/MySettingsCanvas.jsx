@@ -3055,10 +3055,15 @@ export default function MySettingsCanvas({
                     {/* 세부 설정은 연결 여부와 상관없이 넘어온 줄을 그린다 — 회사가 연결한 Slack 의 «Slack DM 알림»은
                         내 계정을 못 찾아도 미리 정할 수 있어야 한다(my-settings-spec §7.2-A · PW-2055).
                         숨길지는 넘기는 쪽이 정한다. `disabled` 줄은 값만 보이고 누를 수 없다(회사 미연결). */}
-                    {intg.subSettings && intg.subSettings.length > 0 && (
-                      <div className="msc-intg-sub">
-                        <div className="msc-intg-sub-title">{intg.subSettingsTitle}</div>
-                        {intg.subSettings.map((s) => (
+                    {/* 묶음이 둘 이상이면 `subSettingGroups`(제목 · 줄)로 같은 모양을 이어 그린다 — Google Calendar 카드
+                        «내가 잡는 회의» 아래 «팀원에게 보이기» (pivit-work PW-3695 · my-settings-spec §7.2-B). */}
+                    {[
+                      { title: intg.subSettingsTitle, items: intg.subSettings },
+                      ...(intg.subSettingGroups ?? []),
+                    ].filter((g) => g.items && g.items.length > 0).map((group, gi) => (
+                      <div key={gi} className="msc-intg-sub">
+                        {group.title && <div className="msc-intg-sub-title">{group.title}</div>}
+                        {group.items.map((s) => (
                           <div key={s.key} className="msc-row">
                             {/* 설명 줄(`desc` — 문자열 또는 줄 배열) · 안내 줄(`note` — 꺼짐 안내 등, 넘기는 쪽이 언제 보일지 정한다)은
                                 같은 탭의 «제목 + 아래 줄» 행(보안 탭 로그아웃 · 로그인 방법)과 같은 `.msc-row-sub` (pivit-work PW-2595 ·
@@ -3087,7 +3092,7 @@ export default function MySettingsCanvas({
                           </div>
                         ))}
                       </div>
-                    )}
+                    ))}
                   </Card>
                 ))
               )}
