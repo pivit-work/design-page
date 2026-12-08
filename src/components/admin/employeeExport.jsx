@@ -181,7 +181,9 @@ export function SalaryExportModal({ count, columnCount, labels, riskyLast = true
       closeLabel={L.close || '닫기'}
       onClose={onClose}
       zIndex={9999}
-      className="adm-shell"
+      // 버튼 셋(«민감 3종 빼고 내보내기» · «보상 열 빼고 내보내기» · «포함해 내보내기»)이 기본 폭에서도, 넓은 틀(640)에서도
+      // 두 줄로 꺾였다 — 글자 폭 146px 이 들어가는 720 으로 둔다(pivit-work PW-3631 로컬 확인 · 리뷰 2회차).
+      className="adm-shell admin-emp-export-shell"
       testId="export-salary-modal"
       footer={
         <>

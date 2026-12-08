@@ -4575,6 +4575,11 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
 .tl-group-modal.adm-shell.is-xwide {
   width: 960px;
 }
+/* 명부 내보내기 확인 창 — 버튼 셋(«민감 3종 빼고 내보내기» 글자 146px)이 한 줄에 드는 폭(pivit-work PW-3631).
+   좁은 화면은 위 max-width(100vw - 48px)가 막는다. */
+.tl-group-modal.adm-shell.admin-emp-export-shell {
+  width: 720px;
+}
 /* 본문이 길면 머리·푸터는 두고 가운데만 스크롤한다. */
 .tl-group-modal.adm-shell .tl-group-modal-content {
   overflow-y: auto;
