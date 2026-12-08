@@ -894,7 +894,12 @@
 .tl-event-hover-card .tl-meeting-modal-title-row {
   max-width: 100%;
   min-width: 0;
-  align-items: baseline; /* 여러 줄이어도 색 표지는 첫 줄 옆 */
+  align-items: flex-start; /* 여러 줄이어도 색 표지는 첫 줄 옆 */
+}
+/* 표지(22)를 제목 첫 줄(줄 높이 32) 가운데로 — 일정 창(.tl-meeting-modal-title-row align-items: center)과 같은 자리.
+   한 줄 제목이면 전과 같다 (pivit-work PW-3564 기획·디자이너 리뷰: baseline 이면 3px 위). */
+.tl-event-hover-card .tl-meeting-modal-color-tag {
+  translate: 0 calc((32px - 22px) / 2);
 }
 .tl-event-hover-card .tl-meeting-modal-title {
   min-width: 0;
