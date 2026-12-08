@@ -486,6 +486,7 @@ export const INVITE_CSV_DEFAULT_LABELS = {
   // 결혼 여부도 고정값이다 — 미리보기가 «정상»인데 [발송]에서 서버가 막지 않게 같은 표로 거른다 (PW-1935).
   csvErrMarital: '혼인 여부는 미혼·기혼·기타 중 하나로 적어 주세요',
   csvErrOrgPathNotFound: "조직경로 '{path}'을(를) 찾을 수 없습니다",
+  csvErrOrgNameAmbiguous: '같은 이름의 조직이 여럿이에요. 전체 경로로 적어 주세요',
   csvErrLadderNeedsFamily: '직군을 함께 지정해주세요',
   csvErrJobPair: '직군에 없는 직렬입니다',
   csvErrDutyNeedsLadder: '직렬을 함께 지정해주세요',
@@ -685,7 +686,7 @@ export function buildOrgPathIndex(orgTree = []) {
     const n = foldPath(e.name);
     if (nameCount.get(n) === 1 && !byPath.has(n)) byName.set(n, e.id);
   }
-  return { byPath, byName };
+  return { byPath, byName, nameCount };
 }
 
 export const lookupOrgPath = (index, raw) => {
@@ -1028,6 +1029,8 @@ export function buildInviteCsvContext(rows, {
     // 사번 → 그 사번을 가진 사람의 이메일. 못 받았으면 `null`(서버가 판정한다).
     employeeCodeOwner: employeeCodeOwnerMap(employeeCodeOwners),
     lookupPath: resolveOrgPath || ((raw) => lookupOrgPath(index, raw)),
+    // `>` 없이 적은 이름을 가진 조직이 둘 이상인가 — 못 찾은 칸의 사유를 «여럿이에요»로 가른다(초대 정책서 V8 · pivit-work PW-3675).
+    ambiguousOrgName: (raw) => !/[>›]/.test(raw || '') && (index.nameCount.get(foldPath(raw)) || 0) >= 2,
   };
   // 파일 안에서 조직장을 예약한 조직도 「조직장이 있는 조직」으로 본다 — 그 사람이 가입하면
   // 장이 된다(상급자 안내가 가입 뒤의 모습과 맞아야 한다).
@@ -1201,7 +1204,9 @@ export function inviteCsvIssues(row, ctx) {
   if (dutyPair === 'family') add('jobLadder', l.csvErrDutyNeedsLadder);
   else if (dutyPair === 'pair') add('jobDuty', l.csvErrDutyPair);
 
-  for (const p of r.unresolvedPaths) add('orgPath', fmtCsv(l.csvErrOrgPathNotFound, { path: p }));
+  for (const p of r.unresolvedPaths) {
+    add('orgPath', ctx.ambiguousOrgName?.(p) ? l.csvErrOrgNameAmbiguous : fmtCsv(l.csvErrOrgPathNotFound, { path: p }));
+  }
   if (r.teamIds.length >= 2 && !r.primaryTeamId) add('primaryPath', l.errPrimaryTeam);
   if (!r.leaderOk) add('leader', l.csvErrLeaderFormat);
 
