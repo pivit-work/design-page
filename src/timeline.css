@@ -5072,3 +5072,51 @@
 [data-theme="dark"] .tl-snippet-progress { box-shadow: inset 0 0 0 1px var(--alpha-black-5); }
 [data-theme="dark"] .tl-snippet-progress-segment + .tl-snippet-progress-segment { box-shadow: inset 1px 0 0 var(--alpha-black-5); }
 [data-theme="dark"] .tl-snippet-health-score:not(.is-selected):hover { background: var(--alpha-black-5); }
+
+/* ===========================
+   캘린더 탭 «내 일정» 표시 (pivit-work PW-3695 · 타임라인 정책서 §5-A-1)
+   - 칸 모양(진한 채움)은 calendarEventPalette 가 색 변수로 넣는다. 내 일정은 테두리를 투명으로 두어 크기는 같다.
+   - 자물쇠: 칸 제목 앞 16px, 칸 글자색. 글줄 높이 안에 들어가게 아래로 맞춘다.
+   - 점: 8px · 테두리 1.5px. 채운 점 = 내 일정, 테두리 점 = 팀원 일정. 범례 글은 읽을 글이라 보조 회색(textSecondary).
+   =========================== */
+.tl-cal-event-lock {
+  display: inline-block;
+  vertical-align: text-bottom;
+  margin-right: var(--spacing-xxs);
+  flex-shrink: 0;
+}
+
+.tl-cal-owner-dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  border: 1.5px solid var(--owner-dot-color, var(--colors-text-textSecondary));
+  background: transparent;
+}
+
+.tl-cal-owner-dot.is-mine {
+  background: var(--owner-dot-color, var(--colors-text-textSecondary));
+}
+
+.tl-day-popover-events .tl-cal-event .tl-cal-owner-dot {
+  align-self: center;
+}
+
+.tl-cal-owner-legend {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-lg);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--colors-text-textSecondary);
+}
+
+.tl-cal-owner-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  white-space: nowrap;
+}

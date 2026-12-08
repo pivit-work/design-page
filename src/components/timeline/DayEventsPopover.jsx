@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CloseGlyph } from '../shared/lineIcons.jsx';
 import { memberTokenPalette } from './constants.js';
+import { CalendarEventLock, CalendarOwnerDot } from './CalendarEventMarks.jsx';
 import { useTimelineLabels, formatWeekdayShort, formatMonthDay } from './timelineLabels.js';
 
 const parseIsoDate = (s) => {
@@ -119,6 +120,8 @@ export default function DayEventsPopover({
                   if (!ev.noOpen) onEventClick?.(ev, e.currentTarget.getBoundingClientRect());
                 }}
               >
+                {/* 줄 앞 점 — 내 일정은 채운 점 · 팀원 일정은 테두리 점 (pivit-work PW-3695 · 정책서 §5-A-1 C) */}
+                <CalendarOwnerDot ev={ev} color={palette.timeText} />
                 <span
                   className="tl-cal-event-time"
                   style={{ color: palette.timeText }}
@@ -129,6 +132,7 @@ export default function DayEventsPopover({
                   className="tl-cal-event-title"
                   style={{ color: palette.titleText }}
                 >
+                  <CalendarEventLock ev={ev} />
                   {ev.title}
                   {ev.roomName ? ` · ${ev.roomName}` : ''}
                 </span>

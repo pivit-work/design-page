@@ -1,8 +1,10 @@
+import { CalendarEventLock } from './CalendarEventMarks.jsx';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   TODAY_STR,
   formatIsoDate,
   memberTokenPalette,
+  calendarEventPalette,
 } from './constants.js';
 import useTimelineData from './useTimelineData.js';
 import { weekdayShortLabels, formatMonthDay, useTimelineLabels } from './timelineLabels.js';
@@ -173,7 +175,7 @@ export default function CalendarMonthView({
   }
 
   const renderPill = (ev, extraClass, children) => {
-    const palette = memberTokenPalette(ev.color);
+    const palette = calendarEventPalette(ev);
     return (
       <div
         key={ev.id}
@@ -274,7 +276,7 @@ export default function CalendarMonthView({
                     // 제목은 그 주 줄에서 막대가 시작하는 칸에만 쓴다 — 다음 주 줄에서 다시 시작한 막대에도 쓴다
                     return renderPill(bar.ev, cls, (palette) => (
                       <span className="tl-cal-event-title" style={{ color: palette.titleText }}>
-                        {col === bar.startCol ? bar.ev.title : '\u00a0'}
+                        {col === bar.startCol ? <><CalendarEventLock ev={bar.ev} />{bar.ev.title}</> : '\u00a0'}
                       </span>
                     ));
                   })}
@@ -295,6 +297,7 @@ export default function CalendarMonthView({
                           className="tl-cal-event-title"
                           style={{ color: palette.titleText }}
                         >
+                          <CalendarEventLock ev={ev} />
                           {ev.title}
                           {ev.roomName ? ` · ${ev.roomName}` : ''}
                         </span>

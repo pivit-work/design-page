@@ -1,3 +1,4 @@
+import { CalendarOwnerLegend } from './CalendarEventMarks.jsx';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../shared/Icon.jsx';
 import NameColumn from './NameColumn.jsx';
@@ -899,6 +900,10 @@ export default function TimelineCanvas({
         </div>
 
         <div className="tl-toolbar-right">
+        {/* 내 일정 · 팀원 일정 범례 — 캘린더 탭에만 (pivit-work PW-3695 · 정책서 §5-A-1 C). 간트는 사람마다 행이 따로라 없다. */}
+        {currentTab === 'calendar' && (
+          <CalendarOwnerLegend mineLabel={L.legendMine} teamLabel={L.legendTeam} />
+        )}
         {isGantt && (
           <button
             type="button"

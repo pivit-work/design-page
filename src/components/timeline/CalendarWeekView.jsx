@@ -1,9 +1,11 @@
+import { CalendarEventLock } from './CalendarEventMarks.jsx';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import {
   formatIsoDate,
   getWeekDates,
   getTodayStr,
   memberTokenPalette,
+  calendarEventPalette,
 } from './constants.js';
 import useTimelineData from './useTimelineData.js';
 import { layoutDayEvents } from './weekEventLayout.js';
@@ -109,7 +111,7 @@ export default function CalendarWeekView({
           )}
           {shown.map((bar) => {
             const ev = bar.ev;
-            const palette = memberTokenPalette(ev.color);
+            const palette = calendarEventPalette(ev);
             return (
               <div
                 key={ev.id}
@@ -130,6 +132,7 @@ export default function CalendarWeekView({
                 }}
               >
                 <span className="tl-cal-event-title" style={{ color: palette.titleText }}>
+                  <CalendarEventLock ev={ev} />
                   {ev.title}
                 </span>
               </div>
@@ -261,7 +264,7 @@ export default function CalendarWeekView({
                       </button>
                     );
                   }
-                  const palette = memberTokenPalette(ev.color);
+                  const palette = calendarEventPalette(ev);
                   const top = (ev._start / 60) * HOUR_H;
                   const rawH = ((ev._end - ev._start) / 60) * HOUR_H;
                   const height = Math.min(
@@ -306,6 +309,7 @@ export default function CalendarWeekView({
                         className="tl-cal-event-title"
                         style={{ color: palette.titleText }}
                       >
+                        <CalendarEventLock ev={ev} />
                         {ev.title}
                         {ev.roomName ? ` · ${ev.roomName}` : ''}
                       </span>

@@ -101,3 +101,13 @@ export const memberTokenPalette = (memberOrKey) => {
   const t = (n) => `var(--componentColors-utility-${key}-utility${key[0].toUpperCase()}${key.slice(1)}${n})`;
   return { bg: t(50), bgHover: t(100), border: t(200), timeText: t(600), titleText: t(700) };
 };
+
+// 캘린더 탭 일정 칸의 색 (pivit-work PW-3695 · 타임라인 정책서 §5-A-1) — 색(일정 종류)은 그대로, 채움 정도로 «내 것»을 가른다.
+// 내 일정(`ev.mine` — 보는 사람이 주인이거나 참석자)은 같은 색의 600 단계로 채우고 글자는 흰색 토큰, 테두리는 없다.
+// 팀원 일정은 지금 모양(50 바탕 · 200 테두리 · 600/700 글자). 다크 모드는 토큰이 바뀌어 따라간다.
+export const calendarEventPalette = (ev) => {
+  const p = memberTokenPalette(ev?.color);
+  if (!ev?.mine) return p;
+  const white = 'var(--colors-text-textWhite)';
+  return { bg: p.timeText, bgHover: p.titleText, border: 'transparent', timeText: white, titleText: white };
+};
