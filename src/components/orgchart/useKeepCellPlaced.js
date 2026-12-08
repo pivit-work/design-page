@@ -2,6 +2,8 @@ import { useEffect, useRef } from 'react';
 
 /** 사람이 화면을 만졌다고 보는 입력 — 이것이 오면 «프로그램이 열어 둔 자리 지키기»를 그만둔다. */
 const INPUT_EVENTS = ['wheel', 'pointerdown', 'keydown', 'touchstart'];
+/** 칸을 올려 창을 열 때 칸 위 끝을 둘 높이(화면 높이 비율) — 칸 올리기(SquadCanvas scrollCellForPopover)와 지키기가 같은 값을 쓴다. */
+export const CELL_LIFT_RATIO = 0.27;
 
 /**
  * 표 칸을 감싼 세로 스크롤 상자 — 스쿼드 화면 판(`squad-canvas`)이 먼저다. 판이 아직 넘치지 않아도(작은 조직 · 늦은 자료 전) 같은 상자를 돌려준다 —
@@ -34,11 +36,14 @@ export default function useKeepCellPlaced(active, anchorSelector, onSettled, top
   const settledRef = useRef(onSettled);
   useEffect(() => { settledRef.current = onSettled; });
   useEffect(() => {
-    const settle = () => settledRef.current?.();
+    const settle = (top) => settledRef.current?.(top);
     if (!active || !anchorSelector) return undefined;
     const cell0 = document.querySelector(anchorSelector);
     if (!cell0) { settle(); return undefined; }
     let wantTop = cell0.getBoundingClientRect().top;
+    const roomOf = (el) => (el ? el.scrollHeight - el.clientHeight : document.documentElement.scrollHeight - window.innerHeight);
+    // 연 순간 더 내릴 수 있던 만큼 — 이보다 늘면(늦은 자료로 페이지가 길어짐) 칸을 마저 올린다
+    let room = roomOf(findCellScroller(cell0));
     let frame = 0;
     let done = false;
     const keep = () => {
@@ -48,6 +53,17 @@ export default function useKeepCellPlaced(active, anchorSelector, onSettled, top
         const scroller = findCellScroller(cell);
         const drift = cell.getBoundingClientRect().top - wantTop;
         if (Math.abs(drift) > 1) (scroller || window).scrollBy?.(0, drift);
+        // 늦게 온 자료로 페이지가 길어져 칸을 더 올릴 수 있게 되면 처음 올리려던 높이까지 마저 올린다 — 연 순간엔 페이지가 짧아 덜 올라간 칸을
+        // 그 자리에 붙들면 창이 아래·위 어디에도 다 안 들어가 칸을 덮었다(PW-3526 로컬 확인 46 · 1440×900 8줄 조직 1/8줄 칸 400 → 310)
+        const roomNow = roomOf(scroller);
+        const lift = cell.getBoundingClientRect().top - window.innerHeight * CELL_LIFT_RATIO;
+        if (roomNow > room + 1) {
+          room = roomNow;
+          if (lift > 1) {
+            (scroller || window).scrollBy?.(0, lift);
+            wantTop = cell.getBoundingClientRect().top;
+          }
+        }
         const r = cell.getBoundingClientRect();
         const b = topBoundarySelector ? document.querySelector(topBoundarySelector)?.getBoundingClientRect() : null;
         const topLimit = b ? Math.max(0, b.bottom) : 0;
@@ -66,7 +82,10 @@ export default function useKeepCellPlaced(active, anchorSelector, onSettled, top
       done = true;
       cancelAnimationFrame(frame);
       INPUT_EVENTS.forEach((e) => window.removeEventListener(e, stop, true));
-      settle();
+      // 끝낸 순간 칸의 실제 자리를 넘긴다 — 창이 그 뒤 «칸이 움직였나»를 이 자리로 잰다. 지키려던 자리(wantTop)를 넘기면
+      // 스크롤 끝이라 못 되돌린 칸에서 창 안을 누르는 것만으로 «움직임»이 되어 창이 뛰었다(PW-3526 리뷰 1회차)
+      const now = document.querySelector(anchorSelector)?.getBoundingClientRect();
+      settle(now && (now.width > 0 || now.height > 0) ? now.top : undefined);
     };
     INPUT_EVENTS.forEach((e) => window.addEventListener(e, stop, true));
     return () => {

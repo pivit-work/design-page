@@ -25,7 +25,7 @@
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import Icon from '../shared/Icon.jsx';
-import useKeepCellPlaced, { findCellScroller } from './useKeepCellPlaced.js';
+import useKeepCellPlaced, { CELL_LIFT_RATIO, findCellScroller } from './useKeepCellPlaced.js';
 import Button from '../shared/Button.jsx';
 import DateInput from '../shared/DateInput.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
@@ -128,7 +128,7 @@ function isAssignable(person) {
     위에 고정된 머리 띠 밑으로는 올리지 않는다(4분의 1 지점이 그보다 아래다). */
 function scrollCellForPopover(cell) {
   cell.scrollIntoView?.({ block: 'center', inline: 'center' });
-  const lift = cell.getBoundingClientRect().top - window.innerHeight * 0.27;
+  const lift = cell.getBoundingClientRect().top - window.innerHeight * CELL_LIFT_RATIO;
   if (lift > 0) {
     // 칸 되돌리기(useKeepCellPlaced)와 같은 상자를 본다(PW-3526 리뷰 1회차)
     (findCellScroller(cell) || window).scrollBy?.(0, lift);
@@ -1043,7 +1043,7 @@ export default function SquadCanvas({
   const popAssign = popSquad && (popSquad.members || []).find((m) => m.userId === popover.userId);
   // 창이 그려질 때만 지킨다 — 다시 받은 자료에서 배정이 빠져 창이 안 그려지면 칸 없는 빈 재기를 돌리지 않는다(리뷰 2회차)
   useKeepCellPlaced(!!popover?.settle && !!popAssign, popover?.anchorSelector || null,
-    () => setPopover((p) => (p && p.settle ? { ...p, settle: false } : p)));
+    (heldTop) => setPopover((p) => (p && p.settle ? { ...p, settle: false, heldTop: heldTop ?? null } : p)));
 
   // 가리켜 온 배정을 한 번 연다 (PW-2319). 칸이 그려진 다음 프레임에 재서 연다 — 처리한 값은 기억해
   // 같은 값으로 다시 그려도 두 번 열지 않는다. 그 프레임 전에 값이 바뀌면 취소하고 새 값으로 다시 한다.
@@ -2109,6 +2109,7 @@ export default function SquadCanvas({
           boundsSelector={popover.boundsSelector || null}
           fitWhole={!!popover.fitWhole}
           holdOpen={!!popover.settle}
+          heldTop={popover.heldTop ?? null}
           squad={popSquad}
           assignment={popAssign}
           personName={nameOf(popover.userId)}

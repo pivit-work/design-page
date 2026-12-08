@@ -273,7 +273,7 @@ export function SquadComposition({ squad, members, personOf }) {
  * 그 노드가 문서에서 떨어져 나가고, 떨어진 노드의 `getBoundingClientRect()` 는
  * 전부 0 이라 **「앵커가 화면 밖」으로 오판해 팝오버가 저 혼자 닫힌다.**
  */
-function measureAssignPopover({ pos, anchorSelector, anchorRect, topBoundarySelector, boundsSelector, minH, holdWhole = false }) {
+function measureAssignPopover({ pos, anchorSelector, anchorRect, topBoundarySelector, boundsSelector, minH, holdWhole = false, baseTop = null, leftSpot = false }) {
   const anchorEl = anchorSelector ? document.querySelector(anchorSelector) : null;
   const rect = anchorEl ? anchorEl.getBoundingClientRect() : null;
   // 폭·높이가 0 이면 아직 그려지지 않았거나 숨겨진 것이다 — 그 값으로 배치를 옮기지 않는다.
@@ -308,15 +308,23 @@ function measureAssignPopover({ pos, anchorSelector, anchorRect, topBoundarySele
   // 위로 뒤집을 때 붙일 선은 판이 있든 없든 칸 위 끝이다 — 카드 보기가 기준점(칸 아래 끝 + 8)을 넘겨 머리 줄이 펴져 칸이
   // 내려가면 창이 칸을 덮었다(pivit-work PW-3454 dev 확인 12-08)
   const flipTop = live ? live.top : origin.y;
-  // 창 전체 높이(띠 · 주소로 연 창)는 칸이 연 자리에 있는 동안만 쓴다. 휠 · 머리 줄 펴짐으로 칸이 움직인 뒤에는 칸을 눌러 연 창과 같은
-  // 240 으로 다시 재 칸을 따라간다 — 계속 창 전체로 재면 아래 · 위 어디에도 다 안 들어가 화면에 맞추느라 칸을 덮었다
-  // (pivit-work PW-3526 dev 확인 12-08 · 정책서 §5-3.8 v3.78). 칸을 지키는 동안(holdWhole)은 늦은 자료로 잠깐 밀려도 그대로 둔다
-  const moved = !!live && !!anchorRect && Math.abs(live.top - anchorRect.top) > 1;
-  const minFit = moved && !holdWhole ? Math.min(minH, POP_MIN_H) : minH;
-  const vert = bounds
-    ? assignPopoverVerticalIn(origin.y, window.innerHeight, topLimit, bounds, flipTop, minFit)
-    : assignPopoverVertical(origin.y, window.innerHeight, topLimit, window.innerHeight, flipTop, minFit);
-  return { anchorGone, x, vert };
+  let vert = bounds
+    ? assignPopoverVerticalIn(origin.y, window.innerHeight, topLimit, bounds, flipTop, minH)
+    : assignPopoverVertical(origin.y, window.innerHeight, topLimit, window.innerHeight, flipTop, minH);
+  // 창 전체 높이로 연 창(띠 · 주소)이 칸이 연 자리를 떠난 뒤에도 창 전체로 재면, 아래 · 위 어디에도 다 안 들어갈 때 화면에 맞추느라
+  // 칸을 덮었다 — 휠로 머리 줄이 펴져 칸이 160 내려가도 창은 화면 위에 남았다(pivit-work PW-3526 dev 확인 12-08).
+  // 칸이 움직인 뒤(한 번 움직였으면 돌아와도)에는 창 전체 자리가 칸을 덮을 때만 칸을 눌러 연 창과 같은 240 으로 다시 재 칸을 따라간다
+  // (정책서 §5-3.8 v3.78 «앵커를 따라 같은 만큼 움직이고 다시 잰다»). 연 자리에서는 종전대로(규칙 3 · 12-05 기획 확인) · 지키는 동안(holdWhole)은
+  // 늦은 자료로 잠깐 밀려도 그대로 · «한눈에» 판 안은 판 안에서 밀어 맞추는 종전 규칙 그대로(리뷰 1회차)
+  const moved = !!live && baseTop != null && Math.abs(live.top - baseTop) > 1;
+  if (!bounds && !holdWhole && minH > POP_MIN_H && live && (moved || leftSpot)) {
+    const h = Math.min(minH, vert.maxHeight);
+    const top = vert.top != null ? vert.top : window.innerHeight - vert.bottom - h;
+    if (top < live.bottom && top + h > live.top) {
+      vert = assignPopoverVertical(origin.y, window.innerHeight, topLimit, window.innerHeight, flipTop, POP_MIN_H);
+    }
+  }
+  return { anchorGone, x, vert, moved };
 }
 
 /**
@@ -325,17 +333,19 @@ function measureAssignPopover({ pos, anchorSelector, anchorRect, topBoundarySele
  * 같은 측정으로 «칸이 보이는 곳을 벗어남»(anchorGone)도 그 프레임에 판정해 onGone 을 부르고, 닫기로 했으면(onGone → true) 그 프레임부터 숨긴다 — 렌더를 기다리면 칸이 머리 줄 밑으로
  * 들어간 뒤 몇 프레임 창이 남았다(리뷰 2회차 5). 프레임 루프는 이것 하나다(종전 useFrameTick 다시 그리기 루프를 합침).
  */
-function useFollowAnchorFrame(boxRef, measure, onGone) {
+function useFollowAnchorFrame(boxRef, measure, onGone, onMoved = null) {
   const measureRef = useRef(measure);
   const goneRef = useRef(onGone);
-  useLayoutEffect(() => { measureRef.current = measure; goneRef.current = onGone; });
+  const movedRef = useRef(onMoved);
+  useLayoutEffect(() => { measureRef.current = measure; goneRef.current = onGone; movedRef.current = onMoved; });
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
     const px = (v) => (v == null ? '' : `${v}px`);
     const apply = () => {
       const box = boxRef.current;
       if (!box) return;
-      const { x, vert, anchorGone } = measureRef.current();
+      const { x, vert, anchorGone, moved } = measureRef.current();
+      if (moved) movedRef.current?.();
       // 닫기로 했으면 React 가 창을 걷기 전(일감이 밀리면 몇 프레임)까지도 그 프레임부터 보이지 않게 한다
       if (anchorGone && goneRef.current?.()) { box.style.visibility = 'hidden'; return; }
       const next = { left: px(x), top: px(vert.top), bottom: px(vert.bottom), maxHeight: px(vert.maxHeight) };
@@ -397,6 +407,8 @@ export function SquadAssignPopover({
    * 사람이 화면을 만지면 부모가 끈다(pivit-work PW-3526 dev 확인 27).
    */
   holdOpen = false,
+  /** 칸 지키기를 끝낸 순간의 칸 위 끝(뷰포트) — 그 뒤 «칸이 움직였나»를 이 자리로 잰다. 없으면 연 때 자리 */
+  heldTop = null,
   onSetShare, onSetPct, onToggleLead, onRemove, onClose,
 }) {
   const L = useOrgLabels();
@@ -429,7 +441,13 @@ export function SquadAssignPopover({
   }, [fitWhole, wholeH]);
   const minH = fitWhole && wholeH > POP_MIN_H ? wholeH : POP_MIN_H;
 
-  const measure = () => measureAssignPopover({ pos, anchorSelector, anchorRect, topBoundarySelector, boundsSelector, minH, holdWhole: holdOpen });
+  // «칸이 움직였나»의 기준 — 칸을 지키다 끝냈으면 그 순간 칸 자리(heldTop), 아니면 연 때 자리. 창 안을 누르는 것만으로 창이 뛰지 않게(리뷰 1회차)
+  const baseTop = heldTop ?? (anchorRect ? anchorRect.top : null);
+  // 한 번 움직였는지 — 프레임에서 켠다(렌더 중에 ref 를 읽지 않게 상태로 든다)
+  const [leftSpot, setLeftSpot] = useState(false);
+  const measure = () => measureAssignPopover({
+    pos, anchorSelector, anchorRect, topBoundarySelector, boundsSelector, minH, holdWhole: holdOpen, baseTop, leftSpot,
+  });
   const { anchorGone, x, vert } = measure();
   // 프레임마다(그리고 머리 줄 쪽 부품이 판을 옮긴 직후) 칸을 다시 재 창 자리를 «그 프레임 안에서» 바로 옮긴다 — 위 렌더 값과 같은 계산.
   // React 다시 그리기만 기다리면 휠 직후 브라우저가 그리기를 먼저 하느라 일감을 0.06~0.1초 미뤄, 머리 줄이 펴져 칸이 내려가는 동안
@@ -445,7 +463,7 @@ export function SquadAssignPopover({
       closeRef.current();
     }
     return true;
-  });
+  }, () => { if (!holdOpen && fitWhole) setLeftSpot(true); });
   useEffect(() => {
     if (!anchorGone || holdOpen || closedRef.current) return;
     closedRef.current = true;
