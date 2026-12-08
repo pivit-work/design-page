@@ -133,10 +133,9 @@ export default function MemberReportCard({
 
   const s = report.summary ?? {};
   const n = report.needs ?? {};
-  // 근거가 없어 AI 가 비운 칸은 «—» 로 보인다 (기획 TC-1ON1-232 4 «근거가 없는 칸은 비어 있다(«—»)» · 시안 1on1-app.jsx placeholder · PW-3074).
-  // PW-3481 카드 기준 1(빈 값 공란)보다 이 TC 문장을 따른다 — pivit-work workCopyGlyph 가드의 SPEC_KEPT.
+  // 근거가 없어 AI 가 비운 칸은 공란이다 — 높이는 값 있는 칸과 같게 보이지 않는 공백 한 칸(기획 TC-1ON1-232 4 ««—» 같은 표시 없음 · 칸 높이는 그대로» · PW-3481).
   const aiField = (title, value, key) => (
-    <MemberField key={key} title={title} size="sm" badge="ai" badgeLabels={L} ai inCard value={value} placeholder="—" testId={`ono-my-report-${key}`} />
+    <MemberField key={key} title={title} size="sm" badge="ai" badgeLabels={L} ai inCard value={value} placeholder={'\u00a0'} testId={`ono-my-report-${key}`} />
   );
   return (
     <>
