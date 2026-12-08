@@ -179,15 +179,25 @@ export default function TimelineCanvas({
 }) {
   // «불러오는 중» 글은 1초 넘게 기다릴 때만 (기획서 §9-A.4 «API 1초 이내 응답 — 오버레이 표시 없이»). 본문은 그동안에도 감춘다 —
   // 반쯤 그린 행(빈 86 → 138)이 보이지 않게.
-  const [pendingLong, setPendingLong] = useState(
-    () => recordsPending && recordsPendingSince != null && Date.now() - recordsPendingSince >= 1000,
+  // 기다림 한 번(recordsPending 이 켜진 동안)마다 번호를 매기고, 1초가 지난 기다림 번호만 적어 둔다. 정리 함수에서 글을 끄지
+  // 않는다 — 끄면 이미 켠 글이 effect 를 다시 걸 때(개발 모드 이중 실행 · since 가 바뀜) 한 프레임 꺼졌다 켜진다
+  // (화면 로더 → 기록 감춤 사이 빈 화면 11~16ms · pivit-work PW-3564 로컬 확인 32). 다 받으면 번호가 어긋나 글이 꺼진다.
+  const [pendingEpisode, setPendingEpisode] = useState(0);
+  const [prevRecordsPending, setPrevRecordsPending] = useState(recordsPending);
+  if (recordsPending !== prevRecordsPending) {
+    setPrevRecordsPending(recordsPending);
+    if (recordsPending) setPendingEpisode((n) => n + 1);
+  }
+  const [longEpisode, setLongEpisode] = useState(
+    () => (recordsPending && recordsPendingSince != null && Date.now() - recordsPendingSince >= 1000 ? 0 : -1),
   );
   useEffect(() => {
     if (!recordsPending) return undefined;
     const waited = recordsPendingSince != null ? Date.now() - recordsPendingSince : 0;
-    const timer = setTimeout(() => setPendingLong(true), Math.max(0, 1000 - waited));
-    return () => { clearTimeout(timer); setPendingLong(false); };
-  }, [recordsPending, recordsPendingSince]);
+    const timer = setTimeout(() => setLongEpisode(pendingEpisode), Math.max(0, 1000 - waited));
+    return () => clearTimeout(timer);
+  }, [recordsPending, recordsPendingSince, pendingEpisode]);
+  const pendingLong = recordsPending && longEpisode === pendingEpisode;
   const pendingCoversPage = recordsPending && recordsPendingCover === 'page';
   const bodyPending = recordsPending && !pendingCoversPage;
   // 간트 / 캘린더 탭 — 캘린더 탭은 별도의 월/주 뷰.
