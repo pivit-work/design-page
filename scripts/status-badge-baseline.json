@@ -174,7 +174,7 @@
    "padding": "2px 9px",
    "font-size": "12px",
    "font-weight": "600",
-   "background": "rgba(0, 0, 0, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
+   "background": "rgba(20, 24, 31, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
    "color": "#687079 / 어두운 화면 #ececed",
    "line-height": "var(--line-height-text-xs)",
    "border": "1px solid var(--componentColors-alpha-alphaBlack3, rgba(0, 0, 0, 0.03))"
@@ -184,7 +184,7 @@
    "padding": "2px 8px",
    "font-size": "12px",
    "font-weight": "600",
-   "background": "rgba(0, 0, 0, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
+   "background": "rgba(20, 24, 31, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
    "color": "#687079 / 어두운 화면 #ececed",
    "line-height": "var(--line-height-text-xs)"
   },
@@ -676,7 +676,7 @@
    "padding": "2px 8px",
    "font-size": "11px",
    "font-weight": "500",
-   "background": "rgba(0, 0, 0, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
+   "background": "rgba(20, 24, 31, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
    "color": "#687079 / 어두운 화면 #ececed"
   },
   "manager.css|.mgr-ts-filter-chip": {
@@ -843,7 +843,7 @@
    "padding": "4px 10px",
    "font-size": "12px",
    "font-weight": "500",
-   "background": "rgba(0, 0, 0, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
+   "background": "rgba(20, 24, 31, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
    "color": "#687079 / 어두운 화면 #ececed",
    "white-space": "nowrap"
   },
@@ -860,7 +860,7 @@
    "padding": "3px 9px",
    "font-size": "12px",
    "font-weight": "600",
-   "background": "rgba(0, 0, 0, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
+   "background": "rgba(20, 24, 31, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
    "color": "#687079 / 어두운 화면 #ececed",
    "line-height": "18px",
    "white-space": "nowrap",
@@ -940,7 +940,7 @@
    "padding": "2px 9px",
    "font-size": "11px",
    "font-weight": "700",
-   "background": "rgba(0, 0, 0, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
+   "background": "rgba(20, 24, 31, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
    "color": "#687079 / 어두운 화면 #ececed"
   },
   "onboarding.css|.onb-badge": {
@@ -1394,7 +1394,7 @@
    "padding": "4px 12px 4px 4px",
    "font-size": "14px",
    "font-weight": "500",
-   "background": "rgba(0, 0, 0, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
+   "background": "rgba(20, 24, 31, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
    "color": "#687079 / 어두운 화면 #ececed",
    "display": "inline-flex",
    "align-items": "center",
@@ -1462,7 +1462,7 @@
   "timeline.css|.tl-snippet-tag-field": {
    "border-radius": "10px",
    "padding": "6px 12px",
-   "background": "rgba(0, 0, 0, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
+   "background": "rgba(20, 24, 31, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
    "display": "flex",
    "align-items": "center",
    "gap": "8px",
@@ -1854,7 +1854,7 @@
    "color": "#d92d20 / 어두운 화면 #f04438"
   },
   "action_items.css|.ai-badge.is-low": {
-   "background": "rgba(0, 0, 0, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
+   "background": "rgba(20, 24, 31, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
    "color": "#687079 / 어두운 화면 #ececed"
   },
   "action_items.css|.ai-badge.is-medium": {
@@ -2489,11 +2489,11 @@
    "color": "#2f25dc / 어두운 화면 #9b8afb"
   },
   "status-badge.css|.okr-pill.is-todo": {
-   "background": "rgba(0, 0, 0, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
+   "background": "rgba(20, 24, 31, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
    "color": "#687079 / 어두운 화면 #ececed"
   },
   "status-badge.css|.okr-role-badge.is-muted": {
-   "background": "rgba(0, 0, 0, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
+   "background": "rgba(20, 24, 31, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
    "color": "#687079 / 어두운 화면 #ececed"
   },
   "status-badge.css|.pj-card-status.sq-status": {
@@ -2511,7 +2511,7 @@
    "background": "#ffffff / 어두운 화면 #343537"
   },
   "status-badge.css|.sq-lead-tag.is-filled": {
-   "background": "rgba(0, 0, 0, 0.4) / 어두운 화면 rgba(255, 255, 255, 0.4)",
+   "background": "rgba(20, 24, 31, 0.4) / 어두운 화면 rgba(255, 255, 255, 0.4)",
    "color": "#ffffff / 어두운 화면 #000000"
   },
   "status-badge.css|.okr-ctx-kw-chip.is-more": {
@@ -2537,10 +2537,10 @@
    "line-height": "20px"
   },
   "org_squad.css|.sq-pillar-results .dp-btn.is-on": {
-   "background": "rgba(0, 0, 0, 0.05) / 어두운 화면 rgba(255, 255, 255, 0.12)"
+   "background": "rgba(20, 24, 31, 0.05) / 어두운 화면 rgba(255, 255, 255, 0.12)"
   },
   "org_squad.css|.sq-pillar-results .dp-btn:hover": {
-   "background": "rgba(0, 0, 0, 0.05) / 어두운 화면 rgba(255, 255, 255, 0.12)"
+   "background": "rgba(20, 24, 31, 0.05) / 어두운 화면 rgba(255, 255, 255, 0.12)"
   },
   "org_squad.css|.dp-btn.sq-pillar-chip": {
    "border-radius": "8px",
@@ -2568,10 +2568,10 @@
    "color": "#ffffff / 어두운 화면 #000000"
   },
   "org_squad.css|.dp-btn.sq-pillar-go:hover": {
-   "background": "rgba(0, 0, 0, 0.05) / 어두운 화면 rgba(255, 255, 255, 0.12)"
+   "background": "rgba(20, 24, 31, 0.05) / 어두운 화면 rgba(255, 255, 255, 0.12)"
   },
   "org_squad.css|.dp-btn.sq-pillar-go:focus-visible": {
-   "background": "rgba(0, 0, 0, 0.05) / 어두운 화면 rgba(255, 255, 255, 0.12)"
+   "background": "rgba(20, 24, 31, 0.05) / 어두운 화면 rgba(255, 255, 255, 0.12)"
   },
   "org_squad.css|.dp-btn.sq-pillar-go b": {
    "font-weight": "600",
@@ -2589,7 +2589,7 @@
    "line-height": "18px"
   },
   "org_squad.css|.dp-btn.sq-pillar-fam:hover": {
-   "background": "rgba(0, 0, 0, 0.05) / 어두운 화면 rgba(255, 255, 255, 0.12)"
+   "background": "rgba(20, 24, 31, 0.05) / 어두운 화면 rgba(255, 255, 255, 0.12)"
   },
   "org_squad.css|.dp-btn.sq-pillar-fam[aria-pressed='true']": {
    "background": "#596069 / 어두운 화면 #cfd0d1",
@@ -2602,11 +2602,11 @@
    "white-space": "nowrap"
   },
   "eval-cycle.css|.evmon-la .evc-status-badge.tone-neutral": {
-   "background": "rgba(0, 0, 0, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
+   "background": "rgba(20, 24, 31, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
    "color": "#858b95"
   },
   "status-badge.css|.mtg-room-badge.dp-badge--tone-neutral": {
-   "background": "rgba(0, 0, 0, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
+   "background": "rgba(20, 24, 31, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
    "color": "#858b95"
   },
   "status-badge.css|.ono-done-badge.bill-hist-badge.dp-badge--tone-neutral": {
@@ -2628,7 +2628,7 @@
    "color": "#10774d / 어두운 화면 #2dbd82"
   },
   "admin-kit.css|.admin-offb-graybox .admin-pill.dp-badge--tone-neutral": {
-   "background": "rgba(0, 0, 0, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
+   "background": "rgba(20, 24, 31, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
    "color": "#858b95"
   },
   "onboarding.css|.onb-tag.is-error": {
