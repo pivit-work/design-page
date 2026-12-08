@@ -5108,7 +5108,8 @@
 .tl-cal-owner-legend {
   display: flex;
   align-items: center;
-  gap: var(--spacing-lg);
+  /* 항목 사이 · 점과 글 사이는 같은 화면의 칸 뜻 범례(.tl-slot-legend · 12/18)와 같다 */
+  gap: calc(var(--spacing-lg) + var(--spacing-xxs));
   font-size: 12px;
   line-height: 18px;
   color: var(--colors-text-textSecondary);
