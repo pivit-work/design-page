@@ -436,6 +436,15 @@
   align-items: center;
   justify-content: center;
 }
+/* 처음 열 때는 도구 줄까지 감추고 글을 화면 로더(.content-area 안 .dp-loading--page)와 같은 자리에 둔다 — 화면 로더에서
+   이어 받아 글이 자리를 옮기거나 두 번 켜지지 않게 (pivit-work PW-3564 · 기획서 §9-A.1 «오버레이 즉시 제거»). */
+.tl-page.is-records-pending > :not(.tl-page-pending) { visibility: hidden; }
+.tl-page-pending {
+  position: absolute;
+  top: calc(72px + var(--broadcast-bar-h, 0px));
+  left: 0;
+  right: 0;
+}
 
 /* ---------- Left column (fixed) ---------- */
 .tl-left {
@@ -879,16 +888,18 @@
 .tl-event-hover-card.is-above-day-popover {
   z-index: 9001;
 }
-/* 호버 카드의 긴 제목은 카드 폭에서 «…»로 줄인다 (PW-2212). 예전엔 줄이 카드 밖으로 넘쳐 카드의 overflow 에
-   글자째 잘렸다. 전체 제목은 일정을 눌러 여는 창이 보여 준다 — 그 창 제목은 그대로 둔다. */
+/* 호버 카드는 제목 전체를 보이는 곳이다 — 카드 폭에서 줄을 바꿔 다 보인다(«…»로 줄이지 않는다). 간트 막대·캘린더 칸이
+   «…»로 줄인 제목을 여기서 본다 (pivit-work PW-3564 · 기획서 §5-E «줄인 것을 보는 곳 — 제목 전체 … 호버 카드» · §13.3).
+   예전(PW-2212)엔 «…»로 줄였고, 그 전엔 한 줄이 카드 밖으로 넘쳐 카드의 overflow 에 글자째 잘렸다. 그 창 제목은 그대로 둔다. */
 .tl-event-hover-card .tl-meeting-modal-title-row {
   max-width: 100%;
   min-width: 0;
+  align-items: baseline; /* 여러 줄이어도 색 표지는 첫 줄 옆 */
 }
 .tl-event-hover-card .tl-meeting-modal-title {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* 일정 창 「···」 (PW-1515) — 모양은 stesslee 회의 창 닫기 버튼(.tl-meeting-modal-close 44 · r14 ·

@@ -170,15 +170,26 @@ export default function TimelineCanvas({
   // 기록 없는 행이 먼저 그려졌다가 단이 나뉘며 커지지 않게. 감춰도 본문은 그려져 있어 폭 재기·스크롤·«지금 보이는 기간» 알림은 그대로 돈다.
   recordsPending = false,
   recordsPendingLabel,
+  // 'body'(기본) — 본문만 감추고 글은 본문 가운데 · 'page' — 도구 줄까지 감추고 글은 화면 로더(ContentArea 안 LoadingState
+  // size="page")와 같은 자리에. 처음 열 때 호스트의 화면 로더 뒤를 이어 받아 글이 한 번만 켜지고 자리도 안 옮긴다 (pivit-work PW-3564).
+  recordsPendingCover = 'body',
+  // 기다림을 센 시작 시각(ms, Date.now()). 주면 1초를 이때부터 센다 — 호스트가 화면 로더로 이미 기다린 시간을 이어 세어,
+  // 1초가 지났으면 글을 바로 띄운다(사이 빈 화면 없음). 안 주면 recordsPending 이 켜진 때부터.
+  recordsPendingSince,
 }) {
   // «불러오는 중» 글은 1초 넘게 기다릴 때만 (기획서 §9-A.4 «API 1초 이내 응답 — 오버레이 표시 없이»). 본문은 그동안에도 감춘다 —
   // 반쯤 그린 행(빈 86 → 138)이 보이지 않게.
-  const [pendingLong, setPendingLong] = useState(false);
+  const [pendingLong, setPendingLong] = useState(
+    () => recordsPending && recordsPendingSince != null && Date.now() - recordsPendingSince >= 1000,
+  );
   useEffect(() => {
     if (!recordsPending) return undefined;
-    const timer = setTimeout(() => setPendingLong(true), 1000);
+    const waited = recordsPendingSince != null ? Date.now() - recordsPendingSince : 0;
+    const timer = setTimeout(() => setPendingLong(true), Math.max(0, 1000 - waited));
     return () => { clearTimeout(timer); setPendingLong(false); };
-  }, [recordsPending]);
+  }, [recordsPending, recordsPendingSince]);
+  const pendingCoversPage = recordsPending && recordsPendingCover === 'page';
+  const bodyPending = recordsPending && !pendingCoversPage;
   // 간트 / 캘린더 탭 — 캘린더 탭은 별도의 월/주 뷰.
   const [currentTab, setCurrentTab] = useState(initialTab ?? 'gantt'); // 'gantt' | 'calendar'
   // 캘린더 탭 보기 단위 — 'week' | 'month'. (간트 탭은 항상 일(day) 뷰.)
@@ -805,7 +816,10 @@ export default function TimelineCanvas({
       snippets={snippets}
       getEventsForDate={wrappedGetEventsForDate}
     >
-    <main className="tl-page">
+    <main className={`tl-page${pendingCoversPage ? ' is-records-pending' : ''}`}>
+      {pendingCoversPage && pendingLong && (
+        <LoadingState size="page" className="tl-page-pending">{recordsPendingLabel}</LoadingState>
+      )}
       {/* 툴바(Figma 17757:36488) — 시안 2차(17757:35821)에서 머리글(제목·진행 중 프로젝트)·탭 줄·구글 캘린더 상태가
           빠지고 이 줄이 첫 줄이 됐다. 왼쪽: 보기 고르기 · 날짜 · ‹ 오늘 › · (주/월) · 필터, 오른쪽: 이벤트 추가 · 스니핏 작성 */}
       <div className="tl-toolbar">
@@ -921,8 +935,8 @@ export default function TimelineCanvas({
 
       {/* Body — 캘린더 탭이면 monthly grid, 간트 탭이면 기존 name col + grid */}
       {currentTab === 'calendar' ? (
-        <div className={`tl-body tl-body-calendar${recordsPending ? ' is-records-pending' : ''}`}>
-          {recordsPending && pendingLong && (
+        <div className={`tl-body tl-body-calendar${bodyPending ? ' is-records-pending' : ''}`}>
+          {bodyPending && pendingLong && (
             <LoadingState size="page" className="tl-body-pending">{recordsPendingLabel}</LoadingState>
           )}
           {calViewUnit === 'month' ? (
@@ -948,8 +962,8 @@ export default function TimelineCanvas({
           )}
         </div>
       ) : (
-        <div className={`tl-body${recordsPending ? ' is-records-pending' : ''}`}>
-          {recordsPending && pendingLong && (
+        <div className={`tl-body${bodyPending ? ' is-records-pending' : ''}`}>
+          {bodyPending && pendingLong && (
             <LoadingState size="page" className="tl-body-pending">{recordsPendingLabel}</LoadingState>
           )}
           <NameColumn
