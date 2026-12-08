@@ -4815,6 +4815,11 @@
   display: block;
 }
 
+/* 다크 — 막대 바탕이 bg-secondary 면 리포트 패널(bg-secondary)과 같아 막대 자리가 사라진다.
+   Figma 17250:19627(다크) 은 utility-gray-200 */
+[data-theme="dark"] :is(.tl-weekly-okr-bar, .tl-weekly-tag-track) {
+  background: var(--componentColors-utility-gray-utilityGray200);
+}
 .tl-weekly-okr-bar > span {
   display: block;
   height: 100%;

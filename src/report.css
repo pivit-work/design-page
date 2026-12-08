@@ -359,6 +359,26 @@
   padding: 0;
 }
 
+/* 다크 — Figma 17250:19627(다크 프레임): 패널은 bg-secondary 한 겹(라이트의 브랜드 틴트 그라데이션 없음),
+   닫기 X 는 바탕 없이 fg-secondary 선만, 생성 시각은 text-quaternary, 하루 헬스 점수는 utility-green-500 */
+[data-theme="dark"] .tl-group-modal.report-shell {
+  background: var(--bg-secondary);
+}
+[data-theme="dark"] .tl-group-modal.report-shell .tl-group-modal-close {
+  background: transparent;
+  color: var(--colors-foreground-fgSecondary);
+}
+/* 바탕이 없어진 대신 마우스를 올리면 팝오버 항목과 같은 옅은 칸이 뜬다 */
+[data-theme="dark"] .tl-group-modal.report-shell .tl-group-modal-close:hover {
+  background: var(--alpha-black-3);
+}
+[data-theme="dark"] .report-modal-generated {
+  color: var(--text-quaternary);
+}
+[data-theme="dark"] .report-shell .tl-weekly-entry-health {
+  color: var(--componentColors-utility-green-utilityGreen500);
+}
+
 .report-modal-generated {
   position: absolute;
   top: 20px;

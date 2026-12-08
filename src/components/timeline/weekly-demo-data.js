@@ -78,9 +78,9 @@ export const DEMO_WEEKLY_REPORT = {
     { label: '스키마', count: 2 },
   ],
   okrItems: [
-    { label: 'Phase 1 UI 기획 완료', prev: 58, value: 72, delta: 14, color: '#099250', barColor: '#2dbd82' },
-    { label: '얼리 엑세스 등록 100건', prev: 40, value: 45, delta: 5, color: '#1570ef', barColor: '#53b1fd' },
-    { label: '투자자 미팅 3건 완료', prev: 38, value: 33, delta: -5, color: '#d92d20', barColor: '#f97066' },
+    { label: 'Phase 1 UI 기획 완료', prev: 58, value: 72, delta: 14, color: 'var(--componentColors-utility-green-utilityGreen600)', barColor: 'var(--componentColors-utility-brand-utilityBrand500)' },
+    { label: '얼리 엑세스 등록 100건', prev: 40, value: 45, delta: 5, color: 'var(--componentColors-utility-blue-utilityBlue600)', barColor: 'var(--componentColors-utility-blue-utilityBlue400)' },
+    { label: '투자자 미팅 3건 완료', prev: 38, value: 33, delta: -5, color: 'var(--componentColors-utility-error-utilityError600)', barColor: 'var(--componentColors-utility-error-utilityError400)' },
   ],
   contributions: [
     'IA v1.1 Phase 1 기준 완성 — 9개 모듈, 35개 페이지 확정',

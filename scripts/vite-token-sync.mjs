@@ -10,6 +10,9 @@
 // - design-system 에 커밋 안 한 수정(추적 중인 파일)이 있으면 받아오지 않는다 — 손으로 고치던 걸 덮지 않게.
 // - fast-forward 로만 받는다. 갈라졌으면 건너뛰고 알린다.
 // - 로컬에서 `node build.js` 로 새로 빌드한 것도 같은 방법으로 복사된다(build/css 와 src 가 다르면 복사).
+// - 한 번 확인이 STUCK_MS 넘게 끝나지 않으면 풀고 다음 차례에 다시 돈다. 2026-12-07 밤 개발 서버 안의 동기화가
+//   소리 없이 멈춰 하루 넘게 피그마 토큰이 안 들어왔다 — git 이 끝나지 않으면 busy 가 영영 풀리지 않는 자리였다.
+//   git 은 시간이 다 되면 SIGKILL 로 끝낸다(SIGTERM 은 인증 창을 기다리는 git 이 버틸 수 있다).
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFile } from 'node:child_process'
@@ -18,6 +21,7 @@ import { promisify } from 'node:util'
 const run = promisify(execFile)
 const FILES = ['tokens.css', 'tokens-dark.css']
 const INTERVAL_MS = 30_000
+const STUCK_MS = 120_000
 
 export default function tokenSync({ dsDir = path.resolve('../design-system'), srcDir = path.resolve('src') } = {}) {
   return {
@@ -29,7 +33,7 @@ export default function tokenSync({ dsDir = path.resolve('../design-system'), sr
       if (!server.httpServer) return
       if (!fs.existsSync(path.join(dsDir, '.git'))) return
       const log = (msg) => server.config.logger.info(`[토큰] ${msg}`, { timestamp: true })
-      const git = (...args) => run('git', ['-C', dsDir, ...args], { timeout: 20_000 }).then((r) => r.stdout.trim())
+      const git = (...args) => run('git', ['-C', dsDir, ...args], { timeout: 20_000, killSignal: 'SIGKILL', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } }).then((r) => r.stdout.trim())
 
       const copyIfChanged = () => {
         const changed = []
@@ -46,10 +50,15 @@ export default function tokenSync({ dsDir = path.resolve('../design-system'), sr
       }
 
       let busy = false
+      let busySince = 0
       let warned = ''
       const tick = async () => {
-        if (busy) return
+        if (busy) {
+          if (Date.now() - busySince < STUCK_MS) return
+          log('design-system 확인이 2분 넘게 끝나지 않아 풀고 다시 확인합니다')
+        }
         busy = true
+        const mine = (busySince = Date.now())
         try {
           await git('fetch', '-q', 'origin')
           const branch = await git('rev-parse', '--abbrev-ref', 'HEAD')
@@ -71,7 +80,7 @@ export default function tokenSync({ dsDir = path.resolve('../design-system'), sr
           warned = 'error'
         } finally {
           copyIfChanged()
-          busy = false
+          if (busySince === mine) busy = false // 멈췄다 풀린 옛 차례가 새 차례의 busy 를 풀지 않게
         }
       }
 
