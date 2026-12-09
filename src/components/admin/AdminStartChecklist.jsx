@@ -65,9 +65,9 @@ export default function AdminStartChecklist({ state, steps = [], allDone = false
 
         {state === 'loading' && (
           <div className="admin-start-check-loading" data-testid="admin-start-checklist-loading">
-            <Skeleton width="72%" height={12} />
-            <Skeleton width="56%" height={12} />
-            <Skeleton width="64%" height={12} />
+            <Skeleton width="72%" height={12} radius="var(--radius-xxs)" />
+            <Skeleton width="56%" height={12} radius="var(--radius-xxs)" />
+            <Skeleton width="64%" height={12} radius="var(--radius-xxs)" />
           </div>
         )}
 
