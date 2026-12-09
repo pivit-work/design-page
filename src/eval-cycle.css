@@ -27561,7 +27561,9 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
 .evs-cw-opinion-cell {
   display: inline-flex;
   align-items: center;
-  flex-wrap: wrap;
+  /* 모음 글과 «의견 갈림»은 한 줄로 — 칸이 넓어지고 표가 옆으로 밀린다(1280 에서 딱지가 둘째 줄로 내려갔다). */
+  flex-wrap: nowrap;
+  white-space: nowrap;
   gap: var(--spacing-xs);
 }
 .evs-cw-opinion-list {
