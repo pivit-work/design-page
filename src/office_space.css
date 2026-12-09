@@ -63,6 +63,9 @@
 .osp-floor.is-on { border-color: var(--border-brand); background: var(--bg-brand-primary); }
 .osp-floor-name { font-weight: 700; color: var(--text-secondary); }
 .osp-floor.is-on .osp-floor-name { color: var(--text-brand-secondary); }
+/* 꺼진 층 줄(도면 맞추기 — AI 가 도는 동안 · PW-3357) — 같은 화면의 꺼진 회의실 줄과 같게 흐리게 · 금지 커서 · 올려도 바탕 그대로 */
+.osp-floor[aria-disabled="true"] { opacity: 0.6; cursor: not-allowed; }
+.osp-floor[aria-disabled="true"]:not(.is-on):hover { background: var(--bg-secondary); }
 .osp-floor-only { font-size: 11px; font-weight: 600; color: var(--text-tertiary); }
 .osp-floor-n { margin-left: auto; font-size: 12px; color: var(--text-tertiary); }
 .osp-aside-switch { padding: 0 var(--spacing-lg) var(--spacing-md); }
