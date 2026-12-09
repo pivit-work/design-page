@@ -334,6 +334,10 @@ export function pillarModel({ squads = [], people = [], orgUnits = [], groupLeve
   const layers = Math.min(2, groupLevelNames.length);
   const groupById = new Map(squadGroups.map((g) => [g.id, g]));
   const nameOfPerson = (id) => (id ? byId.get(id)?.name || null : null);
+  // 묶음 헤드 이름 — 휴직·퇴사(headActive=false)면 없음 → «헤드 미지정»(기획 §10 엣지 89 · 카드 보기·그림 보기와 같다 · pivit-work PW-3687)
+  const headNameOf = (g) => (g.headActive ? nameOfPerson(g.headUserId) : null);
+  // 같은 층 묶음은 이름 가나다(기획 §5-6-A «순서» · 카드 보기·그림 보기와 같다 · PW-3687). 서버는 정렬하지 않고 준다.
+  const byGroupName = (a, b) => a.name.localeCompare(b.name, 'ko');
   const uniqPeople = (plates) => new Set(plates.flatMap((pl) => pl.people.map((x) => x.id))).size;
   let tops = [];
   const used = new Set();
@@ -343,20 +347,20 @@ export function pillarModel({ squads = [], people = [], orgUnits = [], groupLeve
       if (plates.length === 0) return null;
       plates.forEach((pl) => used.add(pl.squad.id));
       return box('tribe', `g:${g.id}`, g.name, plates, 520, {
-        color: g.color, group: g, layer: groupLevelNames[0], headName: nameOfPerson(g.headUserId),
+        color: g.color, group: g, layer: groupLevelNames[0], headName: headNameOf(g),
         squadCount: plates.length, peopleCount: uniqPeople(plates),
       });
     };
-    const lowers = squadGroups.filter((g) => g.level === 0).map((g) => ({ g, b: lowerBox(g) })).filter((x) => x.b);
+    const lowers = squadGroups.filter((g) => g.level === 0).sort(byGroupName).map((g) => ({ g, b: lowerBox(g) })).filter((x) => x.b);
     if (layers === 1) {
       tops = lowers.map((x) => x.b);
     } else {
-      const uppers = squadGroups.filter((g) => g.level === 1).map((g) => {
+      const uppers = squadGroups.filter((g) => g.level === 1).sort(byGroupName).map((g) => {
         const kids = lowers.filter((x) => x.g.parentId === g.id).map((x) => x.b);
         if (kids.length === 0) return null;
         const plates = kids.flatMap((k) => k.children);
         return box('group', `g:${g.id}`, g.name, kids, 640, {
-          rowLane: 116, color: g.color, group: g, layer: groupLevelNames[1], headName: nameOfPerson(g.headUserId),
+          rowLane: 116, color: g.color, group: g, layer: groupLevelNames[1], headName: headNameOf(g),
           squadCount: plates.length, peopleCount: uniqPeople(plates),
         });
       }).filter(Boolean);
