@@ -99,6 +99,10 @@ jobs:
       - name: Check shared text parts
         run: npm run check:shared-text
 
+      # 공용 회색 줄이 흰 카드·회색 바탕 위에서 보이는지 — 토큰 동기화가 바탕색을 카드와 같게 바꾸면 멈춘다 (pivit-work PW-3471).
+      - name: Check skeleton visible
+        run: npm run check:skeleton-visible
+
       # 줄 사이 간격을 쌓기 틀이 띄우는지, 옮긴 칸이 손 여백으로 되돌아가지 않았는지 (2026-10-23).
       - name: Check stacks
         run: npm run check:stacks

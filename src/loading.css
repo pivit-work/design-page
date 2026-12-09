@@ -52,7 +52,10 @@
 .dp-skeleton {
   display: block;
   border-radius: var(--radius-md, 8px);
-  background: var(--bg-secondary);
+  /* 흰 카드(--bg-secondary)와 회색 화면 바탕(--bg-primary) 어느 위에서도 보이는 옅은 회색.
+     --bg-secondary 였는데 12-07 토큰 동기화로 흰색이 돼 카드 위 줄이 사라졌다(pivit-work PW-3471) —
+     그 전 값(#f9fafb)과 같은 토큰으로 되돌린다. check:skeleton-visible 이 잰다. */
+  background: var(--colors-background-bgSecondaryAlt);
   animation: dp-skeleton-pulse 1.4s ease-in-out infinite;
 }
 .dp-skeleton.is-inline {

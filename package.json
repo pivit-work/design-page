@@ -91,6 +91,7 @@
     "check:side-stripes": "node scripts/check-side-stripes.mjs",
     "check:undefined-vars": "node scripts/check-undefined-vars.mjs && node --test scripts/check-undefined-vars.test.mjs",
     "check:shared-text": "node scripts/check-shared-text.mjs",
+    "check:skeleton-visible": "node --test scripts/check-skeleton-visible.test.mjs",
     "check:person-pick-row": "node --test scripts/check-person-pick-row.test.mjs && node scripts/check-person-pick-row.mjs",
     "check:stacks": "node scripts/check-stacks.mjs",
     "check:close-labels": "node scripts/check-close-labels.mjs",
