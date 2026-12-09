@@ -17,9 +17,13 @@ export function fillExportCaption(tpl, vals) {
   );
 }
 
-/** 퇴사자 수 — 제출용 명부에 섞여 나가는 게 가장 흔한 사고다(E3). */
+/** 퇴사자 수 — 제출용 명부에 섞여 나가는 게 가장 흔한 사고다(E3).
+    «재직이 아닌 사람»으로 센다 — 호스트 판정(`employed`)이 있으면 그것, 없으면 퇴사 · 계정 비활성. 목록 합계 줄 «퇴사 r명» ·
+    «퇴사 r명 숨김»과 같은 사람이다(계정이 꺼진 채 재직으로 남은 사람 포함 · pivit-work PW-3628). */
 export function countTerminated(list) {
-  return list.filter((r) => r.employmentStatus === 'terminated').length;
+  return list.filter((r) => (typeof r.employed === 'boolean'
+    ? !r.employed
+    : r.employmentStatus === 'terminated' || r.isActive === false)).length;
 }
 
 /**
