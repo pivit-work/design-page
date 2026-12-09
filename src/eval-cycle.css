@@ -27604,3 +27604,7 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
   color: var(--utility-warning-600);
   border: 1px solid var(--utility-warning-600);
 }
+/* PW-3691 — 위자드 카드 안에서는 «조정 방식» 이름표를 같은 카드의 묶음 제목(.evc-wiz-calibscope-title)과 같은 진한 글(--fg-primary · eval-cycle.css «.evc-wiz-calibstep .evc-wiz-calibscope-title»)로. */
+.evc-wiz-calib-mode .evs-cw-create-lbl {
+  color: var(--fg-primary);
+}
