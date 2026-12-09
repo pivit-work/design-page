@@ -49,16 +49,38 @@ export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 
     if (wasLive) setLiveEpoch((n) => n + 1);
   }, []);
 
+  // 집던 값 그대로 상태로 넘긴다. 넘기기 직전 그림 자리를 재 두고, 넘긴 뒤 같은 자리에 오게 맞춘다(아래 layout effect) —
+  // 판 안 트리는 가로 가운데 정렬(.canvas-inner min-width 100% · justify-content center)이라 zoom 이 바뀌면 가운데 자리가 다시 셈해진다.
+  // 덧건 scale 은 옛 배율의 배치를 그대로 늘리고 줄인 것이라, 맞추지 않으면 손을 뗄 때 트리가 옆으로 한 번에 튄다(1 → 0.2 에서 +81px).
+  const anchorRef = useRef(null);
+  const commitLiveNow = useCallback(() => {
+    if (!liveRef.current) return;
+    anchorRef.current = readAnchor(livePanBox(canvasRef.current));
+    applyView(scaleRef.current, translateRef.current);
+  }, [applyView]);
+
   // 상태가 화면에 걸린 직후(그리기 전) — 집는 동안 이동 상자에 덧건 배율을 걷는다. 한 프레임도 두 배율이 겹치지 않는다.
   useLayoutEffect(() => {
     shownScaleRef.current = scale;
     if (liveRef.current) return;
     const pan = livePanBox(canvasRef.current);
+    const anchor = anchorRef.current;
+    anchorRef.current = null;
     if (!pan || !pan.hasAttribute(LIVE_ATTR)) return;
     pan.removeAttribute(LIVE_ATTR);
+    pan.style.removeProperty(LIVE_LINE_VAR);
     pan.style.transformOrigin = '';
     // 덧건 배율만 뗀다 — 이동은 React 가 새로 썼거나, 그 사이 소비 측이 직접 쓴(조직도 트리 «창 먼저») 값 그대로 둔다
     pan.style.transform = pan.style.transform.replace(/\s*scale\([^)]*\)/, '');
+    if (!anchor) return;
+    const now = anchor.el.getBoundingClientRect();
+    const dx = anchor.left - now.left;
+    const dy = anchor.top - now.top;
+    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+    const t = { x: translateRef.current.x + dx, y: translateRef.current.y + dy };
+    translateRef.current = t;
+    pan.style.transform = `translate(${t.x}px, ${t.y}px)`;
+    setTranslate(t);
   }, [scale, translate, liveEpoch]);
 
   // 앵커 포인트(캔버스 좌표) 기준으로 배율 변경 — 앵커 아래 콘텐츠가 고정된다.
@@ -84,17 +106,17 @@ export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 
     scaleRef.current = nextScale;
     translateRef.current = next;
     pan.setAttribute(LIVE_ATTR, String(nextScale / shownScaleRef.current));
+    // 연결선 «축소해도 화면 2px»(A16) — 그려 둔 굵기(화면 배율 기준)에 곱하면 덧건 배율에서도 같은 규칙이 되는 값
+    pan.style.setProperty(LIVE_LINE_VAR, String(Math.min(1, shownScaleRef.current) / Math.min(1, nextScale)));
     pan.style.transformOrigin = '0 0';
     pan.style.transform = liveTransform(next, pan);
     if (liveRef.current) clearTimeout(liveRef.current.timer);
-    liveRef.current = { timer: setTimeout(() => applyView(scaleRef.current, translateRef.current), LIVE_COMMIT_MS) };
+    liveRef.current = { timer: setTimeout(commitLiveNow, LIVE_COMMIT_MS) };
     return { scale: nextScale, translate: next };
-  }, [applyView, minScale, maxScale]);
+  }, [applyView, commitLiveNow, minScale, maxScale]);
 
   // 집는 중이면 지금 값으로 바로 상태에 넘긴다 — 끌기처럼 상태로 이동을 그리는 동작 전에 부른다.
-  const commitLive = useCallback(() => {
-    if (liveRef.current) applyView(scaleRef.current, translateRef.current);
-  }, [applyView]);
+  const commitLive = commitLiveNow;
   const isLive = useCallback(() => !!liveRef.current, []);
   // 집는 중 이동만 더한다(배율 그대로) — 집는 동안 창이 움직여 트리를 제자리에 두는 쪽(조직도 «창 먼저»)이 쓴다.
   const shiftLive = useCallback((dx, dy) => {
@@ -135,7 +157,7 @@ export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 
     const el = canvasRef.current;
     if (!el) return undefined;
     const onDown = () => {
-      if (liveRef.current) flushSync(() => applyView(scaleRef.current, translateRef.current));
+      if (liveRef.current) flushSync(commitLiveNow);
     };
     el.addEventListener('mousedown', onDown, true);
     el.addEventListener('touchstart', onDown, { capture: true, passive: true });
@@ -143,7 +165,7 @@ export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 
       el.removeEventListener('mousedown', onDown, true);
       el.removeEventListener('touchstart', onDown, { capture: true });
     };
-  }, [applyView]);
+  }, [commitLiveNow]);
 
   const onMouseDown = (e) => {
     if (ignoreSelector && e.target.closest(ignoreSelector)) return;
@@ -197,10 +219,23 @@ export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 
 export const LIVE_COMMIT_MS = 120;
 // 집는 동안 이동 상자에 다는 표지 — 값은 화면에 걸린 배율 대비 덧건 배율. 연결선(BezierConnectors)은 이 동안 다시 재지 않는다.
 export const LIVE_ATTR = 'data-live-zoom';
+// 집는 동안 이동 상자에 다는 CSS 변수 — 연결선 굵기에 곱한다(`calc(2px * var(--live-line-fix, 1))`). 멎어 넘기면 걷는다.
+// 상태 배율로 굵기를 그리는 쪽(pivit-work 어드민 조직단위 설정 판)이 쓴다. 조직도 트리 연결선(BezierConnectors)은 같은 셈을 직접 한다.
+export const LIVE_LINE_VAR = '--live-line-fix';
 
 // 배율을 덧걸 이동 상자 — 판(OrgCanvasFrame)의 바로 아래 `data-canvas-pan`. 없는 판(스쿼드 그림 · OKR)은 늘 상태로 그린다.
 function livePanBox(canvas) {
   return canvas?.querySelector(':scope > [data-canvas-pan]') ?? null;
+}
+
+// 넘기기 전후로 잴 그림 — 배율 상자(.canvas-inner) 안에서 흐름대로 놓인 첫 요소(연결선 svg 처럼 덮어 놓인 것은 가운데 정렬을 안 따른다)
+function readAnchor(pan) {
+  const inner = pan?.firstElementChild;
+  if (!inner) return null;
+  const el = Array.from(inner.children).find((c) => getComputedStyle(c).position !== 'absolute');
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { el, left: r.left, top: r.top };
 }
 
 /** 집는 중 이동 상자의 transform — 이동은 그대로, 덧건 배율(LIVE_ATTR)이 있으면 붙인다. 이동 상자에 이동을 직접 쓰는 쪽도 이것으로 쓴다. */

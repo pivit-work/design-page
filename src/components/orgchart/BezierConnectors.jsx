@@ -29,7 +29,16 @@ export default function BezierConnectors({ containerRef, scale, lineStyle = 'ort
       if (!svg || !container) return;
       // 집는 중(usePanZoom · PW-3726) — 이동 상자에 배율이 덧걸려 화면 좌표가 상태 배율과 어긋난다.
       // 선은 카드와 같은 상자 안에 있어 함께 커지고 줄어드니 다시 재지 않고, 멎어 상태로 넘긴 뒤 잰다.
-      if (container.closest('[data-live-zoom]')) {
+      // 굵기만은 덧건 배율에 맞춰 멈춘 화면과 같은 규칙(축소해도 화면 2px · 아래 keep)으로 고쳐 둔다 — 집는 동안에도 2px 아래로 안 간다
+      const live = container.closest('[data-live-zoom]');
+      if (live) {
+        const s0 = scale || 1;
+        const k = Number(live.getAttribute('data-live-zoom')) || 1;
+        const f = Math.min(1, s0) / Math.min(1, s0 * k);
+        svg.querySelectorAll('path').forEach((p) => {
+          if (p.dataset.w == null) p.dataset.w = p.style.strokeWidth || '';
+          if (p.dataset.w) p.style.strokeWidth = `${parseFloat(p.dataset.w) * f}px`;
+        });
         rafRef.current = requestAnimationFrame(draw);
         return;
       }
