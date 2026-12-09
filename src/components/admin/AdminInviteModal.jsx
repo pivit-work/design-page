@@ -1501,6 +1501,8 @@ export default function AdminInviteModal({
           type="button"
           className="tl-group-modal-btn tl-group-modal-btn-primary"
           disabled={!canSend}
+          // 보내는 동안은 흐리게 하지 않는다 — 도는 표시가 보여야 한다(modal-shell.css `:disabled:not([aria-busy])` · ModalShell 과 같은 규칙).
+          aria-busy={sending || undefined}
           onClick={() => (adminRows.length > 0 ? setConfirmAdmin(true) : doSend())}
         >
           {/* 보내는 동안 스피너 + «보내는 중…» — 어드민 초대 정책 §3 «발송 중 | 푸터 버튼 스피너» (pivit-work PW-754 · TC-ONB-111 3) */}
