@@ -164,6 +164,7 @@ const DEFAULT_LABELS = {
   cancel: '취소',
   send: '초대 보내기',
   sending: '보내는 중…',
+  sendingProgress: '{m}명 중 {n}명 보내는 중',
   partialFail: '{n}건 실패 — 사유를 확인하세요',
   sendError: '초대를 보내지 못했어요. 잠시 후 다시 시도해주세요.',
   // 검증 문구 V1~V7
@@ -676,6 +677,13 @@ export default function AdminInviteModal({
    * (pivit-work PW-2500 · 온보딩 정책 §9-2 «조건» 행). 어드민 창은 기본값 그대로 늘 그린다.
    */
   seatSummaryLimitedOnly = false,
+  /**
+   * 보내는 동안의 진행 수 `{ current, total }` — 보내는 중(`sending`)일 때 푸터 왼쪽 요약 줄을
+   * `labels.sendingProgress`(«{m}명 중 {n}명 보내는 중»)로 바꾼다. 한 명씩 차례로 보내는 회원가입
+   * «구성원 초대» CSV 창이 넘긴다(pivit-work PW-754 · 온보딩 정책 §5-1 «보내는 동안의 표시»).
+   * 어드민 창은 한 번의 요청으로 보내 넘기지 않는다 — null 이면 종전 요약 줄 그대로다.
+   */
+  sendProgress = null,
   /**
    * 협의 단가 계약 — `{ maxSeats, overageSeatPrice, seatPrice, activeSeats }`. 정가 플랜은 null.
    * «활성 좌석 + 좌석을 차지할 행»이 `maxSeats` 를 넘으면 warning 배너만 띄운다(§4-4-B).
@@ -1460,7 +1468,9 @@ export default function AdminInviteModal({
   const footer = (
     <div className="adm-shell-foot">
       <span className="admin-inv-summary">
-        {validCount > 0
+        {sending && sendProgress
+          ? fmt(labels.sendingProgress, { m: sendProgress.total, n: sendProgress.current })
+          : validCount > 0
           ? (isCsv && csvErrorCount > 0
             ? fmt(labels.csvSummarySkip, { n: validCount, m: csvErrorCount })
             : fmt(labels.summary, { n: validCount }))
