@@ -27596,3 +27596,11 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
 .evc-wiz-calib-mode {
   margin-top: var(--spacing-xl);
 }
+/* PW-3691 · summary 정책 §10.G.11 «의견 갈림» — warning 600 글자 · 같은 색 테두리 · 흰 바탕.
+   노란 바탕(dp-badge--tone-warning 기본)은 AI 미확인 표시와 겹쳐 쓰지 않는다(절대 규칙 3). 뜻(tone)은 그대로 경고. */
+.dp-badge.evs-cw-opinion-split {
+  /* 흰 면은 --bg-secondary(이 앱의 --bg-primary 는 페이지 회색) — 같은 파일 흰 카드들과 같은 값. */
+  background: var(--bg-secondary);
+  color: var(--utility-warning-600);
+  border: 1px solid var(--utility-warning-600);
+}

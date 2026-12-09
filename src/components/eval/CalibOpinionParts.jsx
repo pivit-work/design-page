@@ -91,6 +91,20 @@ export function opinionSummaryText(L, op) {
   return [head, ...parts].join(' · ');
 }
 
+/** summary 정책 §10.G.11 «오류» — 의견만 못 읽었을 때 칸 자리: «의견을 불러오지 못했습니다» + «다시 시도» 링크. 표의 다른 칸은 그대로. */
+export function CalibOpinionLoadFailed({ L, onRetry }) {
+  return (
+    <span className="evs-cw-opinion-cell" data-testid="evs-cw-opinion-failed">
+      <span className="evs-cw-opinion-none">{L.cwOpinionLoadFailed}</span>
+      {onRetry && (
+        <Button className="evc-link-btn" onClick={onRetry} data-testid="evs-cw-opinion-retry">
+          {L.cwOpinionRetry}
+        </Button>
+      )}
+    </span>
+  );
+}
+
 export function CalibOpinionSummary({ L, op, expanded, onToggle }) {
   if (!op) return <span className="evs-cw-muted" />;
   return (
@@ -105,7 +119,7 @@ export function CalibOpinionSummary({ L, op, expanded, onToggle }) {
         {opinionSummaryText(L, op)}
       </Button>
       {op.split && (
-        <StatusBadge tone="warning" data-testid="evs-cw-opinion-split">
+        <StatusBadge tone="warning" className="evs-cw-opinion-split" data-testid="evs-cw-opinion-split">
           {L.cwOpinionSplit}
         </StatusBadge>
       )}
