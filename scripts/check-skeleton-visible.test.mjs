@@ -56,8 +56,10 @@ function contrast(a, b) {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 }
-// 12-07 전 밝은 화면 모양(#f9fafb 줄 · 흰 카드 = 1.045)이 사람 눈에 보였던 값. 이보다 낮으면 멈춘다.
-const MIN_CONTRAST = 1.04;
+// 디자이너 회색 줄(--bg-active #e6e8ea)은 흰 카드 위 1.23 · 회색 화면 바탕 위 1.11.
+// #f9fafb(흰 카드 위 1.045)는 깜박임까지 겹쳐 «안 보인다»는 QA 를 받았다(PW-3471) — 밝은 화면은 1.08 아래면 멈춘다.
+// 어두운 화면은 디자이너 값 그대로가 --bg-secondary(#343537) 위 1.043 이라(12-07 전엔 1.0) 하한을 1.04 로 둔다.
+const MIN_CONTRAST = { 'tokens.css': 1.08, 'tokens-dark.css': 1.04 };
 // 회색 줄이 놓이는 바탕: 흰 카드 둘(일반 --bg-secondary · 어드민 카드 .admin-card = --bg-quaternary) · 회색 화면 바탕
 const BACKGROUNDS = ['--bg-secondary', '--bg-quaternary', '--bg-primary'];
 
@@ -68,12 +70,12 @@ test('명암비 셈이 맞다 — 같은 색 1 · 흰색과 검정 21 · 짧은 
 
 for (const [theme, tokenFile] of [['밝은 화면', 'tokens.css'], ['어두운 화면', 'tokens-dark.css']]) {
   for (const bgVar of BACKGROUNDS) {
-    test(`${theme}: 회색 줄 바탕이 ${bgVar} 위에서 보인다(명암비 ${MIN_CONTRAST} 이상)`, () => {
+    test(`${theme}: 회색 줄 바탕이 ${bgVar} 위에서 보인다(명암비 ${MIN_CONTRAST[tokenFile]} 이상)`, () => {
       const v = vars(read('index.css'), read(tokenFile));
       const bar = resolveVar(skeletonBackground(), v);
       const bg = resolveVar(`var(${bgVar})`, v);
       const c = contrast(bar, bg);
-      assert.ok(c >= MIN_CONTRAST, `회색 줄 ${bar} 가 바탕 ${bgVar}(${bg}) 위에서 명암비 ${c.toFixed(3)} 라 안 보인다`);
+      assert.ok(c >= MIN_CONTRAST[tokenFile], `회색 줄 ${bar} 가 바탕 ${bgVar}(${bg}) 위에서 명암비 ${c.toFixed(3)} 라 안 보인다`);
     });
   }
 }
