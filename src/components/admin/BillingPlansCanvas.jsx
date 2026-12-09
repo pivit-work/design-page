@@ -122,6 +122,14 @@ const DEFAULT_LABELS = {
   estimateTitle: '예상 청구액',
   estimateTitleUpgrade: (label) => `${label} 업그레이드 시 예상 청구액`,
   estimateSubnote: (seats) => `(선택 ${seats}명 기준 미리보기 · 실제 청구는 재직 좌석 · 확정 단가)`,
+  // 연간 새 결제(pivit-work PW-3731 · spec-billing §2.2-C) — 스테퍼가 결제할 좌석 수일 때의 문구
+  estimateSubnotePick: (seats) => `(고른 ${seats}좌석 기준 · 이 좌석 수만큼 연간 결제)`,
+  seatTooltipPick: '연간으로 결제할 좌석 수입니다. 처음 값은 등록 좌석(재직 · 수습 구성원 + 자리를 잡아 둔 이메일 초대) 수이며 그 아래로는 고를 수 없습니다. 고른 좌석 수만큼 1년분을 결제하고, 남는 좌석은 빈 자리로 두어 새 입사자가 추가 결제 없이 씁니다.',
+  registeredSeatsLine: (n) => `등록 좌석 ${n}석`,
+  matchRegisteredSeats: (n) => `등록 좌석(${n}석)으로 맞추기`,
+  seatFloorNote: (n) => `등록 좌석 ${n}석 아래로는 고를 수 없습니다`,
+  seatPickStrong: '고른 좌석 수만큼 연간 결제합니다',
+  seatPickRest: ' · 남는 좌석은 빈 자리로 두고 새 입사자가 추가 결제 없이 씁니다',
   estimateLineItem: (seats, unit, months = 1) =>
     `${seats}좌석 × ${won(unit)} / 좌석 / 월${months > 1 ? ` × ${months}개월` : ''}`,
   vatLabel: '부가세 (10%)',
@@ -1203,6 +1211,11 @@ export default function BillingPlansCanvas({
   labels: providedLabels,
   interval: intervalProp,
   seats: seatsProp,
+  /**
+   * 연간 새 결제의 좌석 하한(pivit-work PW-3731 · spec-billing §2.2-C (4)) — Free · 체험 · 해지됨일 때 앱이 등록 좌석
+   * (재직 · 수습 + 잡아 둔 초대)을 넘긴다. 토글이 «연간»이면 스테퍼가 결제할 좌석 수가 되고 [−]는 이 값에서 꺼진다. null 이면 종전 미리보기.
+   */
+  seatFloor = null,
   onIntervalChange,
   onSeatsChange,
   onSelectPlanUpgrade = () => {},
@@ -1370,13 +1383,18 @@ export default function BillingPlansCanvas({
     if (onIntervalChange) onIntervalChange(v);
     else setIntervalState(v);
   };
-  const seats = onSeatsChange ? (seatsProp ?? activeSeats) : seatsState;
+  // 연간 새 결제(pivit-work PW-3731 · spec-billing §2.2-C) — 앱이 하한(등록 좌석)을 넘기고 토글이 «연간»이면
+  // 이 값은 미리보기가 아니라 결제할 좌석 수다. 하한 아래로는 고를 수 없고, 비교 기준도 재직 인원이 아니라 등록 좌석이다.
+  const seatPick = seatFloor != null && interval === 'annual';
+  const seatMin = seatPick ? Math.max(1, seatFloor) : 1;
+  const seatBase = seatPick ? seatMin : activeSeats;
+  const seats = Math.max(seatMin, onSeatsChange ? (seatsProp ?? seatBase) : seatsState);
   const setSeats = (n) => {
     if (onSeatsChange) onSeatsChange(n);
     else setSeatsState(n);
   };
 
-  const setSeatsClamped = (n) => setSeats(Math.max(1, Math.min(999, isNaN(n) ? (activeSeats || 1) : n)));
+  const setSeatsClamped = (n) => setSeats(Math.max(seatMin, Math.min(999, isNaN(n) ? (seatBase || 1) : n)));
 
   // 기능 키 순서·라벨을 플랜 카탈로그에서 파생 (prop 주도)
   const featureKeys = [];
@@ -1873,16 +1891,16 @@ export default function BillingPlansCanvas({
             title={labels.seatCardTitle}
             actions={(
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)' }}>
-                <Tooltip content={labels.seatTooltip}>
+                <Tooltip content={seatPick ? labels.seatTooltipPick : labels.seatTooltip}>
                   <span style={{ display: 'flex', cursor: 'help', color: 'var(--text-tertiary)' }}><InfoGlyph size={16} /></span>
                 </Tooltip>
               {/* 좌석 조절 — 공용 보조 버튼(작게) + «그룹 추가» 창 입력칸(tl-emp-input) 모양 */}
               <Button variant="secondary" size="sm"
                 onClick={() => canEdit && setSeatsClamped(seats - 1)}
-                disabled={!canEdit || seats <= 1}
+                disabled={!canEdit || seats <= seatMin}
                 aria-label={labels.seatDecreaseAria}>−</Button>
               <input
-                type="number" min={1} value={seats}
+                type="number" min={seatMin} max={999} value={seats}
                 className="tl-emp-input"
                 aria-label={labels.seatCardTitle}
                 onChange={(e) => setSeatsClamped(parseInt(e.target.value, 10))}
@@ -1900,25 +1918,37 @@ export default function BillingPlansCanvas({
           <div style={{ fontSize: 'var(--font-size-text-sm)', color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between',
             alignItems: 'center', gap: 'var(--spacing-md)', flexWrap: 'wrap' }}>
             <span>
-              {labels.currentActiveSeats(activeSeats)}
-              {seats !== activeSeats && (
-                <b style={{ color: seats > activeSeats ? T.accentText : T.amber, marginLeft: 6 }}>
-                  {labels.seatDelta(seats, seats - activeSeats)}
+              {seatPick ? labels.registeredSeatsLine(seatMin) : labels.currentActiveSeats(activeSeats)}
+              {seats !== seatBase && (
+                <b style={{ color: seats > seatBase ? T.accentText : T.amber, marginLeft: 6 }}>
+                  {labels.seatDelta(seats, seats - seatBase)}
                 </b>
               )}
             </span>
-            {seats !== activeSeats && canEdit && (
-              <button type="button" onClick={() => setSeatsClamped(activeSeats)}
+            {seats !== seatBase && canEdit && (
+              <button type="button" onClick={() => setSeatsClamped(seatBase)}
                 style={{ background: 'none', border: 'none', color: T.accentText, fontWeight: 700,
                   fontSize: 13, cursor: 'pointer', padding: 0, whiteSpace: 'nowrap' }}>
-                {labels.matchActiveSeats(activeSeats)}
+                {seatPick ? labels.matchRegisteredSeats(seatMin) : labels.matchActiveSeats(activeSeats)}
               </button>
             )}
           </div>
+          {/* 하한 안내 — 읽을 설명이라 보조 글 색(흐린 회색 아님 · pivit-work PW-3731 · plans §2 좌석 선택기 행) */}
+          {seatPick && seats <= seatMin && (
+            <div data-testid="billing-plans-seat-floor"
+              style={{ fontSize: 'var(--font-size-text-xs)', color: 'var(--text-secondary)' }}>
+              {labels.seatFloorNote(seatMin)}
+            </div>
+          )}
 
           {/* 청구 좌석 안내(바탕 없는 줄) + 좌석 조정 동선 */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--spacing-md)', flexWrap: 'wrap' }}>
-            <NoticeLines lines={[(
+            <NoticeLines lines={[seatPick ? (
+              <span data-testid="billing-plans-seat-pick-note">
+                <b>{labels.seatPickStrong}</b>
+                {labels.seatPickRest}
+              </span>
+            ) : (
               <>
                 {labels.prorationPre}
                 <b>{labels.prorationStrong1}</b>
@@ -1940,7 +1970,7 @@ export default function BillingPlansCanvas({
               : labels.estimateTitle}
           >
             <Stack gap="md">
-              <NoticeLines lines={[labels.estimateSubnote(seats)]} tone="muted" />
+              <NoticeLines lines={[seatPick ? labels.estimateSubnotePick(seats) : labels.estimateSubnote(seats)]} tone="muted" />
               <AmountRow label={labels.estimateLineItem(seats, unitPrice, periodMonths)} value={won(subtotal)} />
               <AmountRow label={labels.vatLabel} value={won(vat)} />
               <Divider />
@@ -1957,7 +1987,7 @@ export default function BillingPlansCanvas({
         {seats > 0 && useQuoteEstimate && (
           <Panel.Section title={isCurrentFree ? labels.estimateTitleUpgrade(billingPlan.label) : labels.estimateTitle}>
             <Stack gap="md">
-              <NoticeLines lines={[labels.estimateSubnote(seats)]} tone="muted" />
+              <NoticeLines lines={[seatPick ? labels.estimateSubnotePick(seats) : labels.estimateSubnote(seats)]} tone="muted" />
               {quoteEstimateFailed ? (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-lg)', fontSize: 'var(--font-size-text-sm)', color: 'var(--text-secondary)' }}>
                   <span>{labels.estimateQuoteFailed}</span>

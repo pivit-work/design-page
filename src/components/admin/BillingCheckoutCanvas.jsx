@@ -57,6 +57,14 @@ const DEFAULT_LABELS = {
   orderSummary: '주문 요약',
   seatPriceLine: (planLabel, unitPrice) => `${planLabel} · 좌석당 ${won(unitPrice)} / 월`,
   registeredSeats: (n) => `등록 구성원 ${n}좌석`,
+  // 연간 새 결제 좌석 스테퍼 (pivit-work PW-3731 · checkout §2 «결제 좌석 수» · §4 [카드 등록·결제])
+  seatDecreaseAria: '좌석 감소',
+  seatIncreaseAria: '좌석 증가',
+  seatPickAria: '결제 좌석 수',
+  seatPickUnit: '좌석',
+  seatFloorNote: (n) => `등록 좌석 ${n}석 아래로는 고를 수 없습니다`,
+  seatPickHint: '고른 좌석 수만큼 연간 결제합니다 · 남는 좌석은 빈 자리로 두고 새 입사자가 추가 결제 없이 씁니다',
+  seatAdjusted: (n) => `등록 좌석이 ${n}석으로 늘어 좌석 수를 맞췄습니다`,
   subtotal: '소계',
   vat: (rate) => `부가세 (${Math.round(rate * 100)}%)`,
   payNow: '지금 결제',
@@ -281,6 +289,9 @@ const ROW_STYLE = {
   color: 'var(--text-secondary)',
 };
 const ROW_VALUE_STYLE = { flex: 'none', color: 'var(--text-primary)' };
+// 좌석 스테퍼 — 요금제 화면 «결제 좌석 수» 판(BillingPlansCanvas SEAT_INPUT_STYLE · SEAT_UNIT_STYLE)과 같은 값
+const SEAT_PICK_INPUT_STYLE = { width: 88, textAlign: 'center', fontVariantNumeric: 'tabular-nums', fontWeight: 600 };
+const SEAT_PICK_UNIT_STYLE = { fontSize: 'var(--font-size-text-sm)', color: 'var(--text-secondary)', fontWeight: 600 };
 const ROW_STRONG_STYLE = {
   ...ROW_STYLE,
   fontSize: 'var(--font-size-text-md)',
@@ -297,6 +308,13 @@ export default function BillingCheckoutCanvas({
    * 밀린 요금을 내는 재진입 결제에서는 앱이 넘기지 않는다.
    */
   newPaymentBlockedHint = null,
+  /**
+   * 연간 새 결제의 좌석 스테퍼 (pivit-work PW-3731 · spec-billing §2.2-C · checkout §2 «결제 좌석 수» 행).
+   * `{ value, min, max, onChange(n), pending, adjustedNote }` — 있으면 «등록 구성원 N좌석» 대신 − N + 를 그린다.
+   * `pending` 이면 고른 좌석의 금액을 서버에서 다시 받는 중이라 결제 버튼을 끈다. `adjustedNote` 는 등록 좌석이 늘어
+   * 좌석을 올렸을 때의 안내 한 줄. 월간 · 요금제 변경 · 미납 재결제 · 좌석 추가 모드에서는 앱이 넘기지 않는다(PW-1102 그대로).
+   */
+  seatPick = null,
   order = { planCode: 'growth', planLabel: 'Growth', unitPrice: 15000, interval: 'monthly', seatCount: 1 },
   profile = null,
   amounts = null,
@@ -477,7 +495,8 @@ export default function BillingCheckoutCanvas({
   const overCardLimit = cardPayLimit != null && total > cardPayLimit;
   const noPayableMethod = overCardLimit && !(pickedMethod && pickedMethod.code !== 'card');
   const blocked = !hasProfile || !agreeRefund || busy
-    || (needCommitment && !agreeCommitment) || noPayableMethod || wireCeoMissing || Boolean(newPaymentBlockedHint);
+    || (needCommitment && !agreeCommitment) || noPayableMethod || wireCeoMissing || Boolean(newPaymentBlockedHint)
+    || Boolean(seatPick?.pending);
   // 동의와 상관없이 버튼이 꺼진 채인 이유 — 이때는 «동의해 주세요» 안내가 거짓 약속이 된다.
   const consentCannotUnlock = noPayableMethod || wireCeoMissing || Boolean(newPaymentBlockedHint);
   // 카드 상한 안내 — 토스페이먼츠 결제창이 열리는 방법(카드)을 골랐을 때 · 초과면 어느 방법이든(checkout policy 72행)
@@ -676,11 +695,49 @@ export default function BillingCheckoutCanvas({
                   )}
                   {labels.seatPriceLine(order.planLabel, unitPrice)}
                 </span>
+                {seatPick ? (
+                  /* 연간 새 결제 — 요금제 화면 «결제 좌석 수» 판과 같은 조절(공용 보조 버튼 작게 + tl-emp-input · pivit-work PW-3731) */
+                  <div data-testid="checkout-seat-pick" style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)' }}>
+                    <Button variant="secondary" size="sm"
+                      onClick={() => seatPick.onChange(seatPick.value - 1)}
+                      disabled={busy || seatPick.value <= seatPick.min}
+                      aria-label={labels.seatDecreaseAria}>−</Button>
+                    <input
+                      type="number" min={seatPick.min} max={seatPick.max} value={seatPick.value}
+                      className="tl-emp-input"
+                      aria-label={labels.seatPickAria}
+                      data-testid="checkout-seat-pick-input"
+                      onChange={(e) => seatPick.onChange(parseInt(e.target.value, 10))}
+                      disabled={busy}
+                      style={SEAT_PICK_INPUT_STYLE} />
+                    <Button variant="secondary" size="sm"
+                      onClick={() => seatPick.onChange(seatPick.value + 1)}
+                      disabled={busy || seatPick.value >= seatPick.max}
+                      aria-label={labels.seatIncreaseAria}>+</Button>
+                    <span style={SEAT_PICK_UNIT_STYLE}>{labels.seatPickUnit}</span>
+                  </div>
+                ) : (
                 <span data-testid="checkout-registered-seats"
                   style={{ fontSize: 'var(--font-size-text-sm)', fontWeight: 700, color: 'var(--text-primary)' }}>
                   {labels.registeredSeats(seatCount)}
                 </span>
+                )}
               </div>
+              {/* 좌석 스테퍼 아래 안내 — 읽을 설명이라 보조 글 색(흐린 회색 아님). 등록 좌석이 늘어 맞췄으면 그 줄이 먼저(경고 색) */}
+              {seatPick && (
+                <div data-testid="checkout-seat-pick-note" aria-live="polite"
+                  style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xs)', fontSize: 'var(--font-size-text-xs)', color: 'var(--text-secondary)' }}>
+                  {seatPick.adjustedNote && (
+                    <span data-testid="checkout-seat-pick-adjusted" style={{ color: 'var(--text-warning-primary)', fontWeight: 600 }}>
+                      {seatPick.adjustedNote}
+                    </span>
+                  )}
+                  <span>
+                    {seatPick.value <= seatPick.min ? `${labels.seatFloorNote(seatPick.min)} · ` : ''}
+                    {labels.seatPickHint}
+                  </span>
+                </div>
+              )}
               {launchBenefit && (
                 <div data-testid="checkout-launch-benefit"
                   style={{ fontSize: 12, color: T.accentText, fontWeight: 700 }}>
