@@ -1516,7 +1516,7 @@ export default function BillingPlansCanvas({
   const bundlePlan = plans.find((p) => p.bundleSavings);
   // 올리는 창의 덧붙임 줄 — 1on1 · 스니핏이 Free 만큼으로 줄어드는 길(Starter → 워크) · 사 둔 패키지가 끝나는 길(→ 세 기능 든 요금제)
   const ownedAddon = addonOwned(addon);
-  // 1on1 이 온전히 들어 있던 요금제에서 회사당 횟수만 되는 요금제로 가는 길(Starter → 워크 · 목표 → 워크) — 올림 · 같은 값 창이 함께 쓴다
+  // 1on1 이 온전히 들어 있던 요금제에서 회사당 횟수만 되는 요금제로 가는 길(Starter → 워크 · 목표 → 워크 · 목표 + 워크 / Pro → 워크) — 올림 · 같은 값 · 내림 창이 함께 쓴다
   // (pivit-work PW-3260 · plans 정책 §2-B «Starter · Growth → Work 확인 창» · §7 «Growth → Work 로 내림» 엣지)
   const limitedOneOnOneNote = confirmTarget && currentPlan?.featureStatus?.oneon1 === true
     && confirmTarget.featureStatus?.oneon1 && confirmTarget.featureStatus.oneon1 !== true
@@ -2086,7 +2086,13 @@ export default function BillingPlansCanvas({
                       bundlePlan ? labels.confirmSameBothHint(bundlePlan.label) : null,
                       reservedCancelNote,
                     ]
-                    : [isDowngrade ? downgradeBody : labels.confirmChangeBody, isDowngrade ? reservedCancelNote : null]
+                    : [
+                      isDowngrade ? downgradeBody : labels.confirmChangeBody,
+                      // 목표 + 워크 · Pro → 워크 패키지로 내리는 창에도 같은 1on1 한 줄(pivit-work PW-3260 · plans §2-D «버튼 — 하위» 2026-12-09).
+                      // Free 로 내리는 창은 따로 «Free 다운그레이드» 본문이라 그대로 둔다.
+                      isDowngrade && !isFreeTarget ? limitedOneOnOneNote : null,
+                      isDowngrade ? reservedCancelNote : null,
+                    ]
               } />
 
               {/* Free 다운그레이드 — 좌석 상한 초과 경고 */}
