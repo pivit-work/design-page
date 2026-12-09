@@ -13356,6 +13356,8 @@ export default function EvalCycleWizard({
                   (step === 4 && (committeeLocked || !!committeeElsewhere))
                 }
                 onClick={submit}
+                /* PW-3671 — 저장 응답을 기다리는 동안 버튼을 흐리지 않는다(.evc-btn:disabled:not([aria-busy])). */
+                aria-busy={submitting || undefined}
                 data-testid="evc-wiz-submit"
               >
                 {submitting
