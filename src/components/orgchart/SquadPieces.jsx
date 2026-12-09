@@ -17,6 +17,7 @@ import {
   CAPACITY,
   HIST_LIST_MAX_H,
   POP_MIN_H,
+  POP_BELOW_GAP,
   POP_W,
   SQUAD_BASE,
   SQUAD_MENU_Z,
@@ -277,9 +278,12 @@ function measureAssignPopover({ pos, anchorSelector, anchorRect, topBoundarySele
   const rect = anchorEl ? anchorEl.getBoundingClientRect() : null;
   // 폭·높이가 0 이면 아직 그려지지 않았거나 숨겨진 것이다 — 그 값으로 배치를 옮기지 않는다.
   const live = rect && (rect.width > 0 || rect.height > 0) ? rect : null;
-  const origin = live && anchorRect
+  const followed = live && anchorRect
     ? { x: pos.x + (live.left - anchorRect.left), y: pos.y + (live.top - anchorRect.top) }
     : pos;
+  // 아래로 열 때 창 위 끝은 누른 자리가 아니라 칸 아래 끝 + 8 보다 위로 오지 않는다 — «카드» 표 칸 위쪽을 누르면 누른 자리 + 8 이
+  // 칸 안이라 창이 칸 아래쪽 22px 를 덮었다(pivit-work PW-3454 dev 확인 12-09). «한눈에» · 띠 · 주소로 연 창(칸 아래 끝 + 8)과 같은 자리
+  const origin = live ? { x: followed.x, y: Math.max(followed.y, live.bottom + POP_BELOW_GAP) } : followed;
 
   // 위쪽 경계 — sticky 머리 줄(제목·탭)의 아랫변. 머리 줄도 셀렉터로 매번 다시 찾는다(앵커와 같은 이유).
   const boundaryEl = topBoundarySelector ? document.querySelector(topBoundarySelector) : null;

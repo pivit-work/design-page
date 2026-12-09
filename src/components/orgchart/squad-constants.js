@@ -459,6 +459,7 @@ export function leadOf(squad) {
 export const POP_W = 410;
 export const POP_GUTTER = 8; // 뷰포트 가장자리 최소 여백
 export const POP_ANCHOR_GAP = 10; // 위로 뒤집을 때 클릭 지점과 띄우는 간격
+export const POP_BELOW_GAP = 8; // 아래로 열 때 칸 아래 끝과 띄우는 간격 — «한눈에» · 띠 · 주소로 연 창(칸 아래 끝 + 8)과 같다
 export const POP_MIN_H = 240; // 이 높이도 안 나오는 쪽에는 붙이지 않는다 (뒤집기 기준)
 
 /**
