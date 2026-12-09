@@ -227,15 +227,16 @@
   margin-top: var(--spacing-xl);
   padding-top: var(--spacing-xl);
 }
-/* «다른 휴가» 칸 줄 — 줄 하나만 가로로 민다 */
-:root[data-pw-mobile] .leave-tiles.is-row {
+/* «다른 휴가» 칸 줄 — 줄 하나만 가로로 민다.
+   칸 수를 정한 줄(.is-sized · 새 기안 «휴가 종류» 두 칸 격자)은 휴대폰에서도 격자로 쌓는다(pivit-work PW-3470). */
+:root[data-pw-mobile] .leave-tiles.is-row:not(.is-sized) {
   display: flex;
   gap: var(--spacing-md);
   overflow-x: auto;
   scrollbar-width: none;
 }
-:root[data-pw-mobile] .leave-tiles.is-row::-webkit-scrollbar { display: none; }
-:root[data-pw-mobile] .leave-tiles.is-row > .leave-tile.manager-kpi-card { flex: none; width: 150px; }
+:root[data-pw-mobile] .leave-tiles.is-row:not(.is-sized)::-webkit-scrollbar { display: none; }
+:root[data-pw-mobile] .leave-tiles.is-row:not(.is-sized) > .leave-tile.manager-kpi-card { flex: none; width: 150px; }
 
 .lv-m-hero { gap: var(--spacing-xs); }
 .lv-m-hero .manager-stat-value.lv-m-hero-value { color: var(--text-brand-secondary); }
