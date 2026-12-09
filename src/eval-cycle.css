@@ -19013,3 +19013,73 @@ button.evmh-phase:focus-visible {
 [data-theme="dark"] :is(.evm-ai-sources-pop, .evs-nb-pop, .evrr-row-menu, .evs-cw-manage-menu, .evc-la-pop.is-live, .evc-pick-menu) {
   box-shadow: var(--popover-shadow-dark);
 }
+
+/* PW-3691 · spec-calibration §7.6 · summary 정책 §10.G.2-C · §10.G.11 — 조정 방식 라디오와 위원 의견 칸.
+   라디오 짜임(공용 Radio card + 이름/설명 두 줄)과 글씨 값은 내 설정 «선호 설정» 탭(.msc-pref-option*)과 같다 —
+   그 CSS 는 설정 화면에서만 실려 여기 같은 값으로 둔다. 셀렉트는 같은 표 .evs-cw-adjust-select 를 그대로 쓴다. */
+.evs-cw-mode-options {
+  display: flex;
+  gap: var(--spacing-md);
+}
+.evs-cw-mode-options > * {
+  flex: 1;
+  min-width: 0;
+}
+.evs-cw-mode-option {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  min-width: 0;
+}
+.evs-cw-mode-option-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.evs-cw-mode-option-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.evs-cw-mode-readonly {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+}
+.evs-cw-opinion-cell {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+.evs-cw-opinion-list {
+  list-style: none;
+  margin: 0;
+  padding: var(--spacing-md) 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+.evs-cw-opinion-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-size: var(--font-size-text-sm);
+  color: var(--text-primary);
+}
+.evs-cw-opinion-entry .evs-cw-myrole {
+  margin-left: 0;
+}
+.evs-cw-opinion-name {
+  font-weight: 600;
+}
+.evs-cw-opinion-sep,
+.evs-cw-opinion-none {
+  color: var(--text-secondary);
+}
+.evs-cw-opinion-text {
+  color: var(--text-primary);
+}
+/* PW-3691 — 위자드 캘리브레이션 카드의 «조정 방식»: ② 참여 위원 목록 아래, 카드 안 묶음 사이(①→②)와 같은 간격. */
+.evc-wiz-calib-mode {
+  margin-top: var(--spacing-xl);
+}
