@@ -1465,17 +1465,29 @@ export default function AdminInviteModal({
     </>
   );
 
+  const summaryText = validCount > 0
+    ? (isCsv && csvErrorCount > 0
+      ? fmt(labels.csvSummarySkip, { n: validCount, m: csvErrorCount })
+      : fmt(labels.summary, { n: validCount }))
+    : '';
+  const showProgress = sending && sendProgress;
   const footer = (
     <div className="adm-shell-foot">
-      <span className="admin-inv-summary">
-        {sending && sendProgress
-          ? fmt(labels.sendingProgress, { m: sendProgress.total, n: sendProgress.current })
-          : validCount > 0
-          ? (isCsv && csvErrorCount > 0
-            ? fmt(labels.csvSummarySkip, { n: validCount, m: csvErrorCount })
-            : fmt(labels.summary, { n: validCount }))
-          : ''}
-      </span>
+      {showProgress ? (
+        /* 보내는 동안 진행 수로 바꿔 그리되 자리 폭은 그대로 둔다 — 줄 글자 길이가 바뀌면 오른쪽 버튼 폭이 따라 움직인다(PW-754).
+           보내기 전 글과 가장 긴 진행 글(M명 중 M명)을 같은 칸에 숨겨 겹쳐 두어 그중 넓은 폭을 지킨다. */
+        <span className="admin-inv-summary" style={{ display: 'inline-grid' }}>
+          <span style={{ gridArea: '1 / 1' }}>
+            {fmt(labels.sendingProgress, { m: sendProgress.total, n: sendProgress.current })}
+          </span>
+          <span aria-hidden="true" style={{ gridArea: '1 / 1', visibility: 'hidden' }}>{summaryText}</span>
+          <span aria-hidden="true" style={{ gridArea: '1 / 1', visibility: 'hidden' }}>
+            {fmt(labels.sendingProgress, { m: sendProgress.total, n: sendProgress.total })}
+          </span>
+        </span>
+      ) : (
+        <span className="admin-inv-summary">{summaryText}</span>
+      )}
       <div className="adm-shell-foot-actions">
         <button
           type="button"
