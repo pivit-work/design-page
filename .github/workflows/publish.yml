@@ -125,19 +125,9 @@ jobs:
 
       # 판 번호만 바꾸는 커밋이라 push 전 훅(lint 50초 등)을 다시 돌릴 까닭이 없다 — 위 단계에서 이미 검사했다.
       # 훅이 돌면 발행 한 번이 2분 34초가 되어 3분이 깎였다.
-      - name: Bump patch version
-        env:
-          LEFTHOOK: 0
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email 'github-actions[bot]@users.noreply.github.com'
-          npm version patch --no-git-tag-version
-          git add package.json package-lock.json
-          git commit -m "chore: bump version to $(node -p "require('./package.json').version")" || true
-          git pull --rebase
-          git push
-
-      - run: npm publish
+      # 이 갈래는 운영 배포용 임시 판(디자이너 12-10 평가 새 디자인 전 0.1.1296 + PW-3691·3730·3471)이라 번호를 올리지 않고
+      # package.json 의 미리보기 판 이름 그대로 낸다. main 은 건드리지 않는다.
+      - run: npm publish --tag pw3691-hotfix
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
