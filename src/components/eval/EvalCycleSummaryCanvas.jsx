@@ -41,6 +41,7 @@ import {
   CalibAdjustmentModeField,
   CalibMyOpinion,
   CalibOpinionEntriesRow,
+  CalibOpinionLoadFailed,
   CalibOpinionSummary,
 } from './CalibOpinionParts.jsx';
 import { failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
@@ -526,6 +527,8 @@ const DEFAULT_LABELS = {
   cwOpinionPlaceholder: '의견 고르기',
   cwOpinionClear: '비우기',
   cwOpinionSaving: '의견 저장 중',
+  cwOpinionLoadFailed: '의견을 불러오지 못했습니다',
+  cwOpinionRetry: '다시 시도',
   cwManageHint:
     '위원장을 제외하려면 위원장을 이어받을 위원을 지정해야 합니다.',
   // PW-134 위원장 이양 — 별도 화면 없이 이 모달 안에서 고른다.
@@ -3046,6 +3049,8 @@ export default function EvalCycleSummaryCanvas({
   /** PW-3691 · §10.G.11 — 위원 의견 고르기(`memberId`, 등급 또는 null) · 저장을 기다리는 줄. */
   onPickOpinion,
   opinionPendingIds = [],
+  /** 의견만 못 읽었을 때 «다시 시도» — 표를 다시 읽는다. */
+  onRetryOpinions,
   /** PW-3691 — 위원장이 «위원 관리» 창에서 조정 방식을 바꾼다(바로 저장). */
   onChangeAdjustmentMode,
   adjustmentModePending = false,
@@ -6505,7 +6510,9 @@ export default function EvalCycleSummaryCanvas({
                                 )}
                                 {calibOpinions && (
                                   <RosterTable.Cell data-testid="evs-cw-opinion-cell">
-                                    {calibOpinions.view === 'all' ? (
+                                    {calibOpinions.failed ? (
+                                      <CalibOpinionLoadFailed L={L} onRetry={onRetryOpinions} />
+                                    ) : calibOpinions.view === 'all' ? (
                                       <CalibOpinionSummary
                                         L={L}
                                         op={calibOpinions.rows?.[row.memberId]}
@@ -6745,7 +6752,7 @@ export default function EvalCycleSummaryCanvas({
                                 )}
                               </RosterTable.Row>
                               </Tooltip>
-                              {calibOpinions?.view === 'all' && opinionOpenIds.includes(row.memberId) && (
+                              {calibOpinions?.view === 'all' && !calibOpinions.failed && opinionOpenIds.includes(row.memberId) && (
                                 <CalibOpinionEntriesRow
                                   L={L}
                                   op={calibOpinions.rows?.[row.memberId]}
@@ -8247,13 +8254,15 @@ export default function EvalCycleSummaryCanvas({
             )}
 
             {/* PW-3691 §10.G.2-D — 위원 관리 창: 명단 위 «조정 방식». 위원장 · 확정 전만 고치고(바로 저장) 그 밖에는 글로만. */}
-            {committeeManage && (
+            {/* 값 · 고칠 수 있나는 창이 가리키는 세션의 위원회 응답으로 본다 — 세션 목록 «위원 관리»로 열면 표는 다른 세션이다.
+                위원장(canManage)이 확정 전에만 고친다. 위원회를 아직 못 읽었으면 칸을 그리지 않는다. */}
+            {committeeManage && sessionCommittee && (
               <CalibAdjustmentModeField
                 L={L}
                 name="calib-adjustment-mode-manage"
                 testId="evs-cw-manage-mode"
-                value={calibTable?.session?.adjustmentMode}
-                readOnly={!calibTable?.canChangeAdjustmentMode || !onChangeAdjustmentMode}
+                value={sessionCommittee.adjustmentMode}
+                readOnly={!sessionCommittee.canManage || sessionCommittee.locked || !onChangeAdjustmentMode}
                 pending={adjustmentModePending}
                 onChange={(m) => onChangeAdjustmentMode?.(m)}
               />
