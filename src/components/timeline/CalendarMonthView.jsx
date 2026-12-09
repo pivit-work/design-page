@@ -66,7 +66,12 @@ function buildWeeks(start, weeks) {
  * - 날짜(selectedDate)가 바뀌면 그 달의 첫 주로 돌아가 맨 위부터 다시 그린다.
  * - "+N more..." 클릭 시 onMoreClick(iso, events, cellRect) 호출 — 상위에서
  *   일별 이벤트 팝오버(DayEventsPopover)를 연다.
+ * - "+N more..." 에 마우스를 올리고 뗄 때 onMoreHover(iso, events, rect)·onMoreHoverEnd — 상위가 0.3초 뒤
+ *   그날 일정 전체 카드(DayEventsHoverCard)를 띄운다 (pivit-work PW-3730). 손가락으로 누를 때 브라우저가 흉내 내는
+ *   mouseenter 는 올리지 않는다 — 터치 화면에는 호버 카드가 없다(기획서 §13.3-A).
  */
+// 손가락 누름(touchstart) 뒤 이 시간 안에 오는 mouseenter 는 브라우저가 흉내 낸 것으로 본다
+const TOUCH_MOUSE_GRACE_MS = 1000;
 // now — 「지금」을 로컬 Date 그릇으로 돌려주는 함수. 주면 그날을 오늘로 강조한다.
 // 없으면 종전대로 데모 고정일(TODAY_STR) (PW-781).
 export default function CalendarMonthView({
@@ -76,11 +81,14 @@ export default function CalendarMonthView({
   now,
   onEventHover,
   onEventHoverEnd,
+  onMoreHover,
+  onMoreHoverEnd,
   // 그리는 주가 바뀔 때마다 { fromDate, toDate }('YYYY-MM-DD') — 호스트가 그 범위의 일정을 받아 오게 한다
   onVisibleRangeChange,
 }) {
   const { getEventsForDate } = useTimelineData();
   const L = useTimelineLabels();
+  const touchedAtRef = useRef(-Infinity);
 
   // 주 목록의 창 — 선택한 달의 첫 주부터 `weeks` 주. 날짜(달)가 바뀌면 처음으로 돌아간다.
   const monthKey = `${selectedDate.getFullYear()}-${selectedDate.getMonth()}`;
@@ -306,6 +314,14 @@ export default function CalendarMonthView({
                     <button
                       type="button"
                       className="tl-cal-more"
+                      onTouchStart={() => {
+                        touchedAtRef.current = Date.now();
+                      }}
+                      onMouseEnter={(e) => {
+                        if (Date.now() - touchedAtRef.current < TOUCH_MOUSE_GRACE_MS) return;
+                        onMoreHover?.(iso, events, e.currentTarget.getBoundingClientRect());
+                      }}
+                      onMouseLeave={() => onMoreHoverEnd?.()}
                       onClick={(e) => {
                         e.stopPropagation();
                         const cell = e.currentTarget.closest('.tl-cal-cell');

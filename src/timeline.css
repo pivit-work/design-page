@@ -2143,6 +2143,12 @@
   min-height: 0;
 }
 
+/* 월 보기 «+N more» 에 마우스를 올려 뜨는 그날 일정 전체 카드 (pivit-work PW-3730) — 틀·줄은 목록 창 그대로(닫기 버튼만 없음),
+   층은 일정 호버 카드(.tl-event-hover-card)와 같은 70. 막이 없어 마우스가 카드 밖으로 나가면 호스트가 닫는다. */
+.tl-day-popover.tl-day-hover-card {
+  z-index: 70;
+}
+
 /* ===========================
    Weekly view — day header cells
    Figma "Timeline Table header cell" (요일 + 날짜, 오늘은 녹색 원)
