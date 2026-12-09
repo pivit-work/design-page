@@ -38,13 +38,42 @@ function skeletonBackground() {
   return bg[1].trim();
 }
 
-for (const [theme, tokenFile] of [['밝은 화면', 'tokens.css'], ['어두운 화면', 'tokens-dark.css']]) {
-  test(`${theme}: 회색 줄 바탕이 흰 카드(--bg-secondary)·화면 바탕(--bg-primary)과 다르다`, () => {
-    const v = vars(read('index.css'), read(tokenFile));
-    const bar = resolveVar(skeletonBackground(), v);
-    const card = resolveVar('var(--bg-secondary)', v);
-    const page = resolveVar('var(--bg-primary)', v);
-    assert.notEqual(bar, card, `회색 줄 ${bar} 가 카드 바탕 ${card} 와 같아 안 보인다`);
-    assert.notEqual(bar, page, `회색 줄 ${bar} 가 화면 바탕 ${page} 와 같아 안 보인다`);
+// 색 글자가 다른지만 보면 #fff 와 #ffffff, 명암비 1.0x 처럼 눈에 안 보이는 차이도 통과한다 — 밝기 대비로 잰다.
+function hexToRgb(hex) {
+  const m = hex.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  assert.ok(m, `#hex 색이 아니다: ${hex}`);
+  const h = m[1].length === 3 ? [...m[1]].map((c) => c + c).join('') : m[1];
+  return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
+}
+function luminance(hex) {
+  const [r, g, b] = hexToRgb(hex).map((c) => {
+    const x = c / 255;
+    return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
   });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(a, b) {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+// 12-07 전 밝은 화면 모양(#f9fafb 줄 · 흰 카드 = 1.045)이 사람 눈에 보였던 값. 이보다 낮으면 멈춘다.
+const MIN_CONTRAST = 1.04;
+// 회색 줄이 놓이는 바탕: 흰 카드 둘(일반 --bg-secondary · 어드민 카드 .admin-card = --bg-quaternary) · 회색 화면 바탕
+const BACKGROUNDS = ['--bg-secondary', '--bg-quaternary', '--bg-primary'];
+
+test('명암비 셈이 맞다 — 같은 색 1 · 흰색과 검정 21 · 짧은 #fff 도 같은 색', () => {
+  assert.equal(contrast('#ffffff', '#fff'), 1);
+  assert.equal(Math.round(contrast('#000000', '#ffffff')), 21);
+});
+
+for (const [theme, tokenFile] of [['밝은 화면', 'tokens.css'], ['어두운 화면', 'tokens-dark.css']]) {
+  for (const bgVar of BACKGROUNDS) {
+    test(`${theme}: 회색 줄 바탕이 ${bgVar} 위에서 보인다(명암비 ${MIN_CONTRAST} 이상)`, () => {
+      const v = vars(read('index.css'), read(tokenFile));
+      const bar = resolveVar(skeletonBackground(), v);
+      const bg = resolveVar(`var(${bgVar})`, v);
+      const c = contrast(bar, bg);
+      assert.ok(c >= MIN_CONTRAST, `회색 줄 ${bar} 가 바탕 ${bgVar}(${bg}) 위에서 명암비 ${c.toFixed(3)} 라 안 보인다`);
+    });
+  }
 }
