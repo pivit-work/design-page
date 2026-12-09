@@ -1309,6 +1309,7 @@
   /* 둘째 줄을 품도록 줄 높이를 내용만큼 — 공용 .tl-tabs-row 높이(32/36)를 이기려 두 클래스로 */
   .profile-card.is-split .tl-tabs-row.profile-subnav {
     height: auto;
+    min-height: 36px;
   }
   /* 내려간 줄은 사이를 두지 않고 바로 밑에(탭 높이 32 가 줄 간격) */
   .profile-card.is-split .profile-subnav .tl-tabs {
