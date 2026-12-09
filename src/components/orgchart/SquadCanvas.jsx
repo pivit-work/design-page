@@ -73,6 +73,7 @@ import {
   CloseIcon, MoreIcon, ChevronDownIcon, PlusIcon, CheckIcon, EditIcon, LeadTag,
 } from './squadIcons.jsx';
 import { useDismissLayer } from './hooks.js';
+import { orderSquadsByGroups } from './squadStructureLayout.js';
 import AnchoredLayer from '../shared/AnchoredLayer.jsx';
 import PhotoOr from './PhotoOr.jsx';
 import { MEMBER_STATUSES } from './constants.js';
@@ -448,6 +449,27 @@ export default function SquadCanvas({
         label: groupLevelNames.length === 2 ? `${tops.get(g.parentId)?.name || L('squad.struct.ungrouped')} › ${g.name}` : g.name,
       }));
   }, [groupLevelNames, squadGroups, L]);
+
+  // 카드 보기 묶음(pivit-work PW-3687 · 기획 §5-6-A «카드 보기 묶음 머리 줄») — 층이 있으면 카드를 맨 아래 층 묶음 순서로 놓고
+  // (그림 보기와 같은 순서 · 묶음 안은 받은 순서) 묶음이 바뀌는 자리에 머리 줄 한 줄. 층이 없으면 순서·화면 그대로.
+  // 헤드는 글자만(누르는 동작·권한 없음) · 휴직·퇴사·없음이면 «헤드 미지정» · 미분류 묶음은 헤드 자리 없음.
+  const cardSquads = useMemo(
+    () => orderSquadsByGroups(squads, groupLevelNames, squadGroups),
+    [squads, groupLevelNames, squadGroups],
+  );
+  const cardGroupHeadOf = useCallback((sq) => {
+    const levels = groupLevelNames.length;
+    if (!levels) return null;
+    const g = squadGroups.find((gr) => gr.level === 0 && gr.id === sq.groupId) || null;
+    const level = groupLevelNames[0];
+    if (!g) return { key: 'none', text: L('squad.cards.groupHeadUngrouped', { level, name: L('squad.struct.ungrouped') }) };
+    const headName = g.headUserId && g.headActive ? personOf(g.headUserId)?.name : null;
+    const line = L('squad.cards.groupHead', {
+      level, name: g.name, head: headName ? L('squad.pillar.head', { name: headName }) : L('squad.pillar.noHead'),
+    });
+    const parent = levels === 2 ? squadGroups.find((gr) => gr.level === 1 && gr.id === g.parentId) : null;
+    return { key: g.id, text: parent ? L('squad.cards.groupHeadParent', { parent: parent.name, line }) : line };
+  }, [groupLevelNames, squadGroups, personOf, L]);
 
   /** 팀원 추가 목록의 사람 아바타 — 검색 후보 행과 추천 행이 같은 모양을 쓴다(§5-5 · 새 부품 없음). */
   const addItemAvatar = (n, size = 24) => {
@@ -1467,381 +1489,391 @@ export default function SquadCanvas({
                   />
                 )}
 
-                {squads.map((sq) => {
-                  if (squadForm && squadForm.mode === 'edit' && squadForm.id === sq.id) {
+                {cardSquads.flatMap((sq, idx) => {
+                  const head = cardGroupHeadOf(sq);
+                  const prevHead = idx > 0 ? cardGroupHeadOf(cardSquads[idx - 1]) : null;
+                  const headRow = head && (!prevHead || prevHead.key !== head.key) ? (
+                    <div key={`gh:${head.key}`} className="sq-cards-group-head" title={head.text} data-testid={`squad-card-group-head-${head.key}`}>
+                      {head.text}
+                    </div>
+                  ) : null;
+                  const card = (() => {
+                    if (squadForm && squadForm.mode === 'edit' && squadForm.id === sq.id) {
+                      return (
+                        <SquadFormCard
+                          key={sq.id}
+                          form={squadForm} setForm={editForm} errors={errors}
+                          palette={SQUAD_PALETTE} onSubmit={submitSquadForm} onCancel={closeSquadForm}
+                          leadCandidates={leadCandidates} submitting={submitting} readOnly={squadFormLocked}
+                      groupLevelName={groupLevelNames[0] || null} groupOptions={groupOptions}
+                      today={todayIsoInZone(timeZone)}
+                        />
+                      );
+                    }
+                    const members = sq.members || [];
+                    const lead = leadOf(sq);
+                    const candidates = addTarget === sq.id ? candidatesFor(sq) : [];
+                    const stBadge = squadStatusMeta(sq.status);
+                    const sqTransitions = transitionsFor(sq);
+                    const canTransition = sqTransitions.length > 0;
+
                     return (
-                      <SquadFormCard
-                        key={sq.id}
-                        form={squadForm} setForm={editForm} errors={errors}
-                        palette={SQUAD_PALETTE} onSubmit={submitSquadForm} onCancel={closeSquadForm}
-                        leadCandidates={leadCandidates} submitting={submitting} readOnly={squadFormLocked}
-                    groupLevelName={groupLevelNames[0] || null} groupOptions={groupOptions}
-                    today={todayIsoInZone(timeZone)}
-                      />
-                    );
-                  }
-                  const members = sq.members || [];
-                  const lead = leadOf(sq);
-                  const candidates = addTarget === sq.id ? candidatesFor(sq) : [];
-                  const stBadge = squadStatusMeta(sq.status);
-                  const sqTransitions = transitionsFor(sq);
-                  const canTransition = sqTransitions.length > 0;
-
-                  return (
-                    <div
-                      key={sq.id} data-testid={`squad-card-${sq.id}`}
-                      className={[
-                        'pj-card sq-card',
-                        addTarget === sq.id ? 'is-open' : '',
-                        sq.status === 'archived' ? 'is-archived' : '',
-                        flashSquadId === sq.id ? 'is-focused' : '',
-                      ].filter(Boolean).join(' ')}
-                    >
-                      {/* 카드 메뉴·이력 팝오버의 **앵커**. 여기 붙여야 종전 CSS
-                          (`top: calc(100% + 6px); right: 0`) 와 같은 자리에 뜬다 —
-                          트리거(⋯ · 상태 배지) 각각에 붙이면 자리가 미묘하게 달라진다. */}
-                      <div className="sq-card-actions" data-testid={`squad-actions-${sq.id}`}>
-                        {/* 상태 배지 = 전환 트리거 (p013). 편집 모드와 무관하게 동작.
-                            부품은 프로젝트 카드의 상태 표시와 같은 것을 쓴다. */}
-                        <StatusBadge
-                          data-testid={`squad-status-${sq.id}`}
-                          className={`pj-card-status sq-status${canTransition ? ' is-clickable' : ''}`}
-                          data-squad-popover-anchor="status"
-                          data-status={sq.status}
-                          onClick={() => canTransition && setStatusMenu((m) => (m === sq.id ? null : sq.id))}
-                          title={canTransition ? L('squad.card.changeStatus') : undefined}
-                          style={{ color: stBadge.textColor }}
-                        >
-                          {stBadge.icon ? (
-                            <Icon src={stBadge.icon} size={16} color="currentColor" />
-                          ) : (
-                            <span className="pj-status-dot" style={{ background: stBadge.dotColor }} />
-                          )}
-                          <span>{statusText(sq.status)}</span>
-                          {canTransition && <ChevronDownIcon size={12} />}
-                        </StatusBadge>
-
-                        {ledgerOf(sq.id) && (
-                          <span
-                            data-testid={`squad-more-${sq.id}`}
-                            className="sq-more"
-                            data-squad-popover-anchor="more"
-                            onClick={() => setMoreMenu((m) => (m === sq.id ? null : sq.id))}
-                            title={L('squad.card.manage')}
+                      <div
+                        key={sq.id} data-testid={`squad-card-${sq.id}`}
+                        className={[
+                          'pj-card sq-card',
+                          addTarget === sq.id ? 'is-open' : '',
+                          sq.status === 'archived' ? 'is-archived' : '',
+                          flashSquadId === sq.id ? 'is-focused' : '',
+                        ].filter(Boolean).join(' ')}
+                      >
+                        {/* 카드 메뉴·이력 팝오버의 **앵커**. 여기 붙여야 종전 CSS
+                            (`top: calc(100% + 6px); right: 0`) 와 같은 자리에 뜬다 —
+                            트리거(⋯ · 상태 배지) 각각에 붙이면 자리가 미묘하게 달라진다. */}
+                        <div className="sq-card-actions" data-testid={`squad-actions-${sq.id}`}>
+                          {/* 상태 배지 = 전환 트리거 (p013). 편집 모드와 무관하게 동작.
+                              부품은 프로젝트 카드의 상태 표시와 같은 것을 쓴다. */}
+                          <StatusBadge
+                            data-testid={`squad-status-${sq.id}`}
+                            className={`pj-card-status sq-status${canTransition ? ' is-clickable' : ''}`}
+                            data-squad-popover-anchor="status"
+                            data-status={sq.status}
+                            onClick={() => canTransition && setStatusMenu((m) => (m === sq.id ? null : sq.id))}
+                            title={canTransition ? L('squad.card.changeStatus') : undefined}
+                            style={{ color: stBadge.textColor }}
                           >
-                            <MoreIcon size={20} />
-                          </span>
-                        )}
+                            {stBadge.icon ? (
+                              <Icon src={stBadge.icon} size={16} color="currentColor" />
+                            ) : (
+                              <span className="pj-status-dot" style={{ background: stBadge.dotColor }} />
+                            )}
+                            <span>{statusText(sq.status)}</span>
+                            {canTransition && <ChevronDownIcon size={12} />}
+                          </StatusBadge>
 
-                        {moreMenu === sq.id && ledgerOf(sq.id) && (
-                          <>
-                            <AnchoredLayer
-                              anchorSelector={`[data-testid="squad-actions-${sq.id}"]`}
-                              align="right"
-                              panelRef={moreMenuRef}
-                              className="sq-menu"
-                              style={{ zIndex: SQUAD_MENU_Z }}
+                          {ledgerOf(sq.id) && (
+                            <span
+                              data-testid={`squad-more-${sq.id}`}
+                              className="sq-more"
+                              data-squad-popover-anchor="more"
+                              onClick={() => setMoreMenu((m) => (m === sq.id ? null : sq.id))}
+                              title={L('squad.card.manage')}
                             >
-                              <div
-                                data-testid={`squad-more-edit-${sq.id}`} onClick={() => openSquadEdit(sq)}
-                                className="sq-menu-item"
-                              >{L('squad.card.edit')}</div>
-                              <div
-                                data-testid={`squad-more-history-${sq.id}`}
-                                onClick={() => { setHistFor(sq.id); setMoreMenu(null); onLoadHistory?.(sq.id); }}
-                                className="sq-menu-item"
-                              >{L('squad.card.history')}</div>
-                              {/* 삭제는 보관 상태에서만 활성 — 운영 중 조직의 실수 삭제 방지(§5-2-B 1번).
-                                  보관했어도 앱이 `deleteBlockedReason` 을 넘기면(주 스쿼드로 맡은 프로젝트가 다른 스쿼드에도 붙음 등)
-                                  누르기 전에 꺼 두고 그 이유를 같은 풍선으로 보인다 — 눌렀다가 서버 거절로 카드가 사라졌다 돌아오지 않게 (pivit-work PW-2571). */}
-                              {(() => {
-                                const notArchived = sq.status !== 'archived';
-                                // 보관했어도 지울 수 없는 이유 — 프로젝트 상세 ⋯ 메뉴 «삭제» 아래 사유 줄(.pd-menu-hint)과 같은 모양으로 늘 보인다
-                                const reason = notArchived ? null : (sq.deleteBlockedReason || null);
-                                const delBlocked = notArchived || reason != null;
+                              <MoreIcon size={20} />
+                            </span>
+                          )}
+
+                          {moreMenu === sq.id && ledgerOf(sq.id) && (
+                            <>
+                              <AnchoredLayer
+                                anchorSelector={`[data-testid="squad-actions-${sq.id}"]`}
+                                align="right"
+                                panelRef={moreMenuRef}
+                                className="sq-menu"
+                                style={{ zIndex: SQUAD_MENU_Z }}
+                              >
+                                <div
+                                  data-testid={`squad-more-edit-${sq.id}`} onClick={() => openSquadEdit(sq)}
+                                  className="sq-menu-item"
+                                >{L('squad.card.edit')}</div>
+                                <div
+                                  data-testid={`squad-more-history-${sq.id}`}
+                                  onClick={() => { setHistFor(sq.id); setMoreMenu(null); onLoadHistory?.(sq.id); }}
+                                  className="sq-menu-item"
+                                >{L('squad.card.history')}</div>
+                                {/* 삭제는 보관 상태에서만 활성 — 운영 중 조직의 실수 삭제 방지(§5-2-B 1번).
+                                    보관했어도 앱이 `deleteBlockedReason` 을 넘기면(주 스쿼드로 맡은 프로젝트가 다른 스쿼드에도 붙음 등)
+                                    누르기 전에 꺼 두고 그 이유를 같은 풍선으로 보인다 — 눌렀다가 서버 거절로 카드가 사라졌다 돌아오지 않게 (pivit-work PW-2571). */}
+                                {(() => {
+                                  const notArchived = sq.status !== 'archived';
+                                  // 보관했어도 지울 수 없는 이유 — 프로젝트 상세 ⋯ 메뉴 «삭제» 아래 사유 줄(.pd-menu-hint)과 같은 모양으로 늘 보인다
+                                  const reason = notArchived ? null : (sq.deleteBlockedReason || null);
+                                  const delBlocked = notArchived || reason != null;
+                                  return (
+                                    <Tooltip content={notArchived ? L('squad.card.deleteOnlyArchived') : undefined}>
+                                      <div
+                                        data-testid={`squad-more-delete-${sq.id}`}
+                                        aria-disabled={delBlocked ? 'true' : undefined}
+                                        onClick={() => {
+                                          if (!delBlocked) { setDelAsk({ squadId: sq.id, typed: '', effectiveDate: todayIsoInZone(timeZone) }); setMoreMenu(null); }
+                                        }}
+                                        className={`sq-menu-item sq-menu-item-danger${delBlocked ? ' is-disabled' : ''}`}
+                                      >
+                                        {L('squad.card.delete')}
+                                        {reason != null && (
+                                          <span className="sq-menu-hint" data-testid={`squad-delete-reason-${sq.id}`}>{reason}</span>
+                                        )}
+                                      </div>
+                                    </Tooltip>
+                                  );
+                                })()}
+                              </AnchoredLayer>
+                            </>
+                          )}
+
+                          {histFor === sq.id && (
+                            <SquadHistoryPopover
+                              anchorSelector={`[data-testid="squad-actions-${sq.id}"]`}
+                              squad={sq}
+                              rows={history?.[sq.id]}
+                              loading={historyLoading}
+                              error={historyError}
+                              onRetry={() => onLoadHistory?.(sq.id)}
+                              onClose={() => setHistFor(null)}
+                            />
+                          )}
+
+                          {statusMenu === sq.id && canTransition && (
+                            <>
+                              <AnchoredLayer
+                                anchorSelector={`[data-testid="squad-actions-${sq.id}"]`}
+                                align="right"
+                                panelRef={statusMenuRef}
+                                data-testid={`squad-status-menu-${sq.id}`}
+                                className="sq-menu"
+                                style={{ zIndex: SQUAD_MENU_Z }}
+                              >
+                                {/* 허용된 전이만 렌더 — 차단 전이는 비활성 항목으로도 보여주지 않는다 */}
+                                {sqTransitions.map((t) => (
+                                  <div
+                                    key={t.to} data-testid={`squad-transition-${sq.id}-${t.to}`}
+                                    onClick={() => requestStatus(sq, t.to)}
+                                    className="sq-menu-item"
+                                  >
+                                    {L(`squad.transition.${t.key}`)} <span className="sq-menu-item-to">→ {statusText(t.to)}</span>
+                                  </div>
+                                ))}
+                              </AnchoredLayer>
+                            </>
+                          )}
+                        </div>
+
+                        <div className="pj-card-info">
+                          {/* 종류 딱지는 TF 에만 — 스쿼드가 기본이라 시안(16605:49760)은 이름만 쓴다 */}
+                          <p className="pj-card-name sq-card-name">
+                            {/* 스쿼드 색 네모(시안 17765:40614, 20 · r6) — 신원색의 한 단계 연한 톤(utility-*-400).
+                                신원색은 500 톤이라 80% 로 깔면 400 에 맞는다(배치 표 머리 점은 50% 로 300 톤). */}
+                            <span className="sq-color-box" style={{ background: `${sq.color}cc` }} aria-hidden />
+                            {sq.name}
+                            {sq.kind === 'tf' && <StatusBadge tone="neutral" className="modal-team-chip" data-testid="squad-kind">{L('squad.form.tf')}</StatusBadge>}
+                            {/* 편성 권한이 있는 카드 — 받은 사람이 «어디서 고치나»를 찾게(§5-8-B · PW-2635). TF 딱지와 같은 작은 칩. */}
+                            {showOrganizerBadge && isOrganizerOf(sq.id) && (
+                              <StatusBadge tone="neutral" className="modal-team-chip" data-testid={`squad-organizer-${sq.id}`}>{L('squad.card.organizable')}</StatusBadge>
+                            )}
+                          </p>
+                          <p className="pj-card-desc">{sq.mission}</p>
+                        </div>
+
+                        {/* 기간(한시 조직) · 리드 (Figma 17757:32471) — 리드는 LEAD 태그 + 사진 + 이름 */}
+                        <div className="sq-meta">
+                          <span className="sq-period">
+                            <CalendarIcon size={16} /> {fmtYmd(sq.startDate, L('squad.dateUndecided'))} ~ {fmtYmd(sq.endDate, L('squad.dateUndecided'))}
+                          </span>
+                          <span className="sq-lead" data-testid={`squad-lead-${sq.id}`}>
+                            <LeadTag />
+                            {lead ? (
+                              <span className="sq-lead-person">
+                                {personAvatar(personOf(lead.userId) || { name: nameOf(lead.userId) }, 24)}
+                                <span>{nameOf(lead.userId)}</span>
+                              </span>
+                            ) : <em className="sq-unset">{L('squad.card.leadUnset')}</em>}
+                          </span>
+                        </div>
+
+                        {/* 팀원 리소스 구성 — 스쿼드 100 기준 (매트릭스의 캐파 기준값과 분모가 다름) */}
+                        <SquadComposition squad={sq} members={members} personOf={personOf} />
+
+                        {!isEditing ? withEmptyAdd(sq, members.length === 0,
+                          <div className="pj-card-members sq-members">
+                            {/* 사진 32px 을 겹치지 않고 나란히(이름 글자 동그라미가 섞인다) · 오른쪽은 인원수.
+                                리드는 위 기간 줄에 이름으로 서므로 여기서 다시 표시하지 않는다(Figma 16606:25737). */}
+                            <div className="sq-avatar-group">
+                              {members.map((mm) => {
+                                const p = personOf(mm.userId);
                                 return (
-                                  <Tooltip content={notArchived ? L('squad.card.deleteOnlyArchived') : undefined}>
+                                  <Tooltip
+                                    key={mm.userId}
+                                    content={`${L('squad.tip.memberSummary', { name: nameOf(mm.userId), share: mm.sharePct || 0, capacity: capText(mm) })}${mm.role === 'lead' ? L('squad.tip.leadSuffix') : ''}`}
+                                  >
                                     <div
-                                      data-testid={`squad-more-delete-${sq.id}`}
-                                      aria-disabled={delBlocked ? 'true' : undefined}
-                                      onClick={() => {
-                                        if (!delBlocked) { setDelAsk({ squadId: sq.id, typed: '', effectiveDate: todayIsoInZone(timeZone) }); setMoreMenu(null); }
-                                      }}
-                                      className={`sq-menu-item sq-menu-item-danger${delBlocked ? ' is-disabled' : ''}`}
+                                      className={`sq-avatar-wrap${p && onMemberClick ? ' is-clickable' : ''}`}
+                                      onClick={() => p && onMemberClick?.(p)}
                                     >
-                                      {L('squad.card.delete')}
-                                      {reason != null && (
-                                        <span className="sq-menu-hint" data-testid={`squad-delete-reason-${sq.id}`}>{reason}</span>
-                                      )}
+                                      {personAvatar(p || { name: nameOf(mm.userId) }, 32)}
                                     </div>
                                   </Tooltip>
                                 );
-                              })()}
-                            </AnchoredLayer>
-                          </>
-                        )}
-
-                        {histFor === sq.id && (
-                          <SquadHistoryPopover
-                            anchorSelector={`[data-testid="squad-actions-${sq.id}"]`}
-                            squad={sq}
-                            rows={history?.[sq.id]}
-                            loading={historyLoading}
-                            error={historyError}
-                            onRetry={() => onLoadHistory?.(sq.id)}
-                            onClose={() => setHistFor(null)}
-                          />
-                        )}
-
-                        {statusMenu === sq.id && canTransition && (
-                          <>
-                            <AnchoredLayer
-                              anchorSelector={`[data-testid="squad-actions-${sq.id}"]`}
-                              align="right"
-                              panelRef={statusMenuRef}
-                              data-testid={`squad-status-menu-${sq.id}`}
-                              className="sq-menu"
-                              style={{ zIndex: SQUAD_MENU_Z }}
-                            >
-                              {/* 허용된 전이만 렌더 — 차단 전이는 비활성 항목으로도 보여주지 않는다 */}
-                              {sqTransitions.map((t) => (
-                                <div
-                                  key={t.to} data-testid={`squad-transition-${sq.id}-${t.to}`}
-                                  onClick={() => requestStatus(sq, t.to)}
-                                  className="sq-menu-item"
-                                >
-                                  {L(`squad.transition.${t.key}`)} <span className="sq-menu-item-to">→ {statusText(t.to)}</span>
-                                </div>
-                              ))}
-                            </AnchoredLayer>
-                          </>
-                        )}
-                      </div>
-
-                      <div className="pj-card-info">
-                        {/* 종류 딱지는 TF 에만 — 스쿼드가 기본이라 시안(16605:49760)은 이름만 쓴다 */}
-                        <p className="pj-card-name sq-card-name">
-                          {/* 스쿼드 색 네모(시안 17765:40614, 20 · r6) — 신원색의 한 단계 연한 톤(utility-*-400).
-                              신원색은 500 톤이라 80% 로 깔면 400 에 맞는다(배치 표 머리 점은 50% 로 300 톤). */}
-                          <span className="sq-color-box" style={{ background: `${sq.color}cc` }} aria-hidden />
-                          {sq.name}
-                          {sq.kind === 'tf' && <StatusBadge tone="neutral" className="modal-team-chip" data-testid="squad-kind">{L('squad.form.tf')}</StatusBadge>}
-                          {/* 편성 권한이 있는 카드 — 받은 사람이 «어디서 고치나»를 찾게(§5-8-B · PW-2635). TF 딱지와 같은 작은 칩. */}
-                          {showOrganizerBadge && isOrganizerOf(sq.id) && (
-                            <StatusBadge tone="neutral" className="modal-team-chip" data-testid={`squad-organizer-${sq.id}`}>{L('squad.card.organizable')}</StatusBadge>
-                          )}
-                        </p>
-                        <p className="pj-card-desc">{sq.mission}</p>
-                      </div>
-
-                      {/* 기간(한시 조직) · 리드 (Figma 17757:32471) — 리드는 LEAD 태그 + 사진 + 이름 */}
-                      <div className="sq-meta">
-                        <span className="sq-period">
-                          <CalendarIcon size={16} /> {fmtYmd(sq.startDate, L('squad.dateUndecided'))} ~ {fmtYmd(sq.endDate, L('squad.dateUndecided'))}
-                        </span>
-                        <span className="sq-lead" data-testid={`squad-lead-${sq.id}`}>
-                          <LeadTag />
-                          {lead ? (
-                            <span className="sq-lead-person">
-                              {personAvatar(personOf(lead.userId) || { name: nameOf(lead.userId) }, 24)}
-                              <span>{nameOf(lead.userId)}</span>
-                            </span>
-                          ) : <em className="sq-unset">{L('squad.card.leadUnset')}</em>}
-                        </span>
-                      </div>
-
-                      {/* 팀원 리소스 구성 — 스쿼드 100 기준 (매트릭스의 캐파 기준값과 분모가 다름) */}
-                      <SquadComposition squad={sq} members={members} personOf={personOf} />
-
-                      {!isEditing ? withEmptyAdd(sq, members.length === 0,
-                        <div className="pj-card-members sq-members">
-                          {/* 사진 32px 을 겹치지 않고 나란히(이름 글자 동그라미가 섞인다) · 오른쪽은 인원수.
-                              리드는 위 기간 줄에 이름으로 서므로 여기서 다시 표시하지 않는다(Figma 16606:25737). */}
-                          <div className="sq-avatar-group">
-                            {members.map((mm) => {
-                              const p = personOf(mm.userId);
-                              return (
-                                <Tooltip
-                                  key={mm.userId}
-                                  content={`${L('squad.tip.memberSummary', { name: nameOf(mm.userId), share: mm.sharePct || 0, capacity: capText(mm) })}${mm.role === 'lead' ? L('squad.tip.leadSuffix') : ''}`}
-                                >
-                                  <div
-                                    className={`sq-avatar-wrap${p && onMemberClick ? ' is-clickable' : ''}`}
-                                    onClick={() => p && onMemberClick?.(p)}
+                              })}
+                            </div>
+                            <span className="pj-member-count">{L('squad.card.memberCount', { count: members.length })}</span>
+                          </div>,
+                        ) : (
+                          <div className="sq-members-edit">
+                            {/* 편집 중 팀원 줄(시안 17764:36918) — 흰 알약 칩(사진 32 · 이름 · x)이 4 간격으로
+                                감싸 흐르고, 「팀원 추가」 파선 알약이 같은 줄 끝에 선다. 비중·캐파 숫자는
+                                칩에 적지 않는다 — 위 「진행률」 범례와 말풍선이 들고 있다. */}
+                            {/* 팀원이 많으면 두 줄까지만 보이고 「더 보기 +N」으로 연다(PW-2570) — 칩이 48px 라
+                                카드가 금세 길어져 옆 스쿼드와 비교가 안 됐다. 「팀원 추가」는 끝에 남는다. */}
+                            <ChipFold
+                              className="sq-chip-row"
+                              testId={`squad-chip-row-${sq.id}`}
+                              items={members}
+                              getKey={(mm) => mm.userId}
+                              keep={(mm) => mm.userId === justAddedBySquad[sq.id]}
+                              moreLabel={(n) => L('squad.card.moreMembers', { count: n })}
+                              lessLabel={L('squad.card.foldMembers')}
+                              renderItem={(mm) => {
+                                const p = personOf(mm.userId);
+                                const editable = canEditMemberOf(sq.id, mm.userId);
+                                return (
+                                  <StatusBadge as="div"
+                                    key={mm.userId}
+                                    data-testid={`squad-chip-${sq.id}-${mm.userId}`}
+                                    className={`sq-chip ${editable ? 'is-clickable' : 'is-locked'}`}
+                                    data-lead={mm.role === 'lead' ? 'true' : undefined}
+                                    data-squad-popover-anchor="assign"
+                                    onClick={(e) => editable && openAssignPopover(sq.id, mm.userId, e, 0, 10)}
+                                    title={`${L('squad.tip.memberSummary', { name: nameOf(mm.userId), share: mm.sharePct || 0, capacity: capText(mm) })}${isCapacityIdle(mm) ? `\n${idleHint}` : ''}${editable ? `\n${L('squad.tip.clickEditAll')}` : `\n${lockReason()}`}`}
                                   >
                                     {personAvatar(p || { name: nameOf(mm.userId) }, 32)}
-                                  </div>
-                                </Tooltip>
-                              );
-                            })}
-                          </div>
-                          <span className="pj-member-count">{L('squad.card.memberCount', { count: members.length })}</span>
-                        </div>,
-                      ) : (
-                        <div className="sq-members-edit">
-                          {/* 편집 중 팀원 줄(시안 17764:36918) — 흰 알약 칩(사진 32 · 이름 · x)이 4 간격으로
-                              감싸 흐르고, 「팀원 추가」 파선 알약이 같은 줄 끝에 선다. 비중·캐파 숫자는
-                              칩에 적지 않는다 — 위 「진행률」 범례와 말풍선이 들고 있다. */}
-                          {/* 팀원이 많으면 두 줄까지만 보이고 「더 보기 +N」으로 연다(PW-2570) — 칩이 48px 라
-                              카드가 금세 길어져 옆 스쿼드와 비교가 안 됐다. 「팀원 추가」는 끝에 남는다. */}
-                          <ChipFold
-                            className="sq-chip-row"
-                            testId={`squad-chip-row-${sq.id}`}
-                            items={members}
-                            getKey={(mm) => mm.userId}
-                            keep={(mm) => mm.userId === justAddedBySquad[sq.id]}
-                            moreLabel={(n) => L('squad.card.moreMembers', { count: n })}
-                            lessLabel={L('squad.card.foldMembers')}
-                            renderItem={(mm) => {
-                              const p = personOf(mm.userId);
-                              const editable = canEditMemberOf(sq.id, mm.userId);
-                              return (
-                                <StatusBadge as="div"
-                                  key={mm.userId}
-                                  data-testid={`squad-chip-${sq.id}-${mm.userId}`}
-                                  className={`sq-chip ${editable ? 'is-clickable' : 'is-locked'}`}
-                                  data-lead={mm.role === 'lead' ? 'true' : undefined}
-                                  data-squad-popover-anchor="assign"
-                                  onClick={(e) => editable && openAssignPopover(sq.id, mm.userId, e, 0, 10)}
-                                  title={`${L('squad.tip.memberSummary', { name: nameOf(mm.userId), share: mm.sharePct || 0, capacity: capText(mm) })}${isCapacityIdle(mm) ? `\n${idleHint}` : ''}${editable ? `\n${L('squad.tip.clickEditAll')}` : `\n${lockReason()}`}`}
+                                    {/* 이유 문구는 칩 말풍선에 들어 있다 — 점에 따로 달면 말풍선이 둘 뜬다 */}
+                                    {isCapacityIdle(mm) && (
+                                      <span
+                                        className="sq-idle-dot"
+                                        data-testid={`squad-chip-cap-idle-${sq.id}-${mm.userId}`}
+                                        aria-hidden
+                                      />
+                                    )}
+                                    <span className="sq-chip-name">{nameOf(mm.userId)}</span>
+                                    {editable && onRemoveMember && (
+                                      <span
+                                        className="sq-chip-remove"
+                                        onClick={(e) => { e.stopPropagation(); unassign(sq.id, mm.userId); }}
+                                        title={L('squad.card.unassign')}
+                                      >
+                                        <CloseIcon size={14} />
+                                      </span>
+                                    )}
+                                  </StatusBadge>
+                                );
+                              }}
+                              trailing={<>
+                              {members.length === 0 && !canAddToSquad(sq.id) && (
+                                <span className="sq-chip-empty">{L('squad.card.noMembers')}</span>
+                              )}
+                              {canAddToSquad(sq.id) && (
+                                <button
+                                  type="button" data-testid={`squad-add-member-${sq.id}`}
+                                  className={`sq-add-member-btn${addTarget === sq.id ? ' is-open' : ''}`}
+                                  onClick={() => (addTarget === sq.id ? closeAddMember() : openAddMember(sq))}
                                 >
-                                  {personAvatar(p || { name: nameOf(mm.userId) }, 32)}
-                                  {/* 이유 문구는 칩 말풍선에 들어 있다 — 점에 따로 달면 말풍선이 둘 뜬다 */}
-                                  {isCapacityIdle(mm) && (
-                                    <span
-                                      className="sq-idle-dot"
-                                      data-testid={`squad-chip-cap-idle-${sq.id}-${mm.userId}`}
-                                      aria-hidden
-                                    />
-                                  )}
-                                  <span className="sq-chip-name">{nameOf(mm.userId)}</span>
-                                  {editable && onRemoveMember && (
-                                    <span
-                                      className="sq-chip-remove"
-                                      onClick={(e) => { e.stopPropagation(); unassign(sq.id, mm.userId); }}
-                                      title={L('squad.card.unassign')}
-                                    >
-                                      <CloseIcon size={14} />
-                                    </span>
-                                  )}
-                                </StatusBadge>
-                              );
-                            }}
-                            trailing={<>
-                            {members.length === 0 && !canAddToSquad(sq.id) && (
-                              <span className="sq-chip-empty">{L('squad.card.noMembers')}</span>
-                            )}
-                            {canAddToSquad(sq.id) && (
-                              <button
-                                type="button" data-testid={`squad-add-member-${sq.id}`}
-                                className={`sq-add-member-btn${addTarget === sq.id ? ' is-open' : ''}`}
-                                onClick={() => (addTarget === sq.id ? closeAddMember() : openAddMember(sq))}
-                              >
-                                <PlusIcon size={20} /> {L('squad.card.addMember')}
-                              </button>
-                            )}
-                            </>}
-                          />
+                                  <PlusIcon size={20} /> {L('squad.card.addMember')}
+                                </button>
+                              )}
+                              </>}
+                            />
 
-                          {!canAddToSquad(sq.id) ? (
-                            /* 정본 :175 — 권한이 없으면 버튼 대신 캡션. 후보가 언제나
-                               비는 버튼을 두면 눌러 보고 나서야 못 한다는 걸 안다. */
-                            <p className="sq-add-caption">{L('squad.card.addCaption')}</p>
-                          ) : (addTarget === sq.id && (
-                            /* 팀원 추가 겹창(시안 17765:40299) — 카드 전체를 흐린 흰 막(alpha-white-60 + blur 20)으로
-                               덮고 가운데에 제목 · 검색 · 후보 목록 · 취소/추가 를 세운다. 후보를 눌러 고르고(여럿 가능)
-                               「추가」 로 확정한다 — 전처럼 한 번 눌러 바로 배정되지 않는다. 막 바깥(카드 흐린 부분)을
-                               누르거나 Escape 면 닫는다. */
-                            <div
-                              className="sq-add-cover" data-testid={`squad-add-overlay-${sq.id}`}
-                              onClick={(e) => { if (e.target === e.currentTarget) closeAddMember(); }}
-                            >
+                            {!canAddToSquad(sq.id) ? (
+                              /* 정본 :175 — 권한이 없으면 버튼 대신 캡션. 후보가 언제나
+                                 비는 버튼을 두면 눌러 보고 나서야 못 한다는 걸 안다. */
+                              <p className="sq-add-caption">{L('squad.card.addCaption')}</p>
+                            ) : (addTarget === sq.id && (
+                              /* 팀원 추가 겹창(시안 17765:40299) — 카드 전체를 흐린 흰 막(alpha-white-60 + blur 20)으로
+                                 덮고 가운데에 제목 · 검색 · 후보 목록 · 취소/추가 를 세운다. 후보를 눌러 고르고(여럿 가능)
+                                 「추가」 로 확정한다 — 전처럼 한 번 눌러 바로 배정되지 않는다. 막 바깥(카드 흐린 부분)을
+                                 누르거나 Escape 면 닫는다. */
                               <div
-                                className="sq-add-dialog" role="group" aria-label={L('squad.card.addMember')}
-                                onKeyDown={(e) => { if (e.key === 'Escape') closeAddMember(); }}
+                                className="sq-add-cover" data-testid={`squad-add-overlay-${sq.id}`}
+                                onClick={(e) => { if (e.target === e.currentTarget) closeAddMember(); }}
                               >
-                                <p className="sq-add-title">{L('squad.card.addMember')}</p>
-                                <div className="sq-add-body">
-                                <label className="sq-add-search">
-                                  <SearchIcon size={20} />
-                                  <input
-                                    autoFocus value={addQuery} aria-label={L('squad.card.searchMember')}
-                                    onChange={(e) => setAddQuery(e.target.value)}
-                                    placeholder={L('squad.card.searchPlaceholder')}
-                                  />
-                                </label>
-                                <div className={`sq-add-list${onLoadMemberSuggestions ? ' has-suggest' : ''}`} role="listbox" aria-multiselectable="true">
-                                  {renderSuggestions(sq)}
-                                  {candidates.map((n) => (
-                                    <div
-                                      key={n.id} data-testid={`squad-add-candidate-${n.id}`}
-                                      className={`sq-add-item${addPicked.includes(n.id) ? ' is-picked' : ''}`}
-                                      role="option" aria-selected={addPicked.includes(n.id)}
-                                      onClick={() => togglePick(n.id)}
-                                    >
-                                      {addItemAvatar(n, 32)}
-                                      <div className="sq-add-text">
-                                        <span className="sq-add-name">{n.name}</span>
-                                        <span className="sq-add-meta">{n.title} · {n.team}</span>
+                                <div
+                                  className="sq-add-dialog" role="group" aria-label={L('squad.card.addMember')}
+                                  onKeyDown={(e) => { if (e.key === 'Escape') closeAddMember(); }}
+                                >
+                                  <p className="sq-add-title">{L('squad.card.addMember')}</p>
+                                  <div className="sq-add-body">
+                                  <label className="sq-add-search">
+                                    <SearchIcon size={20} />
+                                    <input
+                                      autoFocus value={addQuery} aria-label={L('squad.card.searchMember')}
+                                      onChange={(e) => setAddQuery(e.target.value)}
+                                      placeholder={L('squad.card.searchPlaceholder')}
+                                    />
+                                  </label>
+                                  <div className={`sq-add-list${onLoadMemberSuggestions ? ' has-suggest' : ''}`} role="listbox" aria-multiselectable="true">
+                                    {renderSuggestions(sq)}
+                                    {candidates.map((n) => (
+                                      <div
+                                        key={n.id} data-testid={`squad-add-candidate-${n.id}`}
+                                        className={`sq-add-item${addPicked.includes(n.id) ? ' is-picked' : ''}`}
+                                        role="option" aria-selected={addPicked.includes(n.id)}
+                                        onClick={() => togglePick(n.id)}
+                                      >
+                                        {addItemAvatar(n, 32)}
+                                        <div className="sq-add-text">
+                                          <span className="sq-add-name">{n.name}</span>
+                                          <span className="sq-add-meta">{n.title} · {n.team}</span>
+                                        </div>
+                                        {addPicked.includes(n.id) && (
+                                          <span className="sq-add-pick" aria-hidden><CheckIcon size={16} /></span>
+                                        )}
                                       </div>
-                                      {addPicked.includes(n.id) && (
-                                        <span className="sq-add-pick" aria-hidden><CheckIcon size={16} /></span>
-                                      )}
-                                    </div>
-                                  ))}
-                                  {candidates.length === 0 && (
-                                    <div className="sq-add-none">
-                                      {/* 사유는 **이 자리에서 실제로 후보를 지운 조건**만 말한다.
-                                          리드에게는 조직 범위가 사유가 아니다(PW-423). */}
-                                      {L(editableSet !== null && !squadAxisOf(sq.id) ? 'squad.card.noCandidatesOutOfScope' : 'squad.card.noCandidates')}
-                                    </div>
-                                  )}
-                                </div>
-                                </div>
-                                <div className="sq-add-actions">
-                                  <button type="button" className="sq-btn sq-btn-sm sq-btn-outline" onClick={closeAddMember}>
-                                    {L('squad.card.addCancel')}
-                                  </button>
-                                  <button
-                                    type="button" className="sq-btn sq-btn-sm sq-btn-primary"
-                                    data-testid={`squad-add-confirm-${sq.id}`}
-                                    disabled={addPicked.length === 0}
-                                    onClick={() => confirmAddMember(sq)}
-                                  >
-                                    {L('squad.card.addConfirm')}
-                                  </button>
+                                    ))}
+                                    {candidates.length === 0 && (
+                                      <div className="sq-add-none">
+                                        {/* 사유는 **이 자리에서 실제로 후보를 지운 조건**만 말한다.
+                                            리드에게는 조직 범위가 사유가 아니다(PW-423). */}
+                                        {L(editableSet !== null && !squadAxisOf(sq.id) ? 'squad.card.noCandidatesOutOfScope' : 'squad.card.noCandidates')}
+                                      </div>
+                                    )}
+                                  </div>
+                                  </div>
+                                  <div className="sq-add-actions">
+                                    <button type="button" className="sq-btn sq-btn-sm sq-btn-outline" onClick={closeAddMember}>
+                                      {L('squad.card.addCancel')}
+                                    </button>
+                                    <button
+                                      type="button" className="sq-btn sq-btn-sm sq-btn-primary"
+                                      data-testid={`squad-add-confirm-${sq.id}`}
+                                      disabled={addPicked.length === 0}
+                                      onClick={() => confirmAddMember(sq)}
+                                    >
+                                      {L('squad.card.addConfirm')}
+                                    </button>
+                                  </div>
                                 </div>
                               </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
+                            ))}
+                          </div>
+                        )}
 
-                      {/* 담당 프로젝트 — 구분선 아래 (정책 §4 카드 구조 · PW-1428) */}
-                      {Array.isArray(sq.projects) && (
-                        <SquadProjectSection
-                          squad={sq}
-                          linkCountOf={(id) => projectLinkCounts.get(id) || 0}
-                          candidates={projTarget === sq.id
-                            ? projectOptions.filter((p) => !sq.projects.some((x) => x.id === p.id))
-                            : []}
-                          existingNames={projectNames}
-                          isEditing={isEditing}
-                          editable={canLinkProjectsOf(sq.id)}
-                          canCreate={canCreateProject}
-                          pickerOpen={projTarget === sq.id}
-                          onOpenPicker={() => setProjTarget(sq.id)}
-                          onClosePicker={() => setProjTarget(null)}
-                          onOpenProject={onOpenProject}
-                          onLinkProjects={onLinkProjects}
-                          onCreateProject={onCreateProject}
-                          onDetachedError={onProjectDetachedError}
-                          onSetPrimarySquad={onSetPrimarySquad}
-                          onUnlinkProject={onUnlinkProject}
-                        />
-                      )}
-                    </div>
-                  );
+                        {/* 담당 프로젝트 — 구분선 아래 (정책 §4 카드 구조 · PW-1428) */}
+                        {Array.isArray(sq.projects) && (
+                          <SquadProjectSection
+                            squad={sq}
+                            linkCountOf={(id) => projectLinkCounts.get(id) || 0}
+                            candidates={projTarget === sq.id
+                              ? projectOptions.filter((p) => !sq.projects.some((x) => x.id === p.id))
+                              : []}
+                            existingNames={projectNames}
+                            isEditing={isEditing}
+                            editable={canLinkProjectsOf(sq.id)}
+                            canCreate={canCreateProject}
+                            pickerOpen={projTarget === sq.id}
+                            onOpenPicker={() => setProjTarget(sq.id)}
+                            onClosePicker={() => setProjTarget(null)}
+                            onOpenProject={onOpenProject}
+                            onLinkProjects={onLinkProjects}
+                            onCreateProject={onCreateProject}
+                            onDetachedError={onProjectDetachedError}
+                            onSetPrimarySquad={onSetPrimarySquad}
+                            onUnlinkProject={onUnlinkProject}
+                          />
+                        )}
+                      </div>
+                    );
+                  })();
+                  return headRow ? [headRow, card] : [card];
                 })}
               </div>
 

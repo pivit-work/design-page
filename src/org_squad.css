@@ -262,6 +262,22 @@
 }
 /* 열 수는 440 하한으로 세고(auto-fill 은 상한이 정해져 있으면 그 값으로 세어 열이 모자란다), 폭 상한은 카드가 쥔다 */
 .sq-cards-grid .pj-card { width: 100%; min-width: 0; max-width: 640px; }
+/* 카드 보기 묶음 머리 줄(pivit-work PW-3687 · 기획 §5-6-A «카드 보기 묶음 머리 줄») — 격자 한 줄을 다 쓰는 글자 한 줄.
+   글씨는 기획 시안 squadCardGroupHead(14/20 · 600 · 본문 글자색) · 넘치면 말줄임(마우스를 올리면 title 로 전체 글자).
+   두 번째 묶음부터 위에 한 칸 더 띄워 앞 묶음 카드와 가른다. */
+.sq-cards-grid .sq-cards-group-head {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sq-cards-grid .sq-cards-group-head:not(:first-child) { margin-top: var(--spacing-lg); }
 .pj-card.sq-card.is-open { overflow: visible; }
 /* 팀원 추가 겹창이 열린 카드는 겹창이 다 들어갈 높이까지 늘린다(pivit-work PW-3526). 겹창은 카드를 덮는 막이라 카드 높이에
    갇힌다 — 막 만든 0명 카드(356)에서는 후보 목록이 152 로 눌려 한 명만 보이고, 잘린 자리를 누르면 아래 카드가 눌렸다.
