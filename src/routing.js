@@ -16,6 +16,8 @@ export const PAGE_SLUGS = {
   report: 'report',
   meetings: 'meetings',
   manager: 'manager',
+  // 평가 — 캔버스에 데모 값을 넘겨 세운다 (src/EvalPage.jsx · 2026-12-09)
+  eval: 'eval',
   settings: 'settings',
   // 회사 홈페이지 [로그인] 이 여는 화면 — 사이드바 없이 혼자 선다 (Figma 17767:40732)
   login: 'login',

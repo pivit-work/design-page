@@ -60,6 +60,7 @@ export const NOT_A_BADGE = {
   'eval-cycle.css|.evc-wiz-calibscope-chip': '누르는 것 — 캘리 범위 고르기 버튼',
   'eval-cycle.css|.evc-tpl-grade-arrow': '누르는 것 — 등급 순서 옮기기 버튼',
   'eval-cycle.css|.evrs-chip': '고르는 칸 — 라디오를 감싼 라벨',
+  'eval-cycle.css|.evd-chip': '누르는 것 — 대시보드 승진 요청 프리셋 · 리포트 검수 단계 거르기 버튼(aria-pressed)',
   'manager.css|.mgr-kr-obj-chip': '누르는 것 — 목표로 가는 버튼',
   'okr.css|.okr-s-ai-chip': '누르는 것 — 줄 단위 AI 자동완성 버튼',
   'okr.css|.okr-cf-init-status': '선택칸 — 상태를 고르는 select',

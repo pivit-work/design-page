@@ -51,7 +51,7 @@ const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
 const DEFAULT_LABELS = {
   noAccess: '접근 권한이 없습니다.',
-  backToPlans: '← 플랜으로',
+  backToPlans: '플랜으로',
 
   successTitle: '문의가 접수되었습니다',
   successDesc: (email) => (

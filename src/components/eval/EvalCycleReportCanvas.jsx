@@ -4,6 +4,7 @@ import Button from '../shared/Button.jsx';
 import { FieldError } from '../shared/FormField.jsx';
 import EmptyState from '../shared/EmptyState.jsx';
 import AiMark from '../shared/AiMark.jsx';
+import Avatar from '../shared/Avatar.jsx';
 import { ArrowRightIcon, DownloadIcon, InfoIcon } from './evalIcons.jsx';
 import { scaleMaxOf, categoryKind, storedCategoryName, answerScoreText, checkedAnswerText, peerAuthorLabel } from './evalTemplateItemModel.js';
 import {
@@ -14,6 +15,7 @@ import {
 } from './EvalReportObjection.jsx';
 import { OBJECTION_DEFAULT_LABELS } from './evalObjectionLabels.js';
 import EmptyPaper from '../shared/EmptyPaper.jsx';
+import ModalShell from '../shared/ModalShell.jsx';
 
 /**
  * EvalCycleReportCanvas — 내 평가 리포트 (멤버, 읽기 전용, 원페이지).
@@ -21,6 +23,11 @@ import EmptyPaper from '../shared/EmptyPaper.jsx';
  * v2(G9) 강화: 등급 hero(앵커 툴팁) + **목표(OKR) 리뷰**(최대 차별점) + **자기평가 갭**
  * (셀프 vs 평가 점수 비교) + 리더 코멘트 + 동료 요약(익명) + **성장 영역 & 개선** + 셀프 리뷰.
  * 근거: research-global-report-sample.md / plan §G9.
+ *
+ * 🔴 [2026-12-09] 구성을 디자이너 시안의 문서 면(Figma PDS 17978:82968 «셀프 리뷰 작성 모달»과 같은 틀)으로 바꿨다 — props·testid 는 그대로다.
+ *   · 면 하나의 가운데 좁은 읽기 열(최대 720 · 안쪽 624). 칸마다 카드 대신 큰 제목(30)으로 가르고 구획 사이를 넓게 띄운다
+ *   · 등급은 색 면의 큰 카드가 아니라 제목 아래 값 한 줄. [이의 제기] · [PDF 저장]은 제목 줄 오른쪽
+ *   · `onClose`(선택)를 주면 화면을 덮는 창(공용 ModalShell · 리뷰 작성 창과 같은 크기)으로 뜬다. 안 주면 본문 자리에 그린다.
  *
  * `sections`(선택) — 리포트 항목 켜짐/꺼짐 맵(`okr`·`peer`·`leader`·`growth`·`grade` …).
  * 꺼진 항목의 칸은 그리지 않는다. 맵이 있으면 발송된 리포트는 빈 상태로 접지 않는다.
@@ -497,10 +504,27 @@ export default function EvalCycleReportCanvas({
   gradeKey,
   gradeLabel,
   gradeDescription,
+  /** 등급 아래 발행 줄(원본 my-report.html «2026년 상반기 · 리더 확정 · 2026.05.12 발행»). 없으면 줄을 그리지 않는다. */
+  gradeMeta = null,
+  /**
+   * 등급 글자 색 — 워크스페이스 등급 커스텀 색(CSS 값, 예 `var(--…)`). PLAN §3-B 영역 5 «기본 탁월 초록/충족 파랑/미흡 빨강».
+   * 안 주면 PW-2105 대로 검정(등급을 좋고 나쁨의 색으로 칠하지 않는다).
+   */
+  gradeColor = null,
   okrReview = [],
   selfAnswers = [],
   leaderAnswers = [],
   leaderComment = null,
+  /**
+   * [2026-12-09 원본 my-report.html] 리더 코멘트 작성자 줄 — `{ name, title?, role? }`(예 «민현식» · «Engineering Manager» · «하향 리뷰 작성자»).
+   * 주면 «최종 코멘트» 이름표 대신 아바타 + 이름 줄을 그리고 코멘트를 큰따옴표로 감싼다. 안 주면 지금과 같다.
+   */
+  leaderCommentAuthor = null,
+  /**
+   * [2026-12-09 원본 my-report.html · PLAN §3-B 영역 6-2] 동료 피드백 «요약 상자» — `{ text, sub? }`. 칸 제목 아래 작은 줄(`sub`,
+   * 예 «익명 종합 · 작성자 비공개»)과 본문 글을 항목 블록 위에 그린다. 안 주면 지금과 같다.
+   */
+  peerSummary = null,
   peerAnswers = [],
   /**
    * PW-1458 — 응답 인원이 공개 기준 미만이라 서버가 뺀 동료 항목이 있다. 참이면 동료 칸에
@@ -532,6 +556,9 @@ export default function EvalCycleReportCanvas({
   /** 종이 그림(빈 화면) 경로의 base — 앱은 '/' 아래에서 돈다. */
   baseUrl = '',
   labels: providedLabels,
+  // [2026-12-09 시안] 주면 화면을 덮는 창으로 뜬다 — 닫기 X · Esc · 막 누르기가 부른다(읽는 화면이라 막을 눌러도 닫힌다).
+  onClose = null,
+  closeLabel,
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
   const [showAnchor, setShowAnchor] = useState(false);
@@ -566,8 +593,8 @@ export default function EvalCycleReportCanvas({
     );
   }
 
-  return (
-    <div className="evc-root evr-print-root evr-my">
+  const sheetBody = (
+    <div className="evr-sheet-col">
       <header className="evc-header">
         <div>
           <h1 className={`evc-title${titleHelp ? ' tvh-title-row' : ''}`}>{L.title}{titleHelp}</h1>
@@ -584,7 +611,7 @@ export default function EvalCycleReportCanvas({
               L={L}
             />
             {onPrint && (
-              <Button variant="primary" onClick={() => { onPrint(); }} data-testid="evr-print">
+              <Button variant="secondary" onClick={() => { onPrint(); }} data-testid="evr-print">
                 <DownloadIcon size={16} />
                 {L.printButton}
               </Button>
@@ -616,7 +643,14 @@ export default function EvalCycleReportCanvas({
         {on('grade') && gradeKey && (
           <section className="evr-grade-hero" data-testid="evr-grade">
             <span className="evr-grade-label">{L.gradeLabel}</span>
-            <span className="evr-grade-value">{gradeLabel ?? gradeKey}</span>
+            <span className="evr-grade-value" style={gradeColor ? { color: gradeColor } : undefined}>
+              {gradeLabel ?? gradeKey}
+            </span>
+            {gradeMeta && (
+              <span className="evr-grade-meta" data-testid="evr-grade-meta">
+                {gradeMeta}
+              </span>
+            )}
             {/* [PW-2636 · §7.6-A «리포트 본문에 붙는 것»] 최종 등급 수용으로 바뀐 등급 — 리포트를 다시 보내지는 않는다 */}
             <ObjectionGradeTag objection={objection} L={L} />
             {gradeDescription && (
@@ -646,9 +680,19 @@ export default function EvalCycleReportCanvas({
 
         <SelfGap rows={selfGap} L={L} />
 
-        {on('peer') && (peerAnswers.length > 0 || peerAiSummaries.length > 0 || peerBelowDisclosureMin) && (
+        {on('peer') && (peerAnswers.length > 0 || peerAiSummaries.length > 0 || peerBelowDisclosureMin || peerSummary?.text) && (
           <section className="evc-card">
             <h3 className="evc-card-name">{L.peerTitle}</h3>
+            {peerSummary?.sub && (
+              <p className="evr-peer-summary-sub" data-testid="evr-peer-summary-sub">
+                {peerSummary.sub}
+              </p>
+            )}
+            {peerSummary?.text && (
+              <p className="evr-answer-text evr-peer-summary" data-testid="evr-peer-summary">
+                {peerSummary.text}
+              </p>
+            )}
             {peerBelowDisclosureMin && (
               <p className="evc-empty-sub" data-testid="evr-peer-below-min">
                 {L.peerBelowMin}
@@ -677,8 +721,28 @@ export default function EvalCycleReportCanvas({
             {leaderComment && (
               <div className="evr-answers">
                 <div className="evr-answer" data-testid="evr-leader-comment">
-                  <span className="evc-field-label">{L.leaderCommentLabel}</span>
-                  <p className="evr-answer-text">{leaderComment}</p>
+                  {leaderCommentAuthor ? (
+                    <span className="evr-leader-author" data-testid="evr-leader-author">
+                      <Avatar
+                        name={leaderCommentAuthor.name}
+                        text={[...String(leaderCommentAuthor.name ?? '')][0]}
+                        size={32}
+                        style={{ fontSize: 'var(--font-size-text-sm)' }}
+                        className="evmh-avatar"
+                      />
+                      <span className="evr-leader-author-text">
+                        <span className="evr-leader-author-name">
+                          {[leaderCommentAuthor.name, leaderCommentAuthor.title].filter(Boolean).join(' · ')}
+                        </span>
+                        {leaderCommentAuthor.role && (
+                          <span className="evr-leader-author-role">{leaderCommentAuthor.role}</span>
+                        )}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="evc-field-label">{L.leaderCommentLabel}</span>
+                  )}
+                  <p className="evr-answer-text">{leaderCommentAuthor ? `“${leaderComment}”` : leaderComment}</p>
                 </div>
               </div>
             )}
@@ -705,7 +769,8 @@ export default function EvalCycleReportCanvas({
           </section>
         )}
 
-        {selfAnswers.length > 0 && (
+        {/* 성장 영역에 다 나가 다시 그릴 답이 없으면 제목만 남은 빈 칸을 그리지 않는다 */}
+        {selfAnswers.some((a) => shownInSelfList(a, on('growth'))) && (
           <section className="evc-card">
             <h3 className="evc-card-name">{L.selfTitle}</h3>
             {/* [PW-882] 성장 영역에 나간 답은 여기서 다시 그리지 않는다. */}
@@ -716,6 +781,27 @@ export default function EvalCycleReportCanvas({
           </section>
         )}
       </div>
+    </div>
+  );
+
+  if (onClose) {
+    return (
+      <ModalShell
+        ariaLabel={L.title}
+        closeLabel={closeLabel}
+        onClose={onClose}
+        footer={null}
+        className="evm-sheet-shell"
+        bodyClassName="evr-print-root evr-my evm-sheet-scroll"
+        testId="evr-sheet-modal"
+      >
+        <div className="evr-sheet">{sheetBody}</div>
+      </ModalShell>
+    );
+  }
+  return (
+    <div className="evc-root evr-print-root evr-my evr-sheet-root">
+      <div className="evr-sheet">{sheetBody}</div>
     </div>
   );
 }

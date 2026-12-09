@@ -1,0 +1,885 @@
+/* ════════════════════════════════════════════════════════════
+   수시 피드백 세 캔버스 — 내 피드백(EvalFeedbackCanvas) · 팀 피드백(EvalFeedbackComposeCanvas) ·
+   피드백 관리(EvalFeedbackHrCanvas). 디자이너 시안 design-agent `screens/eval/feedback-*.html` (2026-12-09).
+
+   카드를 쌓지 않고 «흰 판(패널) 하나 안의 줄» 로 보인다(시안 kit `.panel` · `.rows` · `.stat-strip` · `.lists` ·
+   `.article` · `.value-pair` · `.status`). 값은 시안 kit 의 토큰을 이 저장소 이름으로 옮겼다:
+   spacingXs 4 · Md 8 · Lg 12 · Xl 16 · 2xl 20 · 3xl 24 · 4xl 32, radius2xl 16.
+   eval-cycle.css 가 끌어온다 — 세 캔버스를 쓰는 곳은 이미 그 파일을 읽는다.
+   ════════════════════════════════════════════════════════════ */
+
+/* ── 본문 자리 — 원본 .page-body(오른쪽 32) · 탭 줄 아래 16. 패널 사이 10(.stack) ── */
+.evc-root.evfb-root {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  --evc-root-pad-bottom: 50px;
+}
+.evnav-shell .evc-root.evfb-root {
+  padding-top: var(--spacing-xl);
+  padding-right: 32px;
+}
+.evfb-root > * {
+  flex-shrink: 0;
+}
+
+/* ── 셸 머리 오른쪽 자리(기간 고르기 · CSV 내보내기) — 원본은 내비 머리 오른쪽 끝(제목 줄)에 둔다.
+   셸 밖에서는 본문 첫 줄 오른쪽에 선다. ── */
+.evfb-headtools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-md);
+}
+/* 셸 안에서는 EvalShellHeadTools 가 내비 판(.evnav-nav, fixed) 안으로 옮겨 그린다 — 원본 자리: 내비 위 32 · 오른쪽 32 */
+.evnav-nav > .evfb-headtools {
+  position: absolute;
+  top: 32px;
+  right: 32px;
+}
+.evfb-headtools .evf-period {
+  gap: var(--spacing-md);
+}
+.evfb-headtools .evf-period .dp-select,
+.evfb-headtools .evf-period select {
+  width: 220px;
+}
+
+/* ── 패널: 흰 판 하나 = 머리 + 줄들 ── */
+.evfb-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: var(--radius-2xl);
+  background: var(--bg-quaternary);
+}
+.evfb-panel-head {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  min-height: 48px;
+  padding: var(--spacing-lg) var(--spacing-2xl) var(--spacing-xs);
+  box-sizing: border-box;
+}
+.evfb-panel-title {
+  margin: 0;
+  font-size: var(--font-size-text-lg);
+  line-height: var(--line-height-text-lg);
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+.evfb-panel-meta {
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.evfb-panel-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  margin-left: auto;
+}
+.evfb-panel-note {
+  margin: 0;
+  padding: 0 var(--spacing-2xl) var(--spacing-md);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-tertiary);
+}
+.evfb-panel-note strong {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.evfb-panel-foot {
+  margin: 0;
+  padding: var(--spacing-md) var(--spacing-2xl) var(--spacing-xl);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-tertiary);
+}
+
+/* 머리 오른쪽 한 줄 수치 «이름 값 이름 값» (원본 .summary__parts) */
+.evfb-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-xl);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-tertiary);
+}
+.evfb-parts strong {
+  margin-left: var(--spacing-xs);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* ── 줄 목록 — 한 항목 한 줄, 사이 1px 선. 머리 줄과 같은 격자(--evfb-cols) ── */
+.evfb-rows {
+  display: flex;
+  flex-direction: column;
+}
+.evfb-rows-head,
+.evfb-row {
+  display: grid;
+  grid-template-columns: var(--evfb-cols, minmax(0, 1fr) auto);
+  align-items: center;
+  column-gap: var(--spacing-lg);
+  padding: 0 var(--spacing-2xl);
+  box-sizing: border-box;
+}
+.evfb-rows-head {
+  min-height: 36px;
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  box-shadow: inset 0 -1px 0 var(--border-secondary);
+}
+.evfb-row {
+  min-height: 44px;
+  padding-top: var(--spacing-md);
+  padding-bottom: var(--spacing-md);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  color: var(--text-secondary);
+  box-shadow: inset 0 -1px 0 var(--border-secondary);
+}
+.evfb-rows > .evfb-row:last-child {
+  box-shadow: none;
+}
+.evfb-panel > .evfb-rows:last-child > .evfb-row:last-child {
+  border-radius: 0 0 var(--radius-2xl) var(--radius-2xl);
+}
+/*
+ * 줄 전체가 버튼인 목록(팀원 → 스레드, 팀원 스레드의 KR 줄). 버튼 자체에 격자를 걸지 않는다(check:classnames · PW-602) —
+ * 버튼은 줄 모양(여백 · 선 · 눌림)만 지고, 칸 나누기는 안쪽 `.evfb-row-grid` 가 맡는다.
+ */
+.evfb-row-btn {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: var(--spacing-md) var(--spacing-2xl);
+  border: none;
+  background: none;
+  font-family: inherit;
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  color: var(--text-secondary);
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+  box-shadow: inset 0 -1px 0 var(--border-secondary);
+}
+.evfb-row-btn:hover {
+  background: var(--row-hover-bg);
+}
+.evfb-row-grid {
+  display: grid;
+  grid-template-columns: var(--evfb-cols, minmax(0, 1fr) auto);
+  align-items: center;
+  column-gap: var(--spacing-lg);
+  min-height: 28px;
+}
+.evfb-rows > .evfb-row-btn:last-child {
+  box-shadow: none;
+}
+.evfb-panel > .evfb-rows:last-child > .evfb-row-btn:last-child {
+  border-radius: 0 0 var(--radius-2xl) var(--radius-2xl);
+}
+.evfb-row .is-num,
+.evfb-row-grid .is-num,
+.evfb-rows-head .is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.evfb-row .is-end,
+.evfb-row-grid .is-end,
+.evfb-rows-head .is-end {
+  justify-self: end;
+}
+.evfb-ellipsis {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.evfb-strong {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* 사람 — 24 원(회색 바탕 · 한 글자) + 이름 (+ 직함) (원본 .person · .avatar--xs.avatar--initial) */
+.evfb-person {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  min-width: 0;
+  max-width: 100%;
+}
+.evfb-person > .dp-avatar.evfb-avatar {
+  flex: none;
+  background: var(--colors-background-bgActive);
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+.evfb-person-text {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-md);
+  min-width: 0;
+}
+.evfb-person-name {
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.evfb-person-role {
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 상태 글자 — 딱지 대신 색 글자만 (원본 .status) */
+.evfb-status {
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--text-tertiary);
+}
+.evfb-status.is-progress { color: var(--utility-blue-600); }
+.evfb-status.is-success { color: var(--utility-green-600); }
+.evfb-status.is-warning { color: var(--text-warning-primary); }
+.evfb-status.is-danger { color: var(--text-error-primary); }
+.evfb-status.is-brand { color: var(--text-brand-secondary); }
+.evfb-status.is-muted { color: var(--text-quaternary); font-weight: 400; }
+.evfb-status.is-quiet { font-weight: 400; }
+
+
+/* 색 면 안내 (원본 .notice--warning · --error) */
+.evfb-notice {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-lg) var(--spacing-xl);
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  font-weight: 600;
+}
+.evfb-notice.is-warning {
+  background: var(--utility-warning-50);
+  color: var(--text-warning-primary);
+}
+.evfb-notice.is-error {
+  background: var(--utility-error-50);
+  color: var(--text-error-primary);
+}
+.evfb-notice > .evfb-notice-action {
+  margin-left: auto;
+}
+
+/* ── 한 판(.evfb-sheet) — 내 피드백은 띠·요청·목록·안내를 흰 판 하나에 선으로 가른다 (원본 .workspace--rows) ── */
+.evfb-sheet {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-width: 0;
+  border-radius: var(--radius-2xl);
+  background: var(--bg-quaternary);
+}
+.evfb-sheet > * + * {
+  box-shadow: inset 0 1px 0 var(--border-secondary);
+}
+.evfb-sheet > .evfb-notice {
+  margin: var(--spacing-xl) var(--spacing-2xl);
+  box-shadow: none;
+}
+.evfb-sheet > .evfb-notice + * {
+  box-shadow: none;
+}
+.evfb-sheet .evfb-panel {
+  border-radius: 0;
+  background: none;
+}
+
+/* 수치 띠 (원본 .stat-strip — 판 안에서는 바탕 없음) */
+.evfb-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  padding: var(--spacing-lg) 0;
+}
+.evfb-strip-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  min-width: 0;
+  padding: 0 var(--spacing-xl);
+}
+.evfb-strip-item + .evfb-strip-item {
+  box-shadow: inset 1px 0 0 var(--border-secondary);
+}
+.evfb-strip-label {
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.evfb-strip-value {
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 「내 OKR」 칸 — 이름·값 두 줄 옆에 펼침 화살표 */
+.evfb-strip-toggle {
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto;
+  justify-content: start;
+  align-items: center;
+  column-gap: var(--spacing-md);
+  row-gap: var(--spacing-xxs);
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.evfb-strip-toggle > svg {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  color: var(--text-tertiary);
+}
+
+/* ── 나란한 목록 — 같은 모양 목록을 열로, 열 사이는 여백(32)뿐 (원본 .lists) ── */
+.evfb-lists {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--spacing-4xl);
+  padding: var(--spacing-xl) var(--spacing-2xl) var(--spacing-md);
+}
+.evfb-lists-title {
+  margin: 0;
+  padding: 0 0 var(--spacing-xs);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.evfb-lists .evfb-row {
+  padding-left: 0;
+  padding-right: 0;
+  display: flex;
+  gap: var(--spacing-lg);
+}
+.evfb-lists .evfb-rows > .evfb-row:last-child,
+.evfb-lists .evfb-rows > .evfb-article:last-child {
+  box-shadow: none;
+}
+.evfb-list-label {
+  padding: var(--spacing-lg) 0 var(--spacing-xxs);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-tertiary);
+}
+.evfb-row-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.evfb-row-end {
+  margin-left: auto;
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+
+/* 글 한 항목 — 제목 한 줄 · 최근 글 두 줄 · 메타 한 줄 + 오른쪽 두 줄 값 (원본 .article · .value-pair) */
+.evfb-article {
+  display: flex;
+  gap: var(--spacing-xl);
+  width: 100%;
+  padding: var(--spacing-lg) 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  box-shadow: inset 0 -1px 0 var(--border-secondary);
+}
+.evfb-article:hover .evfb-article-open {
+  color: var(--text-secondary);
+}
+.evfb-article-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  flex: 1 1 0;
+  min-width: 0;
+}
+.evfb-article-title {
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.evfb-article-badge {
+  color: var(--text-tertiary);
+  font-weight: 400;
+}
+.evfb-article-body {
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.evfb-article-body.is-empty {
+  color: var(--text-tertiary);
+}
+.evfb-article-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-md);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-tertiary);
+}
+.evfb-article-open {
+  margin-left: auto;
+}
+.evfb-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex: none;
+  width: 88px;
+  white-space: nowrap;
+}
+.evfb-value-main {
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.evfb-value-sub {
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-tertiary);
+}
+.evfb-value .evfb-status {
+  font-weight: inherit;
+}
+
+/* 받은 요청 한 건 (원본 .fbme-req) */
+.evfb-req {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-xl);
+  padding: var(--spacing-xs) var(--spacing-2xl) var(--spacing-xl);
+}
+.evfb-req + .evfb-req {
+  padding-top: var(--spacing-xl);
+  box-shadow: inset 0 1px 0 var(--border-secondary);
+}
+.evfb-req-main {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  gap: var(--spacing-md);
+  min-width: 0;
+}
+.evfb-req-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-md);
+}
+.evfb-req-text {
+  margin: 0;
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.evfb-req-past {
+  margin: 0;
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-tertiary);
+}
+.evfb-req-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+.evfb-req-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+
+/* 진입점 안내 — 목록 아래 작은 글 한 줄 (원본 .fbme-intro) */
+.evfb-intro {
+  margin: 0;
+  padding: var(--spacing-lg) var(--spacing-2xl);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-tertiary);
+}
+.evfb-intro strong {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.evfb-skel {
+  padding: var(--spacing-2xl);
+}
+
+/* 빈 상태 — 판 안 회색 면 (원본 .empty--fill) */
+.evfb-fill {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  margin: 0 var(--spacing-2xl) var(--spacing-2xl);
+  padding: var(--spacing-xl);
+  border-radius: var(--radius-lg);
+  background: var(--bg-secondary);
+}
+.evfb-fill-title {
+  margin: 0;
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.evfb-fill-sub {
+  margin: 0;
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-secondary);
+}
+
+/* ── 팀 피드백 · 받은 요청 · 팀원 스레드 ── */
+.evfb-team-cols {
+  /* 팀원 · 직무 · 마지막 피드백 · 받은 요청 · 작성 (원본 .ft-cols) */
+  --evfb-cols: minmax(0, 5fr) minmax(0, 4fr) 132px 96px 108px;
+  column-gap: var(--spacing-xl);
+}
+.evfb-inbox-cols {
+  /* 마감 · 요청자 · 요청일 · 연결 대상 · 요청 · 작성 */
+  --evfb-cols: 56px minmax(0, 3fr) 96px minmax(0, 2.4fr) minmax(0, 3.4fr) auto;
+  column-gap: var(--spacing-xl);
+}
+.evfb-inbox-cols .evfb-req-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* 팀원 스레드 — 본문 + 오른쪽 컨텍스트 칸(360) (원본 .workspace--aside) */
+.evfb-thread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  border-top: 1px solid var(--border-secondary);
+}
+.evfb-thread > * {
+  min-width: 0;
+}
+.evfb-thread > * + * {
+  box-shadow: inset 1px 0 0 var(--border-secondary);
+}
+.evfb-thread-main {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: var(--spacing-md);
+}
+.evfb-thread-main > .evfb-notice {
+  margin: var(--spacing-xl) var(--spacing-2xl) 0;
+}
+.evfb-thread-group {
+  padding: var(--spacing-lg) var(--spacing-2xl) var(--spacing-xs);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-tertiary);
+}
+/* 팀원 스레드 한 줄 — KR 번호(28) · 제목/미리보기 · 끝 칸(건수 60 · 차례 52 · 진행률 36 · 열기) (원본 .fth-kr · .fth-end) */
+.evfb-thread-rows > .evfb-row,
+.evfb-row-btn.evfb-thread-line {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-lg);
+  min-height: 54px;
+}
+.evfb-thread-rows > .evfb-row:last-child,
+.evfb-thread-rows > .evfb-row-btn:last-child {
+  box-shadow: inset 0 -1px 0 var(--border-secondary);
+}
+.evfb-thread-main > .evfb-thread-rows:last-child > .evfb-row:last-child,
+.evfb-thread-main > .evfb-thread-rows:last-child > .evfb-row-btn:last-child {
+  box-shadow: none;
+}
+.evfb-thread-kr {
+  flex: none;
+  width: 28px;
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-tertiary);
+}
+.evfb-thread-preview {
+  display: flex;
+  gap: var(--spacing-md);
+  min-width: 0;
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-tertiary);
+}
+.evfb-thread-preview > :not(:last-child) {
+  flex: none;
+}
+.evfb-thread-preview > :last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.evfb-thread-end {
+  display: grid;
+  grid-template-columns: 60px 52px 36px auto;
+  align-items: center;
+  column-gap: var(--spacing-lg);
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: var(--font-size-text-sm);
+}
+.evfb-thread-end > .is-num {
+  text-align: right;
+}
+.evfb-thread-clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.evfb-thread-sub {
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.evfb-thread-open {
+  font-size: var(--font-size-text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+.evfb-thread-req {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xl);
+  padding: var(--spacing-xs) var(--spacing-2xl) var(--spacing-lg);
+}
+.evfb-thread-req + .evfb-thread-req {
+  padding-top: var(--spacing-lg);
+  box-shadow: inset 0 1px 0 var(--border-secondary);
+}
+.evfb-thread-req-head {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-md);
+  padding: var(--spacing-xl) var(--spacing-2xl) var(--spacing-md);
+}
+.evfb-aside {
+  display: flex;
+  flex-direction: column;
+}
+.evfb-aside-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  width: 100%;
+  padding: var(--spacing-lg) var(--spacing-2xl);
+  border: none;
+  border-bottom: 1px solid var(--border-secondary);
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.evfb-aside-toggle > svg {
+  flex: none;
+  margin-left: auto;
+  color: var(--text-tertiary);
+}
+.evfb-aside-body {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--spacing-2xl) var(--spacing-md);
+}
+.evfb-aside-body .evfb-row {
+  padding-left: 0;
+  padding-right: 0;
+  display: flex;
+  gap: var(--spacing-lg);
+}
+
+/* ── 피드백 관리 — 위 요약 패널 · 두 열(필요 멤버 | 팀별 커버리지) · 매니저 활동 ── */
+.evfb-hr-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.evfb-hr-kpi {
+  margin: var(--spacing-md) var(--spacing-2xl) var(--spacing-2xl);
+  border-radius: var(--radius-lg);
+  background: var(--bg-secondary);
+}
+.evfb-hr-kpi .evfb-strip-value {
+  font-size: var(--font-size-text-sm);
+}
+.evfb-atrisk-cols {
+  --evfb-cols: minmax(0, 1.2fr) minmax(0, 2fr) 96px minmax(0, 1fr) auto;
+}
+.evfb-cov-cols {
+  --evfb-cols: minmax(0, 1.4fr) minmax(0, 1.2fr) 72px 40px;
+  min-height: 40px;
+}
+.evfb-mgr-cols {
+  --evfb-cols: 24px minmax(0, 3fr) minmax(0, 3.6fr) 72px 72px 72px 72px 96px;
+}
+.evfb-bar {
+  display: block;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+.evfb-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+}
+.evfb-bar > span.is-success { background: var(--utility-green-400); }
+.evfb-bar > span.is-warning { background: var(--utility-warning-300); }
+.evfb-bar > span.is-danger { background: var(--utility-error-300); }
+
+/* 기간 칸 이름표 — 시안은 회색 보통 글자(.tone-tertiary) */
+.evfb-root .evf-period-label,
+.evfb-headtools .evf-period-label {
+  font-weight: 500;
+  color: var(--text-tertiary);
+}
+.evfb-panel-tools .evf-period-label {
+  font-size: var(--font-size-text-xs);
+  font-weight: 400;
+}
+
+/* 팀 커버리지 기준선(PW-1047 ⑥) — 막대 위 점선. 시안에는 없지만 정책이 둔 기준이라 남긴다. */
+.evfb-bar-target {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  border-left: 1.5px dashed var(--text-quaternary);
+}
+.evfb-hr-grid .evfb-row,
+.evfb-mgr-cols.evfb-row {
+  min-height: 40px;
+  padding-top: var(--spacing-sm);
+  padding-bottom: var(--spacing-sm);
+}
+
+/* ── 스레드 창 (FeedbackThreadPanel) — 🔴 2026-12-09 사용자 결정: 오른쪽 옆 패널 대신 가운데 창(공용 ModalShell).
+   폭 640 · 높이는 내용만큼(화면 넘치면 가운데 대화만 스크롤) · 아래 작성 칸은 창 바닥에 붙는다. */
+.tl-group-modal.evfb-thread-modal {
+  width: 640px;
+  height: auto;
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 48px);
+}
+.tl-group-modal.evfb-thread-modal .evfb-thread-modal-content {
+  gap: var(--spacing-xl);
+  overflow-y: auto;
+  padding-bottom: var(--spacing-3xl);
+}
+.evfb-thread-modal .tl-group-modal-title {
+  font-size: var(--font-size-text-lg);
+  line-height: var(--line-height-text-lg);
+  overflow-wrap: anywhere;
+}
+.evfb-thread-modal .tl-group-modal-desc {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.evfb-thread-modal-body > .evc-shell-thread-list {
+  padding: 0;
+}
+/* 아래 작성 칸 — 칸 자체가 안쪽 여백을 갖는다(요청 작성 · 팀 피드백 작성) */
+.evfb-thread-modal > .tl-group-modal-actions {
+  display: block;
+  padding: 0;
+}
+.evfb-thread-modal > .tl-group-modal-actions > * {
+  border-radius: 0 0 16px 16px; /* TODO: token 없음 — 창 모서리(modal-shell 16)와 맞춤 */
+}
+.evfb-thread-modal .fbmgr-thread-title-text {
+  font-size: inherit;
+  line-height: inherit;
+}
+/* 아래 [피드백 요청] — 점선 상자 버튼 대신 표준 버튼 한 개를 오른쪽에 (2026-12-09 사용자 지적) */
+.evfb-req-open-row {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--spacing-xl) 48px var(--spacing-3xl);
+}
+.evfb-req-compose {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding: var(--spacing-xl) 48px var(--spacing-3xl);
+}
+
+/* 목록을 못 불러왔을 때 시트 안 한 줄 — 안내 + 오른쪽 [다시 시도] (원본 feedback-me.html?state=okr-error) */
+.evfb-failed-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-md) var(--spacing-2xl);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  color: var(--text-secondary);
+}

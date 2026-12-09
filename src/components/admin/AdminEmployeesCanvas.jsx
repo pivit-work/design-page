@@ -113,7 +113,7 @@ const DEFAULT_LABELS = {
     nextCycle: (date) => `좌석 증감은 다음 청구일(${date})에 반영`,
     billingBlocked: '결제수단 미등록 — 좌석을 늘릴 수 없습니다',
     seatCapReached: 'Free 상한 도달 — 업그레이드 필요',
-    goBilling: '결제·구독 →',
+    goBilling: '결제·구독',
     suspendedStatus: '이용 정지',
     suspendedNote: '정지 중에는 구성원을 늘리거나 줄일 수 없습니다. 결제하시면 그 순간 다시 이용하고, 결제한 날이 새 청구일이 됩니다.',
   },
@@ -375,8 +375,8 @@ const DEFAULT_LABELS = {
   },
   /* 구성원 상세 페이지 (pivit-work PW-2797) — 앱이 ko.json 으로 덮는다 */
   detail: {
-    prev: '‹ 이전',
-    next: '다음 ›',
+    prev: '이전',
+    next: '다음',
     edit: '수정',
     back: '목록으로',
     employSection: '고용 정보',
@@ -385,7 +385,7 @@ const DEFAULT_LABELS = {
     saveFailed: '저장하지 못했어요. 다시 시도해 주세요.',
     ceoOn: '대표로 지정됨',
     concurrentMore: '외 {count}',
-    salaryHistory: '이력 →',
+    salaryHistory: '이력',
     photoBio: '프로필 사진 · 자기소개',
     bioEmpty: '자기소개 미입력',
     tabs: { person: '인사 정보', org: '조직 정보', work: '근무·고용', comp: '보상', records: 'HR 기록', history: '변경 이력' },
@@ -706,7 +706,7 @@ const DEFAULT_LABELS = {
     /** 섹션 머리 아래 회색 한 줄 — 조직단위 설정 머리와 같은 정의 · 같은 숫자(PW-3628). */
     leaderlessLine: '조직장 미지정 조직 {count}곳',
     leaderlessEmpty: ' · 빈 조직 {count}곳',
-    leaderlessGo: '조직단위 설정 →',
+    leaderlessGo: '조직단위 설정',
     leaderGapPill: '{count}건',
     leaderGapEmpty: '조직장이 비어 매니저가 없는 구성원이 없습니다',
     leaderGapMeta: '조직장이 비어 매니저가 없는 구성원 {count}명',
@@ -6345,11 +6345,11 @@ function DetailPageHead({ member, labels, renderAvatar, deptText, dutyText, page
         <div className="admin-emp-detail-nav">
           <div className="admin-emp-detail-pager">
             <Button variant="secondary" size="sm" disabled={busy || !page.canPrev} onClick={() => onMove(page.onPrev)} data-testid="employees-detail-prev">
-              {L.prev || '‹ 이전'}
+              {L.prev || '이전'}
             </Button>
             <span className="admin-emp-detail-pos" data-testid="employees-detail-position">{page.pos} / {page.total}</span>
             <Button variant="secondary" size="sm" disabled={busy || !page.canNext} onClick={() => onMove(page.onNext)} data-testid="employees-detail-next">
-              {L.next || '다음 ›'}
+              {L.next || '다음'}
             </Button>
           </div>
           {canEdit && !page.editing && page.tab !== 'history' && !page.loadFailed && (
@@ -8841,7 +8841,7 @@ function EmployeesEditPanel({
             <>
               <SectionLabel>{labels.panel.paySection}</SectionLabel>
               {reading ? (
-                /* 읽기 — «연봉» 한 줄 · [이력 →]은 그 줄 오른쪽 작은 흰 버튼(PW-2895 시안 · 기획서도 연봉 옆 버튼) */
+                /* 읽기 — «연봉» 한 줄 · [이력]은 그 줄 오른쪽 작은 흰 버튼(PW-2895 시안 · 기획서도 연봉 옆 버튼) */
                 <div className="admin-emp-detail-read-grid">
                   <DetailReadField label={labels.panel.salary} full testId="employees-detail-read-salary">
                     {archivedNow ? (
@@ -8856,7 +8856,7 @@ function EmployeesEditPanel({
                         </span>
                         {onLoadSalaryHistory && (
                           <Button variant="secondary" size="sm" onClick={() => setSalaryOpen(true)} data-testid="employees-panel-salary-history">
-                            {labels.detail?.salaryHistory || '이력 →'}
+                            {labels.detail?.salaryHistory || '이력'}
                           </Button>
                         )}
                       </span>
@@ -8889,7 +8889,7 @@ function EmployeesEditPanel({
                     onClick={() => setSalaryOpen(true)}
                     data-testid="employees-panel-salary-history"
                   >
-                    {page ? (labels.detail?.salaryHistory || '이력 →') : (<><IconSalary size={14} />{labels.panel.salaryHistory}</>)}
+                    {page ? (labels.detail?.salaryHistory || '이력') : (<><IconSalary size={14} />{labels.panel.salaryHistory}</>)}
                   </button>
                 )}
               </div>

@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { AlertIcon, InfoIcon } from './evalIcons.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import Checkbox from '../shared/Checkbox.jsx';
@@ -170,7 +171,15 @@ export default function EvalCycleReportSettings({
   onChangeObjectionDecider,
   calibrationEnabled = true,
   labels: providedLabels,
+  /**
+   * 평가 시안 `cycle-manage-report.html` — `'split'` 이면 두 열: 왼쪽 설정 판(구성 · 채널 · 이의 …),
+   * 오른쪽 «리포트가 보이는 시점» 판. ⛔ 안 넘기면(`'stack'`) 종전처럼 카드를 위아래로 쌓는다.
+   */
+  layout = 'stack',
 }) {
+  const split = layout === 'split';
+  const Wrap = split ? 'div' : Fragment;
+  const wrapProps = split ? { className: 'evrs-split', 'data-testid': 'evrs-split' } : {};
   const L = { ...DEFAULT_LABELS, ...(providedLabels || {}) };
   const requiredSet = new Set(requiredSections);
   const timeline = { ...DEFAULT_TIMELINE, ...(L.timelineRows || {}) };
@@ -179,7 +188,7 @@ export default function EvalCycleReportSettings({
     channelOptions.length > 0 && channelOptions.every((k) => lockedChannels.includes(k));
 
   return (
-    <>
+    <Wrap {...wrapProps}>
       {generatedCount > 0 && (
         /* M4 — 이미 생성된 리포트에 소급하지 않는다 (정책 §4.6.7 · §8.3). */
         <p className="evx-notice evc-manage-lock" data-testid="evrs-generated">
@@ -368,7 +377,7 @@ export default function EvalCycleReportSettings({
       )}
 
       {/* ㉱ 읽기 전용 — 정본 §8.6 을 화면으로 옮긴 것이지 새 규칙이 아니다. */}
-      <section className="evc-card">
+      <section className={`evc-card${split ? ' evrs-timeline-card' : ''}`}>
         {/* PW-2646 — «정해진 순서» 설명과 본부장 승인 각주는 제목 옆 ⓘ 하나로. 표는 그대로. */}
         <h3 className="evc-card-name evrs-card-name">
           {L.timelineTitle}
@@ -438,6 +447,6 @@ export default function EvalCycleReportSettings({
           </button>
         </div>
       )}
-    </>
+    </Wrap>
   );
 }

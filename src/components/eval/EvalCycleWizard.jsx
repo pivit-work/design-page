@@ -24,6 +24,7 @@ import Tooltip from '../shared/Tooltip.jsx';
 import Toast from '../shared/Toast.jsx';
 import Stack from '../shared/Stack.jsx';
 import EvalHintTip from './EvalHintTip.jsx';
+import RosterTable from '../shared/RosterTable.jsx';
 import { joinHintSentences } from './joinHintSentences.js';
 import MemberAiButton from '../oneonone/MemberAiButton.jsx';
 import {
@@ -2193,6 +2194,8 @@ function CommitteeCard({
   card,
   onUpdate,
   onRemove,
+  /** 화면 모양(cycle-wizard-step5.html) — 대상(왼쪽) · 참여 위원(오른쪽) 두 칸. 기본 false 면 종전 한 열. */
+  page = false,
   labels: L,
   targetMembers,
   /** PW-550 — 잠긴 카드가 서버 명단을 찾는 후보 전체(퇴사자 포함). 없으면 targetMembers. */
@@ -2358,9 +2361,12 @@ function CommitteeCard({
     : [];
   const autoCommitteeIds = autoCommitteeAll.filter((id) => !committeeSelectedIds.has(id));
 
+  // 종전(한 열)에는 감싸는 요소를 두지 않아 카드 안 간격이 그대로다.
+  const MembersCol = page ? 'div' : Fragment;
   return (
     <section
-      className={`evc-wiz-calibcard${complete ? '' : ' is-incomplete'}`}
+      id={page ? card.key : undefined}
+      className={`evc-wiz-calibcard${complete ? '' : ' is-incomplete'}${page ? ' is-page' : ''}`}
       data-testid="evc-wiz-calibcard"
     >
       <div className="evc-wiz-calibcard-head">
@@ -2747,7 +2753,8 @@ function CommitteeCard({
         </div>
       </div>
 
-      {/* ② 참여 위원 — 대상이 정해진 뒤에 고른다 */}
+      {/* ② 참여 위원 — 대상이 정해진 뒤에 고른다. 화면 모양에서는 오른쪽 칸 하나로 묶는다. */}
+      <MembersCol {...(page ? { className: 'evc-wiz-calibcard-members' } : {})}>
       <div className="evc-wiz-calibscope-head is-committee">
         <span className="evc-wiz-calibscope-num">2</span>
         <span className="evc-wiz-calibscope-title">
@@ -2956,10 +2963,13 @@ function CommitteeCard({
               key={g.key}
               data-testid={`evc-wiz-committee-group-${g.key}`}
             >
+              {/* 묶음 이름(labels.wizardCommitteeLead/Senior)을 줄 때만 머리를 세운다 — 이름 없이 수(«8»)만 한 줄로 떠 있었다 */}
+              {L[g.labelKey] && (
               <div className="evc-wiz-committee-group-head">
                 {L[g.labelKey]}
                 <span className="evc-wiz-committee-group-count">{g.items.length}</span>
               </div>
+              )}
               <div className="evc-wiz-committee-list">
                 {g.items.map((c) => {
                   const idx = committee.indexOf(c.id);
@@ -3004,6 +3014,7 @@ function CommitteeCard({
           ))}
         </>
       )}
+      </MembersCol>
     </section>
   );
 }
@@ -3364,6 +3375,22 @@ export default function EvalCycleWizard({
    * ⛔ 넘기지 않으면(`null`) 종전 그대로다. 기존 경로의 시각은 바뀌지 않는다.
    */
   singleStep = null,
+  /**
+   * 평가 시안(design-agent `screens/eval/cycle-wizard-step{1..6}.html` · PLAN §3-D «위자드 공통 틀»)은 위자드를
+   * 창이 아니라 «화면»으로 그린다 — 앱 틀 안에 «← 제목» 줄 · 단계 표 · 본문 · 아래 버튼 줄.
+   * `'page'` 면 창 틀(ModalShell) 없이 그 모양으로 그린다. ⛔ 안 넘기면(`'modal'`) 종전 그대로다.
+   */
+  presentation = 'modal',
+  /**
+   * 처음 채워 둘 값 — 초안(`draftState`)과 같은 모양이지만 «이어쓰기»가 아니다(배너·제목 꼬리 없음).
+   * 이어쓰기 값이 있으면 그것이 먼저다. 관리 모드에서는 읽지 않는다. ⛔ 안 넘기면 종전 그대로(빈 값·기본값)다.
+   */
+  initialValues = null,
+  /**
+   * 단계가 바뀔 때 `(stepIndex) => void`. 화면으로 띄울 때 주소(단계별 화면 id)를 함께 옮기려는 소비 측이 쓴다.
+   * 안 넘기면 종전 그대로다.
+   */
+  onStepChange,
   /** 인라인일 때 저장 버튼에 쓸 문구 키(없으면 `saveChanges`). */
   singleStepSaveLabel = null,
   /**
@@ -3508,6 +3535,16 @@ export default function EvalCycleWizard({
   const openedManage = isManage && !!cycle?.status && cycle.status !== 'draft';
   /** 인라인 단일 단계인가. 숫자 0 도 유효한 단계라 `!= null` 로 판정한다. */
   const isSingleStep = singleStep != null;
+  /**
+   * 평가 시안 «화면» 본문 모양(cycle-wizard-step{1..6}.html) — `presentation="page"` 일 때만.
+   * 한 단계만 연 관리 탭(`singleStep`)도 `'page'` 를 넘기면 같은 본문 모양을 따른다(cycle-manage-sheet·schedule·targets·committee).
+   * ⛔ `'modal'`(기본)이면 종전 창 본문 그대로다.
+   */
+  const isPage = presentation === 'page';
+  /* 3단계 화면 모양 — 원본 cycle-wizard-step3.html 은 단계 표 한 장에서 줄을 고르면 그 단계 상세가 아래에 뜬다. 고른 단계 id. */
+  const [schedSel, setSchedSel] = useState(null);
+  /* 5단계 화면 모양 — 원본 cycle-wizard-step5.html 은 왼쪽 위원회 목록에서 고른 한 개만 오른쪽에 편다. 고른 카드 key. */
+  const [committeeSel, setCommitteeSel] = useState(null);
   const initialSeq = cycle?.reviewSequence ?? null;
   /**
    * PW-440 — 초안 기능이 켜졌는가. 관리 모드에서는 항상 꺼진다(§5.1-A-1).
@@ -3516,8 +3553,11 @@ export default function EvalCycleWizard({
    * 않는다 — 이펙트로 뒤늦게 덮어쓰면 사용자가 이미 고친 값을 되돌리게 된다.
    */
   const draftEnabled = !!onSaveDraft && !isManage;
-  const D = draftEnabled && draftState ? draftState : null;
-  const isDraftResume = !!D;
+  const resumeState = draftEnabled && draftState ? draftState : null;
+  const isDraftResume = !!resumeState;
+  /* `initialValues` — 이어쓰기가 아닌 «처음 채워 둘 값»(초안과 같은 모양). 이어쓰기 줄·이어서 작성 제목은 뜨지 않는다.
+     평가 시안 위자드 화면이 원본 예시 값(사이클 이름 · 기간 · 리뷰 종류 …)을 채워 보이려고 쓴다. */
+  const D = resumeState ?? (!isManage && initialValues ? initialValues : null);
   /** PW-822 — 관리 모드의 위원회 프리필. 초안이 있으면 초안이 먼저다(관리 모드엔 초안이 없다). */
   const CI = !D && isManage && committeeInitial ? committeeInitial : null;
 
@@ -5132,6 +5172,7 @@ export default function EvalCycleWizard({
     const offsetOk = reminderOffsetOk(rm);
     return (
       <SidePanelShell
+        centered
         onClose={close}
         closeOnEscape
         zIndex={1001}
@@ -8358,6 +8399,7 @@ export default function EvalCycleWizard({
     // [PW-1841] AI 가 채운 단계에서 앞으로 넘어가면 «확인 전» 을 지운다.
     if (target > step) setAiUnconfirmedSteps((prev) => prev.filter((s) => s !== step));
     setStep(target);
+    onStepChange?.(target);
     // 이동한 «최종» 단계를 담는다 — `step` 은 이 렌더의 값이라 아직 예전 단계다.
     if (!draftEnabled) return;
     if (orgScopeProvisional) setDeferredStepSave({ step: target });
@@ -9168,6 +9210,202 @@ export default function EvalCycleWizard({
     return { name: name || L.draftUntitled, tag };
   })();
 
+  /**
+   * 1단계 «평가 종류 선택» — 화면 모양(`isPage`). 원본 cycle-wizard-step1.html `.s1-types`:
+   * 한 종류 = 체크 한 줄(이름 + 설명), 그 종류가 여는 설정(동료 지정 방식 · 하향 차수)은 그 줄 아래 묶음 상자.
+   * 값·판정은 창 모양과 같은 상태를 쓴다 — 모양만 다르다.
+   */
+  const S1_TYPE_PHASE = { self: 'phaseSelf', peer: 'phasePeer', upward: 'phaseUpward', leader: 'phaseLeader' };
+  const S1_TYPE_DESC = {
+    self: L.reviewTypeDescSelf,
+    peer: L.reviewTypeDescPeer,
+    upward: L.reviewTypeDescUpward,
+    leader: L.reviewTypeDescLeader,
+  };
+  const S1_MODE_DESC = {
+    ai_recommend: L.modeAiRecommendDesc,
+    self_select: L.modeSelfSelectDesc,
+    leader_assign: L.modeLeaderAssignDesc,
+    hr_assign: L.modeHrAssignDesc,
+  };
+  /* 6단계 화면 모양 «확인 목록» 줄들 — 원본 cycle-wizard-step6.html. 줄 값에 이동 함수를 싣거나 렌더 안 즉시 실행
+     함수로 그리면 ref 를 읽는 이동 함수가 렌더 중에 불리는 것으로 잡혀(react-hooks/refs) 값만 두고 버튼에서 고른다. */
+  // 3단계 표에서 고른 단계 — 아직 안 골랐거나 고른 단계가 목록에서 빠지면 첫 사용 단계.
+  const s3SelId =
+    (schedSel && displayPhases.some((p) => p.id === schedSel) && schedSel) ||
+    displayPhases.find((p) => !disabledPhases.has(p.id))?.id ||
+    displayPhases[0]?.id;
+  const s6MissingTpl = confirmRows.filter((row) => !row.confirmed);
+  const s6Checks = [
+    {
+      key: 'tpl',
+      title: L.s6CheckTemplates,
+      bad: s6MissingTpl.length > 0,
+      note: s6MissingTpl.length > 0 ? `${s6MissingTpl.map((row) => row.shortLabel).join('·')} ${L.tplConfirmSummaryMissing}` : null,
+      goLabel: L.tplConfirmSummaryGo,
+    },
+    leaderSectionOn && {
+      key: 'leader',
+      title: L.s6CheckLeader,
+      bad: !leaderConfirmed,
+      note: !leaderConfirmed ? L.leaderOpenBlockUnconfirmed : null,
+      goLabel: L.leaderAsgGoConfirm,
+    },
+    calibrationOn && { key: 'committee', title: L.wizardStepCommittee, bad: false },
+  ].filter(Boolean);
+  const s6Blocked = s6Checks.some((c) => c.bad) || openBlockedByGrades;
+
+  const s1TypesPage = isPage && step === 0 && (
+    <>
+      <div className="evc-s1-head">
+        <h3 className="evc-wiz-card-title">
+          {L.basicCardReview}
+          {aiUnconfirmedBadge(0, 'evc-wiz-ai-unconfirmed-0')}
+        </h3>
+        <span className="evc-s1-meta">{L.reviewTypesMeta}</span>
+      </div>
+      <p className="evc-s1-line">
+        {L.reviewTypesScopeNote}
+      </p>
+      {reviewTypes.length === 0 && (
+        <p className="evc-wiz-warn" data-testid="evc-wiz-alltype-off">{L.allTypesOffWarn}</p>
+      )}
+      <ul className="evc-s1-types">
+        {['self', 'peer', 'upward', 'leader'].map((t) => {
+          const on = reviewTypes.includes(t);
+          return (
+            <li key={t} className="evc-s1-type">
+              <Checkbox
+                className="dp-check evc-s1-type-head"
+                inputClassName="dp-check-input"
+                checked={on}
+                onChange={() => toggleType(t)}
+                data-testid={`evc-wiz-type-${t}`}
+                label={
+                  <>
+                    <span className="evc-s1-type-name">{L[S1_TYPE_PHASE[t]] ?? L[REVIEW_TYPE_KEYS[t]]}</span>
+                    <span className="evc-s1-type-desc">{S1_TYPE_DESC[t]}</span>
+                  </>
+                }
+              />
+              {t === 'peer' && on && (
+                <div className="evc-s1-sub">
+                  <p className="evc-s1-sub-title">
+                    <strong>{L.peerAssignModeLabel}</strong>
+                    <span className="evc-s1-line">{L.peerAssignModeMeta}</span>
+                  </p>
+                  <div className="evc-s1-set">
+                    {PEER_MODES.map((m) => (
+                      <Checkbox
+                        key={m.key}
+                        className="dp-check evc-s1-set-row"
+                        inputClassName="dp-check-input"
+                        checked={peerAssignModes.includes(m.key)}
+                        onChange={() => togglePeerMode(m.key)}
+                        data-testid={`evc-wiz-mode-${m.key}`}
+                        label={
+                          <span className="evc-s1-two">
+                            <span className="evc-s1-two-name">
+                              {L[m.label]}
+                              {m.badge && <span className="evc-s1-badge">{L[m.badge]}</span>}
+                            </span>
+                            <span className="evc-s1-two-desc">{S1_MODE_DESC[m.key]}</span>
+                          </span>
+                        }
+                      />
+                    ))}
+                  </div>
+                  {showPeerFallback && (
+                    <>
+                      <div className="evc-s1-field-row" data-testid="evc-wiz-peer-fallback">
+                        <span className="evc-s1-field-label">{L.peerFallbackLabel}</span>
+                        <SegmentedControl
+                          ariaLabel={L.peerFallbackLabel}
+                          value={peerFallback}
+                          onChange={setPeerFallback}
+                          items={[
+                            { value: 'manual', label: L.peerFallbackManual, testId: 'evc-wiz-peer-fallback-manual' },
+                            { value: 'org_chart', label: L.peerFallbackOrgChart, testId: 'evc-wiz-peer-fallback-org_chart' },
+                          ]}
+                        />
+                      </div>
+                      <p className="evc-s1-line">
+                        {peerFallback === 'org_chart' ? L.peerFallbackOrgChartHint : L.peerFallbackManualHint}
+                      </p>
+                      {/* 원본 «AI 추천만 고르면 빈 사람은 오픈 뒤 리더가 직접» 경고 상자 — 다른 지정 방식을 함께 고르면 사라진다. */}
+                      {peerFallback !== 'org_chart' && peerAssignModes.length === 1 && (
+                        <div className="evc-s1-notice" role="status">
+                          <AlertIcon size={20} />
+                          <p>
+                            {L.peerAiOnlyWarn}
+                          </p>
+                        </div>
+                      )}
+                    </>
+                  )}
+                  {!openedManage && L.peerSmallTeamNote && (
+                    <p className="evc-s1-line" data-testid="evc-wiz-peer-small-team">{L.peerSmallTeamNote}</p>
+                  )}
+                  {L.peerVisibilityMovedNote && (
+                    <div className="evc-s1-moved">
+                      <p className="evc-s1-moved-title">{L.peerVisibilityMovedTitle}</p>
+                      <p className="evc-s1-line">{L.peerVisibilityMovedNote}</p>
+                    </div>
+                  )}
+                </div>
+              )}
+              {t === 'leader' && on && (
+                <div className="evc-s1-sub" data-testid="evc-wiz-leader-rounds">
+                  <div className="evc-s1-field-row">
+                    <span className="evc-s1-field-label">
+                      {L.leaderRoundsLabel}
+                      {leaderRoundsMaxStatus === 'ready' && (
+                        <EvalHintTip
+                          text={`${leaderMax > 1 ? fill(L.leaderRoundsHintMax, { max: leaderMax }) : L.leaderRoundsHintSingle} ${L.leaderRoundsHintSequential}`}
+                          testId="evc-wiz-leader-rounds-hint"
+                        />
+                      )}
+                    </span>
+                    {leaderRoundsMaxStatus === 'loading' ? (
+                      <span className="evc-s1-line" data-testid="evc-wiz-leader-rounds-loading">{L.leaderRoundsLoading}</span>
+                    ) : (
+                      <SegmentedControl
+                        ariaLabel={L.leaderRoundsLabel}
+                        value={leaderRounds}
+                        onChange={requestLeaderRounds}
+                        items={Array.from({ length: leaderRoundChoices }, (_, i) => ({
+                          value: i + 1,
+                          label: i === 0 ? L.leaderRoundsOne : fill(L.leaderRoundsUpTo, { n: i + 1 }),
+                          testId: `evc-wiz-leader-rounds-${i + 1}`,
+                        }))}
+                      />
+                    )}
+                  </div>
+                  {leaderRoundsMaxStatus === 'ready' && leaderMax <= 1 && (
+                    <p className="evc-s1-line" data-testid="evc-wiz-leader-rounds-single">{L.leaderRoundsHintSingle}</p>
+                  )}
+                  {leaderRoundsMaxStatus === 'error' && (
+                    <p className="evc-wiz-warn" role="alert" data-testid="evc-wiz-leader-rounds-error">
+                      {L.leaderRoundsLoadError}
+                      {onReloadLeaderRoundsMax && (
+                        <>
+                          {' '}
+                          <button type="button" className="evc-link-btn" onClick={() => onReloadLeaderRoundsMax()} data-testid="evc-wiz-leader-rounds-retry">
+                            {L.leaderRoundsRetry}
+                          </button>
+                        </>
+                      )}
+                    </p>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+
   const wizardContent = (
     <>
         {/* PW-440 — 이어쓰기로 열렸다는 사실과 «언제·누가» 저장했는지를 먼저 알린다.
@@ -9225,7 +9463,7 @@ export default function EvalCycleWizard({
                   (이미 값이 들어 있는 사이클을 프리셋으로 덮어쓰는 건 수정이 아니다). */}
               {/* PW-1459 §5.9 — 이전 사이클·저장한 설정이 하나도 없어도 자리는 둔다. 열면
                   「이전 사이클이 없습니다. 새로 작성하세요.」가 뜬다. */}
-              {!isManage && (onLoadPreset || onLoadPastCycle || onAiSetupDraft) && (
+              {!isPage && !isManage && (onLoadPreset || onLoadPastCycle || onAiSetupDraft) && (
                 /* PW-2104 — 회색 상자와 «이전 사이클 0개 · 저장된 설정 0개» 문장을 걷고 오른쪽 위 버튼만 둔다.
                    불러올 것이 없어도 버튼은 남긴다(정책 §5.9 — 열면 «이전 사이클이 없습니다»). */
                 <div className="evc-wiz-preset-load evc-wiz-start-actions" data-testid="evc-wiz-preset-load">
@@ -9295,8 +9533,9 @@ export default function EvalCycleWizard({
                 <div>
                   <label className="evc-field-label">
                     {req(L.periodStartDate ?? L.startDate)}
-                    {/* [PW-1591 J-1 · 정책 §5.1-B] 이 기간이 무엇을 자르는지 — 늘 보이던 회색 줄을 ⓘ 로 옮겼다 (PW-2646). */}
-                    <EvalHintTip text={L.periodUsageNote} testId="evc-wiz-period-usage" />
+                    {/* [PW-1591 J-1 · 정책 §5.1-B] 이 기간이 무엇을 자르는지 — 늘 보이던 회색 줄을 ⓘ 로 옮겼다 (PW-2646).
+                        화면 모양은 원본처럼 기간 칸 아래 회색 줄로 적는다. */}
+                    {!isPage && <EvalHintTip text={L.periodUsageNote} testId="evc-wiz-period-usage" />}
                   </label>
                   <DateField
                     value={dateShown('start')}
@@ -9330,13 +9569,24 @@ export default function EvalCycleWizard({
                   {/* [PW-536 · 정책 §5.2.1-A] 이 기간은 «무엇을 평가하는가» 다.
                       «언제 진행하는가» 는 3단계 「일정 시작일」이 정한다 — 두 축이
                       다르다는 것을 값을 넣는 그 자리에서 알린다. */}
-                  {L.periodScheduleHint && (
+                  {!isPage && L.periodScheduleHint && (
                     <p className="evc-field-note" data-testid="evc-wiz-period-hint">
                       {L.periodScheduleHint}
                     </p>
                   )}
                 </div>
               </div>
+              {/* 화면 모양 — 원본 `.s1-line` 두 줄(기간 칸 아래 전폭). */}
+              {isPage && (
+                <div className="evc-s1-lines">
+                  {L.periodScheduleHint && (
+                    <p className="evc-s1-line" data-testid="evc-wiz-period-hint">{L.periodScheduleHint}</p>
+                  )}
+                  {L.periodUsageNote && (
+                    <p className="evc-s1-line" data-testid="evc-wiz-period-usage">{L.periodUsageNote}</p>
+                  )}
+                </div>
+              )}
               {/* [PW-2135 J-2b · 정책 §5.1-B] 미래 기간은 막지 않고 알린다 — 값에 따라 한 줄만. */}
               {periodFutureNote && (
                 <p className="evx-notice is-warn" role="status" data-testid="evc-wiz-period-future">
@@ -9382,9 +9632,45 @@ export default function EvalCycleWizard({
                 />
               )}
 
+              {/* 화면 모양 — 원본 `.group` 두 줄: «이전 설정에서 시작하기 · 불러오기» / «AI 로 평가 초안 만들기 · 초안 만들기». */}
+              {isPage && !isManage && (onLoadPreset || onLoadPastCycle || onAiSetupDraft) && (
+                <div className="evc-s1-group" data-testid="evc-wiz-preset-load">
+                  {(onLoadPreset || onLoadPastCycle) && (
+                    <button
+                      type="button"
+                      className="evc-s1-group-row is-link"
+                      onClick={() => setPresetDialogOpen(true)}
+                      data-testid="evc-wiz-preset-open"
+                    >
+                      <span className="evc-s1-two">
+                        <span className="evc-s1-two-name">{L.presetLoadOpen}</span>
+                        <span className="evc-s1-two-desc">
+                          {L.presetLoadDesc}
+                        </span>
+                      </span>
+                      <span className="evc-s1-go">{L.presetLoadGo}</span>
+                    </button>
+                  )}
+                  {onAiSetupDraft && (
+                    <div className="evc-s1-group-row">
+                      <span className="evc-s1-two">
+                        <span className="evc-s1-two-name">{L.aiSetupRowTitle}</span>
+                        <span className="evc-s1-two-desc">
+                          {L.aiSetupRowDesc}
+                        </span>
+                      </span>
+                      <button type="button" className="evc-btn is-ghost is-sm evcb-btn" onClick={requestAiSetup} data-testid="evc-wiz-ai-setup-open">
+                        {aiSetupApplied ? L.aiSetupRowRedo : L.aiSetupRowGo}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
               </section>
 
-              <section className="evc-wiz-card" data-testid="evc-wiz-card-review">
+              <section className={`evc-wiz-card${isPage ? ' is-s1-types' : ''}`} data-testid="evc-wiz-card-review">
+              {isPage ? s1TypesPage : (<>
               {L.basicCardReview && <h3 className="evc-wiz-card-title">{L.basicCardReview}</h3>}
               <div className="evc-wiz-field is-types">
               <span className="evc-field-label">
@@ -9561,6 +9847,7 @@ export default function EvalCycleWizard({
                   )}
                 </>
               )}
+              </>)}
               </section>
             </div>
           )}
@@ -10650,11 +10937,55 @@ export default function EvalCycleWizard({
                       : L.phaseOrderSaveFailed}
                 </p>
               )}
+              {/* 화면 모양 — 원본 cycle-wizard-step3.html «단계 / 시작 / 종료 / 리마인더 / 받는 사람 / 사용» 한 표.
+                  줄을 고르면 그 단계 카드(종전 편집 칸 전부)를 표 아래 상세로 편다 — 편집 동작은 카드 그대로 쓴다. */}
+              {isPage && (
+                /* 공용 RosterTable 조각으로 그린다(check:roster-tables · PW-839). 모양은 `.rt-table.evc-s3-table` 이 덮는다. */
+                <RosterTable scroll="none" className="evc-s3-roster" tableClassName="evc-s3-table" testId="evc-wiz-s3-table">
+                  <RosterTable.Head>
+                    <RosterTable.HeadCell>{L.s3ColPhase}</RosterTable.HeadCell>
+                    <RosterTable.HeadCell>{L.s3ColStart}</RosterTable.HeadCell>
+                    <RosterTable.HeadCell>{L.s3ColEnd}</RosterTable.HeadCell>
+                    <RosterTable.HeadCell>{L.s3ColReminder}</RosterTable.HeadCell>
+                    <RosterTable.HeadCell>{L.s3ColRecipients}</RosterTable.HeadCell>
+                    <RosterTable.HeadCell>{L.s3ColUse}</RosterTable.HeadCell>
+                  </RosterTable.Head>
+                  <RosterTable.Body>
+                    {displayPhases.map((ph, i) => {
+                      const on = !disabledPhases.has(ph.id);
+                      const sc = scheduleOf(ph.id);
+                      const sel = s3SelId === ph.id;
+                      return (
+                        <RosterTable.Row key={ph.id} className={`${sel ? 'is-sel' : ''}${on ? '' : ' is-off'}`} aria-selected={sel}>
+                          <RosterTable.Cell>
+                            <button
+                              type="button"
+                              className="evc-s3-pick"
+                              onClick={() => setSchedSel(ph.id)}
+                              data-testid={`evc-wiz-s3-pick-${ph.id}`}
+                            >
+                              <span className="evc-s3-num">{i + 1}</span>
+                              {phaseName(ph)}
+                            </button>
+                          </RosterTable.Cell>
+                          <RosterTable.Cell>{schedShown(ph.id, 'start') || '—'} <span className="evc-s3-time">{(sc.start ?? '').slice(11, 16)}</span></RosterTable.Cell>
+                          <RosterTable.Cell>{schedShown(ph.id, 'end') || '—'} <span className="evc-s3-time">{(sc.end ?? '').slice(11, 16)}</span></RosterTable.Cell>
+                          <RosterTable.Cell>{fill(L.reminderCount, { count: remindersOf(ph.id).length })}</RosterTable.Cell>
+                          <RosterTable.Cell>{phaseOwner(ph)}</RosterTable.Cell>
+                          <RosterTable.Cell className={on ? 'evc-s3-on' : 'evc-s3-off'}>{on ? L.s3UseOn : L.s3UseOff}</RosterTable.Cell>
+                        </RosterTable.Row>
+                      );
+                    })}
+                  </RosterTable.Body>
+                </RosterTable>
+              )}
               {(() => {
                 let n = 0;
                 return displayPhases.map((ph) => {
                   const enabled = !disabledPhases.has(ph.id);
                   if (enabled) n += 1;
+                  // 화면 모양 — 표에서 고른 단계 하나만 상세 카드로 편다(위 표 주석).
+                  if (isPage && ph.id !== s3SelId) return null;
                   const mi = orderedMiddle.indexOf(ph.id);
                   const movable = mi >= 0 && !phaseOrderLocked;
                   const rtype = PHASE_TO_REVIEW_TYPE[phaseBaseId(ph.id)];
@@ -11519,6 +11850,29 @@ export default function EvalCycleWizard({
                     })}
                   </span>
                 </div>
+                {/* 화면 모양 — 원본 cycle-wizard-step4.html 요약 수치 줄(선택 조직 · 대상 · 제외 · 하향 평가자). 같은 세 값을 칸으로 나눠 적는다. */}
+                {isPage && (
+                  <div className="evc-s4-figures" data-testid="evc-wiz-s4-figures">
+                    <div className="evc-s4-figure">
+                      <span>{L.s4FigureScoped}</span>
+                      <b>{fill(L.targetSummaryValue, { count: scopedCandidates.length })}</b>
+                    </div>
+                    <div className="evc-s4-figure">
+                      <span>{L.s4FigureTarget}</span>
+                      <b>{fill(L.targetSummaryValue, { count: targetCount })}</b>
+                    </div>
+                    <div className="evc-s4-figure">
+                      <span>{L.s4FigureExcluded}</span>
+                      <b>{fill(L.targetSummaryValue, { count: excludedMembers.length })}</b>
+                    </div>
+                    {leaderSectionOn && (
+                      <div className="evc-s4-figure">
+                        <span>{L.leaderAsgTitle}</span>
+                        <b>{leaderConfirmed ? L.s4FigureLeaderDone : L.leaderAsgSummaryUnconfirmed}</b>
+                      </div>
+                    )}
+                  </div>
+                )}
                 {targetCount === 0 && scopedCandidates.length > 0 && (
                   <p className="evc-wiz-warn" data-testid="evc-wiz-target-zero">
                     {L.targetMinOne}
@@ -12305,7 +12659,41 @@ export default function EvalCycleWizard({
             </div>
           )}
           {step === 4 && calibrationOn && !committeeElsewhere && (
-            <div className={`evc-wiz-panel evc-wiz-calibstep${isSingleStep ? ' is-manage' : ''}`}>
+            <div className={`evc-wiz-panel evc-wiz-calibstep${isSingleStep ? ' is-manage' : ''}${isPage ? ' is-s5' : ''}`}>
+              {/* 화면 모양 — 원본 cycle-wizard-step5.html 왼쪽 «캘리브레이션 (위원회)» 목록. 줄을 누르면 오른쪽 그 카드로 간다. */}
+              {isPage && (
+                <aside className="evc-s5-list" data-testid="evc-wiz-s5-list">
+                  <div className="evc-s5-list-head">
+                    <b>{L.s5ListTitle}</b>
+                    {!committeeLocked && (
+                      <button type="button" className="evc-btn is-ghost is-sm evcb-btn" onClick={addCommitteeCard}>
+                        {L.wizardCalibAdd}
+                      </button>
+                    )}
+                  </div>
+                  {committees.map((card, i) => {
+                    const chair = committeeCandidates.find((m) => m.id === card.members[0]);
+                    return (
+                      <button
+                        key={card.key}
+                        type="button"
+                        className={`evc-s5-item${committeeSel === card.key ? ' is-sel' : ''}`}
+                        onClick={() => {
+                          setCommitteeSel(card.key);
+                          document.getElementById(card.key)?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+                        }}
+                        data-testid={`evc-wiz-s5-item-${i}`}
+                      >
+                        <span className="evc-s5-item-name">{card.name.trim() || fill(L.wizardCalibCardUntitled, { n: i + 1 })}</span>
+                        <span className="evc-s5-item-meta">
+                          {fill(L.s5ListMeta, { targets: committeeRosters[i]?.length ?? 0, members: card.members.length })}
+                        </span>
+                        {chair && <span className="evc-s5-item-chair">{fill(L.s5ListChair, { name: chair.name })}</span>}
+                      </button>
+                    );
+                  })}
+                </aside>
+              )}
               {/* PW-822 — 잠겨도 «내용은 보인다». 입력은 fieldset 하나로 한꺼번에 막는다 —
                   단추마다 disabled 를 달면 새 단추가 생길 때 하나를 빠뜨린다. */}
               {committeeLocked && committeeLockedHint && (
@@ -12413,6 +12801,7 @@ export default function EvalCycleWizard({
                   key={card.key}
                   index={i}
                   card={card}
+                  page={isPage}
                   onUpdate={(fn) => updateCommitteeCard(card.key, fn)}
                   /* 마지막 한 장은 지울 수 없다(정책 §7.A-1 최소 1개). 잠긴 단계도 못 지운다. */
                   onRemove={
@@ -12453,11 +12842,65 @@ export default function EvalCycleWizard({
           )}
 
           {step === 5 && (
-            <div className="evc-wiz-panel evc-wiz-review">
+            <div className={`evc-wiz-panel evc-wiz-review${isPage ? ' is-s6' : ''}`}>
+              {/* 화면 모양 — 원본 cycle-wizard-step6.html 왼쪽 «확인 목록» 판: 막히는 일 한 줄씩(빨간 ! + 고치러 가는 버튼),
+                  다 된 일은 초록 ✓, 아래 «오픈 전 확인사항». 막힌 사유는 이 판이 말하므로 위쪽 빨간 띠는 그리지 않는다. */}
+              {isPage && (
+                  <section className="evc-s6-checks" data-testid="evc-wiz-s6-checks">
+                    <div className="evc-s6-head">
+                      <p className="evc-s6-title">
+                        {s6Blocked
+                          ? L.s6TitleBlocked
+                          : L.s6TitleReady}
+                      </p>
+                      <p className="evc-s1-line">{L.s6TitleSub}</p>
+                    </div>
+                    {s6Checks.map((c) => (
+                      <div key={c.key} className={`evc-s6-row${c.bad ? ' is-bad' : ''}`} data-testid={`evc-wiz-s6-check-${c.key}`}>
+                        {c.bad ? <AlertIcon size={20} /> : <CheckCircleIcon size={20} />}
+                        <span className="evc-s1-two">
+                          <span className="evc-s1-two-name">{c.title}</span>
+                          {c.note && <span className="evc-s6-note">{c.note}</span>}
+                        </span>
+                        {c.bad && c.goLabel && (
+                          <button
+                            type="button"
+                            className="evc-btn is-ghost is-sm evcb-btn"
+                            onClick={c.key === 'leader' ? goToLeaderSection : () => goToTemplateStep(s6MissingTpl[0]?.type)}
+                          >
+                            {c.goLabel}
+                            <ArrowRightGlyph size={14} aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                    {openBlockedByGrades && (
+                      <div className="evc-s6-row is-bad" data-testid="evc-wiz-open-block-grades">
+                        <AlertIcon size={20} />
+                        <span className="evc-s1-two"><span className="evc-s6-note">{L.leaderOpenBlockGrades}</span></span>
+                        <button
+                          type="button"
+                          className="evc-btn is-ghost is-sm evcb-btn"
+                          onClick={() => goToTemplateStep(leaderPhaseId(firstMismatchRound ?? 1))}
+                        >
+                          {fill(L.leaderOpenBlockGoGrades, { round: firstMismatchRound ?? 1 })}
+                        </button>
+                      </div>
+                    )}
+                    <div className="evc-s6-points">
+                      <p className="evc-s1-line">{L.s6PointsTitle}</p>
+                      <ul>
+                        {(L.s6Points ?? []).map((p) => (
+                          <li key={p}>{p}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </section>
+              )}
               {/* [PW-1594 · 정책 §5.13.5] 오픈 차단 사유 2종 — 미확정 템플릿 차단과 같은 자리에서 막고, 고치러
                   갈 곳(4단계 ④ 섹션 · 2단계의 그 차수 칩)까지 함께 준다.
                   PW-2683 — 시안 admin_wizard-6: «오픈할 수 없음»은 요약보다 먼저 읽혀야 해서 맨 위 빨간 띠. */}
-              {openBlockedByLeader && (
+              {!isPage && openBlockedByLeader && (
                 <div className="evc-wiz-warn evc-wiz-open-block" role="alert" data-testid="evc-wiz-open-block-leader">
                   <AlertIcon size={16} />
                   <b className="evc-wiz-open-block-text">{L.leaderOpenBlockUnconfirmed}</b>{' '}
@@ -12473,7 +12916,7 @@ export default function EvalCycleWizard({
                   </Button>
                 </div>
               )}
-              {openBlockedByGrades && (
+              {!isPage && openBlockedByGrades && (
                 <div className="evc-wiz-warn evc-wiz-open-block" role="alert" data-testid="evc-wiz-open-block-grades">
                   <AlertIcon size={16} />
                   <b className="evc-wiz-open-block-text">{L.leaderOpenBlockGrades}</b>{' '}
@@ -12750,51 +13193,9 @@ export default function EvalCycleWizard({
     </>
   );
 
-  const wizardFooter = (
-        <div className="evc-wiz-footer">
-          {/* 단일 단계에는 「이전」도 「취소」도 없다 — 나가는 길은 탭 줄이다. */}
-          {!isSingleStep && (
-            <button
-              type="button"
-              className="evc-btn is-ghost"
-              disabled={step > 0 && leaderConfirming}
-              onClick={step === 0 ? requestClose : () => goStep(step - 1)}
-              data-testid="evc-wiz-prev"
-            >
-              {step === 0 ? L.cancel : L.prev}
-            </button>
-          )}
-
-          {/* PW-119 와 같은 방식 — 버튼을 비활성으로만 두면 왜 안 눌리는지 알 길이 없다. */}
-          {/* [PW-435 ②] 평가 종류 0종. 단계가 평가 종류를 따르게 된 이상 0종 사이클에는
-              결과 발송만 남는다 — 평가할 것이 없는데 결과만 보내는 사이클이다.
-              **필수를 푸는 쪽이 이 검증을 함께 세운다**(종전엔 셀프가 필수라 0종이 성립할 수 없었다). */}
-          {step === 0 && reviewTypes.length === 0 && (
-            <span className="evc-wiz-block" data-testid="evc-wiz-block-types">
-              {L.blockReviewTypes}
-            </span>
-          )}
-          {!isSingleStep && step === 2 && scheduleMissing && (
-            <span className="evc-wiz-block" data-testid="evc-wiz-block-schedule-empty">
-              {L.blockScheduleEmpty}
-            </span>
-          )}
-          {(isSingleStep || step === steps.length - 1) && submitBlockHint && (
-            <span className="evc-wiz-block" data-testid="evc-wiz-block-submit">
-              {submitBlockHint}
-            </span>
-          )}
-          <div className="evc-wiz-footer-right">
-            {/* PW-531 — 「생성」이 실패하면 «누른 자리 옆»에서 말한다. 토스트만으로는
-                모달 위를 잠깐 스쳐 지나가 놓치고, 그때 위자드는 이미 닫힌 뒤였다. */}
-            {submitFailed && (
-              <span
-                className="evc-wiz-draft-state is-error"
-                data-testid="evc-wiz-submit-failed"
-              >
-                {L.submitFailed}
-              </span>
-            )}
+  /* 임시저장 상태 글 + 버튼 — 창 모양은 아래 버튼 줄, 화면 모양(`isPage`)은 «← 제목» 줄 오른쪽에 둔다. */
+  const draftTools = (
+    <>
             {/* PW-440 — 「어디까지 저장됐나」를 그 자리에서 읽을 수 있어야 한다.
                 저장이 보이지 않으면 사용자는 저장됐다고 믿지 않는다. */}
             {!isSingleStep && draftEnabled && (
@@ -12847,6 +13248,58 @@ export default function EvalCycleWizard({
                 {L.draftSaveNow}
               </button>
             )}
+    </>
+  );
+
+  const wizardFooter = (
+        <div className="evc-wiz-footer">
+          {/* 단일 단계에는 「이전」도 「취소」도 없다 — 나가는 길은 탭 줄이다. */}
+          {!isSingleStep && (
+            <button
+              type="button"
+              className="evc-btn is-ghost"
+              disabled={step > 0 && leaderConfirming}
+              onClick={step === 0 ? requestClose : () => goStep(step - 1)}
+              data-testid="evc-wiz-prev"
+            >
+              {/* 화면 모양은 시안 «← 이전» · «다음 →» 처럼 화살표를 붙인다. */}
+              {isPage && step > 0 && <ArrowLeftGlyph size={16} aria-hidden="true" />}
+              {step === 0 ? L.cancel : L.prev}
+            </button>
+          )}
+
+          {/* PW-119 와 같은 방식 — 버튼을 비활성으로만 두면 왜 안 눌리는지 알 길이 없다. */}
+          {/* [PW-435 ②] 평가 종류 0종. 단계가 평가 종류를 따르게 된 이상 0종 사이클에는
+              결과 발송만 남는다 — 평가할 것이 없는데 결과만 보내는 사이클이다.
+              **필수를 푸는 쪽이 이 검증을 함께 세운다**(종전엔 셀프가 필수라 0종이 성립할 수 없었다). */}
+          {step === 0 && reviewTypes.length === 0 && (
+            <span className="evc-wiz-block" data-testid="evc-wiz-block-types">
+              {L.blockReviewTypes}
+            </span>
+          )}
+          {!isSingleStep && step === 2 && scheduleMissing && (
+            <span className="evc-wiz-block" data-testid="evc-wiz-block-schedule-empty">
+              {L.blockScheduleEmpty}
+            </span>
+          )}
+          {(isSingleStep || step === steps.length - 1) && submitBlockHint && (
+            <span className="evc-wiz-block" data-testid="evc-wiz-block-submit">
+              {submitBlockHint}
+            </span>
+          )}
+          <div className="evc-wiz-footer-right">
+            {/* PW-531 — 「생성」이 실패하면 «누른 자리 옆»에서 말한다. 토스트만으로는
+                모달 위를 잠깐 스쳐 지나가 놓치고, 그때 위자드는 이미 닫힌 뒤였다. */}
+            {submitFailed && (
+              <span
+                className="evc-wiz-draft-state is-error"
+                data-testid="evc-wiz-submit-failed"
+              >
+                {L.submitFailed}
+              </span>
+            )}
+            {/* 화면 모양은 임시저장 자리가 «← 제목» 줄 오른쪽이다(시안 «저장됨 19:53 · 임시저장»). */}
+            {!isPage && draftTools}
             {!isSingleStep && step < steps.length - 1 ? (
               <button
                 type="button"
@@ -12856,6 +13309,7 @@ export default function EvalCycleWizard({
                 data-testid="evc-wiz-next"
               >
                 {L.next}
+                {isPage && <ArrowRightGlyph size={16} aria-hidden="true" />}
               </button>
             ) : (
               <button
@@ -13678,7 +14132,38 @@ export default function EvalCycleWizard({
   if (isSingleStep) {
     return (
       <>
-        <div className="evc-wiz is-inline">
+        <div className={`evc-wiz is-inline${isPage ? ' is-page' : ''}`}>
+          {wizardContent}
+          {wizardFooter}
+        </div>
+        {wizardOverlays}
+      </>
+    );
+  }
+
+  // 화면으로 띄울 때(평가 시안 cycle-wizard-step*.html) — 창 틀 없이 «← 제목» 줄을 위에 둔다.
+  // 뒤로 화살표는 창의 닫기(✕)와 같은 길(requestClose — 이탈 확인)이다.
+  if (presentation === 'page') {
+    return (
+      <>
+        <div className="evc-wiz is-page" data-testid="evc-wiz">
+          <div className="evc-wiz-page-head">
+            {/* 2026-12-09 사용자 결정 — 제목 왼쪽 ← 뒤로 아이콘 버튼은 모든 화면에서 두지 않는다(위 탭·세그먼트로 오간다) */}
+            <h1 className="evc-wiz-page-title" id="evc-wiz-title">
+              {wizardTitleTag ? (
+                <>
+                  <span data-testid="evc-wiz-title">{wizardTitleTag.name}</span>
+                  <StatusBadge className="evc-mode-badge" data-testid="evc-wiz-title-tag">
+                    {wizardTitleTag.tag}
+                  </StatusBadge>
+                </>
+              ) : (
+                <span data-testid="evc-wiz-title">{wizardTitle}</span>
+              )}
+            </h1>
+            {titleHelp}
+            <div className="evc-wiz-page-tools">{draftTools}</div>
+          </div>
           {wizardContent}
           {wizardFooter}
         </div>

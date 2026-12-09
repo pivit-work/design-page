@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react';
-import StatusBadge from '../shared/StatusBadge.jsx';
-import EmptyState from '../shared/EmptyState.jsx';
 import AvatarPhoto from './AvatarPhoto';
 import LoadMoreButton from '../shared/LoadMoreButton.jsx';
-import { svgProps } from './evalIcons.jsx';
-import { gradeTone } from './teamCalibrationGradeTone.js';
+import Button from '../shared/Button.jsx';
+import RosterTable from '../shared/RosterTable.jsx';
+import { AlertIcon } from './evalIcons.jsx';
+// 1차 제출 → 위원회 확정 사이 화살표 — 위원회 탭과 같은 그림이라 공용 한 벌(check:icon-copies)
+import { ArrowRightGlyph } from '../shared/lineIcons.jsx';
+import { gradeTextTone } from './teamCalibrationGradeTone.js';
 
 /** PW-2684 — 표는 처음 이만큼만 그리고 [N건 더 보기]로 이어 붙인다. */
 const PAGE_SIZE = 20;
@@ -12,28 +14,31 @@ const PAGE_SIZE = 20;
 /**
  * EvalCycleTeamCalibrationCanvas — 매니저(팀장) 팀 캘리브레이션 결과 · 이의(어필). [R8]
  *
- * 시안: eval-cycle-leader-view.jsx `CalibrationView`.
  * 팀장은 등급을 직접 조정하지 않는다. 1차 제출 등급과 위원회 확정 등급을 비교하고,
  * 조정된 항목에 대해 사유와 함께 이의(어필)를 제기한다(위원회 1인 재검토).
  * rows/orderedGrades 로 시드, onAppeal(memberId, { reason, gradeChangeLogId }) 위임.
+ *
+ * 2026-12-09 시안(design-agent screens/eval/team-calib-report.html · PLAN §3-C)부터 흰 판 하나다:
+ * 머리(제목 · 조정 건수) → 한 줄 설명 → 위원회가 바꾼 팀원(줄마다 등급 흐름 + [이의(어필)], 이의 입력·접수 사유가
+ * 그 줄 아래 열린다) → 조정 없는 팀원 표 → 권한 안내 꼬리 글. 예전 맨 위 «자세히» 안내 카드는 꼬리 글이 됐다.
+ * 등급은 딱지가 아니라 색 글자(맨 위 등급 초록 · 맨 아래 빨강 · 그 사이 무채색).
  */
 
 const DEFAULT_LABELS = {
-  // PW-1047 ⑤ 맨 위 한 줄 + 「자세히」로 펴는 설명 두 문단
+  // 꼬리 글 — `**굵게**` 는 굵은 글자로 그린다(시안 tcr-foot).
+  footTitle: '캘리브레이션 등급 조정·확정',
+  footTitleSub: '위원회 워크스페이스로 이동',
   redirectSummary: '등급 조정은 위원회가 합니다. 조정된 팀원에게만 이의를 낼 수 있고, 위원회가 다시 검토합니다.',
-  redirectMore: '자세히',
-  redirectLess: '접기',
   redirectBody:
-    '등급 조정·확정은 캘리브레이션 위원회(조직장) 권한으로, 성과평가 대시보드 › 캘리브레이션 워크스페이스(테이블 뷰)에서 일원화되어 수행됩니다. 팀장(1차 평가자)은 이 화면에서 직접 조정하지 않으며, 1차 평가 제출 후 위원회 조정 결과를 통보받고 필요 시 이의(어필)를 제기합니다.',
+    '등급 조정·확정은 **그 세션의 캘리브레이션 위원장** 권한으로, **성과평가 대시보드 › 캘리브레이션 워크스페이스**(테이블 뷰)에서 일원화되어 수행됩니다. 팀장(1차 평가자)은 이 화면에서 직접 조정하지 않으며, 1차 평가 제출 후 위원회 조정 결과를 **통보**받고 필요 시 **이의(어필)**를 제기합니다.',
   redirectNote:
-    '워크스페이스 접근은 위원 초대(조직장 지정) 기반입니다. 초대된 위원만 조정·확정할 수 있으며, HR은 조회 전용입니다.',
+    '워크스페이스 접근은 **위원 초대(조직장 지정)** 기반입니다. 초대된 위원만 조정·확정할 수 있으며, HR은 조회 전용입니다.',
   resultTitle: '내 팀 캘리브레이션 결과 · 이의(어필)',
+  resultDesc: '1차 제출 등급과 위원회 확정 등급을 비교합니다. 조정된 항목은 이의(어필)를 제기할 수 있으며, 위원회가 1인 재검토합니다.',
   adjustedBadge: '위원회 조정 {n}건',
-  // PW-2684 — 팀원 줄을 표로: 머리줄 «팀원 | 1차 제출 | → | 위원회 확정 | 조정»
   colMember: '팀원',
   colFirst: '1차 제출',
-  // [pivit-work PW-2784 물음 6] 내가 «겸직 조직장» 칸으로 평가한 팀원 — 내 등급 → 위원회 확정. 꼬리표는 «내 평가» 홈의
-  // «겸직» 꼬리표(EvalMyHomeCanvas · 무채색 evc-status-badge)와 같은 모양.
+  // [pivit-work PW-2784 물음 6] 내가 «겸직 조직장» 칸으로 평가한 팀원 — 이름 옆 무채색 꼬리표.
   concurrentTag: '겸직',
   colCommittee: '위원회 확정',
   colAdjust: '조정',
@@ -43,6 +48,9 @@ const DEFAULT_LABELS = {
   appealClose: '닫기',
   appealReasonLabel: '이의 사유',
   appealReasonHint: '위원회 재검토 시 참고됩니다',
+  // {name}·{grade} 를 채운다. 비우면 appealPlaceholder 를 쓴다.
+  appealPlaceholderFor:
+    '{name} 님의 위원회 확정 등급({grade})에 이의가 있는 근거를 구체적으로 작성해주세요. (예: OKR 달성 근거, 성과 사실관계, 평가 컨텍스트 등)',
   appealPlaceholder:
     '위원회 확정 등급에 이의가 있는 근거를 구체적으로 작성해주세요. (예: OKR 달성 근거, 성과 사실관계, 평가 맥락 등)',
   appealCancel: '취소',
@@ -61,9 +69,9 @@ const DEFAULT_LABELS = {
   calibOffTitle: '이 사이클은 캘리브레이션을 사용하지 않습니다',
   calibOffBody:
     '하향 리뷰에서 제출하신 등급이 그대로 최종 등급이 됩니다. 위원회 조정·결과 통보·이의(어필) 절차가 없습니다.',
-  // leader §12.3 — 안내 카드 아래 평가 현황으로 돌아가는 버튼.
+  // leader §12.3 — 안내 판 아래 평가 현황으로 돌아가는 버튼.
   calibOffBack: '평가 현황으로',
-  calibReleasedBanner: '이 사이클은 진행 중 캘리브레이션이 해제되었습니다.',
+  calibReleasedBanner: '이 사이클은 진행 중 캘리브레이션이 해제되었습니다',
 };
 
 function isObj(v) {
@@ -81,27 +89,34 @@ function mergeLabels(base, provided) {
 function fmt(tpl, vars) {
   return tpl.replace(/\{(\w+)\}/g, (_, k) => (vars[k] != null ? vars[k] : `{${k}}`));
 }
-/** PW-2684 — 1차 제출 → 위원회 확정 사이 화살표. */
-function ArrowGlyph() {
-  return (
-    <svg {...svgProps(14)}>
-      <path d="M5 12h14M13 6l6 6-6 6" />
-    </svg>
-  );
+/** `**굵게**` 만 굵은 글자로 — 꼬리 글 라벨용. */
+function Rich({ text }) {
+  return String(text || '')
+    .split('**')
+    .map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
+}
+function initial(name) {
+  return (name || '?').trim().slice(0, 1);
 }
 
-/** PW-2684 — 권한 안내 줄 앞 동그라미 i. */
-function InfoGlyph() {
+function Person({ row, L }) {
   return (
-    <svg {...svgProps(18)} className="evtcal-redirect-icon">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 11v5M12 8h.01" />
-    </svg>
+    <span className="evtcx-person">
+      <span className="evtcx-avatar">
+        <span aria-hidden="true">{initial(row.name)}</span>
+        <AvatarPhoto photo={row.avatar} name={row.name} />
+      </span>
+      <span className="evtcx-person-text">
+        <span className="evtcx-person-name">{row.name}</span>
+        {row.concurrent && (
+          <span className="evtcx-status evtcx-xs" data-testid="evtcal-concurrent-tag">
+            {L.concurrentTag}
+          </span>
+        )}
+        <span className="evtcx-person-role">{[row.team, row.job].filter(Boolean).join(' · ')}</span>
+      </span>
+    </span>
   );
-}
-function initials(name) {
-  if (!name) return '?';
-  return name.trim().slice(0, 2);
 }
 
 export default function EvalCycleTeamCalibrationCanvas({
@@ -123,18 +138,24 @@ export default function EvalCycleTeamCalibrationCanvas({
    * 서버 판정(완료된 사이클이면 이의 불가)을 보고 넘길지 정한다.
    */
   onAppeal,
-  /** 끈 사이클 안내 카드의 [평가 현황으로]. 넘기지 않으면 버튼을 그리지 않는다. */
+  /** 끈 사이클 안내 판의 [평가 현황으로]. 넘기지 않으면 버튼을 그리지 않는다. */
   onBackToStatus,
+  /** 처음부터 이의 입력을 펼쳐 둘 팀원(memberId)과 그 칸의 첫 글 — 화면을 그 상태로 여는 자리(데모·딥링크). */
+  defaultAppealOpenId = null,
+  defaultAppealDraft = '',
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
-  const [openId, setOpenId] = useState(null);
-  const [drafts, setDrafts] = useState({});
+  const [openId, setOpenId] = useState(defaultAppealOpenId);
+  const [drafts, setDrafts] = useState(() =>
+    defaultAppealOpenId ? { [defaultAppealOpenId]: defaultAppealDraft } : {},
+  );
   const [busyId, setBusyId] = useState(null);
-  const [detailOpen, setDetailOpen] = useState(false);
   const [shown, setShown] = useState(PAGE_SIZE);
 
-  const labelOf = (key) =>
-    orderedGrades.find((g) => g.gradeKey === key)?.label ?? key ?? '';
+  const labelOf = (key) => orderedGrades.find((g) => g.gradeKey === key)?.label ?? key ?? '';
+  const grade = (key, size = 'evtcx-sm') => (
+    <span className={`evtcx-status ${size} ${gradeTextTone(key, orderedGrades)}`}>{labelOf(key)}</span>
+  );
 
   const submitAppeal = async (row) => {
     const reason = (drafts[row.memberId] || '').trim();
@@ -152,251 +173,207 @@ export default function EvalCycleTeamCalibrationCanvas({
     }
   };
 
-  // PW-486 끈 사이클 — 본문 전체를 안내 카드 한 장으로 대체한다. 리다이렉트 안내도
-  // 결과표도 이의 창구도 두지 않는다: 갈 워크스페이스도, 비교할 두 값도 없다.
+  // PW-486 끈 사이클 — 본문 전체를 안내 판 하나로 대체한다. 결과표도 이의 창구도 두지 않는다.
   if (!calibrationEnabled) {
     return (
-      <div className="evc-root">
-        <section className="evc-card evtcal-calib-off" data-testid="evtcal-calib-off">
-          <h3 className="evc-card-name">{L.calibOffTitle}</h3>
-          {cycle?.name && <p className="evc-summary">{cycle.name}</p>}
-          <p className="evtcal-calib-off-body">{L.calibOffBody}</p>
+      <div className="evc-root evtcx-root">
+        <section className="evtcx-panel evtcal-off" data-testid="evtcal-calib-off">
+          <h2>{L.calibOffTitle}</h2>
+          {cycle?.name && <p className="evtcx-dim">{cycle.name}</p>}
+          <p>{L.calibOffBody}</p>
           {onBackToStatus && (
-            <div className="evtcal-calib-off-actions">
-              <button
-                type="button"
-                className="evc-btn is-ghost"
-                data-testid="evtcal-calib-off-back"
-                onClick={onBackToStatus}
-              >
-                {L.calibOffBack}
-              </button>
-            </div>
+            <Button variant="primary" data-testid="evtcal-calib-off-back" onClick={onBackToStatus}>
+              {L.calibOffBack}
+            </Button>
           )}
         </section>
       </div>
     );
   }
 
+  const changed = rows.filter((r) => r.changed);
+  const unchanged = rows.filter((r) => !r.changed);
+
+  const appealStatus = (appeal) =>
+    // 수용 = 성공(초록) · 반려 = 주의(주황) · 접수됨·재검토 중 = 진행(파랑).
+    appeal?.status === 'accepted'
+      ? { cls: 'is-success', txt: L.appealAcceptedBadge }
+      : appeal?.status === 'rejected'
+        ? { cls: 'is-warning', txt: L.appealRejectedBadge }
+        : appeal?.status === 'reviewing'
+          ? { cls: 'is-progress', txt: L.appealReviewingBadge }
+          : appeal
+            ? { cls: 'is-progress', txt: L.appealSubmittedBadge }
+            : null;
+
   return (
-    <div className="evc-root">
+    <div className="evc-root evtcx-root">
       {calibrationReleased && (
-        <p className="evx-notice evtcal-released" data-testid="evtcal-released">
+        <p className="evtcx-notice" data-testid="evtcal-released">
+          <AlertIcon size={20} />
           {L.calibReleasedBanner}
         </p>
       )}
-      {/* 권한 안내 — PW-1047 ⑤ 한 줄로 줄이고 나머지는 「자세히」에 접는다.
-          누를 수 없던 「워크스페이스로 이동」 배지는 없앴다. 마우스를 올려야 뜨는 풍선은 휴대폰·키보드로
-          못 열어서 누르는 버튼으로 편다. */}
-      <section className="evc-card evtcal-redirect" data-testid="evtcal-redirect">
-        <div className="evtcal-redirect-line">
-          <InfoGlyph />
-          <span className="evtcal-redirect-summary">{L.redirectSummary}</span>
-          <button
-            type="button"
-            className="evtcal-redirect-more"
-            aria-expanded={detailOpen}
-            aria-controls="evtcal-redirect-detail"
-            onClick={() => setDetailOpen((v) => !v)}
-            data-testid="evtcal-redirect-more">
-            {detailOpen ? L.redirectLess : L.redirectMore}
-          </button>
-        </div>
-        {detailOpen && (
-          <div className="evtcal-redirect-detail" id="evtcal-redirect-detail" data-testid="evtcal-redirect-detail">
-            <p className="evtcal-redirect-body">{L.redirectBody}</p>
-            <p className="evtcal-redirect-body">{L.redirectNote}</p>
-          </div>
-        )}
-      </section>
 
-      {/* 내 팀 캘리브레이션 결과 · 이의(어필) */}
-      <section className="evc-card" data-testid="evtcal-result">
-        <div className="evtcal-result-head">
-          <div>
-            <h3 className="evc-card-name">{L.resultTitle}</h3>
-            {cycle?.name && <p className="evc-summary">{cycle.name}</p>}
-          </div>
-          <StatusBadge
-            className={`evc-status-badge tone-${adjustedCount ? 'warn' : 'neutral'}`}
+      <section className="evtcx-panel" data-testid="evtcal-result">
+        <div className="evtcx-head">
+          <h2 className="evtcx-title">{L.resultTitle}</h2>
+          <span
+            className={`evtcx-status evtcx-sm ${adjustedCount ? 'is-warning' : 'is-plain'}`}
             data-testid="evtcal-adjusted-badge">
             {fmt(L.adjustedBadge, { n: adjustedCount })}
-          </StatusBadge>
+          </span>
         </div>
+        <p className="evtcx-body">{cycle?.name ? `${cycle.name} · ${L.resultDesc}` : L.resultDesc}</p>
 
-        {rows.length === 0 ? (
-          <EmptyState description={L.empty} data-testid="evtcal-empty" />
-        ) : (
-          <div className="evtcal-table" data-testid="evtcal-table">
-          <div className="evtcal-grid evtcal-head" aria-hidden="true">
-            <span>{L.colMember}</span>
-            <span>{L.colFirst}</span>
-            <span />
-            <span>{L.colCommittee}</span>
-            <span>{L.colAdjust}</span>
+        {rows.length === 0 && (
+          <div className="evtcx-empty" data-testid="evtcal-empty">
+            <p className="evtcx-empty-title">{L.empty}</p>
           </div>
-          <div className="evtcal-rows">
-            {rows.slice(0, shown).map((r) => {
-              const isOpen = openId === r.memberId;
-              const draft = drafts[r.memberId] || '';
-              const appeal = r.appeal;
-              const statusBadge =
-                // PW-2684 — 예전 tone-green·red·accent 는 이 딱지(.evc-status-badge)에 없는 색 이름이라 글자만
-                // 검게 나왔다. 딱지 뜻 표대로: 수용 = 성공(초록) · 반려 = 주의(주황) · 접수됨·재검토 중 = 진행(파랑).
-                appeal?.status === 'accepted'
-                  ? { cls: 'tone-success', txt: L.appealAcceptedBadge }
-                  : appeal?.status === 'rejected'
-                    ? { cls: 'tone-warn', txt: L.appealRejectedBadge }
-                    : appeal?.status === 'reviewing'
-                      ? { cls: 'tone-info', txt: L.appealReviewingBadge }
-                      : appeal
-                        ? { cls: 'tone-info', txt: L.appealSubmittedBadge }
-                        : null;
-              return (
-                <div
-                  key={r.memberId}
-                  className={`evtcal-row${r.changed ? ' is-changed' : ''}`}
-                  data-testid="evtcal-row"
-                >
-                  <div className="evtcal-grid evtcal-row-top">
-                    <div className="evtcal-member">
-                      <span className="evtcal-avatar" style={{ position: 'relative' }}>
-                        <span aria-hidden="true">{initials(r.name)}</span>
-                        <AvatarPhoto photo={r.avatar} name={r.name} />
-                      </span>
-                      <div className="evtcal-who">
-                        <span className="evtcal-name">
-                          {r.name}
-                          {r.concurrent && (
-                            <>
-                              {' '}
-                              <StatusBadge tone="neutral" className="evc-status-badge" data-testid="evtcal-concurrent-tag">
-                                {L.concurrentTag}
-                              </StatusBadge>
-                            </>
-                          )}
-                        </span>
-                        <span className="evtcal-meta">
-                          {[r.team, r.job].filter(Boolean).join(' · ')}
-                        </span>
-                      </div>
-                    </div>
-                    {/* 칸 이름은 머리줄에 한 번 — 읽기 프로그램에는 칸마다 이름을 붙여 둔다. */}
-                    <div className="evtcal-flow-col">
-                      <span className="evtcal-flow-cap">{L.colFirst}</span>
-                      <StatusBadge
-                        className={`evs-cw-badge tone-${gradeTone(r.managerGradeKey, orderedGrades)}`}>
-                        {labelOf(r.managerGradeKey)}
-                      </StatusBadge>
-                    </div>
-                    <span
-                      className={`evtcal-arrow${r.changed ? ' is-changed' : ''}`}
-                      aria-hidden="true"
-                    >
-                      <ArrowGlyph />
+        )}
+
+        {/* 위원회가 바꾼 팀원 — 등급 흐름과 이의가 한 자리에서 상태만 바뀐다 */}
+        {changed.map((r) => {
+          const isOpen = openId === r.memberId;
+          const draft = drafts[r.memberId] || '';
+          const appeal = r.appeal;
+          const st = appealStatus(appeal);
+          return (
+            <div key={r.memberId} className="evtcal-case is-changed" data-testid="evtcal-row">
+              <div className="evtcal-case-head">
+                <Person row={r} L={L} />
+                <span className="evtcx-flow evtcal-case-flow">
+                  <span className="evtcx-dim evtcx-xs">{L.colFirst}</span>
+                  {grade(r.managerGradeKey)}
+                  <ArrowRightGlyph size={14} />
+                  <span className="evtcx-dim evtcx-xs">{L.colCommittee}</span>
+                  {grade(r.committeeGradeKey)}
+                </span>
+                <span className="evtcal-case-action">
+                  {st ? (
+                    <span className={`evtcx-status evtcx-sm ${st.cls}`} data-testid="evtcal-appeal-status">
+                      {st.txt}
                     </span>
-                    <div className="evtcal-flow-col">
-                      <span className="evtcal-flow-cap">{L.colCommittee}</span>
-                      <StatusBadge
-                        className={`evs-cw-badge tone-${gradeTone(r.committeeGradeKey, orderedGrades)}`}>
-                        {labelOf(r.committeeGradeKey)}
-                      </StatusBadge>
-                    </div>
-                    <div className="evtcal-adjust">
-                      {r.changed ? (
-                        statusBadge || !onAppeal ? (
-                          statusBadge && <StatusBadge
-                            className={`evc-status-badge ${statusBadge.cls}`}
-                            data-testid="evtcal-appeal-status">
-                            {statusBadge.txt}
-                          </StatusBadge>
-                        ) : (
-                          <button
-                            type="button"
-                            className={`evc-btn is-sm ${isOpen ? 'is-ghost' : 'is-warn-ghost'}`}
-                            onClick={() => setOpenId(isOpen ? null : r.memberId)}
-                            data-testid="evtcal-appeal-cta"
-                          >
-                            {isOpen ? L.appealClose : L.appealCta}
-                          </button>
-                        )
-                      ) : (
-                        <span className="evtcal-nochange">{L.noChange}</span>
-                      )}
-                    </div>
+                  ) : onAppeal ? (
+                    <Button
+                      variant={isOpen ? 'ghost' : 'primary'}
+                      size="sm"
+                      onClick={() => setOpenId(isOpen ? null : r.memberId)}
+                      data-testid="evtcal-appeal-cta">
+                      {isOpen ? L.appealClose : L.appealCta}
+                    </Button>
+                  ) : null}
+                </span>
+              </div>
+
+              {/* 이의 사유 입력 — 사유 필수 */}
+              {isOpen && !appeal && onAppeal && (
+                <div className="evtcal-appeal">
+                  <div className="evtcal-field">
+                    <label className="evtcal-field-label" htmlFor={`evtcal-appeal-${r.memberId}`}>
+                      {L.appealReasonLabel} <span className="evtcal-req" aria-hidden="true">*</span>
+                    </label>
+                    <textarea
+                      id={`evtcal-appeal-${r.memberId}`}
+                      className="evtcal-textarea"
+                      rows={3}
+                      value={draft}
+                      placeholder={
+                        L.appealPlaceholderFor
+                          ? fmt(L.appealPlaceholderFor, { name: r.name, grade: labelOf(r.committeeGradeKey) })
+                          : L.appealPlaceholder
+                      }
+                      onChange={(e) => setDrafts((d) => ({ ...d, [r.memberId]: e.target.value }))}
+                      data-testid="evtcal-appeal-textarea"
+                    />
+                    <p className="evtcal-field-hint">{L.appealReasonHint}</p>
                   </div>
+                  <div className="evtcal-appeal-foot">
+                    <Button variant="ghost" size="sm" onClick={() => setOpenId(null)}>
+                      {L.appealCancel}
+                    </Button>
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      disabled={!draft.trim() || busyId === r.memberId}
+                      onClick={() => submitAppeal(r)}
+                      data-testid="evtcal-appeal-submit">
+                      {L.appealSubmit}
+                    </Button>
+                  </div>
+                </div>
+              )}
 
-                  {/* 이의 사유 입력 — 사유 필수 */}
-                  {r.changed && isOpen && !appeal && onAppeal && (
-                    <div className="evtcal-appeal-form">
-                      <label className="evtcal-appeal-label">
-                        {L.appealReasonLabel} <span className="evtcal-req">*</span>
-                        <span className="evtcal-appeal-hint">{L.appealReasonHint}</span>
-                      </label>
-                      <textarea
-                        className="evtcal-textarea"
-                        rows={3}
-                        value={draft}
-                        placeholder={L.appealPlaceholder}
-                        onChange={(e) =>
-                          setDrafts((d) => ({ ...d, [r.memberId]: e.target.value }))
-                        }
-                        data-testid="evtcal-appeal-textarea"
-                      />
-                      <div className="evtcal-appeal-actions">
-                        <button
-                          type="button"
-                          className="evc-btn is-ghost"
-                          onClick={() => setOpenId(null)}
-                        >
-                          {L.appealCancel}
-                        </button>
-                        <button
-                          type="button"
-                          className="evc-btn is-primary"
-                          disabled={!draft.trim() || busyId === r.memberId}
-                          onClick={() => submitAppeal(r)}
-                          data-testid="evtcal-appeal-submit"
-                        >
-                          {L.appealSubmit}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* 접수된 이의 사유 + 재검토 결과(읽기 전용) */}
-                  {appeal && (
-                    <div className="evtcal-appeal-done">
-                      <div className="evtcal-appeal-col">
-                        <div className="evtcal-appeal-reason-title">
-                          {L.appealReasonTitle}
-                        </div>
-                        <div className="evtcal-appeal-reason">{appeal.reason}</div>
-                      </div>
-                      {appeal.reviewNote && (
-                        <div className="evtcal-appeal-col">
-                          <div className="evtcal-appeal-reason-title">
-                            {L.appealReviewTitle}
-                            {appeal.reviewedByName ? ` · ${appeal.reviewedByName}` : ''}
-                          </div>
-                          <div className="evtcal-appeal-reason">{appeal.reviewNote}</div>
-                        </div>
-                      )}
+              {/* 접수된 이의 사유 + 재검토 결과(읽기 전용) */}
+              {appeal && (
+                <div className="evtcal-appeal">
+                  <div className="evtcal-received">
+                    <h4>{L.appealReasonTitle}</h4>
+                    <p className="evtcm-text">{appeal.reason}</p>
+                  </div>
+                  {appeal.reviewNote && (
+                    <div className="evtcal-received">
+                      <h4>
+                        {L.appealReviewTitle}
+                        {appeal.reviewedByName ? ` · ${appeal.reviewedByName}` : ''}
+                      </h4>
+                      <p className="evtcm-text">{appeal.reviewNote}</p>
                     </div>
                   )}
                 </div>
-              );
-            })}
-          </div>
-          {rows.length > shown && (
-            <LoadMoreButton
-              className="evtcal-more"
-              label={fmt(L.moreRows, { n: Math.min(PAGE_SIZE, rows.length - shown) })}
-              onClick={() => setShown((n) => n + PAGE_SIZE)}
-            />
-          )}
+              )}
+            </div>
+          );
+        })}
+
+        {/* 조정 없는 팀원 — 칸 이름은 머리줄에 한 번 */}
+        {unchanged.length > 0 && (
+          <div data-testid="evtcal-table">
+            {/* 표 틀은 공용 RosterTable(check:roster-tables). 열 폭(등급 140 · 결과 120)은 머리 칸 width 로 */}
+            <RosterTable fixed scroll="none" tableClassName="evtcal-tbl">
+              <RosterTable.Head>
+                <RosterTable.HeadCell>{L.colMember}</RosterTable.HeadCell>
+                <RosterTable.HeadCell width={140}>{L.colFirst}</RosterTable.HeadCell>
+                <RosterTable.HeadCell width={140}>{L.colCommittee}</RosterTable.HeadCell>
+                <RosterTable.HeadCell width={120} aria-label={L.colAdjust} />
+              </RosterTable.Head>
+              <RosterTable.Body>
+                {unchanged.slice(0, shown).map((r) => (
+                  <RosterTable.Row key={r.memberId} data-testid="evtcal-row">
+                    <RosterTable.Cell>
+                      <Person row={r} L={L} />
+                    </RosterTable.Cell>
+                    <RosterTable.Cell>{grade(r.managerGradeKey)}</RosterTable.Cell>
+                    <RosterTable.Cell>{grade(r.committeeGradeKey)}</RosterTable.Cell>
+                    <RosterTable.Cell>
+                      <span className="evtcx-dim evtcx-xs">{L.noChange}</span>
+                    </RosterTable.Cell>
+                  </RosterTable.Row>
+                ))}
+              </RosterTable.Body>
+            </RosterTable>
+            {unchanged.length > shown && (
+              <LoadMoreButton
+                className="evtcal-more"
+                label={fmt(L.moreRows, { n: Math.min(PAGE_SIZE, unchanged.length - shown) })}
+                onClick={() => setShown((n) => n + PAGE_SIZE)}
+              />
+            )}
           </div>
         )}
+
+        {/* 권한 안내 — 판 맨 아래 꼬리 글(예전 «자세히» 안내 카드) */}
+        <div className="evtcal-foot" data-testid="evtcal-redirect">
+          <h3>
+            {L.footTitle} <span className="evtcx-dim">{L.footTitleSub}</span>
+          </h3>
+          <p>
+            <Rich text={L.redirectBody} />
+          </p>
+          <p>
+            <Rich text={L.redirectNote} />
+          </p>
+        </div>
       </section>
     </div>
   );

@@ -50,7 +50,7 @@ const T = {
 
 
 const DEFAULT_LABELS = {
-  back: '← 구독 현황으로',
+  back: '구독 현황으로',
   pageTitle: '플랜 선택',
   readOnlyBadge: '조회 전용',
   pageSubtitle: '회사에 적용할 요금제를 고릅니다.',

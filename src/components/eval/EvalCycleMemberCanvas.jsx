@@ -6,6 +6,7 @@ import Button from '../shared/Button.jsx';
 import AnchoredLayer from '../shared/AnchoredLayer.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
 import ConfirmModal from '../shared/ConfirmModal.jsx';
+import ModalShell from '../shared/ModalShell.jsx';
 import Checkbox from '../shared/Checkbox.jsx';
 import Radio from '../shared/Radio.jsx';
 import Chip from '../shared/Chip.jsx';
@@ -29,6 +30,8 @@ import {
 } from './evalIcons.jsx';
 import { fieldsShape, reseedKeepingEdits } from './reseedAnswers.js';
 import MemberAiButton from '../oneonone/MemberAiButton.jsx';
+import AiMark from '../shared/AiMark.jsx';
+import { EyeOffGlyph, LockGlyph } from '../shared/lineIcons.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import { LeaderCommentPolishResult, LeaderCommentPolishUsed } from './LeaderCommentPolish.jsx';
 
@@ -38,6 +41,13 @@ import { LeaderCommentPolishResult, LeaderCommentPolishUsed } from './LeaderComm
  * 업적(work_achievement) / 역량(competency, 1-5 점수) / 성장(growth: 강점·보완·성장입증)
  * 섹션을 작성해 임시저장·제출하는 순수 컴포넌트. answers(서버 저장본)로 폼을 시드하고
  * onSave(items)/onSubmit 로 상위에 위임. 제출 완료 상태면 읽기 전용.
+ *
+ * 🔴 [2026-12-09] 구성을 디자이너 시안(Figma PDS 17978:82968 «셀프 리뷰 작성 모달»)으로 바꿨다 — 셀프·동료·상향 리뷰가 함께 바뀐다.
+ *   넘겨받는 값(props)·testid 는 그대로다.
+ *   · 본문은 면 하나의 가운데 좁은 한 열(최대 720 · 안쪽 624). 2단(왼쪽 근거 · 오른쪽 입력)을 없애고 읽는 자료 → 쓰는 칸 순서로 잇는다
+ *   · 섹션 카드 대신 큰 제목(30)으로 구획을 가른다. 작성 진행은 칩 줄 그대로 두되 열 안 한 줄
+ *   · `onClose` 를 주면 화면을 덮는 창(공용 ModalShell · 리포트 보기 창과 같은 크기)으로 뜨고, 제출 줄은 창 아래에 고정된다.
+ *     안 주면 예전처럼 본문 자리에 그리고 제출 줄은 아래에 떠 따라온다.
  */
 
 /** [PW-2685] 내 평가 이력 — 접힌 채 보이는 개수(최근 것부터). */
@@ -68,6 +78,8 @@ const DEFAULT_LABELS = {
   // §4.2.1 OKR KR 달성률 수기입력
   actKrTitle: 'OKR 달성 현황 — KR별 달성률을 직접 입력하세요',
   actKrHint: 'AI 자동 산출은 제공하지 않습니다 · 매니저 화면에 실시간 반영',
+  // sheetLook='pds' 에서 KR 상자 아래 [달성률 저장] 줄 왼쪽 안내 — 비면 없다
+  actKrNote: '',
   actKrMemoPlaceholder: '달성 근거를 간략히 메모하세요 (선택)',
   actKrSave: '달성률 저장',
   actKrSaved: '저장되었습니다',
@@ -133,8 +145,19 @@ const DEFAULT_LABELS = {
   // [PW-2064 · PW-2082] member policy §4.11 ③ 작성 진행 · §4.8b 하단 바
   progressTitle: '작성 진행',
   progressCount: '{{filled}}/{{total}}',
+  // 원본 self-review.html · upward-review.html — 제목 오른쪽 «0/8 항목 작성» + 막대(칩 줄 대신)
+  headProgress: '{{filled}}/{{total}} 항목 작성',
   progressChipTitle: '{{section}} · {{label}}',
   remaining: '{{count}}개 항목이 남았습니다',
+  // [2026-12-09 원본] 제출 단추 아래 안내 한 줄 — 비면 안 그린다(종전).
+  submitNote: '',
+  // [2026-12-09 원본] 문항별 «AI 초안 준비됨» 줄(item.aiReady)
+  aiReadyTitle: 'AI 초안이 준비됐습니다',
+  aiReadyView: '초안 보기',
+  // [2026-12-09 원본 peer-review.html] 본문 페이지(rail) 모양 — 뒤로 단추 이름 · 오른쪽 «작성 진행» 칸 · 선택 문항 표시 · 문항지 맨 위 안내
+  back: '뒤로',
+  railOptional: '선택',
+  pageNotice: '',
   missingCount: '작성하지 않은 항목이 {{count}}개 있습니다',
   allDone: '모든 항목 작성 완료 — 제출 가능합니다',
   showMissing: '미작성 항목 보기',
@@ -143,6 +166,10 @@ const DEFAULT_LABELS = {
   // PW-2654 — 셀프 리뷰 근거 칸은 머리에 기간만 두고, 설명과 «현재 기간 데이터만»은 제목 옆 ⓘ 로.
   evidenceSelfTip: 'AI가 분석한 내 활동 데이터입니다. 셀프 리뷰를 쓰기 전에 참고하세요.',
   actPeriodLine: '',
+  // [2026-12-09 원본 self-review.html] 기간 아래 안내(비면 없음) · AI 상자 «활동 분석» 제목 · 구획 제목 아래 작은 줄(구획 제목 → 글)
+  actPeriodSub: '',
+  aiSummaryTitle: 'AI가 분석한 내 활동 데이터',
+  sectionSub: {},
   evidencePeerTitle: '근거 · 리뷰 대상',
   // TC-135 자동저장 상태 표시
   autoSaving: '자동 저장 중…',
@@ -239,7 +266,7 @@ function buildFields(template, L, noScore = false) {
             templateItemId: it.id,
             category: it.category,
             type: 'note',
-            section: sectionDisplayName(it.section || it.category) || '평가 항목',
+            section: (it.keepSectionName && it.section) || sectionDisplayName(it.section || it.category) || '평가 항목',
             text: it.label ?? null,
             description: it.description ?? null,
           };
@@ -263,8 +290,11 @@ function buildFields(template, L, noScore = false) {
           aiDraftEnabled: it.aiDraftEnabled !== false,
           type,
           label: it.label,
-          placeholder: it.label,
-          section: sectionDisplayName(it.section || it.category) || '평가 항목',
+          // 평가지가 예시 글을 주면 그것을(원본 upward-review.html «예: 분기 목표가 바뀌었을 때…»), 없으면 문항 글
+          placeholder: it.placeholder ?? it.label,
+          // 필수 문항 표시(문항 글 끝 브랜드 «*») — 앱이 주면 그린다
+          required: !!it.required,
+          section: (it.keepSectionName && it.section) || sectionDisplayName(it.section || it.category) || '평가 항목',
           requiresRationale: !!it.requiresRationale,
           score: type === 'rating',
           description: it.description ?? null,
@@ -277,6 +307,15 @@ function buildFields(template, L, noScore = false) {
           authorNote: it.authorNote ?? null,
           // [PW-2426] 앱이 항목 설정으로 조립한 공개 범위 안내({ text, toEvaluatee }). 없으면 visibleToRoles 로 고른다.
           visibilityNote: it.visibilityNote ?? null,
+          // [2026-12-09 원본 peer-review.html] 문항 아래 피평가자 셀프 참조 `{ title, label, text }`(없으면 안 그린다)
+          selfReference: it.selfReference ?? null,
+          // [2026-12-09 원본 peer-review.html · upward-review.html] 서버가 초안을 미리 만들어 둔 문항 — `{ sources: string[] }`.
+          // 있으면 [AI 항목별 초안 생성] 단추 대신 «AI 초안이 준비됐습니다 · 근거 · [초안 보기]» 줄을 그린다.
+          aiReady: it.aiReady ?? null,
+          // [2026-12-09 원본 self-review.html] 척도 문항의 근거 칸 — false 면(근거 필수가 아닐 때) 칸을 뺀다. 기본은 종전대로 있다.
+          rationale: it.rationale,
+          // [2026-12-09 원본 peer-review.html] 받는 사람이 다른 선택 문항(비공개 코멘트) — 문항지에서 떼어 따로 잠긴 칸으로(rail 페이지 모양)
+          detached: !!it.detached,
           // PW-433 ①③ — 척도 길이·양끝 의미·선택지는 **항목이 들고 온다**. 화면이
           // 5점을 고정하면 설계자가 정한 7점 척도가 작성 화면에서 5점으로 보인다.
           scaleMax: it.scaleMax ?? null,
@@ -615,7 +654,52 @@ export default function EvalCycleMemberCanvas({
   onSaveError,
   // [PW-1966] [임시저장] 단추로 저장이 끝났을 때. 화면이 토스트로 알린다(자동 저장은 부르지 않는다).
   onSaveSuccess,
+  // [2026-12-09 시안] 주면 화면을 덮는 창으로 뜬다 — 닫기 X · Esc 가 이 함수를 부른다. 막(창 바깥)을 눌러서는 닫히지 않는다(쓰던 글을 잃지 않게).
+  onClose = null,
+  // 창으로 뜰 때 닫기 X 의 이름(화면 읽기 프로그램)
+  closeLabel,
+  // «작성 진행» 칩 줄(PW-2064) — 기본(true)은 종전대로 입력 영역 위 칩 줄. false 면 원본 시안(design-agent)대로
+  // 제목 오른쪽 «n/m 항목 작성» 한 줄 + 막대만 그린다(데모가 끈다).
+  progressChips = true,
+  /**
+   * [2026-12-09 원본 design-agent peer-review.html] 넘기면(창이 아닐 때) 2열 본문 페이지로 그린다 — 위 머리 판(← · 제목 · 사이클 ·
+   * `headNote` · `headerSlot`), 왼쪽 문항지, 오른쪽 칸(이 노드 + «작성 진행» 목차 · 남은 수 · [임시저장][제출하기]).
+   * 안 넘기면 종전 모양.
+   * 🔴 [2026-12-09 사용자 결정] `onClose` 와 함께 주면(큰 창) 문항지 «왼쪽»에 이 노드를 세운다 — 동료 리뷰 작성 창의
+   * 동료 목록 카드(`EvalPeerQueueCard`). 창 안에서 문항지와 함께 스크롤되지 않고 위에 붙어 있다.
+   */
+  rail = null,
+  /** rail 모양 머리 왼쪽 ← 단추. */
+  onBack,
+  /**
+   * [2026-12-09 원본 self-review.html] 셀프 리뷰 AI 상자 안 «AI가 분석한 내 활동 데이터» — `{ basis?, cards: [{ title, items: string[] }] }`.
+   * 넘기면 상자 제목이 labels.aiSummaryTitle 이 되고 아래에 카드가 붙는다. 안 넘기면 종전.
+   */
+  aiSummary = null,
+  /**
+   * [2026-12-09 원본 self-review.html] KR 달성률 상자 자리 — 'evidence'(기본 · 근거 칸 안) | 'first-item'(첫 구획 첫 문항 아래).
+   */
+  krPlacement = 'evidence',
+  /**
+   * [원본 self-review.html] 아래 단추 줄 모양 — 'default'(종전: 왼쪽 AI 다듬기 · 임시저장 · 제출) |
+   * 'plain'(«임시저장 · 다듬기 · 제출하기» 세 칸 — 다듬기는 다듬을 글이 없으면 잠긴 보조 단추).
+   */
+  submitRow = 'default',
+  /** [원본 peer-review.html] false 면 진행 수(n/m)에서 선택(required=false) 문항을 뺀다. 기본 true(종전). */
+  countOptional = true,
+  /** rail 모양 머리 오른쪽 작은 안내(눈 감은 그림 + 글, 예 «이 리뷰는 익명으로 종합 요약됩니다.»). */
+  headNote = null,
+  /**
+   * [2026-12-09 디자이너 시안 Figma PDS 17978:82968 «셀프 리뷰 작성 모달»] 'pds' 면 창을 시안 모양으로 그린다 —
+   * 근거 칸 제목이 상자 밖(아이콘 없음) · AI 상자 머리 그라데이션 글 + [전체 AI 초안 생성] 그라데이션 버튼 ·
+   * 문항 아래 [초안 보기] 그라데이션 버튼 다음 줄에 «AI 초안이 준비됐습니다 + 근거 딱지» · KR 상자 머리 한 줄과
+   * 아래 «안내 + [달성률 저장]» 한 줄 · 아래 줄은 [임시 저장][제출하기] 두 칸만 · 닫기는 면 없는 X.
+   * 기본 'default' 는 종전 모양이다.
+   */
+  sheetLook = 'default',
 }) {
+  const pds = sheetLook === 'pds';
+  const pageMode = rail != null && !onClose;
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
   // 평가지에 놓인 순서 그대로의 «항목» 전부 — 질문과 설명이 섞여 있다.
   const entries = useMemo(() => buildFields(template, L, noScore), [template, L, noScore]);
@@ -1072,6 +1156,9 @@ export default function EvalCycleMemberCanvas({
   };
   const missingFields = fields.filter(isUnanswered);
   const filled = fields.length - missingFields.length;
+  // 머리·오른쪽 칸의 «n/m» — countOptional=false 면 선택 문항을 셈에서 뺀다(원본 peer-review 0/7)
+  const countedFields = countOptional ? fields : fields.filter((f) => f.required);
+  const countedFilled = countedFields.filter((f) => !isUnanswered(f)).length;
   const hasBlocking = fields.some(isIncomplete);
   const isAiPending = (f) => aiStateOf(f)?.tone === 'unconfirmed';
   const hasAiPending = fields.some(isAiPending);
@@ -1145,6 +1232,86 @@ export default function EvalCycleMemberCanvas({
 
   // [PW-1464] §4.2 셀프 리뷰 활동 요약(1:1 · 받은 피드백 · 스니핏 · OKR 과 KR 달성률 입력).
   // [PW-2064] 2단이면 왼쪽 근거 패널에, 아니면 종전처럼 폼 위에 놓인다.
+  const krBlock =
+    krList.length > 0 ? (
+      <div className="evm-activity-block evm-kr" data-testid="evm-kr">
+        <div className="evm-kr-head">
+          <div className="evm-activity-block-title">
+            {!pds && <TargetIcon size={14} />}
+            <span>{L.actKrTitle}</span>
+          </div>
+          {/* 시안 17978:82968 은 머리 오른쪽 안내가 없고, 안내는 아래 [달성률 저장] 줄 왼쪽에 선다(labels.actKrNote) */}
+          {!pds && <div className="evm-kr-hint">{L.actKrHint}</div>}
+        </div>
+        <div className="evm-kr-rows">
+          {krList.map((kr, idx) => (
+            <div className="evm-kr-row" key={kr.id} data-testid={`evm-kr-row-${kr.id}`}>
+              <span className="evm-kr-idx">KR{idx + 1}</span>
+              <span className="evm-kr-title">{kr.title}</span>
+              <div className="evm-kr-pct">
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  className="evm-kr-input"
+                  value={krState[kr.id]?.percent ?? ''}
+                  onChange={(e) => {
+                    setKrSaved(false);
+                    setKrField(kr.id, { percent: e.target.value });
+                  }}
+                  onBlur={(e) => {
+                    const v = e.target.value === '' ? '' : String(clampPct(e.target.value));
+                    setKrField(kr.id, { percent: v });
+                  }}
+                  data-testid={`evm-kr-pct-${kr.id}`}
+                />
+                <span className="evm-kr-pct-sign">%</span>
+              </div>
+              <input
+                type="text"
+                className="evm-kr-memo"
+                maxLength={200}
+                placeholder={L.actKrMemoPlaceholder}
+                value={krState[kr.id]?.note ?? ''}
+                onChange={(e) => {
+                  setKrSaved(false);
+                  setKrField(kr.id, { note: e.target.value });
+                }}
+                data-testid={`evm-kr-memo-${kr.id}`}
+              />
+            </div>
+          ))}
+        </div>
+        {!selfReview && krUnfilledCount > 0 && (
+          <div
+            className="evm-kr-warn"
+            data-testid="evm-kr-unfilled-warn"
+          >
+            <AlertIcon size={14} />
+            <span>{fill(L.actKrUnfilledWarn, { count: krUnfilledCount })}</span>
+          </div>
+        )}
+        <div className="evm-kr-actions">
+          {pds && L.actKrNote && <span className="evm-kr-note">{L.actKrNote}</span>}
+          {krSaved && (
+            <span className="evm-kr-saved" data-testid="evm-kr-saved">
+              <CheckCircleIcon size={13} />
+              <span>{L.actKrSaved}</span>
+            </span>
+          )}
+          <button
+            type="button"
+            /* PW-1004 — 「임시저장」과 같은 흰 보조 버튼. 꽉 찬 색은 「제출하기」 하나만 쓴다. */
+            className="evc-btn is-ghost evm-kr-save"
+            disabled={krBusy}
+            onClick={handleKrSave}
+            data-testid="evm-kr-save"
+          >
+            {L.actKrSave}
+          </button>
+        </div>
+      </div>
+    ) : null;
   const activityNode =
     !submitted &&
     (selfReview ? activitySummary != null : activitySummary || krList.length > 0)
@@ -1172,6 +1339,8 @@ export default function EvalCycleMemberCanvas({
                 /* PW-2654 — 셀프 리뷰는 머리에 기간만. 설명은 «근거 · 내 활동» 옆 ⓘ 에 있다. */
                 <div className="evm-activity-head">
                   <div className="evm-activity-period" data-testid="evm-activity-period">{L.actPeriodLine}</div>
+                  {/* [2026-12-09 원본 self-review.html] 기간 아래 안내 한 줄 — 라벨이 비면(기본) 없다 */}
+                  {L.actPeriodSub && <div className="evm-activity-sub evm-activity-period-sub">{L.actPeriodSub}</div>}
                 </div>
               ) : (
                 <div className="evm-activity-head">
@@ -1180,7 +1349,26 @@ export default function EvalCycleMemberCanvas({
                 </div>
               )}
               <div className="evm-activity-grid">
-                {blocks.map((b) => (
+                {blocks.map((b) =>
+                  pds ? (
+                    /* 시안 17978:82968 — 제목(Text sm/Bold)이 상자 밖 위, 상자 안은 글머리표 목록 */
+                    <div className="evm-activity-group" key={b.key} data-testid={`evm-activity-${b.key}`}>
+                      <div className="evm-activity-group-title">{b.label}</div>
+                      <div className="evm-activity-block">
+                        {b.items.length > 0 ? (
+                          <ul className="evm-activity-list">
+                            {b.items.map((item, i) => (
+                              <li key={i}>{item}</li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <div className="evm-activity-item is-empty" data-testid={`evm-activity-${b.key}-empty`}>
+                            {b.emptyText}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  ) : (
                   <div className="evm-activity-block" key={b.key} data-testid={`evm-activity-${b.key}`}>
                     <div className="evm-activity-block-title">{b.icon}<span>{b.label}</span></div>
                     {b.items.map((item, i) => (
@@ -1192,7 +1380,8 @@ export default function EvalCycleMemberCanvas({
                       </div>
                     )}
                   </div>
-                ))}
+                  ),
+                )}
                 {selfReview && krList.length === 0 && (
                   <div className="evm-activity-block" data-testid="evm-activity-okr">
                     <div className="evm-activity-block-title"><TargetIcon size={14} /><span>{L.actOkrTitle}</span></div>
@@ -1201,83 +1390,8 @@ export default function EvalCycleMemberCanvas({
                     </div>
                   </div>
                 )}
-                {krList.length > 0 && (
-                  <div className="evm-activity-block evm-kr" data-testid="evm-kr">
-                    <div className="evm-kr-head">
-                      <div className="evm-activity-block-title">
-                        <TargetIcon size={14} />
-                        <span>{L.actKrTitle}</span>
-                      </div>
-                      <div className="evm-kr-hint">{L.actKrHint}</div>
-                    </div>
-                    <div className="evm-kr-rows">
-                      {krList.map((kr, idx) => (
-                        <div className="evm-kr-row" key={kr.id} data-testid={`evm-kr-row-${kr.id}`}>
-                          <span className="evm-kr-idx">KR{idx + 1}</span>
-                          <span className="evm-kr-title">{kr.title}</span>
-                          <div className="evm-kr-pct">
-                            <input
-                              type="number"
-                              min={0}
-                              max={100}
-                              className="evm-kr-input"
-                              value={krState[kr.id]?.percent ?? ''}
-                              onChange={(e) => {
-                                setKrSaved(false);
-                                setKrField(kr.id, { percent: e.target.value });
-                              }}
-                              onBlur={(e) => {
-                                const v = e.target.value === '' ? '' : String(clampPct(e.target.value));
-                                setKrField(kr.id, { percent: v });
-                              }}
-                              data-testid={`evm-kr-pct-${kr.id}`}
-                            />
-                            <span className="evm-kr-pct-sign">%</span>
-                          </div>
-                          <input
-                            type="text"
-                            className="evm-kr-memo"
-                            maxLength={200}
-                            placeholder={L.actKrMemoPlaceholder}
-                            value={krState[kr.id]?.note ?? ''}
-                            onChange={(e) => {
-                              setKrSaved(false);
-                              setKrField(kr.id, { note: e.target.value });
-                            }}
-                            data-testid={`evm-kr-memo-${kr.id}`}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                    {!selfReview && krUnfilledCount > 0 && (
-                      <div
-                        className="evm-kr-warn"
-                        data-testid="evm-kr-unfilled-warn"
-                      >
-                        <AlertIcon size={14} />
-                        <span>{fill(L.actKrUnfilledWarn, { count: krUnfilledCount })}</span>
-                      </div>
-                    )}
-                    <div className="evm-kr-actions">
-                      {krSaved && (
-                        <span className="evm-kr-saved" data-testid="evm-kr-saved">
-                          <CheckCircleIcon size={13} />
-                          <span>{L.actKrSaved}</span>
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        /* PW-1004 — 「임시저장」과 같은 흰 보조 버튼. 꽉 찬 색은 「제출하기」 하나만 쓴다. */
-                        className="evc-btn is-ghost evm-kr-save"
-                        disabled={krBusy}
-                        onClick={handleKrSave}
-                        data-testid="evm-kr-save"
-                      >
-                        {L.actKrSave}
-                      </button>
-                    </div>
-                  </div>
-                )}
+                {/* KR 달성률 상자 — krPlacement="first-item" 이면 근거 칸이 아니라 첫 구획 첫 문항 아래에 그린다 */}
+                {krPlacement !== 'first-item' && krBlock}
               </div>
               {/* PW-2654 — 셀프 리뷰는 맨 위 «데이터가 부족하여…» 줄 하나가 말하고, 기간 안내는 제목 옆 ⓘ 로 갔다. */}
               {!selfReview && L.actPeriodNote && (
@@ -1315,8 +1429,15 @@ export default function EvalCycleMemberCanvas({
   // [PW-2064] 입력 영역 — 작성 진행 · 구분선 · AI 초안 · 항목 · 하단 제출 바. 2단이면 오른쪽 칸이다.
   const formBody = (
     <>
+      {/* [2026-12-09 원본 peer-review.html] 문항지 맨 위 참고 안내 한 줄(면 없이) — 라벨이 비면(기본) 없다 */}
+      {pageMode && L.pageNotice && (
+        <p className="evm-page-notice" data-testid="evm-page-notice">
+          <InfoIcon size={18} />
+          <span>{L.pageNotice}</span>
+        </p>
+      )}
       {formTopSlot}
-      {!submitted && fields.length > 0 && (
+      {progressChips && !submitted && fields.length > 0 && (
         <ReviewProgress
           fields={fields}
           isUnanswered={isUnanswered}
@@ -1328,7 +1449,7 @@ export default function EvalCycleMemberCanvas({
       )}
 
         {/* [PW-1464] §4.2.0 참고 영역과 작성 영역의 경계 */}
-        {selfReview && !submitted && (
+        {selfReview && !submitted && L.writeDivider && (
           <div className="evc-list">
             <div className="evm-write-divider" data-testid="evm-write-divider">
               <span>{L.writeDivider}</span>
@@ -1343,30 +1464,75 @@ export default function EvalCycleMemberCanvas({
               <div>
                 {/* PW-2654 — 설명과 지금 못 만드는 이유는 제목 옆 ⓘ. 오른쪽에 이유 문장을 따로 두지 않는다. */}
                 <div className="evm-ai-card-title" data-testid="evm-ai-card-title">
-                  <SparkleIcon size={15} />
-                  <span>{fill(L.aiCardTitle, { period: aiPeriod || L.aiCardNoPeriod })}</span>
-                  <EvalHintTip text={joinTip(L.aiCardSub, aiOff)} testId="evx-field-info" />
+                  {pds ? <AiMark size={14} /> : <SparkleIcon size={15} />}
+                  <span>{aiSummary ? L.aiSummaryTitle : fill(L.aiCardTitle, { period: aiPeriod || L.aiCardNoPeriod })}</span>
+                  {/* 시안 17978:82968 은 제목 옆 ⓘ 가 없다 — 못 만드는 이유는 버튼 툴팁이 말한다 */}
+                  {!pds && <EvalHintTip text={joinTip(L.aiCardSub, aiOff)} testId="evx-field-info" />}
                 </div>
               </div>
               <div className="evc-card-buttons" data-testid="evm-ai-draft">
-                {/* PW-2654 — 디자이너 1on1 «AI 생성» 버튼(MemberAiButton) 그대로. */}
+                {pds ? (
+                  /* 시안 17978:82968 — 보라→분홍 그라데이션 면 · 흰 아이콘 20 · Text sm/Semibold */
+                  <Tooltip content={aiOff ? joinTip(L.aiCardSub, aiOff) : null}>
+                    <button
+                      type="button"
+                      className="evm-ai-cta"
+                      disabled={!!draftBusy || emptyTextFields.length === 0 || !!aiOff}
+                      onClick={() => handleAiDraft()}
+                    >
+                      <AiMark size={20} color="var(--colors-text-textPrimaryOnBrand)" />
+                      <span>{draftBusy === 'all' ? L.aiDrafting : draftDoneAll ? L.aiDraftDone : L.aiDraft}</span>
+                    </button>
+                  </Tooltip>
+                ) : (
+                /* PW-2654 — 디자이너 1on1 «AI 생성» 버튼(MemberAiButton) 그대로. */
                 <MemberAiButton
                   label={draftBusy === 'all' ? L.aiDrafting : draftDoneAll ? L.aiDraftDone : L.aiDraft}
                   pending={draftBusy === 'all'}
                   disabled={!!draftBusy || emptyTextFields.length === 0 || !!aiOff}
                   onClick={() => handleAiDraft()}
                 />
+                )}
               </div>
+              {/* [2026-12-09 원본 self-review.html] AI 가 분석한 활동 카드 넷(OKR · 스니핏 · 피드백 · 1on1) — aiSummary 를 넘길 때만 */}
+              {aiSummary && (
+                <div className="evm-ai-summary" data-testid="evm-ai-summary">
+                  {aiSummary.basis && <p className="evm-ai-summary-basis">{aiSummary.basis}</p>}
+                  <div className="evm-ai-summary-grid">
+                    {(aiSummary.cards || []).map((c) => (
+                      <div className="evm-ai-summary-card" key={c.title}>
+                        <p className="evm-ai-summary-title">{c.title}</p>
+                        <ul>
+                          {(c.items || []).map((it) => (
+                            <li key={it}>{it}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </section>
           </div>
         )}
 
         <div className="evc-list">
           {sections.map((sec) => (
-            <section className="evc-card evm-section-card" key={sec.title} data-testid={`evm-section-${sec.title}`}>
-              <h3 className="evc-card-name evm-section-title">{sec.title}</h3>
+            <section
+              className={`evc-card evm-section-card${pageMode && sec.fields.every((f) => f.detached) ? ' is-detached' : ''}`}
+              key={sec.title}
+              data-testid={`evm-section-${sec.title}`}
+            >
+              {!(pageMode && sec.fields.every((f) => f.detached)) && (
+                <h3 className="evc-card-name evm-section-title">{sec.title}</h3>
+              )}
+              {L.sectionSub?.[sec.title] && (
+                <p className="evm-section-sub" data-testid={`evm-section-sub-${sec.title}`}>
+                  {L.sectionSub[sec.title]}
+                </p>
+              )}
               {/* [PW-1464] §4.0 역량 섹션 머리 — 관리자가 정한 역량 항목을 참고할 수 있다는 표시 */}
-              {selfReview && sec.fields.some((f) => categoryKind(f.category) === 'competency') && (
+              {selfReview && L.competencyRefBadge && sec.fields.some((f) => categoryKind(f.category) === 'competency') && (
                 <p className="evm-competency-ref" data-testid="evm-competency-ref">
                   <NoteIcon size={13} />
                   <span>{L.competencyRefBadge}</span>
@@ -1384,15 +1550,31 @@ export default function EvalCycleMemberCanvas({
                     fieldRefs.current[f.key] = el;
                   }}
                 >
-                  {(sec.fields.length > 1 || f.description) && (
+                  {/* 원본 upward-review.html · self-review.html — 구획에 문항이 하나여도 문항 글이 구획 제목과 다르면 질문을 적는다 */}
+                  {(sec.fields.length > 1 || f.description || (f.templateItemId && f.label !== sec.title)) && (
                     <span className="evc-field-label">
+                      {pageMode && f.detached && <LockGlyph size={16} className="evm-detached-lock" aria-hidden />}
                       {f.label}
+                      {pageMode && f.detached && !f.required && <span className="evm-rail-opt">{L.railOptional}</span>}
+                      {f.required && (
+                        <span className="evm-required" aria-hidden>
+                          {' *'}
+                        </span>
+                      )}
                       {/* [PW-602 ③] 표시 방식 셋을 실제로 따른다 — 「표시 안 함」이면 아무것도,
                           「툴팁」이면 ⓘ 말풍선, 「항목 아래 상시」면 아래 블록으로. */}
                       {(f.descriptionDisplay || 'tooltip') === 'tooltip' && (
                         <EvalHintTip text={f.description} testId="evx-field-info" />
                       )}
                     </span>
+                  )}
+                  {/* 공개 범위 안내는 문항 바로 아래 — 쓰기 전에 읽는다(원본 peer-review.html · upward-review.html `.field__hint`) */}
+                  {showVisibility && (
+                    <FieldVisibility
+                      visibleToRoles={f.visibleToRoles}
+                      labels={L}
+                      note={f.visibilityNote}
+                    />
                   )}
                   {f.description && (f.descriptionDisplay || 'tooltip') === 'inline' && (
                     <EvalMarkdownLite
@@ -1404,7 +1586,7 @@ export default function EvalCycleMemberCanvas({
                   {f.type === 'rating' ? (
                     <>
                       <div className="evm-score-row">
-                        <span className="evc-field-label">{L.scoreLabel}</span>
+                        {L.scoreLabel && <span className="evc-field-label">{L.scoreLabel}</span>}
                         <div
                           className={`evm-score-btns${triedSubmit && state[f.key].score == null ? ' is-invalid' : ''}`}
                         >
@@ -1436,7 +1618,9 @@ export default function EvalCycleMemberCanvas({
                       </div>
                       {/* PW-118 사유 서술칸은 척도 항목의 일부다(spec-eval-cycle §4.2.2 B6/D4 —
                           "점수 셀렉터 + 바로 아래 사유 서술 입력칸"). requiresRationale 은
-                          칸의 유무가 아니라 제출 게이팅·미입력 강조만 정한다. */}
+                          칸의 유무가 아니라 제출 게이팅·미입력 강조만 정한다.
+                          [2026-12-09 원본 self-review.html] 항목이 `rationale: false` 를 들고 오고 근거가 필수도 아니면 칸을 뺀다(데모). */}
+                      {(f.rationale !== false || f.requiresRationale) && (
                       <textarea
                         className={`evm-textarea${triedSubmit && f.requiresRationale && !state[f.key].rationale.trim() ? ' is-invalid' : ''}${isPolishUsed(f, 'rationale') ? ' is-ai-confirmed' : ''}`}
                         rows={2}
@@ -1450,6 +1634,7 @@ export default function EvalCycleMemberCanvas({
                         onChange={(e) => setField(f.key, { rationale: e.target.value })}
                         data-testid={`evm-rationale-${f.key}`}
                       />
+                      )}
                       {renderPolish(f, 'rationale')}
                       {triedSubmit && f.requiresRationale && !state[f.key].rationale.trim() && (
                         <p className="evm-field-error" data-testid={`evm-rationale-error-${f.key}`}>
@@ -1507,6 +1692,68 @@ export default function EvalCycleMemberCanvas({
                         onChange={(e) => setField(f.key, { textAnswer: e.target.value })}
                         data-testid={`evm-text-${f.key}`}
                       />
+                      {/* [2026-12-09 원본 peer-review.html] 문항 아래 피평가자 셀프 참조 — 작성 참고용 */}
+                      {f.selfReference && (
+                        <aside className="evm-item-ref" data-testid={`evm-item-ref-${f.key}`}>
+                          {f.selfReference.title && <p className="evm-item-ref-src">{f.selfReference.title}</p>}
+                          {f.selfReference.label && <p className="evm-item-ref-label">{f.selfReference.label}</p>}
+                          <p className="evm-item-ref-text">{f.selfReference.text}</p>
+                        </aside>
+                      )}
+                      {/* [2026-12-09 원본] 서버가 초안을 미리 만들어 둔 문항 — 단추 대신 «준비됨 · 근거 · [초안 보기]» 줄 */}
+                      {onAiDraft && !readOnly && f.aiReady && !aiDraftUnavailable && !state[f.key].textAnswer.trim() && !pendingDraft[f.key] && (
+                        pds ? (
+                          /* 시안 17978:82968 — 입력칸 바로 아래 [초안 보기] 그라데이션 작은 버튼, 그 아래 «준비됨 + 근거 딱지» 줄 */
+                          <>
+                            <button
+                              type="button"
+                              className="evm-ai-cta is-sm"
+                              disabled={!!draftBusy || !!aiOff}
+                              onClick={() => handleAiDraft(f)}
+                              data-testid={`evm-ai-ready-view-${f.key}`}
+                            >
+                              <AiMark size={14} color="var(--colors-text-textPrimaryOnBrand)" />
+                              <span>{draftBusy === f.key ? L.aiDrafting : L.aiReadyView}</span>
+                            </button>
+                            <span className="evm-ai-ready is-pds" data-testid={`evm-ai-ready-${f.key}`}>
+                              <AiMark size={14} />
+                              <span className="evm-ai-ready-title">{L.aiReadyTitle}</span>
+                              {(f.aiReady.sources || []).map((src) => (
+                                <StatusBadge tone="ai" className="ai-badge is-outline" key={src}>
+                                  {src}
+                                </StatusBadge>
+                              ))}
+                            </span>
+                          </>
+                        ) : (
+                        <span className="evm-ai-ready" data-testid={`evm-ai-ready-${f.key}`}>
+                          <span className="evm-ai-ready-title">{L.aiReadyTitle}</span>
+                          {/* aiReady.badges — 근거를 공용 AI 딱지로(원본 self/upward). 기본은 글자만(원본 peer) */}
+                          {(f.aiReady.sources || []).map((src) =>
+                            f.aiReady.badges ? (
+                              <StatusBadge tone="ai" className="ai-badge" key={src}>
+                                {src}
+                              </StatusBadge>
+                            ) : (
+                              <span className="evm-ai-ready-src" key={src}>
+                                {src}
+                              </span>
+                            ),
+                          )}
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            className="evm-ai-ready-view"
+                            pending={draftBusy === f.key}
+                            disabled={!!draftBusy || !!aiOff}
+                            onClick={() => handleAiDraft(f)}
+                            data-testid={`evm-ai-ready-view-${f.key}`}
+                          >
+                            {L.aiReadyView}
+                          </Button>
+                        </span>
+                        )
+                      )}
                       {/* [PW-1460] 항목별 AI 초안 — 빈 칸에만. 이미 쓴 칸은 덮어쓰지 않는다. */}
                       {onAiDraft && !readOnly && f.aiDraftEnabled !== false && aiDraftUnavailable && !state[f.key].textAnswer.trim() && (
                         <p className="evm-ai-draft-unavailable" data-testid={`evm-ai-draft-unavailable-${f.key}`}>
@@ -1518,7 +1765,7 @@ export default function EvalCycleMemberCanvas({
                           {L.aiDraftItemEmpty}
                         </p>
                       )}
-                      {onAiDraft && !readOnly && f.aiDraftEnabled !== false && !aiDraftUnavailable && !draftEmpty[f.key] && !state[f.key].textAnswer.trim() && !pendingDraft[f.key] && (
+                      {onAiDraft && !readOnly && f.aiDraftEnabled !== false && !f.aiReady && !aiDraftUnavailable && !draftEmpty[f.key] && !state[f.key].textAnswer.trim() && !pendingDraft[f.key] && (
                         <span className="evm-ai-item-draft" data-testid={`evm-ai-draft-item-${f.key}`}>
                           <MemberAiButton
                             label={draftBusy === f.key ? L.aiDrafting : L.aiDraftItem}
@@ -1609,14 +1856,9 @@ export default function EvalCycleMemberCanvas({
                       {renderPolish(f, 'textAnswer')}
                     </>
                   )}
-                  {showVisibility && (
-                    <FieldVisibility
-                      visibleToRoles={f.visibleToRoles}
-                      labels={L}
-                      note={f.visibilityNote}
-                    />
-                  )}
                   {showVisibility && <FieldAuthorNote text={f.authorNote} />}
+                  {/* [2026-12-09 원본 self-review.html] KR 달성률 상자가 What 구획 첫 문항 아래에 온다 */}
+                  {krPlacement === 'first-item' && !submitted && f.key === sections[0]?.fields[0]?.key && krBlock}
                 </div>
                 ),
               )}
@@ -1658,9 +1900,31 @@ export default function EvalCycleMemberCanvas({
             {L.saveError}
           </div>
         )}
-        {!readOnly && (
-          <div className="evm-submit-bar">
-            {/* [PW-2082] §4.8b — 남은 칸 수(amber) · 제출을 막았으면 빨강 · 다 썼으면 초록. */}
+    </>
+  );
+  // [임시저장] — 제출 줄과 rail «작성 진행» 칸이 같이 쓴다.
+  const saveNow = () =>
+    Promise.resolve(onSave(toItems()))
+      .then(() => {
+        dirtyRef.current = false;
+        setAutoSavedAt(new Date());
+        setSaveError(false);
+        // [PW-1966] 직접 누른 저장만 알린다 — 자동 저장(30초)마다 알리면 시끄럽다.
+        onSaveSuccess?.();
+      })
+      .catch((e) => {
+        // 앱이 이미 알린 실패(이용 정지 등)는 띠·저장 실패 알림을 겹쳐 띄우지 않는다(PW-2907).
+        if (isNotifiedFailure(e)) return;
+        setSaveError(true);
+        onSaveError?.();
+      });
+  // [2026-12-09] 제출 줄 — 창이면 창 아래 고정 줄(ModalShell footer), 아니면 본문 아래에 떠 따라온다.
+  const submitBar = !readOnly ? (
+          <div className={pds ? 'evm-submit-bar is-pds' : 'evm-submit-bar'}>
+            {/* [PW-2082] §4.8b — 남은 칸 수(amber) · 제출을 막았으면 빨강 · 다 썼으면 초록.
+                시안 17978:82968(pds)은 아래 줄에 버튼 둘만 둔다 — 남은 수는 머리 «n/m 항목 작성» 이 말하고,
+                제출을 막았을 때의 경고만 남긴다. */}
+            {(!pds || (triedSubmit && (hasBlocking || hasAiPending))) && (
             <span className="evm-progress">
               {triedSubmit && hasBlocking ? (
                 <span className="evm-incomplete-warn" data-testid="evm-incomplete-warn">
@@ -1692,7 +1956,14 @@ export default function EvalCycleMemberCanvas({
                   {L.showMissing}
                 </Button>
               )}
+              {/* [2026-12-09 원본 self-review.html · upward-review.html] 상태 줄 아래 작은 안내 — 라벨이 비면(기본) 없다 */}
+              {L.submitNote && !pds && (
+                <span className="evm-submit-note" data-testid="evm-submit-note">
+                  {L.submitNote}
+                </span>
+              )}
             </span>
+            )}
             {(autoSaving || autoSavedAt) && (
               <span className="evm-autosave" data-testid="evm-autosave">
                 {autoSaving
@@ -1728,7 +1999,7 @@ export default function EvalCycleMemberCanvas({
                   {L.aiPolishNoChange}
                 </span>
               )}
-              {onAiPolish && (
+              {onAiPolish && submitRow !== 'plain' && (
                 <span data-testid="evm-ai-polish">
                   {/* [PW-3076 · member §4.3.3] 다듬을 글이 없으면 꺼지고 툴팁이 이유를 말한다. */}
                   <Tooltip content={polishTargets().length === 0 ? L.aiPolishEmptyHint : null}>
@@ -1747,26 +2018,25 @@ export default function EvalCycleMemberCanvas({
               <button
                 type="button"
                 className="evc-btn is-ghost"
-                onClick={() =>
-                  Promise.resolve(onSave(toItems()))
-                    .then(() => {
-                      dirtyRef.current = false;
-                      setAutoSavedAt(new Date());
-                      setSaveError(false);
-                      // [PW-1966] 직접 누른 저장만 알린다 — 자동 저장(30초)마다 알리면 시끄럽다.
-                      onSaveSuccess?.();
-                    })
-                    .catch((e) => {
-                      // 앱이 이미 알린 실패(이용 정지 등)는 띠·저장 실패 알림을 겹쳐 띄우지 않는다(PW-2907).
-                      if (isNotifiedFailure(e)) return;
-                      setSaveError(true);
-                      onSaveError?.();
-                    })
-                }
+                onClick={saveNow}
                 data-testid="evm-save"
               >
                 {L.save}
               </button>
+              )}
+              {/* submitRow="plain" — 원본 세 칸 줄의 가운데 «다듬기»(다듬을 글이 없으면 잠김) */}
+              {onAiPolish && submitRow === 'plain' && !pds && (
+                <Tooltip content={polishTargets().length === 0 ? L.aiPolishEmptyHint : null}>
+                  <button
+                    type="button"
+                    className="evc-btn is-ghost"
+                    disabled={aiBusy || polishTargets().length === 0}
+                    onClick={handleAiPolish}
+                    data-testid="evm-ai-polish"
+                  >
+                    {aiBusy ? L.aiPolishing : L.aiPolish}
+                  </button>
+                </Tooltip>
               )}
               <Button
                 className="evc-btn is-primary"
@@ -1777,20 +2047,33 @@ export default function EvalCycleMemberCanvas({
               </Button>
             </div>
           </div>
-        )}
-    </>
-  );
+  ) : null;
 
-  return (
-    <div className="evc-root evm-root">
+  const sheetBody = (
+    <div className="evm-sheet-col">
+      {/* rail 모양(pageMode)은 머리 판을 바깥에 따로 그린다 */}
+      {!pageMode && (
       <header className="evc-header">
         <div>
           <h1 className={`evc-title${titleHelp ? ' tvh-title-row' : ''}`}>{L.title}{titleHelp}</h1>
           {cycle?.name && <p className="evc-summary">{cycle.name}</p>}
         </div>
+        {/* 원본 self-review.html `.sheet__progress` — 제목 오른쪽 «n/m 항목 작성» + 막대 (셈은 아래 제출 줄과 같다) */}
+        {!progressChips && !submitted && countedFields.length > 0 && (() => {
+          const filled = countedFilled;
+          return (
+            <div className="evm-head-progress" data-testid="evm-head-progress">
+              <span>{fill(L.headProgress, { filled, total: countedFields.length })}</span>
+              <span className="evm-head-progress-bar" aria-hidden>
+                <span style={{ width: `${Math.round((filled / countedFields.length) * 100)}%` }} />
+              </span>
+            </div>
+          );
+        })()}
       </header>
+      )}
 
-      {headerSlot}
+      {!pageMode && headerSlot}
 
       {/* [PW-1464] §4.7 셀프 리뷰의 임시저장 실패는 위쪽 빨간 띠로 알린다. */}
       {selfReview && !readOnly && saveError && (
@@ -1852,7 +2135,20 @@ export default function EvalCycleMemberCanvas({
 
       {/* §4.2 활동 요약 박스 — 작성 참고용(리뷰 기간 활동 집계). 데이터 있는 블록만 노출 */}
       {/* §4.2.1 KR 달성률 수기입력 — 참고 영역과 같은 박스에 full-width 로 노출 */}
-      {!twoPane && evidenceNode && <div className="evc-list">{evidenceNode}</div>}
+      {evidenceNode && (
+        <div className="evc-list evm-evidence" data-testid="evm-evidence">
+          {/* 제목 라벨을 비우면(원본 시안 — 기간이 곧 제목) 줄을 그리지 않는다 */}
+          {twoPane && evidenceTitle && (
+            <h3 className="evm-evidence-title">
+              {evidenceTitle}
+              {!selfReference && selfReview && (
+                <EvalHintTip text={joinTip(L.evidenceSelfTip, L.actPeriodNote)} testId="evx-field-info" />
+              )}
+            </h3>
+          )}
+          {evidenceNode}
+        </div>
+      )}
 
       {/* [PW-1460] spec §10 — 이 기간 스니핏·OKR 이 비었거나 AI 가 일부 항목을 못 채웠다. */}
       {!submitted && (dataShortage || draftShort) && (
@@ -1973,24 +2269,10 @@ export default function EvalCycleMemberCanvas({
         </div>
       )}
 
-      {twoPane ? (
-        <div className="evl-2pane evm-2pane">
-          <aside className="evl-evidence" data-testid="evm-evidence">
-            <h3 className="evc-card-name">
-              {evidenceTitle}
-              {!selfReference && selfReview && (
-                <EvalHintTip text={joinTip(L.evidenceSelfTip, L.actPeriodNote)} testId="evx-field-info" />
-              )}
-            </h3>
-            {evidenceNode}
-          </aside>
-          <div className="evl-form">{formBody}</div>
-        </div>
-      ) : (
-        formBody
-      )}
-
-      {krAsk && (
+      {formBody}
+    </div>
+  );
+  const krConfirm = krAsk && (
         <ConfirmModal
           title={L.krUnfilledConfirm}
           confirmLabel={L.submit}
@@ -2002,7 +2284,122 @@ export default function EvalCycleMemberCanvas({
           }}
           testId="evm-kr-unfilled-confirm"
         />
-      )}
+  );
+
+  // [2026-12-09 원본 design-agent peer-review.html] 2열 본문 페이지 — 머리 판 · 왼쪽 문항지 · 오른쪽 칸(rail + 작성 진행)
+  if (pageMode) {
+    const filled = fields.filter((f) => !isUnanswered(f)).length;
+    return (
+      <div className="evc-root evm-root evm-page" data-testid="evm-page">
+        <header className="evm-page-head">
+          <div className="evm-page-head-row">
+            <div className="evm-page-what">
+              {/* 2026-12-09 사용자 결정 — 제목 왼쪽 ← 뒤로 아이콘 버튼은 모든 화면에서 두지 않는다(위 탭·세그먼트로 오간다) */}
+              <div className="evm-page-titles">
+                <h1 className="evm-page-title">{L.title}{titleHelp}</h1>
+                {cycle?.name && <p className="evm-page-meta">{cycle.name}</p>}
+              </div>
+            </div>
+            {headNote && (
+              <p className="evm-page-anon" data-testid="evm-head-note">
+                <EyeOffGlyph size={16} />
+                <span>{headNote}</span>
+              </p>
+            )}
+          </div>
+          {headerSlot}
+        </header>
+        <div className="evm-page-body">
+          <div className="evm-page-main">{sheetBody}</div>
+          <aside className="evm-page-rail">
+            {rail}
+            {fields.length > 0 && (
+              <section className="evm-rail-panel" data-testid="evm-rail-progress">
+                <div className="evm-rail-head">
+                  <h3 className="evm-rail-title">{L.progressTitle}</h3>
+                  <span className="evm-rail-count">{fill(L.progressCount, { filled: countedFilled, total: countedFields.length })}</span>
+                </div>
+                <span className="evm-head-progress-bar" aria-hidden>
+                  <span style={{ width: `${Math.round((countedFilled / Math.max(countedFields.length, 1)) * 100)}%` }} />
+                </span>
+                <ol className="evm-rail-toc">
+                  {fields.map((f) => (
+                    <li key={f.key}>
+                      <button
+                        type="button"
+                        className={`evm-rail-toc-item${isUnanswered(f) ? '' : ' is-done'}`}
+                        onClick={() => jumpToField(f)}
+                        data-testid={`evm-rail-toc-${f.key}`}
+                      >
+                        <span className="evm-rail-toc-text">{f.label}</span>
+                        {!f.required && <span className="evm-rail-opt">{L.railOptional}</span>}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+                {!readOnly && (
+                  <div className="evm-rail-submit">
+                    <div className="evm-rail-status">
+                      <span className={missingFields.length ? 'evm-rail-remaining' : 'evm-all-done'}>
+                        {missingFields.length ? fill(L.remaining, { count: missingFields.length }) : L.allDone}
+                      </span>
+                      {navFields.length > 0 && (
+                        <button type="button" className="evm-rail-missing" onClick={jumpToNextMissing}>
+                          {L.showMissing}
+                        </button>
+                      )}
+                    </div>
+                    <div className="evm-rail-actions">
+                      {onSave && (
+                        <Button variant="secondary" onClick={saveNow} data-testid="evm-save">
+                          {L.save}
+                        </Button>
+                      )}
+                      <Button variant="primary" onClick={handleSubmitClick} data-testid="evm-submit">
+                        {L.submit}
+                      </Button>
+                    </div>
+                    {L.submitNote && <p className="evm-rail-note">{L.submitNote}</p>}
+                  </div>
+                )}
+              </section>
+            )}
+          </aside>
+        </div>
+        {krConfirm}
+      </div>
+    );
+  }
+
+  if (onClose) {
+    return (
+      <ModalShell
+        ariaLabel={L.title}
+        closeLabel={closeLabel}
+        onClose={onClose}
+        onOverlayClick={null}
+        footer={submitBar}
+        className={pds ? 'evm-sheet-shell is-pds' : 'evm-sheet-shell'}
+        bodyClassName="evm-root evm-sheet-scroll"
+        testId="evm-sheet-modal"
+      >
+        {rail ? (
+          <div className="evm-sheet-split" data-testid="evm-sheet-split">
+            <aside className="evm-sheet-side">{rail}</aside>
+            <div className="evm-sheet">{sheetBody}</div>
+          </div>
+        ) : (
+          <div className="evm-sheet">{sheetBody}</div>
+        )}
+        {krConfirm}
+      </ModalShell>
+    );
+  }
+  return (
+    <div className="evc-root evm-root evm-sheet-root">
+      <div className="evm-sheet">{sheetBody}</div>
+      {submitBar}
+      {krConfirm}
     </div>
   );
 }

@@ -163,9 +163,80 @@ export default function EvalCycleManageCanvas({
    */
   onRename = null,
   labels: providedLabels,
+  /**
+   * 머리 모양. `'line'` 이면 평가 시안(design-agent `screens/eval/cycle-manage-*.html` `.cmh`)처럼 한 줄로 낮게 —
+   * «← 이름 · 사이클 관리 · 상태(색 글자) · 단계» … 오른쪽 «대상 기간». 중단 중이면 띠 대신 그 줄에 «일시 중단됨»과 안내를 적는다.
+   * ⛔ 안 넘기면(`'stack'`) 종전 그대로다.
+   */
+  headLayout = 'stack',
+  /** `'line'` 머리의 뒤로 화살표(사이클 목록으로). 안 주면 화살표가 없다. */
+  onBack = null,
+  /** `'line'` 머리 상태 옆 회색 글자 — 지금 열린 단계 이름(«셀프 리뷰»). */
+  phaseLabel = null,
+  /** `'line'` 머리 오른쪽 «대상 기간» 값(«2026.01.01 ~ 2026.06.30»). */
+  periodLabel = null,
+  /** `'line'` 머리 아래 탭 한 줄 설명(시안 `.cm-lede` — «리포트 구성과 공개·발송 시점»). */
+  lede = null,
   children,
 }) {
   const L = { ...DEFAULT_LABELS, ...(providedLabels || {}) };
+
+  if (headLayout === 'line') {
+    return (
+      <div className="evc-root evmg-root is-line">
+        <header className="evmg-line-head" data-testid="evmg-head">
+          {/* 2026-12-09 사용자 결정 — 제목 왼쪽 ← 뒤로 아이콘 버튼은 모든 화면에서 두지 않는다(위 탭·세그먼트로 오간다) */}
+          <div className="evmg-line-titles">
+            <div className="evmg-line-row">
+              <CycleTitle name={cycle?.name ?? ''} onRename={cycle ? onRename : null} L={L} />
+              <span className="evmg-line-suffix" data-testid="evmg-suffix">
+                · {L.manageSuffix}
+              </span>
+              {onHold ? (
+                <span className="evmg-line-status is-warn" data-testid="evmg-onhold">
+                  {L.onHold}
+                </span>
+              ) : (
+                <>
+                  {statusLabel && (
+                    <span className={`evmg-line-status tone-${statusTone}`} data-testid="evmg-status">
+                      {statusLabel}
+                    </span>
+                  )}
+                  {phaseLabel && <span className="evmg-line-phase">{phaseLabel}</span>}
+                </>
+              )}
+            </div>
+            <p className="evmg-line-meta">
+              {onHold ? (
+                <span className="is-warn" data-testid="evmg-onhold-hint">{L.onHoldHint}</span>
+              ) : (
+                periodLabel && (
+                  <span>
+                    {L.periodLabel ?? '대상 기간'} <strong>{periodLabel}</strong>
+                  </span>
+                )
+              )}
+            </p>
+          </div>
+        </header>
+        {lede && <p className="evmg-lede">{lede}</p>}
+
+        {toolbar && <div className="evc-toolbar evmg-toolbar">{toolbar}</div>}
+
+        {lockReason && (
+          <p className="evc-manage-lock" data-testid="evmg-lock">
+            <LockIcon size={14} />
+            <span>{lockReason}</span>
+          </p>
+        )}
+
+        <div className="evc-list">
+          {loading ? <EvalCycleManageBodyLoading label={L.loading} /> : children}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="evc-root evmg-root">

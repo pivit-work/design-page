@@ -372,7 +372,7 @@ export default function ProjectDetailCanvas({
                       onClick={() => changeStatus(t.to)}
                     >
                       {L(`projectDetail.transition.${t.key}`)}{' '}
-                      <span className="sq-menu-item-to">→ {projectStatusText(L, t.to)}</span>
+                      <span className="sq-menu-item-to">({projectStatusText(L, t.to)})</span>
                     </button>
                   ))}
                   <button

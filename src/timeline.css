@@ -125,7 +125,8 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  /* 탭 사이 24 — 디자이너 지시(2026-12-09): 모든 화면의 밑줄 탭 묶음을 같은 간격으로. 화면별 덮어쓰기(16 · 20)는 걷었다 */
+  gap: var(--spacing-3xl);
 }
 
 /* 슬라이딩 underline indicator — 활성 tab 의 offsetLeft/Width 를 inline style
@@ -4903,9 +4904,9 @@
   display: block;
 }
 
-/* 다크 — 막대 바탕이 bg-secondary 면 리포트 패널(bg-secondary)과 같아 막대 자리가 사라진다.
-   Figma 17250:19627(다크) 은 utility-gray-200 */
-[data-theme="dark"] :is(.tl-weekly-okr-bar, .tl-weekly-tag-track) {
+/* 막대 바탕 — Figma 17250:19627(라이트) · 17978:82246(다크) 모두 utility-gray-200.
+   bg-secondary 였을 때는 다크 리포트 패널(bg-secondary)과 같은 색이라 막대 자리가 사라졌다 */
+:is(.tl-weekly-okr-bar, .tl-weekly-tag-track) {
   background: var(--componentColors-utility-gray-utilityGray200);
 }
 .tl-weekly-okr-bar > span {

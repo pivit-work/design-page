@@ -4,22 +4,22 @@ import { isNotifiedFailure } from '../shared/notifiedFailure.js';
 import Button from '../shared/Button.jsx';
 import TextArea from '../shared/TextArea.jsx';
 import Select from '../shared/Select.jsx';
-import ModalShell from '../shared/ModalShell.jsx';
+import FeedbackThreadPanel from './FeedbackThreadPanel.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import AiMark from '../shared/AiMark.jsx';
 import MemberAiButton from '../oneonone/MemberAiButton.jsx';
-import { ChatIcon, ClockIcon, MailIcon } from './evalIcons';
+import { ChatIcon, ClockIcon, ChevronDownIcon, ChevronUpIcon } from './evalIcons';
 import { ArrowRightGlyph } from '../shared/lineIcons.jsx';
 import Avatar from '../shared/Avatar.jsx';
 import Chip from '../shared/Chip.jsx';
-import FeedbackOkrPanel from './FeedbackOkrPanel.jsx';
+import FeedbackOkrLists from './FeedbackOkrLists.jsx';
+import EvalShellHeadTools from './EvalShellHeadTools.jsx';
 import { SkeletonList } from '../shared/Skeleton.jsx';
 import { FeedbackTextLimitContext, useFeedbackTextLimit, useFeedbackTextTooLong } from './feedbackTextLimit.js';
 import FeedbackLengthNote from './FeedbackLengthNote.jsx';
 import LoadMoreButton from '../shared/LoadMoreButton.jsx';
 import EmptyState from '../shared/EmptyState.jsx';
-import { PencilGlyph } from '../shared/lineIcons.jsx';
 
 /**
  * EvalFeedbackCanvas — 내 피드백 (멤버 뷰, v2 재설계).
@@ -71,18 +71,21 @@ const DEFAULT_LABELS = {
   // 지난 기간 옵션 뒤에 붙는 표시. 이모지 글리프를 쓰지 않는다 — 앱 저장소 규칙 (PW-1261).
   pastPeriodMark: ' (과거 기간)',
   pastBanner: '과거 기록을 조회 중입니다. 피드백 요청은 현재 기간에서만 가능합니다.',
+  // [2026-12-09 시안] 목록 아래 작은 글 한 줄 — «**…**» 는 굵게 그린다(평문 라벨도 그대로 보인다).
   infoBanner:
-    '이 화면은 OKR을 달성해 가는 과정에서 수시로 주고받는 피드백입니다. 목표 수립·조정에 대한 의견은 OKR 화면에서 남겨 주세요.',
+    '이 화면은 **OKR을 달성해 가는 과정**에서 수시로 주고받는 피드백입니다. **목표 수립·조정**에 대한 의견은 **OKR 화면**에서 남겨 주세요.',
+  // 지난 기간을 고르면 기간 칸 옆에 붙는 주황 글자 (시안 feedback-me.html?state=past)
+  pastTag: '과거 기록',
   unreadSuffix: '읽지 않은 피드백',
   sectionKr: 'KEY RESULTS',
   sectionInit: 'INITIATIVES',
   sectionEtc: '기타',
-  emptyBlock: '아직 피드백이 없어요 — 요청해 보세요',
+  emptyBlock: '아직 피드백이 없어요. 요청해 보세요',
   emptyBlockInit: '아직 피드백이 없어요',
   countSuffix: '건',
   myTurn: '내 차례',
   waiting: '대기',
-  openThread: '스레드 열기 ›',
+  openThread: '스레드 열기',
   truncatedHint: '… 전문 보기',
   // 미리보기 본문이 비었을 때 (screen-feedback-member §1.7.1)
   emptyText: '(내용 없음)',
@@ -96,7 +99,7 @@ const DEFAULT_LABELS = {
   // 내가 보낸 요청 줄의 보낸 사람 자리 — 앱이 화면 언어로 넘긴다 (pivit-work PW-2415)
   me: '나',
   newBadge: '새 피드백',
-  replyToggle: '답변 달기 ↩',
+  replyToggle: '답변 달기',
   replyPlaceholder: '답변을 작성하거나, 내용 없이 전송하면 확인 처리됩니다',
   replySend: '전송',
   replyCancel: '취소',
@@ -125,7 +128,7 @@ const DEFAULT_LABELS = {
   blocksLoadFailed: 'OKR 정보를 불러오지 못했습니다',
   initiativesLoadFailed: '이니셔티브 정보를 불러오지 못했습니다',
   blocksRetry: '다시 시도',
-  requestCompose: '+ 피드백 요청',
+  requestCompose: '피드백 요청',
   requestTextPlaceholder: '어떤 부분에 대한 피드백이 필요한지 작성해 주세요 (선택 사항)',
   requestCancel: '취소',
   // 매니저도 동료도 없을 때 — 버튼은 두고 누르면 안내한다 (§10-9)
@@ -162,8 +165,8 @@ const DEFAULT_LABELS = {
   okrPanelTitle: '내 OKR',
   okrPanelCounts: 'OBJECTIVE {objectives}개 · KR {krs}개',
   okrPanelCoverage: '{covered}/{total} KR 커버',
-  okrObjectiveSuffix: ' Objective',
-  okrPanelInitiatives: 'Initiatives',
+  okrObjectiveSuffix: ' OBJECTIVE',
+  okrPanelInitiatives: 'INITIATIVES',
   // PW-2684 — 많아지면 접는다. {count} 는 접어 둔 건수.
   incomingMore: '나머지 {count}건 더 보기',
   earlierFeedback: '이전 피드백 {count}건 보기',
@@ -173,11 +176,16 @@ const DEFAULT_LABELS = {
 
 /** 받은 요청은 앞 몇 건만 펼쳐 둔다 — 나머지는 «나머지 N건 더 보기» (PW-2684). */
 const INCOMING_VISIBLE = 3;
-/** KR·이니셔티브 카드는 최근 몇 건만 미리 보인다 — 이전 것은 «이전 피드백 N건 보기» (PW-2684). */
-const BLOCK_PREVIEW = 2;
 
 function fill(template, vars) {
   return String(template).replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? ''));
+}
+
+/** «**굵게**» 표시를 <strong> 으로 — 라벨 한 줄 안의 강조(시안 .fbme-intro strong). */
+function boldParts(text) {
+  return String(text ?? '')
+    .split(/\*\*(.+?)\*\*/g)
+    .map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
 }
 
 function isObj(v) {
@@ -202,159 +210,105 @@ function fmtDate(v) {
 
 
 
-// ── 블록 카드(KR/이니셔티브 공통) ──
+// ── 블록 줄(KR/이니셔티브 공통) ──
+/** 사람 원 안 글자 — 시안 kit `.avatar--initial` 은 회색 원에 이름 한 글자(성 다음 글자)다. */
+function initialOf(name) {
+  const chars = [...(name || '')];
+  return chars.length >= 2 ? chars[1] : chars[0];
+}
+
 /**
  * 미리보기가 2줄 clamp 로 잘렸는지 (PW-103 · `screen-feedback-member.policy.md` §1.7.1).
- *
  * 잘린 걸 말없이 두면 사용자가 그 두 줄을 전문(요약본)으로 오인한다. 경계 근처에서
  * "잘리지 않았는데 표시"가 나오는 쪽이 반대보다 안전하므로 보수적으로 잡는다.
- *
- * 🔴 이 값은 **카드 폭에 매여 있다** — 폭을 바꾸면 같이 바꿔야 한다. 안 그러면
- * 잘리지도 않은 글에 '… 전문 보기' 가 붙는다. 카드 1080px, 좌우 패딩 18px, 아바타
- * 22px + 간격 8px → 본문 약 1014px. 12px 한글 기준 한 줄 ≈ 84자, 2줄 ≈ 168자이고
- * 여기에 기존과 같은 보수 비율(≈76%)을 적용했다. (620px 시절 값은 70자였다.)
- * PW-1951 에서 본문 폭 제한을 걷어 카드가 창을 따라 넓어진다. 앱은 1280px 보다 좁아지지 않고
- * 그 창에서 카드가 1080px 이라(브라우저 실측), 카드는 1080 보다 좁아지지 않는다 — 넓은 창에서는
- * 「안 잘렸는데 표시」쪽으로만 어긋나므로 값은 그대로 둔다.
+ * 🔴 이 값은 **줄 폭에 매여 있다** — 두 열 목록의 폭을 바꾸면 같이 바꾼다.
+ * [2026-12-09 시안] 두 열 목록의 한 열(본문 약 440px · 14px)에서 두 줄을 넘는 길이. 원본 feedback-me.html 의
+ * KR2(57자)는 두 줄 안, KR4(87자)는 «전문 보기».
  */
-const PREVIEW_CLAMP_CHARS = 128;
-const isPreviewTruncated = (text) =>
-  typeof text === 'string' && text.length > PREVIEW_CLAMP_CHARS;
+const LIST_CLAMP_CHARS = 64;
+const isListTruncated = (text) => typeof text === 'string' && text.length > LIST_CLAMP_CHARS;
 
-function BlockCard({ block, L, onOpen, cardRef }) {
+/** 진행률 글자 색 — 80 이상 초록 · 50 이상 주황 · 그 아래 빨강 (원본 .status--success · --warning · --danger) */
+function pctTone(p) {
+  if (p >= 80) return 'is-success';
+  if (p >= 50) return 'is-warning';
+  return 'is-danger';
+}
+function fmtFullDate(v) {
+  if (!v) return '';
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return '';
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/**
+ * KR·이니셔티브 한 줄 — [2026-12-09 시안 feedback-me.html] 카드·막대·딱지 대신 글 목록의 한 항목.
+ * 제목 한 줄 · 최근 글 두 줄 · 메타 한 줄(쓴 사람 · 날짜 · 잘렸으면 «… 전문 보기» · 오른쪽 «스레드 열기»),
+ * 오른쪽 두 줄 값(진행률 · 건수 · 차례). 줄 전체가 스레드 창을 여는 버튼이다(testid 자리 그대로).
+ */
+function BlockCard({ block, L, onOpen, cardRef, meName }) {
   const isKr = block.type === 'kr';
   const isEtc = block.type === 'etc';
   const items = block.items;
-  const [showAll, setShowAll] = useState(false);
   const sorted = [...items].sort((a, b) => new Date(a.sentAt) - new Date(b.sentAt));
-  // PW-2684 — 최근 2건만 미리 보이고, 이전 것은 «이전 피드백 N건 보기»를 누르면 카드 안에 다 펼친다.
-  const hiddenCount = showAll ? 0 : Math.max(0, sorted.length - BLOCK_PREVIEW);
-  const canFold = showAll && sorted.length > BLOCK_PREVIEW;
-  const latest = sorted.slice(hiddenCount);
+  const latest = sorted[sorted.length - 1];
   const last = items[items.length - 1];
   // 턴: 마지막이 받은 피드백이고 미응답이면 내 차례. 마지막이 내 요청이면 대기.
-  const isMyTurn =
-    last && last.itemType === 'feedback' && !last.myReply;
+  const isMyTurn = last && last.itemType === 'feedback' && !last.myReply;
   // 매니저가 바뀌어 닫힌 요청은 기다리는 요청이 아니다 (arch-feedback-data-model «요청 닫힘 시각» · PW-2784).
-  const isWaiting = last && last.itemType === 'request' && !last.closedAt;
+  // 답이 온 요청(resolvedAt)도 기다리지 않는다 — 원본 CI/CD 줄은 «1건» 만.
+  const isWaiting = last && last.itemType === 'request' && !last.closedAt && !last.resolvedAt;
   const progress = block.progress ?? 0;
+  const who = latest ? (latest.itemType === 'feedback' ? latest.person?.name || '' : meName || L.me) : '';
 
-  // 카드 아무 곳이나 누르면 스레드 창이 열린다(예전 모양 그대로). 안에 «이전 피드백 보기»·«스레드 열기» 버튼이
-  // 있어 카드 자체는 버튼이 아니다 — 키보드는 «스레드 열기» 버튼으로 연다.
   return (
-    <div
+    <button
+      type="button"
       ref={cardRef}
       onClick={() => onOpen(block)}
       data-testid={`fbm-block-${block.key}`}
-      className={`evf-block${!isKr && !isEtc ? ' is-init' : ''}`}
+      className={`evfb-article${!isKr && !isEtc ? ' is-init' : ''}`}
     >
-      <div className="evf-block-head">
-        {isKr ? (
-          <Chip tone="info">{block.badge}</Chip>
-        ) : isEtc ? (
-          <span className="evf-block-title">{L.sectionEtc}</span>
-        ) : (
-          <span className="evf-block-title is-init">
-            # {block.title}
-          </span>
-        )}
-        {isKr && (
-          <span className="evf-block-title">
-            {block.title}
-          </span>
-        )}
-        {isKr && (
-          <span className="evf-block-progress">
-            {/* 디자이너 KR 진행 막대(매니저 대시보드 .mgr-kr-progress-*) */}
-            <span className="mgr-kr-progress-track evf-block-bar">
-              <span className="mgr-kr-progress-fill" style={{ width: `${progress}%` }} />
-            </span>
-            <span className="evf-block-pct">{progress}%</span>
-          </span>
-        )}
-      </div>
-
-      {latest.length === 0 ? (
-        <p className="evf-block-empty">
-          {isKr ? L.emptyBlock : L.emptyBlockInit}
-        </p>
-      ) : (
-        <div className="evf-msgs">
-          {hiddenCount > 0 && (
-            <Button
-              type="button"
-              className="evf-fold-btn"
-              data-testid={`fbm-block-earlier-${block.key}`}
-              onClick={(e) => { e.stopPropagation(); setShowAll(true); }}
-            >
-              {fill(L.earlierFeedback, { count: hiddenCount })}
-            </Button>
+      <span className="evfb-article-main">
+        <span className="evfb-article-title">
+          {isKr ? (
+            <>
+              <span className="evfb-article-badge">{block.badge}</span> {block.title}
+            </>
+          ) : isEtc ? (
+            L.sectionEtc
+          ) : (
+            `# ${block.title}`
           )}
-          {canFold && (
-            <Button
-              type="button"
-              className="evf-fold-btn"
-              data-testid={`fbm-block-fold-${block.key}`}
-              onClick={(e) => { e.stopPropagation(); setShowAll(false); }}
-            >
-              {L.foldLess}
-            </Button>
-          )}
-          {latest.map((it) => (
-            <div key={it.id} className="evf-msg">
-              <Avatar
-                name={it.person?.name}
-                photo={it.person?.avatar}
-                size={24}
-              />
-              <div className="evf-msg-body">
-                <div className="evf-msg-head">
-                  <span className="evf-msg-name">
-                    {it.itemType === 'feedback' ? it.person?.name || '' : L.me}
-                  </span>
-                  {it.itemType === 'request' && (
-                    <Chip tone="accent">{L.requestTag}</Chip>
-                  )}
-                  <span className="evf-msg-date">{fmtDate(it.sentAt)}</span>
-                </div>
-                <p className="evf-msg-text">
-                  {it.text || L.emptyText}
-                </p>
-                {/* 잘림을 드러낸다 — 카드 전체가 이미 스레드 오픈 트리거라 별도 핸들러는 없다 */}
-                {isPreviewTruncated(it.text) && (
-                  <span
-                    data-testid={`fbm-truncated-${it.id}`}
-                    className={`evf-msg-more${isKr ? '' : ' is-init'}`}
-                  >
-                    {L.truncatedHint}
-                  </span>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div className="evf-block-foot">
-        <span className="evf-block-count">
-          {items.length}{L.countSuffix}
         </span>
-        {isMyTurn && <Chip tone="warning">{L.myTurn}</Chip>}
-        {!isMyTurn && isWaiting && (
-          <Chip tone="progress">{L.waiting}</Chip>
+        <span className={`evfb-article-body${latest ? '' : ' is-empty'}`}>
+          {latest ? latest.text || L.emptyText : isKr ? L.emptyBlock : L.emptyBlockInit}
+        </span>
+        <span className="evfb-article-meta">
+          {latest && <span>{who}</span>}
+          {latest && <span>{fmtFullDate(latest.sentAt)}</span>}
+          {latest?.itemType === 'request' && <span>{L.requestTag}</span>}
+          {/* 잘림을 드러낸다 — 줄 전체가 이미 스레드를 여는 버튼이라 따로 누르는 곳은 없다 (§1.7.1) */}
+          {latest && isListTruncated(latest.text) && (
+            <span data-testid={`fbm-truncated-${latest.id}`}>{L.truncatedHint}</span>
+          )}
+          <span className="evfb-article-open">{L.openThread}</span>
+        </span>
+      </span>
+      <span className="evfb-value">
+        {isKr && <span className={`evfb-value-main evfb-status ${pctTone(progress)}`}>{progress}%</span>}
+        {items.length > 0 && (
+          <span className="evfb-value-sub">
+            {items.length}{L.countSuffix}
+            {isMyTurn && <> · <span className="evfb-status is-warning" style={{ fontWeight: 400 }}>{L.myTurn}</span></>}
+            {!isMyTurn && isWaiting && <> · {L.waiting}</>}
+          </span>
         )}
-        <Button
-          type="button"
-          className={`evf-block-open${isKr ? '' : ' is-init'}`}
-          onClick={(e) => { e.stopPropagation(); onOpen(block); }}
-        >
-          {L.openThread}
-        </Button>
-      </div>
-    </div>
+      </span>
+    </button>
   );
 }
-
 // ── 스레드 모달 ──
 function ThreadModal({ block, L, isPastPeriod, recipients, recipientsFailed, linkedLabelOf, onReply, onRequest, onEditRequest, onDeleteRequest, onSummarize, onClose }) {
   const isKr = block.type === 'kr';
@@ -401,14 +355,13 @@ function ThreadModal({ block, L, isPastPeriod, recipients, recipientsFailed, lin
   };
 
   return (
-    <ModalShell
+    <FeedbackThreadPanel
       title={isKr ? `${block.badge} · ${block.title}` : isEtc ? L.sectionEtc : `# ${block.title}`}
       description={isKr ? `${block.progress ?? 0}%` : isEtc ? L.etcHint : undefined}
       titleId="fbm-thread-title"
       closeLabel={L.close}
       onClose={onClose}
       zIndex={1000}
-      className="evc-shell is-wide has-own-footer"
       testId="fbm-thread-modal"
       closeTestId="fbm-thread-close"
       footer={
@@ -482,7 +435,7 @@ function ThreadModal({ block, L, isPastPeriod, recipients, recipientsFailed, lin
           )
         )}
       </div>
-    </ModalShell>
+    </FeedbackThreadPanel>
   );
 }
 
@@ -517,7 +470,8 @@ function FeedbackBubble({ item, L, linkedLabel: targetLabel, isPastPeriod, onRep
               <Chip tone="info" data-testid={`fbm-linked-${item.id}`}>{targetLabel}</Chip>
             )}
           </div>
-          <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: '0 10px 10px 10px', padding: 10, fontSize: 13, color: C.text, whiteSpace: 'pre-wrap' }}>
+          {/* [2026-12-09 시안] 글은 말풍선 없이 줄로 — 상자 테두리·바탕을 뺐다 (feedback-me.html?modal=thread) */}
+          <div style={{ fontSize: 'var(--font-size-text-sm)', lineHeight: 'var(--line-height-text-sm)', color: C.sub, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
             {item.text}
           </div>
         </div>
@@ -605,10 +559,11 @@ function FeedbackBubble({ item, L, linkedLabel: targetLabel, isPastPeriod, onRep
  */
 function BlocksLoadFailed({ message, L, onRetry }) {
   return (
-    <div data-testid="fbm-blocks-failed" role="alert">
-      <p className="evc-empty-sub">{message}</p>
+    // [2026-12-09 시안 feedback-me.html?state=okr-error] 안내 한 줄 + 오른쪽 [다시 시도] — 시트 안 한 줄로 선다.
+    <div className="evfb-failed-line" data-testid="fbm-blocks-failed" role="alert">
+      <span>{message}</span>
       {onRetry && (
-        <Button variant="secondary" size="sm" onClick={onRetry} data-testid="fbm-blocks-retry">
+        <Button variant="ghost" size="sm" onClick={onRetry} data-testid="fbm-blocks-retry">
           {L.blocksRetry}
         </Button>
       )}
@@ -836,7 +791,7 @@ function RequestCompose({ block, L, recipients, recipientsFailed = false, onRequ
   // 대상이 없거나(§10-9) 후보를 못 불러왔으면(§8) 고를 칩도 보낼 곳도 없다 — 안내와 취소만.
   if (open && (recipientsFailed || recipients.length === 0)) {
     return (
-      <div style={{ padding: 14, borderTop: `1px solid ${C.border}`, display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="evfb-req-compose">
         <p data-testid="fbm-request-unavailable" style={{ margin: 0, fontSize: 12, color: recipientsFailed ? C.rose : C.sub, lineHeight: 1.6 }}>
           {recipientsFailed ? L.recipientsLoadFailed : L.requestNoTarget}
         </p>
@@ -853,21 +808,17 @@ function RequestCompose({ block, L, recipients, recipientsFailed = false, onRequ
 
   if (!open) {
     return (
-      <div style={{ padding: 14, borderTop: `1px solid ${C.border}` }}>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          data-testid="fbm-request-open"
-          style={{ width: '100%', border: `1px dashed ${C.blueBd}`, background: C.blueBg, color: C.blue, borderRadius: 8, padding: 10, fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
-        >
+      // 2026-12-09 사용자 지적 — 점선 테두리 상자 버튼은 쓰지 않는 모양이라 표준 버튼 한 개로 바꿨다
+      <div className="evfb-req-open-row">
+        <Button type="button" onClick={() => setOpen(true)} data-testid="fbm-request-open" className="evf-btn evf-btn-primary">
           {L.requestCompose}
-        </button>
+        </Button>
       </div>
     );
   }
 
   return (
-    <div style={{ padding: 14, borderTop: `1px solid ${C.border}`, display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <div className="evfb-req-compose">
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', maxHeight: 96, overflowY: 'auto' }}>
         {recipients.map((r) => {
           const on = recipient?.id === r.id;
@@ -931,11 +882,12 @@ function RequestCompose({ block, L, recipients, recipientsFailed = false, onRequ
 
 /**
  * 동료로서 받은 피드백 요청 — 정책 §2.6(screen-feedback-member.policy.md, PW-1218).
- * 시안: pivit-specs eval-app.jsx `PeerRequestSection`.
+ * [2026-12-09 시안 feedback-me.html] 요약 띠 바로 아래 첫 패널. 머리 「받은 피드백 요청 N건」, 요청마다
+ * 사람(이름 · 직무 · 날짜) + 연결 대상 꼬리표 + 요청 글, 오른쪽에 [피드백 작성] — 주 버튼은 맨 위 한 줄만,
+ * 나머지는 3차 버튼(§13-27). 쓰기 칸은 요청 글 아래에 인라인으로 편다.
  *
- * 요청한 사람의 KR 은 **제목만** 보인다(그 사람의 스레드·진행률은 열지 않는다). 답은 새 창
- * 없이 카드 안에서 쓴다. 0건이면 칸 자체를 그리지 않는다. 보내기에 실패하면 입력한 글을
- * 그대로 둔다(알림은 캔버스가 띄운다).
+ * 요청한 사람의 KR 은 **제목만** 보인다(그 사람의 스레드·진행률은 열지 않는다). 0건이면 칸 자체를 그리지
+ * 않는다. 보내기에 실패하면 입력한 글을 그대로 둔다(알림은 캔버스가 띄운다).
  */
 function IncomingRequestSection({ requests, L, isPastPeriod, onSend }) {
   const [openId, setOpenId] = useState(null);
@@ -969,46 +921,37 @@ function IncomingRequestSection({ requests, L, isPastPeriod, onSend }) {
   };
 
   return (
-    <div data-testid="fbm-incoming" className="evf-incoming">
-      <div className="evf-incoming-title">
-        <MailIcon size={14} /> {L.incomingTitle} {requests.length}{L.countSuffix}
+    <section data-testid="fbm-incoming" className="evfb-panel">
+      <div className="evfb-panel-head">
+        <h2 className="evfb-panel-title">{L.incomingTitle}</h2>
+        <span className="evfb-status is-brand" style={{ fontSize: 'var(--font-size-text-sm)' }}>
+          {requests.length}{L.countSuffix}
+        </span>
       </div>
-      {visible.map((req) => (
-        <div key={req.id} data-testid={`fbm-incoming-${req.id}`} className="evf-incoming-row">
-          <Avatar name={req.person?.name} photo={req.person?.avatar} size={32} />
-          <div className="evf-incoming-body">
-            <div className="evf-incoming-head">
-              <span className="evf-incoming-name">
-                {req.person?.name}{req.person?.inactive ? ` ${L.incomingInactive}` : ''}
+      {visible.map((req, i) => (
+        <article key={req.id} data-testid={`fbm-incoming-${req.id}`} className="evfb-req">
+          <div className="evfb-req-main">
+            <div className="evfb-req-who">
+              <span className="evfb-person">
+                <Avatar name={req.person?.name} text={initialOf(req.person?.name)} photo={req.person?.avatar} size={24} className="evfb-avatar" style={{ fontSize: 'var(--font-size-text-xs)' }} />
+                <span className="evfb-person-text">
+                  <span className="evfb-person-name">
+                    {req.person?.name}{req.person?.inactive ? ` ${L.incomingInactive}` : ''}
+                  </span>
+                  <span className="evfb-person-role">
+                    {req.person?.role ? `${req.person.role} · ` : ''}{fmtFullDate(req.sentAt)}
+                  </span>
+                </span>
               </span>
-              <span className="evf-incoming-meta">
-                {req.person?.role ? `${req.person.role} · ` : ''}{fmtDate(req.sentAt)}
-              </span>
-              {req.linkedTargetTitle && <Chip tone="info">{req.linkedTargetTitle}</Chip>}
+              {/* 연결 대상 꼬리표 — 딱지 모양은 공용 Chip(status-badge.css) 한 곳에서 (check:status-badges · PW-840) */}
+              {req.linkedTargetTitle && <Chip tone="neutral" title={req.linkedTargetTitle}>{req.linkedTargetTitle}</Chip>}
             </div>
-            {req.text && (
-              <div className="evf-incoming-bubble">
-                {req.text}
-              </div>
-            )}
-            {isPastPeriod ? (
-              <div className="evf-incoming-past">
-                <ClockIcon size={11} /> {L.incomingPastReadonly}
-              </div>
-            ) : openId !== req.id ? (
-              <Button
-                type="button"
-                onClick={() => { setOpenId(req.id); setText(''); }}
-                data-testid={`fbm-incoming-write-${req.id}`}
-                className="evf-btn evf-btn-secondary"
-              >
-                <PencilGlyph size={13} />
-                {L.incomingWrite}
-              </Button>
-            ) : (
-              <div className="evf-incoming-compose">
+            {req.text && <p className="evfb-req-text">{req.text}</p>}
+            {isPastPeriod && <p className="evfb-req-past">{L.incomingPastReadonly}</p>}
+            {!isPastPeriod && openId === req.id && (
+              <div className="evfb-req-form">
                 <TextArea
-                  rows={3}
+                  rows={4}
                   value={text}
                   onChange={(e) => setText(e.target.value)}
                   placeholder={L.incomingPlaceholder}
@@ -1017,29 +960,39 @@ function IncomingRequestSection({ requests, L, isPastPeriod, onSend }) {
                   className="evf-textarea evf-incoming-textarea"
                 />
                 <FeedbackLengthNote text={text} label={L.textLimitNote} color={C.rose} testId={`fbm-incoming-limit-${req.id}`} />
-                <div className="evf-incoming-actions">
+                <div className="evfb-req-actions">
                   <Button
-                    type="button"
-                    onClick={() => { setOpenId(null); setText(''); }}
-                    data-testid={`fbm-incoming-cancel-${req.id}`}
-                    className="evf-btn evf-btn-secondary"
-                  >
-                    {L.incomingCancel}
-                  </Button>
-                  <Button
+                    variant="primary"
                     type="button"
                     disabled={!text.trim() || busy || tooLong}
                     onClick={() => submit(req)}
                     data-testid={`fbm-incoming-send-${req.id}`}
-                    className="evf-btn evf-btn-primary"
                   >
-                    {L.incomingSend}
+                    {L.incomingSend} <SendArrow />
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    type="button"
+                    onClick={() => { setOpenId(null); setText(''); }}
+                    data-testid={`fbm-incoming-cancel-${req.id}`}
+                  >
+                    {L.incomingCancel}
                   </Button>
                 </div>
               </div>
             )}
           </div>
-        </div>
+          {!isPastPeriod && openId !== req.id && (
+            <Button
+              variant={i === 0 ? 'primary' : 'ghost'}
+              type="button"
+              onClick={() => { setOpenId(req.id); setText(''); }}
+              data-testid={`fbm-incoming-write-${req.id}`}
+            >
+              {L.incomingWrite}
+            </Button>
+          )}
+        </article>
       ))}
       {restCount > 0 && (
         <LoadMoreButton
@@ -1055,10 +1008,9 @@ function IncomingRequestSection({ requests, L, isPastPeriod, onSend }) {
           onClick={() => setShowAll(false)}
         />
       )}
-    </div>
+    </section>
   );
 }
-
 function PeriodSelector({ periodKey, options, isPastPeriod, onChange, L }) {
   if (!options || options.length === 0) return null;
   // 공용 고르기 칸 + 이름표 (PW-1890). 지난 기간이면 이름표만 회색이고, 칸 안 글에 「(과거 기간)」이 붙는다.
@@ -1157,6 +1109,8 @@ export default function EvalFeedbackCanvas({
   // 「내 OKR」 패널의 Objective 그룹 — [{ id, unitLabel, title, progress, krIds }] (§2).
   // 비어 있으면 패널을 그리지 않는다.
   okrGroups = [],
+  // 「내 OKR」 띠 칸을 펼친 채로 연다(데모 · 시안 okr-open). 안 주면 접혀 있다 — 그 뒤엔 사용자가 연다.
+  okrPanelOpen = false,
   meName = '',
   meAvatar = null,
   meRole = '',
@@ -1341,9 +1295,15 @@ export default function EvalFeedbackCanvas({
       }
     : undefined;
 
+  // 「내 OKR」 띠 칸 — 처음엔 접혀 있다. 데모·딥링크가 펼친 채로 열 수 있게 `okrPanelOpen` 을 받는다.
+  const [okrOpen, setOkrOpen] = useState(!!okrPanelOpen);
+  const showOkr = okrGroups.length > 0 && krBlocks.length > 0;
+  const covered = krBlocks.filter((b) => b.items.length > 0).length;
+  const showLists = !blocksFailed && (krBlocks.length > 0 || initBlocks.length > 0);
+
   return (
     <FeedbackTextLimitContext.Provider value={textMaxLength}>
-    <div className="evc-root" style={{ background: C.bg, fontFamily: FONT }}>
+    <div className="evc-root evfb-root" style={{ fontFamily: FONT }} data-testid="fbm-root">
       {/* PW-983 — 공용 Toast 로 그린다(<body> 바로 아래). `.evc-root` 가 position: fixed 라 그 안에
           그리면 z-index 가 앱 위쪽 바를 넘지 못해 알림이 바 밑에 깔려 보이지 않았다(PW-978 과 같은 원인). */}
       <Toast
@@ -1352,53 +1312,68 @@ export default function EvalFeedbackCanvas({
         data-testid="fbm-toast"
       />
 
-      {/* 폭은 .evc-root 의 기본값(폭 제한 없음, PW-1951)을 그대로 쓴다 — 수시 피드백 3화면과 정기 평가가
-          같은 본문 폭이라야 탭을 옮길 때 내용의 좌우 끝이 움직이지 않는다 (PW-218). */}
-      <div className="evc-header">
-        {/* PW-2126 — 폭을 다 차지해야 기간 칸이 오른쪽 끝(위 탭 줄 안내문·아래 「내 OKR」 패널 끝과 한 세로줄)으로 간다 */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%' }}>
-          <Avatar name={meName || L.title} photo={meAvatar} size={40} />
-          <div>
-            <h1 className="evc-title" style={{ fontSize: 'var(--font-size-text-md)' }}>{L.title}</h1>
-            {(meName || meRole) && (
-              <p style={{ fontSize: 'var(--font-size-text-xs)', color: C.sub, margin: 0 }}>
-                {meName}{meRole ? ` · ${meRole}` : ''}
-              </p>
-            )}
-          </div>
-          <span style={{ marginLeft: 'auto' }}>
-            <PeriodSelector
-              periodKey={periodKey}
-              options={periodOptions}
-              isPastPeriod={isPastPeriod}
-              onChange={(k) => { setOpenBlock(null); onChangePeriod?.(k); }}
-              L={L}
-            />
-          </span>
-        </div>
-      </div>
+      {/* [2026-12-09 시안 feedback-me.html] 제목·내 이름 줄은 셸 머리(「수시 피드백」 · 이름 · 조직)가 맡는다.
+          기간 고르기는 셸 머리 오른쪽 끝(.evfb-headtools — 셸 안에서는 그 자리로 뜬다). 지난 기간이면 옆에 «과거 기록». */}
+      <EvalShellHeadTools>
+        <PeriodSelector
+          periodKey={periodKey}
+          options={periodOptions}
+          isPastPeriod={isPastPeriod}
+          onChange={(k) => { setOpenBlock(null); onChangePeriod?.(k); }}
+          L={L}
+        />
+        {isPastPeriod && periodOptions.length > 0 && (
+          <span className="evfb-status is-warning" style={{ fontSize: 'var(--font-size-text-sm)' }}>{L.pastTag}</span>
+        )}
+      </EvalShellHeadTools>
 
-      <div className="evc-list">
+      {/* 띠·받은 요청·목록·안내를 흰 판 하나에 선으로 가른다 (원본 .workspace--rows) */}
+      <div className="evfb-sheet">
+        {isPastPeriod && (
+          <div data-testid="fbm-past-banner" className="evfb-notice is-warning">
+            <ClockIcon size={20} /> <span>{L.pastBanner}</span>
+          </div>
+        )}
+
         {loading ? (
-          <SkeletonList count={3} height={92} data-testid="fbm-loading" />
+          <div className="evfb-skel">
+            <SkeletonList count={3} height={92} data-testid="fbm-loading" />
+          </div>
         ) : (
         <>
-        {isPastPeriod && (
-          <div data-testid="fbm-past-banner" style={{ background: C.pastBg, border: `1px solid ${C.border}`, color: C.sub, borderRadius: 10, padding: '10px 12px', fontSize: 'var(--font-size-text-xs)' }}>
-            <ClockIcon size={12} /> {L.pastBanner}
+        {/* 요약 띠 — 읽지 않은 피드백 · 내 OKR(누르면 아래에 세 열 목록) (원본 .stat-strip) */}
+        {(unread > 0 || showOkr) && (
+          <div className="evfb-strip">
+            {unread > 0 && (
+              <div className="evfb-strip-item" data-testid="fbm-unread">
+                <span className="evfb-strip-label">{L.unreadSuffix}</span>
+                <strong className="evfb-strip-value">{unread}</strong>
+              </div>
+            )}
+            {/* OKR 을 못 불러왔으면 요약·펼침도 감춘다 — 셀 것이 없다 (시안 feedback-me.html?state=okr-error) */}
+            {showOkr && blocksFailed !== 'okr' && (
+              <div className="evfb-strip-item" data-testid="fbm-okr-panel">
+                <button
+                  type="button"
+                  className="evfb-strip-toggle"
+                  onClick={() => setOkrOpen((v) => !v)}
+                  aria-expanded={okrOpen}
+                  data-testid="fbm-okr-panel-toggle"
+                >
+                  <span className="evfb-strip-label">{L.okrPanelTitle}</span>
+                  <span className="evfb-strip-value">
+                    {fill(L.okrPanelCounts, { objectives: okrGroups.length, krs: krBlocks.length })}
+                    {' · '}
+                    <span data-testid="fbm-okr-coverage">{fill(L.okrPanelCoverage, { covered, total: krBlocks.length })}</span>
+                  </span>
+                  {okrOpen ? <ChevronUpIcon size={16} /> : <ChevronDownIcon size={16} />}
+                </button>
+              </div>
+            )}
           </div>
         )}
-        <div className="evf-note">
-          <ChatIcon size={16} /> <span>{L.infoBanner}</span>
-        </div>
-        {unread > 0 && (
-          <div className="evf-note is-brand" data-testid="fbm-unread">
-            <MailIcon size={16} /> <span>{unread}{L.countSuffix} {L.unreadSuffix}</span>
-          </div>
-        )}
-
-        {okrGroups.length > 0 && krBlocks.length > 0 && (
-          <FeedbackOkrPanel groups={okrGroups} krBlocks={krBlocks} initBlocks={initBlocks} L={L} testIdPrefix="fbm" />
+        {showOkr && okrOpen && (
+          <FeedbackOkrLists groups={okrGroups} krBlocks={krBlocks} initBlocks={initBlocks} L={L} testIdPrefix="fbm" />
         )}
 
         {onSendIncoming && (
@@ -1412,38 +1387,36 @@ export default function EvalFeedbackCanvas({
 
         {blocksFailed === 'okr' ? (
           <BlocksLoadFailed message={L.blocksLoadFailed} L={L} onRetry={onRetryBlocks} />
-        ) : (
-        <>
-        {krBlocks.length > 0 && (
-          <>
-            <div className="evf-sec-label">
-              {L.sectionKr}
-            </div>
-            {krBlocks.map((b) => (
-              <BlockCard key={b.key} block={b} L={L} onOpen={setOpenBlock} cardRef={refFor(b.key)} />
-            ))}
-          </>
-        )}
-
-        {blocksFailed === 'initiatives' ? (
-          <>
-            <div className="evf-sec-label">
-              {L.sectionInit}
-            </div>
-            <BlocksLoadFailed message={L.initiativesLoadFailed} L={L} onRetry={onRetryBlocks} />
-          </>
-        ) : initBlocks.length > 0 && (
-          <>
-            <div className="evf-sec-label">
-              {L.sectionInit}
-            </div>
-            {initBlocks.map((b) => (
-              <BlockCard key={b.key} block={b} L={L} onOpen={setOpenBlock} cardRef={refFor(b.key)} />
-            ))}
-          </>
-        )}
-
-        {krBlocks.length === 0 && initBlocks.length === 0 && !etc && !blocksFailed && (
+        ) : (showLists || blocksFailed === 'initiatives') ? (
+          // 스레드 목록 두 열 — KEY RESULTS | INITIATIVES (원본 .lists · .article). 카드·막대·딱지 없이.
+          <div className="evfb-lists">
+            {krBlocks.length > 0 && (
+              <div data-testid="fbm-kr-list">
+                <h2 className="evfb-lists-title">{L.sectionKr}</h2>
+                <div className="evfb-rows">
+                  {krBlocks.map((b) => (
+                    <BlockCard key={b.key} block={b} L={L} meName={meName} onOpen={setOpenBlock} cardRef={refFor(b.key)} />
+                  ))}
+                </div>
+              </div>
+            )}
+            {blocksFailed === 'initiatives' ? (
+              <div>
+                <h2 className="evfb-lists-title">{L.sectionInit}</h2>
+                <BlocksLoadFailed message={L.initiativesLoadFailed} L={L} onRetry={onRetryBlocks} />
+              </div>
+            ) : initBlocks.length > 0 && (
+              <div data-testid="fbm-init-list">
+                <h2 className="evfb-lists-title">{L.sectionInit}</h2>
+                <div className="evfb-rows">
+                  {initBlocks.map((b) => (
+                    <BlockCard key={b.key} block={b} L={L} meName={meName} onOpen={setOpenBlock} cardRef={refFor(b.key)} />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : !etc && (
           // PW-2684 — 빈 상태는 회색 네모 그림 + 진한 제목(내 평가 홈 빈 상태와 같은 모양).
           <EmptyState
             data-testid="fbm-empty"
@@ -1453,20 +1426,22 @@ export default function EvalFeedbackCanvas({
             title={L.emptyBlockInit}
           />
         )}
-        </>
-        )}
         {/* «기타»는 OKR 정보와 무관하게 받은 대화에서 그린다(§10-3) — OKR 을 못 읽어도 받은 피드백을 열 곳이 남는다. */}
         {etc && (
-          <>
-            <div className="evf-sec-label">
-              {L.sectionEtc}
+          <div className="evfb-lists">
+            <div>
+              <h2 className="evfb-lists-title">{L.sectionEtc}</h2>
+              <div className="evfb-rows">
+                <BlockCard block={etc} L={L} meName={meName} onOpen={setOpenBlock} cardRef={etcCardRef} />
+              </div>
             </div>
-            <BlockCard block={etc} L={L} onOpen={setOpenBlock} cardRef={etcCardRef} />
-          </>
+          </div>
         )}
-
         </>
         )}
+
+        {/* 진입점 안내 — 목록 아래 작은 글 한 줄(§13-7). «**…**» 는 굵게. */}
+        <p className="evfb-intro" data-testid="fbm-info-banner">{boldParts(L.infoBanner)}</p>
       </div>
 
       {liveBlock && (

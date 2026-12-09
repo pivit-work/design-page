@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import StatusBadge from '../shared/StatusBadge.jsx';
+import { ChevronRightGlyph } from '../shared/lineIcons.jsx';
 
 /**
  * EvalReminderDispatchLog — 예약 리마인더가 «나갔는지 · 왜 안 나갔는지» 보는 접힌 칸.
@@ -51,7 +52,7 @@ export default function EvalReminderDispatchLog({
         {shown !== null && (
           <StatusBadge className="evc-status-badge tone-neutral">{shown}</StatusBadge>
         )}
-        <span className={`evmon-dispatch-chevron${open ? ' is-open' : ''}`} aria-hidden="true">›</span>
+        <span className={`evmon-dispatch-chevron${open ? ' is-open' : ''}`} aria-hidden="true"><ChevronRightGlyph size={16} /></span>
       </button>
       {open && (
         <div className="evmon-dispatch-body">

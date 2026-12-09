@@ -24,7 +24,7 @@
 .oca-card-head .admin-snap-type-badge.is-gray { background: var(--bg-primary, #fff); }
 .oca-card-title { font-size: var(--font-size-text-sm); font-weight: 700; color: var(--text-secondary); min-width: 0; }
 .oca-card-meta { font-size: var(--font-size-text-xs); color: var(--text-tertiary); }
-.oca-card-chevron { margin-left: auto; color: var(--text-tertiary); transition: transform 0.12s; }
+.oca-card-chevron { display: inline-flex; margin-left: auto; color: var(--text-tertiary); transition: transform 0.12s; }
 .oca-card-chevron.is-open { transform: rotate(90deg); }
 .oca-card-body { border-top: 1px solid var(--bg-active); padding: var(--spacing-md) var(--spacing-lg); }
 

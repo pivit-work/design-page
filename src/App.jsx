@@ -11,6 +11,7 @@ import SnippetPage from './SnippetPage';
 import MeetingsPage from './MeetingsPage';
 import ManagerPage from './ManagerPage';
 import OkrPage from './OkrPage';
+import EvalPage from './EvalPage';
 import SettingsPage from './SettingsPage';
 import LoginPage from './LoginPage';
 import BroadcastPage from './BroadcastPage';
@@ -92,6 +93,7 @@ const DEMO_PAGES = {
   orgchart: 'orgchart',
   meetings: 'meetings',
   manager: 'manager',
+  eval: 'eval',
 };
 
 // `group` 이 같은 항목은 소제목 아래 한 묶음(`{ heading, items }`)으로 선다 — 「매니저」 그룹.
@@ -205,6 +207,7 @@ export default function App() {
       </div>
       {currentPage === 'manager' && <ManagerPage icons={ICONS} baseUrl={BASE} />}
       {currentPage === 'okr' && <OkrPage icons={ICONS} baseUrl={BASE} />}
+      {currentPage === 'eval' && <EvalPage />}
       {currentPage === 'settings' && <SettingsPage />}
       {currentPage === 'broadcast' && <BroadcastPage baseUrl={BASE} />}
     </div>

@@ -42,7 +42,7 @@ const T = {
 
 const DEFAULT_LABELS = {
   noPermission: '접근 권한이 없습니다.',
-  backToPlans: '← 플랜 선택으로',
+  backToPlans: '플랜 선택으로',
   pageTitle: '결제',
 
   successTitleRenewal: '구독이 재활성화되었습니다',

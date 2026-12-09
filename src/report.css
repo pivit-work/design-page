@@ -340,8 +340,8 @@
 .tl-group-modal.report-shell {
   width: calc(100vw - 56px);
   height: calc(100vh - 56px);
-  /* 시안(17250:19656): 모달 패널 자체가 bg-secondary 베이스 위 브랜드 틴트
-     그라데이션 + purple-100 2px 테두리를 가진다 */
+  /* 시안(17250:19656 라이트): 모달 패널 자체가 fg-quaternary(#f9fafb) 베이스 위 브랜드 틴트
+     그라데이션 + purple-100 2px 테두리를 가진다. 다크는 아래 [data-theme="dark"] 규칙(bg-secondary 한 겹) */
   background:
     linear-gradient(
       0deg,
@@ -349,7 +349,7 @@
       rgba(179, 250, 222, 0.09) 27.5%,
       rgba(210, 214, 219, 0.09) 79%
     ),
-    var(--bg-secondary);
+    var(--colors-foreground-fgQuaternary);
   border: 2px solid var(--utility-purple-100);
   box-shadow: var(--shadows-shadow3xl);
   overflow: hidden;
@@ -359,23 +359,21 @@
   padding: 0;
 }
 
-/* 다크 — Figma 17250:19627(다크 프레임): 패널은 bg-secondary 한 겹(라이트의 브랜드 틴트 그라데이션 없음),
-   닫기 X 는 바탕 없이 fg-secondary 선만, 생성 시각은 text-quaternary, 하루 헬스 점수는 utility-green-500 */
+/* 다크 — Figma 17978:82246(다크 프레임): 패널은 bg-secondary 한 겹 — 라이트의 브랜드 틴트 그라데이션이 없다 */
 [data-theme="dark"] .tl-group-modal.report-shell {
   background: var(--bg-secondary);
 }
-[data-theme="dark"] .tl-group-modal.report-shell .tl-group-modal-close {
+/* 라이트 · 다크 같은 토큰 — Figma 17250:19627(라이트) · 17978:82246(다크):
+   닫기 X 는 바탕 없이 fg-secondary 선만, 하루 헬스 점수는 utility-green-500 */
+.tl-group-modal.report-shell .tl-group-modal-close {
   background: transparent;
   color: var(--colors-foreground-fgSecondary);
 }
 /* 바탕이 없어진 대신 마우스를 올리면 팝오버 항목과 같은 옅은 칸이 뜬다 */
-[data-theme="dark"] .tl-group-modal.report-shell .tl-group-modal-close:not(:disabled):hover {
+.tl-group-modal.report-shell .tl-group-modal-close:not(:disabled):hover {
   background: var(--alpha-black-3);
 }
-[data-theme="dark"] .report-modal-generated {
-  color: var(--text-quaternary);
-}
-[data-theme="dark"] .report-shell .tl-weekly-entry-health {
+.report-shell .tl-weekly-entry-health {
   color: var(--componentColors-utility-green-utilityGreen500);
 }
 
@@ -387,7 +385,7 @@
   font-size: 12px;
   font-weight: 500;
   line-height: 18px;
-  color: var(--text-tertiary);
+  color: var(--text-quaternary); /* 시안: 라이트 · 다크 모두 text-quaternary */
 }
 
 .report-modal-body {

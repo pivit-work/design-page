@@ -607,6 +607,17 @@
   white-space: nowrap;
 }
 
+/* 알약 모양 — Figma PDS «Badge»(pill · 1px 테두리 · Text xs/Medium). 평가 시안(17023:19477)의 «진행 중» · 담당 표기 */
+.evc-status-badge.is-pill {
+  border-radius: var(--radius-full);
+  font-weight: 500;
+  line-height: var(--line-height-text-xs);
+}
+.evc-status-badge.is-pill.dp-badge--tone-progress {
+  box-shadow: inset 0 0 0 1px var(--componentColors-utility-blue-utilityBlue200);
+  color: var(--componentColors-utility-blue-utilityBlue700);
+}
+
 .evc-status-badge.tone-neutral {
   background: var(--utility-gray-50);
   color: var(--utility-gray-700);
@@ -635,6 +646,25 @@
 .evc-status-badge.tone-error {
   background: var(--dp-badge-danger-bg);
   color: var(--dp-badge-danger-fg);
+}
+
+/* 키트 .tag--plain — 옅은 판 위 흐린 글(«v2» · «데일리 스니핏 3/11» · «AI 요약 · 응답 4건»).
+   평가 템플릿 보관함 · 리포트 검수 미리보기(2026-12-09 시안). 뜻 색은 tone(neutral · ai)이 준다. */
+.evx-plain-tag {
+  padding: 0 var(--spacing-sm);
+  border-radius: var(--radius-xxs);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  font-weight: 500;
+}
+.evx-plain-tag.dp-badge--tone-neutral {
+  background: var(--componentColors-alpha-alphaBlack3);
+  color: var(--text-tertiary);
+}
+/* 키트 .status--ai — AI 글자는 utility-purple-500, 판은 plain 그대로 */
+.evx-plain-tag.dp-badge--tone-ai {
+  background: var(--componentColors-alpha-alphaBlack3);
+  color: var(--componentColors-utility-purple-utilityPurple500);
 }
 
 .evc-type-badge {

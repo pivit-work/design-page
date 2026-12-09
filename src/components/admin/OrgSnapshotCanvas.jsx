@@ -1734,7 +1734,7 @@ function AppointmentBulkView({
             )}
             <div className="admin-snap-actions">
               <button type="button" className="admin-emp-btn is-primary" disabled={selectedColumns.size === 0} onClick={() => setStep(2)}>
-                {labels.next} →
+                {labels.next}
               </button>
             </div>
           </div>
@@ -1781,7 +1781,7 @@ function AppointmentBulkView({
               <p className="dp-field-error admin-snap-error" role="alert">{parseError}</p>
             )}
             <div className="admin-snap-actions">
-              <button type="button" className="admin-emp-btn is-soft" onClick={() => setStep(1)}>← {labels.prev}</button>
+              <button type="button" className="admin-emp-btn is-soft" onClick={() => setStep(1)}>{labels.prev}</button>
             </div>
           </div>
         )}
@@ -1930,7 +1930,7 @@ function AppointmentBulkView({
             )}
             <div className="admin-snap-actions" style={{ justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', gap: 8 }}>
-                <button type="button" className="admin-emp-btn is-soft" onClick={() => setStep(2)}>← {labels.prev}</button>
+                <button type="button" className="admin-emp-btn is-soft" onClick={() => setStep(2)}>{labels.prev}</button>
                 <button type="button" className="admin-emp-btn is-soft" disabled={submitting} onClick={reset}>{labels.cancelAll}</button>
               </div>
               <div style={{ display: 'flex', gap: 'var(--spacing-md)' }}>

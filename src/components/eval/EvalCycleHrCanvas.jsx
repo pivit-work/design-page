@@ -1,8 +1,10 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
+import EvalShellHeadTools from './EvalShellHeadTools.jsx';
 import Toast from '../shared/Toast.jsx';
 import { isNotifiedFailure } from '../shared/notifiedFailure.js';
 import DpStatusBadge from '../shared/StatusBadge.jsx';
 import EvalCycleWizard from './EvalCycleWizard.jsx';
+import EvalCycleListBoard from './EvalCycleListBoard.jsx';
 // 앱 공용 확인 창·공용 창 틀. 평가 화면은 창을 따로 그리지 않는다(PW-832).
 import AppConfirmModal from '../shared/ConfirmModal.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
@@ -14,7 +16,7 @@ import LoadMoreButton from '../shared/LoadMoreButton.jsx';
 import EvalProgressBar from './EvalProgressBar.jsx';
 import { cycleListTab } from './evalCycleListTab.js';
 import { ChevronDownIcon, ChevronUpIcon, PauseIcon, PlayIcon } from './evalIcons.jsx';
-import { ArrowRightGlyph, CheckGlyph } from '../shared/lineIcons.jsx';
+import { ArrowRightGlyph, CheckGlyph, PlusGlyph } from '../shared/lineIcons.jsx';
 import { stampScheduleDateTime } from './evalScheduleStamp.js';
 import {
   countRemindersBeforePhaseStart,
@@ -571,6 +573,73 @@ const DEFAULT_LABELS = {
   roleLevelsSourceHint: '직급은 어드민 직급 설정에서 불러옵니다 ({{count}}개)',
   roleLevelsEmpty: '어드민에서 직급을 먼저 설정하세요',
   roleLevelsSettingsLink: '직급 설정으로 이동',
+
+  /* ── 화면 모양(presentation="page") 본문 문구 — 평가 시안 cycle-wizard-step{1..6}.html · cycle-list.html.
+        위자드·목록 판은 이 캔버스가 내린 L 을 쓰므로 기본 문구도 여기 한 곳에 둔다(컴포넌트 안 `?? '…'` 금지). */
+  // 1단계 평가 종류 판
+  basicCardReview: '평가 종류 선택',
+  reviewTypesMeta: '다중 선택 가능 · 최소 1개',
+  reviewTypesScopeNote: '여기서 고른 종류만 2단계(평가지)·3단계(단계별 일정)에 나타납니다. 고르지 않은 종류는 이후 단계에서 선택할 수 없습니다.',
+  reviewTypeDescSelf: '본인이 자신의 성과를 평가',
+  reviewTypeDescPeer: '동료가 서로를 평가 (익명)',
+  reviewTypeDescLeader: '리더가 팀원을 평가 (등급 부여)',
+  reviewTypeDescUpward: '구성원이 리더를 평가 (익명)',
+  peerAssignModeMeta: '다중 선택 가능. 선택한 방식이 함께 동작 (예: AI 추천 + 본인 지명)',
+  modeAiRecommendDesc: '협업 네트워크 분석(공동 회의·메시지·피드백·OKR) → 피평가자 가감 → 리더 최종 확정',
+  modeSelfSelectDesc: '피평가자가 동료 리뷰어를 직접 지명 → 리더 확인',
+  modeLeaderAssignDesc: '리더가 팀원의 동료 리뷰어를 직접 지정',
+  modeHrAssignDesc: 'HR이 전사 리뷰어를 배정 · 협업 데이터 부족 등 예외 상황용',
+  peerAiOnlyWarn:
+    '협업 기록이 적은 사람은 AI 추천이 비어 나옵니다. 그 사람의 동료 리뷰어는 오픈 뒤 리더가 직접 지정해야 합니다. 본인 지명이나 리더 지명을 함께 고르면 이 일을 줄일 수 있습니다.',
+  peerVisibilityMovedTitle: '동료 리뷰 결과 공개는 2단계 · 평가 항목에서 정합니다',
+  presetLoadDesc: '저장된 템플릿 또는 완료된 이전 사이클의 설정을 불러와 빠르게 시작합니다',
+  presetLoadGo: '불러오기',
+  aiSetupRowTitle: 'AI 로 평가 초안 만들기',
+  aiSetupRowDesc: '평가 목적과 회사 이야기를 알려 주시면 리뷰 종류·하향 차수와 리뷰 종류별 평가 항목·등급을 채워 드립니다.',
+  aiSetupRowGo: '초안 만들기',
+  aiSetupRowRedo: '다시 만들기',
+  // 3단계 단계 표
+  s3ColPhase: '단계',
+  s3ColStart: '시작',
+  s3ColEnd: '종료',
+  s3ColReminder: '리마인더',
+  s3ColRecipients: '받는 사람',
+  s3ColUse: '사용',
+  s3UseOn: '사용',
+  s3UseOff: '사용 안 함',
+  // 4단계 요약 수치
+  s4FigureScoped: '선택 조직',
+  s4FigureTarget: '대상',
+  s4FigureExcluded: '제외',
+  s4FigureLeaderDone: '확정',
+  // 5단계 위원회 목록
+  s5ListTitle: '캘리브레이션 (위원회)',
+  s5ListMeta: '대상 {{targets}}명 · 위원 {{members}}명',
+  s5ListChair: '위원장 {{name}}',
+  // 6단계 확인 목록
+  s6TitleBlocked: '아직 오픈할 수 없습니다. 아래 항목을 확정하세요.',
+  s6TitleReady: '설정 완료. 평가를 오픈할 준비가 되었습니다',
+  s6TitleSub: '오픈 후에는 일부 설정 변경이 제한됩니다',
+  s6CheckTemplates: '단계별 템플릿 조합',
+  s6CheckLeader: '하향 평가자 (1차)',
+  s6PointsTitle: '오픈 전 확인사항',
+  s6Points: [
+    '단계별 일정이 올바르게 설정되었는지 확인하세요',
+    '동료 리뷰어는 협업 네트워크 분석 기반 AI 추천 → 피평가자 가감 → 리더 최종 확정 순서로 진행됩니다',
+    '구성원에게 평가 시작 알림이 즉시 발송됩니다',
+    '오픈 후에도 진행 중 언제든 일시 중단·재개할 수 있습니다',
+  ],
+  // 사이클 목록 판(EvalCycleListBoard)
+  boardColCycle: '사이클',
+  boardColTypes: '평가 유형',
+  boardColStatus: '상태',
+  boardColActions: '동작',
+  boardHoldLine: '진행 중인 사이클입니다. 필요 시 일시 중단할 수 있습니다.',
+  boardStageCurrent: '진행 중',
+  boardStageDone: '완료',
+  boardStageWaiting: '대기',
+  draftDeleteTip: '이 초안을 삭제합니다',
+  editScheduleTip: '각 단계의 시작·종료일 수정',
 };
 
 const STATUS_META = {
@@ -894,7 +963,14 @@ function ScheduleEditModal({
   isScheduleEndReached,
   onLoadPending,
   startedPhaseIds = null,
+  /** 연 순간 이미 고쳐 넣은 값 — `{ [단계 id]: { start?, end? } }`. 평가 시안 `cycle-list.html?modal=schedule-save-confirm` 처럼 «바뀐 뒤» 모습으로 연다. */
+  initialEdits = null,
+  /** 넘기면 «바뀌는 단계» 확인 창이 열린 채로 뜬다(바뀐 단계가 있을 때만). */
+  initialConfirm = false,
+  /** 'grid' 면 평가 시안 cycle-list--schedule-edit.html 처럼 «단계 / 시작 / 종료» 격자 표. 기본 'cards' 는 종전 카드 줄. */
+  layout = 'cards',
 }) {
+  const grid = layout === 'grid';
   const rs = cycle.reviewSequence ?? { order: [], enabled: {}, schedule: {} };
   const phases = (rs.order ?? []).filter((id) => rs.enabled?.[id] !== false);
   // 연 순간의 값. PW-602 — 「무엇이 바뀌었나」를 이것과 견준다. 입력 칸과 «같은 정규화»
@@ -910,7 +986,14 @@ function ScheduleEditModal({
     }
     return init;
   });
-  const [rows, setRows] = useState(initialRows);
+  const [rows, setRows] = useState(() => {
+    if (!initialEdits) return initialRows;
+    const next = { ...initialRows };
+    for (const id of Object.keys(initialEdits)) {
+      if (next[id]) next[id] = { ...next[id], ...initialEdits[id] };
+    }
+    return next;
+  });
 
   /**
    * [PW-1461 · 정책 §6.5] 완료된 단계 — 저장된 종료 일시가 이미 지난 단계. 날짜를 고칠 수
@@ -1006,7 +1089,7 @@ function ScheduleEditModal({
       (rows[id]?.start ?? '') !== (initialRows[id]?.start ?? '') ||
       (rows[id]?.end ?? '') !== (initialRows[id]?.end ?? ''),
   );
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState(() => !!initialConfirm && changed.length > 0);
 
   const requestSave = () => {
     if (hasError || inFlight.current) return;
@@ -1100,7 +1183,15 @@ function ScheduleEditModal({
             )}
           </div>
         )}
-        <div className="evc-sched-modal-list">
+        <div className={`evc-sched-modal-list${grid ? ' is-grid' : ''}`}>
+          {/* 격자 표 머리 — 줄마다 붙던 «시작 일시 / 종료 일시» 이름을 여기 한 번만 적는다. */}
+          {grid && (
+            <div className="evc-sched-modal-gridhead" aria-hidden="true">
+              <span>{L.s3ColPhase}</span>
+              <span>{L.startDateTime ?? L.startDate}</span>
+              <span>{L.endDateTime ?? L.endDate}</span>
+            </div>
+          )}
           {phases.map((id, i) => {
             const bad = invalid.includes(id);
             const past = isPast(id);
@@ -1435,10 +1526,10 @@ function LifecycleStepper({ cycle, status, steps = LIFECYCLE, items: givenItems,
 
 const STALE_DRAFT_MS = 90 * 24 * 60 * 60 * 1000;
 /** 위자드 초안이고, 마지막 저장이 90일 이상 전인가. 저장 시각이 없으면 접지 않는다. */
-function isStaleDraft(cycle) {
+function isStaleDraft(cycle, now = Date.now()) {
   if (cycle?.status !== 'draft' || !cycle.draftState || !cycle.draftSavedAt) return false;
   const t = new Date(cycle.draftSavedAt).getTime();
-  return Number.isFinite(t) && Date.now() - t >= STALE_DRAFT_MS;
+  return Number.isFinite(t) && now - t >= STALE_DRAFT_MS;
 }
 
 function CycleCard({ cycle, labels: L, onManage, onOpen, onAdvance, advancing = false, onViewResults, onHold, onResume, onEditSchedule, onResumeDraft, onDeleteDraft, onOpenStage, readOnly = false, draftManageHidden = false }) {
@@ -1646,6 +1737,12 @@ function CycleCard({ cycle, labels: L, onManage, onOpen, onAdvance, advancing = 
     </section>
   );
 }
+
+/**
+ * 이 캔버스의 기본 문구 — 사이클 관리 탭이 위자드를 한 단계만 열어 쓸 때(`singleStep`) 같은 문구를 넘기려고 내보낸다
+ * (위자드는 문구를 이 캔버스에서 받는다). 평가 데모(`eval-demo/admin-cycle.jsx`)가 쓴다.
+ */
+export const EVAL_CYCLE_HR_DEFAULT_LABELS = DEFAULT_LABELS;
 
 export default function EvalCycleHrCanvas({
   /** 제목 바로 오른쪽 «?» 튜토리얼 도움말 버튼 (pivit-work PW-2567). 안 주면 지금과 같다. */
@@ -1871,8 +1968,41 @@ export default function EvalCycleHrCanvas({
   onRecommendLeaderAssignments,
   onConfirmLeaderAssignments,
   onUnconfirmLeaderAssignments,
+  /**
+   * 위자드를 «화면»으로 여는 소비 측(평가 시안 `cycle-wizard-step1~6.html` — 단계마다 주소가 있다).
+   * 넘기면 [+ 새 평가 사이클] · [저장된 템플릿 불러오기] · 빈 화면 버튼 · 초안 [이어서 작성]이 창을 띄우지 않고
+   * `({ mode: 'new' | 'loadSaved' | 'resume', cycleId? })` 로 부른다. ⛔ 안 넘기면 종전대로 창을 띄운다.
+   */
+  onOpenWizard,
+  /**
+   * 목록 대신 위자드를 «화면»으로 그린다 — `{ step, onStepChange?, onExit?, presetOpen?, initialValues? }`.
+   * `step` 은 0부터(0 = 1단계 기본 정보). `presetOpen` 이면 «이전 설정 불러오기» 창이 열린 채로 뜬다.
+   * `initialValues` 는 처음 채워 둘 값(초안 모양 · EvalCycleWizard `initialValues`).
+   * ⛔ 안 넘기면 종전 그대로 목록이다.
+   */
+  wizardPage = null,
+  /**
+   * 목록 모양. `'board'` 면 평가 시안 `cycle-list.html` 처럼 사이클 표(한 사이클 = 한 줄) + 사이클별 단계 패널로 그린다
+   * (시안 «restructure» — 카드 대신 표). ⛔ 안 넘기면(`'cards'`) 종전 카드 목록이다.
+   */
+  listLayout = 'cards',
+  /**
+   * «오래된 초안»(마지막 저장 90일 이상 전) 판정의 기준 시각(ms 또는 날짜 문자열). ⛔ 안 넘기면 지금.
+   * 평가 시안처럼 날짜가 박힌 데모가 오늘 날짜에 따라 접혔다 펴졌다 하지 않게 한다.
+   */
+  now = null,
+  /**
+   * 처음 그릴 때 띄워 둘 창 — `{ kind, cycleId, scheduleEdits? }`. 평가 시안 `cycle-list.html?modal=…` 4종:
+   * `'delete-draft'` · `'schedule-edit'` · `'schedule-save-confirm'`(`scheduleEdits` 를 고쳐 넣은 뒤 확인 창) · `'advance-confirm'`.
+   * 버튼을 누른 것과 같은 길로 연다. ⛔ 안 넘기면 아무 창도 띄우지 않는다.
+   */
+  initialDialog = null,
+  /** 단계별 일정 수정 창 모양 — 'grid' 면 «단계 / 시작 / 종료» 격자 표(평가 시안). 기본 'cards' 는 종전 그대로. */
+  scheduleEditLayout = 'cards',
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
+  const pageWizard = !!wizardPage && !readOnly;
+  const board = listLayout === 'board';
 
   const [showCreate, setShowCreate] = useState(false);
   /**
@@ -2280,7 +2410,21 @@ export default function EvalCycleHrCanvas({
    * 🔴 초안을 못 읽으면 **빈 위자드를 열지 않는다.** 빈 화면을 열면 사용자가 그 위에
    * 새로 쓰다가 저장 시점에 원래 초안을 덮는다(§5.1-A-6).
    */
+  /** 새 위자드 열기 — 소비 측이 화면으로 연다면(`onOpenWizard`) 그쪽에 맡긴다. */
+  const openWizard = (mode) => {
+    if (onOpenWizard) {
+      onOpenWizard({ mode });
+      return;
+    }
+    if (mode === 'loadSaved') setOpenPresetOnStart(true);
+    setShowCreate(true);
+  };
+
   const handleResumeDraft = (cycle) => {
+    if (onOpenWizard) {
+      onOpenWizard({ mode: 'resume', cycleId: cycle.id });
+      return;
+    }
     void (async () => {
       try {
         const draft = onLoadDraft
@@ -2336,6 +2480,33 @@ export default function EvalCycleHrCanvas({
     });
   };
 
+  /* `initialDialog` — 처음 한 번만, 버튼을 누른 것과 같은 길로 창을 연다(평가 시안 `?modal=`). */
+  const initialDialogDone = useRef(false);
+  const [scheduleModalInit, setScheduleModalInit] = useState(null);
+  const [mountNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    if (initialDialogDone.current || !initialDialog) return undefined;
+    const target = cycles.find((c) => c.id === initialDialog.cycleId);
+    if (!target) return undefined;
+    // 효과 안에서 바로 상태를 바꾸면 렌더가 이어서 돈다(react-hooks/set-state-in-effect) — 다음 틱에 연다.
+    // 표시(ref)는 실제로 연 뒤에 세운다: StrictMode 가 효과를 한 번 걷었다 다시 걸어도 한 번은 열린다.
+    const timer = setTimeout(() => {
+      initialDialogDone.current = true;
+      if (initialDialog.kind === 'delete-draft') requestDeleteDraft(target);
+      else if (initialDialog.kind === 'advance-confirm') void handleAdvance(target);
+      else if (initialDialog.kind === 'schedule-edit' || initialDialog.kind === 'schedule-save-confirm') {
+        setScheduleModalInit(
+          initialDialog.kind === 'schedule-save-confirm'
+            ? { edits: initialDialog.scheduleEdits ?? null, confirm: true }
+            : null,
+        );
+        setScheduleModal(target);
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+    // 처음 한 번만 — 연 뒤에는 ref 가 막아서, 다시 그려 효과가 또 돌아도 창을 또 열지 않는다.
+  }, [initialDialog, cycles, requestDeleteDraft, handleAdvance]);
+
   /* [PW-1591 J-2] 새 사이클 기간 기본값의 근거 — 가장 최근에 오픈한 사이클(초안·회수 제외).
      `openedAt` 이 가장 늦은 것, 없으면 종료일이 가장 늦은 것. 진행 중이어도 그 종료일 다음 날부터다. */
   const previousCycle =
@@ -2364,8 +2535,10 @@ export default function EvalCycleHrCanvas({
   const query = listQuery.trim().toLowerCase();
   const tabCycles = (listTab === 'all' ? cycles : cycles.filter((c) => cycleListTab(c.status) === listTab))
     .filter((c) => !query || (c.name ?? '').toLowerCase().includes(query));
-  const staleDrafts = tabCycles.filter(isStaleDraft);
-  const allFreshCycles = staleDrafts.length ? tabCycles.filter((c) => !isStaleDraft(c)) : tabCycles;
+  // 렌더마다 시계를 읽지 않는다(react-hooks/purity) — 그린 때의 시각 하나를 쓴다.
+  const nowMs = now == null ? mountNowMs : new Date(now).getTime();
+  const staleDrafts = tabCycles.filter((c) => isStaleDraft(c, nowMs));
+  const allFreshCycles = staleDrafts.length ? tabCycles.filter((c) => !isStaleDraft(c, nowMs)) : tabCycles;
   const freshCycles = allFreshCycles.slice(0, listLimit);
   const freshLeft = allFreshCycles.length - freshCycles.length;
 
@@ -2399,37 +2572,92 @@ export default function EvalCycleHrCanvas({
         data-testid="evch-toast"
       />
 
-      <header className="evc-header">
+      {/* 위자드를 화면으로 그릴 때(`wizardPage`)는 목록 머리·목록을 그리지 않는다. */}
+      {!pageWizard && (<>
+      <header className={`evc-header${board ? ' is-board' : ''}`}>
+        {/* 표 모양(board)은 제목·개수를 표 패널 머리에 적는다(시안 cycle-list.html «성과 평가 · 평가 사이클 4개»). */}
+        {!board && (
         <div>
           <h1 className={`evc-title${titleHelp ? ' tvh-title-row' : ''}`}>{L.title}{titleHelp}</h1>
           <p className="evc-summary" data-testid="evc-summary">{fill(L.summary, { count: tabCycles.length })}</p>
         </div>
-        <div className="evc-header-actions">
+        )}
+        {(() => {
+          const actions = (
+            <>
           {/* PW-1461 · 정책 §4.1-A — 새 위자드를 불러오기 목록(§5.9)이 열린 채로 연다.
               불러올 길이 없으면(소비 측이 콜백을 안 넘기면) 숨긴다 — 열어도 빈 창이다. */}
           {!createDisabled && !readOnly && (onLoadCyclePreset || onLoadCycleSettings) && (
             <button
               type="button"
               className="evc-btn is-ghost"
-              onClick={() => {
-                setOpenPresetOnStart(true);
-                setShowCreate(true);
-              }}
+              onClick={() => openWizard('loadSaved')}
               data-testid="evc-load-saved-template"
             >
               {L.loadSavedTemplate}
             </button>
           )}
           {!createDisabled && !readOnly && (
-            <button type="button" className="evc-btn is-primary" onClick={() => setShowCreate(true)} data-testid="evc-new-cycle">
-              + {L.newCycle}
+            <button type="button" className="evc-btn is-primary" onClick={() => openWizard('new')} data-testid="evc-new-cycle">
+              {/* 표 모양은 시안처럼 «+» 아이콘(icon-plus 20) · 카드 모양은 종전 글자 «+». */}
+              {board ? <PlusGlyph size={20} aria-hidden="true" /> : '+ '}
+              {L.newCycle}
             </button>
           )}
-        </div>
+            </>
+          );
+          // 표 모양(board) — 평가 셸 안이면 내비 머리 제목 줄 오른쪽 끝으로 옮겨 그린다(시안 cycle-list.html).
+          // 셸 밖이면 EvalShellHeadTools 가 제자리에 그대로 그린다.
+          return board ? (
+            <EvalShellHeadTools className="evc-header-actions evc-board-actions">{actions}</EvalShellHeadTools>
+          ) : (
+            <div className="evc-header-actions">{actions}</div>
+          );
+        })()}
       </header>
 
       {loading ? (
         <LoadingState className="evc-loading">…</LoadingState>
+      ) : board ? (
+        <EvalCycleListBoard
+          cycles={cycles.filter((c) => !isStaleDraft(c, nowMs))}
+          staleCycles={cycles.filter((c) => isStaleDraft(c, nowMs))}
+          staleOpen={showStaleDrafts}
+          onToggleStale={() => setShowStaleDrafts((v) => !v)}
+          labels={L}
+          title={<>{L.title}{titleHelp}</>}
+          summary={fill(L.summary, { count: cycles.length })}
+          statusLabelOf={(c) => statusLabel(c, c.status, L)}
+          draftMetaOf={(c) =>
+            [
+              fill(L.draftCardMeta, {
+                step: (c.draftStep ?? 0) + 1,
+                total: WIZARD_STEP_COUNT,
+                // 시안 cycle-list.html — «2026-08-23(일) 18:20». 요일 문구가 없으면 종전 짧은 표기.
+                stamp: stampScheduleDateTime(String(c.draftSavedAt ?? ''), L) || stampDateShort(c.draftSavedAt),
+              }),
+              c.draftSavedByName,
+            ]
+              .filter(Boolean)
+              .join(' · ')
+          }
+          isWizardDraftOf={(c) => !!c.draftState && !!onSaveDraft}
+          emptyText={[L.emptyTitle, L.emptySub].filter(Boolean).join(' ')}
+          emptyActionLabel={!createDisabled && !readOnly ? L.newCycle : null}
+          onEmptyAction={() => openWizard('new')}
+          readOnly={readOnly || createDisabled}
+          advancingId={advancingId}
+          onManage={onManageCycle || onUpdateCycle ? handleManage : requestDelete}
+          onResumeDraft={onSaveDraft ? handleResumeDraft : undefined}
+          onDeleteDraft={requestDeleteDraft}
+          onViewResults={onViewResults ? (c) => onViewResults(c.id) : undefined}
+          onOpenStage={onOpenCycleStage ? (c, phaseId) => onOpenCycleStage(c.id, c.status, c.reviewPhase, phaseId) : undefined}
+          onOpenPending={onOpenCycleStage ? (c) => onOpenCycleStage(c.id, c.status, c.reviewPhase) : undefined}
+          onEditSchedule={(c) => setScheduleModal(c)}
+          onAdvance={handleAdvance}
+          onHold={requestHold}
+          onResume={handleResume}
+        />
       ) : cycles.length === 0 ? (
         // PW-1461 · 정책 §4.2 — 한 줄 문구 + 가운데 「새 평가 사이클」(+ 없이).
         <div className="evc-empty evc-cycles-empty" data-testid="evc-empty">
@@ -2440,7 +2668,7 @@ export default function EvalCycleHrCanvas({
             <button
               type="button"
               className="evc-btn is-primary"
-              onClick={() => setShowCreate(true)}
+              onClick={() => openWizard('new')}
               data-testid="evc-empty-new-cycle"
             >
               {L.newCycle}
@@ -2545,8 +2773,9 @@ export default function EvalCycleHrCanvas({
             ))}
         </div>
       )}
+      </>)}
 
-      {!readOnly && showCreate && (
+      {!readOnly && (showCreate || pageWizard) && (
         <EvalCycleWizard
           titleHelp={wizardTitleHelp}
           existingCycles={cycles}
@@ -2583,7 +2812,11 @@ export default function EvalCycleHrCanvas({
           onExclusionRulesChange={onExclusionRulesChange}
           onSubmit={handleCreate}
           onSubmitOpen={onOpenCycle ? handleSubmitOpen : undefined}
-          onCancel={cancelWizard}
+          onCancel={pageWizard ? () => wizardPage.onExit?.() : cancelWizard}
+          presentation={pageWizard ? 'page' : undefined}
+          landing={pageWizard ? { step: wizardPage.step ?? 0 } : undefined}
+          initialValues={pageWizard ? wizardPage.initialValues ?? null : undefined}
+          onStepChange={pageWizard ? wizardPage.onStepChange : undefined}
           onOpenTemplateLibrary={onOpenTemplateLibrary}
           onSaveDraft={onSaveDraft ? handleSaveDraft : undefined}
           onLoadLatestDraft={onLoadDraft ? handleLoadLatestDraft : undefined}
@@ -2598,7 +2831,7 @@ export default function EvalCycleHrCanvas({
           onSavePreset={onSaveCyclePreset}
           onLoadPreset={onLoadCyclePreset}
           onDeletePreset={onDeleteCyclePreset}
-          initialPresetDialogOpen={openPresetOnStart}
+          initialPresetDialogOpen={openPresetOnStart || !!(pageWizard && wizardPage.presetOpen)}
           libraryTemplates={libraryTemplates}
           libraryStatus={libraryStatus}
           onReloadLibraryTemplates={onReloadLibraryTemplates}
@@ -2818,7 +3051,13 @@ export default function EvalCycleHrCanvas({
         <ScheduleEditModal
           cycle={scheduleModal}
           labels={L}
-          onCancel={() => setScheduleModal(null)}
+          initialEdits={scheduleModalInit?.edits ?? null}
+          initialConfirm={!!scheduleModalInit?.confirm}
+          layout={scheduleEditLayout}
+          onCancel={() => {
+            setScheduleModalInit(null);
+            setScheduleModal(null);
+          }}
           onSave={handleSaveSchedule}
           onGoToReportReview={
             onGoToReportReview

@@ -1344,7 +1344,7 @@ export default function SquadCanvas({
                   data-testid="squad-my-capacity-cta"
                   onClick={openMyCapacity}
                 >
-                  {L(myCapacity.unset > 0 ? 'squad.mycap.setCta' : 'squad.mycap.adjustCta')} →
+                  {L(myCapacity.unset > 0 ? 'squad.mycap.setCta' : 'squad.mycap.adjustCta')}
                 </button>
               )}
             </div>
@@ -1640,7 +1640,7 @@ export default function SquadCanvas({
                                     onClick={() => requestStatus(sq, t.to)}
                                     className="sq-menu-item"
                                   >
-                                    {L(`squad.transition.${t.key}`)} <span className="sq-menu-item-to">→ {statusText(t.to)}</span>
+                                    {L(`squad.transition.${t.key}`)} <span className="sq-menu-item-to">({statusText(t.to)})</span>
                                   </div>
                                 ))}
                               </AnchoredLayer>

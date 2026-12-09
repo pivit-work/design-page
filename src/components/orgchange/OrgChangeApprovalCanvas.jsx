@@ -3,6 +3,7 @@ import Button from '../shared/Button.jsx';
 import Checkbox from '../shared/Checkbox.jsx';
 import TextArea from '../shared/TextArea.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
+import { ChevronRightGlyph } from '../shared/lineIcons.jsx';
 
 /** 배지 생김새 — 발령 이력 배지 그대로(screen-org-change-approval.policy.md §9 · pivit-work PW-2597 11-19 리뷰) */
 const BADGE_LOOK = { success: 'is-green', warning: 'is-amber', danger: 'is-red', neutral: 'is-gray' };
@@ -146,7 +147,7 @@ function RequestCard({ card, labels, onToggle, onAction, onReasonChange, onToggl
             {card.count && <span className="oca-card-meta">{card.count}</span>}
           </>
         )}
-        <span className={`oca-card-chevron${card.open ? ' is-open' : ''}`} aria-hidden="true">›</span>
+        <span className={`oca-card-chevron${card.open ? ' is-open' : ''}`} aria-hidden="true"><ChevronRightGlyph size={16} /></span>
       </Button>
       {card.open && (
         <div className="oca-card-body">

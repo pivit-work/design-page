@@ -22,6 +22,7 @@ import EvalLeaderPriorRounds from './EvalLeaderPriorRounds.jsx';
 import EvalLeaderPeerSummary from './EvalLeaderPeerSummary.jsx';
 import Stack from '../shared/Stack.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
+import Avatar from '../shared/Avatar.jsx';
 import useLeaderCommentPolish from './useLeaderCommentPolish.js';
 import {
   LeaderCommentPolishButton,
@@ -31,6 +32,12 @@ import {
 import MemberAiButton from '../oneonone/MemberAiButton.jsx';
 import { LEADER_COMMENT_POLISH_LABELS } from './leaderCommentPolishLabels.js';
 import EvalLeaderObjectionBlock, { LeaderObjectionGradeNote } from './EvalLeaderObjectionBlock.jsx';
+import EvalLeaderEvidenceStrip from './EvalLeaderEvidenceStrip.jsx';
+import EvalLeaderSelfReviewModal from './EvalLeaderSelfReviewModal.jsx';
+import EvalLeaderObjectionConfirmModal from './EvalLeaderObjectionConfirmModal.jsx';
+import EvalLeaderPeerOriginalModal from './EvalLeaderPeerOriginalModal.jsx';
+import EvalLeaderSubmittedReviewPanel from './EvalLeaderSubmittedReviewPanel.jsx';
+import { CheckGlyph, ChevronDownGlyph } from '../shared/lineIcons.jsx';
 
 /**
  * EvalCycleLeaderCanvas — 매니저 하향 리뷰 (근거↔작성 2단 패널).
@@ -78,6 +85,17 @@ const DEFAULT_LABELS = {
   aiCardSub: '근거 데이터로 서술 초안과 점수·등급 참고 제안을 만듭니다. 점수·등급은 직접 고릅니다.',
   // PW-2654 — 디자이너 AI 버튼(MemberAiButton)이 «AI» 를 그리고 문구는 동작 낱말만(«초안»은 상자 제목이 말한다).
   aiDraft: '생성',
+  // 2026-12-09 시안 — 머리 오른쪽 실행 버튼(`aiInHeader`). 공용 Button 이라 «AI» 를 글자로 적는다.
+  aiHeadRun: 'AI 생성',
+  // 2026-12-09 시안 — 머리 ← 버튼의 읽는 이름(`onBack`)
+  back: '뒤로가기',
+  // 2026-12-09 시안 — 작성 칸·근거 칸 머리(제목 · 회색 설명 · 오른쪽 작은 꼬리표). 비면 머리를 그리지 않는다.
+  formPanelTitle: '',
+  formPanelSub: '',
+  formPanelTag: '',
+  evidencePanelTitle: '',
+  evidencePanelSub: '',
+  evidencePanelTag: '',
   aiDraftAgain: 'AI 초안 다시 생성',
   aiDrafting: '생성 중…',
   aiDraftNoData: '데이터가 부족합니다. 직접 작성해주세요.',
@@ -114,6 +132,12 @@ const DEFAULT_LABELS = {
   // leader §5.5 — 섹션 접기/펼치기 · 역량 섹션 안내
   sectionCollapse: '접기',
   sectionExpand: '펼치기',
+  // 2026-12-09 시안(layout="form-first") — 등급 카드 «✓ 선택됨» · 제출 줄 «최종 등급: 충족» · 근거 칸 묶음 이름
+  gradeSelectedBadge: '선택됨',
+  submitBarGrade: '최종 등급: {grade}',
+  selfReviewOpen: '전체 보기',
+  oneOnOneNotesTitle: '원온원 기록',
+  highlightsTitle: '스니핏 하이라이트',
   competencyFrameNote: '',
   // leader §5.5.1 — 강점·보완·성장 고정 정의(템플릿 설명이 없을 때 ⓘ 로)
   strengthsHint: '',
@@ -423,7 +447,8 @@ function buildFields(template, L) {
           aiDraftEnabled: it.aiDraftEnabled !== false,
           type,
           label: it.label,
-          placeholder: it.label,
+          // 평가지가 따로 안내 글(placeholder)을 주면 그것, 아니면 종전처럼 항목 이름.
+          placeholder: it.placeholder ?? it.label,
           section: sectionDisplayName(it.section || it.category) || '평가 항목',
           requiresRationale: !!it.requiresRationale,
           score: type === 'rating',
@@ -633,6 +658,15 @@ function PastGradeTrend({ points, L }) {
   );
 }
 
+/** 정합성 검토에 보내는 글 — 평가지 답(서술·사유) 전부를 줄바꿈으로 잇는다 (PW-1840 · leader.policy §5.3) */
+function alignTextOf(fields, state) {
+  return fields
+    .flatMap((f) => [state[f.key]?.textAnswer, state[f.key]?.rationale])
+    .map((v) => (v || '').trim())
+    .filter(Boolean)
+    .join('\n');
+}
+
 /**
  * 고르는 칸 하나 — 여럿 고르기면 공용 `Checkbox`, 하나 고르기면 공용 `Radio` (PW-1936).
  * 예전엔 브라우저 기본 `<input>` 이라 파란 네모·동그라미로 보였다. 줄 모양(`evl-promo-row`)은 그대로.
@@ -806,7 +840,48 @@ export default function EvalCycleLeaderCanvas({
    * `gradeChangedFrom` 이 있으면 등급 칸 옆에 «이의 결정으로 바뀐 등급 · 처음 {전}».
    */
   objection = null,
+  /**
+   * 2026-12-09 시안(design-agent `screens/eval/downward-review.html` · PLAN §3-C) 배치 — 넘기지 않으면 종전 그대로.
+   * 'form-first': 작성 칸이 왼쪽(넓게)·근거 칸이 오른쪽(좁게), 성과·역량·성장 카드를 패널 하나로 잇고 1px 선으로 가른다,
+   * 최종 등급(하단 위치)은 부가 평가 아래 맨 끝. 'evidence-first'(기본)는 근거가 왼쪽.
+   */
+  layout = 'evidence-first',
+  /** 머리 ← 버튼(시안 «← 박민준 · 하향 리뷰»). 주면 버튼과 사람 원을 그린다. */
+  onBack,
+  /** AI 초안 실행을 작성 칸 맨 위 상자 대신 머리 오른쪽 «AI 초안 ⓘ [AI 생성]» 으로(시안). 기본 false. */
+  aiInHeader = false,
+  /** 항목마다 «이 항목은 … 공개됩니다» 줄을 그리나. 시안은 그리지 않는다. 기본 true — 종전 그대로. */
+  fieldVisibility = true,
+  /*
+   * 아래는 `layout="form-first"` 에서만 쓴다(2026-12-09 시안 downward-review.html). 넘기지 않으면 아무것도 안 바뀐다.
+   *   selfReviewSummary  근거 칸 «팀원 셀프 리뷰» 세 줄 요약 글. 주면 항목별 답 대신 이 글을 세 줄까지.
+   *   onOpenSelfReview   «팀원 셀프 리뷰 [전체 보기]» — 주면 버튼을 그린다(셀프 리뷰 전이면 잠김).
+   *   selfReviewModal    { name, sub, rows, labels, onClose } — 셀프 리뷰 전체 보기 창(`EvalLeaderSelfReviewModal`).
+   *   oneOnOneNotes      근거 칸 «원온원 기록» 글(«API 성능 개선 프로젝트 회고 (3/15). …»). 안 주면 그 묶음이 없다.
+   *   objectionConfirm   이의 결정 보내기 확인 창(`EvalLeaderObjectionConfirmModal` props). null 이면 없다.
+   *   submitWarning      'ai-unconfirmed' | 'rationale-missing' | 'promo-reason-missing' — 처음 그릴 때 그 제출 전 경고 창을 연다(검토용).
+   *   alignPreview       { verdict, matched, missing, total } — 처음 그릴 때 정합성 검토 결과를 이 값으로 보인다(검토용).
+   */
+  selfReviewSummary,
+  onOpenSelfReview,
+  selfReviewModal = null,
+  oneOnOneNotes,
+  objectionConfirm = null,
+  submitWarning,
+  alignPreview,
+  /*
+   *   onOpenPeerOriginal  근거 칸 동료 «원본 보기» — 주면 동료 요약 부품의 원문 창 대신 이것을 부른다(reviewer 를 넘긴다).
+   *   peerOriginalModal   { name, role, rows, secret, labels, onClose } — 동료 리뷰 원문 창(`EvalLeaderPeerOriginalModal`).
+   *   submittedReview     `EvalLeaderSubmittedReviewPanel` props — 주고 `objection` 이 있으면 이의 블록이 왼쪽 열,
+   *                       이 «제출한 리뷰»가 오른쪽 읽기 전용 참조 칸이 된다(시안 objection-* 배치).
+   *   showGradeMissing    처음부터 등급 칸에 «등급을 고르세요» 빨간 테두리(검토용 · 시안 grade-required).
+   */
+  onOpenPeerOriginal,
+  peerOriginalModal = null,
+  submittedReview = null,
+  showGradeMissing = false,
 }) {
+  const formFirst = layout === 'form-first';
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
   const formLocked = locked ?? submitted;
   const assessmentLocked = assessmentLockedProp || (locked ?? false) || concurrentSlot;
@@ -842,7 +917,8 @@ export default function EvalCycleLeaderCanvas({
   const [aiFailed, setAiFailed] = useState(false);
   const [aiDrafted, setAiDrafted] = useState(false);
   // §5.2.1 — 확인 안 한 초안이 남은 채 제출하려 할 때의 경고(막지 않는다)
-  const [aiPendingAsk, setAiPendingAsk] = useState(0);
+  // 검토용 submitWarning='ai-unconfirmed' 이면 처음부터 연다. 개수는 아래에서 세므로 -1(«세서 채움»)로 둔다
+  const [aiPendingAsk, setAiPendingAsk] = useState(() => (submitWarning === 'ai-unconfirmed' ? -1 : 0));
   // PW-1045 — 등급 칸이 잠겼으면 고르던 등급 대신 호출부가 준 등급(위원회 값)을 쓴다. 화면을 연 사이
   // 위원회가 등급을 바꿔 잠긴 경우(저장이 거절된 뒤 다시 읽은 값)에도 팀장이 누른 등급이 남아
   // 그 값이 저장된 줄 알게 두지 않는다.
@@ -882,7 +958,7 @@ export default function EvalCycleLeaderCanvas({
   // §5.3.1 위치 일시 토글 — 저장하지 않는다(새로고침하면 템플릿 위치).
   const [gradePosPicked, setGradePosPicked] = useState(null);
   // §5.8 승진을 골랐는데 사유가 비었을 때의 제출 확인
-  const [promoReasonAsk, setPromoReasonAsk] = useState(false);
+  const [promoReasonAsk, setPromoReasonAsk] = useState(() => submitWarning === 'promo-reason-missing');
   // TC-098 승진 요청서 4항목
   const [promoForm, setPromoForm] = useState({
     evalHistorySummary: promotionRequest?.evalHistorySummary ?? '',
@@ -921,16 +997,21 @@ export default function EvalCycleLeaderCanvas({
   // TC-036: 미입력 자동 스크롤용 훅(early-return 앞에 선언).
   const fieldRefs = useRef({});
   const gradeRef = useRef(null);
-  const [triedSubmit, setTriedSubmit] = useState(false);
+  const [triedSubmit, setTriedSubmit] = useState(!!showGradeMissing);
   // §5.5 섹션 접기 — 기본은 모두 펼침
   const [collapsed, setCollapsed] = useState({});
   // §5.4 사유 빈 항목 경고 창
-  const [rationaleAsk, setRationaleAsk] = useState(null);
+  const [rationaleAsk, setRationaleAsk] = useState(() =>
+    submitWarning === 'rationale-missing' ? fields.filter((f) => f.type === 'rating') : null,
+  );
   // §5.9 자동 임시저장 표시 — { kind: 'saved', at } | { kind: 'failed' } | null
   const [saveStatus, setSaveStatus] = useState(null);
   // PW-1840 정합성 검토 — { status: 'loading' } | { status: 'done', result, grade, text } | { status: 'failed' } | null.
   // 저장하지 않는다 — 화면을 다시 열면 사라진다(A11).
-  const [align, setAlign] = useState(null);
+  // 검토용 alignPreview — 처음 그릴 때 그 결과를 이미 받은 것처럼 보인다
+  const [align, setAlign] = useState(() =>
+    alignPreview && grade ? { status: 'done', result: alignPreview, grade, text: alignTextOf(fields, state) } : null,
+  );
 
   const snapshot = snapshotOf(itemsOf(fields, state), grade);
   const editable = active && !formLocked && !submitted && !showCompletion;
@@ -1359,7 +1440,31 @@ export default function EvalCycleLeaderCanvas({
           onClick={() => setGrade(grade === g.key ? null : g.key)}
           data-testid={`evl-grade-${g.key}`}
         >
-          {g.label}
+          {/* 등급 설명(`g.description`)을 주면 이름 아래 회색 한 줄(2026-12-09 시안 radio-card). 안 주면 종전 그대로. */}
+          {formFirst && !isFreeze ? (
+            /* 2026-12-09 시안 radio-card — 왼쪽 둥근 점 · 이름 옆 «✓ 선택됨» 딱지 · 아래 설명 한 줄 */
+            <>
+              <span className="evlr-grade-dot" aria-hidden />
+              <span className="evlr-grade-text">
+                <span className="evl-grade-name">
+                  {g.label}
+                  {grade === g.key && (
+                    <StatusBadge tone="success" className="evlr-grade-picked" data-testid="evl-grade-picked">
+                      <CheckGlyph size={12} /> {L.gradeSelectedBadge}
+                    </StatusBadge>
+                  )}
+                </span>
+                {g.description ? <span className="evl-grade-desc">{g.description}</span> : null}
+              </span>
+            </>
+          ) : g.description ? (
+            <>
+              <span className="evl-grade-name">{g.label}</span>
+              <span className="evl-grade-desc">{g.description}</span>
+            </>
+          ) : (
+            g.label
+          )}
         </button>
       ))}
     </div>
@@ -1385,11 +1490,7 @@ export default function EvalCycleLeaderCanvas({
    * 검사할 글은 평가지 답(서술·사유) 전부다. 위원회 전용 코멘트·승진/보상 사유는 이 칸들이 아니라
    * 따로 든 상태라 들어가지 않는다(A4). 판정은 서버가 한다 — 화면은 글과 등급만 보낸다.
    */
-  const alignText = fields
-    .flatMap((f) => [state[f.key].textAnswer, state[f.key].rationale])
-    .map((v) => (v || '').trim())
-    .filter(Boolean)
-    .join('\n');
+  const alignText = alignTextOf(fields, state);
   const runAlignCheck = async () => {
     if (!grade || !onAlignmentCheck || align?.status === 'loading') return;
     const sent = { grade, text: alignText };
@@ -1550,9 +1651,36 @@ export default function EvalCycleLeaderCanvas({
       : rounds >= 2 && L.roundTitle
       ? fillLabel(L.roundTitle, { name: evaluateeName || '', round }).replace(/^\s*[—·:]\s*/, '')
       : `${L.title}${evaluateeName ? `: ${evaluateeName}` : ''}`;
+  // 2026-12-09 시안(design-agent downward-review.html) — 머리 오른쪽의 «AI 초안 ⓘ [AI 생성]». `aiInHeader` 일 때만.
+  const aiHeadRun = aiInHeader && onAiDraft && !formLocked && (
+    <div className="evlr-head-ai" data-testid="evl-ai-card">
+      {(aiDraftDisabledReason || !aiDraftAvailable) && (
+        <span className="evm-autosave" data-testid="evl-ai-draft-reason">
+          {aiDraftDisabledReason || L.aiDraftNoData}
+        </span>
+      )}
+      <span className="evlr-head-ai-label">{L.aiCardTitle}</span>
+      <EvalHintTip text={L.aiCardSub} testId="evx-field-info" />
+      <span data-testid="evl-ai-draft">
+        <Button
+          variant="secondary"
+          pending={aiBusy}
+          disabled={aiBusy || !aiDraftAvailable || !!aiDraftDisabledReason || aiTargets.length === 0}
+          onClick={() => void handleAiDraft()}
+        >
+          {aiBusy ? L.aiDrafting : aiDrafted ? L.aiDraftAgain : L.aiHeadRun || L.aiDraft}
+        </Button>
+      </span>
+    </div>
+  );
   const header = (
-    <header className="evc-header">
-      <div>
+    <header className={`evc-header${onBack || aiHeadRun ? ' evlr-head' : ''}`}>
+      {/* 2026-12-09 시안 — ← 뒤로 + 사람 원. `onBack` 을 주지 않으면 종전 머리 그대로. */}
+      {/* 2026-12-09 사용자 결정 — 제목 왼쪽 ← 뒤로 아이콘 버튼은 모든 화면에서 두지 않는다(위 탭·세그먼트로 오간다) */}
+      {onBack && evaluateeName && (
+        <Avatar name={evaluateeName} text={evaluateeName.slice(0, 1)} size={32} color="var(--text-secondary)" className="evlr-head-avatar" />
+      )}
+      <div className="evlr-head-titles">
         <h1 className={`evc-title${titleHelp ? ' tvh-title-row' : ''}`} data-testid="evl-title">
           {titleText}
           {titleHelp}
@@ -1568,6 +1696,7 @@ export default function EvalCycleLeaderCanvas({
         </h1>
         {cycle?.name && <p className="evc-summary">{cycle.name}</p>}
       </div>
+      {aiHeadRun}
     </header>
   );
 
@@ -1622,8 +1751,27 @@ export default function EvalCycleLeaderCanvas({
       />
     ) : null;
 
+  // 2026-12-09 시안 objection-* — 이의가 있으면 이의가 왼쪽 열의 일이 되고, 제출한 리뷰는 오른쪽 읽기 전용 참조가 된다.
+  // form-first 이고 호출부가 `submittedReview` 를 줬을 때만. 안 주면 종전 배치(이의 블록이 2단 위).
+  if (formFirst && objection && submittedReview) {
+    return (
+      <div className="evc-root evlr-root evlr-form-first">
+        {header}
+        <div className="evl-2pane" data-layout="objection">
+          <aside className="evl-evidence evlr-evidence" data-testid="evl-submitted-review-pane">
+            <EvalLeaderSubmittedReviewPanel {...submittedReview} />
+          </aside>
+          <div className="evl-form evlr-obj-col" data-testid="evl-objection-col">
+            <EvalLeaderObjectionBlock objection={objection} />
+          </div>
+        </div>
+        {objectionConfirm && <EvalLeaderObjectionConfirmModal {...objectionConfirm} />}
+      </div>
+    );
+  }
+
   return (
-    <div className="evc-root evlr-root">
+    <div className={`evc-root evlr-root${formFirst ? ' evlr-form-first' : ''}`}>
       {header}
       {/* 안내 줄 사이·아래는 Stack 이 띄운다(12px). 줄마다 손으로 적던 여백을 걷었다. 자동저장 표시와 본문
           사이만 8px 이라 안쪽 Stack 으로 묶는다 — 저장됨·실패는 함께 뜨지 않는다.
@@ -1667,6 +1815,99 @@ export default function EvalCycleLeaderCanvas({
         /* PW-2685 — 시안 manager_leader-review: 근거 칸은 흰 카드 하나(스크롤 따라옴), 안은 선으로 나눈 세 묶음
            (셀프 리뷰·근거 지표 / 동료 피드백 / 과거 평가 추이). 가운데 묶음은 근거 칸 «안»에서만 스크롤한다. */
         <aside className="evl-evidence evlr-evidence" data-testid="evl-evidence">
+          {L.evidencePanelTitle && (
+            <div className="evlr-panel-head" data-testid="evl-evidence-head">
+              <h3 className="evlr-panel-title">{L.evidencePanelTitle}</h3>
+              {L.evidencePanelSub && <span className="evlr-panel-sub">{L.evidencePanelSub}</span>}
+              {L.evidencePanelTag && <span className="evlr-panel-tag">{L.evidencePanelTag}</span>}
+            </div>
+          )}
+          {formFirst ? (
+            /* 2026-12-09 시안 근거 칸 순서 — 수치 띠 → KR 막대 → 셀프 리뷰 요약[전체 보기] → 동료 피드백 요약 →
+               원온원 기록 → 스니핏 하이라이트 → 과거 평가 추이. 묶음 사이는 1px 선. */
+            <div className="evlr-ev-list">
+              {priorRoundCards && <div className="evlr-ev-sec">{priorRoundCards}</div>}
+              {evidenceSignals && (
+                <div className="evlr-ev-sec">
+                  <EvalLeaderEvidenceStrip signals={evidenceSignals} labels={L.evidenceStripLabels} />
+                </div>
+              )}
+              <section className="evlr-ev-sec" data-testid="evl-ev-self">
+                <div className="evlr-ev-sec-head">
+                  <h4 className="evlr-ev-sec-title">{L.evidenceTitle}</h4>
+                  {onOpenSelfReview && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      disabled={!selfSubmitted}
+                      onClick={onOpenSelfReview}
+                      data-testid="evl-self-review-open"
+                    >
+                      {L.selfReviewOpen}
+                    </Button>
+                  )}
+                </div>
+                {!selfSubmitted ? (
+                  <p className="evlr-ev-muted" data-testid="evl-self-pending">{L.selfNotSubmitted}</p>
+                ) : selfReviewSummary ? (
+                  <p className="evlr-ev-text evlr-clamp" data-testid="evl-self-summary">{selfReviewSummary}</p>
+                ) : selfAnswers.length === 0 ? (
+                  <p className="evlr-ev-muted">{L.evidenceEmpty}</p>
+                ) : (
+                  selfAnswers.map((a) => (
+                    <div className="evl-evi-item" key={a.id} data-testid="evl-self-item">
+                      <span className="evc-field-label">{evidenceLabel(a, L)}</span>
+                      {a.textAnswer ? <p className="evl-evi-text">{a.textAnswer}</p> : null}
+                    </div>
+                  ))
+                )}
+              </section>
+              {peerSummary && (
+                <section className="evlr-ev-sec">
+                  <EvalLeaderPeerSummary
+                    peer={peerSummary}
+                    onGenerate={onPeerSummaryGenerate}
+                    labelOf={(a) => evidenceLabel(a, L)}
+                    L={L}
+                    onOpenOriginal={onOpenPeerOriginal}
+                  />
+                </section>
+              )}
+              {oneOnOneNotes && (
+                <section className="evlr-ev-sec" data-testid="evl-ev-oneonone">
+                  <div className="evlr-ev-sec-head">
+                    <h4 className="evlr-ev-sec-title">{L.oneOnOneNotesTitle}</h4>
+                  </div>
+                  <p className="evlr-ev-text">{oneOnOneNotes}</p>
+                </section>
+              )}
+              {evidenceSignals?.snippetHighlights?.length > 0 && (
+                <section className="evlr-ev-sec" data-testid="evl-ev-highlights">
+                  <div className="evlr-ev-sec-head">
+                    <h4 className="evlr-ev-sec-title">{L.highlightsTitle}</h4>
+                  </div>
+                  <ul className="evlr-ev-list-items">
+                    {evidenceSignals.snippetHighlights.map((h) => (
+                      <li key={h.snippetId}>
+                        {h.text} ({String(h.date).slice(5).split('-').map(Number).join('/')})
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              <section className="evlr-ev-sec" data-testid="evl-ev-history">
+                <div className="evlr-ev-sec-head">
+                  <h4 className="evlr-ev-sec-title">{L.historyTitle}</h4>
+                </div>
+                {pastGrades.length === 0 ? (
+                  <p className="evlr-ev-muted" data-testid="evl-history-empty">{L.historyEmpty}</p>
+                ) : (
+                  <PastGradeTrend points={pastGrades} L={L} />
+                )}
+              </section>
+            </div>
+          ) : (
+          <>
           <div className="evlr-ev-blk">
           {/* PW-1594 §5.13.3 — 2차 이후면 근거 칸 맨 위(셀프 리뷰보다 위)에 앞 차수 리뷰 */}
           {priorRoundCards}
@@ -1746,15 +1987,24 @@ export default function EvalCycleLeaderCanvas({
             <PastGradeTrend points={pastGrades} L={L} />
           )}
           </div>
+          </>
+          )}
         </aside>
         )}
 
         {/* 우: 작성 */}
         <div className="evl-form">
+          {L.formPanelTitle && (
+            <div className="evlr-panel-head" data-testid="evl-form-head">
+              <h3 className="evlr-panel-title">{L.formPanelTitle}</h3>
+              {L.formPanelSub && <span className="evlr-panel-sub">{L.formPanelSub}</span>}
+              {L.formPanelTag && <span className="evlr-panel-tag">{L.formPanelTag}</span>}
+            </div>
+          )}
           {/* PW-2440 — 근거 패널이 없으면 앞 차수 카드를 오른쪽 칸 맨 위에(«제출된 차수를 모두»). */}
           {readOnlyView && priorRoundCards}
           {/* PW-2033 §5.2 — AI 초안 단추(수동만). 셀프 리뷰 AI 초안 카드와 같은 모양. */}
-          {onAiDraft && !formLocked && (
+          {onAiDraft && !formLocked && !aiInHeader && (
             <section className="evc-card evm-ai-card" data-testid="evl-ai-card">
               <div>
                 {/* PW-2654 — 회색 설명은 제목 옆 ⓘ 로(커트 11-09 시안). */}
@@ -1798,6 +2048,20 @@ export default function EvalCycleLeaderCanvas({
             <section className={`evc-card evlr-sec${isCollapsed ? ' is-folded' : ''}`} key={sec.title} data-testid="evl-section">
               <div className="evl-sec-head">
                 <h3 className="evc-card-name evm-section-title">{sec.title}</h3>
+                {formFirst ? (
+                  /* 2026-12-09 시안 — 접기는 글자 버튼이 아니라 머리 줄 끝 꺾쇠(접히면 -90°) */
+                  <button
+                    type="button"
+                    className={`evlr-fold-chev${isCollapsed ? ' is-folded' : ''}`}
+                    aria-expanded={!isCollapsed}
+                    aria-label={isCollapsed ? L.sectionExpand : L.sectionCollapse}
+                    title={isCollapsed ? L.sectionExpand : L.sectionCollapse}
+                    onClick={() => setCollapsed((c) => ({ ...c, [sec.title]: !c[sec.title] }))}
+                    data-testid="evl-section-toggle"
+                  >
+                    <ChevronDownGlyph size={20} />
+                  </button>
+                ) : (
                 <Button
                   variant="ghost"
                   size="sm"
@@ -1807,6 +2071,7 @@ export default function EvalCycleLeaderCanvas({
                 >
                   {isCollapsed ? L.sectionExpand : L.sectionCollapse}
                 </Button>
+                )}
               </div>
               {!isCollapsed && isCompetency && L.competencyFrameNote && (
                 <p className="evl-sec-note" data-testid="evl-competency-note">{L.competencyFrameNote}</p>
@@ -1817,7 +2082,10 @@ export default function EvalCycleLeaderCanvas({
                   <EvalNoteBlock key={f.key} item={f} testId={`evl-note-${f.key}`} />
                 ) : (
                 <div
-                  className="evm-field"
+                  className={`evm-field${
+                    /* 2026-12-09 시안 — 강점 · 향후 보완할 점은 두 열(cols--2) */
+                    formFirst && (f.growthKind === 'strengths' || f.growthKind === 'improvements') ? ' evlr-half' : ''
+                  }`}
                   key={f.key}
                   ref={(el) => {
                     fieldRefs.current[f.key] = el;
@@ -1834,6 +2102,12 @@ export default function EvalCycleLeaderCanvas({
                           }
                           testId="evx-field-info"
                         />
+                      )}
+                      {/* form-first — AI 제안 점수 칩은 점수 줄 밖(이름 옆)에 둬 1~5 버튼 폭(시안 약 46×40)을 지킨다 */}
+                      {formFirst && f.type === 'rating' && state[f.key].aiSuggestedScore != null && (
+                        <StatusBadge className="evc-mode-badge evc-tpl-ai" data-testid={`evl-ai-score-${f.key}`}>
+                          {fillLabel(L.aiSuggestedScore, { score: state[f.key].aiSuggestedScore })}
+                        </StatusBadge>
                       )}
                     </span>
                   )}
@@ -1869,7 +2143,7 @@ export default function EvalCycleLeaderCanvas({
                           )}
                           <span className="evm-score-of">/ {scaleMaxOf(f)}</span>
                           {/* §5.4 AI 제안 참고 칩 — 읽기 전용. 눌러도 점수가 들어가지 않는다. */}
-                          {state[f.key].aiSuggestedScore != null && (
+                          {!formFirst && state[f.key].aiSuggestedScore != null && (
                             <StatusBadge className="evc-mode-badge evc-tpl-ai" data-testid={`evl-ai-score-${f.key}`}>
                               {fillLabel(L.aiSuggestedScore, { score: state[f.key].aiSuggestedScore })}
                             </StatusBadge>
@@ -1882,11 +2156,10 @@ export default function EvalCycleLeaderCanvas({
                         className={`evm-textarea${triedSubmit && isIncomplete(f) ? ' is-invalid' : ''}${aiTone(f)}`}
                         rows={2}
                         value={state[f.key].rationale}
-                        placeholder={
-                          f.requiresRationale
-                            ? L.rationalePlaceholder
-                            : L.rationaleOptionalPlaceholder
-                        }
+                        placeholder={fillLabel(
+                          f.requiresRationale ? L.rationalePlaceholder : L.rationaleOptionalPlaceholder,
+                          { label: f.label },
+                        )}
                         disabled={formLocked}
                         onChange={(e) => setField(f.key, { rationale: e.target.value })}
                         data-testid={`evl-rationale-${f.key}`}
@@ -1950,10 +2223,12 @@ export default function EvalCycleLeaderCanvas({
                       {aiStateBar(f)}
                     </>
                   )}
-                  <FieldVisibility
-                    visibleToRoles={f.visibleToRoles}
-                    labels={L}
-                  />
+                  {fieldVisibility && (
+                    <FieldVisibility
+                      visibleToRoles={f.visibleToRoles}
+                      labels={L}
+                    />
+                  )}
                 </div>
                 ),
               )}
@@ -1962,8 +2237,8 @@ export default function EvalCycleLeaderCanvas({
           })}
 
           {/* 최종 등급 — 하단 배치(기본)일 때만 여기 렌더 */}
-          {!gradeAtTop && gradeCard}
-          {!gradeAtTop && alignBlock}
+          {!gradeAtTop && !formFirst && gradeCard}
+          {!gradeAtTop && !formFirst && alignBlock}
 
           {/* [PW-2591] 리더 코멘트 — leader §5.6 · §5.6-A. 등급 카드 아래 · 비공개 영역 위(기획 시안 ManagerReview 자리). */}
           {leaderCommentOn && (
@@ -1982,7 +2257,7 @@ export default function EvalCycleLeaderCanvas({
                   </h3>
                   {lcPolishUsed && <LeaderCommentPolishUsed L={L} testId="evl-leader-comment" />}
                 </div>
-                {lcPolishOn && <LeaderCommentPolishButton polish={lcPolish} L={L} testId="evl-leader-comment" />}
+                {lcPolishOn && !formFirst && <LeaderCommentPolishButton polish={lcPolish} L={L} testId="evl-leader-comment" />}
               </div>
               <p className="evl-sec-note">{L.leaderCommentSub}</p>
               <textarea
@@ -2000,7 +2275,7 @@ export default function EvalCycleLeaderCanvas({
               />
               {(lcPolishOn || (leaderCommentWritable && !formLocked)) && (
                 <div className="evl-lc-aux">
-                  {lcPolishOn ? <span className="ono-my-field-aux evl-lc-hint">{L.polishHint}</span> : <span />}
+                  {lcPolishOn && !formFirst ? <span className="ono-my-field-aux evl-lc-hint">{L.polishHint}</span> : <span />}
                   {leaderCommentWritable && !formLocked && (
                     <span
                       className={`ono-my-field-aux evl-lc-count${lcOver ? ' is-over' : ''}`}
@@ -2009,6 +2284,13 @@ export default function EvalCycleLeaderCanvas({
                       {fillLabel(L.leaderCommentCount, { count: lc.length, max: leaderCommentMax })}
                     </span>
                   )}
+                </div>
+              )}
+              {/* 2026-12-09 시안 — 다듬기 버튼은 입력칸 아래 줄, 그 옆에 안내 한 줄 */}
+              {lcPolishOn && formFirst && (
+                <div className="evlr-lc-polish-row">
+                  <LeaderCommentPolishButton polish={lcPolish} L={L} testId="evl-leader-comment" />
+                  <span className="ono-my-field-aux evl-lc-hint">{L.polishHint}</span>
                 </div>
               )}
               {lcOver && leaderCommentWritable && !formLocked && (
@@ -2196,7 +2478,8 @@ export default function EvalCycleLeaderCanvas({
 
             {/* PW-3024 · leader §5.11-A 덧붙임 — 낸 리뷰에는 따로 저장하는 버튼을 두지 않는다. 위원회 전용 코멘트·
                 승진·보상 고려도 [다시 제출]로만 저장된다(고친 것은 «고친 채 나갈 때»가 센다). */}
-            {!readOnlyView && !submitted && (
+            {/* 2026-12-09 시안에는 따로 저장하는 버튼이 없다 — 제출 줄 [임시저장]이 함께 저장한다(form-first 는 숨김). */}
+            {!readOnlyView && !submitted && !formFirst && (
             <div className="evc-card-buttons evlr-assess-foot">
               <Button
                 variant="secondary"
@@ -2214,13 +2497,24 @@ export default function EvalCycleLeaderCanvas({
           </section>
           )}
 
+          {/* 2026-12-09 시안 — 작성 순서(서술 → 리더 코멘트 → 비공개 → 최종 등급) 끝에 등급을 둔다. */}
+          {!gradeAtTop && formFirst && gradeCard}
+          {!gradeAtTop && formFirst && alignBlock}
+
           {!formLocked && (
             <div className="evm-submit-bar">
-              <span className={`evm-progress${triedSubmit && (!grade || !ratingOk) ? ' evm-incomplete-warn' : ''}`}>
+              <span
+                className={`evm-progress${triedSubmit && (!grade || !ratingOk) ? ' evm-incomplete-warn' : ''}${
+                  formFirst && grade && !(triedSubmit && !ratingOk) ? ' evlr-bar-grade' : ''
+                }`}
+                data-testid={formFirst && grade ? 'evl-bar-grade' : undefined}
+              >
                 {triedSubmit && !ratingOk
                   ? L.rationaleRequired
                   : grade
-                    ? ''
+                    ? formFirst
+                      ? fillLabel(L.submitBarGrade, { grade: priorGradeLabelOf(grade) })
+                      : ''
                     : L.gradeRequired}
               </span>
               {lcOver && (
@@ -2243,7 +2537,19 @@ export default function EvalCycleLeaderCanvas({
               <div className="evc-card-buttons">
                 {/* 낸 뒤 고칠 때는 [다시 제출] 하나 — 제출 검사(등급·사유)를 거치지 않은 저장이 남지 않게 */}
                 {!submitted && (
-                  <button type="button" className="evc-btn is-ghost" onClick={() => void runSave(false)} data-testid="evl-save">
+                  <button
+                    type="button"
+                    className="evc-btn is-ghost"
+                    onClick={() => {
+                      void runSave(false);
+                      // form-first 는 [부가 평가 저장]이 없어 [임시저장]이 부가 평가도 함께 저장한다.
+                      if (formFirst && !assessmentLocked && onSaveAssessment) {
+                        setAssessBaseline(assessSnap);
+                        onSaveAssessment(assessmentPayload());
+                      }
+                    }}
+                    data-testid="evl-save"
+                  >
                     {L.save}
                   </button>
                 )}
@@ -2286,9 +2592,9 @@ export default function EvalCycleLeaderCanvas({
         />
       )}
 
-      {aiPendingAsk > 0 && (
+      {aiPendingAsk !== 0 && (
         <ConfirmModal
-          title={fillLabel(L.aiDraftPendingSubmit, { count: aiPendingAsk })}
+          title={fillLabel(L.aiDraftPendingSubmit, { count: aiPendingAsk < 0 ? Math.max(aiPendingCount, 1) : aiPendingAsk })}
           confirmLabel={L.rationaleMissingContinue}
           cancelLabel={L.rationaleMissingCancel}
           onCancel={() => setAiPendingAsk(0)}
@@ -2358,6 +2664,11 @@ export default function EvalCycleLeaderCanvas({
           </div>
         </ModalShell>
       )}
+
+      {/* 2026-12-09 시안 창 — 셀프 리뷰 전체 보기 · 이의 결정 보내기 확인. 호출부가 열고 닫는다. */}
+      {selfReviewModal && <EvalLeaderSelfReviewModal {...selfReviewModal} />}
+      {peerOriginalModal && <EvalLeaderPeerOriginalModal {...peerOriginalModal} />}
+      {objectionConfirm && <EvalLeaderObjectionConfirmModal {...objectionConfirm} />}
     </div>
   );
 }

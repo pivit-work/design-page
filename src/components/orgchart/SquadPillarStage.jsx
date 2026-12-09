@@ -1414,7 +1414,7 @@ export default function SquadPillarStage({
           <span className={atSquad ? undefined : 'sq-iso-off'}>{L('squad.iso.summarySquads', { count: model.squadInfo.length })}</span>
         </p>
         </div>
-        {/* 재생 중에도 찾기 칸 자리를 숨긴 채 잡아 둔다 — [건너뛰기 ›]만 두면 머리줄이 8px 낮아,
+        {/* 재생 중에도 찾기 칸 자리를 숨긴 채 잡아 둔다 — [건너뛰기]만 두면 머리줄이 8px 낮아,
             끝나는 순간 아래 무대가 통째로 내려갔다(PW-2892 dev 힘펠 60px → 68px) */}
         <div className="sq-pillar-head-slot">
           {playing && <Button variant="secondary" size="sm" onClick={finish} data-testid="squad-iso-skip">{L('squad.iso.skip')}</Button>}

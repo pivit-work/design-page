@@ -8,6 +8,7 @@ import ModalShell from '../shared/ModalShell.jsx';
 import ConfirmModal from '../shared/ConfirmModal.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import SearchSelect from '../shared/SearchSelect.jsx';
+import SegmentedControl from '../shared/SegmentedControl.jsx';
 
 /**
  * EvalCycleMonitoringCanvas — HR 진행 현황 (단계 진행·완료율·멤버 상태·리마인더·비상정지).
@@ -162,6 +163,10 @@ const DEFAULT_LABELS = {
   selfNotStarted: '시작 전',
   selfInProgress: '작성 중',
   selfSubmitted: '제출',
+  // 판 모양(layout="panel") 단계 띠의 단계 상태 — 평가 시안 cycle-manage-monitor.html
+  stageStateDone: '완료',
+  stageStateProgress: '진행 중',
+  stageStateWaiting: '대기',
 };
 
 /**
@@ -542,7 +547,21 @@ export default function EvalCycleMonitoringCanvas({
    */
   answersRowCount,
   onOpenExport,
+  /**
+   * 평가 시안 `cycle-manage-monitor.html` 순서·모양 — `'panel'`(+ `embedded`)이면
+   * 평가 단위 줄 → «단계별 진행 현황» 판(요약 수치 + 가로 단계 띠) → 구성원 판(부서 칩 · 전체 리마인더 · 표 · 내보내기) →
+   * 하향 평가자 조정(`leaderAssignments`) → 일시 중단·회수·삭제 줄. ⛔ 안 넘기면(`'stack'`) 종전 그대로다.
+   */
+  layout = 'stack',
+  /** `layout="panel"` 단계 판 위 요약 수치 — `[{ label, value }]`(예: «셀프 리뷰 완료 2/2», «전체 완료율 50%»). */
+  figures = null,
+  /**
+   * `layout="panel"` 맨 위 평가 단위 줄 — `{ title, items: [{ key, label, count }], value, onSelect, views?: [{ value, label }],
+   * view?, onView?, note?, current? }`. 안 넘기면 줄을 그리지 않는다.
+   */
+  unitBar = null,
 }) {
+  const panel = layout === 'panel' && embedded;
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
   /* [PW-1461 · 정책 §6.5] 고른 날짜를 저장하는 동안 그 자리에 먼저 보인다. 실패하면 지운다(= 원래 날짜). */
   const [pendingDates, setPendingDates] = useState({});
@@ -713,8 +732,9 @@ export default function EvalCycleMonitoringCanvas({
           {L.resume}
         </button>
       )}
-      {/* [pivit-work PW-2583] 지금 쓸 수 있는 리뷰에 미제출자가 없으면 끈다(정책 §6.3 버튼 조건). */}
-      {!stopped && !isOnHold && onRemind && (
+      {/* [pivit-work PW-2583] 지금 쓸 수 있는 리뷰에 미제출자가 없으면 끈다(정책 §6.3 버튼 조건).
+          `layout="panel"` 은 이 버튼을 구성원 판 머리로 옮긴다(시안 «전체 리마인더 발송»). */}
+      {!panel && !stopped && !isOnHold && onRemind && (
         <button
           type="button"
           className="evc-btn is-ghost"
@@ -771,12 +791,13 @@ export default function EvalCycleMonitoringCanvas({
   // `embedded` 면 바깥 틀(.evc-root · 머리 · 탭 줄 · .evc-list)을 그리지 않는다 — 틀은
   // 호출부의 `EvalCycleManageCanvas` 가 한 번만 그린다.
   const Frame = embedded ? Fragment : 'div';
+  const MembersWrap = panel ? 'div' : Fragment;
   const frameProps = (className) => (embedded ? {} : { className });
 
   return (
     <Frame {...frameProps('evc-root')}>
       {embedded ? (
-        hasControls && (
+        hasControls && !panel && (
           <div
             className={`evmon-embedded-actions${revokeNote ? ' has-note' : ''}`}
             data-testid="evmon-embedded-actions"
@@ -830,7 +851,94 @@ export default function EvalCycleMonitoringCanvas({
       )}
 
       <Frame {...frameProps('evc-list')}>
+        {/* 시안 cycle-manage-monitor.html — 평가 단위 줄(칩 + 단위별/전사 통합 + 설명) */}
+        {panel && unitBar && (
+          <div className="evmon-p-units" data-testid="evmon-units">
+            <span className="evmon-p-units-title">{unitBar.title}</span>
+            <span className="evmon-p-picks">
+              {(unitBar.items ?? []).map((u) => (
+                <button
+                  type="button"
+                  key={u.key}
+                  className={`evmon-p-pick${unitBar.value === u.key ? ' is-on' : ''}`}
+                  aria-pressed={unitBar.value === u.key}
+                  onClick={() => unitBar.onSelect?.(u.key)}
+                >
+                  {u.label}
+                  {u.count != null && <span className="evmon-p-pick-count">{u.count}</span>}
+                </button>
+              ))}
+            </span>
+            {Array.isArray(unitBar.views) && unitBar.views.length > 0 && (
+              <SegmentedControl
+                ariaLabel={unitBar.title}
+                value={unitBar.view}
+                onChange={(v) => unitBar.onView?.(v)}
+                items={unitBar.views}
+              />
+            )}
+            {unitBar.note && <span className="evmon-p-note">{unitBar.note}</span>}
+            {unitBar.current && <span className="evmon-p-note is-current">{unitBar.current}</span>}
+          </div>
+        )}
+        {/* 시안 «단계별 진행 현황» 판 — 요약 수치 한 줄 + 단계 하나 = 한 칸인 가로 띠(이름 · 기간 · 막대 · 수 · 상태 글자) */}
+        {panel && (
+          <section className="evmon-p-panel" data-testid="evmon-stages-panel">
+            <div className="evmon-p-head">
+              <h3 className="evmon-p-title">{L.stagesTitle}</h3>
+              {L.stagesClickHint && <span className="evmon-p-meta">{L.stagesClickHint}</span>}
+            </div>
+            {Array.isArray(figures) && figures.length > 0 && (
+              <div className="evmon-p-figures" data-testid="evmon-figures">
+                {figures.map((f) => (
+                  <div className="evmon-p-figure" key={f.label}>
+                    <span className="evmon-p-figure-label">{f.label}</span>
+                    <span className="evmon-p-figure-value">{f.value}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="evmon-p-strip">
+              {stages.map((s) => {
+                const stageLabel = s.label ?? L[STAGE_KEY[s.key]] ?? s.key;
+                const period = periodOf(s.key);
+                const md = (v) => (typeof v === 'string' && v.length >= 10 ? `${v.slice(5, 7)}/${v.slice(8, 10)}` : '');
+                // 단계 상태: 'active'·'progress' = 진행 중, 'done' = 완료, 그 밖('pending' …) = 대기. 없으면 수로 가늠한다.
+                const st =
+                  s.status === 'active' || s.status === 'progress'
+                    ? 'progress'
+                    : s.status === 'done' || (!s.status && s.total > 0 && s.done >= s.total)
+                      ? 'done'
+                      : 'waiting';
+                const Cell = onSelectStage ? 'button' : 'div';
+                return (
+                  <Cell
+                    key={s.key}
+                    {...(onSelectStage ? { type: 'button', onClick: () => onSelectStage(s.key) } : {})}
+                    className={`evmon-p-stage is-${st}`}
+                    data-testid="evmon-stage"
+                  >
+                    <span className="evmon-p-stage-name">{stageLabel}</span>
+                    {period && (
+                      <span className="evmon-p-stage-period">
+                        {md(period.start)}~{md(period.end)}
+                      </span>
+                    )}
+                    <span className="evmon-p-stage-bar-row">
+                      <EvalProgressBar done={s.done} total={s.total} className="evmon-p-stage-bar" testId={`evmon-stage-bar-${s.key}`} />
+                      <span className="evmon-p-stage-count">{s.done} / {s.total}</span>
+                    </span>
+                    <span className={`evmon-p-stage-state is-${st}`}>
+                      {st === 'done' ? L.stageStateDone : st === 'progress' ? L.stageStateProgress : L.stageStateWaiting}
+                    </span>
+                  </Cell>
+                );
+              })}
+            </div>
+          </section>
+        )}
         {/* 완료율 + 단계 진행 */}
+        {!panel && (
         <section className="evc-card">
           <div className="evmon-completion">
             <span className="evc-field-label">{L.completion}</span>
@@ -906,7 +1014,6 @@ export default function EvalCycleMonitoringCanvas({
                   onClick={() => onSelectStage(open ? null : s.key)}
                 >
                   {inner}
-                  <span className="evmon-stage-chevron" aria-hidden="true">›</span>
                 </button>,
               );
             })}
@@ -917,8 +1024,46 @@ export default function EvalCycleMonitoringCanvas({
             </p>
           )}
         </section>
+        )}
 
-        {leaderAssignments}
+        {!panel && leaderAssignments}
+
+        {/* `layout="panel"` — 부서 칩 · 구성원 표 · 내보내기 · 내보내기 이력을 한 판으로 묶는다(시안 구성원 판). */}
+        <MembersWrap {...(panel ? { className: 'evmon-p-members', 'data-testid': 'evmon-members-panel' } : {})}>
+        {panel && (
+          <div className="evmon-p-members-head">
+            {departmentOptions && departmentOptions.length > 1 && (
+              <span className="evmon-p-picks" data-testid="evmon-dept-filter">
+                {departmentOptions.map((o) => (
+                  <button
+                    type="button"
+                    key={o.value}
+                    className={`evmon-p-pick${(departmentValue ?? '') === o.value ? ' is-on' : ''}`}
+                    aria-pressed={(departmentValue ?? '') === o.value}
+                    onClick={() => onSelectDepartment?.(o.value)}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </span>
+            )}
+            {/* 시안 «현재 필터: 백엔드 모듈 · 전체 · 2명» — 내보내기 줄과 같은 문구를 칩 옆에 한 번만 적는다. */}
+            {exportEnabled && (
+              <span className="evmon-p-note">{fill(L.exportFilter, { scope: exportScopeLabel, count: visibleCount })}</span>
+            )}
+            {!stopped && !isOnHold && onRemind && (
+              <button
+                type="button"
+                className="evc-btn is-primary evmon-p-remind"
+                disabled={!!remindDisabled}
+                onClick={() => onRemind()}
+                data-testid="evmon-remind"
+              >
+                {L.remind}
+              </button>
+            )}
+          </div>
+        )}
 
         {/* 멤버 현황
             [PW-534] 단계 열을 사이클 phases 기반 «동적»으로 (§6.2.1) — 3종 고정이라
@@ -928,7 +1073,7 @@ export default function EvalCycleMonitoringCanvas({
             둘을 함께 그리면 같은 화면에 «사람 축» 표와 «단계 축» 상세가 겹쳐 서서
             지금 무엇을 보고 있는지가 흐려진다. 「← 단계 목록」으로 돌아온다. */}
         {/* [PW-1462 · 정책 §6.4] 부서 고르기 — 구성원 표와 단계 상세가 함께 따른다. */}
-        {departmentOptions && departmentOptions.length > 1 && (
+        {!panel && departmentOptions && departmentOptions.length > 1 && (
           <div className="evmon-dept-filter" data-testid="evmon-dept-filter">
             <span className="evc-field-label" id="evmon-dept-label">{L.deptFilterLabel}</span>
             {/* [PW-1879] 부서가 수백 개인 회사도 이름 일부로 찾는다 — 칸 모양은 전과 같은 `dp-select`. */}
@@ -1171,6 +1316,16 @@ export default function EvalCycleMonitoringCanvas({
               </div>
             )}
           </section>
+        )}
+        </MembersWrap>
+
+        {/* 시안 순서 — 구성원 판 다음 하향 평가자 조정, 맨 아래 «회수할 수 없습니다 · 평가 일시 중단 · 사이클 회수 · 사이클 삭제» 줄 */}
+        {panel && leaderAssignments}
+        {panel && hasControls && (
+          <div className="evmon-p-foot" data-testid="evmon-embedded-actions">
+            {revokeNote}
+            {controls}
+          </div>
         )}
       </Frame>
 

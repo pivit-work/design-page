@@ -433,7 +433,6 @@
   margin: 0;
   height: 32px;
 }
-.profile-subnav .tl-tabs { gap: var(--spacing-2xl); }
 .profile-subnav .tl-tab {
   height: 32px;
   font-size: 14px;

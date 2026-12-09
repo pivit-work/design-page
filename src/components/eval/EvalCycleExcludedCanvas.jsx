@@ -1,5 +1,8 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { ChevronRightGlyph } from '../shared/lineIcons.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
+import Avatar from '../shared/Avatar.jsx';
+import Button from '../shared/Button.jsx';
 import { LeafIcon, InfoIcon, RefreshIcon, TargetIcon, TagIcon, CalendarIcon } from './evalIcons';
 
 /**
@@ -21,6 +24,22 @@ const DEFAULT_LABELS = {
   contactManager: '매니저에게 문의',
   notExcludedTitle: '평가 대상입니다',
   notExcludedSub: '진행 중인 사이클에서 제외되지 않았습니다.',
+  // [2026-12-09 원본 excluded.html] variant="panel" — 좁은 안내 패널 하나
+  panelLead: '이번 평가 사이클에서 제외되었습니다',
+  panelNote: '평가 제외 기간에는 셀프 리뷰·동료 리뷰를 작성하지 않습니다.',
+  panelPeriod: '평가 기간: {start}~{end}',
+  criteriaTitle: '판정 기준',
+  viewOkr: '내 OKR 보기',
+  contactHr: 'HR에게 문의',
+  teamTitle: '팀 현황 보기',
+  teamBody: '팀원들의 활동을 타임라인 피드에서 확인하세요.',
+  teamLink: '타임라인 피드',
+  // [2026-12-09 원본 excluded.html] 맡은 일(duties) · 지난 평가 결과(prevResults)
+  dutiesLead: '이번 사이클 평가 대상자가 아닙니다 · 평가자·위원으로 맡은 일만 보입니다',
+  reasonShow: '제외 사유 보기',
+  reasonHide: '제외 사유 접기',
+  prevTitle: '지난 평가 결과',
+  prevOpen: '리포트 보기',
   // reason titles
   probationTitle: '수습 기간 중 평가 제외',
   probationMsg: '입사일 기준 수습 기간이 종료되지 않아 이번 평가에서 제외됩니다. 수습 종료 후 첫 사이클부터 참여합니다.',
@@ -172,8 +191,200 @@ export default function EvalCycleExcludedCanvas({
   labels: providedLabels,
   onHome,
   onContactManager,
+  /**
+   * [2026-12-09 원본 design-agent screens/eval/excluded.html] 'panel' 이면 좁은 안내 패널 하나로 그린다 —
+   * 사람 머리(아바타 · 이름 · 부서 · «평가 제외») → 머리 문장 + 사이클 줄 → 사유(제목 · 글) → «판정 기준» 줄 상자
+   * → 다음 참여 안내 → 행동 버튼 → «팀 현황 보기». 기본 'cards' 는 지금 모양 그대로.
+   */
+  variant = 'cards',
+  /** panel 전용 — «판정 기준» 줄 `{ label, value?, note? }[]`. 비면 상자를 그리지 않는다. */
+  criteria = [],
+  /** panel 전용 — 사유 아래 «언제 다시 들어오나» 한 줄(글 또는 요소). */
+  nextNote = null,
+  /** panel 전용 — [내 OKR 보기 →]. 넘기면 주 버튼으로 그린다. */
+  onViewOkr,
+  /** panel 전용 — [HR에게 문의]. 넘기면 주 버튼으로 그린다. */
+  onContactHr,
+  /** panel 전용 — «팀 현황 보기» 줄을 누르면 부른다. 없으면 칸을 그리지 않는다. */
+  onViewTimeline,
+  /**
+   * [2026-12-09 원본 excluded.html ?state=duties] panel 전용 — 대상자는 아니지만 평가자·위원으로 맡은 일.
+   * `{ id, title, meta, status, tone: 'warning'|'progress'|'disabled', onOpen? }[]`. 비어 있지 않으면 머리 문장이
+   * «대상자가 아닙니다 · 맡은 일만 보입니다» + 맡은 일 줄로 바뀌고, 사유는 «제외 사유 보기»로 접었다 편다.
+   */
+  duties = [],
+  /** duties 가 있을 때 사유를 처음부터 펼쳐 둘지(원본 ?state=duties-reason-open). */
+  defaultReasonOpen = false,
+  /** [원본 ?state=prev-result] panel 전용 — «지난 평가 결과» 줄 `{ label, value }[]`. 비면 칸을 그리지 않는다. */
+  prevResults = [],
+  /** «지난 평가 결과» 칸의 «리포트 보기» 줄. 없으면 그 줄을 그리지 않는다. */
+  onViewPrevReport,
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
+  const [reasonOpen, setReasonOpen] = useState(defaultReasonOpen);
+
+  if (variant === 'panel' && exclusion && cycle) {
+    const reason = resolveReason(exclusion, L);
+    const contactManager = exclusion.exclusionType === 'manual' && onContactManager;
+    const hasDuties = duties.length > 0;
+    const showReason = !hasDuties || reasonOpen;
+    const cycleLine = (
+      <p className="evxp-cycle">
+        <strong>{cycle.name}</strong>
+        <span>{L.panelPeriod.replace('{start}', cycle.startDate).replace('{end}', cycle.endDate)}</span>
+        <span className="evxp-progress">{L.cycleOngoing}</span>
+      </p>
+    );
+    return (
+      <div className="evc-root">
+        <section className="evxp-panel" data-testid="evx-panel">
+          <div className="evxp-head">
+            <Avatar
+              name={member?.name}
+              text={member?.initials}
+              size={24}
+              style={{ fontSize: 'var(--font-size-text-xs)' }}
+              className="evmh-avatar"
+            />
+            <h2 className="evxp-name">{member?.name ?? ''}</h2>
+            {member?.department && <span className="evxp-meta">{member.department}</span>}
+            <span className="evxp-status">{L.excludedBadge}</span>
+          </div>
+          <div className="evxp-body">
+            {hasDuties ? (
+              <section className="evxp-sec" data-testid="evx-duties">
+                <header className="evxp-text" data-testid="evx-cycle-banner">
+                  <div className="evxp-lead-row">
+                    <h3 className="evxp-title">{L.dutiesLead}</h3>
+                    <button
+                      type="button"
+                      className="evxp-link"
+                      aria-expanded={reasonOpen}
+                      onClick={() => setReasonOpen((v) => !v)}
+                      data-testid="evx-reason-toggle"
+                    >
+                      {reasonOpen ? L.reasonHide : L.reasonShow}
+                    </button>
+                  </div>
+                  {cycleLine}
+                </header>
+                <div className="evxp-group">
+                  {duties.map((d) => {
+                    const off = d.tone === 'disabled' || !d.onOpen;
+                    const Tag = off ? 'div' : 'button';
+                    return (
+                      <Tag
+                        key={d.id}
+                        {...(off ? {} : { type: 'button', onClick: d.onOpen })}
+                        className={`evxp-row${off ? '' : ' is-button'}${d.tone === 'disabled' ? ' is-disabled' : ''}`}
+                        data-testid={`evx-duty-${d.id}`}
+                      >
+                        <span className="evxp-cell">
+                          <span className="evxp-duty-title">{d.title}</span>
+                          {d.meta && <span className="evxp-row-note">{d.meta}</span>}
+                        </span>
+                        <span className="evxp-end">
+                          <span className={`evxp-duty-status is-${d.tone || 'progress'}`}>{d.status}</span>
+                          {!off && <ChevronRightGlyph size={16} />}
+                        </span>
+                      </Tag>
+                    );
+                  })}
+                </div>
+              </section>
+            ) : (
+              <header className="evxp-text" data-testid="evx-cycle-banner">
+                <h3 className="evxp-title">{L.panelLead}</h3>
+                {cycleLine}
+                <p className="evxp-note">{L.panelNote}</p>
+              </header>
+            )}
+            {showReason && (
+            <section className="evxp-sec" data-testid="evx-reason">
+              <div className="evxp-text">
+                <h3 className="evxp-title">{reason.title}</h3>
+                <p className="evxp-note">{reason.msg}</p>
+              </div>
+              {criteria.length > 0 && (
+                <div className="evxp-text">
+                  <span className="evxp-label">{L.criteriaTitle}</span>
+                  <div className="evxp-group" data-testid="evx-criteria">
+                    {criteria.map((c) => (
+                      <div className="evxp-row" key={c.label}>
+                        <span className="evxp-cell">
+                          <span>{c.label}</span>
+                          {c.note && <span className="evxp-row-note">{c.note}</span>}
+                        </span>
+                        {c.value && <span className="evxp-end">{c.value}</span>}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {nextNote && <p className="evxp-note">{nextNote}</p>}
+              {(onHome || onViewOkr || contactManager || onContactHr) && (
+                <div className="evxp-actions">
+                  {onHome && !onViewOkr && (
+                    <Button variant="secondary" onClick={onHome} data-testid="evx-home">
+                      {L.home}
+                    </Button>
+                  )}
+                  {onViewOkr && (
+                    <Button variant="primary" onClick={onViewOkr} data-testid="evx-view-okr">
+                      {L.viewOkr}
+                    </Button>
+                  )}
+                  {contactManager && (
+                    <Button variant="primary" onClick={onContactManager} data-testid="evx-contact">
+                      {L.contactManager}
+                    </Button>
+                  )}
+                  {onContactHr && !contactManager && (
+                    <Button variant="primary" onClick={onContactHr} data-testid="evx-contact-hr">
+                      {L.contactHr}
+                    </Button>
+                  )}
+                </div>
+              )}
+            </section>
+            )}
+            {prevResults.length > 0 && (
+              <section className="evxp-sec" data-testid="evx-prev-result">
+                <h3 className="evxp-title">{L.prevTitle}</h3>
+                <div className="evxp-group">
+                  {prevResults.map((r) => (
+                    <div className="evxp-row" key={r.label}>
+                      <span className="evxp-cell">{r.label}</span>
+                      {r.value && <span className="evxp-end evxp-strong">{r.value}</span>}
+                    </div>
+                  ))}
+                  {onViewPrevReport && (
+                    <button type="button" className="evxp-row is-button" onClick={onViewPrevReport} data-testid="evx-prev-open">
+                      <span className="evxp-cell">{L.prevOpen}</span>
+                      <span className="evxp-end">
+                        <ChevronRightGlyph size={16} />
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </section>
+            )}
+            {onViewTimeline && (
+              <section className="evxp-sec">
+                <h3 className="evxp-title">{L.teamTitle}</h3>
+                <div className="evxp-group">
+                  <button type="button" className="evxp-row is-button" onClick={onViewTimeline} data-testid="evx-team">
+                    <span className="evxp-cell">{L.teamBody}</span>
+                    <span className="evxp-end">{L.teamLink}</span>
+                  </button>
+                </div>
+              </section>
+            )}
+          </div>
+        </section>
+      </div>
+    );
+  }
 
   if (!exclusion || !cycle) {
     return (

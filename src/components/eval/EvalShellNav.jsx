@@ -1,7 +1,8 @@
-import { Fragment } from 'react';
+import { Fragment, useLayoutEffect, useRef } from 'react';
 import Tabs from '../shared/Tabs.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
+import StatusBadge from '../shared/StatusBadge.jsx';
 
 /**
  * EvalShellNav — 평가 화면 공통 서브 내비게이션.
@@ -33,7 +34,12 @@ import Tooltip from '../shared/Tooltip.jsx';
  * @param {Array}    props.sections         활성 도메인의 섹션 [{ id, label, items: [{ id, label }] }] — 섹션 하나가 통 하나
  * @param {string}   props.activeItemId     활성 화면 id (부모 탭 하이라이트는 호출측이 부모 id 를 넘겨 처리)
  * @param {Function} props.onSelect         (itemId) => void
- * @param {Array}    [props.subItems]       3행 — 활성 화면 «안»의 탭 [{ id, label }]. 비우면 줄이 없다.
+ * 🔴 [2026-12-09 · 디자이너 시안 Figma PDS 17023:19477] 「안의 탭」(subItems)은 3행이 아니라 **2행 세그먼트 통 오른쪽에 같은 줄로** 선다
+ *   (통과 탭 사이 16, 탭의 밑줄은 탭에서 줄 오른쪽 끝까지). 그래서 탭이 있어도 내비 높이가 늘지 않는다.
+ *   큰 제목 아래 사람 줄(`who`)을 주면 1행과 2행 사이에 한 줄이 더 선다(이름 ∙ 부서 ∙ 직함 + 역할 딱지).
+ *
+ * @param {object}   [props.who]            큰 제목 아래 사람 줄 { name, dept, title?, roleLabel? }. 없으면 줄이 없다
+ * @param {Array}    [props.subItems]       활성 화면 «안»의 탭 [{ id, label }] — 2행 세그먼트 통 오른쪽. 비우면 없다.
  *                                          조직장·관리자의 「내 평가 홈」 한 칸 안에서 셀프 리뷰·동료 리뷰·
  *                                          내 리포트 등을 오가는 줄이다(기획 eval-app.jsx `MEMBER_TABS` ·
  *                                          `me_mgr`/`me_admin` 「내부 탭바 유지」 · PW-1160).
@@ -56,6 +62,7 @@ export default function EvalShellNav({
   activeSubItemId,
   onSubSelect,
   domainsHelp = null,
+  who = null,
 }) {
   const desc = domains.find((d) => d.id === activeDomain)?.desc || '';
   const groups = sections
@@ -74,12 +81,30 @@ export default function EvalShellNav({
     label: item.label,
     testId: `evnav-subitem-${item.id}`,
   }));
+  // 내비 높이를 재서 셸(부모)의 --evnav-h 로 넣는다 — 탭 줄이 다음 줄로 내려가면(.evnav-views 줄바꿈)
+  // 고정값(95 · 133)으로는 본문이 내비 밑에 깔린다. 부모가 셸이 아니면(다른 자리에 단독으로 쓸 때) 건드리지 않는다
+  const navRef = useRef(null);
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const shell = nav?.parentElement;
+    if (!nav || !shell?.classList.contains('evnav-shell') || typeof ResizeObserver === 'undefined') return undefined;
+    const sync = () => shell.style.setProperty('--evnav-h', `${Math.round(nav.getBoundingClientRect().height)}px`);
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(nav);
+    return () => {
+      ro.disconnect();
+      shell.style.removeProperty('--evnav-h');
+    };
+  }, []);
   if (domains.length === 0) return null;
-  // 묶음이 셋 이상이면 판 하나로 잇는다 — 통 셋 + 틈이 2행 폭을 넘겨 설명 글이 접혔다(PW-2684)
-  const joined = groups.length >= 3;
+  // 묶음이 둘 이상이면 판 하나로 잇는다 — 통 셋 + 틈이 2행 폭을 넘겨 설명 글이 접혔다(PW-2684).
+  // 둘일 때도 잇는다: design-agent 시안(screens/eval/eval-nav.js · 2026-12-09)은 「내 평가 홈 | 팀 평가 관리」를
+  // 세로선 하나로 가른 한 판에 둔다
+  const joined = groups.length >= 2;
 
   return (
-    <nav className="evnav-nav" aria-label={title}>
+    <nav ref={navRef} className="evnav-nav" aria-label={title}>
       <div className="tab-nav evnav-domains" role="tablist" aria-label={title}>
         {domains.map((d) => {
           const on = d.id === activeDomain;
@@ -103,7 +128,31 @@ export default function EvalShellNav({
         {joined && desc && <span className="evnav-desc is-inline">{desc}</span>}
       </div>
 
-      {(groups.length > 0 || desc) && (
+      {who && (
+        <div className="header-subtitle evnav-who" data-testid="evnav-who">
+          <b>{who.name}</b>
+          {who.dept && (
+            <>
+              <span className="dot">∙</span>
+              <b>{who.dept}</b>
+            </>
+          )}
+          {who.title && (
+            <>
+              <span className="dot">∙</span>
+              <span className="brand-count">{who.title}</span>
+            </>
+          )}
+          {/* Figma «Badge» 회색 알약(gray-50 · 테두리 gray-200 · gray-700 Medium) — 내 평가 홈 담당 표기와 같은 모양 */}
+          {who.roleLabel && (
+            <StatusBadge tone="neutral" className="evc-status-badge evmh-owner evnav-who-role">
+              {who.roleLabel}
+            </StatusBadge>
+          )}
+        </div>
+      )}
+
+      {(groups.length > 0 || desc || subTabs.length > 0) && (
         <div className="evnav-views">
           {groups.length > 0 ? (
             <div className={joined ? 'evnav-groups is-joined' : 'evnav-groups'} data-testid="evnav-groups">
@@ -123,13 +172,12 @@ export default function EvalShellNav({
           ) : (
             <span />
           )}
-          {!joined && desc && <span className="evnav-desc">{desc}</span>}
-        </div>
-      )}
-
-      {subTabs.length > 0 && (
-        <div className="tl-tabs-row evnav-subviews">
-          <Tabs items={subTabs} value={activeSubItemId} onChange={(id) => onSubSelect?.(id)} />
+          {subTabs.length > 0 && (
+            <div className="tl-tabs-row evnav-subviews">
+              <Tabs items={subTabs} value={activeSubItemId} onChange={(id) => onSubSelect?.(id)} />
+            </div>
+          )}
+          {!joined && desc && subTabs.length === 0 && <span className="evnav-desc">{desc}</span>}
         </div>
       )}
     </nav>

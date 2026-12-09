@@ -4,6 +4,10 @@ import { isNotifiedFailure } from '../shared/notifiedFailure.js';
 import Radio from '../shared/Radio.jsx';
 import EmptyState from '../shared/EmptyState.jsx';
 import { CloseGlyph, PlusGlyph } from '../shared/lineIcons.jsx';
+import Avatar from '../shared/Avatar.jsx';
+import Button from '../shared/Button.jsx';
+import SearchInput from '../shared/SearchInput.jsx';
+import RosterTable from '../shared/RosterTable.jsx';
 import { AlertIcon, CheckCircleIcon } from './evalIcons.jsx';
 import EmptyPaper from '../shared/EmptyPaper.jsx';
 
@@ -82,6 +86,17 @@ const DEFAULT_LABELS = {
   statusUnknown: '상태 확인 중',
   emptyTitle: '신청 가능한 단계가 아닙니다',
   emptySub: '동료 배정 단계에서만 자발적 리뷰를 신청할 수 있습니다.',
+  // [2026-12-09 원본 peer-nominate.html?tab=volunteer] layout="table" — 머리 부제 · 표 머리 · ← 단추 이름
+  headMeta: '',
+  back: '내 평가 홈으로',
+  colPick: '선택',
+  colTarget: '대상',
+  colDept: '부서',
+  colCollab: '협업 이력',
+  colState: '상태',
+  colDate: '신청일',
+  colReason: '사유',
+  colReview: '검토 상태',
 };
 
 /** 상태 코드값 → 라벨 키 · 딱지 색. 표에 없는 값은 `statusUnknown`(회색)으로 그린다. */
@@ -126,6 +141,13 @@ export default function EvalPeerVolunteerCanvas({
   segment = null,
   /** 종이 그림(빈 화면) 경로의 base. */
   baseUrl = '',
+  /**
+   * [2026-12-09 원본 design-agent peer-nominate.html?tab=volunteer] 'table' 이면 원본 모양 — 머리 한 줄(← · 제목 · 부제 ·
+   * 오른쪽 `segment`) · 안내 두 줄 · [회사 명부 표 | 오른쪽 신청서] · 아래 «내 신청 내역» 표. 기본 'cards' 는 종전 그대로.
+   */
+  layout = 'cards',
+  /** table 모양 머리의 ← 단추. */
+  onBack,
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
   const [query, setQuery] = useState('');
@@ -414,6 +436,236 @@ export default function EvalPeerVolunteerCanvas({
       <p className="evc-empty-sub">{L.doneBody}</p>
     </section>
   );
+
+  if (layout === 'table') {
+    const reviewTone = { warn: 'is-warn', success: 'is-success', neutral: 'is-neutral' };
+    return (
+      <div className="evc-root evpn-my evpn-t" data-testid="evpv-table-layout">
+        <header className="evpn-t-head">
+          {/* 2026-12-09 사용자 결정 — 제목 왼쪽 ← 뒤로 아이콘 버튼은 모든 화면에서 두지 않는다(위 탭·세그먼트로 오간다) */}
+          <div className="evpn-t-titles">
+            <h2 className="evpn-t-title">{L.title}</h2>
+            {L.headMeta && <p className="evpn-t-meta">{L.headMeta}</p>}
+          </div>
+          {segment}
+        </header>
+        <div className="evpn-t-lead" data-testid="evpv-guide">
+          <h3 className="evpn-t-lead-title">{L.guideTitle}</h3>
+          <p className="evpn-t-lead-text">{L.guide}</p>
+        </div>
+        <div className="evpv-t-body">
+          <section className="evpn-t-panel" data-testid="evpv-pick">
+            <div className="evpn-t-panel-head">
+              <h3 className="evpn-t-panel-title">{L.pickTitle}</h3>
+              <span className="evpn-t-req">{L.required}</span>
+              <span className="evpn-t-req" data-testid="evpv-count">
+                {fill(L.countAll, { n: candidates.length })}
+                {query.trim() && ` · ${fill(L.countSearch, { n: filtered.length })}`}
+              </span>
+              <SearchInput
+                className="dp-search evpn-t-search"
+                size="sm"
+                value={query}
+                placeholder={L.targetPlaceholder}
+                aria-label={L.targetPlaceholder}
+                onChange={(e) => setQuery(e.target.value)}
+                data-testid="evpv-search"
+              />
+            </div>
+            <div className="evpv-t-scroll" data-testid="evpv-candidates">
+              {filtered.length === 0 ? (
+                <p className="evpv-groups-empty" data-testid="evpv-candidates-empty">
+                  {candidates.length === 0 ? L.targetEmpty : L.noResult}
+                </p>
+              ) : (
+                /* 공용 명단 표 — 틀 높이는 바깥 .evpv-t-scroll 이 자르고(묶음 머리 줄을 그 틀에 붙인다), 칸 치수는 .evpn-t-table */
+                <RosterTable scroll="none" fixed tableClassName="evpn-t-table evpv-t-dir">
+                  {/* 원본엔 머리 줄이 없다 — 열 폭과 읽기 프로그램용 이름만 남기고 화면에선 높이 0 */}
+                  <RosterTable.Head>
+                    <RosterTable.HeadCell width={60}>{L.colPick}</RosterTable.HeadCell>
+                    <RosterTable.HeadCell width={200}>{L.colTarget}</RosterTable.HeadCell>
+                    <RosterTable.HeadCell width={120}>{L.colDept}</RosterTable.HeadCell>
+                    <RosterTable.HeadCell>{L.colCollab}</RosterTable.HeadCell>
+                    <RosterTable.HeadCell width={88}>{L.colState}</RosterTable.HeadCell>
+                  </RosterTable.Head>
+                  {groups.map(({ dept, members }) => (
+                    <RosterTable.Body key={dept || '-'}>
+                      <RosterTable.GroupRow colSpan={5} data-testid={`evpv-group-${dept || '-'}`}>
+                        {fill(L.groupHead, { dept: dept || L.noDepartment, n: members.length })}
+                      </RosterTable.GroupRow>
+                      {members.map((c) => {
+                        const block = blockOf(c);
+                        return (
+                          <RosterTable.Row
+                            key={c.id}
+                            className={`${target === c.id ? 'is-on' : ''}${block ? ' is-blocked' : ''}`}
+                            onClick={block || busy ? undefined : () => setTarget(c.id)}
+                            data-testid={`evpv-cand-${c.id}`}
+                          >
+                            <RosterTable.Cell>
+                              <Radio
+                                className="dp-radio"
+                                name="evpv-target"
+                                value={c.id}
+                                checked={target === c.id}
+                                disabled={!!block || busy}
+                                onChange={() => setTarget(c.id)}
+                                aria-label={c.name}
+                              />
+                            </RosterTable.Cell>
+                            <RosterTable.Cell>
+                              <span className="evpn-t-who">
+                                <Avatar name={c.name} text={c.initials ?? [...String(c.name ?? "")][0]} size={24} style={{ fontSize: 'var(--font-size-text-xs)' }} className="evmh-avatar" />
+                                <span className="evpn-t-name">{c.name}</span>
+                              </span>
+                            </RosterTable.Cell>
+                            <RosterTable.Cell>{c.department}</RosterTable.Cell>
+                            <RosterTable.Cell className="evpn-t-collab">{c.collab}</RosterTable.Cell>
+                            <RosterTable.Cell className="evpv-t-state">
+                              {block === 'requested' && <span data-testid={`evpv-requested-${c.id}`}>{L.badgeRequested}</span>}
+                              {block === 'assigned' && <span data-testid={`evpv-assigned-${c.id}`}>{L.badgeAssigned}</span>}
+                            </RosterTable.Cell>
+                          </RosterTable.Row>
+                        );
+                      })}
+                    </RosterTable.Body>
+                  ))}
+                </RosterTable>
+              )}
+            </div>
+          </section>
+          {done ? (
+            doneBlock
+          ) : (
+            <section className="evpn-t-panel evpv-t-form" data-testid="evpv-reason-card">
+              <p className={`evpv-t-picked${picked ? ' is-on' : ''}`} data-testid="evpv-pick-state">
+                {picked ? fill(L.pickSelected, { name: picked.name }) : L.pickPrompt}
+              </p>
+              <div className="evpv-t-field">
+                <label className="evpv-t-label" htmlFor="evpv-reason">
+                  {L.reasonLabel} <span className="evpn-t-req">{L.required}</span>
+                </label>
+                <p className="evpn-t-meta">{L.reasonGuide}</p>
+              </div>
+              <textarea
+                id="evpv-reason"
+                className={`evm-textarea evpv-reason${reasonLen > 0 && !reasonOk ? ' is-invalid' : ''}`}
+                rows={4}
+                value={reason}
+                placeholder={L.reasonPlaceholder}
+                onChange={(e) => setReason(e.target.value)}
+                data-testid="evpv-reason"
+              />
+              <div className="evpv-t-add">
+                <span className={`evpn-t-meta${reasonOk || reasonLen === 0 ? '' : ' evpv-reason-warn'}`} data-testid="evpv-reason-count">
+                  {fill(L.reasonCount, { n: reasonLen })}
+                  {!reasonOk && reasonLen > 0 && ` ${fill(L.reasonMin, { min: MIN_REASON })}`}
+                </span>
+                <Button variant="secondary" size="sm" disabled={!canAdd} onClick={addDraft} data-testid="evpv-add">
+                  <PlusGlyph size={14} />
+                  {L.addDraft}
+                </Button>
+              </div>
+              {drafts.length > 0 && (
+                <ul className="evpv-t-basket" data-testid="evpv-drafts">
+                  {drafts.map((d) => (
+                    <li key={d.id} className="evpv-t-basket-item" data-testid={`evpv-draft-${d.id}`}>
+                      <span className="evpn-t-name">{d.name}</span>
+                      <span className="evpn-t-meta">{d.department}</span>
+                      <button
+                        type="button"
+                        className="evp-remove"
+                        aria-label={fill(L.removeDraft, { name: d.name })}
+                        disabled={busy}
+                        onClick={() => removeDraft(d.id)}
+                        data-testid={`evpv-remove-${d.id}`}
+                      >
+                        <CloseGlyph size={14} />
+                      </button>
+                      <span className="evpv-t-basket-why">{d.reason}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {error && (
+                <p className="evx-notice is-error" role="alert" data-testid="evpv-submit-error">
+                  <AlertIcon size={16} />
+                  <span>{error}</span>
+                </p>
+              )}
+              <div className="evpv-t-submit">
+                <p className="evpn-t-meta" data-testid="evpv-submit-hint">
+                  {drafts.length > 0 ? fill(L.submitHint, { n: drafts.length }) : L.submitEmpty}
+                </p>
+                <Button variant="primary" disabled={!canSubmit} onClick={submit} data-testid="evpv-submit">
+                  {busy ? L.submitting : drafts.length > 0 ? fill(L.submitCount, { n: drafts.length }) : L.submit}
+                </Button>
+              </div>
+            </section>
+          )}
+        </div>
+        <section className="evpn-t-panel" data-testid="evpv-history">
+          <div className="evpn-t-panel-head">
+            <h3 className="evpn-t-panel-title">{L.historyTitle}</h3>
+            {!requestsFailed && <span className="evpn-t-req">{fill(L.historyCount, { n: history.length })}</span>}
+            <span className="evpn-t-req">{L.historySub}</span>
+          </div>
+          {requestsFailed ? (
+            <p className="evx-notice is-warn evpv-t-hist-empty" role="alert" data-testid="evpv-history-failed">
+              <AlertIcon size={16} />
+              <span>{L.historyFailed}</span>
+            </p>
+          ) : history.length === 0 ? (
+            <p className="evpv-groups-empty evpv-t-hist-empty" data-testid="evpv-history-empty">{L.historyEmpty}</p>
+          ) : (
+            <RosterTable fixed tableClassName="evpn-t-table evpv-t-hist">
+              <RosterTable.Head>
+                <RosterTable.HeadCell width={220}>{L.colTarget}</RosterTable.HeadCell>
+                <RosterTable.HeadCell width={140}>{L.colDept}</RosterTable.HeadCell>
+                <RosterTable.HeadCell width={104}>{L.colDate}</RosterTable.HeadCell>
+                <RosterTable.HeadCell>{L.colReason}</RosterTable.HeadCell>
+                <RosterTable.HeadCell width={184}>{L.colReview}</RosterTable.HeadCell>
+              </RosterTable.Head>
+              <RosterTable.Body>
+                {history.map((r) => {
+                  const view = STATUS_VIEW[r.status];
+                  const date = shortDate(r.createdAt);
+                  return (
+                    <RosterTable.Row key={r.id} data-testid={`evpv-history-${r.id}`}>
+                      <RosterTable.Cell>
+                        <span className="evpn-t-who">
+                          <Avatar name={r.evaluatee?.name} text={r.evaluatee?.initials ?? [...String(r.evaluatee?.name ?? "")][0]} size={24} style={{ fontSize: 'var(--font-size-text-xs)' }} className="evmh-avatar" />
+                          <span className="evpn-t-name">{r.evaluatee?.name}</span>
+                        </span>
+                      </RosterTable.Cell>
+                      <RosterTable.Cell>{r.evaluatee?.department}</RosterTable.Cell>
+                      <RosterTable.Cell>{date && fill(L.historyRequestedAt, { date })}</RosterTable.Cell>
+                      <RosterTable.Cell className="evpv-t-why">
+                        {r.requestReason && <span>{r.requestReason}</span>}
+                        {r.status === 'declined' && r.excludeReason && (
+                          <span className="evpn-t-meta" data-testid={`evpv-exclude-${r.id}`}>
+                            {fill(L.excludeReason, { reason: r.excludeReason })}
+                          </span>
+                        )}
+                      </RosterTable.Cell>
+                      <RosterTable.Cell>
+                        <span
+                          className={`evpv-t-review ${reviewTone[view?.tone] || reviewTone.neutral}`}
+                          data-testid={`evpv-status-${r.id}`}
+                        >
+                          {view ? L[view.key] : L.statusUnknown}
+                        </span>
+                      </RosterTable.Cell>
+                    </RosterTable.Row>
+                  );
+                })}
+              </RosterTable.Body>
+            </RosterTable>
+          )}
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="evc-root evpn-my">

@@ -41,6 +41,9 @@ import { confirmOpen, isTopLayer, pushLayer } from './dismissStack.js';
  *                    막을 눌러 닫는 길이 없으니 패널 안에 닫기 버튼을 둔다. 기본 false
  *   zIndex           겹침 순서 (기본은 CSS 의 101). 가운데 창 위에서 여는 패널이 쓴다 —
  *                    평가 사이클 마법사 창(1000) 위의 리마인더 패널(PW-1066)
+ *   centered         (2026-12-09 사용자 결정 «오른쪽 패널은 안 쓴다 · 창은 무조건 가운데») true 면 오른쪽에 붙이지 않고
+ *                    화면 가운데 창(모서리 16 · 높이는 내용만큼, 화면을 넘치면 화면 높이-48)으로 띄운다. 막·Esc·겹침은 그대로.
+ *                    기본 false 라 안 주는 패널(어드민 등)은 지금 그대로다
  *   children         패널 안 전부
  * ref 는 패널 요소로 간다(스크롤 위치를 옮기는 소비자가 있다).
  */
@@ -56,6 +59,7 @@ const SidePanelShell = forwardRef(function SidePanelShell(
     ariaLabelledBy,
     zIndex,
     modeless = false,
+    centered = false,
     children,
   },
   ref,
@@ -85,7 +89,7 @@ const SidePanelShell = forwardRef(function SidePanelShell(
 
   return createPortal(
     <div
-      className="pw-side-panel-root"
+      className={`pw-side-panel-root${centered ? ' is-centered' : ''}`}
       style={{
         ...(zIndex != null ? { zIndex } : {}),
         ...(modeless ? { pointerEvents: 'none' } : {}),
@@ -101,7 +105,7 @@ const SidePanelShell = forwardRef(function SidePanelShell(
       )}
       <Tag
         ref={ref}
-        className={`pw-side-panel ${className}`.trim()}
+        className={`pw-side-panel${centered ? ' is-centered' : ''} ${className}`.trim()}
         style={modeless ? { pointerEvents: 'auto' } : undefined}
         role="dialog"
         aria-modal={modeless ? undefined : 'true'}

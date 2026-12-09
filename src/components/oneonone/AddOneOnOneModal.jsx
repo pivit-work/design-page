@@ -8,6 +8,7 @@ import TextInput from '../shared/TextInput.jsx';
 import TextArea from '../shared/TextArea.jsx';
 import Radio from '../shared/Radio.jsx';
 import Button from '../shared/Button.jsx';
+import { ChevronLeftGlyph, ChevronRightGlyph } from '../shared/lineIcons.jsx';
 import { fill } from './sessionHelpers.js';
 import { failureText } from '../shared/notifiedFailure.js';
 
@@ -754,11 +755,11 @@ export function DatePickerPopover({ value, onChange, locale = 'ko', labels = DEF
   return (
     <div ref={popoverRef} className={`ono-add-modal-datepicker${placement === 'up' ? ' is-up' : ''}`}>
       <div className="ono-add-modal-datepicker-head">
-        <button type="button" className="ono-add-modal-datepicker-nav" onClick={() => navMonth(-1)} aria-label={labels.prevMonth}>‹</button>
+        <button type="button" className="ono-add-modal-datepicker-nav" onClick={() => navMonth(-1)} aria-label={labels.prevMonth}><ChevronLeftGlyph size={16} aria-hidden /></button>
         <span className="ono-add-modal-datepicker-title">
           {formatMonthLabel(view, locale)}
         </span>
-        <button type="button" className="ono-add-modal-datepicker-nav" onClick={() => navMonth(1)} aria-label={labels.nextMonth}>›</button>
+        <button type="button" className="ono-add-modal-datepicker-nav" onClick={() => navMonth(1)} aria-label={labels.nextMonth}><ChevronRightGlyph size={16} aria-hidden /></button>
       </div>
       <div className="ono-add-modal-datepicker-weekdays">
         {weekdays.map((w) => (

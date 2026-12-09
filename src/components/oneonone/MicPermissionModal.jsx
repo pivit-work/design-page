@@ -29,7 +29,7 @@ export const MIC_PERMISSION_DEFAULT_LABELS = {
   later: '나중에',
   retry: '요청하기',
   openSettings: '설정 열기',
-  guide: '브라우저 권한 설정 가이드 보기 →',
+  guide: '브라우저 권한 설정 가이드 보기',
   footnote: '브라우저 마이크 사용 권한 허용을 하지 않으면 회의록 녹음 기능을 사용하실 수 없습니다.',
   close: '닫기',
 };

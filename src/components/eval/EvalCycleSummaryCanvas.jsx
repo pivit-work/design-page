@@ -40,6 +40,13 @@ import { FieldInfo } from './evalFieldMeta.jsx';
 import { failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import { highestFirst } from '../shared/hierarchyPickOrder.js';
 import EmptyPaper from '../shared/EmptyPaper.jsx';
+import EvalDashHeadCard from './EvalDashHeadCard.jsx';
+import EvalDashSummaryTab from './EvalDashSummaryTab.jsx';
+import EvalDashDeptTab from './EvalDashDeptTab.jsx';
+import EvalDashLeaderTab from './EvalDashLeaderTab.jsx';
+import EvalDashCalibTab from './EvalDashCalibTab.jsx';
+import EvalDashRevieweeTab from './EvalDashRevieweeTab.jsx';
+import EvalDashExecTab from './EvalDashExecTab.jsx';
 
 /**
  * 탭이 열리는 사이클 단계 (요약 정책 §3). 통합 요약·캘리브레이션 워크스페이스는 캘리브레이션부터,
@@ -115,13 +122,13 @@ const DEFAULT_LABELS = {
   cwRoleHrView: '참관(HR)',
   cwCreateLevelLabel: '레벨 · 직급',
   cwCreateLevelHint: '여러 개 고를 수 있고, 안 고르면 전 레벨입니다.',
-  cwOpen: '→ 열기',
+  cwOpen: '열기',
   cwStatusDraft: '예정',
   cwStatusInProgress: '진행 중',
   // summary policy §10.G.2 — 완료 세션은 회색 「완료」 배지.
   cwStatusClosed: '완료',
   cwCommitBtn: '최종 확정',
-  cwBack: '← 목록',
+  cwBack: '목록',
   cwColNo: '#',
   cwColName: '이름',
   cwColJob: '직무',
@@ -157,6 +164,10 @@ const DEFAULT_LABELS = {
   cwPromoNotRecommended: '미추천',
   // §9.1 승진 마킹 요약 스트립 — 가 / 부 / 미마킹 / 매니저 추천 집계.
   cwPromoSummary: '승진 마킹 · 가 {approved} · 부 {rejected} · 미마킹 {unmarked} · 매니저 추천 {recommended}',
+  // 2026-12-09 시안 세션 두 칸 배치(cwSessionLayout="split") — 오른쪽 «위원회 승진 마킹» 카드
+  cwPromoCardTitle: '위원회 승진 마킹',
+  cwPromoCardSummary: '가 {approved}명 · 부 {rejected}명 · 미마킹 {unmarked}명 · 매니저 추천 {recommended}명 (1차 신호)',
+  cwPromoCardMatrix: '승진 9블록 매트릭스',
   cwTrendEmpty: '이력 없음',
   // §4.5 상세 요약 칩 — 사이클 기간 개인 OKR 진행률 평균.
   cwOkrChip: 'OKR 달성률 {pct}',
@@ -342,7 +353,7 @@ const DEFAULT_LABELS = {
   cwAppealPending: '재검토 대기',
   // PW-1612 — 위원이 1인 재검토 화면을 연 뒤의 이의(기획서 이의 상태 reviewing).
   cwAppealReviewing: '재검토 중',
-  cwAppealReviewCta: '→ 재검토',
+  cwAppealReviewCta: '재검토',
   // spec-calibration §14 「이미 처리된 어필 재진입」 — 결과를 읽기 전용으로 다시 연다(재결정 불가).
   cwInboxDecidedTitle: '처리된 어필',
   // PW-2684 — 많아질 때(세션·어필·리더·피평가자 수백) 검색칸과 «더 보기».
@@ -355,8 +366,8 @@ const DEFAULT_LABELS = {
   reSearch: '이름 · 부서 검색',
   reSearchEmpty: '검색 결과가 없습니다',
   reCount: '{n}명',
-  cwAppealResultCta: '→ 결과 보기',
-  cwBackToInbox: '← 어필 목록',
+  cwAppealResultCta: '결과 보기',
+  cwBackToInbox: '어필 목록',
   cwAppealTitle: '어필 재검토',
   cwAppealReasonLabel: '이의 사유 (매니저)',
   // pivit-work PW-2636 — 구성원 이의에서 넘어온 재검토는 구성원이 쓴 사유를 그대로 싣는다.
@@ -669,7 +680,7 @@ const DEFAULT_LABELS = {
   cdSummaryLine: '이번 사이클 조정 {n}명',
   cdSummaryDelta: ' (상향 {u} · 하향 {d})',
   cdDelegateNote: '구성원별 등급 변경·변경 사유·변경 로그는 캘리브레이션 워크스페이스(탭 G)에서 실명·이력 원본으로 확인합니다. 본 탭은 전사 분포·통계 관점만 제공합니다.',
-  cdOpenWorkspace: '캘리브레이션 워크스페이스 열기 →',
+  cdOpenWorkspace: '캘리브레이션 워크스페이스 열기',
   cdGuideExceed: '가이드라인 초과',
   // PW-1847 §7.D.2 조정 결과 설명 텍스트 — AI 종합 요약. 상자는 통합 요약 탭의 AI 요약 상자와 같은 모양이다.
   cdAiReasons: 'AI 설명 · 조정 사유',
@@ -880,6 +891,66 @@ const DEFAULT_LABELS = {
   archivedNoticeTitle: '퇴사가 확정된 {n}명의 평가 결과는 따로 보관 중이라 이 화면에서 빠져 있습니다',
   archivedNoticeBody: '인원·등급 분포·비율·내보내기 파일이 모두 {n}명을 뺀 값이라, 처음 집계했을 때보다 인원이 적게 보일 수 있습니다.',
   archivedNoticeHr: '따로 보관한 기록은 어드민 › 구성원 설정의 퇴사자 상세 «따로 보관한 기록»에서 사유를 적고 파일로 받습니다.',
+  // 대시보드 머리 판(headCard · dashboard-*.html dash:head) 사실 한 줄
+  hcDates: '평가 기간',
+  hcSent: '결과 발송 완료',
+  hcTarget: '대상',
+  hcArchived: '퇴직 처리 완료 {n}명 제외',
+  hcDone: '제출 완료',
+  // 탭 A 시안 배치(EvalDashSummaryTab)
+  dashPrevCompare: '이전 사이클 비교',
+  dashPrevMissing: '이전 사이클 데이터가 없습니다',
+  dashColGrade: '등급',
+  dashColDist: '분포',
+  dashColCount: '인원',
+  dashColNow: '이번',
+  dashColPrev: '이전',
+  dashColDelta: '변화',
+  dashGuideAbove: '캘리브레이션 가이드라인({guide}%) 대비 +{delta}%p 높은 수준입니다.',
+  dashGuideBelow: '캘리브레이션 가이드라인({guide}%) 대비 −{delta}%p 낮은 수준입니다.',
+  dashGuideSame: '캘리브레이션 가이드라인({guide}%)과 같은 수준입니다.',
+  // 탭 B~F 시안 배치(EvalDash*Tab) — 원본 dashboard-*.html 글 그대로
+  dashRatioWord: '비율',
+  dashVsWord: '대비',
+  dashDeptOutlierLead: '이상치 경고: 캘리브레이션 재검토 권장',
+  dashDeptOutlierLeadOff: '이상치 경고: 리더 등급 재검토 권장',
+  dashLpCalibOff: '이 사이클은 캘리브레이션을 사용하지 않아 전후 비교가 없습니다. 위 리더별 등급 분포가 곧 최종 분포입니다.',
+  dashCalibNarr: '조정 결과 설명',
+  dashCalibDelegate:
+    '구성원별 등급 변경·변경 사유·변경 로그는 캘리브레이션 워크스페이스(탭 G)에서 실명·이력 원본으로 확인합니다. 본 탭은 전사 분포·통계 관점만 제공하며, 개별 조정 내역을 중복 표시하지 않습니다.',
+  dashRePrev: '이전 구성원',
+  dashReNext: '다음 구성원',
+  dashReSummary: '통합 요약',
+  dashJumpLabel: '섹션 바로 가기',
+  dashJumpJ1: 'J1 전사 서머리',
+  dashJumpJ2: 'J2 리더 평가 패턴',
+  dashJumpJ3: 'J3 9블록 + 승진 요청',
+  dashJumpJ4: 'J4 필터/CSV',
+  dashExecJ1: 'J1 — 전사 서머리',
+  dashExecJ1Sub: '(등급분포·추세·역량/업적 비율·부서별)',
+  dashExecJ2: 'J2 — 리더별 관대/엄격 평가 패턴 지표',
+  dashExecJ2Card: '리더별 등급 분포 + 캘리브레이션 전후 조정',
+  dashExecJ3: 'J3 — 승진/보상 9블록 매트릭스 + 승진 요청',
+  dashNbRecommended: '승진 추천',
+  dashNbNotYet: '아직 아님',
+  dashNbDeferred: '판단 유보',
+  dashNbCaption: 'X축: 보상 조정 필요 수준 | Y축: 승진 고려 여부 | 클릭 시 승진 요청 조회',
+  dashCompLabel: '역량(How) 평균',
+  dashWorkLabel: '업적(What) 평균',
+  dashGapLow: '업적 대비 역량 평균이',
+  dashGapHigh: '역량 대비 업적 평균이',
+  dashPointWord: '점 낮음',
+  dashGapTail: '조직 역량 개발 프로그램 검토 권장.',
+  dashAiTitle: 'AI 조직 진단',
+  dashAiCreate: 'AI 조직 진단 생성',
+  dashAiNone: 'AI 조직 진단이 아직 없습니다.',
+  dashDeptSortTitle: '부서별 상세 (클릭 정렬)',
+  dashFilter: '필터',
+  dashSortWord: '정렬',
+  dashColTendency: '경향',
+  dashColAdjusted: '조정 인원',
+  dashLenientLead: '관대화 경향 리더',
+  dashCompanyAvg: '전사 평균',
 };
 
 function isObj(v) {
@@ -3015,6 +3086,17 @@ export default function EvalCycleSummaryCanvas({
    */
   leaderRounds = 1,
   calibTableLoading = false,
+  /**
+   * 2026-12-09 시안(design-agent calibration-workspace.html «list») — `'split'` 이면 세션 목록(왼쪽 넓게)과
+   * 어필 인박스(오른쪽)를 두 칸 나란히 둔다. 안 주면(`'stack'`) 인박스 → 세션 세로 쌓기 그대로다.
+   */
+  cwLandingLayout = 'stack',
+  /**
+   * 2026-12-09 시안(calibration-workspace.html session-*) — `'split'` 이면 세션을 연 화면을 제목 줄 아래
+   * «등급 분포 카드 | 위원회 승진 마킹 카드(확정 버튼)» 두 칸 + 필터·프리셋 칩·모두 펼치기 줄 + 표로 나눈다.
+   * 안 주면(`'card'`) 흰 카드 하나에 세 구역 그대로다.
+   */
+  cwSessionLayout = 'card',
   selectedCalibSessionId = null,
   onSelectCalibSession,
   onAdjustGrade,
@@ -3169,6 +3251,23 @@ export default function EvalCycleSummaryCanvas({
   cwBannerTone = 'error',
   // [PW-1465] 요약 정책 §3 탭 G — 위원회에 초대된 사람에게만 탭을 만든다. false 면 탭 자체가 없다.
   showCalibWorkTab = true,
+  /**
+   * 2026-12-09 시안(design-agent dashboard-*.html `dash:head`) — 제목 머리 대신 «기간 · 상태 · 사이클 이름 · 조회 기간 /
+   * 사실 한 줄 / 보관 안내» 머리 판을 그린다. `{ periodLabel, statusLabel, statusTone?, dates, sentAt? }`.
+   * 안 주면 지금 머리(제목 · 조회 기간 · 리포트 상태) 그대로다. 워크스페이스(`workspaceOnly`)에는 쓰지 않는다.
+   */
+  headCard = null,
+  /** 탭 줄을 바깥(평가 셸 내비의 «안의 탭»)이 그릴 때 이 캔버스의 탭 줄을 숨긴다. 탭은 `initialTab` 으로 고른다. */
+  hideTabs = false,
+  /* 아래 넷은 머리 판(headCard) 배치에서만 쓴다 — 2026-12-09 시안 dashboard-exec.html · dashboard-reviewee.html */
+  /** 탭 F J1 «AI 조직 진단» `{ text }`. 없으면 빈 자리. */
+  aiDiagnosis = null,
+  /** 탭 F J1 [AI 조직 진단 생성]. 없으면 버튼이 없다. */
+  onGenerateAiDiagnosis,
+  /** 탭 F 부서별 상세 [필터]. 없으면 버튼이 없다. */
+  onOpenExecFilter,
+  /** 탭 E «캘리브레이션 결과» 원본 보기 (memberId) => void. 없으면 링크가 없다. */
+  onOpenCalibSource,
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
   // pivit-work PW-2636 — 구성원 이의 날짜 글자(접수 · 답변 기한 · 의견 · 결정). 앱이 보는 사람 시간대로 넘긴다.
@@ -3682,6 +3781,20 @@ export default function EvalCycleSummaryCanvas({
     );
   }
   // PW-2786 — 가이드 대비 차이(§15.2 S4)는 등급 칸 «가이드라인보다 N%p 낮음»이 말한다. 여기엔 직전 대비만 남는다.
+  // 2026-12-09 시안 — 머리 판 화면의 분포 해석 한 줄: 직전 대비(위 distNote) + 최상위 등급의 가이드 대비(dashboard-summary.html commentary).
+  const dashInsight = (() => {
+    const parts = [...distNote];
+    if (topGrade && excellentGuidelinePct != null) {
+      const d = excellentPct - excellentGuidelinePct;
+      parts.push(
+        fmt(d > 0 ? L.dashGuideAbove : d < 0 ? L.dashGuideBelow : L.dashGuideSame, {
+          guide: excellentGuidelinePct,
+          delta: Math.abs(d),
+        }),
+      );
+    }
+    return parts.join(' ');
+  })();
   // [PW-1466] 정책 §7.D.3 — 조정 내역(전→후 쌍별 건수)의 순변화가 조정 전후 분포 차이와 같아야 그린다.
   const calibMismatch = (() => {
     if (!calibResult || !Array.isArray(calibResult.adjustments)) return false;
@@ -4000,8 +4113,29 @@ export default function EvalCycleSummaryCanvas({
     return idx === 0 ? 'seg-top' : idx === gradeDistribution.length - 1 ? 'seg-bottom' : 'seg-mid';
   };
 
+  const showHeadCard = !!headCard && !workspaceOnly;
   return (
     <div className="evc-root">
+      {showHeadCard ? (
+        <EvalDashHeadCard
+          head={headCard}
+          cycleName={cycle?.name}
+          total={totalParticipants}
+          done={doneCount}
+          archivedCount={archivedDepartedCount}
+          archivedTitle={L.archivedNoticeTitle.split('{n}').join(String(archivedDepartedCount))}
+          archivedBody={
+            <>
+              {L.archivedNoticeBody.split('{n}').join(String(archivedDepartedCount))}
+              {showArchivedRecordsPath && <> {L.archivedNoticeHr}</>}
+            </>
+          }
+          periods={periods}
+          selectedCycleId={selectedCycleId}
+          onPeriodChange={onPeriodChange}
+          L={L}
+        />
+      ) : (
       <header className="evc-header">
         <div>
           <h1 className={`evc-title${titleHelp ? ' tvh-title-row' : ''}`}>
@@ -4070,10 +4204,11 @@ export default function EvalCycleSummaryCanvas({
           </div>
         )}
       </header>
+      )}
 
       {toolbar && <div className="evc-toolbar">{toolbar}</div>}
 
-      {!workspaceOnly && (
+      {!workspaceOnly && !hideTabs && (
         <div className="tl-tabs-row evc-tabs-row">
           <Tabs
             items={tabs.map((tt) => ({
@@ -4092,7 +4227,7 @@ export default function EvalCycleSummaryCanvas({
       <div className="evc-list">
         {/* PW-1429 · 정책 §16.2 — 탭을 바꿔도 남는다(일곱 탭의 수가 같은 이유로 줄어 있다). 닫기 없음.
             ⛔ 이름·부서·등급·퇴사일을 싣지 않는다 — 전후 분포를 비교해 그 사람의 등급을 읽는 길이 열린다. */}
-        {!workspaceOnly && archivedDepartedCount > 0 && (
+        {!workspaceOnly && !showHeadCard && archivedDepartedCount > 0 && (
           <div className="evs-archived-notice" role="status" data-testid="evs-archived-notice">
             <p className="evs-archived-notice-title">
               {L.archivedNoticeTitle.split('{n}').join(String(archivedDepartedCount))}
@@ -4120,7 +4255,39 @@ export default function EvalCycleSummaryCanvas({
             <AlertIcon size={14} /> {L.calibReleasedBanner}
           </p>
         )}
-        {shownTab === 'overview' && (
+        {/* 2026-12-09 시안(dashboard-summary.html) — 머리 판을 쓰는 화면은 숫자 칸 넷 대신 «등급 분포 · 리더별 제출 현황» 두 패널 */}
+        {shownTab === 'overview' && showHeadCard && (
+          <EvalDashSummaryTab
+            L={L}
+            basisCount={distTotal}
+            insight={dashInsight}
+            excellent={{ pct: excellentPct, count: excellentCount, guide: excellentGuidelinePct }}
+            avg={{ label: avgGradeLabel, score: avgGradeScore, max: maxGradeScore }}
+            grades={gradeDistribution.map((d) => ({
+              gradeKey: d.gradeKey,
+              label: d.label ?? gradeLabels[d.gradeKey] ?? d.gradeKey,
+              count: d.count ?? 0,
+              pct: distPct(d),
+              guidelinePct: d.guidelinePct ?? null,
+              prevPct: previousCycle ? (prevPctByKey.get(d.gradeKey) ?? null) : null,
+            }))}
+            prevName={previousCycle?.name ?? null}
+            submit={{
+              pct: submitPct,
+              total: totalParticipants,
+              cycleName: cycle?.name,
+              doneText:
+                unfinishedCount > 0
+                  ? fmt(L.submitPendingCount, { n: unfinishedCount })
+                  : (unsubmittedReviewCount ?? pendingCount) === 0
+                    ? L.submitAllDone
+                    : L.submitTargetsDone,
+            }}
+            onRemind={canRemind ? openRemind : null}
+            leaders={leaderStats}
+          />
+        )}
+        {shownTab === 'overview' && !showHeadCard && (
           <>
             {/* §4.A KPI 4종 */}
             <div className="evs-kpis" data-testid="evs-kpis">
@@ -4138,7 +4305,7 @@ export default function EvalCycleSummaryCanvas({
                 onKeyDown={canRemind ? (e) => { if (isEnterKey(e) || e.key === ' ') openRemind(); } : undefined}
               >
                 <span className="evs-kpi-value">
-                  {submitPct}%{canRemind && <span className="evs-kpi-chevron"> ›</span>}
+                  {submitPct}%
                 </span>
                 <span className="evs-kpi-label">
                   {L.kpiSubmitRate}
@@ -4350,7 +4517,24 @@ export default function EvalCycleSummaryCanvas({
           </>
         )}
 
-        {shownTab === 'dept' && (
+        {/* 2026-12-09 시안(dashboard-dept.html) — 머리 판 화면은 패널 하나에 경고 한 줄 + 합친 표 */}
+        {shownTab === 'dept' && showHeadCard && (
+          deptStats.length === 0 ? (
+            <section className="evx-panel"><p className="evd-foot" data-testid="evs-dept-empty">{L.deptDataEmpty}</p></section>
+          ) : (
+            <>
+              {okrHiddenNotice}
+              <EvalDashDeptTab
+                L={L}
+                depts={deptStats}
+                outliers={deptOutliers}
+                rankOf={Object.fromEntries(rankedDepts.filter((d) => d.avgAchieve != null).map((d, i) => [d.dept, i + 1]))}
+                calibrationEnabled={calibrationEnabled}
+              />
+            </>
+          )
+        )}
+        {shownTab === 'dept' && !showHeadCard && (
           deptStats.length === 0 ? (
             <section className="evc-card"><p className="evc-empty-sub" data-testid="evs-dept-empty">{L.deptDataEmpty}</p></section>
           ) : (
@@ -4487,7 +4671,15 @@ export default function EvalCycleSummaryCanvas({
           )
         )}
 
-        {shownTab === 'leaderPattern' && (
+        {/* 2026-12-09 시안(dashboard-leader.html) — 경향별 묶음 줄 표 하나 */}
+        {shownTab === 'leaderPattern' && showHeadCard && (
+          leaderPatterns.length === 0 ? (
+            <section className="evx-panel"><p className="evd-foot" data-testid="evs-lp-empty">{L.lpEmpty}</p></section>
+          ) : (
+            <EvalDashLeaderTab L={L} patterns={leaderPatterns} calibrationEnabled={calibrationEnabled} />
+          )
+        )}
+        {shownTab === 'leaderPattern' && !showHeadCard && (
           leaderPatterns.length === 0 ? (
             <section className="evc-card"><p className="evc-empty-sub" data-testid="evs-lp-empty">{L.lpEmpty}</p></section>
           ) : (
@@ -4553,7 +4745,16 @@ export default function EvalCycleSummaryCanvas({
           </div>
         )}
 
-        {shownTab === 'calib' && calibrationEnabled && calibResult && (
+        {/* 2026-12-09 시안(dashboard-calib-result.html) — 전후 비교 표 패널 + 3칸 띠·워크스페이스 열기 패널 */}
+        {shownTab === 'calib' && calibrationEnabled && calibResult && showHeadCard && (
+          <EvalDashCalibTab
+            L={L}
+            result={calibResult}
+            guides={Object.fromEntries(gradeDistribution.filter((d) => d.guidelinePct != null).map((d) => [d.gradeKey, d.guidelinePct]))}
+            onOpenWorkspace={onOpenWorkspace}
+          />
+        )}
+        {shownTab === 'calib' && calibrationEnabled && calibResult && !showHeadCard && (
           <>
             {/* Block 1 — 요약 지표 3-up */}
             <div className="evs-kpis evs-cd-cards" data-testid="evs-cd-cards">
@@ -4665,7 +4866,34 @@ export default function EvalCycleSummaryCanvas({
           </>
         )}
 
-        {shownTab === 'exec' && (
+        {/* 2026-12-09 시안(dashboard-exec.html) — J1~J4 바로 가기 줄 + 섹션 세로 쌓기 */}
+        {shownTab === 'exec' && showHeadCard && (
+          <EvalDashExecTab
+            L={L}
+            grades={gradeDistribution.map((d) => ({
+              gradeKey: d.gradeKey,
+              label: d.label ?? d.gradeKey,
+              count: d.count ?? 0,
+              pct: distPct(d),
+              guidelinePct: d.guidelinePct ?? null,
+            }))}
+            companyExcellentPct={excellentPct}
+            summary={execSummary}
+            depts={deptStats}
+            patterns={leaderPatterns}
+            calibrationEnabled={calibrationEnabled}
+            nineBox={nineBox}
+            requests={promotionRequests}
+            statusMeta={prStatusMeta}
+            presets={filterPresets}
+            onNineBoxNameClick={onNineBoxNameClick}
+            onExportCsv={onExportCsv}
+            onOpenFilter={onOpenExecFilter}
+            aiDiagnosis={aiDiagnosis}
+            onGenerateAiDiagnosis={onGenerateAiDiagnosis}
+          />
+        )}
+        {shownTab === 'exec' && !showHeadCard && (
           <div className="evs-exec" data-testid="evs-exec">
             {/* PW-2691 — 안쪽 탭은 글 길이만큼의 판, 누가 무엇을 보나는 그 옆 한 줄(ⓘ) */}
             <div className="evs-exec-head">
@@ -4916,7 +5144,28 @@ export default function EvalCycleSummaryCanvas({
           </div>
         )}
 
-        {shownTab === 'integrated' && (
+        {/* 2026-12-09 시안(dashboard-reviewee.html) — 한 패널: 목록 | 상세(결론 → 근거) */}
+        {shownTab === 'integrated' && showHeadCard && (
+          <EvalDashRevieweeTab
+            L={L}
+            groups={revieweeGroups.map((g) => ({
+              dept: g.dept,
+              members: g.members.map((m) => ({ ...m, status: summaryStatusOf(m.memberId, m.summaryStatus) })),
+            }))}
+            selectedId={selectedMemberId}
+            onSelect={onSelectMember}
+            detail={memberDetail}
+            loading={memberDetailLoading}
+            statusLabel={summaryStatusLabel}
+            gradeTone={(label) => ({ 'seg-top': 'success', 'seg-mid': 'progress', 'seg-bottom': 'danger' })[gradeSeg(label)]}
+            viewerIsHr={summaryViewerIsHr}
+            onGenerate={onGenerateSummary && memberDetail ? (regenerate) => runGenerate(memberDetail.memberId, regenerate) : null}
+            onReview={onCompleteSummaryReview && memberDetail ? () => runReview(memberDetail.memberId) : null}
+            onOpenCalibSource={onOpenCalibSource}
+            onOpenManagerSource={onOpenManagerSource}
+          />
+        )}
+        {shownTab === 'integrated' && !showHeadCard && (
           <div className="evs-re" data-testid="evs-reviewee">
             {/* 좌: 피평가자 목록 */}
             {/* PW-2684 — 피평가자가 수백 명이면: 이름·부서 검색 + 인원수, 목록만 칸 안에서 스크롤(부서 머리 고정). */}
@@ -5663,7 +5912,7 @@ export default function EvalCycleSummaryCanvas({
                 const q = sessionQuery.trim().toLowerCase();
                 const shownSessions = q ? calibSessions.filter((s) => (s.name || '').toLowerCase().includes(q)) : calibSessions;
                 return (
-              <div className="evs-cw-roster evs-cw-landing">
+              <div className={`evs-cw-roster evs-cw-landing${cwLandingLayout === 'split' ? ' is-split' : ''}`}>
                 <section className="evs-cwl-card evs-cw-inbox" data-testid="evs-cw-inbox-card">
                   <div className="evs-cwl-head">
                     <h3 className="evs-section-label evs-cwl-title">
@@ -5937,7 +6186,7 @@ export default function EvalCycleSummaryCanvas({
                   </Button>
                 </div>
                 {/* PW-2786 — 위원회 하나에 속한 것(이름·버튼·분포·승진 마킹·표)을 흰 카드 하나로 묶는다. 카드 안은 가는 선 세 구역. */}
-                <div className="evc-card evs-cw-session-card" data-testid="evs-cw-session-card">
+                <div className={`evc-card evs-cw-session-card${cwSessionLayout === 'split' ? ' is-split' : ''}`} data-testid="evs-cw-session-card">
                 {/* PW-1927 · PW-1928 — 제목 줄: 이름 · 범위 · 상태 딱지 · 내가 고칠 수 있나.
                     모양은 1on1 상세 창 머리(제목 + 완료 딱지 + 「열람모드」 회색 글)를 따른다. */}
                 <div className="evs-cw-table-head" data-testid="evs-cw-table-head">
@@ -6037,7 +6286,25 @@ export default function EvalCycleSummaryCanvas({
                     </Tooltip>
                   )}
                   {/* §6.3 — 저장한 프리셋은 창을 열지 않고 표 위에서 한 번에 적용한다. */}
-                  {filterPresets.length > 0 && (
+                  {/* 두 칸 배치(시안 .cw-presets) — 프리셋을 고르기 칸 대신 «프리셋 [이름 공용] …» 칩 줄로 늘어놓는다. 누르면 같은 적용. */}
+                  {cwSessionLayout === 'split' && filterPresets.length > 0 && (
+                    <span className="evs-cw-preset-chips" role="group" aria-label={L.cwPresetBarLabel} data-testid="evs-cw-preset-chips">
+                      <span className="evs-cw-preset-chips-label">{L.cwPresetBarLabel}</span>
+                      {filterPresets.map((p) => (
+                        <Button
+                          key={p.id}
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => setCalibFilter(presetToCalibFilter(p, L.noneLabel))}
+                          data-testid="evs-cw-preset-chip"
+                        >
+                          {p.name}
+                          <span className="evs-cw-preset-chip-scope">{p.isShared ? L.cwFilterPresetShared : L.cwFilterPresetMine}</span>
+                        </Button>
+                      ))}
+                    </span>
+                  )}
+                  {cwSessionLayout !== 'split' && filterPresets.length > 0 && (
                     <Select
                       className="evc-period-select evs-cw-preset-bar"
                       aria-label={L.cwPresetBarLabel}
@@ -6075,6 +6342,39 @@ export default function EvalCycleSummaryCanvas({
                     </Tooltip>
                   )}
                   <span className="evs-cw-actions-spacer" />
+                  {/* 두 칸 배치 — 시안처럼 «모두 펼치기 · 모두 접기»를 필터 줄 오른쪽에 둔다(카드 배치에서는 승진 마킹 줄에 있다). */}
+                  {cwSessionLayout === 'split' && colOn('detail') && calibShownRows.length > 0 && (
+                    <span className="evs-cw-expand-all">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setExpandedRows(calibShownRows.slice(0, EXPAND_ALL_MAX).map((r) => r.memberId));
+                          setExpandCappedSession(calibShownRows.length > EXPAND_ALL_MAX ? selectedCalibSessionId : null);
+                        }}
+                        data-testid="evs-cw-expand-all"
+                      >
+                        {L.cwExpandAll}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setExpandedRows([]);
+                          setExpandCappedSession(null);
+                        }}
+                        disabled={expandedCalibRows.length === 0}
+                        data-testid="evs-cw-collapse-all"
+                      >
+                        {L.cwCollapseAll}
+                      </Button>
+                      {expandCapped && (
+                        <span className="evs-cw-expand-capped" role="status" data-testid="evs-cw-expand-capped">
+                          {L.cwExpandAllCapped}
+                        </span>
+                      )}
+                    </span>
+                  )}
                   {manageItems.length > 0 && (
                     <div className="evs-cw-manage-wrap" ref={manageMenuRef}>
                       <Button
@@ -6113,7 +6413,7 @@ export default function EvalCycleSummaryCanvas({
                   )}
                   {/* §7.4 최종 확정 — 위원장이고 아직 확정 전일 때만.
                       canCalibrate 는 서버가 (chair && status !== 'closed') 로 내려준다. */}
-                  {calibTable?.session?.canCalibrate && (
+                  {calibTable?.session?.canCalibrate && cwSessionLayout !== 'split' && (
                     <button
                       type="button"
                       className="evc-btn is-primary"
@@ -6195,6 +6495,47 @@ export default function EvalCycleSummaryCanvas({
                         filterActive={filterActive}
                         levelMix={calibLevelMix}
                       />
+                      {/* 두 칸 배치(시안 .cw-promo) — 분포 카드 오른쪽 «위원회 승진 마킹» 카드: 수 · 9블록 · 최종 확정 */}
+                      {cwSessionLayout === 'split' && (
+                        <section className="evs-cw-promo-card" data-testid="evs-cw-promo-card">
+                          <div className="evs-cw-promo-card-head">
+                            <h3 className="evs-cw-promo-card-title">{L.cwPromoCardTitle}</h3>
+                            {nineBox && nineBox.assessedCount > 0 && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="evs-cw-promo-card-link"
+                                onClick={() => setShowNineBox(true)}
+                                data-testid="evs-cw-ninebox-open"
+                              >
+                                {L.cwPromoCardMatrix}
+                              </Button>
+                            )}
+                          </div>
+                          {colOn('promo') && (
+                            <p className="evs-cw-promo-card-sum" data-testid="evs-cw-promo-summary">
+                              {fmt(L.cwPromoCardSummary, {
+                                approved: visibleRows.filter((r) => r.committeePromotion === 'approved').length,
+                                rejected: visibleRows.filter((r) => r.committeePromotion === 'rejected').length,
+                                unmarked: visibleRows.filter((r) => !r.committeePromotion).length,
+                                recommended: visibleRows.filter((r) => r.promotionStatus === 'recommended').length,
+                              })}
+                            </p>
+                          )}
+                          {calibTable?.session?.canCalibrate && (
+                            <Button
+                              variant="primary"
+                              className="evs-cw-promo-card-commit"
+                              onClick={() => onCommitCalibSession?.()}
+                              disabled={calibCommitPending}
+                              aria-busy={calibCommitPending || undefined}
+                              data-testid="evs-cw-commit"
+                            >
+                              {calibCommitPending ? L.cwCommitPending ?? L.cwCommitBtn : L.cwCommitBtn}
+                            </Button>
+                          )}
+                        </section>
+                      )}
                       {filterActive && (
                         <div
                           className="evs-cw-filter-active"
@@ -6223,7 +6564,7 @@ export default function EvalCycleSummaryCanvas({
                           </button>
                         </div>
                       )}
-                      {(colOn('promo') || colOn('detail')) && (
+                      {cwSessionLayout !== 'split' && (colOn('promo') || colOn('detail')) && (
                         <div className="evs-cw-promo-summary">
                           {colOn('promo') && (
                           <span data-testid="evs-cw-promo-summary">

@@ -465,7 +465,8 @@ export {
 export { MyProfileCanvas } from './myprofile/index.js';
 
 // Eval cycle (성과 평가)
-export { default as EvalCycleHrCanvas } from './eval/EvalCycleHrCanvas.jsx';
+export { default as EvalCycleHrCanvas, EVAL_CYCLE_HR_DEFAULT_LABELS } from './eval/EvalCycleHrCanvas.jsx';
+export { default as EvalCycleWizard } from './eval/EvalCycleWizard.jsx';
 export { default as EvalCycleExcludedCanvas } from './eval/EvalCycleExcludedCanvas.jsx';
 export { ExclusionReasonCard } from './eval/EvalCycleExcludedCanvas.jsx';
 export { default as EvalMyHomeCanvas } from './eval/EvalMyHomeCanvas.jsx';
@@ -476,9 +477,25 @@ export { default as EvalStageRoster } from './eval/EvalStageRoster.jsx';
 export { default as EvalCycleMemberCanvas } from './eval/EvalCycleMemberCanvas.jsx';
 export { default as EvalCyclePeerConfirmCanvas } from './eval/EvalCyclePeerConfirmCanvas.jsx';
 export { default as EvalCycleLeaderCanvas } from './eval/EvalCycleLeaderCanvas.jsx';
+// 하향 리뷰 창 둘 · 근거 지표 띠 (design-agent screens/eval/downward-review.html · 2026-12-09)
+export { default as EvalLeaderSelfReviewModal } from './eval/EvalLeaderSelfReviewModal.jsx';
+export { default as EvalLeaderObjectionConfirmModal } from './eval/EvalLeaderObjectionConfirmModal.jsx';
+export { default as EvalLeaderEvidenceStrip } from './eval/EvalLeaderEvidenceStrip.jsx';
+export { default as EvalLeaderPeerOriginalModal } from './eval/EvalLeaderPeerOriginalModal.jsx';
+export { default as EvalLeaderSubmittedReviewPanel } from './eval/EvalLeaderSubmittedReviewPanel.jsx';
+// 매니저 「팀 평가 관리 › 평가 현황」 (design-agent screens/eval/team-status.html · 2026-12-09)
+export { default as EvalTeamStatusCanvas } from './eval/EvalTeamStatusCanvas.jsx';
+// 매니저 「팀 평가 관리 › 동료리뷰어 승인」 (design-agent screens/eval/peer-approval.html · 2026-12-09)
+export { default as EvalPeerApprovalCanvas } from './eval/EvalPeerApprovalCanvas.jsx';
 export { default as EvalCycleSummaryCanvas } from './eval/EvalCycleSummaryCanvas.jsx';
 export { default as EvalCycleReportCanvas } from './eval/EvalCycleReportCanvas.jsx';
 export { default as EvalReportReviewCanvas } from './eval/EvalReportReviewCanvas.jsx';
+export { default as EvalExternalDataCanvas } from './eval/EvalExternalDataCanvas.jsx';
+export { default as EvalTemplateLibraryCanvas } from './eval/EvalTemplateLibraryCanvas.jsx';
+export { default as EvalTemplatePreviewPanel } from './eval/EvalTemplatePreviewPanel.jsx';
+export { default as EvalTemplateDuplicateModal } from './eval/EvalTemplateDuplicateModal.jsx';
+// 매니저 「팀 평가 관리 › 리포트 검수」 — 조직장 1차 검수 목록+리포트 2단 (design-agent screens/eval/team-report-review.html · 2026-12-09)
+export { default as EvalTeamReportReviewCanvas } from './eval/EvalTeamReportReviewCanvas.jsx';
 export { default as EvalMemberObjectionWorkspace } from './eval/EvalMemberObjectionWorkspace.jsx';
 export { default as EvalPeerVolunteerCanvas } from './eval/EvalPeerVolunteerCanvas.jsx';
 export { default as EvalPeerNominateCanvas } from './eval/EvalPeerNominateCanvas.jsx';
@@ -487,10 +504,21 @@ export { default as EvalCycleMonitoringCanvas } from './eval/EvalCycleMonitoring
 export { default as EvalCycleManageCanvas } from './eval/EvalCycleManageCanvas.jsx';
 export { default as EvalCycleReportSettings } from './eval/EvalCycleReportSettings.jsx';
 export { default as EvalCycleTeamCalibrationCanvas } from './eval/EvalCycleTeamCalibrationCanvas.jsx';
+export { default as EvalTeamCommitteeCanvas } from './eval/EvalTeamCommitteeCanvas.jsx';
 export { default as EvalCyclePeerTasksCanvas } from './eval/EvalCyclePeerTasksCanvas.jsx';
+// [2026-12-09 원본 peer-review.html] 리뷰 작성 머리의 대상 줄 · 오른쪽 «내가 주는 동료 리뷰» 칸
+export { default as EvalReviewTargetRow } from './eval/EvalReviewTargetRow.jsx';
+export { default as EvalPeerGivingList } from './eval/EvalPeerGivingList.jsx';
+export { default as EvalPeerQueueCard } from './eval/EvalPeerQueueCard.jsx';
+// [2026-12-09 원본 excluded--inquiry-manager/hr] 평가 제외 화면의 문의 창
+export { default as EvalExclusionInquiryModal } from './eval/EvalExclusionInquiryModal.jsx';
 export { default as EvalUpwardReviewCanvas } from './eval/EvalUpwardReviewCanvas.jsx';
 export { default as EvalFeedbackHrCanvas } from './eval/EvalFeedbackHrCanvas.jsx';
 export { default as EvalFeedbackComposeCanvas } from './eval/EvalFeedbackComposeCanvas.jsx';
+// 수시 피드백 시안 맞춤(2026-12-09) — OKR 컨텍스트 목록 · 스레드 옆 패널 · 셸 머리 도구
+export { default as FeedbackOkrLists } from './eval/FeedbackOkrLists.jsx';
+export { default as FeedbackThreadPanel } from './eval/FeedbackThreadPanel.jsx';
+export { default as EvalShellHeadTools } from './eval/EvalShellHeadTools.jsx';
 export { default as EvalShellNav } from './eval/EvalShellNav.jsx';
 // [PW-527] 마법사 2단계와 「평가 템플릿」 화면이 **나눠 쓰는** 부품 둘.
 // 항목 설정판(척도·선택지·가이드·공개 범위)과 평가지 렌더는 한 곳에서만 정의한다 —

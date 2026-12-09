@@ -4,7 +4,8 @@ import { isNotifiedFailure } from '../shared/notifiedFailure.js';
 import Button from '../shared/Button.jsx';
 import Checkbox from '../shared/Checkbox.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
-import { DownloadIcon, AlertIcon, UsersIcon, CheckCircleIcon, RefreshIcon, ChatIcon, ClipboardIcon } from './evalIcons';
+import { DownloadIcon, AlertIcon, CheckCircleIcon, RefreshIcon } from './evalIcons';
+import EvalShellHeadTools from './EvalShellHeadTools.jsx';
 import Avatar from '../shared/Avatar.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import { SkeletonList } from '../shared/Skeleton.jsx';
@@ -54,16 +55,22 @@ const DEFAULT_LABELS = {
   title: '피드백 관리',
   subtitle: '조직 전체 · {asOf} 기준',
   subtitleNoDate: '조직 전체',
+  // 커버리지를 셀 대상이 없을 때 머리 옆 글 (시안 no-data)
+  coverageNone: '커버리지 집계 없음',
   exportCsv: 'CSV 내보내기',
   kpiTotal: '전체 멤버',
   kpiCoverage: '커버리지',
   kpiInterval: '평균 주기',
-  kpiReaction: '리액션 완료율',
+  kpiReaction: '답변 완료율',
+  // 값이 없는(집계 대상 0) 지표 자리 (시안 feedback-admin.html?state=no-data · reply-rate-none)
+  emptyValue: '—',
   unitPeople: '명',
   unitDays: '일',
   teamCoverageTitle: '팀별 피드백 커버리지 (30일 기준)',
   teamCovered: '커버',
   teamAvg: '평균',
+  // [2026-12-09 시안] 팀 줄 가운데 «28/34명 · 평균 18일»
+  teamCoveredLine: '{covered}/{total}명 · 평균 {avg}일',
   coverageTargetLegend: '기준 커버리지 {pct}%',
   atRiskTitle: '피드백 필요 멤버',
   atRiskNone: '사각지대 멤버가 없습니다',
@@ -86,6 +93,15 @@ const DEFAULT_LABELS = {
   managerActivityUsageNotice: '피드백 활동을 독려하기 위한 지표입니다. 평가·보상·인사 결정에 쓰지 않습니다.',
   colCoverage: '커버리지',
   colInterval: '평균 주기',
+  // [2026-12-09 시안] 표 머리 — 피드백 필요 멤버 · 매니저별 활동
+  colMember: '멤버',
+  colRoleDept: '직무 · 소속',
+  colLastFeedback: '마지막 피드백',
+  colManager: '담당 매니저',
+  colManagerName: '매니저',
+  colTeam: '팀',
+  colIntervalShort: '평균',
+  colScore: '활동 점수',
   colSbi: 'SBI 준수',
   encourage: '독려 알림',
   nudgeTitle: '알림 발송 방법 선택',
@@ -95,8 +111,11 @@ const DEFAULT_LABELS = {
   channelEmail: '업무 이메일',
   notIntegrated: '미연동',
   channelNone: '발송 가능한 채널이 없습니다',
-  channelEmailOnly: '협업툴 미연동 — 이메일로만 발송됩니다',
-  channelHint: '선택한 채널로 동시 발송됩니다. 24시간 내 동일 알림 재발송 불가.',
+  channelEmailOnly: '협업툴 미연동. 이메일로만 발송됩니다.',
+  channelHint: '선택한 채널로 동시 발송됩니다. 24시간 내 동일 알림은 재발송할 수 없습니다.',
+  // [2026-12-09 시안 feedback-admin--nudge.html] 창 제목 아래 «누구에게 무슨 알림» 한 줄
+  nudgeHeadRequest: '{manager} 매니저에게 피드백 요청 알림',
+  nudgeHeadEncourage: '{manager} 매니저에게 독려 알림',
   cancel: '취소',
   /* 창 오른쪽 위 닫기 X 의 이름 — [취소]와 같은 이름이면 화면 읽기 프로그램이 둘을 못 가른다(pivit-work PW-2744) */
   close: '닫기',
@@ -128,233 +147,252 @@ function fmtLabel(tpl, vars) {
 }
 /** PW-1047 ⑥ 팀 커버리지 막대에 긋는 기준선. 아래 초록 문턱과 같은 값이다. */
 const COVERAGE_TARGET_PCT = 90;
-function covColor(pct) {
-  if (pct >= COVERAGE_TARGET_PCT) return C.green;
-  if (pct >= 70) return C.amber;
-  return C.red;
-}
-function scoreColor(s) {
-  if (s >= 80) return C.green;
-  if (s >= 60) return C.amber;
-  return C.red;
-}
-
-function Bar({ value, color, target }) {
-  return (
-    <span style={{ position: 'relative', display: 'block', width: '100%' }}>
-      <span style={{ display: 'block', width: '100%', height: 6, background: C.borderL, borderRadius: 3, overflow: 'hidden' }}>
-        <span style={{ display: 'block', width: `${Math.min(100, value)}%`, height: '100%', background: color }} />
-      </span>
-      {target != null && (
-        <span
-          aria-hidden
-          data-testid="fbhr-coverage-target"
-          style={{ position: 'absolute', top: -3, bottom: -3, left: `${target}%`, borderLeft: `1.5px dashed ${C.muted}` }}
-        />
-      )}
-    </span>
-  );
-}
 
 /** 알림 토스트가 떠 있는 시간 — 정책 §3.1 「2.5초 자동 소멸」. */
 const TOAST_MS = 2500;
 
-const CARD_STYLE = { background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: 24 };
+/** 사람 원 안 글자 — 시안 kit `.avatar--initial` 은 회색 원에 이름 한 글자다. */
+function initialOf(name) {
+  const chars = [...(name || '')];
+  return chars.length >= 2 ? chars[1] : chars[0];
+}
+function PersonMini({ name, photo }) {
+  return (
+    <span className="evfb-person">
+      <Avatar name={name} text={initialOf(name)} photo={photo} size={24} className="evfb-avatar" style={{ fontSize: 'var(--font-size-text-xs)' }} />
+      <span className="evfb-person-text"><span className="evfb-person-name">{name}</span></span>
+    </span>
+  );
+}
+/** 값 → 색 글자 뜻. 문턱은 예전 막대·숫자 색 함수와 같다. */
+const covTone = (pct) => (pct >= COVERAGE_TARGET_PCT ? 'is-success' : pct >= 70 ? 'is-warning' : 'is-danger');
+const scoreTone = (s) => (s >= 80 ? 'is-success' : s >= 60 ? 'is-warning' : 'is-danger');
+
+/** 한 영역 = 패널 하나(시안 kit .panel). 머리 제목 + 옆 글. */
+function Panel({ title, meta, tools, children, ...rest }) {
+  return (
+    <section className="evfb-panel" {...rest}>
+      <header className="evfb-panel-head">
+        <h2 className="evfb-panel-title">{title}</h2>
+        {meta}
+        {tools && <div className="evfb-panel-tools">{tools}</div>}
+      </header>
+      {children}
+    </section>
+  );
+}
 
 /** 섹션을 불러오는 동안의 자리 표시 (정책 §5 「각 섹션 스켈레톤 카드」). */
-function SectionLoading({ testId, rows = 3 }) {
+function SectionLoading({ testId, rows = 3, title }) {
   return (
-    <div style={CARD_STYLE} data-testid={testId}>
-      <SkeletonList count={rows} height={36} />
-    </div>
+    <Panel title={title} data-testid={testId}>
+      <div className="evfb-skel" style={{ paddingTop: 'var(--spacing-md)' }}><SkeletonList count={rows} height={36} /></div>
+    </Panel>
   );
 }
 
 /** 섹션 하나만 실패했을 때 그 자리의 안내 + [다시 시도] (정책 §5·§6). */
-function SectionError({ L, onRetry, testId }) {
+function SectionError({ L, onRetry, testId, title }) {
   return (
-    <div role="alert" data-testid={testId} style={{ ...CARD_STYLE, display: 'flex', alignItems: 'center', gap: 10, color: C.red }}>
-      <AlertIcon size={16} />
-      <span style={{ fontSize: 13, color: C.text }}>{L.sectionLoadFailed}</span>
-      <button type="button" className="evc-btn" style={{ marginLeft: 'auto' }} onClick={onRetry} data-testid={`${testId}-retry`}>
-        <RefreshIcon size={14} />
-        {L.retry}
-      </button>
-    </div>
+    <Panel title={title} role="alert" data-testid={testId}>
+      <div className="evfb-notice is-error" style={{ margin: '0 var(--spacing-2xl) var(--spacing-2xl)' }}>
+        <AlertIcon size={20} />
+        <span>{L.sectionLoadFailed}</span>
+        <Button variant="secondary" size="sm" className="evfb-notice-action" onClick={onRetry} data-testid={`${testId}-retry`}>
+          <RefreshIcon size={14} />
+          {L.retry}
+        </Button>
+      </div>
+    </Panel>
   );
 }
 
-function KpiRow({ kpi, L }) {
+/**
+ * [2026-12-09 시안 feedback-admin.html] 맨 위 패널 — 머리 「피드백 관리 · 조직 전체 · 기준일 · 커버리지 N%」 아래
+ * 회색 띠 하나에 지표 넷(전체 멤버 · 커버리지 · 평균 주기 · 답변 완료율). 지표마다 카드를 만들지 않는다.
+ */
+function KpiRow({ kpi, L, head }) {
   const noCoverage = kpi.coveragePct == null;
   const noReply = kpi.reactionRate == null;
-  const cards = [
-    { icon: <UsersIcon size={18} />, label: L.kpiTotal, value: kpi.total, unit: L.unitPeople, color: C.text },
-    // 집계 대상 0명이면 0% 가 아니라 공란 (정책 §8-8 · PW-3479).
-    { icon: <CheckCircleIcon size={18} />, label: L.kpiCoverage, value: noCoverage ? '' : kpi.coveragePct, unit: noCoverage ? '' : '%', color: noCoverage ? C.muted : covColor(kpi.coveragePct) },
-    { icon: <RefreshIcon size={18} />, label: L.kpiInterval, value: kpi.avgInterval, unit: L.unitDays, color: kpi.avgInterval <= 30 ? C.green : C.amber },
-    // 최근 30일 분모(퇴사자가 받은 것 제외)가 0건이면 서버가 null — 공란 중립 회색, 색 기준을 걸지 않는다(정책 §2.2 v2.8).
-    { id: 'reply', icon: <ChatIcon size={18} />, label: L.kpiReaction, value: noReply ? '' : kpi.reactionRate, unit: noReply ? '' : '%', color: noReply ? C.muted : kpi.reactionRate >= 70 ? C.green : C.amber },
+  const items = [
+    { label: L.kpiTotal, value: kpi.total, unit: L.unitPeople },
+    // 집계 대상 0명이면 0% 가 아니라 공란(«—») (정책 §8-8 · PW-3479).
+    { label: L.kpiCoverage, value: noCoverage ? null : kpi.coveragePct, unit: '%' },
+    { label: L.kpiInterval, value: kpi.avgInterval, unit: L.unitDays },
+    // 최근 30일 분모(퇴사자가 받은 것 제외)가 0건이면 서버가 null — 공란, 색 기준을 걸지 않는다(정책 §2.2 v2.8).
+    { id: 'reply', label: L.kpiReaction, value: noReply ? null : kpi.reactionRate, unit: '%' },
   ];
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 12 }}>
-      {cards.map((c) => (
-        <div key={c.label} style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: '16px 20px' }}>
-          <div style={{ fontSize: 18 }}>{c.icon}</div>
-          <div data-testid={c.id ? `fbhr-kpi-${c.id}-value` : undefined} style={{ fontSize: 'var(--font-size-display-xs)', fontWeight: 800, color: c.color, marginTop: 'var(--spacing-xs)' }}>
-            {/* PW-3479 — 빈 값은 공란. 줄 높이는 남긴다. */}
-            {c.value === '' ? '\u00a0' : c.value}
-            <span style={{ fontSize: 13, color: C.sub }}>{c.unit}</span>
+    <section className="evfb-panel">
+      {head}
+      <div className="evfb-strip evfb-hr-kpi">
+        {items.map((c) => (
+          <div key={c.label} className="evfb-strip-item">
+            <span className="evfb-strip-label">{c.label}</span>
+            <strong className="evfb-strip-value" data-testid={c.id ? `fbhr-kpi-${c.id}-value` : undefined}>
+              {c.value == null || c.value === '' ? L.emptyValue : `${c.value}${c.unit}`}
+            </strong>
           </div>
-          <div style={{ fontSize: 'var(--font-size-text-xs)', color: C.sub, marginTop: 2 }}>{c.label}</div>
-        </div>
-      ))}
+        ))}
+      </div>
       {kpi.total === 0 && (
-        <p className="evc-empty-sub" data-testid="fbhr-no-data" style={{ gridColumn: '1 / -1', margin: 0 }}>{L.noData}</p>
+        <p className="evfb-panel-foot" data-testid="fbhr-no-data" style={{ paddingTop: 0 }}>{L.noData}</p>
       )}
-    </div>
+    </section>
   );
 }
 
 function TeamCoverage({ teams, L }) {
   if (!teams || teams.length === 0) {
     return (
-      <div style={CARD_STYLE} data-testid="fbhr-teams-empty">
-        <div style={{ fontSize: 'var(--font-size-text-sm)', fontWeight: 700, color: C.text, marginBottom: 12 }}>{L.teamCoverageTitle}</div>
-        <p className="evc-empty-sub">{L.teamsEmpty}</p>
-      </div>
+      <Panel title={L.teamCoverageTitle} data-testid="fbhr-teams-empty">
+        <p className="evfb-panel-foot">{L.teamsEmpty}</p>
+      </Panel>
     );
   }
+  // 팀 이름 · «덮음/전체명 · 평균 N일» · 막대 · % — 막대 색은 % 색과 같은 문턱. 기준선(PW-1047 ⑥)은 막대 위 점선으로 남긴다.
   return (
-    <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: 24 }}>
-      <div style={{ fontSize: 'var(--font-size-text-sm)', fontWeight: 700, color: C.text, marginBottom: 12 }}>{L.teamCoverageTitle}</div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+    <Panel title={L.teamCoverageTitle}>
+      <div className="evfb-rows">
         {teams.map((t) => (
-          <div key={t.team} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ width: 130, fontSize: 13, color: C.text, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.team}</span>
-            <span style={{ width: 74, fontSize: 'var(--font-size-text-xs)', color: C.sub }}>{t.covered}/{t.total} {L.teamCovered}</span>
-            <span style={{ width: 64, fontSize: 'var(--font-size-text-xs)', color: C.sub }}>{L.teamAvg} {t.avgInterval}{L.unitDays}</span>
-            <span style={{ flex: 1 }}><Bar value={t.ratePct} color={covColor(t.ratePct)} target={COVERAGE_TARGET_PCT} /></span>
-            <span style={{ width: 40, textAlign: 'right', fontSize: 'var(--font-size-text-xs)', fontWeight: 700, color: covColor(t.ratePct) }}>{t.ratePct}%</span>
+          <div key={t.team} className="evfb-row evfb-cov-cols">
+            <span className="evfb-ellipsis evfb-strong" title={t.team}>{t.team}</span>
+            <span className="evfb-ellipsis evfb-person-role">{fmtLabel(L.teamCoveredLine, { covered: t.covered, total: t.total, avg: t.avgInterval })}</span>
+            <span style={{ position: 'relative', display: 'block' }}>
+              <span className="evfb-bar"><span className={covTone(t.ratePct)} style={{ width: `${Math.min(100, t.ratePct)}%` }} /></span>
+              <span aria-hidden data-testid="fbhr-coverage-target" className="evfb-bar-target" style={{ left: `${COVERAGE_TARGET_PCT}%` }} />
+            </span>
+            <span className="is-num evfb-strong">{t.ratePct}%</span>
           </div>
         ))}
       </div>
-      <div data-testid="fbhr-coverage-legend" style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 12, fontSize: 'var(--font-size-text-xs)', color: C.sub }}>
-        <span aria-hidden style={{ display: 'inline-block', height: 12, borderLeft: `1.5px dashed ${C.muted}` }} />
+      <p data-testid="fbhr-coverage-legend" className="evfb-panel-foot">
         {fmtLabel(L.coverageTargetLegend, { pct: COVERAGE_TARGET_PCT })}
-      </div>
-    </div>
+      </p>
+    </Panel>
   );
 }
 
 function AtRiskMembers({ atRisk, L, onNudge, isSent }) {
   return (
-    <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: 24 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 'var(--font-size-text-sm)', fontWeight: 700, color: C.text }}><AlertIcon size={16} />{L.atRiskTitle}</span>
-        {/* 0명이어도 칩을 보인다 (정책 §5 「섹션 인원 칩 0명」). */}
-        <span data-testid="fbhr-atrisk-count" style={{ fontSize: 'var(--font-size-text-xs)', fontWeight: 700, color: atRisk.length ? C.red : C.green, background: atRisk.length ? C.redBg : C.greenBg, borderRadius: 6, padding: '1px 7px' }}>{atRisk.length}{L.unitPeople}</span>
-      </div>
+    <Panel
+      title={L.atRiskTitle}
+      // 0명이어도 수를 보인다 (정책 §5 「섹션 인원 칩 0명」).
+      meta={
+        <span data-testid="fbhr-atrisk-count" className={`evfb-status ${atRisk.length ? 'is-danger' : 'is-success'}`} style={{ fontSize: 'var(--font-size-text-sm)' }}>
+          {atRisk.length}{L.unitPeople}
+        </span>
+      }
+    >
       {atRisk.length === 0 ? (
         // 기획 문구의 🎉 는 화면에 이모지를 쓰지 않는 규칙에 따라 같은 자리의 체크 아이콘으로 그린다.
-        <p className="evc-empty-sub" data-testid="fbhr-atrisk-none" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ color: C.green, display: 'inline-flex' }}><CheckCircleIcon size={14} /></span>
+        <p className="evfb-panel-foot" data-testid="fbhr-atrisk-none" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+          <span className="evfb-status is-success" style={{ display: 'inline-flex' }}><CheckCircleIcon size={14} /></span>
           {L.atRiskNone}
         </p>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="evfb-rows">
+          <div className="evfb-rows-head evfb-atrisk-cols">
+            <span>{L.colMember}</span>
+            <span>{L.colRoleDept}</span>
+            <span>{L.colLastFeedback}</span>
+            <span>{L.colManager}</span>
+            <span />
+          </div>
           {atRisk.map((m) => {
             const sent = isSent('request', null, m.id);
             return (
-              <div key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 10, background: m.urgent ? C.redBg : C.amberBg, border: `1px solid ${m.urgent ? C.redBd : C.amberBd}`, borderRadius: 10, padding: '12px 16px' }}>
-                <Avatar name={m.name} photo={m.avatar} size={32} color={m.urgent ? C.red : C.amber} />
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{m.name}</div>
-                  {/* 「역할 · 팀」 (정책 §2.4) — 역할(직무)이 없으면 팀만. */}
-                  <div style={{ fontSize: 12, color: C.sub }} data-testid={`fbhr-atrisk-sub-${m.id}`}>{[m.role, m.department].filter(Boolean).join(' · ')}</div>
-                </div>
-                <span style={{ marginLeft: 'auto', fontSize: 'var(--font-size-text-xs)', color: m.urgent ? C.red : C.amber, fontWeight: 600 }}>
+              <div key={m.id} className="evfb-row evfb-atrisk-cols">
+                <PersonMini name={m.name} photo={m.avatar} />
+                {/* 「역할 · 팀」 (정책 §2.4) — 역할(직무)이 없으면 팀만. */}
+                <span className="evfb-ellipsis" data-testid={`fbhr-atrisk-sub-${m.id}`}>{[m.role, m.department].filter(Boolean).join(' · ')}</span>
+                <span className={`evfb-status ${m.urgent ? 'is-danger' : 'is-warning'}`}>
                   {m.lastFeedbackAt == null ? L.notWritten : `${m.daysSince}${L.daysOver}`}
                 </span>
-                <span style={{ fontSize: 12, color: C.sub, width: 180, flexShrink: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={m.managerName || undefined}>{m.managerName ? `${L.managerName} ${m.managerName}` : ''}</span>
-                {/* 못 누르는 이유를 말풍선으로 (정책 §3.3·§8-1). */}
-                {/* 읽기만(pivit-work PW-3286)이면 onNudge 를 받지 않아 [작성 요청]을 그리지 않는다 */}
-                {onNudge && (
-                <Tooltip content={!m.managerName ? L.noManagerTooltip : sent ? L.sentTooltip : null}>
-                  <Button
-                    type="button"
-                    disabled={!m.managerName || sent}
-                    onClick={() => onNudge({ type: 'request', targetManagerId: m.managerId, targetManagerName: m.managerName, memberId: m.id, memberName: m.name })}
-                    data-testid={`fbhr-nudge-atrisk-${m.id}`}
-                    // 버튼 색은 카드 색을 따른다 — 빨강 카드는 빨강, 그 밖은 앰버(정책 §2.4).
-                    className={`evf-btn ${m.urgent ? 'evf-btn-danger' : 'evf-btn-warning'}`}
-                  >
-                    {!m.managerName ? L.noManager : sent ? L.sent : L.nudgeManager}
-                  </Button>
-                </Tooltip>
-                )}
+                <span className="evfb-ellipsis" title={m.managerName || undefined}>{m.managerName || '-'}</span>
+                {/* 못 누르는 이유를 말풍선으로 (정책 §3.3·§8-1). 읽기만(pivit-work PW-3286)이면 onNudge 가 없어 그리지 않는다 */}
+                {onNudge ? (
+                  <Tooltip content={!m.managerName ? L.noManagerTooltip : sent ? L.sentTooltip : null}>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      disabled={!m.managerName || sent}
+                      onClick={() => onNudge({ type: 'request', targetManagerId: m.managerId, targetManagerName: m.managerName, memberId: m.id, memberName: m.name })}
+                      data-testid={`fbhr-nudge-atrisk-${m.id}`}
+                    >
+                      {!m.managerName ? L.noManager : sent ? L.sent : L.nudgeManager}
+                    </Button>
+                  </Tooltip>
+                ) : <span />}
               </div>
             );
           })}
         </div>
       )}
-    </div>
+    </Panel>
   );
 }
 
 function ManagerActivity({ rows, L, onNudge, isSent, notice }) {
   if (!rows || rows.length === 0) {
     return (
-      <div style={CARD_STYLE} data-testid="fbhr-managers-empty">
-        <div style={{ fontSize: 'var(--font-size-text-sm)', fontWeight: 700, color: C.text }}>{L.managerActivityTitle}</div>
-        <p className="evc-empty-sub">{L.managersEmpty}</p>
-      </div>
+      <Panel title={L.managerActivityTitle} data-testid="fbhr-managers-empty">
+        <p className="evfb-panel-foot">{L.managersEmpty}</p>
+      </Panel>
     );
   }
   return (
-    <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 12, padding: 24 }}>
-      <div style={{ fontSize: 'var(--font-size-text-sm)', fontWeight: 700, color: C.text }}>{L.managerActivityTitle}</div>
-      <div style={{ fontSize: 'var(--font-size-text-xs)', color: C.sub, marginBottom: 4 }}>{L.managerActivitySub}</div>
-      <div data-testid="fbhr-activity-usage-notice" style={{ fontSize: 'var(--font-size-text-xs)', color: C.sub, marginBottom: 12 }}>{L.managerActivityUsageNotice}</div>
-      {/* PW-1848 — 체험 AI 소진이면 SBI 판정을 안 해 준수율이 멈춘다. 그 까닭을 누르지 않아도 안내문 아래에 띄운다(feedback-hr.policy §2.5) */}
-      {notice}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+    <Panel title={L.managerActivityTitle} meta={<span className="evfb-panel-meta">{L.managerActivitySub}</span>}>
+      {/* PW-1848 — 체험 AI 소진이면 SBI 판정을 안 해 준수율이 멈춘다. 그 까닭을 누르지 않아도 표 위에 띄운다(feedback-hr.policy §2.5) */}
+      {notice && <div style={{ margin: '0 var(--spacing-2xl) var(--spacing-md)' }}>{notice}</div>}
+      <div className="evfb-rows">
+        <div className="evfb-rows-head evfb-mgr-cols">
+          <span className="is-num" style={{ textAlign: 'center' }}>#</span>
+          <span>{L.colManagerName}</span>
+          <span>{L.colTeam}</span>
+          <span className="is-num">{L.colCoverage}</span>
+          <span className="is-num">{L.colIntervalShort}</span>
+          <span className="is-num">{L.colSbi}</span>
+          <span className="is-num">{L.colScore}</span>
+          <span />
+        </div>
         {rows.map((r, i) => {
           const sent = isSent('encourage', r.id, null);
           return (
-            <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '8px 4px', borderBottom: i < rows.length - 1 ? `1px solid ${C.borderL}` : 'none' }}>
-              <span style={{ width: 20, fontSize: 'var(--font-size-text-xs)', color: C.sub, textAlign: 'center' }}>{i + 1}</span>
-              <Avatar name={r.name} photo={r.avatar} size={34} />
-              <div style={{ minWidth: 90 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: C.text }}>{r.name}</div>
-                <div style={{ fontSize: 12, color: C.sub }}>{r.team}</div>
-              </div>
-              <span style={{ fontSize: 'var(--font-size-text-xs)', color: C.sub, width: 80 }}>{L.colCoverage} {r.coveragePct}%</span>
-              <span style={{ fontSize: 'var(--font-size-text-xs)', color: C.sub, width: 90 }}>{L.colInterval} {r.avgInterval == null ? '' : `${r.avgInterval}${L.unitDays}`}</span>
-              <span style={{ fontSize: 'var(--font-size-text-xs)', color: C.sub, width: 90 }}>{L.colSbi} {r.sbiPct == null ? '' : `${r.sbiPct}%`}</span>
-              <span style={{ marginLeft: 'auto', width: 44, height: 44, borderRadius: '50%', border: `3px solid ${scoreColor(r.activityScore)}`, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 'var(--font-size-text-sm)', fontWeight: 800, color: scoreColor(r.activityScore) }}>
-                {r.activityScore}
-              </span>
-              {onNudge && r.activityScore < 70 && (
-                <Tooltip content={sent ? L.sentTooltip : null}>
-                  <Button
-                    type="button"
-                    disabled={sent}
-                    onClick={() => onNudge({ type: 'encourage', targetManagerId: r.id, targetManagerName: r.name, memberId: null, memberName: null })}
-                    data-testid={`fbhr-nudge-encourage-${r.id}`}
-                    className="evf-btn evf-btn-secondary"
-                  >
-                    {sent ? L.sent : L.encourage}
-                  </Button>
-                </Tooltip>
-              )}
+            <div key={r.id} className="evfb-row evfb-mgr-cols">
+              <span className="is-num" style={{ textAlign: 'center' }}>{i + 1}</span>
+              <PersonMini name={r.name} photo={r.avatar} />
+              <span className="evfb-ellipsis">{r.team}</span>
+              <span className="is-num">{r.coveragePct}%</span>
+              <span className="is-num">{r.avgInterval == null ? '' : `${r.avgInterval}${L.unitDays}`}</span>
+              <span className="is-num">{r.sbiPct == null ? '' : `${r.sbiPct}%`}</span>
+              <span className={`is-num evfb-status ${scoreTone(r.activityScore)}`}>{r.activityScore}</span>
+              {onNudge && r.activityScore < 70 ? (
+                <span className="is-end">
+                  <Tooltip content={sent ? L.sentTooltip : null}>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      disabled={sent}
+                      onClick={() => onNudge({ type: 'encourage', targetManagerId: r.id, targetManagerName: r.name, memberId: null, memberName: null })}
+                      data-testid={`fbhr-nudge-encourage-${r.id}`}
+                    >
+                      {sent ? L.sent : L.encourage}
+                    </Button>
+                  </Tooltip>
+                </span>
+              ) : <span />}
             </div>
           );
         })}
       </div>
-    </div>
+      {/* 품질 축(SBI 판정)은 사람 확인 없는 AI 판정이라 평가·보상·인사 입력으로 쓰지 않는다 (screen-feedback-hr.policy §2.5 · D3 ⓑ). */}
+      <p data-testid="fbhr-activity-usage-notice" className="evfb-panel-foot">{L.managerActivityUsageNotice}</p>
+    </Panel>
   );
 }
-
 function NudgeModal({ target, channels, L, onConfirm, onClose }) {
   const collabAvail = !!channels?.collab;
   const emailAvail = !!channels?.email;
@@ -379,8 +417,10 @@ function NudgeModal({ target, channels, L, onConfirm, onClose }) {
       title={L.nudgeTitle}
       description={
         <>
-          {L.nudgeTarget}: {target.targetManagerName}
-          {target.memberName ? ` · ${L.nudgeMember}: ${target.memberName}` : ''}
+          <span style={{ display: 'block', color: 'var(--text-secondary)' }}>
+            {fmtLabel(target.type === 'request' ? L.nudgeHeadRequest : L.nudgeHeadEncourage, { manager: target.targetManagerName })}
+          </span>
+          {target.memberName && <span style={{ display: 'block' }}>{L.nudgeMember}: {target.memberName}</span>}
         </>
       }
       titleId="fbhr-nudge-title"
@@ -448,6 +488,11 @@ export default function EvalFeedbackHrCanvas({
    * [CSV 내보내기]는 남는다. 거짓(기본)이면 지금과 같다.
    */
   readOnly = false,
+  /**
+   * 처음부터 열어 둘 알림 발송 창 — `{ type, targetManagerId, targetManagerName, memberId, memberName }`.
+   * 데모·시안(feedback-admin--nudge.html)이 창을 연 채로 보이려고 쓴다. 안 주면 닫혀 있다.
+   */
+  initialNudge = null,
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
   const kpi = dashboard?.kpi ?? { total: 0, covered: 0, coveragePct: null, avgInterval: 0, reactionRate: null };
@@ -460,7 +505,7 @@ export default function EvalFeedbackHrCanvas({
     atRisk: sectionView(sectionStatus, 'atRisk'),
     managerActivity: sectionView(sectionStatus, 'managerActivity'),
   };
-  const [nudgeTarget, setNudgeTarget] = useState(null);
+  const [nudgeTarget, setNudgeTarget] = useState(initialNudge);
   const [sentKeys, setSentKeys] = useState(() => new Set());
   const [toast, setToast] = useState(null);
   const timer = useRef(null);
@@ -545,7 +590,7 @@ export default function EvalFeedbackHrCanvas({
   const noCoverage = kpi.coveragePct == null;
 
   return (
-    <div className="evc-root" style={{ background: C.bg, fontFamily: FONT }}>
+    <div className="evc-root evfb-root" style={{ fontFamily: FONT }}>
       {/* PW-983 — 공용 Toast 로 그린다(<body> 바로 아래). `.evc-root` 가 position: fixed 라 그 안에
           그리면 z-index 가 앱 위쪽 바를 넘지 못해 알림이 바 밑에 깔려 보이지 않았다(PW-978 과 같은 원인). */}
       <Toast
@@ -553,37 +598,43 @@ export default function EvalFeedbackHrCanvas({
         tone={toast?.type === 'success' ? 'success' : 'error'}
         data-testid="fbhr-toast"
       />
-      {/* 폭은 .evc-root 의 기본값(폭 제한 없음, PW-1951)을 그대로 쓴다 — 수시 피드백 3화면과 정기 평가가
-          같은 본문 폭이라야 탭을 옮길 때 내용의 좌우 끝이 움직이지 않는다 (PW-218). */}
-      <header className="evc-header" style={{ display: 'flex', alignItems: 'center' }}>
-        <div>
-          <h1 className="evc-title"><ClipboardIcon size={20} /> {L.title}</h1>
-          {/* 「조직 전체 · {기준일} 기준」 — 기준일은 서버 집계 기준일 (정책 §1·§2.1). */}
-          <p className="evc-summary" data-testid="fbhr-subtitle">{asOf ? fmtLabel(L.subtitle, { asOf }) : L.subtitleNoDate}</p>
-        </div>
-        <span style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
-          {showBadge && (
-            <span data-testid="fbhr-coverage-badge" style={{ fontSize: 'var(--font-size-text-xs)', fontWeight: 700, color: noCoverage ? C.muted : covColor(kpi.coveragePct), background: C.surface, border: `1px solid ${C.border}`, borderRadius: 8, padding: '5px 10px' }}>
-              {!noCoverage && kpi.coveragePct >= 90 ? <CheckCircleIcon size={13} /> : <AlertIcon size={13} />} {L.kpiCoverage} {noCoverage ? '' : `${kpi.coveragePct}%`}
-            </span>
-          )}
-          <button type="button" onClick={handleExport} data-testid="fbhr-csv" className="evc-btn"><DownloadIcon size={15} />{L.exportCsv}</button>
-        </span>
-      </header>
-      <div className="evc-list">
-        {view.kpi === 'loading' ? <SectionLoading testId="fbhr-kpi-loading" rows={1} />
-          : view.kpi === 'error' ? <SectionError L={L} onRetry={retry('kpi')} testId="fbhr-kpi-error" />
-          : <KpiRow kpi={kpi} L={L} />}
-        {view.teams === 'loading' ? <SectionLoading testId="fbhr-teams-loading" />
-          : view.teams === 'error' ? <SectionError L={L} onRetry={retry('teams')} testId="fbhr-teams-error" />
-          : <TeamCoverage teams={teams} L={L} />}
-        {view.atRisk === 'loading' ? <SectionLoading testId="fbhr-atrisk-loading" />
-          : view.atRisk === 'error' ? <SectionError L={L} onRetry={retry('atRisk')} testId="fbhr-atrisk-error" />
+      {/* [2026-12-09 시안 feedback-admin.html] [CSV 내보내기]는 셸 머리 오른쪽 끝 — 화면 제목은 셸이 맡고,
+          «피드백 관리 · 조직 전체 · 기준일 · 커버리지» 는 첫 패널 머리로 내렸다. */}
+      <EvalShellHeadTools>
+        <Button variant="secondary" onClick={handleExport} data-testid="fbhr-csv"><DownloadIcon size={18} />{L.exportCsv}</Button>
+      </EvalShellHeadTools>
+      {view.kpi === 'loading' ? <SectionLoading testId="fbhr-kpi-loading" rows={1} title={L.title} />
+        : view.kpi === 'error' ? <SectionError L={L} onRetry={retry('kpi')} testId="fbhr-kpi-error" title={L.title} />
+        : (
+          <KpiRow
+            kpi={kpi}
+            L={L}
+            head={
+              <header className="evfb-panel-head">
+                <h1 className="evfb-panel-title">{L.title}</h1>
+                {/* 「조직 전체 · {기준일} 기준」 — 기준일은 서버 집계 기준일 (정책 §1·§2.1). */}
+                <span className="evfb-panel-meta" data-testid="fbhr-subtitle">{asOf ? fmtLabel(L.subtitle, { asOf }) : L.subtitleNoDate}</span>
+                {showBadge && (
+                  <span data-testid="fbhr-coverage-badge" className={`evfb-status ${noCoverage ? '' : covTone(kpi.coveragePct)}`} style={{ fontSize: 'var(--font-size-text-xs)' }}>
+                    {noCoverage ? L.coverageNone : `${L.kpiCoverage} ${kpi.coveragePct}%`}
+                  </span>
+                )}
+              </header>
+            }
+          />
+        )}
+      {/* 두 열 — 피드백 필요 멤버(넓게) | 팀별 커버리지 (원본 .split · fa-two 3:2) */}
+      <div className="evfb-hr-grid">
+        {view.atRisk === 'loading' ? <SectionLoading testId="fbhr-atrisk-loading" title={L.atRiskTitle} />
+          : view.atRisk === 'error' ? <SectionError L={L} onRetry={retry('atRisk')} testId="fbhr-atrisk-error" title={L.atRiskTitle} />
           : <AtRiskMembers atRisk={atRisk} L={L} onNudge={readOnly ? null : openNudge} isSent={isSent} />}
-        {view.managerActivity === 'loading' ? <SectionLoading testId="fbhr-managers-loading" />
-          : view.managerActivity === 'error' ? <SectionError L={L} onRetry={retry('managerActivity')} testId="fbhr-managers-error" />
-          : <ManagerActivity rows={managerActivity} L={L} onNudge={readOnly ? null : openNudge} isSent={isSent} notice={managerActivityNotice} />}
+        {view.teams === 'loading' ? <SectionLoading testId="fbhr-teams-loading" title={L.teamCoverageTitle} />
+          : view.teams === 'error' ? <SectionError L={L} onRetry={retry('teams')} testId="fbhr-teams-error" title={L.teamCoverageTitle} />
+          : <TeamCoverage teams={teams} L={L} />}
       </div>
+      {view.managerActivity === 'loading' ? <SectionLoading testId="fbhr-managers-loading" title={L.managerActivityTitle} />
+        : view.managerActivity === 'error' ? <SectionError L={L} onRetry={retry('managerActivity')} testId="fbhr-managers-error" title={L.managerActivityTitle} />
+        : <ManagerActivity rows={managerActivity} L={L} onNudge={readOnly ? null : openNudge} isSent={isSent} notice={managerActivityNotice} />}
       {!readOnly && nudgeTarget && (
         <NudgeModal target={nudgeTarget} channels={channels} L={L} onConfirm={handleNudgeConfirm} onClose={() => setNudgeTarget(null)} />
       )}

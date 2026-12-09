@@ -1493,12 +1493,14 @@ button.ono-add-modal-input { cursor: pointer; }
 }
 
 .ono-add-modal-datepicker-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 32px;
   height: 32px;
   border: none;
   background: transparent;
   border-radius: 6px;
-  font-size: 18px;
   color: var(--text-secondary);
   cursor: pointer;
 }
@@ -4841,7 +4843,6 @@ button.ono-add-modal-input { cursor: pointer; }
 /* 탭 — 시안(17413:26482) Display sm/Bold 30/38 · 간격 16 · 밑줄 없음. 활성 fg-primary · 나머지 fg-tertiary.
    공용 Tabs 의 16px 밑줄 탭을 이 창에서만 디스플레이 크기로 바꾼다. */
 .tl-group-modal.ood-shell .tl-tabs-row { height: 38px; border-bottom: none; }
-.tl-group-modal.ood-shell .tl-tabs { gap: 16px; }
 .tl-group-modal.ood-shell .tl-tab {
   height: 38px;
   padding: 0;

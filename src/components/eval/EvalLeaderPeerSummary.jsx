@@ -115,7 +115,11 @@ function SummaryBody({ summary, onGenerate, L }) {
   );
 }
 
-export default function EvalLeaderPeerSummary({ peer, onGenerate, labelOf, L }) {
+/**
+ * onOpenOriginal(reviewer) — 선택. 주면 «원본 보기»가 이 부품의 원문 창 대신 호출부를 부른다
+ * (2026-12-09 시안 하향 리뷰는 원문 창 `EvalLeaderPeerOriginalModal` 을 캔버스가 띄운다). 안 주면 종전 그대로.
+ */
+export default function EvalLeaderPeerSummary({ peer, onGenerate, labelOf, L, onOpenOriginal }) {
   const [open, setOpen] = useState(null);
   if (!peer) return null;
   const reviewers = peer.reviewers || [];
@@ -155,7 +159,16 @@ export default function EvalLeaderPeerSummary({ peer, onGenerate, labelOf, L }) 
           {shown.map((r) => {
             const who = (
               <>
-                {r.named ? <Avatar name={r.label} size={24} /> : null}
+                {/* 원본 downward-review.html `.avatar--initial` — 회색 원에 성 한 글자(내 평가 홈 evmh-avatar 와 같은 방식) */}
+                {r.named ? (
+                  <Avatar
+                    name={r.label}
+                    text={[...r.label][0]}
+                    size={24}
+                    style={{ fontSize: 'var(--font-size-text-xs)' }}
+                    className="evlr-initial-avatar"
+                  />
+                ) : null}
                 {r.label}
                 {r.named && r.role ? ` · ${r.role}` : ''}
               </>
@@ -166,7 +179,7 @@ export default function EvalLeaderPeerSummary({ peer, onGenerate, labelOf, L }) 
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() => setOpen(r)}
+                    onClick={() => (onOpenOriginal ? onOpenOriginal(r) : setOpen(r))}
                     data-testid="evl-peer-reviewer"
                     data-identity={r.identity}
                   >
@@ -176,7 +189,13 @@ export default function EvalLeaderPeerSummary({ peer, onGenerate, labelOf, L }) 
                 ) : (
                   // 원문이 없는 실명 작성자 — 누를 것이 없으니 버튼이 아니라 이름 줄(차수 코멘트 작성자 줄과 같은 모양).
                   <span className="evs-round-comment-author" data-testid="evl-peer-reviewer-name-only">
-                    <Avatar name={r.label} size={24} />
+                    <Avatar
+                      name={r.label}
+                      text={[...r.label][0]}
+                      size={24}
+                      style={{ fontSize: 'var(--font-size-text-xs)' }}
+                      className="evlr-initial-avatar"
+                    />
                     <span className="evs-round-comment-name">
                       {r.label}
                       {r.role ? ` · ${r.role}` : ''}

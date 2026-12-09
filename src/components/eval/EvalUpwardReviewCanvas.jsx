@@ -3,7 +3,6 @@ import EvalCycleMemberCanvas from './EvalCycleMemberCanvas.jsx';
 import AvatarPhoto from './AvatarPhoto.jsx';
 import { AlertIcon, LockIcon, RefreshIcon } from './evalIcons.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
-import AiMark from '../shared/AiMark.jsx';
 import LoadingState from '../shared/LoadingState.jsx';
 import Button from '../shared/Button.jsx';
 
@@ -31,6 +30,8 @@ import Button from '../shared/Button.jsx';
  * - doneSteps: [PW-1520] 제출 완료 화면의 「다음 단계」(제목·본문은 labels.form 의 doneTitle·doneBody)
  * - onSaveSuccess(): [임시저장] 단추로 저장이 끝났을 때(PW-1966 · 토스트는 소비자가 띄운다)
  * - aiDraftDisabledReason: AI 초안 근거가 없을 때의 이유(있으면 버튼이 꺼진다)
+ * - onClose(), closeLabel: [2026-12-09 시안 Figma PDS 17978:82968] 주면 작성 폼이 화면을 덮는 창으로 뜬다(닫기 X · Esc 가 부른다).
+ *   폼을 쓸 수 없는 상태(시작 전 · 종료 · 리더 없음 등)는 창이 아니라 본문 자리에 그대로 선다.
  * - onSelectSheet(leaderId): [PW-2784] 평가지가 둘 이상(data.sheets — 겸직한 사람의 주 소속 조직장 · 겸직 쪽 조직장)일 때
  *   다른 장의 [평가지 열기]를 눌렀다. 장마다 따로 제출한다. 대상 카드를 장마다 한 장씩 세우고, 지금 쓰는 장만 아래에 폼을 연다.
  */
@@ -167,7 +168,10 @@ function TargetCards({ data, L, onSelectSheet }) {
 }
 
 function TargetCard({ target, sheet = null, L }) {
-  const meta = [target.jobPosition, target.department].filter(Boolean).join(' · ');
+  // 원본 upward-review.html — 이름 아래 한 줄에 직함 · 부서 · 관계 · 함께한 기간(앱이 주면)을 잇는다
+  const meta = [target.jobPosition, target.department, L.targetRelation, target.sharedPeriod]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <section
       className="evc-card evu-target"
@@ -183,16 +187,16 @@ function TargetCard({ target, sheet = null, L }) {
         <AvatarPhoto photo={target.avatar} name={target.name} />
       </span>
       <div className="evu-target-body">
-        <span className="evc-card-name">{target.name}</span>
+        <span className="evu-target-name-row">
+          <span className="evc-card-name">{target.name}</span>
+          {/* 원본 upward-review.html — AI 초안 근거는 이름 옆 보라 글자(딱지 상자 없음) */}
+          <StatusBadge className="evu-ai-text" data-testid="evu-target-ai-badge">
+            {L.aiBadge}
+          </StatusBadge>
+        </span>
         {meta && <span className="evc-card-meta">{meta}</span>}
-        <span className="evu-target-relation">{L.targetRelation}</span>
         <SheetBadges sheet={sheet} L={L} />
       </div>
-      {/* [PW-2685] AI 표시는 디자이너 AI 딱지(.ons-ai-tag — 연보라·옅은 테두리·AI 아이콘), 카드 오른쪽. */}
-      <StatusBadge className="ons-ai-tag evu-ai-tag" data-testid="evu-target-ai-badge">
-        <AiMark size={14} />
-        <span>{L.aiBadge}</span>
-      </StatusBadge>
     </section>
   );
 }
@@ -256,6 +260,12 @@ export default function EvalUpwardReviewCanvas({
   doneSteps = null,
   // [PW-1520] §9 사이클 중도 취소 안내 — 있으면 폼을 잠그고 위에 띠.
   cancelledNotice = null,
+  onClose = null,
+  closeLabel,
+  // 아래 제출 줄의 [AI 전체 생성] — 원본 upward-review.html 은 항목마다 초안을 두고 이 단추가 없다. 기본은 예전처럼 둔다.
+  aiDraftAllButton = true,
+  // 폼의 «작성 진행» 칩 줄(EvalCycleMemberCanvas `progressChips`) — 기본은 종전대로. false 면 원본 시안의 머리 진행 막대.
+  progressChips = true,
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
 
@@ -396,6 +406,11 @@ export default function EvalUpwardReviewCanvas({
       aiDraftDisabledReason={aiDraftDisabledReason}
       doneSteps={data.submitted ? doneSteps : null}
       cancelledNotice={cancelledNotice}
+      // [2026-12-09 시안] 주면 폼이 화면을 덮는 창으로 뜬다(EvalCycleMemberCanvas `onClose`).
+      onClose={onClose}
+      closeLabel={closeLabel}
+      aiDraftAllButton={aiDraftAllButton}
+      progressChips={progressChips}
       // 항목별 공개 안내는 앱이 항목 설정으로 조립한 글(visibilityNote)이 있을 때만 그린다 — 없으면 그 줄은
       // 옛 항목 필드(visibleToRoles)를 읽어 「피평가자 본인에게도 공개됩니다」라고 적어 위 익명 안내와 반대로
       // 말한다. [PW-2426] 구성원 정책 §5U.3-A ②-A · 항목 이름 줄(②)도 같은 자리에 붙는다.

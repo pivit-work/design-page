@@ -7,6 +7,7 @@ import MemberAiButton from '../oneonone/MemberAiButton.jsx';
 import Toast from '../shared/Toast.jsx';
 import { failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import EvalSendChannelModal from './EvalSendChannelModal.jsx';
+import EvalReportReviewSplit from './EvalReportReviewSplit.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
 import TextArea from '../shared/TextArea.jsx';
 import Spinner from '../shared/Spinner.jsx';
@@ -238,6 +239,42 @@ const DEFAULT_LABELS = {
   // PW-1458 — 동료 피드백 다듬기 예외 (정책 §8.5 엣지)
   refineUnchanged: '톤 정제 완료 (수정 없음)',
   refineHiddenNote: '미공개 설정 — 발송 시 미포함',
+  // 2026-12-09 시안 «목록 | 고른 한 사람» 배치(layout="split" · report-review.html)
+  splitTabReports: '리포트',
+  splitListTitle: '리포트 목록',
+  splitBulkApprove: '일괄 승인',
+  splitBulkSend: '일괄 발송',
+  splitStageLabel: '리포트 단계',
+  splitCheckAll: '전체 선택',
+  splitCheckOne: '선택',
+  splitColMember: '구성원',
+  splitColStatus: '리포트 상태',
+  splitColTone: '톤 정제 상태',
+  splitStatusHr: '검수 대기',
+  splitRefineUnchanged: '수정 없음',
+  splitRefineReview: 'HR 검수 필요',
+  splitRefineFailed: '정제 실패',
+  splitPickPrompt: '왼쪽 목록에서 구성원을 고르세요.',
+  splitReportTitle: '{name} 님의 피드백 리포트',
+  splitFinalGrade: '최종 등급',
+  splitGateApprove: '리포트 승인',
+  splitGatePeer: '동료 리뷰 검수',
+  splitGateAi: 'AI 요약 확인',
+  splitAiLeft: 'AI 요약 {count}건의 확인이 남았습니다',
+  splitAiDone: 'AI 요약 확인 완료',
+  splitSend: '발송하기',
+  splitDocSummary: '종합 평가 요약',
+  splitDocHighlights: '성과 하이라이트',
+  splitDocStrengths: '강점',
+  splitDocGrowth: '성장 영역',
+  splitDocPeer: '동료 피드백 요약',
+  splitDocAiOnly: 'AI 요약으로만 공개',
+  splitAiMake: '요약 만들기',
+  splitAiConfirm: '확인',
+  splitAiRemake: '다시 만들기',
+  splitAiEmpty: '아직 요약을 만들지 않았습니다',
+  splitAiFailed: '요약을 만들지 못했습니다',
+  splitAiFailedNote: '이대로 보내면 피평가자에게 "요약을 생성하지 못해 이 항목은 공개되지 않았습니다"가 보입니다',
 };
 
 /** PW-1458 — 반려 사유 최대 글자 수. 서버(`REJECTION_REASON_MAX`)와 같은 값이다. */
@@ -1800,6 +1837,15 @@ export default function EvalReportReviewCanvas({
    */
   onApproveErrorClose = null,
   onSend,
+  /**
+   * 2026-12-09 시안(design-agent report-review.html) — `'split'` 이면 «리포트 / 구성원 이의» 탭 아래 한 패널을
+   * 목록 | 고른 한 사람(점검 세 줄 · 발송하기 · 본문 미리보기)으로 가른다. 안 주면(`'table'`) 지금 펼치는 표 그대로다.
+   */
+  layout = 'table',
+  /** split 배치의 본문 미리보기 `{ [memberId]: { summary, highlights, strengths, growth, peerSummary, peerKicker, aiOnly } }`. */
+  previews = null,
+  /** split 배치에서 처음 고를 사람. 안 주면 첫 줄. */
+  initialSelectedId = null,
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
   /**
@@ -1844,6 +1890,8 @@ export default function EvalReportReviewCanvas({
     ? [...requiredSections, ...(q.optionalSections ?? [])]
     : [];
   const [selected, setSelected] = useState(() => new Set());
+  /** split 배치 — 오른쪽에 보이는 한 사람(네모 고르기와 따로). */
+  const [pickedId, setPickedId] = useState(initialSelectedId);
   /** PW-1228 — 채널 창에 올린 발송 대상(id 목록). null 이면 창이 닫혀 있다. */
   const [channelAsk, setChannelAsk] = useState(null);
   const [channelSending, setChannelSending] = useState(false);
@@ -2198,6 +2246,82 @@ export default function EvalReportReviewCanvas({
         tone={toast?.type === 'success' || toast?.type === 'warning' ? toast.type : 'error'}
         data-testid="evrr-toast"
       />
+      {layout === 'split' ? (
+        /* 2026-12-09 시안 — 제목은 셸이 쓰고, 탭은 «리포트 / 구성원 이의» 둘. 단계는 목록 안 칩이 맡는다. */
+        <>
+          {toolbar && <div className="evc-toolbar">{toolbar}</div>}
+          <div className="tl-tabs-row evc-tabs-row">
+            <Tabs
+              items={[
+                { value: 'reports', label: L.splitTabReports, testId: 'evrr-tab-reports' },
+                ...(objectionTab
+                  ? [
+                      {
+                        value: 'objections',
+                        label:
+                          objectionTab.count > 0 ? (
+                            <>
+                              {L.tabObjections} <span className="evrr-tab-count">{objectionTab.count}</span>
+                            </>
+                          ) : (
+                            L.tabObjections
+                          ),
+                        testId: 'evrr-tab-objections',
+                      },
+                    ]
+                  : []),
+              ]}
+              value={objectionsShown ? 'objections' : 'reports'}
+              onChange={(next) => {
+                const s = next === 'objections' ? 'objections' : 'all';
+                setStage(s);
+                setSelected(new Set());
+                onStageChange?.(s);
+              }}
+            />
+          </div>
+          {objectionsShown ? (
+            <div className="evc-list" data-testid="evrr-objections-body">{objectionPanel}</div>
+          ) : (
+            <div className="evc-list">
+              <EvalReportReviewSplit
+                L={L}
+                stages={STAGE_TABS.map((t) => ({ key: t.key, label: L[t.label] }))}
+                stage={stageTab.key}
+                onStage={(k) => {
+                  setStage(k);
+                  setSelected(new Set());
+                  onStageChange?.(k);
+                }}
+                rows={visibleRows}
+                selectedId={visibleRows.some((r) => r.memberId === pickedId) ? pickedId : visibleRows[0]?.memberId}
+                onPick={setPickedId}
+                checked={selected}
+                canCheck={(r) => {
+                  const st = rowCheckState(r, q.canSend, myUserId);
+                  return st.selectable && !st.locked;
+                }}
+                onCheck={toggle}
+                allChecked={allPicked}
+                onCheckAll={toggleAll}
+                approveCount={selectedApprovable.length}
+                sendCount={selectedSendable.length}
+                onBulkApprove={approveSelected}
+                onBulkSend={() => send(selectedSendable)}
+                cycleName={cycleName}
+                gradeLabels={gradeLabels}
+                preview={previews?.[visibleRows.some((r) => r.memberId === pickedId) ? pickedId : visibleRows[0]?.memberId] ?? null}
+                onApprove={onApprove ? (r) => handleApprove(r.memberId, undefined, r.status) : null}
+                onReject={canReject && onReject ? (r) => askReject(r) : null}
+                onSendOne={(r) => send([r.memberId])}
+                onAiConfirm={aiSummaries?.confirm ?? null}
+                onAiGenerate={aiSummaries?.generate ?? null}
+              />
+            </div>
+          )}
+        </>
+      ) : (
+      <>
       <header className="evc-header">
         <div>
           <h1 className={`evc-title${titleHelp ? ' tvh-title-row' : ''}`}>{L.title}{titleHelp}</h1>
@@ -2417,6 +2541,8 @@ export default function EvalReportReviewCanvas({
           )}
         </section>
       </div>
+      )}
+      </>
       )}
     </div>
   );

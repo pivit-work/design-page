@@ -9,6 +9,8 @@ import SearchInput from '../shared/SearchInput.jsx';
 import EmptyState from '../shared/EmptyState.jsx';
 import { AlertIcon, LockIcon } from './evalIcons.jsx';
 import EmptyPaper from '../shared/EmptyPaper.jsx';
+import Avatar from '../shared/Avatar.jsx';
+import RosterTable from '../shared/RosterTable.jsx';
 
 /**
  * EvalPeerNominateCanvas — 동료 리뷰어 지정 (본인 지명 · self_select, 멤버용).
@@ -67,6 +69,13 @@ const DEFAULT_LABELS = {
   toastError: '저장하지 못했습니다. 다시 시도해 주세요.',
   emptyTitle: '지정할 수 있는 단계가 아닙니다',
   emptySub: '동료 리뷰어 지정 단계에서만 리뷰어를 고를 수 있습니다.',
+  // [2026-12-09 원본] layout="table" 표 머리 · ← 단추 이름
+  colPick: '선택',
+  colName: '이름',
+  colDept: '부서',
+  colCollab: '협업 이력',
+  colAi: '추천',
+  back: '내 평가 홈으로',
 };
 
 function isObj(v) {
@@ -114,6 +123,14 @@ export default function EvalPeerNominateCanvas({
   baseUrl = '',
   labels: providedLabels,
   onSubmit,
+  /**
+   * [2026-12-09 원본 design-agent peer-nominate.html] 'table' 이면 원본 모양 — 머리 한 줄(← · 제목 · 부제 · 오른쪽 `segment`),
+   * 카드 없는 안내 두 줄, 판 하나(제목 · 필수 · 검색 / 선택 결과 + 제출 줄 / 이름·부서·협업 이력·추천 표).
+   * 기본 'cards' 는 종전 카드·격자 모양 그대로.
+   */
+  layout = 'cards',
+  /** table 모양 머리의 ← 단추. */
+  onBack,
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
   const serverIds = useMemo(() => selected.map((p) => p.id), [selected]);
@@ -205,6 +222,132 @@ export default function EvalPeerNominateCanvas({
           title={L.emptyTitle}
           description={L.emptySub}
         />
+      </div>
+    );
+  }
+
+  if (layout === 'table') {
+    return (
+      <div className="evc-root evpn-my evpn-t" data-testid="evpn-table-layout">
+        <Toast
+          message={toast?.msg}
+          tone={toast?.type === 'success' ? 'success' : 'error'}
+          data-testid="evpn-toast"
+        />
+        <header className="evpn-t-head">
+          {/* 2026-12-09 사용자 결정 — 제목 왼쪽 ← 뒤로 아이콘 버튼은 모든 화면에서 두지 않는다(위 탭·세그먼트로 오간다) */}
+          <div className="evpn-t-titles">
+            <h2 className="evpn-t-title">{L.title}</h2>
+            {L.subtitle && <p className="evpn-t-meta">{L.subtitle}</p>}
+          </div>
+          {segment}
+        </header>
+        <div className="evpn-t-lead" data-testid="evpn-guide">
+          <h3 className="evpn-t-lead-title">{L.guideTitle}</h3>
+          <p className="evpn-t-lead-text">
+            {L.guide}
+            {hasAi && ` ${L.guideAi}`} ({fill(L.rule, { min: minimum })})
+          </p>
+        </div>
+        {belowMinimum && (
+          <div className="evc-onhold-banner evpn-banner" role="alert" data-testid="evpn-below-min">
+            <AlertIcon size={16} />
+            <span>{fill(L.belowMinimum, { min: minimum })}</span>
+          </div>
+        )}
+        {notice}
+        <section className="evpn-t-panel" data-testid="evpn-card">
+          <div className="evpn-t-panel-head">
+            <h3 className="evpn-t-panel-title">{L.pickTitle}</h3>
+            <span className="evpn-t-req">{L.required}</span>
+            {!locked && (
+              <SearchInput
+                className="dp-search evpn-t-search"
+                size="sm"
+                value={query}
+                placeholder={L.searchPlaceholder}
+                onChange={(e) => setQuery(e.target.value)}
+                data-testid="evpn-search"
+              />
+            )}
+          </div>
+          <div className="evpn-t-sum" data-testid="evpn-picked">
+            <div className="evpn-t-count">
+              <span className="evpn-t-n" data-testid="evpn-count">
+                {fill(L.countSelected, { count })}
+                {!enough && <span className="evpn-t-need">{fill(L.countShort, { min: minimum })}</span>}
+              </span>
+              <span className="evpn-t-rule">{fill(L.rule, { min: minimum })}</span>
+            </div>
+            <div className="evpn-t-tags">
+              {pickedPeople.map((p) => (
+                <span key={p.id}>{p.name}</span>
+              ))}
+            </div>
+            {locked ? (
+              <p className="evpn-t-lock" role="status" data-testid="evpn-lock">
+                <LockIcon size={16} />
+                <span>{L[LOCK_KEY[lockReason]] || L.lockUnknown}</span>
+              </p>
+            ) : (
+              <>
+                <p className="evpn-t-note">{submitted ? L.hintAfter : L.hintBefore}</p>
+                <Button variant="primary" disabled={!canSubmit} onClick={submit} data-testid="evpn-submit">
+                  {busy ? L.submitting : submitted ? L.resubmit : L.submit}
+                </Button>
+              </>
+            )}
+          </div>
+          {/* 공용 명단 표(RosterTable) — 칸 높이·여백만 .evpn-t-table 이 원본(머리 34.5 · 줄 40)에 맞춘다 */}
+          <RosterTable fixed nowrap tableClassName="evpn-t-table" testId="evpn-candidates">
+            <RosterTable.Head>
+              <RosterTable.HeadCell width={60} aria-label={L.colPick} />
+              <RosterTable.HeadCell width={220}>{L.colName}</RosterTable.HeadCell>
+              <RosterTable.HeadCell width={140}>{L.colDept}</RosterTable.HeadCell>
+              <RosterTable.HeadCell>{L.colCollab}</RosterTable.HeadCell>
+              <RosterTable.HeadCell width={96}>{L.colAi}</RosterTable.HeadCell>
+            </RosterTable.Head>
+            <RosterTable.Body>
+              {shown.length === 0 ? (
+                <RosterTable.Empty colSpan={5}>{people.length === 0 ? L.noCandidates : L.noResult}</RosterTable.Empty>
+              ) : (
+                shown.map((p) => {
+                  const on = picked.has(p.id);
+                  return (
+                    <RosterTable.Row key={p.id} className={on ? 'is-on' : undefined} onClick={() => toggle(p.id)} data-testid={`evpn-cand-${p.id}`}>
+                      <RosterTable.Cell>
+                        <Checkbox
+                          className="dp-check"
+                          inputClassName="dp-check-input"
+                          checked={on}
+                          disabled={locked}
+                          onChange={() => toggle(p.id)}
+                          onClick={(e) => e.stopPropagation()}
+                          aria-label={p.name}
+                        />
+                      </RosterTable.Cell>
+                      <RosterTable.Cell>
+                        <span className="evpn-t-who">
+                          <Avatar name={p.name} text={p.initials ?? [...String(p.name ?? "")][0]} size={24} style={{ fontSize: 'var(--font-size-text-xs)' }} className="evmh-avatar" />
+                          <span className="evpn-t-name">{p.name}</span>
+                        </span>
+                      </RosterTable.Cell>
+                      <RosterTable.Cell>{p.department}</RosterTable.Cell>
+                      <RosterTable.Cell className="evpn-t-collab">{p.collab}</RosterTable.Cell>
+                      <RosterTable.Cell>
+                        {p.aiRecommended ? (
+                          <span className="evpn-t-ai" data-testid={`evpn-ai-${p.id}`}>{L.aiRecommended}</span>
+                        ) : (
+                          <span className="evpn-t-dash">-</span>
+                        )}
+                      </RosterTable.Cell>
+                    </RosterTable.Row>
+                  );
+                })
+              )}
+            </RosterTable.Body>
+          </RosterTable>
+        </section>
       </div>
     );
   }

@@ -3,10 +3,14 @@ import StatusBadge from '../shared/StatusBadge.jsx';
 import Stack from '../shared/Stack.jsx';
 import { SkeletonList } from '../shared/Skeleton.jsx';
 import { ChevronRightIcon } from './evalIcons.jsx';
-import SearchSelect from '../shared/SearchSelect.jsx';
-import RetiringTag from './RetiringTag.jsx';
-import { isEnterKey } from '../shared/enterKey.js';
+import Button from '../shared/Button.jsx';
 import { FieldInfo } from './evalFieldMeta.jsx';
+import { MODE_KEY, REMOVED, isKept, fill } from './evalPeerConfirmModel.js';
+import EvalPeerConfirmWho from './EvalPeerConfirmWho.jsx';
+import EvalPeerConfirmSearch from './EvalPeerConfirmSearch.jsx';
+import EvalPeerConfirmPanelGroup from './EvalPeerConfirmPanelGroup.jsx';
+import EvalPeerConfirmSearchBar from './EvalPeerConfirmSearchBar.jsx';
+import EvalShellHeadTools from './EvalShellHeadTools.jsx';
 
 /**
  * EvalCyclePeerConfirmCanvas — 동료 리뷰어 확정 (리더 게이트, 신규).
@@ -118,16 +122,19 @@ const DEFAULT_LABELS = {
   reasonLabel: '신청 사유',
   adopt: '채택',
   reject: '제외',
+  // 2026-12-09 `layout="panel"` — 채택 전 자발적 신청 줄의 손잡이 앞 안내(시안 «리뷰 의사 있음»). 비면 그리지 않는다.
+  pendingIntent: '',
+  // `layout="panel"` 표 머리
+  colEvaluatee: '피평가자',
+  colConfirm: '확정 대상',
+  // panel 맨 위 «동료 검색» 줄(EvalPeerConfirmSearchBar) — 라벨이 비면 줄이 없다(2026-12-09)
+  searchBarLabel: '',
+  searchBarDeptAll: '',
+  searchBarPlaceholder: '',
+  searchBarReset: '',
+  searchBarHint: '',
 };
 
-const MODE_KEY = {
-  ai_recommend: 'modeAiRecommend',
-  self_select: 'modeSelfSelect',
-  leader_assign: 'modeLeaderAssign',
-  hr_assign: 'modeHrAssign',
-  unsolicited: 'modeUnsolicited',
-  org_chart: 'modeOrgChart',
-};
 const STATUS_KEY = {
   assigned: 'statusAssigned',
   completed: 'statusCompleted',
@@ -139,14 +146,6 @@ const STATUS_KEY = {
   reviewer_resigned: 'statusReviewerResigned',
   resigned_replaced: 'statusResignedReplaced',
 };
-
-/**
- * 리더가 뺀 후보 — 확정·발송 대상이 아니다. `leader_rejected` 만 복원할 수 있다(§6.3.0).
- * PW-1845 — 퇴사로 빠진 리뷰어도 뺀 후보다(대체는 인사담당자가 진행 현황에서 넣는다).
- */
-const REMOVED = new Set(['leader_rejected', 'declined', 'reviewer_resigned', 'resigned_replaced']);
-/** 확정·발송에 들어가는 후보 — 뺀 후보와 아직 채택하지 않은 자발적 신청을 뺀 나머지(§6.4). */
-const isKept = (n) => !REMOVED.has(n.status) && n.status !== 'pending_leader_review';
 
 function isObj(v) {
   return v && typeof v === 'object' && !Array.isArray(v);
@@ -160,88 +159,8 @@ function mergeLabels(base, provided) {
   }
   return out;
 }
-/** §6.3.2 — 이름 표기 원값(이름·닉네임·영문 닉네임·영문 이름) 중 하나라도 키워드를 품나. */
-const matchesName = (c, q) => {
-  const needle = q.trim().toLowerCase();
-  return (c.searchTerms ?? [c.name]).some((v) => v && String(v).toLowerCase().includes(needle));
-};
-const SEARCH_MIN = 2;
-const SEARCH_MAX = 10;
+/* §6.3 리더 직접 추가 검색(조직 + 이름 AND)은 EvalPeerConfirmSearch.jsx — 2026-12-09 파일당 부품 하나로 뗌 */
 
-/** §6.3 리더 직접 추가 — 조직 드롭다운 + 이름 키워드(AND). 「추가」나 Enter 로 넣는다. */
-function PeerSearch({ addable, L, onPick }) {
-  const [dept, setDept] = useState('');
-  const [q, setQ] = useState('');
-  const depts = useMemo(
-    () => [...new Set(addable.map((c) => c.department).filter(Boolean))].sort((a, b) => a.localeCompare(b)),
-    [addable],
-  );
-  const ready = q.trim().length >= SEARCH_MIN;
-  const results = ready
-    ? addable.filter((c) => (!dept || c.department === dept) && matchesName(c, q)).slice(0, SEARCH_MAX)
-    : [];
-  const pick = (c) => {
-    onPick(c.id);
-    setQ('');
-  };
-  return (
-    <div className="evp-search" data-testid="evp-search">
-      <div className="evp-search-row">
-        {/* [PW-1879] 조직이 수백 개인 회사도 이름 일부로 찾는다 — 칸 모양은 전과 같은 `evc-input`. */}
-        <SearchSelect
-          className="evc-input evp-search-dept"
-          value={dept}
-          onChange={setDept}
-          options={[{ value: '', label: L.searchDeptAll, keep: true }, ...depts.map((d) => ({ value: d, label: d }))]}
-          aria-label={L.searchDeptAll}
-          searchPlaceholder={L.searchDeptPlaceholder}
-          noResultLabel={L.searchDeptEmpty}
-          data-testid="evp-search-dept"
-        />
-        <input
-          className="evc-input evp-search-input"
-          value={q}
-          placeholder={L.searchPlaceholder}
-          onChange={(e) => setQ(e.target.value)}
-          onKeyDown={(e) => {
-            if (isEnterKey(e) && results.length > 0) {
-              e.preventDefault();
-              pick(results[0]);
-            }
-          }}
-          data-testid="evp-search-input"
-        />
-      </div>
-      {!ready ? (
-        <p className="evc-empty-sub" data-testid="evp-search-hint">{L.searchHint}</p>
-      ) : results.length === 0 ? (
-        <p className="evc-empty-sub" data-testid="evp-search-empty">{L.searchEmpty}</p>
-      ) : (
-        <div className="evp-search-results">
-          {results.map((c) => (
-            <div className="evp-search-result" key={c.id} data-testid="evp-search-result">
-              <span className="evp-nominee-name">{c.name}</span>
-              {(c.department || c.job) && (
-                <span className="evp-nominee-job">{[c.department, c.job].filter(Boolean).join(' · ')}</span>
-              )}
-              {/* PW-2029 — 동료 리뷰 마감 전에 떠나는 사람은 앱이 후보에서 뺐다. 남은 사람에 «퇴사 예정 D-N». */}
-              <RetiringTag label={c.retiringLabel} testId={`evp-search-retiring-${c.id}`} />
-              <button type="button" className="evc-btn is-ghost" onClick={() => pick(c)} data-testid="evp-search-add">
-                {L.searchAdd}
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-const fill = (s, vars) => {
-  let out = s == null ? '' : String(s);
-  for (const k of Object.keys(vars)) out = out.replace(`{{${k}}}`, vars[k]);
-  return out;
-};
 
 function PeerGroupCard({
   group,
@@ -257,6 +176,10 @@ function PeerGroupCard({
   adoptableIds,
   onAdopt,
   onReject,
+  /** 2026-12-09 `layout="panel"` — 카드가 아니라 패널 안 줄(시안 screens/eval/peer-confirm.html). */
+  panel = false,
+  /** panel 에서 이 줄의 확정 버튼을 주 버튼으로(시안: 첫 피평가자만 primary, 나머지 secondary). */
+  primaryConfirm = true,
 }) {
   const [confirmHint, setConfirmHint] = useState(false);
   const [adding, setAdding] = useState(false);
@@ -293,6 +216,19 @@ function PeerGroupCard({
 
   // [PW-1945 · 리더 정책 §6 엣지 · spec §4.1.1-K K-4·K-5] 팀이 3명 미만이라 이 사이클에서 동료 리뷰를 받지
   // 않는 팀원 — 안내만 두고 추가·채택·확정을 그리지 않는다(확정 대상이 아니다). 판정은 오픈 때 서버가 내렸다.
+  if (group.peerOff === 'small_team' && panel) {
+    // 시안 .pc-off — 이름 줄 오른쪽 «확정 대상 아님», 아래 굵은 문장 + 옅은 까닭(ⓘ 아님, 늘 보인다)
+    return (
+      <section className="evp-group evp-off-row" data-testid="evp-group">
+        <div className="evp-off-head">
+          <EvalPeerConfirmWho name={group.evaluatee.name || group.evaluatee.id} job={group.evaluatee.job} />
+          <span className="evts-role" data-testid="evp-peer-off-badge">{L.peerOffNotTarget}</span>
+        </div>
+        <strong className="evp-off-title" data-testid="evp-peer-off">{L.peerOffTitle}</strong>
+        <span className="evts-role is-wrap">{L.peerOffSub}</span>
+      </section>
+    );
+  }
   if (group.peerOff === 'small_team') {
     return (
       <section className="evc-card evp-group" data-testid="evp-group">
@@ -307,6 +243,37 @@ function PeerGroupCard({
           <FieldInfo description={L.peerOffSub} />
         </div>
       </section>
+    );
+  }
+
+  if (panel) {
+    return (
+      <EvalPeerConfirmPanelGroup
+        group={group}
+        L={L}
+        expanded={expanded}
+        onToggle={onToggle}
+        shown={shown}
+        keptCount={keptCount}
+        submittedCount={submittedCount}
+        requestState={requestState}
+        allSubmitted={allSubmitted}
+        pendingCount={pendingCount}
+        changed={changed}
+        confirm={confirm}
+        confirmHint={confirmHint}
+        primaryConfirm={primaryConfirm}
+        adoptableIds={adoptableIds}
+        onAdopt={onAdopt}
+        onReject={onReject}
+        onRemoveNominee={onRemoveNominee}
+        onRestoreNominee={onRestoreNominee}
+        onRemind={onRemind}
+        addable={addable}
+        adding={adding}
+        setAdding={setAdding}
+        onAddNominee={onAddNominee}
+      />
     );
   }
 
@@ -477,7 +444,7 @@ function PeerGroupCard({
           {!group.confirmed && addable.length > 0 && (
             <div className="evc-card-actions">
               {adding ? (
-                <PeerSearch addable={addable} L={L} onPick={(id) => onAddNominee(group.evaluatee.id, id)} />
+                <EvalPeerConfirmSearch addable={addable} L={L} onPick={(id) => onAddNominee(group.evaluatee.id, id)} />
               ) : (
                 <button type="button" className="evc-btn is-ghost" onClick={() => setAdding(true)} data-testid="evp-add-open">
                   {L.addPlaceholder}
@@ -490,6 +457,9 @@ function PeerGroupCard({
     </section>
   );
 }
+
+/* `layout="panel"` 의 피평가자 한 덩어리는 EvalPeerConfirmPanelGroup.jsx, 사람 칸은 EvalPeerConfirmWho.jsx
+   — 2026-12-09 파일당 부품 하나로 뗌 */
 
 function UnsolicitedSection({ items, L, onAdopt, onReject }) {
   if (!items || items.length === 0) return null;
@@ -579,12 +549,22 @@ export default function EvalCyclePeerConfirmCanvas({
   // 카드 목록 위에 끼우는 안내(앱이 그린다) — 예: 체험 AI 를 다 써 «AI 추천»을 건너뛰었다(PW-1394).
   // 캔버스가 화면에 고정돼 있어 밖에 두면 앱 위쪽 바 밑에 깔린다.
   notice = null,
+  /**
+   * 2026-12-09 — 'cards'(기본 · 종전 카드) | 'panel'(시안 design-agent screens/eval/peer-confirm.html: 전폭 패널 하나 ·
+   * 피평가자 = 머리 줄, 펼치면 리뷰어 줄). panel 에서는 따로 선 «자발적 리뷰 신청 대기» 카드를 두지 않고,
+   * 신청은 그 피평가자 줄 안에서 채택·제외한다(`unsolicited` 는 채택할 수 있는 신청 id 판정에만 쓴다).
+   */
+  layout = 'cards',
+  /** panel — 패널 위 보는 사람 줄 { name, title, roleLabel }. 없으면 그리지 않는다. */
+  viewer = null,
+  /** 처음 펼쳐 둘 피평가자 id 들(기본 모두 접힘 · §6.3.0). */
+  initialOpen = null,
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
   // §6.3.1 카드 안에서 채택·제외할 수 있는 신청 — 이 리더의 대기열에 든 것만(PW-931: 신청자의 조직장 몫)
   const adoptableIds = useMemo(() => new Set(unsolicited.map((r) => r.id)), [unsolicited]);
   // 접힘 상태는 화면에만 있다 — 서버에 남기지 않고, 다시 들어오면 접혀 있다(§6.3.0).
-  const [open, setOpen] = useState({});
+  const [open, setOpen] = useState(() => Object.fromEntries((initialOpen || []).map((id) => [id, true])));
   const setExpanded = (group, next) => {
     setOpen((prev) => ({ ...prev, [group.evaluatee.id]: next }));
     if (next && group.nominationChanged && !group.confirmed) onSeen?.(group.evaluatee.id);
@@ -598,6 +578,93 @@ export default function EvalCyclePeerConfirmCanvas({
     }
   };
 
+  if (layout === 'panel') {
+    const tools = groups.length > 0 && !loading;
+    return (
+      <div className="evc-root evts-root" data-layout="panel" data-testid="evp-root">
+        {/* 시안 — «← 팀 평가 관리» 는 내비 머리 제목 줄 오른쪽 끝(셸 밖이면 본문 첫 줄 오른쪽) */}
+        {onBack && (
+          <EvalShellHeadTools>
+            <Button variant="secondary" onClick={onBack} data-testid="evp-back">
+              {L.back}
+            </Button>
+          </EvalShellHeadTools>
+        )}
+        {viewer && (
+          <div className="evts-persona">
+            <EvalPeerConfirmWho name={viewer.name} job={viewer.title} />
+            {viewer.roleLabel && <span className="evts-role">{viewer.roleLabel}</span>}
+          </div>
+        )}
+        {notice}
+        <section className="evts-panel">
+          <div className="evts-panel-head">
+            <h2 className="evts-panel-title evp-title">{L.title}</h2>
+            {L.titleTip && <span className="evts-panel-meta evp-panel-meta">{L.titleTip}</span>}
+            {tools && (
+              <span className="evp-panel-tools">
+                <span className="evts-role">{fill(L.evaluateeCount, { count: groups.length })}</span>
+                <Button variant="ghost" size="sm" onClick={() => setAll(true)} data-testid="evp-expand-all">
+                  {L.expandAll}
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setAll(false)} data-testid="evp-collapse-all">
+                  {L.collapseAll}
+                </Button>
+              </span>
+            )}
+          </div>
+          {(L.subtitle || L.feedbackOnlyNotice) && (
+            <div className="evp-panel-notes">
+              {L.subtitle && <p className="evp-panel-stage" data-testid="evp-subtitle">{L.subtitle}</p>}
+              {L.feedbackOnlyNotice && <p className="evts-role is-wrap">{L.feedbackOnlyNotice}</p>}
+            </div>
+          )}
+          {loading ? (
+            <div className="evpa-loading" data-testid="evp-loading" aria-busy="true">
+              <SkeletonList count={3} height={40} />
+            </div>
+          ) : groups.length === 0 ? (
+            <div className="evts-fill" data-testid="evp-empty">
+              <p className="evts-fill-title">{L.emptyTitle}</p>
+              {L.emptySub && <p>{L.emptySub}</p>}
+            </div>
+          ) : (
+            <div data-testid="evp-row-list">
+              {/* 시안 «동료 검색» 줄 — 조직 + 이름 AND 검색. 결과를 고르면 어느 피평가자에게 넣을지 기획에 없어
+                  (PLAN peer-confirm 충돌 줄) 입력만 그린다. 리더 직접 추가는 피평가자 줄 안 «+ 동료 리뷰어 직접 추가» */}
+              <EvalPeerConfirmSearchBar candidates={candidates} L={L} />
+              <div className="evp-row-colhead">
+                <span />
+                <span>{L.colEvaluatee}</span>
+                <span>{L.colConfirm}</span>
+              </div>
+              {groups.map((g, i) => (
+                <PeerGroupCard
+                  key={g.evaluatee.id}
+                  panel
+                  primaryConfirm={i === 0}
+                  group={g}
+                  candidates={candidates}
+                  labels={L}
+                  expanded={!!open[g.evaluatee.id]}
+                  onToggle={(next) => setExpanded(g, next)}
+                  onAddNominee={onAddNominee}
+                  onRemoveNominee={onRemoveNominee}
+                  onRestoreNominee={onRestoreNominee}
+                  onRemind={onRemind}
+                  onConfirm={onConfirm}
+                  adoptableIds={adoptableIds}
+                  onAdopt={onAdopt}
+                  onReject={onReject}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="evc-root">
       <header className="evc-header">
@@ -608,7 +675,7 @@ export default function EvalCyclePeerConfirmCanvas({
             <div>
               <button type="button" className="evc-btn is-ghost" onClick={onBack} data-testid="evp-back">
                 {/* 화살표는 캔버스가 붙인다 — 앱의 번역 문구에는 기호를 두지 않는다(PW-315). */}
-                <span aria-hidden="true">← </span>{L.back}
+                {L.back}
               </button>
             </div>
           )}
