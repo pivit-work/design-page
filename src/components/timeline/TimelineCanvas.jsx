@@ -463,7 +463,30 @@ export default function TimelineCanvas({
   };
   const handleMeetingHover = (meeting, rect) => startHover({ meeting, rect });
   // 월 보기 «+N more» 에 0.3초 머물면 그날 일정 전체 카드 (pivit-work PW-3730). 줄을 누르는 카드라 늘 마우스가 걸린다(아래 hoverSticky).
-  const handleMoreHover = (dateIso, events, rect) => startHover({ day: { dateIso, events }, rect });
+  // 목록 창을 닫으면 마우스가 그 «+N more» 위에 그대로 있어도 브라우저가 다시 «올림»을 보낸다 — 마우스를 움직이지 않았는데
+  // 0.3초 뒤 카드가 다시 떴다(로컬 확인). 목록 창을 닫은 날은 마우스가 한 번 떠났다 다시 올 때까지 카드를 띄우지 않는다.
+  // 그 «올림»은 마우스를 움직여 생긴 것이 아니다 — 마우스가 실제로 움직이면(mousemove) 풀어, 닫을 때 다른 곳에 있던 마우스가
+  // 나중에 그 칸으로 와도 카드가 뜨게 한다.
+  const moreHoverMutedRef = useRef(null); // 'YYYY-MM-DD' | null
+  const muteMoreHover = (dateIso) => {
+    moreHoverMutedRef.current = dateIso;
+    if (!dateIso) return;
+    window.addEventListener(
+      'mousemove',
+      () => {
+        if (moreHoverMutedRef.current === dateIso) moreHoverMutedRef.current = null;
+      },
+      { once: true, capture: true },
+    );
+  };
+  const handleMoreHover = (dateIso, events, rect) => {
+    if (moreHoverMutedRef.current === dateIso) return;
+    startHover({ day: { dateIso, events }, rect });
+  };
+  const handleMoreHoverEnd = () => {
+    moreHoverMutedRef.current = null;
+    leaveHover();
+  };
   const handleMinutesClick = (meeting) => {
     endCalendarEventHover();
     if (meeting.minutes) onMinutesOpen?.(meeting.minutes.id);
@@ -533,11 +556,13 @@ export default function TimelineCanvas({
   };
   // 목록 안 일정에 띄운 호버 카드도 함께 내린다 — 목록이 사라지면 마우스가 떠날 곳이 없어 카드가 남는다 (pivit-work PW-2888).
   const handleCloseDayPopover = () => {
+    muteMoreHover(dayPopover?.dateIso ?? null);
     endCalendarEventHover();
     setDayPopover(null);
   };
   // 팝오버 안의 이벤트를 클릭하면 팝오버를 닫고 미팅 모달을 연다.
   const handleDayPopoverEventClick = (ev, rect) => {
+    muteMoreHover(dayPopover?.dateIso ?? null);
     setDayPopover(null);
     handleCalendarEventClick(ev, rect);
   };
@@ -1023,7 +1048,7 @@ export default function TimelineCanvas({
               onEventHover={handleCalendarEventHover}
               onEventHoverEnd={leaveHover}
               onMoreHover={handleMoreHover}
-              onMoreHoverEnd={leaveHover}
+              onMoreHoverEnd={handleMoreHoverEnd}
             />
           ) : (
             <CalendarWeekView
