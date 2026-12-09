@@ -284,7 +284,7 @@ export function mainProjectOf(squad) {
  * @param {Array} args.people  명부(주 소속·직군)
  * @param {Array} [args.orgUnits]  조직도 순서의 조직 단위 `{ id, name, depth }` — depth 0 이 회사 바로 아래
  * @param {string[]} [args.groupLevelNames]  스쿼드 계층 이름 — [0] 아래 층(트라이브) · [1] 위 층(그룹)
- * @param {Array} [args.squadGroups]  `{ id, level, name, color, headUserId, parentId }`
+ * @param {Array} [args.squadGroups]  `{ id, level, name, color, headUserId, headActive, parentId }` — headActive=false(휴직·퇴사)면 헤드 미지정
  */
 export function pillarModel({ squads = [], people = [], orgUnits = [], groupLevelNames = [], squadGroups = [] }) {
   const shown = squads.filter((sq) => isCountedStatus(sq.status));
