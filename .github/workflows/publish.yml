@@ -137,3 +137,11 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # 60일 지난 옛 판을 지워 조직 저장 한도(0.5GB)를 넘지 않게 한다. 기준은 스크립트 머리 주석.
+      # 정리가 실패해도 이미 낸 새 판에는 영향이 없으니 워크플로를 실패로 만들지 않는다.
+      - name: Prune old versions
+        continue-on-error: true
+        run: node scripts/prune-old-versions.mjs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
