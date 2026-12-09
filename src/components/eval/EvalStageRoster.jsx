@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import AvatarPhoto from './AvatarPhoto.jsx';
+import LoadMoreButton from '../shared/LoadMoreButton.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import { CheckCircleIcon, MailIcon } from './evalIcons.jsx';
 import Select from '../shared/Select.jsx';
@@ -20,7 +22,10 @@ function initial(name) {
   return s ? s.slice(0, 1) : '?';
 }
 
-function Group({ testId, title, tone, list, emptyLabel, renderAction }) {
+function Group({ testId, title, tone, list, emptyLabel, renderAction, pageSize, moreLabel }) {
+  // 2026-12-09 «직원 1,000명 기준» — 명단이 길면 `pageSize` 줄씩 끊어 그리고 [더 보기]로 잇는다. 머리 숫자는 전체 인원 그대로다.
+  const [limit, setLimit] = useState(pageSize > 0 ? pageSize : Infinity);
+  const shown = list.length > limit ? list.slice(0, limit) : list;
   return (
     <div className={`evmon-roster-group tone-${tone}`} data-testid={testId}>
       <div className="evmon-roster-head">
@@ -32,7 +37,7 @@ function Group({ testId, title, tone, list, emptyLabel, renderAction }) {
       {list.length === 0 ? (
         <p className="evc-empty-sub evmon-roster-empty">{emptyLabel}</p>
       ) : (
-        list.map((row) => (
+        shown.map((row) => (
           <div className="evmon-roster-row" key={row.id} data-testid={`${testId}-row`}>
             <span className="evmon-roster-person">
               <span className="evmon-roster-avatar" aria-hidden="true">
@@ -45,6 +50,13 @@ function Group({ testId, title, tone, list, emptyLabel, renderAction }) {
             <span className="evmon-roster-action">{renderAction(row)}</span>
           </div>
         ))
+      )}
+      {list.length > shown.length && (
+        <LoadMoreButton
+          label={String(moreLabel ?? '더 보기 · {{rest}}명 남음').replace('{{rest}}', list.length - shown.length)}
+          onClick={() => setLimit((n) => n + pageSize * 2)}
+          testId={`${testId}-more`}
+        />
       )}
     </div>
   );
@@ -81,6 +93,9 @@ export default function EvalStageRoster({
    */
   addLabel = '',
   onAdd,
+  /** 명단마다 한 번에 그리는 줄 수. 0(기본)이면 전부 그린다. 넘는 줄은 [더 보기](`moreLabel`, `{{rest}}` = 남은 인원)로 잇는다. */
+  pageSize = 0,
+  moreLabel,
 }) {
   if (error) {
     return (
@@ -120,6 +135,8 @@ export default function EvalStageRoster({
         title={pendingTitle}
         tone="pending"
         list={pending}
+        pageSize={pageSize}
+        moreLabel={moreLabel}
         emptyLabel={emptyLabel}
         renderAction={(row) => (
           <>
@@ -172,6 +189,8 @@ export default function EvalStageRoster({
         title={doneTitle}
         tone="done"
         list={done}
+        pageSize={pageSize}
+        moreLabel={moreLabel}
         emptyLabel={emptyLabel}
         renderAction={() => (
           <span className="evmon-roster-done">

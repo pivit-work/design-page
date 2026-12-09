@@ -86,6 +86,9 @@ export const ADMIN_CYCLE_WIZARD_LABELS = {
   tplVersionSimple: '간소형',
   tplVersionStandard: '중간형',
   tplVersionDetailed: '세분화형',
+  // 프리셋을 고쳤을 때 «중간형 · 수정됨» · AI 초안으로 채운 평가지 — 빠져 있어 «· undefined» 로 보였다(2026-12-09)
+  tplCustomized: '수정됨',
+  tplVersionAiDraft: 'AI 초안',
   tplPresetSimpleDesc: '최종 등급 + 종합 코멘트만. 소규모팀·파일럿용',
   tplPresetStandardDesc: '업적·역량·등급·코멘트 (권장)',
   tplPresetDetailedDesc: '역량 세부 척도 + 업적 + 강점 + 개선점 + 승진·보상',
@@ -218,7 +221,7 @@ export const ADMIN_CYCLE_WIZARD_LABELS = {
   // 5 캘리브레이션 위원회
   wizardCalibAdd: '캘리브레이션 추가',
   wizardCalibTurnOffHint: '캘리브레이션을 쓰지 않으면 3단계에서 끌 수 있습니다',
-  wizardCalibDoneHint: '각 위원은 소관 대상만 조정·확정, HR은 전체 조회만 (정책 §7.A)',
+  wizardCalibDoneHint: '각 위원은 소관 대상만 조정·확정, HR은 전체 조회만',
   wizardCalibGoSchedule: '3단계로',
   wizardCalibCardUntitled: '제목 없는 캘리브레이션',
   wizardCommitteeNameLabel: '캘리브레이션 이름',

@@ -597,7 +597,8 @@
 }
 .evfb-inbox-cols {
   /* 마감 · 요청자 · 요청일 · 연결 대상 · 요청 · 작성 */
-  --evfb-cols: 56px minmax(0, 3fr) 96px minmax(0, 2.4fr) minmax(0, 3.4fr) auto;
+  /* 마지막(버튼) 칸은 고정 폭 — auto 면 버튼 없는 머리 줄에서만 0 이 되어 앞 칸들이 줄마다 달리 나뉜다 */
+  --evfb-cols: 56px minmax(0, 3fr) 96px minmax(0, 2.4fr) minmax(0, 3.4fr) 104px;
   column-gap: var(--spacing-xl);
 }
 .evfb-inbox-cols .evfb-req-text {
@@ -772,7 +773,8 @@
   font-size: var(--font-size-text-sm);
 }
 .evfb-atrisk-cols {
-  --evfb-cols: minmax(0, 1.2fr) minmax(0, 2fr) 96px minmax(0, 1fr) auto;
+  /* 마지막(버튼) 칸은 고정 폭 — auto 면 버튼 없는 머리 줄에서만 0 이 되어 머리와 값 칸이 어긋난다(2026-12-09 사용자 지적) */
+  --evfb-cols: minmax(0, 1.2fr) minmax(0, 2fr) 96px minmax(0, 1fr) 96px;
 }
 .evfb-cov-cols {
   --evfb-cols: minmax(0, 1.4fr) minmax(0, 1.2fr) 72px 40px;
@@ -882,4 +884,85 @@
   font-size: var(--font-size-text-sm);
   line-height: var(--line-height-text-sm);
   color: var(--text-secondary);
+}
+
+/* ── 피드백 관리 «전체 보기» 창 (EvalFeedbackHrListModal) — 2026-12-09 사용자 지적 «피드백 필요 100명+ · 팀 50개+ 대비».
+   가운데 창 · 폭 960 · 위에 검색칸 + 정렬, 아래 목록만 스크롤(머리 줄은 위에 붙어 있다). 줄은 패널과 같은 줄. */
+.tl-group-modal.evfb-list-modal {
+  width: 960px;
+  height: auto;
+  max-width: calc(100vw - 48px);
+  max-height: calc(100vh - 48px);
+}
+.tl-group-modal.evfb-list-modal .tl-group-modal-content {
+  gap: var(--spacing-xl);
+  min-height: 0;
+  padding-bottom: var(--spacing-3xl);
+}
+.evfb-list-modal .tl-group-modal-desc {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.evfb-list-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  min-height: 0;
+}
+.evfb-list-modal-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+.evfb-list-modal-search {
+  flex: 1;
+  min-width: 0;
+}
+.evfb-list-modal-scroll {
+  height: min(560px, calc(100vh - 320px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.evfb-list-modal-scroll .evfb-rows-head,
+.evfb-list-modal-scroll .evfb-row {
+  padding-left: 0;
+  padding-right: 0;
+}
+.evfb-list-modal-scroll .evfb-rows-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-quaternary); /* 창 카드 면(modal-shell.css)과 같은 색 — 아래 줄이 비치지 않게 */
+}
+.evfb-list-modal-scroll .evfb-row {
+  min-height: 52px;
+}
+.evfb-list-modal-empty {
+  margin: 0;
+  padding: var(--spacing-4xl) 0;
+  text-align: center;
+  font-size: var(--font-size-text-sm);
+  color: var(--text-tertiary);
+}
+
+/* 패널 안 빈 상태(EvalPageEmpty · Figma 17982:83125) — 패널 좌우·아래 여백(2xl)만 */
+.evfb-fill-empty {
+  margin: 0 var(--spacing-2xl) var(--spacing-2xl);
+}
+/* 내 피드백이 비었을 때 — 흰 판 대신 빈 상태 판(Figma 17982:83125)이 아래까지 채우고, 안내 한 줄은 그 아래 맨 글자로 */
+.evfb-sheet:has(> .ev-page-empty) {
+  background: none;
+}
+.evfb-sheet:has(> .ev-page-empty) > * + * {
+  box-shadow: none;
+}
+.evfb-sheet:has(> .ev-page-empty) > .evfb-intro {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* 고정 폭 버튼 칸 안의 버튼은 오른쪽 끝에 붙는다(피드백 필요 멤버 · 받은 요청) */
+.evfb-atrisk-cols > :last-child,
+.evfb-inbox-cols > :last-child {
+  justify-self: end;
 }

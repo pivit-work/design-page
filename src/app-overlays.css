@@ -24,8 +24,10 @@
   align-items: center;
   justify-content: center;
   padding: var(--spacing-xl, 16px);
-  /* 창·드릴다운(9999)·앵커 팝오버(10000) 위. 호스트가 zIndex prop 으로 맞춘다. */
-  z-index: 10050;
+  /* 창(.tl-modal-overlay · 2147483000) 위 — 전체 창으로 뜨는 화면(셀프 리뷰 · 내 리포트 등) 안에서 연 확인 창이
+     10050 이라 창 뒤에 깔려 막만 어두워지고 창은 안 보였다(내 리포트 이의 [철회]). 고르기 목록 · 토스트(2147483100) ·
+     말풍선(2147483600)보다는 아래라 확인 창 안의 고르기 목록은 그대로 위에 뜬다. 호스트가 zIndex prop 으로 더 올릴 수 있다. */
+  z-index: 2147483050;
 }
 
 .pw-confirm-modal {

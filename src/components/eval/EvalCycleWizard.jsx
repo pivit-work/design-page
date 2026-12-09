@@ -8,6 +8,7 @@ import ChipFold from '../shared/ChipFold.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Chip from '../shared/Chip.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
+import LoadMoreButton from '../shared/LoadMoreButton.jsx';
 import Avatar from '../shared/Avatar.jsx';
 import SidePanelShell from '../shared/SidePanelShell.jsx';
 import AppConfirmModal from '../shared/ConfirmModal.jsx';
@@ -610,41 +611,41 @@ const MESSAGE_TEMPLATE_PREVIEW = {
   default: {
     subject: '[{cycleName}] {stage} 마감 D-{offset}',
     body: '{name}님, 아직 {stage}가 완료되지 않았습니다. {dueDate}까지 제출해주세요.',
-    cta: '{stage} 완료하기 → {link}',
+    cta: '{stage} 완료하기: {link}',
   },
   urgent: {
     subject: '[{cycleName}] {stage} 마감 임박: {dueDate}까지',
     body: '{name}님, {dueDate}까지 제출하지 않으면 마감 후 제출이 불가합니다. 지금 완료해주세요.',
-    cta: '지금 완료하기 → {link}',
+    cta: '지금 완료하기: {link}',
   },
   /* [PW-529] 당사자를 끈 리마인더용 — 「제출하세요」가 아니라 「지금 이런 상황입니다」다.
      받는 사람이 미제출자 본인이 아니므로 2인칭 독촉문을 쓸 수 없다. */
   report: {
     subject: '[{cycleName}] {stage} 진행 현황: {dueDate} 마감 D-{offset}',
     body: '{stage} 미제출 {pendingCount}명입니다. ({pendingList})',
-    cta: '진행 현황 보기 → {link}',
+    cta: '진행 현황 보기: {link}',
   },
   /* [PW-1997] 결과 발송·캘리브레이션은 제출하는 단계가 아니라 담당이 발송·등급 확정을 마치는
      운영 독촉이다 — 「제출해주세요」·「마감 후 제출이 불가합니다」를 쓰지 않는다. */
   share: {
     subject: '[{cycleName}] {stage} 마감 D-{offset}',
     body: '{name}님, 아직 결과 발송이 완료되지 않았습니다. {dueDate}까지 리포트 검수에서 결과를 발송해 주세요.',
-    cta: '결과 발송하러 가기 → {link}',
+    cta: '결과 발송하러 가기: {link}',
   },
   shareUrgent: {
     subject: '[{cycleName}] {stage} 마감 임박: {dueDate}까지',
     body: '{name}님, 결과 발송 마감이 {dueDate}입니다. 리포트 검수에서 지금 결과를 발송해 주세요.',
-    cta: '결과 발송하러 가기 → {link}',
+    cta: '결과 발송하러 가기: {link}',
   },
   calibration: {
     subject: '[{cycleName}] {stage} 마감 D-{offset}',
     body: '{name}님, 아직 캘리브레이션이 완료되지 않았습니다. {dueDate}까지 등급을 확정해 주세요.',
-    cta: '캘리브레이션하러 가기 → {link}',
+    cta: '캘리브레이션하러 가기: {link}',
   },
   calibrationUrgent: {
     subject: '[{cycleName}] {stage} 마감 임박: {dueDate}까지',
     body: '{name}님, 캘리브레이션 마감이 {dueDate}입니다. 지금 등급을 확정해 주세요.',
-    cta: '캘리브레이션하러 가기 → {link}',
+    cta: '캘리브레이션하러 가기: {link}',
   },
 };
 /** [PW-1997] 자기 문구를 따로 가진 단계 — 기본·마감 임박 두 템플릿만 갈아 끼운다. */
@@ -1896,7 +1897,7 @@ function TemplatePickerModal({
             onClick={() => onOpenTemplateLibrary()}
             data-testid="evc-tpl-picker-manage-library"
           >
-            {L.tplPickerManageLibrary} <ArrowRightIcon size={12} />
+            {L.tplPickerManageLibrary}
           </button>
         ) : null
       }
@@ -2186,6 +2187,12 @@ const COMMITTEE_GROUPS = [
 
 /** PW-2683 — 고른 위원 줄은 앞 5명까지 보이고 나머지는 «외 N명»으로 편다(6단계 작은 팀 이름 줄과 같은 수). */
 const COMMITTEE_CHIP_FOLD = 5;
+/** 위원 후보 목록을 한 번에 그리는 줄 수 — 넘으면 [더 보기]. */
+const COMMITTEE_LIST_PAGE = 60;
+/** «어느 캘리브레이션에도 없는 대상» 안내에 이름을 적는 묶음 수 — 넘으면 «외 N개 묶음». */
+const UNCOVERED_LABEL_FOLD = 6;
+/** 화면 모양 5단계 — 위원회가 이 수를 넘으면 카드를 세로로 다 쌓지 않고, 왼쪽 목록에서 고른 한 장만 편다(14장이면 11,000px 였다). */
+const COMMITTEE_SOLO_OVER = 5;
 /** PW-2683 — 6단계 «팀이 3명 미만인 대상자 N명» 뒤 이름은 앞 5명까지, 나머지는 «외 N명»(시안 admin_wizard-6). */
 const SMALL_TEAM_NAME_FOLD = 5;
 
@@ -2245,6 +2252,7 @@ function CommitteeCard({
   const setCommitteeExcluded = setField('excluded');
   /* 검색어는 «보기 조건»이라 카드 안에 둔다 — 초안에도 요청에도 싣지 않는다. */
   const [committeeSearch, setCommitteeSearch] = useState('');
+  const [committeeListPage, setCommitteeListPage] = useState({ q: '', limit: COMMITTEE_LIST_PAGE });
   const [committeeRosterSearch, setCommitteeRosterSearch] = useState('');
   const [committeeAddSearch, setCommitteeAddSearch] = useState('');
   const [committeeChipsOpen, setCommitteeChipsOpen] = useState(false);
@@ -2333,10 +2341,19 @@ function CommitteeCard({
         ),
       )
     : committeeCandidates;
-  const visibleCommitteeGroups = COMMITTEE_GROUPS.map((g) => ({
-    ...g,
-    items: visibleCommitteeCandidates.filter(g.test),
-  })).filter((g) => g.items.length > 0);
+  /* 2026-12-09 «직원 1,000명 기준» — 후보를 한꺼번에 다 그리면 카드 한 장에 줄이 천 개, 위원회가 열네 개면 만 사천 줄이다.
+     처음엔 COMMITTEE_LIST_PAGE 명까지만 그리고 [더 보기]로 잇는다. 검색어가 바뀌면 처음부터 다시 센다. */
+  const committeeListLimit = committeeListPage.q === committeeQuery ? committeeListPage.limit : COMMITTEE_LIST_PAGE;
+  // 묶음 순서대로 앞에서부터 «남은 칸»만큼만 그린다 — 앞 묶음이 쓴 줄 수(used)를 넘겨 가며 센다.
+  const visibleCommitteeGroups = COMMITTEE_GROUPS.reduce(
+    (acc, g) => {
+      const all = visibleCommitteeCandidates.filter(g.test);
+      const items = all.slice(0, Math.max(0, committeeListLimit - acc.used));
+      return { used: acc.used + items.length, groups: [...acc.groups, { ...g, items, total: all.length }] };
+    },
+    { used: 0, groups: [] },
+  ).groups.filter((g) => g.total > 0);
+  const committeeListRest = visibleCommitteeCandidates.length - committeeListLimit;
   // 선택은 검색 결과가 아니라 카드 상태(members)가 소유한다. 검색 결과 밖으로 밀려난
   // 선택 위원은 카드로는 안 보이지만 요약 바에서 확인·해제할 수 있어야 한다.
   const visibleCommitteeIds = new Set(visibleCommitteeCandidates.map((c) => c.id));
@@ -2958,7 +2975,7 @@ function CommitteeCard({
                   total: committeeCandidates.length,
                 })}
           </div>
-          {visibleCommitteeGroups.map((g) => (
+          {visibleCommitteeGroups.map((g, gi) => (
             <div
               key={g.key}
               data-testid={`evc-wiz-committee-group-${g.key}`}
@@ -2967,7 +2984,7 @@ function CommitteeCard({
               {L[g.labelKey] && (
               <div className="evc-wiz-committee-group-head">
                 {L[g.labelKey]}
-                <span className="evc-wiz-committee-group-count">{g.items.length}</span>
+                <span className="evc-wiz-committee-group-count">{g.total}</span>
               </div>
               )}
               <div className="evc-wiz-committee-list">
@@ -3009,6 +3026,15 @@ function CommitteeCard({
                     </button>
                   );
                 })}
+                {/* 남은 후보 — 목록 칸 안 맨 아래에서 잇는다(마지막 묶음에만). */}
+                {gi === visibleCommitteeGroups.length - 1 && committeeListRest > 0 && (
+                  <LoadMoreButton
+                    className="evc-wiz-committee-more"
+                    label={fill(L.wizardCommitteeMore ?? '더 보기 · {{rest}}명 남음', { rest: committeeListRest })}
+                    onClick={() => setCommitteeListPage({ q: committeeQuery, limit: committeeListLimit + COMMITTEE_LIST_PAGE * 2 })}
+                    testId="evc-wiz-committee-more"
+                  />
+                )}
               </div>
             </div>
           ))}
@@ -6082,7 +6108,6 @@ export default function EvalCycleWizard({
    * `setTplType` 을 부르는 진입점은 이 함수와 `loadTemplate` 둘이고, 화면에만 두면
    * 다음 진입점이 생길 때 또 뚫린다 — PW-434 의 「다른 유형도 보기」가 정확히 그랬다.
    */
-  const selectTplType = (id) => openTplSlot(id, id === tplType ? tplRound : 1);
 
   /* ── PW-1594 §5.13.2 차수별 편집 버퍼 ────────────────────────────────────────── */
   /** 지금 공유 버퍼(화면의 편집 중 값) 한 벌. */
@@ -7592,6 +7617,11 @@ export default function EvalCycleWizard({
   );
   /* PW-1460 — 카드마다 명단을 한 번 구해 완성·중복·빠진 대상 판정이 같은 명단을 본다. */
   const committeeRosters = committees.map((c) => committeeRosterOf(c, targetMembers, candidates));
+  /* 화면 모양 · 위원회가 많을 때(직원 1,000명 기준 14개) — 왼쪽 목록에서 고른 한 장만 편다. 고른 카드가 지워졌으면 첫 장. */
+  const committeeSolo = isPage && committees.length > COMMITTEE_SOLO_OVER;
+  const committeeShownKey = committees.some((c) => c.key === committeeSel)
+    ? committeeSel
+    : committees[0]?.key ?? null;
   const incompleteCommitteeCount = committees.filter(
     (c, i) => !isCommitteeCardComplete(c, committeeRosters[i]),
   ).length;
@@ -7623,7 +7653,12 @@ export default function EvalCycleWizard({
   ];
   const updateCommitteeCard = (key, fn) =>
     setCommittees((prev) => prev.map((c) => (c.key === key ? fn(c) : c)));
-  const addCommitteeCard = () => setCommittees((prev) => [...prev, newCommitteeCard()]);
+  const addCommitteeCard = () => {
+    const card = newCommitteeCard();
+    setCommittees((prev) => [...prev, card]);
+    // 한 장만 펴는 모양(큰 조직)에서는 새 카드가 바로 보이게 고른다. 다 쌓는 모양에서는 고른 줄 표시만 바뀐다.
+    setCommitteeSel(card.key);
+  };
   /* PW-550 — 사이클 관리 탭에서 지운 «이미 저장된» 카드의 세션 id. 저장 요청에 실어 서버가 그 세션만 지우게 한다 —
      «서버에 있는데 카드에 없는 것»으로 지우면, 탭을 연 뒤 캘리브레이션 화면에서 더해진 위원회까지 지운다. */
   const [removedCommitteeIds, setRemovedCommitteeIds] = useState([]);
@@ -7943,7 +7978,6 @@ export default function EvalCycleWizard({
           data-testid={`evc-wiz-exclude-${c.id}`}
         >
           {L.targetMoveOut}
-          <ArrowRightIcon size={13} />
         </button>
       </Tooltip>
     </div>
@@ -9947,15 +9981,30 @@ export default function EvalCycleWizard({
                       onClick={() => onOpenTemplateLibrary()}
                       data-testid="evc-tpl-confirm-open-library"
                     >
-                      {L.tplConfirmOpenLibrary} <ArrowRightIcon size={12} />
+                      {L.tplConfirmOpenLibrary}
                     </button>
                   )}
                 </div>
                 {confirmRows.map((row) => (
+                  /* 2026-12-09 «여기를 클릭 가능하게 · 오른쪽 중복(평가 유형 고르기)은 삭제» — 줄의 빈 자리를 누르면(또는 Enter)
+                     그 유형 · 차수를 편집 칸에 연다. 줄 안의 고르기 · 버튼은 제 일을 한다. */
                   <div
                     key={row.type}
-                    className={`evc-tpl-confirm-row${row.editing ? ' is-editing' : ''}`}
+                    className={`evc-tpl-confirm-row is-clickable${row.editing ? ' is-editing' : ''}`}
                     data-testid={`evc-tpl-confirm-row-${row.type}`}
+                    role="button"
+                    tabIndex={0}
+                    aria-current={row.editing ? 'true' : undefined}
+                    onClick={(e) => {
+                      if (!e.currentTarget.contains(e.target)) return;
+                      if (e.target.closest('button, a, input, select, textarea, label, [role="combobox"], [role="listbox"], [role="option"]')) return;
+                      openTplKey(row.type);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.target !== e.currentTarget || !isEnterKey(e)) return;
+                      e.preventDefault();
+                      openTplKey(row.type);
+                    }}
                   >
                     {/* PW-2683 — 유형 이름은 딱지가 아니라 굵은 글씨(시안 .apply-row .k). */}
                     <span className="evc-tpl-confirm-type">{row.label}</span>
@@ -10051,37 +10100,8 @@ export default function EvalCycleWizard({
 
               {/* PW-2683 — 평가 유형 · 저장된 템플릿 · 이름 · 버전 · 직급을 흰 카드 하나로(시안 admin_wizard-2). */}
               <section className="evc-wiz-card" data-testid="evc-tpl-card-type">
-              <div className="evc-wiz-card-head">
-              <span className="evc-field-label">{L.templateTypeLabel}</span>
-              {/* [PW-1888] 하나만 고르는 칸 — 공용 세그먼트 버튼(1단계 「하향 차수」와 같은 부품). */}
-              <SegmentedControl
-                className="evc-tpl-choice"
-                ariaLabel={L.templateTypeLabel}
-                value={tplType}
-                onChange={selectTplType}
-                items={TEMPLATE_TYPES.map((rt) => {
-                  // [PW-435 ③] 「흐리게」는 상태 표시일 뿐 금지가 아니다 — 눌리면
-                  // 사용자는 눌러도 되는 줄 안다. 실제로 그렇게 눌려서, 하향만 켠
-                  // 사이클에서 셀프용 템플릿이 만들어졌다. 여기서 막는다(selectTplType 에도 가드).
-                  const inCycle = reviewTypes.includes(rt.id);
-                  return {
-                    value: rt.id,
-                    disabled: !inCycle,
-                    title: inCycle ? undefined : L.tplTypeNotInCycleHint,
-                    testId: `evc-tpl-type-${rt.id}`,
-                    label: inCycle ? (
-                      L[rt.nameKey]
-                    ) : (
-                      <>
-                        <LockIcon size={11} />
-                        {L[rt.nameKey]}
-                        <span className="evc-type-chip-lock">{L.tplTypeNotInCycle}</span>
-                      </>
-                    ),
-                  };
-                })}
-              />
-              </div>
+              {/* 2026-12-09 — 카드 머리의 «이 템플릿의 평가 유형» 세그먼트(셀프·동료·상향·하향)는 왼쪽 «이 사이클에 적용할 템플릿»
+                  줄 누르기와 같은 일이라 뺐다. 사이클에 없는 유형은 왼쪽 목록에 애초에 없다(confirmSlots). */}
 
               {/* [PW-1594 · 정책 §5.13.2] 하향 차수 칩 — 하향을 편집 중이고 차수가 2 이상일 때만. 칩 = 지금
                   편집 중인 차수, 점 = 상태 3종(미확정 회색 · 확정 초록 · 확정·수정 중 노랑 — §5.10-D 와 같은 뜻).
@@ -10089,25 +10109,7 @@ export default function EvalCycleWizard({
                   다르면 칩 줄 아래 빨간 줄 — 진행은 막지 않고 오픈에서 막는다(§5.13.5 ②). */}
               {tplType === 'leader' && roundsInUse > 1 && (
                 <div className="evc-tpl-rounds" data-testid="evc-tpl-rounds">
-                  <div className="evc-tpl-rounds-row">
-                    <span className="evc-tpl-rounds-label">{L.leaderRoundsLabel}</span>
-                    {Array.from({ length: roundsInUse }, (_, i) => i + 1).map((k) => {
-                      const row = confirmRowOf(leaderPhaseId(k));
-                      const dot = row?.confirmed ? (row.dirty ? 'dirty' : 'done') : 'none';
-                      return (
-                        <Chip
-                          key={k}
-                          selected={k === tplRound}
-                          onClick={() => openTplSlot('leader', k)}
-                          icon={<span className={`evc-tpl-round-dot is-${dot}`} aria-hidden />}
-                          data-testid={`evc-tpl-round-${k}`}
-                          data-state={dot}
-                        >
-                          {leaderRoundShort(k)}
-                        </Chip>
-                      );
-                    })}
-                  </div>
+                  {/* 차수 칩 줄(1차 · 2차 …)도 왼쪽 «하향 리뷰 · k차» 줄과 같은 일이라 뺐다(2026-12-09). */}
                   {tplRound > 1 && !roundStarted(tplRound) && (
                     <div className="evc-tpl-round-start" data-testid="evc-tpl-round-start">
                       <span className="evc-tpl-round-start-title">
@@ -10719,7 +10721,7 @@ export default function EvalCycleWizard({
                           onClick={() => onOpenTemplateLibrary()}
                           data-testid="evc-tpl-saved-open-library"
                         >
-                          {L.templateViewInLibrary} <ArrowRightIcon size={12} />
+                          {L.templateViewInLibrary}
                         </button>
                       </>
                     )}
@@ -11458,7 +11460,7 @@ export default function EvalCycleWizard({
                                   onClick={() => goToTemplateStep(ph.id)}
                                   data-testid={`evc-sched-tpl-change-${ph.id}`}
                                 >
-                                  {L.tplConfirmGoChange} <ArrowRightIcon size={12} />
+                                  {L.tplConfirmGoChange}
                                 </button>
                               </div>
                             ) : (
@@ -11490,7 +11492,7 @@ export default function EvalCycleWizard({
                                   onClick={() => goToTemplateStep(ph.id)}
                                   data-testid={`evc-sched-tpl-goto-${ph.id}`}
                                 >
-                                  {L.tplConfirmGoSet} <ArrowRightIcon size={12} />
+                                  {L.tplConfirmGoSet}
                                 </button>
                               </div>
                             )}
@@ -12353,7 +12355,6 @@ export default function EvalCycleWizard({
                                   data-testid={`evc-wiz-group-exclude-${g.id}`}
                                 >
                                   {L.targetMoveOut}
-                                  <ArrowRightIcon size={13} />
                                 </button>
                               </div>
                           );
@@ -12671,20 +12672,31 @@ export default function EvalCycleWizard({
                       </button>
                     )}
                   </div>
+                  <div className="evc-s5-items">
                   {committees.map((card, i) => {
                     const chair = committeeCandidates.find((m) => m.id === card.members[0]);
+                    const done = isCommitteeCardComplete(card, committeeRosters[i]);
                     return (
                       <button
                         key={card.key}
                         type="button"
-                        className={`evc-s5-item${committeeSel === card.key ? ' is-sel' : ''}`}
+                        className={`evc-s5-item${(committeeSolo ? committeeShownKey : committeeSel) === card.key ? ' is-sel' : ''}`}
+                        aria-current={committeeSolo && committeeShownKey === card.key ? 'true' : undefined}
                         onClick={() => {
                           setCommitteeSel(card.key);
                           document.getElementById(card.key)?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
                         }}
                         data-testid={`evc-wiz-s5-item-${i}`}
                       >
-                        <span className="evc-s5-item-name">{card.name.trim() || fill(L.wizardCalibCardUntitled, { n: i + 1 })}</span>
+                        <span className="evc-s5-item-name">
+                          {card.name.trim() || fill(L.wizardCalibCardUntitled, { n: i + 1 })}
+                          {/* 한 장만 펴면 덜 채운 카드가 화면 밖에 있다 — 목록 줄에도 같은 딱지를 단다. */}
+                          {committeeSolo && !done && (
+                            <StatusBadge tone="warning">
+                              {L.wizardCalibCardIncomplete ?? '미완성'}
+                            </StatusBadge>
+                          )}
+                        </span>
                         <span className="evc-s5-item-meta">
                           {fill(L.s5ListMeta, { targets: committeeRosters[i]?.length ?? 0, members: card.members.length })}
                         </span>
@@ -12692,6 +12704,7 @@ export default function EvalCycleWizard({
                       </button>
                     );
                   })}
+                  </div>
                 </aside>
               )}
               {/* PW-822 — 잠겨도 «내용은 보인다». 입력은 fieldset 하나로 한꺼번에 막는다 —
@@ -12790,13 +12803,18 @@ export default function EvalCycleWizard({
                       {fill(
                         L.wizardCalibUncovered ??
                           '아직 어느 캘리브레이션에도 없는 대상 — {{labels}}',
-                        { labels: uncoveredCommitteeLabels.join(', ') },
+                        { labels: uncoveredCommitteeLabels.slice(0, UNCOVERED_LABEL_FOLD).join(', ') },
                       )}
+                      {/* 2026-12-09 — 팀이 100개를 넘는 회사에서는 묶음이 수백 개라 안내가 화면 한 장을 덮었다. 앞의 몇 개만 적고 나머지는 수로. */}
+                      {uncoveredCommitteeLabels.length > UNCOVERED_LABEL_FOLD &&
+                        fill(L.wizardCalibUncoveredMore ?? ' 외 {{count}}개 묶음', {
+                          count: uncoveredCommitteeLabels.length - UNCOVERED_LABEL_FOLD,
+                        })}
                     </span>
                   )}
                 </div>
               )}
-              {committees.map((card, i) => (
+              {committees.map((card, i) => (committeeSolo && card.key !== committeeShownKey ? null : (
                 <CommitteeCard
                   key={card.key}
                   index={i}
@@ -12826,16 +12844,18 @@ export default function EvalCycleWizard({
                   optionName={optionName}
                   complete={isCommitteeCardComplete(card, committeeRosters[i])}
                 />
-              ))}
+              )))}
               {!committeeLocked && (
-                <button
-                  type="button"
+                /* 2026-12-09 «점선 테두리 상자 버튼 금지» — 표준 Button 으로. */
+                <Button
+                  variant="secondary"
+                  size="sm"
                   className="evc-wiz-calib-add"
                   onClick={addCommitteeCard}
                   data-testid="evc-wiz-calib-add"
                 >
                   {L.wizardCalibAdd ?? '+ 캘리브레이션 추가'}
-                </button>
+                </Button>
               )}
               </fieldset>
             </div>
@@ -12869,7 +12889,6 @@ export default function EvalCycleWizard({
                             onClick={c.key === 'leader' ? goToLeaderSection : () => goToTemplateStep(s6MissingTpl[0]?.type)}
                           >
                             {c.goLabel}
-                            <ArrowRightGlyph size={14} aria-hidden="true" />
                           </button>
                         )}
                       </div>
@@ -12912,7 +12931,6 @@ export default function EvalCycleWizard({
                     data-testid="evc-wiz-open-block-leader-go"
                   >
                     {L.leaderAsgGoConfirm}
-                    <ArrowRightGlyph size={13} aria-hidden="true" />
                   </Button>
                 </div>
               )}
@@ -12928,7 +12946,6 @@ export default function EvalCycleWizard({
                     data-testid="evc-wiz-open-block-grades-go"
                   >
                     {fill(L.leaderOpenBlockGoGrades, { round: firstMismatchRound ?? 1 })}
-                    <ArrowRightGlyph size={13} aria-hidden="true" />
                   </Button>
                 </div>
               )}
@@ -13008,7 +13025,6 @@ export default function EvalCycleWizard({
                           data-testid="evc-wiz-summary-tpl-go"
                         >
                           {L.tplConfirmSummaryGo}
-                          <ArrowRightGlyph size={12} aria-hidden="true" />
                         </Button>
                       </span>
                     )}
@@ -13057,7 +13073,6 @@ export default function EvalCycleWizard({
                           data-testid="evc-wiz-summary-leader-go"
                         >
                           {L.leaderAsgGoConfirm}
-                          <ArrowRightGlyph size={12} aria-hidden="true" />
                         </Button>
                       </b>
                     )}
@@ -13251,22 +13266,24 @@ export default function EvalCycleWizard({
     </>
   );
 
+  // 단일 단계에는 「이전」도 「취소」도 없다 — 나가는 길은 탭 줄이다.
+  // 2026-12-09 «이전 · 다음을 한 묶음으로 오른쪽에 · 다음 옆 화살표 삭제» — 1단계의 [취소](나가기)만 왼쪽에 두고,
+  // 2단계부터의 [이전]은 오른쪽 [다음] 바로 왼쪽에 붙인다. 버튼 안 화살표는 아이콘까지 뺀다.
+  const prevButton = !isSingleStep && (
+    <button
+      type="button"
+      className="evc-btn is-ghost"
+      disabled={step > 0 && leaderConfirming}
+      onClick={step === 0 ? requestClose : () => goStep(step - 1)}
+      data-testid="evc-wiz-prev"
+    >
+      {step === 0 ? L.cancel : L.prev}
+    </button>
+  );
+
   const wizardFooter = (
         <div className="evc-wiz-footer">
-          {/* 단일 단계에는 「이전」도 「취소」도 없다 — 나가는 길은 탭 줄이다. */}
-          {!isSingleStep && (
-            <button
-              type="button"
-              className="evc-btn is-ghost"
-              disabled={step > 0 && leaderConfirming}
-              onClick={step === 0 ? requestClose : () => goStep(step - 1)}
-              data-testid="evc-wiz-prev"
-            >
-              {/* 화면 모양은 시안 «← 이전» · «다음 →» 처럼 화살표를 붙인다. */}
-              {isPage && step > 0 && <ArrowLeftGlyph size={16} aria-hidden="true" />}
-              {step === 0 ? L.cancel : L.prev}
-            </button>
-          )}
+          {step === 0 && prevButton}
 
           {/* PW-119 와 같은 방식 — 버튼을 비활성으로만 두면 왜 안 눌리는지 알 길이 없다. */}
           {/* [PW-435 ②] 평가 종류 0종. 단계가 평가 종류를 따르게 된 이상 0종 사이클에는
@@ -13300,6 +13317,7 @@ export default function EvalCycleWizard({
             )}
             {/* 화면 모양은 임시저장 자리가 «← 제목» 줄 오른쪽이다(시안 «저장됨 19:53 · 임시저장»). */}
             {!isPage && draftTools}
+            {step > 0 && prevButton}
             {!isSingleStep && step < steps.length - 1 ? (
               <button
                 type="button"
@@ -13309,7 +13327,6 @@ export default function EvalCycleWizard({
                 data-testid="evc-wiz-next"
               >
                 {L.next}
-                {isPage && <ArrowRightGlyph size={16} aria-hidden="true" />}
               </button>
             ) : (
               <button

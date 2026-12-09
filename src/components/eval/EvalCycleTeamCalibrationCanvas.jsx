@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import EvalPageEmpty from './EvalPageEmpty.jsx';
 import AvatarPhoto from './AvatarPhoto';
 import LoadMoreButton from '../shared/LoadMoreButton.jsx';
 import Button from '../shared/Button.jsx';
@@ -227,9 +228,7 @@ export default function EvalCycleTeamCalibrationCanvas({
         <p className="evtcx-body">{cycle?.name ? `${cycle.name} · ${L.resultDesc}` : L.resultDesc}</p>
 
         {rows.length === 0 && (
-          <div className="evtcx-empty" data-testid="evtcal-empty">
-            <p className="evtcx-empty-title">{L.empty}</p>
-          </div>
+          <EvalPageEmpty data-testid="evtcal-empty" title={L.empty} />
         )}
 
         {/* 위원회가 바꾼 팀원 — 등급 흐름과 이의가 한 자리에서 상태만 바뀐다 */}

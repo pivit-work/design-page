@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useCallback, useEffect } from 'react';
+import EvalPageEmpty from './EvalPageEmpty.jsx';
 import Toast from '../shared/Toast.jsx';
 import { isNotifiedFailure } from '../shared/notifiedFailure.js';
 import Button from '../shared/Button.jsx';
@@ -6,7 +7,7 @@ import TextArea from '../shared/TextArea.jsx';
 import Select from '../shared/Select.jsx';
 import FeedbackThreadPanel from './FeedbackThreadPanel.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
-import { TargetIcon, CpuIcon, MailIcon, SparkleIcon, ClockIcon, ArrowRightIcon, ArrowDownIcon, CheckCircleIcon, AlertIcon, ChevronDownIcon, ChevronUpIcon } from './evalIcons';
+import { TargetIcon, CpuIcon, MailIcon, SparkleIcon, ClockIcon, ArrowRightIcon, CheckCircleIcon, AlertIcon, ChevronDownIcon, ChevronUpIcon } from './evalIcons';
 import Avatar from '../shared/Avatar.jsx';
 import Chip from '../shared/Chip.jsx';
 import FeedbackOkrLists from './FeedbackOkrLists.jsx';
@@ -303,9 +304,8 @@ function InboxScreen({ requests, L, titleHelp, onOpen, loading = false, failed =
       {loading ? (
         <div className="evfb-skel"><SkeletonList count={3} height={44} data-testid="fbmgr-inbox-skeleton" /></div>
       ) : failed ? null : requests.length === 0 ? (
-        <div className="evfb-fill" data-testid="fbmgr-inbox-empty">
-          <p className="evfb-fill-title">{L.inboxEmpty}</p>
-          <p className="evfb-fill-sub">{L.inboxEmptyHint}</p>
+        <div className="evfb-fill-empty" data-testid="fbmgr-inbox-empty">
+          <EvalPageEmpty title={L.inboxEmpty} description={L.inboxEmptyHint} />
         </div>
       ) : (
         <>
@@ -339,7 +339,7 @@ function InboxScreen({ requests, L, titleHelp, onOpen, loading = false, failed =
                   <span className="evfb-ellipsis evfb-strong" title={target || undefined}>{target}</span>
                   <span className="evfb-req-text">{req.text}</span>
                   <Button variant="secondary" size="sm" onClick={() => onOpen?.(req)} data-testid={`fbmgr-inbox-open-${req.id}`}>
-                    {L.inboxWrite} <ArrowRightIcon size={14} />
+                    {L.inboxWrite}
                   </Button>
                 </div>
               );
@@ -399,9 +399,8 @@ function TeamListScreen({ team, L, titleHelp, onSelect, loading = false, failed 
       {loading ? (
         <div className="evfb-skel"><SkeletonList count={3} height={44} data-testid="fbmgr-team-skeleton" /></div>
       ) : failed ? null : members.length === 0 ? (
-        <div data-testid="fbmgr-team-empty" className="evfb-fill">
-          <p className="evfb-fill-title">{L.emptyTeam}</p>
-          {L.emptyTeamHint && <p className="evfb-fill-sub">{L.emptyTeamHint}</p>}
+        <div data-testid="fbmgr-team-empty" className="evfb-fill-empty">
+          <EvalPageEmpty title={L.emptyTeam} description={L.emptyTeamHint} />
         </div>
       ) : (
         <div className="evfb-rows">
@@ -801,7 +800,7 @@ function RequestBubble({ item, L, targetLabel = null }) {
         <span className="fbmgr-cm-name">{item.author?.name}</span>
         {!toMe && item.recipient && (
           <span className="fbmgr-cm-sub">
-            → {item.recipient.name} ({item.recipientKind === 'peer' ? L.kindPeer : L.kindManager})
+            <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span> {item.recipient.name} ({item.recipientKind === 'peer' ? L.kindPeer : L.kindManager})
           </span>
         )}
         <Chip tone="accent" icon={<MailIcon size={11} />}>{toMe ? L.incomingReq : L.requestChip}</Chip>
@@ -1071,7 +1070,7 @@ function IncomingRequestsSection({ requests, krBlocks, initBlocks, orphans = [],
                   onClick={() => onAnswer(target)}
                   data-testid={`fbmgr-incoming-answer-${it.id}`}
                 >
-                  {L.answerRequest} <ArrowDownIcon size={14} />
+                  {L.answerRequest}
                 </Button>
               )}
             </div>

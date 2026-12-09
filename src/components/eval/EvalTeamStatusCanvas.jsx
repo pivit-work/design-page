@@ -1,4 +1,5 @@
 import ConfirmModal from '../shared/ConfirmModal.jsx';
+import EvalPageEmpty from './EvalPageEmpty.jsx';
 import Button from '../shared/Button.jsx';
 import { ChevronRightIcon, InfoIcon } from './evalIcons.jsx';
 
@@ -175,14 +176,17 @@ export default function EvalTeamStatusCanvas({
             ) : null}
           </div>
         ) : empty ? (
-          <div className="evts-fill" data-testid="evts-empty">
-            <p className="evts-fill-title">{empty.title}</p>
-            {empty.body ? <p>{empty.body}</p> : null}
-            {empty.actionLabel && empty.onAction ? (
-              <Button variant="secondary" size="sm" className="evts-fill-btn" onClick={empty.onAction}>
-                {empty.actionLabel}
-              </Button>
-            ) : null}
+          <div className="evts-fill-empty">
+            <EvalPageEmpty
+              data-testid="evts-empty"
+              title={empty.title}
+              description={empty.body}
+              actions={empty.actionLabel && empty.onAction ? (
+                <Button variant="secondary" size="sm" className="evts-fill-btn" onClick={empty.onAction}>
+                  {empty.actionLabel}
+                </Button>
+              ) : null}
+            />
           </div>
         ) : (
           <>

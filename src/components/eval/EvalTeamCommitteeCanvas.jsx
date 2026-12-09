@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import EvalPageEmpty from './EvalPageEmpty.jsx';
 import Button from '../shared/Button.jsx';
 import { AlertIcon } from './evalIcons.jsx';
 import { ArrowRightGlyph } from '../shared/lineIcons.jsx';
@@ -54,7 +55,7 @@ const DEFAULT_LABELS = {
   evidenceTitle: '평가 상세',
   okrRate: 'OKR 달성률',
   okrPrivate: '비공개',
-  noteTitle: '매니저 → 캘리브레이션 위원회 전달 내용',
+  noteTitle: '매니저가 캘리브레이션 위원회에 전달한 내용',
   noteTag: 'CONFIDENTIAL',
   noteSub: '피평가자 비공개',
   noteAuthor: '작성: {name} · 하향 리뷰 작성 시 위원회 전용으로 남긴 의견',
@@ -140,9 +141,7 @@ export default function EvalTeamCommitteeCanvas({
   if (!calibrationEnabled) {
     return (
       <div className="evc-root evtcx-root">
-        <div className="evtcx-empty" data-testid="evtcm-calib-off">
-          <p className="evtcx-empty-title">{invitedWhileOff ? L.calibOffInvited : L.calibOff}</p>
-        </div>
+        <EvalPageEmpty fill data-testid="evtcm-calib-off" title={invitedWhileOff ? L.calibOffInvited : L.calibOff} />
       </div>
     );
   }
@@ -187,9 +186,7 @@ export default function EvalTeamCommitteeCanvas({
           <EvalBoldText text={L.listGuide} />
         </p>
         {committees.length === 0 && (
-          <div className="evtcx-empty" data-testid="evtcm-empty">
-            <p className="evtcx-empty-title">{L.empty}</p>
-          </div>
+          <EvalPageEmpty data-testid="evtcm-empty" title={L.empty} />
         )}
         {/* 위원회가 하나면 고를 것이 없어 줄을 두지 않는다(시안 single) */}
         {committees.length > 1 && (

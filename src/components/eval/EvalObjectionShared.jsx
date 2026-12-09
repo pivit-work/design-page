@@ -1,3 +1,4 @@
+import { ArrowRightIcon } from './evalIcons.jsx';
 import { useState } from 'react';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Button from '../shared/Button.jsx';
@@ -361,7 +362,7 @@ export function ObjectionDecisionForm({
               <span>{confirmBody ?? L.confirmBody}</span>
               <NoteText tone="read" data-testid="evobj-confirm-summary">
                 {result === 'accepted' ? L.resultAccepted : L.resultRejected}
-                {changed ? ` · ${gradeLabel(item.currentGradeKey)} → ${gradeLabel(grade)}` : ''}
+                {changed ? <>{' · '}{gradeLabel(item.currentGradeKey)} <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span> {gradeLabel(grade)}</> : ''}
               </NoteText>
               <NoteText tone="read">{fill(L.confirmRecipients, { n: share.length })}</NoteText>
               {failed ? <FieldError data-testid="evobj-confirm-error">{failed}</FieldError> : null}
@@ -421,7 +422,7 @@ export function ObjectionDecisionResult({
           <div>
             <div className="evs-cw-review-k">{L.changedGradeLabel}</div>
             <div className="evs-cw-review-v" data-testid="evobj-result-grade">
-              {decision.gradeBeforeLabel ?? L.noneLabel} → {decision.gradeAfterLabel}
+              {decision.gradeBeforeLabel ?? L.noneLabel} <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span> {decision.gradeAfterLabel}
             </div>
           </div>
         ) : null}

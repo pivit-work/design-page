@@ -266,6 +266,8 @@ export default function EvalUpwardReviewCanvas({
   aiDraftAllButton = true,
   // 폼의 «작성 진행» 칩 줄(EvalCycleMemberCanvas `progressChips`) — 기본은 종전대로. false 면 원본 시안의 머리 진행 막대.
   progressChips = true,
+  // 창 모양 — 'pds' 면 셀프 · 동료 리뷰 작성 창과 같은 시안 모양(EvalCycleMemberCanvas `sheetLook`). 기본은 종전대로.
+  sheetLook = 'default',
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
 
@@ -411,6 +413,7 @@ export default function EvalUpwardReviewCanvas({
       closeLabel={closeLabel}
       aiDraftAllButton={aiDraftAllButton}
       progressChips={progressChips}
+      sheetLook={sheetLook}
       // 항목별 공개 안내는 앱이 항목 설정으로 조립한 글(visibilityNote)이 있을 때만 그린다 — 없으면 그 줄은
       // 옛 항목 필드(visibleToRoles)를 읽어 「피평가자 본인에게도 공개됩니다」라고 적어 위 익명 안내와 반대로
       // 말한다. [PW-2426] 구성원 정책 §5U.3-A ②-A · 항목 이름 줄(②)도 같은 자리에 붙는다.

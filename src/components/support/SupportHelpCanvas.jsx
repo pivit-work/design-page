@@ -6,8 +6,6 @@ import SearchInput from '../shared/SearchInput.jsx';
 import { SkeletonList } from '../shared/Skeleton.jsx';
 import {
   AlertTriangleGlyph,
-  ArrowLeftGlyph,
-  ArrowRightGlyph,
   BookOpenGlyph,
   CheckGlyph,
   CloseGlyph,
@@ -277,7 +275,6 @@ export default function SupportHelpCanvas({
           {onBack && (
             <div>
               <Button variant="ghost" size="sm" onClick={() => onBack()} data-testid="support-help-back">
-                <ArrowLeftGlyph size={14} />
                 {labels.back}
               </Button>
             </div>
@@ -321,7 +318,6 @@ export default function SupportHelpCanvas({
             </div>
             <Button variant="primary" onClick={() => onAsk?.()} data-testid="support-help-ask">
               {labels.ask}
-              <ArrowRightGlyph size={16} />
             </Button>
           </div>
         </article>

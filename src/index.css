@@ -55,6 +55,9 @@
   --font-size-display-xs: 24px;
   --font-size-text-lg: 18px;
   --font-size-text-md: 16px;
+  /* PDS V1.0 «Text md» = 14/24 (tokens.css --fontSize-textMd). 위 옛 별칭(16px)과 값이 달라 따로 둔다 —
+     페이지 머리 오른쪽 CTA 버튼(Figma 17753:20965 Buttons md)이 쓴다. */
+  --font-size-pds-text-md: calc(var(--fontSize-textMd) * 1px);
   --font-size-text-sm: 14px;
   --font-size-text-xs: 12px;
 

@@ -9,6 +9,8 @@ import EvalShellHeadTools from './EvalShellHeadTools.jsx';
 import Avatar from '../shared/Avatar.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import { SkeletonList } from '../shared/Skeleton.jsx';
+import EvalFeedbackHrListModal from './EvalFeedbackHrListModal.jsx';
+import EvalPageEmpty from './EvalPageEmpty.jsx';
 
 /**
  * EvalFeedbackHrCanvas — 피드백 관리 (HR 대시보드, v2 재설계).
@@ -126,6 +128,27 @@ const DEFAULT_LABELS = {
   toastChannelEmail: '이메일',
   toastPartial: '일부 채널 발송 실패',
   toastError: '발송에 실패했습니다',
+  // [2026-12-09 사용자 지적 «피드백 필요 100명+ · 팀 50개+ 대비»] 패널은 급한 몇 줄만, 전체는 가운데 창(검색 · 정렬)
+  viewAllPeople: '전체 {n}명 보기',
+  viewAllTeams: '전체 {n}개 팀 보기',
+  atRiskPreviewNote: '오래 못 받은 순 {shown}명만 보입니다 · 전체 {total}명',
+  teamsPreviewNote: '커버리지 낮은 {shown}개 팀만 보입니다 · 전체 {total}개 팀',
+  managersPreviewNote: '활동 점수 낮은 {shown}명만 보입니다 · 전체 {total}명',
+  listCount: '전체 {total}{unit}',
+  listCountFiltered: '전체 {total}{unit} 중 {shown}{unit}',
+  unitTeams: '개 팀',
+  searchMembers: '이름 · 직무 · 소속 · 매니저로 검색',
+  searchTeams: '팀 이름으로 검색',
+  searchManagers: '매니저 · 팀 이름으로 검색',
+  sortAria: '정렬',
+  sortUrgent: '오래된 순',
+  sortName: '이름순',
+  sortTeamName: '팀 이름순',
+  sortLow: '낮은 순',
+  sortHigh: '높은 순',
+  sortRank: '순위순',
+  sortScoreLow: '점수 낮은 순',
+  listEmpty: '검색 결과가 없습니다',
   csvEmpty: '내보낼 데이터가 없습니다',
   exportFailed: '내보내기 실패',
 };
@@ -147,6 +170,16 @@ function fmtLabel(tpl, vars) {
 }
 /** PW-1047 ⑥ 팀 커버리지 막대에 긋는 기준선. 아래 초록 문턱과 같은 값이다. */
 const COVERAGE_TARGET_PCT = 90;
+
+/**
+ * 패널에 바로 보이는 줄 수 — 이보다 많으면 급한 것부터 이만큼만 보이고 [전체 N명 보기] 창에서 다 본다
+ * (2026-12-09 사용자 지적: 피드백 필요 100명+ · 팀 50개+ 조직). 앱이 `previewLimits` 로 바꿀 수 있다.
+ */
+const PREVIEW_LIMITS = { atRisk: 6, teams: 6, managers: 8 };
+const byName = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), 'ko');
+/** 오래 못 받은 순 — 한 번도 못 받은(미작성) 사람이 맨 앞, 그다음 지난 날수가 큰 순. */
+const urgencyOf = (m) => (m.lastFeedbackAt == null ? Number.MAX_SAFE_INTEGER : m.daysSince ?? 0);
+const byUrgency = (a, b) => urgencyOf(b) - urgencyOf(a);
 
 /** 알림 토스트가 떠 있는 시간 — 정책 §3.1 「2.5초 자동 소멸」. */
 const TOAST_MS = 2500;
@@ -235,14 +268,26 @@ function KpiRow({ kpi, L, head }) {
           </div>
         ))}
       </div>
-      {kpi.total === 0 && (
-        <p className="evfb-panel-foot" data-testid="fbhr-no-data" style={{ paddingTop: 0 }}>{L.noData}</p>
-      )}
     </section>
   );
 }
 
-function TeamCoverage({ teams, L }) {
+function teamRow(t, L) {
+  // 팀 이름 · «덮음/전체명 · 평균 N일» · 막대 · % — 막대 색은 % 색과 같은 문턱. 기준선(PW-1047 ⑥)은 막대 위 점선으로 남긴다.
+  return (
+    <div key={t.team} className="evfb-row evfb-cov-cols">
+      <span className="evfb-ellipsis evfb-strong" title={t.team}>{t.team}</span>
+      <span className="evfb-ellipsis evfb-person-role">{fmtLabel(L.teamCoveredLine, { covered: t.covered, total: t.total, avg: t.avgInterval })}</span>
+      <span style={{ position: 'relative', display: 'block' }}>
+        <span className="evfb-bar"><span className={covTone(t.ratePct)} style={{ width: `${Math.min(100, t.ratePct)}%` }} /></span>
+        <span aria-hidden data-testid="fbhr-coverage-target" className="evfb-bar-target" style={{ left: `${COVERAGE_TARGET_PCT}%` }} />
+      </span>
+      <span className="is-num evfb-strong">{t.ratePct}%</span>
+    </div>
+  );
+}
+
+function TeamCoverage({ teams, L, limit, onViewAll }) {
   if (!teams || teams.length === 0) {
     return (
       <Panel title={L.teamCoverageTitle} data-testid="fbhr-teams-empty">
@@ -250,30 +295,72 @@ function TeamCoverage({ teams, L }) {
       </Panel>
     );
   }
-  // 팀 이름 · «덮음/전체명 · 평균 N일» · 막대 · % — 막대 색은 % 색과 같은 문턱. 기준선(PW-1047 ⑥)은 막대 위 점선으로 남긴다.
+  // 팀이 많으면(50개+) 커버리지 낮은 팀부터 limit 개만 — 손이 가야 할 팀이 먼저 보이게.
+  const cut = teams.length > limit;
+  const shown = cut ? [...teams].sort((a, b) => a.ratePct - b.ratePct).slice(0, limit) : teams;
   return (
-    <Panel title={L.teamCoverageTitle}>
+    <Panel
+      title={L.teamCoverageTitle}
+      tools={cut ? (
+        <Button variant="secondary" size="sm" onClick={onViewAll} data-testid="fbhr-teams-all">{fmtLabel(L.viewAllTeams, { n: teams.length })}</Button>
+      ) : null}
+    >
       <div className="evfb-rows">
-        {teams.map((t) => (
-          <div key={t.team} className="evfb-row evfb-cov-cols">
-            <span className="evfb-ellipsis evfb-strong" title={t.team}>{t.team}</span>
-            <span className="evfb-ellipsis evfb-person-role">{fmtLabel(L.teamCoveredLine, { covered: t.covered, total: t.total, avg: t.avgInterval })}</span>
-            <span style={{ position: 'relative', display: 'block' }}>
-              <span className="evfb-bar"><span className={covTone(t.ratePct)} style={{ width: `${Math.min(100, t.ratePct)}%` }} /></span>
-              <span aria-hidden data-testid="fbhr-coverage-target" className="evfb-bar-target" style={{ left: `${COVERAGE_TARGET_PCT}%` }} />
-            </span>
-            <span className="is-num evfb-strong">{t.ratePct}%</span>
-          </div>
-        ))}
+        {shown.map((t) => teamRow(t, L))}
       </div>
       <p data-testid="fbhr-coverage-legend" className="evfb-panel-foot">
+        {cut && <span data-testid="fbhr-teams-preview-note">{fmtLabel(L.teamsPreviewNote, { shown: shown.length, total: teams.length })} · </span>}
         {fmtLabel(L.coverageTargetLegend, { pct: COVERAGE_TARGET_PCT })}
       </p>
     </Panel>
   );
 }
 
-function AtRiskMembers({ atRisk, L, onNudge, isSent }) {
+function AtRiskHead({ L }) {
+  return (
+    <div className="evfb-rows-head evfb-atrisk-cols">
+      <span>{L.colMember}</span>
+      <span>{L.colRoleDept}</span>
+      <span>{L.colLastFeedback}</span>
+      <span>{L.colManager}</span>
+      <span />
+    </div>
+  );
+}
+function atRiskRow(m, { L, onNudge, isSent }) {
+  const sent = isSent('request', null, m.id);
+  return (
+    <div key={m.id} className="evfb-row evfb-atrisk-cols">
+      <PersonMini name={m.name} photo={m.avatar} />
+      {/* 「역할 · 팀」 (정책 §2.4) — 역할(직무)이 없으면 팀만. */}
+      <span className="evfb-ellipsis" data-testid={`fbhr-atrisk-sub-${m.id}`}>{[m.role, m.department].filter(Boolean).join(' · ')}</span>
+      <span className={`evfb-status ${m.urgent ? 'is-danger' : 'is-warning'}`}>
+        {m.lastFeedbackAt == null ? L.notWritten : `${m.daysSince}${L.daysOver}`}
+      </span>
+      <span className="evfb-ellipsis" title={m.managerName || undefined}>{m.managerName || '-'}</span>
+      {/* 못 누르는 이유를 말풍선으로 (정책 §3.3·§8-1). 읽기만(pivit-work PW-3286)이면 onNudge 가 없어 그리지 않는다 */}
+      {onNudge ? (
+        <Tooltip content={!m.managerName ? L.noManagerTooltip : sent ? L.sentTooltip : null}>
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            disabled={!m.managerName || sent}
+            onClick={() => onNudge({ type: 'request', targetManagerId: m.managerId, targetManagerName: m.managerName, memberId: m.id, memberName: m.name })}
+            data-testid={`fbhr-nudge-atrisk-${m.id}`}
+          >
+            {!m.managerName ? L.noManager : sent ? L.sent : L.nudgeManager}
+          </Button>
+        </Tooltip>
+      ) : <span />}
+    </div>
+  );
+}
+
+function AtRiskMembers({ atRisk, L, onNudge, isSent, limit, onViewAll }) {
+  // 100명이 넘어도 패널은 오래 못 받은 순 limit 명만 — 나머지는 [전체 N명 보기] 창에서.
+  const cut = atRisk.length > limit;
+  const shown = cut ? [...atRisk].sort(byUrgency).slice(0, limit) : atRisk;
   return (
     <Panel
       title={L.atRiskTitle}
@@ -283,6 +370,9 @@ function AtRiskMembers({ atRisk, L, onNudge, isSent }) {
           {atRisk.length}{L.unitPeople}
         </span>
       }
+      tools={cut ? (
+        <Button variant="secondary" size="sm" onClick={onViewAll} data-testid="fbhr-atrisk-all">{fmtLabel(L.viewAllPeople, { n: atRisk.length })}</Button>
+      ) : null}
     >
       {atRisk.length === 0 ? (
         // 기획 문구의 🎉 는 화면에 이모지를 쓰지 않는 규칙에 따라 같은 자리의 체크 아이콘으로 그린다.
@@ -291,50 +381,71 @@ function AtRiskMembers({ atRisk, L, onNudge, isSent }) {
           {L.atRiskNone}
         </p>
       ) : (
-        <div className="evfb-rows">
-          <div className="evfb-rows-head evfb-atrisk-cols">
-            <span>{L.colMember}</span>
-            <span>{L.colRoleDept}</span>
-            <span>{L.colLastFeedback}</span>
-            <span>{L.colManager}</span>
-            <span />
+        <>
+          <div className="evfb-rows">
+            <AtRiskHead L={L} />
+            {shown.map((m) => atRiskRow(m, { L, onNudge, isSent }))}
           </div>
-          {atRisk.map((m) => {
-            const sent = isSent('request', null, m.id);
-            return (
-              <div key={m.id} className="evfb-row evfb-atrisk-cols">
-                <PersonMini name={m.name} photo={m.avatar} />
-                {/* 「역할 · 팀」 (정책 §2.4) — 역할(직무)이 없으면 팀만. */}
-                <span className="evfb-ellipsis" data-testid={`fbhr-atrisk-sub-${m.id}`}>{[m.role, m.department].filter(Boolean).join(' · ')}</span>
-                <span className={`evfb-status ${m.urgent ? 'is-danger' : 'is-warning'}`}>
-                  {m.lastFeedbackAt == null ? L.notWritten : `${m.daysSince}${L.daysOver}`}
-                </span>
-                <span className="evfb-ellipsis" title={m.managerName || undefined}>{m.managerName || '-'}</span>
-                {/* 못 누르는 이유를 말풍선으로 (정책 §3.3·§8-1). 읽기만(pivit-work PW-3286)이면 onNudge 가 없어 그리지 않는다 */}
-                {onNudge ? (
-                  <Tooltip content={!m.managerName ? L.noManagerTooltip : sent ? L.sentTooltip : null}>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      disabled={!m.managerName || sent}
-                      onClick={() => onNudge({ type: 'request', targetManagerId: m.managerId, targetManagerName: m.managerName, memberId: m.id, memberName: m.name })}
-                      data-testid={`fbhr-nudge-atrisk-${m.id}`}
-                    >
-                      {!m.managerName ? L.noManager : sent ? L.sent : L.nudgeManager}
-                    </Button>
-                  </Tooltip>
-                ) : <span />}
-              </div>
-            );
-          })}
-        </div>
+          {cut && (
+            <p className="evfb-panel-foot" data-testid="fbhr-atrisk-preview-note">
+              {fmtLabel(L.atRiskPreviewNote, { shown: shown.length, total: atRisk.length })}
+            </p>
+          )}
+        </>
       )}
     </Panel>
   );
 }
 
-function ManagerActivity({ rows, L, onNudge, isSent, notice }) {
+function ManagerHead({ L }) {
+  return (
+    <div className="evfb-rows-head evfb-mgr-cols">
+      <span className="is-num" style={{ textAlign: 'center' }}>#</span>
+      <span>{L.colManagerName}</span>
+      <span>{L.colTeam}</span>
+      <span className="is-num">{L.colCoverage}</span>
+      <span className="is-num">{L.colIntervalShort}</span>
+      <span className="is-num">{L.colSbi}</span>
+      <span className="is-num">{L.colScore}</span>
+      <span />
+    </div>
+  );
+}
+/** 한 줄 — `rank` 는 받은 목록(순위) 안의 자리라, 점수 낮은 순으로 줄 세워도 순위 숫자는 그대로다. */
+function managerRow({ r, rank }, { L, onNudge, isSent }) {
+  const sent = isSent('encourage', r.id, null);
+  return (
+    <div key={r.id} className="evfb-row evfb-mgr-cols">
+      <span className="is-num" style={{ textAlign: 'center' }}>{rank}</span>
+      <PersonMini name={r.name} photo={r.avatar} />
+      <span className="evfb-ellipsis">{r.team}</span>
+      <span className="is-num">{r.coveragePct}%</span>
+      <span className="is-num">{r.avgInterval == null ? '' : `${r.avgInterval}${L.unitDays}`}</span>
+      <span className="is-num">{r.sbiPct == null ? '' : `${r.sbiPct}%`}</span>
+      <span className={`is-num evfb-status ${scoreTone(r.activityScore)}`}>{r.activityScore}</span>
+      {onNudge && r.activityScore < 70 ? (
+        <span className="is-end">
+          <Tooltip content={sent ? L.sentTooltip : null}>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={sent}
+              onClick={() => onNudge({ type: 'encourage', targetManagerId: r.id, targetManagerName: r.name, memberId: null, memberName: null })}
+              data-testid={`fbhr-nudge-encourage-${r.id}`}
+            >
+              {sent ? L.sent : L.encourage}
+            </Button>
+          </Tooltip>
+        </span>
+      ) : <span />}
+    </div>
+  );
+}
+const rankedOf = (rows) => rows.map((r, i) => ({ r, rank: i + 1 }));
+const byScoreLow = (a, b) => a.r.activityScore - b.r.activityScore || a.rank - b.rank;
+
+function ManagerActivity({ rows, L, onNudge, isSent, notice, limit, onViewAll }) {
   if (!rows || rows.length === 0) {
     return (
       <Panel title={L.managerActivityTitle} data-testid="fbhr-managers-empty">
@@ -342,54 +453,29 @@ function ManagerActivity({ rows, L, onNudge, isSent, notice }) {
       </Panel>
     );
   }
+  // 매니저가 많으면(50명+) 활동 점수 낮은 — 독려가 필요한 — limit 명만. 순위 숫자는 전체 안의 자리 그대로.
+  const ranked = rankedOf(rows);
+  const cut = rows.length > limit;
+  const shown = cut ? [...ranked].sort(byScoreLow).slice(0, limit) : ranked;
   return (
-    <Panel title={L.managerActivityTitle} meta={<span className="evfb-panel-meta">{L.managerActivitySub}</span>}>
+    <Panel
+      title={L.managerActivityTitle}
+      meta={<span className="evfb-panel-meta">{L.managerActivitySub}</span>}
+      tools={cut ? (
+        <Button variant="secondary" size="sm" onClick={onViewAll} data-testid="fbhr-managers-all">{fmtLabel(L.viewAllPeople, { n: rows.length })}</Button>
+      ) : null}
+    >
       {/* PW-1848 — 체험 AI 소진이면 SBI 판정을 안 해 준수율이 멈춘다. 그 까닭을 누르지 않아도 표 위에 띄운다(feedback-hr.policy §2.5) */}
       {notice && <div style={{ margin: '0 var(--spacing-2xl) var(--spacing-md)' }}>{notice}</div>}
       <div className="evfb-rows">
-        <div className="evfb-rows-head evfb-mgr-cols">
-          <span className="is-num" style={{ textAlign: 'center' }}>#</span>
-          <span>{L.colManagerName}</span>
-          <span>{L.colTeam}</span>
-          <span className="is-num">{L.colCoverage}</span>
-          <span className="is-num">{L.colIntervalShort}</span>
-          <span className="is-num">{L.colSbi}</span>
-          <span className="is-num">{L.colScore}</span>
-          <span />
-        </div>
-        {rows.map((r, i) => {
-          const sent = isSent('encourage', r.id, null);
-          return (
-            <div key={r.id} className="evfb-row evfb-mgr-cols">
-              <span className="is-num" style={{ textAlign: 'center' }}>{i + 1}</span>
-              <PersonMini name={r.name} photo={r.avatar} />
-              <span className="evfb-ellipsis">{r.team}</span>
-              <span className="is-num">{r.coveragePct}%</span>
-              <span className="is-num">{r.avgInterval == null ? '' : `${r.avgInterval}${L.unitDays}`}</span>
-              <span className="is-num">{r.sbiPct == null ? '' : `${r.sbiPct}%`}</span>
-              <span className={`is-num evfb-status ${scoreTone(r.activityScore)}`}>{r.activityScore}</span>
-              {onNudge && r.activityScore < 70 ? (
-                <span className="is-end">
-                  <Tooltip content={sent ? L.sentTooltip : null}>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      disabled={sent}
-                      onClick={() => onNudge({ type: 'encourage', targetManagerId: r.id, targetManagerName: r.name, memberId: null, memberName: null })}
-                      data-testid={`fbhr-nudge-encourage-${r.id}`}
-                    >
-                      {sent ? L.sent : L.encourage}
-                    </Button>
-                  </Tooltip>
-                </span>
-              ) : <span />}
-            </div>
-          );
-        })}
+        <ManagerHead L={L} />
+        {shown.map((x) => managerRow(x, { L, onNudge, isSent }))}
       </div>
       {/* 품질 축(SBI 판정)은 사람 확인 없는 AI 판정이라 평가·보상·인사 입력으로 쓰지 않는다 (screen-feedback-hr.policy §2.5 · D3 ⓑ). */}
-      <p data-testid="fbhr-activity-usage-notice" className="evfb-panel-foot">{L.managerActivityUsageNotice}</p>
+      <p data-testid="fbhr-activity-usage-notice" className="evfb-panel-foot">
+        {cut && <span data-testid="fbhr-managers-preview-note">{fmtLabel(L.managersPreviewNote, { shown: shown.length, total: rows.length })} · </span>}
+        {L.managerActivityUsageNotice}
+      </p>
     </Panel>
   );
 }
@@ -457,6 +543,71 @@ function NudgeModal({ target, channels, L, onConfirm, onClose }) {
   );
 }
 
+/** [전체 N명 보기] 창 — 세 목록이 같은 창(검색 · 정렬)을 쓰고, 줄은 패널과 같은 줄을 그린다. */
+function FullListModal({ kind, L, atRisk, teams, managers, rowCtx, onClose }) {
+  const count = (unit) => (shown, total) =>
+    shown === total ? fmtLabel(L.listCount, { total, unit }) : fmtLabel(L.listCountFiltered, { total, shown, unit });
+  const common = { closeLabel: L.close, onClose, emptyText: L.listEmpty, sortAriaLabel: L.sortAria };
+  if (kind === 'teams') {
+    return (
+      <EvalFeedbackHrListModal
+        {...common}
+        testId="fbhr-list-teams"
+        title={L.teamCoverageTitle}
+        countText={count(L.unitTeams)}
+        items={teams}
+        searchText={(t) => t.team}
+        searchPlaceholder={L.searchTeams}
+        sortOptions={[
+          { value: 'low', label: L.sortLow, compare: (a, b) => a.ratePct - b.ratePct },
+          { value: 'high', label: L.sortHigh, compare: (a, b) => b.ratePct - a.ratePct },
+          { value: 'name', label: L.sortTeamName, compare: (a, b) => byName(a.team, b.team) },
+        ]}
+        head={null}
+        renderRow={(t) => teamRow(t, L)}
+      />
+    );
+  }
+  if (kind === 'managers') {
+    return (
+      <EvalFeedbackHrListModal
+        {...common}
+        testId="fbhr-list-managers"
+        title={L.managerActivityTitle}
+        countText={count(L.unitPeople)}
+        items={rankedOf(managers)}
+        searchText={(x) => `${x.r.name} ${x.r.team}`}
+        searchPlaceholder={L.searchManagers}
+        sortOptions={[
+          { value: 'low', label: L.sortScoreLow, compare: byScoreLow },
+          { value: 'rank', label: L.sortRank, compare: (a, b) => a.rank - b.rank },
+          { value: 'name', label: L.sortName, compare: (a, b) => byName(a.r.name, b.r.name) },
+        ]}
+        head={<ManagerHead L={L} />}
+        renderRow={(x) => managerRow(x, rowCtx)}
+      />
+    );
+  }
+  return (
+    <EvalFeedbackHrListModal
+      {...common}
+      testId="fbhr-list-atrisk"
+      title={L.atRiskTitle}
+      countText={count(L.unitPeople)}
+      items={atRisk}
+      searchText={(m) => [m.name, m.role, m.department, m.managerName].filter(Boolean).join(' ')}
+      searchPlaceholder={L.searchMembers}
+      sortOptions={[
+        { value: 'urgent', label: L.sortUrgent, compare: byUrgency },
+        { value: 'name', label: L.sortName, compare: (a, b) => byName(a.name, b.name) },
+        { value: 'team', label: L.sortTeamName, compare: (a, b) => byName(a.department, b.department) || byUrgency(a, b) },
+      ]}
+      head={<AtRiskHead L={L} />}
+      renderRow={(m) => atRiskRow(m, rowCtx)}
+    />
+  );
+}
+
 /** 섹션 하나의 상태 — 상태를 안 준 섹션은 받은 값을 그대로 그린다. */
 function sectionView(status, key) {
   const st = status?.[key];
@@ -493,6 +644,13 @@ export default function EvalFeedbackHrCanvas({
    * 데모·시안(feedback-admin--nudge.html)이 창을 연 채로 보이려고 쓴다. 안 주면 닫혀 있다.
    */
   initialNudge = null,
+  /**
+   * 패널에 바로 보이는 줄 수 `{ atRisk, teams, managers }` — 넘는 만큼은 [전체 N명 보기] 가운데 창에서 본다.
+   * 안 주면 6 · 6 · 8. 그보다 적으면 종전과 같이 전부 보인다.
+   */
+  previewLimits,
+  /** 처음부터 열어 둘 전체 보기 창 — 'atRisk' | 'teams' | 'managers'. 데모가 창을 연 채로 보이려고 쓴다. */
+  initialList = null,
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
   const kpi = dashboard?.kpi ?? { total: 0, covered: 0, coveragePct: null, avgInterval: 0, reactionRate: null };
@@ -506,6 +664,8 @@ export default function EvalFeedbackHrCanvas({
     managerActivity: sectionView(sectionStatus, 'managerActivity'),
   };
   const [nudgeTarget, setNudgeTarget] = useState(initialNudge);
+  const [listOpen, setListOpen] = useState(initialList);
+  const limits = { ...PREVIEW_LIMITS, ...previewLimits };
   const [sentKeys, setSentKeys] = useState(() => new Set());
   const [toast, setToast] = useState(null);
   const timer = useRef(null);
@@ -623,18 +783,34 @@ export default function EvalFeedbackHrCanvas({
             }
           />
         )}
+      {/* 집계 대상이 0명이면 아래 세 섹션 대신 빈 상태 하나(Figma 17982:83125 «평가 - 없음» · 2026-12-09) */}
+      {view.kpi === 'ready' && kpi.total === 0 ? (
+        <EvalPageEmpty fill data-testid="fbhr-no-data" title={L.noData} />
+      ) : (<>
       {/* 두 열 — 피드백 필요 멤버(넓게) | 팀별 커버리지 (원본 .split · fa-two 3:2) */}
       <div className="evfb-hr-grid">
         {view.atRisk === 'loading' ? <SectionLoading testId="fbhr-atrisk-loading" title={L.atRiskTitle} />
           : view.atRisk === 'error' ? <SectionError L={L} onRetry={retry('atRisk')} testId="fbhr-atrisk-error" title={L.atRiskTitle} />
-          : <AtRiskMembers atRisk={atRisk} L={L} onNudge={readOnly ? null : openNudge} isSent={isSent} />}
+          : <AtRiskMembers atRisk={atRisk} L={L} onNudge={readOnly ? null : openNudge} isSent={isSent} limit={limits.atRisk} onViewAll={() => setListOpen('atRisk')} />}
         {view.teams === 'loading' ? <SectionLoading testId="fbhr-teams-loading" title={L.teamCoverageTitle} />
           : view.teams === 'error' ? <SectionError L={L} onRetry={retry('teams')} testId="fbhr-teams-error" title={L.teamCoverageTitle} />
-          : <TeamCoverage teams={teams} L={L} />}
+          : <TeamCoverage teams={teams} L={L} limit={limits.teams} onViewAll={() => setListOpen('teams')} />}
       </div>
       {view.managerActivity === 'loading' ? <SectionLoading testId="fbhr-managers-loading" title={L.managerActivityTitle} />
         : view.managerActivity === 'error' ? <SectionError L={L} onRetry={retry('managerActivity')} testId="fbhr-managers-error" title={L.managerActivityTitle} />
-        : <ManagerActivity rows={managerActivity} L={L} onNudge={readOnly ? null : openNudge} isSent={isSent} notice={managerActivityNotice} />}
+        : <ManagerActivity rows={managerActivity} L={L} onNudge={readOnly ? null : openNudge} isSent={isSent} notice={managerActivityNotice} limit={limits.managers} onViewAll={() => setListOpen('managers')} />}
+      </>)}
+      {listOpen && (
+        <FullListModal
+          kind={listOpen}
+          L={L}
+          atRisk={atRisk}
+          teams={teams}
+          managers={managerActivity}
+          rowCtx={{ L, onNudge: readOnly ? null : openNudge, isSent }}
+          onClose={() => setListOpen(null)}
+        />
+      )}
       {!readOnly && nudgeTarget && (
         <NudgeModal target={nudgeTarget} channels={channels} L={L} onConfirm={handleNudgeConfirm} onClose={() => setNudgeTarget(null)} />
       )}

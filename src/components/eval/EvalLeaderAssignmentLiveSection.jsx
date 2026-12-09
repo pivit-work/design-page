@@ -73,7 +73,7 @@ const DEFAULT_LABELS = {
   liveColConcurrent: '겸직 조직장',
   liveConcurrentUnit: '겸직 {{unit}}',
   liveConcurrentCellAria: '{{name}} 겸직 조직장 평가자 바꾸기',
-  liveTransferred: '이관됨 · {{from}} → {{to}} · {{date}}',
+  liveTransferred: '이관됨 · {{from}}에서 {{to}}에게 · {{date}}',
   liveFormerLeader: '제출 · {{name}}(이전 조직장)',
   liveNewLeader: '새 조직장 {{name}}이(가) 지정됐습니다 — 평가자 바꾸기',
 };

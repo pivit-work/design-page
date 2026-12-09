@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import RosterTable from '../shared/RosterTable.jsx';
+import SearchInput from '../shared/SearchInput.jsx';
+import { DASH_BIG_ROWS, dashFilter, dashTableScroll } from './evalDashScale.js';
 import { FieldInfo } from './evalFieldMeta.jsx';
 
 /**
@@ -24,6 +27,9 @@ import { FieldInfo } from './evalFieldMeta.jsx';
 export default function EvalDashSummaryTab({ L, basisCount, insight, excellent, avg, grades, prevName, submit, onRemind, leaders }) {
   const tone = (i, n) => (i === 0 ? 'is-top' : i === n - 1 ? 'is-bottom' : 'is-mid');
   const withPrev = !!prevName;
+  // 리더가 많으면(본부장 · 팀장 백여 명) 이름 · 소속으로 찾고, 표는 칸 안에서 스크롤한다.
+  const [leaderQuery, setLeaderQuery] = useState('');
+  const shownLeaders = dashFilter(leaders, leaderQuery, (s) => `${s.noLeader ? L.leaderNone : s.name ?? ''} ${s.dept ?? ''}`);
   return (
     <>
       <section className="evx-panel" data-testid="evs-dist-card">
@@ -122,6 +128,16 @@ export default function EvalDashSummaryTab({ L, basisCount, insight, excellent, 
       <section className="evx-panel" data-testid="evs-leaders">
         <div className="evx-panel-head">
           <h2 className="evx-panel-title">{L.leaderTitle}</h2>
+          {leaders.length > DASH_BIG_ROWS && (
+            <span className="evx-panel-tools evd-search">
+              <SearchInput
+                value={leaderQuery}
+                onChange={(e) => setLeaderQuery(e.target.value)}
+                placeholder={L.leaderSearch}
+                data-testid="evs-leader-search"
+              />
+            </span>
+          )}
         </div>
         <div className="evd-strip">
           <div
@@ -152,7 +168,7 @@ export default function EvalDashSummaryTab({ L, basisCount, insight, excellent, 
         {leaders.length === 0 ? (
           <p className="evd-foot">{L.leaderEmpty}</p>
         ) : (
-          <RosterTable fixed nowrap scroll="none" tableClassName="evx-table evd-table" testId="evs-leader-table">
+          <RosterTable fixed nowrap {...dashTableScroll(leaders.length)} tableClassName="evx-table evd-table" testId="evs-leader-table">
             <RosterTable.Head>
               <RosterTable.HeadCell width={200}>{L.leaderColLeader}</RosterTable.HeadCell>
               <RosterTable.HeadCell>{L.leaderColDept}</RosterTable.HeadCell>
@@ -162,7 +178,12 @@ export default function EvalDashSummaryTab({ L, basisCount, insight, excellent, 
               <RosterTable.HeadCell>{L.leaderColProgress}</RosterTable.HeadCell>
             </RosterTable.Head>
             <RosterTable.Body>
-              {leaders.map((s) => {
+              {shownLeaders.length === 0 && (
+                <RosterTable.Row>
+                  <RosterTable.Cell colSpan={6} className="evd-search-empty" data-testid="evs-leader-search-empty">{L.leaderSearchEmpty}</RosterTable.Cell>
+                </RosterTable.Row>
+              )}
+              {shownLeaders.map((s) => {
                 const incomplete = s.total - s.done;
                 const pct = s.total > 0 ? Math.round((100 * s.done) / s.total) : 0;
                 return (

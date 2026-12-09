@@ -1,7 +1,21 @@
 /**
  * 평가 데모 — 묶음 D(어드민 사이클) 데모 값. 화면 등록부 `admin-cycle.jsx` 만 읽는다.
  * 원본: design-agent `screens/eval/cycle-*.html` 에 찍힌 이름·숫자·문구, PLAN §4.2(사이클 · 단계 일정) · §4.11(HR 모니터링).
+ * 사람 · 조직 · 인원 수는 회사 명단(`admin-org-data.js` — 직원 1,000명 · 본부 12 · 팀 112)에서 나온다
+ * (2026-12-09 사용자 결정 «어드민은 직원 1,000명 · 팀 100개 이상 기준»).
  */
+import { EMPLOYEES, LEADERS, ORG_UNIT_TREE, ORG_DIVISIONS, ORG_TEAMS, TOTAL_EMPLOYEES } from './admin-org-data.js';
+
+const N = TOTAL_EMPLOYEES; // 1,000
+const N_LEADERS = LEADERS.length; // 124 (본부장 12 + 팀장 112)
+/** 캘리브레이션 위원회 수 — 본부 12 + 팀장급 + 경영진 */
+export const N_COMMITTEES = ORG_DIVISIONS.length + 2;
+/** 셀프 리뷰를 낸 사람(750명) — 고정 난수 순위로 고른다. 원본 두 사람(박민준 · 최현우)은 낸 사람. */
+const SELF_DONE_COUNT = Math.round(N * 0.75);
+const selfRank = EMPLOYEES.map((e) => [e.id === 'u1' || e.id === 'u2' ? -1 : e.dice[0], e.id]).sort((a, b) => a[0] - b[0]);
+export const SELF_DONE_IDS = new Set(selfRank.slice(0, SELF_DONE_COUNT).map(([, id]) => id));
+/** 동료 리뷰어 확정을 마친 리더 수 */
+const PEER_CONFIRM_DONE = 84;
 
 /** 위자드 단계 id(EvalCycleWizard PHASES) 별 일정 — PLAN §4.2 «단계 일정» (c1). */
 const C1_SCHEDULE = {
@@ -45,21 +59,21 @@ export const CYCLES = [
     status: 'self_review',
     startDate: '2026-01-01',
     endDate: '2026-06-30',
-    participantCount: 100,
+    participantCount: N,
     reviewTypes: ['self', 'peer', 'upward', 'leader'],
     completionPct: 38,
     pendingCount: 2,
     nextStatus: 'peer_assign',
     reviewSequence: C1_REVIEW_SEQUENCE,
-    // 단계 말풍선 «셀프 리뷰 · 75/100 · 04/14~04/20» (원본 cycle-list.html)
+    // 단계 말풍선 «셀프 리뷰 · 750/1000 · 04/14~04/20» (원본 cycle-list.html 의 비율 그대로)
     phaseProgress: {
-      self: { done: 75, total: 100 },
-      peer_confirm: { done: 8, total: 12 },
-      peer: { done: 0, total: 100 },
-      upward: { done: 0, total: 100 },
-      leader: { done: 0, total: 12 },
-      calibration: { done: 0, total: 1 },
-      share: { done: 0, total: 100 },
+      self: { done: SELF_DONE_COUNT, total: N },
+      peer_confirm: { done: PEER_CONFIRM_DONE, total: N_LEADERS },
+      peer: { done: 0, total: N },
+      upward: { done: 0, total: N },
+      leader: { done: 0, total: N_LEADERS },
+      calibration: { done: 0, total: N_COMMITTEES },
+      share: { done: 0, total: N },
     },
   },
   {
@@ -68,12 +82,12 @@ export const CYCLES = [
     status: 'calibration',
     startDate: '2026-01-01',
     endDate: '2026-03-31',
-    participantCount: 24,
+    participantCount: 240,
     reviewTypes: ['self', 'leader'],
     completionPct: 82,
     pendingCount: 1,
     reviewSequence: C4_REVIEW_SEQUENCE,
-    phaseProgress: { self: { done: 24, total: 24 }, leader: { done: 6, total: 6 }, calibration: { done: 0, total: 1 }, share: { done: 0, total: 24 } },
+    phaseProgress: { self: { done: 240, total: 240 }, leader: { done: 28, total: 28 }, calibration: { done: 0, total: 3 }, share: { done: 0, total: 240 } },
   },
   {
     id: 'c3',
@@ -94,7 +108,7 @@ export const CYCLES = [
     status: 'done',
     startDate: '2025-07-01',
     endDate: '2025-12-31',
-    participantCount: 96,
+    participantCount: 962,
     reviewTypes: ['self', 'leader'],
     completionPct: 100,
     reviewSequence: {
@@ -107,7 +121,7 @@ export const CYCLES = [
         share: { start: '2026-01-27T09:00', end: '2026-01-27T18:00' },
       },
     },
-    phaseProgress: { self: { done: 96, total: 96 }, leader: { done: 12, total: 12 }, calibration: { done: 1, total: 1 }, share: { done: 96, total: 96 } },
+    phaseProgress: { self: { done: 962, total: 962 }, leader: { done: 118, total: 118 }, calibration: { done: 13, total: 13 }, share: { done: 962, total: 962 } },
   },
 ];
 
@@ -135,8 +149,8 @@ export const STALE_DRAFT = {
   draftState: { name: '', reviewTypes: ['self'], targetCount: 0 },
 };
 
-/** `?modal=advance-confirm` 미제출 줄(원본 «셀프 리뷰 미제출 25명» + PW-2583 안내 줄). */
-export const ADVANCE_PENDING = ['셀프 리뷰 미제출 25명', { note: '셀프 리뷰 마감일(04/20 18:00)까지는 계속 쓸 수 있습니다.' }];
+/** `?modal=advance-confirm` 미제출 줄(원본 «셀프 리뷰 미제출 N명» + PW-2583 안내 줄). */
+export const ADVANCE_PENDING = [`셀프 리뷰 미제출 ${N - SELF_DONE_COUNT}명`, { note: '셀프 리뷰 마감일(04/20 18:00)까지는 계속 쓸 수 있습니다.' }];
 
 /** 사이클 관리 화면이 다루는 사이클 — c1. 위자드 관리 모드(`cycle`)가 읽는 모양. */
 export const MANAGE_CYCLE = {
@@ -156,42 +170,59 @@ export const PRESETS = [
   { id: 'p2', name: '리더 하향 평가 간소형', createdAt: '2026-01-22', createdByName: '김지원', data: { name: '리더 하향 평가 간소형 (복사)', reviewTypes: ['leader'] } },
 ];
 
-/** 조직 — PLAN §4.6. */
-export const ORG_UNITS = [
-  { id: 'o-eng', name: 'Engineering', parentId: null },
-  { id: 'o-be', name: 'Backend', parentId: 'o-eng' },
-  { id: 'o-fe', name: 'Frontend', parentId: 'o-eng' },
-  { id: 'o-prod', name: 'Product', parentId: null },
-  { id: 'o-design', name: 'Design', parentId: null },
-  { id: 'o-data', name: 'Data', parentId: null },
-  { id: 'o-hr', name: 'HR', parentId: null },
-];
+/** 조직 — 본부 12 아래 팀 112(회사 명단). */
+export const ORG_UNITS = ORG_UNIT_TREE;
 
-/** 대상자 후보 — PLAN §4.3 팀원 + 몇 명. */
-export const CANDIDATES = [
-  { id: 'u1', name: '최현우', department: 'Engineering', orgUnitId: 'o-be', jobLevel: 'Senior', jobTitle: 'Backend Engineer', managerId: 'u9' },
-  { id: 'u2', name: '박민준', department: 'Engineering', orgUnitId: 'o-be', jobLevel: 'Senior', jobTitle: 'Backend Engineer', managerId: 'u9' },
-  { id: 'u3', name: '정다은', department: 'Data', orgUnitId: 'o-data', jobLevel: 'Mid', jobTitle: 'Data Engineer', managerId: 'u9' },
-  { id: 'u4', name: '이서연', department: 'Engineering', orgUnitId: 'o-fe', jobLevel: 'Mid', jobTitle: 'Frontend Engineer', managerId: 'u9' },
-  { id: 'u5', name: '김도윤', department: 'Design', orgUnitId: 'o-design', jobLevel: 'Senior', jobTitle: 'Product Designer', managerId: 'u10' },
-  { id: 'u6', name: '한지민', department: 'Product', orgUnitId: 'o-prod', jobLevel: 'Lead', jobTitle: 'Product Manager', managerId: 'u10' },
-  { id: 'u9', name: '민현식', department: 'Engineering', orgUnitId: 'o-eng', jobLevel: 'Lead', jobTitle: 'Engineering Manager', managerId: null },
-  { id: 'u10', name: '오세훈', department: 'Product', orgUnitId: 'o-prod', jobLevel: 'Director', jobTitle: 'Head of Product', managerId: null },
-];
+/** 대상자 후보 — 회사 명단 1,000명. 위원회 단계는 조직 칩을 `hrDepartment`('본부/팀')로 견준다(EvalCycleWizard `committeeCandidates`). */
+export const CANDIDATES = EMPLOYEES.map((e) => ({
+  id: e.id,
+  name: e.name,
+  department: e.department,
+  orgUnitId: e.orgUnitId,
+  hrDepartment: e.hrDepartment,
+  dept: e.hrDepartment,
+  jobLevel: e.jobLevel,
+  jobTitle: e.jobTitle,
+  managerId: e.managerId,
+  hireDate: e.hireDate,
+}));
+export const COMMITTEE_CANDIDATES = CANDIDATES;
 
-/** 위원회 단계가 대상·위원을 고르는 명단 — 위자드는 조직 칩을 `hrDepartment` 로 견준다(EvalCycleWizard `committeeCandidates`). */
-const HR_DEPT = { 'o-be': 'Engineering/Backend', 'o-fe': 'Engineering/Frontend', 'o-eng': 'Engineering', 'o-data': 'Data', 'o-design': 'Design', 'o-prod': 'Product' };
-export const COMMITTEE_CANDIDATES = CANDIDATES.map((c) => ({ ...c, hrDepartment: HR_DEPT[c.orgUnitId] ?? c.department }));
+/**
+ * 캘리브레이션 위원회 14개 — 본부마다 하나(팀원) + 팀장급 + 경영진. 위자드 5단계 · 관리 › 위원회 탭 · 워크스페이스 세션이 같이 쓴다.
+ * `depts` 는 대상 조직('본부/팀'), `jobLevels` 는 대상 직급, `members` 는 위원(첫 사람 = 위원장).
+ * 경영진 위원회에 팀장 세 사람을 따로 더해(`added`) 원본 시안의 «대상자 중복 3명» 알림이 그대로 선다.
+ */
+const HR_HEAD = ORG_DIVISIONS.find((d) => d.id === 'o-hr').headId;
+const TEAM_LEADS = EMPLOYEES.filter((e) => e.isLead);
+export const COMMITTEE_SEEDS = [
+  ...ORG_DIVISIONS.map((d) => ({
+    key: d.id,
+    name: `${d.name} 전체 캘리브레이션`,
+    depts: ORG_TEAMS.filter((t) => t.divisionId === d.id).map((t) => t.path),
+    jobLevels: ['Junior', 'Mid', 'Senior'],
+    members: [d.headId, ...TEAM_LEADS.filter((e) => e.department === d.name).slice(0, 2).map((e) => e.id)],
+  })),
+  { key: 'leads', name: '팀장급 캘리브레이션', depts: [], jobLevels: ['Lead'], members: [HR_HEAD, 'u9', 'u10'] },
+  {
+    key: 'exec',
+    name: '경영진 캘리브레이션',
+    depts: [],
+    jobLevels: ['Director'],
+    added: TEAM_LEADS.slice(0, 3).map((e) => e.id),
+    members: [HR_HEAD, ...ORG_DIVISIONS.slice(4, 6).map((d) => d.headId)],
+  },
+];
 
 /** 진행 현황 — 원본 `cycle-manage-monitor.html` 의 단계 칸 일곱. */
 export const MONITOR_STAGES = [
-  { key: 'self', label: '셀프 리뷰', done: 75, total: 100, status: 'active' },
-  { key: 'peer_confirm', label: '동료 리뷰어 확정 (리더 검토)', done: 8, total: 12, status: 'pending' },
-  { key: 'peer', label: '동료 리뷰', done: 0, total: 100, status: 'pending' },
-  { key: 'upward', label: '상향 리뷰', done: 0, total: 100, status: 'pending' },
-  { key: 'leader', label: '하향 리뷰', done: 0, total: 12, status: 'pending' },
-  { key: 'calibration', label: '캘리브레이션', done: 0, total: 1, status: 'pending' },
-  { key: 'share', label: '결과 발송', done: 0, total: 100, status: 'pending' },
+  { key: 'self', label: '셀프 리뷰', done: SELF_DONE_COUNT, total: N, status: 'active' },
+  { key: 'peer_confirm', label: '동료 리뷰어 확정 (리더 검토)', done: PEER_CONFIRM_DONE, total: N_LEADERS, status: 'pending' },
+  { key: 'peer', label: '동료 리뷰', done: 0, total: N, status: 'pending' },
+  { key: 'upward', label: '상향 리뷰', done: 0, total: N, status: 'pending' },
+  { key: 'leader', label: '하향 리뷰', done: 0, total: N_LEADERS, status: 'pending' },
+  { key: 'calibration', label: '캘리브레이션', done: 0, total: N_COMMITTEES, status: 'pending' },
+  { key: 'share', label: '결과 발송', done: 0, total: N, status: 'pending' },
 ];
 
 export const MONITOR_STAGE_PERIODS = {
@@ -204,29 +235,37 @@ export const MONITOR_STAGE_PERIODS = {
   share: { start: '2026-05-15', end: '2026-05-15' },
 };
 
-/** 진행 현황 구성원 표 — 원본 두 줄(백엔드 모듈). 동료·상향은 배정 건수(제출 N / 배정 M). */
-export const MONITOR_MEMBERS = [
-  {
-    memberId: 'u2',
-    name: '박민준',
-    phases: [
-      { key: 'self', status: 'submitted', done: 1, total: 1 },
-      { key: 'peer', status: 'pending', done: 0, total: 4 },
-      { key: 'upward', status: 'pending', done: 0, total: 1 },
+/**
+ * 진행 현황 구성원 표 — 회사 명단 1,000명. 동료·상향은 배정 건수(제출 N / 배정 M).
+ * 지금은 셀프 리뷰 단계라 뒤 단계는 모두 대기다. 원본 두 줄(박민준 · 최현우)은 시안 값 그대로.
+ * `divisionId` · `teamId` · `sub` 는 등록부가 평가 단위 · 부서로 거를 때 쓴다.
+ */
+const ORIGINAL_PHASES = {
+  u1: [
+    { key: 'self', status: 'submitted', done: 1, total: 1 },
+    { key: 'peer', status: 'submitted', done: 5, total: 5 },
+    { key: 'upward', status: 'submitted', done: 1, total: 1 },
+    { key: 'leader', status: 'pending', done: 0, total: 1 },
+  ],
+};
+export const MONITOR_MEMBERS = EMPLOYEES.map((e) => {
+  const selfDone = SELF_DONE_IDS.has(e.id);
+  const team = ORG_TEAMS.find((t) => t.id === e.orgUnitId);
+  return {
+    memberId: e.id,
+    name: e.name,
+    sub: e.team ? `${e.department} · ${e.team}` : `${e.department} · 본부장`,
+    divisionId: team ? team.divisionId : e.orgUnitId,
+    teamId: team ? team.id : null,
+    isLeader: e.isHead || e.isLead,
+    phases: ORIGINAL_PHASES[e.id] ?? [
+      { key: 'self', status: selfDone ? 'submitted' : 'pending', done: selfDone ? 1 : 0, total: 1 },
+      { key: 'peer', status: 'pending', done: 0, total: 3 + Math.floor(e.dice[1] * 3) },
+      { key: 'upward', status: e.isHead ? null : 'pending', done: 0, total: e.isHead ? 0 : 1 },
       { key: 'leader', status: 'pending', done: 0, total: 1 },
     ],
-  },
-  {
-    memberId: 'u1',
-    name: '최현우',
-    phases: [
-      { key: 'self', status: 'submitted', done: 1, total: 1 },
-      { key: 'peer', status: 'submitted', done: 5, total: 5 },
-      { key: 'upward', status: 'submitted', done: 1, total: 1 },
-      { key: 'leader', status: 'pending', done: 0, total: 1 },
-    ],
-  },
-];
+  };
+});
 
 export const MONITOR_MEMBER_PHASES = [
   { key: 'self', label: '셀프 리뷰' },

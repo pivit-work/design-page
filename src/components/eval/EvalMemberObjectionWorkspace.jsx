@@ -1,3 +1,4 @@
+import { ArrowRightIcon } from './evalIcons.jsx';
 import { useEffect, useState } from 'react';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Button from '../shared/Button.jsx';
@@ -367,7 +368,7 @@ function GradeChange({ change, fmtDateTime, L }) {
       <Stack gap="md">
         <div className="evs-cw-review-k">{L.gradeChangeTitle}</div>
         <div className="evs-cw-review-v" data-testid="evrr-obj-grade-change-grades">
-          {change.fromLabel ?? L.noneLabel} → {change.toLabel}
+          {change.fromLabel ?? L.noneLabel} <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span> {change.toLabel}
         </div>
         <div className="evs-cw-review-grid">
           <Field k={L.gradeChangeBy}>{change.changedByName ?? ''}</Field>

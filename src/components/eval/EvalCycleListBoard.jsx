@@ -1,4 +1,6 @@
 import Tooltip from '../shared/Tooltip.jsx';
+import EvalPageEmpty from './EvalPageEmpty.jsx';
+import Button from '../shared/Button.jsx';
 import RosterTable from '../shared/RosterTable.jsx';
 import { ChevronRightGlyph, ChevronDownGlyph, AlertTriangleSolidGlyph } from '../shared/lineIcons.jsx';
 
@@ -141,13 +143,16 @@ export default function EvalCycleListBoard({
           <span className="evcb-panel-meta">{summary}</span>
         </div>
         {cycles.length === 0 && staleCycles.length === 0 ? (
-          <div className="evcb-empty" data-testid="evc-empty">
-            <p data-testid="evc-empty-text">{emptyText}</p>
-            {emptyActionLabel && (
-              <button type="button" className="evc-btn is-ghost is-sm evcb-btn" onClick={() => onEmptyAction?.()} data-testid="evc-empty-new-cycle">
-                {emptyActionLabel}
-              </button>
-            )}
+          <div className="evcb-empty">
+            <EvalPageEmpty
+              data-testid="evc-empty"
+              title={<span data-testid="evc-empty-text">{emptyText}</span>}
+              actions={emptyActionLabel ? (
+                <Button variant="secondary" size="sm" onClick={() => onEmptyAction?.()} data-testid="evc-empty-new-cycle">
+                  {emptyActionLabel}
+                </Button>
+              ) : null}
+            />
           </div>
         ) : (
         /* 표는 공용 RosterTable 조각으로 그린다(check:roster-tables · PW-839). 칸 여백·머리 행 모양은 `.rt-table.evcb-table` 이 원본대로 덮는다.

@@ -46,7 +46,8 @@ import ModalShell from '../shared/ModalShell.jsx';
  * 인쇄 때는 버튼·셸 메뉴를 빼고 본문만 찍는다(`eval-cycle.css` 의 `@media print`).
  *
  * `objection`(선택) — [pivit-work PW-2636 · member.policy §7.6-A] 구성원 본인 이의. 넘기면 [PDF 저장] 왼쪽에
- * [이의 제기](또는 상태 딱지)를, 머리 아래에 접수 칸·접수 뒤 블록·결정 완료 블록을 그린다(`EvalReportObjection.jsx`).
+ * [이의 제기](또는 상태 딱지)를 그린다. [이의 제기]를 누르면 접수 창이 화면 가운데 모달로 뜨고(2026-12-10), 머리 아래에는
+ * 접수 뒤 블록·결정 완료 블록을 그린다(`EvalReportObjection.jsx`).
  * `onObjectionSubmit({ targets, reason, disclosureRound, fileIds })` · `onObjectionUploadFile(file)` ·
  * `onObjectionWiden(round)` · `onObjectionWithdraw()` 는 Promise 를 돌려준다 — 접수가 성공하면 접수 칸을 닫는다.
  * `objectionBusy`·`objectionError` 는 호스트가 정한다. 결정 완료 · 수용이면 리포트 본문에도 남는다 —
@@ -791,7 +792,7 @@ export default function EvalCycleReportCanvas({
         closeLabel={closeLabel}
         onClose={onClose}
         footer={null}
-        className="evm-sheet-shell"
+        className="evm-sheet-shell evr-sheet-shell"
         bodyClassName="evr-print-root evr-my evm-sheet-scroll"
         testId="evr-sheet-modal"
       >

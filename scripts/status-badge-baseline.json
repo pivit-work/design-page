@@ -1891,6 +1891,13 @@
    "gap": "12px",
    "border": "0",
    "box-shadow": "inset 0 0 0 1px var(--border-secondary)"
+  },
+  "eval-cycle.css|.evlr-sheet-shell .evlr-root.evlr-form-first .evl-form > .evc-card[data-testid=\"evl-grade-card\"]:not(.evl-grade-freeze)": {
+   "border-radius": "16px",
+   "padding": "24px",
+   "background": "#ffffff / 어두운 화면 #343537",
+   "border": "0",
+   "box-shadow": "inset 0 0 0 1px var(--border-secondary)"
   }
  },
  "variants": {
@@ -2784,6 +2791,21 @@
    "color": "#2f25dc / 어두운 화면 #9b8afb",
    "line-height": "var(--line-height-text-xs)",
    "box-shadow": "inset 0 0 0 1px var(--utility-purple-200)"
+  },
+  "eval-cycle.css|.evlr-sheet-shell .evlr-root.evlr-form-first .evl-form > .evc-card:not(.evm-ai-card):not(.evl-grade-freeze):not([data-testid=\"evl-grade-card\"])": {
+   "padding": "0",
+   "background": "transparent",
+   "display": "flex",
+   "gap": "32px",
+   "border": "0",
+   "box-shadow": "none"
+  },
+  "eval-cycle.css|.evlr-sheet-shell .evlr-root.evlr-form-first .evl-form > .evc-card[data-testid=\"evl-grade-card\"]:not(.evl-grade-freeze)": {
+   "border-radius": "16px",
+   "padding": "24px",
+   "background": "#ffffff / 어두운 화면 #343537",
+   "border": "0",
+   "box-shadow": "inset 0 0 0 1px var(--border-secondary)"
   }
  }
 }

@@ -13,6 +13,7 @@ import {
   INBOX,
   THREAD_MEMBERS,
   HR_DASHBOARD,
+  HR_DASHBOARD_LARGE,
 } from './feedback-data.js';
 
 /**
@@ -188,6 +189,7 @@ export const FEEDBACK_VIEWS = {
         label: '피드백 관리',
         options: [
           opt('default', '기본'),
+          opt('large', '큰 조직 (필요 120명 · 팀 56개)'),
           opt('no-manager', '매니저 없음 행'),
           opt('reply-rate-none', '답변 완료율 없음'),
           opt('empty', '섹션별 빈 상태'),
@@ -203,6 +205,9 @@ export const FEEDBACK_VIEWS = {
           opt('default', '없음'),
           opt('request', '알림 발송 — 매니저 알림 (feedback-admin--nudge)'),
           opt('encourage', '알림 발송 — 독려 알림'),
+          opt('list-atRisk', '전체 보기 — 피드백 필요 멤버'),
+          opt('list-teams', '전체 보기 — 팀별 커버리지'),
+          opt('list-managers', '전체 보기 — 매니저별 활동'),
         ],
       },
     ],
@@ -216,9 +221,11 @@ export const FEEDBACK_VIEWS = {
             ? { asOf: D.asOf, kpi: { total: 0, covered: 0, coveragePct: null, avgInterval: null, reactionRate: null }, teams: [], atRisk: [], managerActivity: [] }
             : s === 'reply-rate-none'
               ? { ...D, kpi: { ...D.kpi, reactionRate: null } }
-              : s === 'no-manager'
-                ? { ...D, atRisk: D.atRisk.map((m) => (m.id === 'a4' ? { ...m, managerId: null, managerName: null } : m)) }
-                : D;
+              : s === 'large'
+                ? HR_DASHBOARD_LARGE
+                : s === 'no-manager'
+                  ? { ...D, atRisk: D.atRisk.map((m) => (m.id === 'a4' ? { ...m, managerId: null, managerName: null } : m)) }
+                  : D;
       const all = (v) => ({ kpi: v, teams: v, atRisk: v, managerActivity: v });
       const modal = k.modal_fbAdmin;
       const a = D.atRisk[0];
@@ -231,6 +238,7 @@ export const FEEDBACK_VIEWS = {
           channels={{ collab: true, email: true }}
           onNudge={() => Promise.resolve({ sent: true })}
           onExport={done}
+          initialList={typeof modal === 'string' && modal.startsWith('list-') ? modal.slice(5) : null}
           initialNudge={
             modal === 'request'
               ? { type: 'request', targetManagerId: a.managerId, targetManagerName: a.managerName, memberId: a.id, memberName: a.name }

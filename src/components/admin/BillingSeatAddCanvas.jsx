@@ -5,7 +5,7 @@ import StatusBadge from '../shared/StatusBadge.jsx';
 import Stack from '../shared/Stack.jsx';
 import Spinner from '../shared/Spinner.jsx';
 import Button from '../shared/Button.jsx';
-import { AlertCircleGlyph, ArrowLeftGlyph, CheckGlyph, InfoGlyph } from '../shared/lineIcons.jsx';
+import { AlertCircleGlyph, CheckGlyph, InfoGlyph } from '../shared/lineIcons.jsx';
 import { Panel } from '../frames/index.js';
 import { BillingNotice, BillingPage, BillingPageHead } from './kit/BillingSurface.jsx';
 import { BILLING_PAGE_WIDTH } from './kit/billingPageWidth.js';
@@ -212,7 +212,7 @@ export default function BillingSeatAddCanvas({
         style={{ alignSelf: 'flex-start', background: 'none', border: 'none', color: 'var(--text-secondary)',
           fontSize: 'var(--font-size-text-sm)', cursor: 'pointer', padding: 0,
           display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-xs)' }}>
-        <ArrowLeftGlyph size={14} aria-hidden />{labels.backToOverview}</button>
+       {labels.backToOverview}</button>
       <BillingPageHead title={labels.pageTitle} />
 
       {loadFailed && !quote ? (

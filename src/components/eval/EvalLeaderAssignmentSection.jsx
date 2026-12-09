@@ -13,7 +13,7 @@ import AnchoredLayer from '../shared/AnchoredLayer.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
 import { SearchGlyph } from '../shared/lineIcons.jsx';
 import EvalWizardChipPicker from './EvalWizardChipPicker.jsx';
-import { AlertIcon, CheckCircleIcon } from './evalIcons.jsx';
+import { AlertIcon, ArrowRightIcon, CheckCircleIcon } from './evalIcons.jsx';
 import { fill } from './evalTemplateItemModel.js';
 import { useHandleReorder } from './useHandleReorder.js';
 import { ReorderHandle } from './EvalTemplateBuilder.jsx';
@@ -654,7 +654,7 @@ export default function EvalLeaderAssignmentSection({
                     )}
                     <span className="evc-la-hint">{i + 1}</span>
                     <span className="evc-la-rule-text">
-                      {ruleCondition(r)} → {ruleAction(r)}
+                      {ruleCondition(r)} <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span> {ruleAction(r)}
                       {ruleRoundMissing(r) && (
                         <span className="evc-la-hint" data-testid={`evc-la-rule-off-${i}`}>
                           {' '}

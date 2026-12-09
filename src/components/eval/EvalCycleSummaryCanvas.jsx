@@ -10,6 +10,7 @@ import {
   ObjectionOpinionInput,
 } from './EvalObjectionShared.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
+import EvalCalibSheetModal from './EvalCalibSheetModal.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
 import AnchoredLayer from '../shared/AnchoredLayer.jsx';
@@ -150,7 +151,7 @@ const DEFAULT_LABELS = {
   cwConcurrentLeaderLine: '{head}: {grade}',
   cwConcurrentPrimaryGrade: '주 소속 등급',
   cwColTrend: '성과 추이',
-  cwColAdjust: '1차→위원회 조정',
+  cwColAdjust: '1차 대비 위원회 조정',
   cwAdjustUp: '올림',
   cwAdjustDown: '내림',
   cwAdjustNone: '',
@@ -363,6 +364,12 @@ const DEFAULT_LABELS = {
   cwDecidedLess: '접기',
   leaderSearch: '리더 · 부서 검색',
   leaderSearchEmpty: '검색 결과가 없습니다',
+  // 2026-12-09 «직원 1,000명 · 팀 100개 이상 기준» — 큰 조직용 찾기 칸 · 접기 문구
+  deptSearch: '부서 · 상위 조직 검색',
+  dashDeptOutlierMore: '외 {n}곳',
+  dashNamesMore: '외 {n}명',
+  dashNbMore: '+{n}명',
+  dashFoldLess: '접기',
   reSearch: '이름 · 부서 검색',
   reSearchEmpty: '검색 결과가 없습니다',
   reCount: '{n}명',
@@ -591,7 +598,7 @@ const DEFAULT_LABELS = {
   j4Desc: '헤더를 눌러 정렬하고 열 필터·프리셋을 쓸 수 있습니다. CSV 다운로드는 인사 관리자만 됩니다.',
   j4Csv: 'CSV 다운로드',
   j4Reset: '필터 초기화',
-  execJ1Title: 'J1 — 전사 서머리 (등급분포·역량/업적·부서별)',
+  execJ1Title: '전사 서머리 (등급분포·역량/업적·부서별)',
   j1DistTitle: '전사 등급 분포',
   j1RatioTitle: '역량 / 업적 비율 분석',
   j1CompLabel: '역량 평균',
@@ -604,7 +611,7 @@ const DEFAULT_LABELS = {
   j1NoScore: '',
   j1NoCompetency: '역량 평가 항목이 없어 비율 분석이 불가합니다.',
   execJ2Title: '리더별 관대/엄격 평가 패턴 지표',
-  execJ3Title: 'J3 — 승진/보상 9블록 매트릭스 + 승진 요청 페이지',
+  execJ3Title: '승진/보상 9블록 매트릭스 + 승진 요청 페이지',
   // PW-2440 — 열람 범위 정본은 요약 정책 §9.F.4-A(2026-11-01). 기획 화면 J3 안내 띠와 같은 문구.
   nbConfidential: 'HR · 맡은 캘리브레이션 위원 · 그 팀원의 평가자만 봅니다. 평가자가 아닌 윗선 조직장과 구성원에게는 그 팀원이 나오지 않습니다.',
   nbTitle: '승진 × 보상 9블록 (이름 표출)',
@@ -673,13 +680,13 @@ const DEFAULT_LABELS = {
   cdDistTitle: '조정 전후 등급 분포 비교',
   cdBefore: '조정 전',
   cdAfter: '조정 후',
-  cdChangeLine: '조정 전 {before}{unit} → {after}{unit}',
+  cdChangeLine: '조정 전 {before}{unit}, 조정 후 {after}{unit}',
   cdBeforeLegend: '조정 전 인원(달라진 등급만)',
   cdDetailTitle: '등급 조정 상세 (개별)',
   cdEmpty: '이번 사이클에서 등급 조정이 없었습니다',
   cdSummaryLine: '이번 사이클 조정 {n}명',
   cdSummaryDelta: ' (상향 {u} · 하향 {d})',
-  cdDelegateNote: '구성원별 등급 변경·변경 사유·변경 로그는 캘리브레이션 워크스페이스(탭 G)에서 실명·이력 원본으로 확인합니다. 본 탭은 전사 분포·통계 관점만 제공합니다.',
+  cdDelegateNote: '구성원별 등급 변경·변경 사유·변경 로그는 캘리브레이션 워크스페이스에서 실명·이력 원본으로 확인합니다. 본 탭은 전사 분포·통계 관점만 제공합니다.',
   cdOpenWorkspace: '캘리브레이션 워크스페이스 열기',
   cdGuideExceed: '가이드라인 초과',
   // PW-1847 §7.D.2 조정 결과 설명 텍스트 — AI 종합 요약. 상자는 통합 요약 탭의 AI 요약 상자와 같은 모양이다.
@@ -756,7 +763,7 @@ const DEFAULT_LABELS = {
   leaderEmpty: '리더 데이터가 없습니다',
   // §4.A 미제출자 리마인드
   submitAllDone: '전원 제출 완료',
-  submitPending: '미제출 {n}명 · 클릭 → 리마인드',
+  submitPending: '미제출 {n}명 · 누르면 리마인드',
   submitPendingCount: '미제출 {n}명',
   // [PW-2692] 정책 §4.A.2-A — 미제출(N, 평가가 끝나지 않은 피평가자)과 리마인드 받을 사람(M, 작성자)이 다를 때.
   submitPendingRemind: '미제출 {n}명 · 리마인드 {m}명 · 클릭',
@@ -917,20 +924,20 @@ const DEFAULT_LABELS = {
   dashLpCalibOff: '이 사이클은 캘리브레이션을 사용하지 않아 전후 비교가 없습니다. 위 리더별 등급 분포가 곧 최종 분포입니다.',
   dashCalibNarr: '조정 결과 설명',
   dashCalibDelegate:
-    '구성원별 등급 변경·변경 사유·변경 로그는 캘리브레이션 워크스페이스(탭 G)에서 실명·이력 원본으로 확인합니다. 본 탭은 전사 분포·통계 관점만 제공하며, 개별 조정 내역을 중복 표시하지 않습니다.',
+    '구성원별 등급 변경·변경 사유·변경 로그는 캘리브레이션 워크스페이스에서 실명·이력 원본으로 확인합니다. 본 탭은 전사 분포·통계 관점만 제공하며, 개별 조정 내역을 중복 표시하지 않습니다.',
   dashRePrev: '이전 구성원',
   dashReNext: '다음 구성원',
   dashReSummary: '통합 요약',
   dashJumpLabel: '섹션 바로 가기',
-  dashJumpJ1: 'J1 전사 서머리',
-  dashJumpJ2: 'J2 리더 평가 패턴',
-  dashJumpJ3: 'J3 9블록 + 승진 요청',
-  dashJumpJ4: 'J4 필터/CSV',
-  dashExecJ1: 'J1 — 전사 서머리',
+  dashJumpJ1: '전사 서머리',
+  dashJumpJ2: '리더 평가 패턴',
+  dashJumpJ3: '9블록 + 승진 요청',
+  dashJumpJ4: '필터/CSV',
+  dashExecJ1: '전사 서머리',
   dashExecJ1Sub: '(등급분포·추세·역량/업적 비율·부서별)',
-  dashExecJ2: 'J2 — 리더별 관대/엄격 평가 패턴 지표',
+  dashExecJ2: '리더별 관대/엄격 평가 패턴 지표',
   dashExecJ2Card: '리더별 등급 분포 + 캘리브레이션 전후 조정',
-  dashExecJ3: 'J3 — 승진/보상 9블록 매트릭스 + 승진 요청',
+  dashExecJ3: '승진/보상 9블록 매트릭스 + 승진 요청',
   dashNbRecommended: '승진 추천',
   dashNbNotYet: '아직 아님',
   dashNbDeferred: '판단 유보',
@@ -2014,6 +2021,9 @@ function adjustDirection(row, orderedGrades) {
 const EXPAND_ALL_MAX = 50;
 /** §10.G.4 행 위에 머문 뒤 요약 팝오버가 뜨기까지(ms). */
 const ROW_HOVER_DELAY = 500;
+// 캘리 표 줄을 눌러 상세 창을 열 때(`cwDetailPresentation="modal"`) 건너뛰는 줄 안 조작들
+const ROW_CONTROL_SELECTOR =
+  'button, a, input, select, textarea, label, [role="button"], [role="combobox"], [role="listbox"], [role="option"], [role="menuitem"]';
 const SORT_KEY_COLUMN = { job: 'job', team: 'team', leader: 'lead', hireDate: 'joined' };
 const FILTER_KEY_COLUMN = { job: 'job', team: 'team', promo: 'promo' };
 
@@ -3054,6 +3064,14 @@ export default function EvalCycleSummaryCanvas({
   leaderPatterns = [],
   deptStats = [],
   deptOutliers = [],
+  /**
+   * 2026-12-09 «팀 100개 이상 기준» — 부서 표의 조직 깊이 고르기(«본부 12 · 팀 112»). `[{ value, label }]` 가 둘 이상이면
+   * 부서별 분석 탭 · 경영진 대시보드 부서 표 머리에 고르기 칸이 선다. 고르면 `onDeptLevelChange(value)` — 호출부가 그 깊이의
+   * `deptStats` · `deptOutliers` 를 다시 넘긴다. 안 주면 지금과 같다(고르기 칸 없음).
+   */
+  deptLevels = null,
+  deptLevel,
+  onDeptLevelChange,
   calibResult = null,
   /**
    * [PW-1847] §7.D.2 AI 종합 설명 — { status: 'none'|'missing'|'loading'|'ready'|'failed'|'unavailable', reasons, issues, nextCycle }.
@@ -3097,6 +3115,25 @@ export default function EvalCycleSummaryCanvas({
    * 안 주면(`'card'`) 흰 카드 하나에 세 구역 그대로다.
    */
   cwSessionLayout = 'card',
+  /**
+   * 2026-12-09 사용자 요청 «열기 버튼 클릭 시 연결되는 페이지를 풀 모달로» — `'modal'` 이면 세션을 열어도 목록은 그대로 두고
+   * 세션 화면을 화면을 덮는 가운데 창(리포트 보기 창과 같은 크기)으로 띄운다. 닫기 X · Esc · 막 누르기는 `onSelectCalibSession(null)`.
+   * 안 주면(`'inline'`) 종전처럼 목록 자리에 세션을 바꿔 그리고 위에 «‹ 목록» 글자를 둔다.
+   */
+  cwSessionPresentation = 'inline',
+  /**
+   * 2026-12-09 — 어필 인박스 [재검토]가 여는 «어필 1인 재검토» 화면도 `'modal'` 이면 같은 큰 가운데 창으로 띄운다
+   * (닫기 X · Esc · 막 누르기는 `onSelectAppeal(null)`). 안 주면(`'inline'`) 종전처럼 인박스 자리에 바꿔 그리고 «어필 목록» 버튼을 둔다.
+   */
+  cwAppealPresentation = 'inline',
+  /**
+   * 2026-12-09 사용자 요청 «아코디언으로 펼쳐지는 게 따로 논다 — + 버튼을 지우고 줄 전체를 눌러 그 위에 모달로».
+   * `'modal'` 이면 줄 끝 [+]/[−] 열과 «모두 펼치기 · 모두 접기»를 그리지 않고, 줄의 빈 자리(조정 고르기 · 가/부 같은 조작 밖)를
+   * 누르거나 줄에서 Enter 를 치면 그 대상자 정보 상자(§4.5)를 가운데 창으로 띄운다. 한 번에 한 명 — 열 때
+   * `onExpandCalibRows([memberId])` · `onSelectMember(memberId)`, 닫을 때(X · Esc · 막) `onExpandCalibRows([])`.
+   * 안 주면(`'inline'`) 종전처럼 줄 아래로 펼친다.
+   */
+  cwDetailPresentation = 'inline',
   selectedCalibSessionId = null,
   onSelectCalibSession,
   onAdjustGrade,
@@ -3284,6 +3321,12 @@ export default function EvalCycleSummaryCanvas({
   const currentGradeColLabel = multiLeaderRound ? L.cwColLeaderGrade : L.cwColCurrent;
   // [PW-1466] 주소에 고른 구성원이 있으면 통합 요약 탭으로 연다(`initialTab`).
   const [tab, setTab] = useState(workspaceOnly ? 'calib_work' : initialTab || 'overview');
+  // 세션을 큰 창으로 띄우면 뒤의 목록 화면은 열기 전과 같아야 한다 — «목록 자리에 세션이 들어선» 상태만 cwSessionInline
+  const cwSessionModal = cwSessionPresentation === 'modal' && !!selectedCalibSessionId;
+  const cwDetailModal = cwDetailPresentation === 'modal';
+  const cwSessionInline = !!selectedCalibSessionId && !cwSessionModal;
+  const cwAppealModal = cwAppealPresentation === 'modal' && !!selectedAppealId;
+  const cwAppealInline = !!selectedAppealId && !cwAppealModal;
   // 요약 정책 §2·§3 — 탭마다 열리는 사이클 단계가 다르다. 상태를 모르면(사이클 없음) 막지 않는다.
   const gateStatus = tabGateStatus(cycle);
   const periodEmpty = !workspaceOnly && noPeriodData;
@@ -3304,6 +3347,13 @@ export default function EvalCycleSummaryCanvas({
   const [reviewSaving, setReviewSaving] = useState(false);
   const [reviewError, setReviewError] = useState('');
   const [reviewGrade, setReviewGrade] = useState('');
+  // 어필 재검토 화면을 닫고 인박스로 — 적던 메모 · 고른 등급 · 오류 줄을 비운다(«어필 목록» 버튼 · 큰 창 닫기 X 같은 동작)
+  const closeAppeal = () => {
+    onSelectAppeal?.(null);
+    setReviewNote('');
+    setReviewGrade('');
+    setReviewError('');
+  };
   // §10.G4 캘리 테이블 행 펼침(아코디언)
   // §4.5 행마다 +/− 로 펼치고, 표 위 「모두 펼치기/모두 접기」로 한꺼번에 — 여러 행이 함께 열린다.
   // 세션을 바꾸면 펼침은 비어서 시작한다 — 펼친 세션을 함께 기억해 다른 세션이면 버린다.
@@ -3348,7 +3398,7 @@ export default function EvalCycleSummaryCanvas({
    */
   const calibColCount =
     5 +
-    ['lead', 'joined', 'trend', 'promo', 'detail'].filter(colOn).length +
+    ['lead', 'joined', 'trend', 'promo', ...(cwDetailModal ? [] : ['detail'])].filter(colOn).length +
     (showCompCol ? 1 : 0);
   const [showDisplay, setShowDisplay] = useState(false);
   const [displayDraft, setDisplayDraft] = useState(null);
@@ -4141,7 +4191,7 @@ export default function EvalCycleSummaryCanvas({
           <h1 className={`evc-title${titleHelp ? ' tvh-title-row' : ''}`}>
             {workspaceOnly ? L.workspaceTitle : L.title}
             {/* PW-2655 — 늘 보이던 권한 두 줄은 세션을 열기 전 첫 화면의 제목 옆 ⓘ 로(summary §10.G.2 «권한 배너»). */}
-            {workspaceOnly && shownTab === 'calib_work' && !selectedCalibSessionId ? (
+            {workspaceOnly && shownTab === 'calib_work' && !cwSessionInline ? (
               <span data-testid="evs-cw-banner-info"><FieldInfo description={L.cwBanner} /></span>
             ) : null}
             {titleHelp}
@@ -4316,11 +4366,11 @@ export default function EvalCycleSummaryCanvas({
                   <span className="evs-kpi-sub evs-kpi-hint" data-testid="evs-kpi-submit-hint">
                     {/* 번역 값 끝에 화살표 글자를 두지 않는다(PW-315) — «클릭 →»의 화살표는 아이콘으로 */}
                     {unfinishedCount === 0 ? (
-                      <>{fmt(L.submitTargetsDoneRemind, { m: pendingCount })} <ArrowRightIcon size={12} /></>
+                      <>{fmt(L.submitTargetsDoneRemind, { m: pendingCount })}</>
                     ) : unfinishedCount === pendingCount ? (
                       fmt(L.submitPending, { n: unfinishedCount })
                     ) : (
-                      <>{fmt(L.submitPendingRemind, { n: unfinishedCount, m: pendingCount })} <ArrowRightIcon size={12} /></>
+                      <>{fmt(L.submitPendingRemind, { n: unfinishedCount, m: pendingCount })}</>
                     )}
                   </span>
                 ) : unfinishedCount > 0 ? (
@@ -4530,6 +4580,9 @@ export default function EvalCycleSummaryCanvas({
                 outliers={deptOutliers}
                 rankOf={Object.fromEntries(rankedDepts.filter((d) => d.avgAchieve != null).map((d, i) => [d.dept, i + 1]))}
                 calibrationEnabled={calibrationEnabled}
+                levels={deptLevels}
+                level={deptLevel}
+                onLevelChange={onDeptLevelChange}
               />
             </>
           )
@@ -4891,6 +4944,9 @@ export default function EvalCycleSummaryCanvas({
             onOpenFilter={onOpenExecFilter}
             aiDiagnosis={aiDiagnosis}
             onGenerateAiDiagnosis={onGenerateAiDiagnosis}
+            deptLevels={deptLevels}
+            deptLevel={deptLevel}
+            onDeptLevelChange={onDeptLevelChange}
           />
         )}
         {shownTab === 'exec' && !showHeadCard && (
@@ -5163,6 +5219,9 @@ export default function EvalCycleSummaryCanvas({
             onReview={onCompleteSummaryReview && memberDetail ? () => runReview(memberDetail.memberId) : null}
             onOpenCalibSource={onOpenCalibSource}
             onOpenManagerSource={onOpenManagerSource}
+            query={revieweeQuery}
+            onQuery={integrated.length > 12 ? setRevieweeQuery : undefined}
+            total={integrated.length}
           />
         )}
         {shownTab === 'integrated' && !showHeadCard && (
@@ -5455,7 +5514,7 @@ export default function EvalCycleSummaryCanvas({
                         </div>
                         {memberDetail.calibration.history.map((h, i) => (
                           <div className="evs-re-calib-hist" key={i}>
-                            {h.fromLabel ?? L.noneLabel} → <strong>{h.toLabel}</strong>{h.note ? ` · ${h.note}` : ''}
+                            {h.fromLabel ?? L.noneLabel} <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span> <strong>{h.toLabel}</strong>{h.note ? ` · ${h.note}` : ''}
                           </div>
                         ))}
                       </>
@@ -5499,10 +5558,10 @@ export default function EvalCycleSummaryCanvas({
         {shownTab === 'calib_work' && workspaceOnly && (
           <div className="evs-cw" data-testid="evs-calib-workspace">
             {/* PW-1928 — 위원회를 열면 권한은 제목 옆 「조회 전용」/「위원장」이 말하므로 이 줄을 걷는다. */}
-            {!selectedCalibSessionId && nineBox && nineBox.assessedCount > 0 && (
+            {!cwSessionInline && nineBox && nineBox.assessedCount > 0 && (
             <div className="evs-cw-banner-row">
               {/* 세션을 열면 같은 버튼이 표 위 승진 마킹 요약 줄로 옮겨 간다(§9.1). */}
-              {!selectedCalibSessionId && nineBox && nineBox.assessedCount > 0 && (
+              {!cwSessionInline && nineBox && nineBox.assessedCount > 0 && (
                 <button
                   type="button"
                   className="evc-btn is-ghost evs-cw-ninebox-btn"
@@ -5612,9 +5671,16 @@ export default function EvalCycleSummaryCanvas({
               </ModalShell>
             )}
 
-            {selectedAppealId ? (
-              /* G5 — 어필 1인 재검토 */
-              (() => {
+            {selectedAppealId && (
+            <EvalCalibSheetModal
+              asModal={cwAppealModal}
+              ariaLabel={gradeAppeals.find((a) => a.id === selectedAppealId)?.memberName ?? ''}
+              closeLabel={L.cwClose}
+              onClose={closeAppeal}
+              testId="evs-cw-appeal-modal"
+            >
+              {/* G5 — 어필 1인 재검토 */}
+              {(() => {
                 const appeal = gradeAppeals.find((a) => a.id === selectedAppealId);
                 if (!appeal) return null;
                 const decided = isAppealDecided(appeal.status);
@@ -5660,19 +5726,17 @@ export default function EvalCycleSummaryCanvas({
                 return (
                   <div className="evs-cw-review" data-testid="evs-cw-review">
                     <div className="evs-cw-review-head">
+                      {/* 큰 창으로 뜨면 돌아가기는 창의 닫기 X 가 맡는다 */}
+                      {!cwAppealModal && (
                       <button
                         type="button"
                         className="evc-btn is-ghost"
-                        onClick={() => {
-                          onSelectAppeal?.(null);
-                          setReviewNote('');
-                          setReviewGrade('');
-                          setReviewError('');
-                        }}
+                        onClick={closeAppeal}
                         data-testid="evs-cw-appeal-back"
                       >
                         {L.cwBackToInbox}
                       </button>
+                      )}
                       <div className="evs-cw-review-title">
                         {L.cwAppealTitle} · {appeal.memberName}
                       </div>
@@ -5708,7 +5772,7 @@ export default function EvalCycleSummaryCanvas({
                             {appeal.toGradeLabel ? (
                               <>
                                 {' '}
-                                <span className="evs-cw-arrow">→</span>{' '}
+                                <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span>{' '}
                                 <StatusBadge className="evs-cw-badge tone-accent">
                                   {appeal.toGradeLabel}
                                 </StatusBadge>
@@ -5900,8 +5964,14 @@ export default function EvalCycleSummaryCanvas({
                     </div>
                   </div>
                 );
-              })()
-            ) : !selectedCalibSessionId ? (
+              })()}
+            </EvalCalibSheetModal>
+            )}
+            {/* 2026-12-09 — `cwAppealPresentation="modal"` 이면 재검토를 열어도 인박스 · 세션 목록은 그대로 둔다 */}
+            {!cwAppealInline && (
+            <>
+            {/* 2026-12-09 — `cwSessionPresentation="modal"` 이면 세션을 열어도 목록은 그대로 두고 세션은 큰 가운데 창으로 뜬다 */}
+            {!cwSessionInline && (
               /* G1 — 어필 인박스 + 내가 초대된 세션 조견표.
                  PW-2684 — 구역마다 흰 카드 하나에 줄 목록(줄 사이 옅은 선). 많아지면 처리된 어필은 앞 3건 + «이전 N건 더 보기»,
                  세션은 이름 검색 + 칸 안 스크롤. */
@@ -5951,7 +6021,7 @@ export default function EvalCycleSummaryCanvas({
                               {/* §7.5 인박스 줄 — 세션 · 전→후 · 제출 매니저 · 시각 */}
                               {a.sessionName || L.cwAppealNoSession ? `${a.sessionName || L.cwAppealNoSession} · ` : ''}
                               {a.fromGradeLabel && a.toGradeLabel
-                                ? `${a.fromGradeLabel} → ${a.toGradeLabel} · `
+                                ? <>{a.fromGradeLabel} <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span> {a.toGradeLabel}{' · '}</>
                                 : ''}
                               {a.source === 'member_objection'
                                 ? appealRaiserText(a, L)
@@ -6171,10 +6241,19 @@ export default function EvalCycleSummaryCanvas({
               </div>
                 );
               })()
-            ) : (
-              /* G2 — 세션 9칼럼 테이블 (read-only) */
+            )}
+            {!!selectedCalibSessionId && (
+            <EvalCalibSheetModal
+              asModal={cwSessionModal}
+              ariaLabel={calibTable?.session?.name ?? ''}
+              closeLabel={L.cwClose}
+              onClose={() => onSelectCalibSession?.(null)}
+              testId="evs-cw-session-modal"
+            >
+              {/* G2 — 세션 9칼럼 테이블 (read-only) */}
               <div className="evs-cw-table-view">
                 {/* PW-2786 — «목록»은 카드 위 «‹ 목록» 돌아가기 글자 — 원온원 «‹ 목록으로»(.ono-my-back, stesslee 41a7f3d1) 값을 옮긴 .evs-cw-back. */}
+                {!cwSessionModal && (
                 <div className="evs-cw-back-row">
                   <Button
                     className="evs-cw-back"
@@ -6185,6 +6264,7 @@ export default function EvalCycleSummaryCanvas({
                     {L.cwBack}
                   </Button>
                 </div>
+                )}
                 {/* PW-2786 — 위원회 하나에 속한 것(이름·버튼·분포·승진 마킹·표)을 흰 카드 하나로 묶는다. 카드 안은 가는 선 세 구역. */}
                 <div className={`evc-card evs-cw-session-card${cwSessionLayout === 'split' ? ' is-split' : ''}`} data-testid="evs-cw-session-card">
                 {/* PW-1927 · PW-1928 — 제목 줄: 이름 · 범위 · 상태 딱지 · 내가 고칠 수 있나.
@@ -6343,7 +6423,7 @@ export default function EvalCycleSummaryCanvas({
                   )}
                   <span className="evs-cw-actions-spacer" />
                   {/* 두 칸 배치 — 시안처럼 «모두 펼치기 · 모두 접기»를 필터 줄 오른쪽에 둔다(카드 배치에서는 승진 마킹 줄에 있다). */}
-                  {cwSessionLayout === 'split' && colOn('detail') && calibShownRows.length > 0 && (
+                  {cwSessionLayout === 'split' && colOn('detail') && !cwDetailModal && calibShownRows.length > 0 && (
                     <span className="evs-cw-expand-all">
                       <Button
                         variant="ghost"
@@ -6589,7 +6669,7 @@ export default function EvalCycleSummaryCanvas({
                             </Button>
                           )}
                           {/* §4.5 Collapse All / Unfold All — 보이는 행 전부를 한꺼번에. */}
-                          {colOn('detail') && (
+                          {colOn('detail') && !cwDetailModal && (
                             <span className="evs-cw-expand-all">
                               <Button
                                 variant="secondary"
@@ -6654,7 +6734,7 @@ export default function EvalCycleSummaryCanvas({
                               <RosterTable.HeadCell>{L.cwColAdjust}</RosterTable.HeadCell>
                               {colOn('promo') && <RosterTable.HeadCell>{L.cwColPromo}</RosterTable.HeadCell>}
                               {showCompCol && <RosterTable.HeadCell>{L.cwColComp}</RosterTable.HeadCell>}
-                              {colOn('detail') && <RosterTable.HeadCell aria-label="expand"></RosterTable.HeadCell>}
+                              {colOn('detail') && !cwDetailModal && <RosterTable.HeadCell aria-label="expand"></RosterTable.HeadCell>}
                             </RosterTable.Head>
                           <RosterTable.Body>
                             {visibleRows.length === 0 && (
@@ -6701,6 +6781,14 @@ export default function EvalCycleSummaryCanvas({
                                     ? [...collapsedSecs, k]
                                     : collapsedSecs.filter((x) => x !== k),
                                 }));
+                              const openRowDetail =
+                                cwDetailModal && colOn('detail')
+                                  ? () => {
+                                      rowHover.cancel();
+                                      setExpandedRows([row.memberId]);
+                                      onSelectMember?.(row.memberId);
+                                    }
+                                  : null;
                               const setAllSecs = (open) =>
                                 setCollapsedDetailSections((m) => ({
                                   ...m,
@@ -6727,6 +6815,25 @@ export default function EvalCycleSummaryCanvas({
                                 data-testid="evs-cw-row"
                                 onMouseEnter={() => rowHover.start(() => onPreviewCalibRow?.(row.memberId))}
                                 onMouseLeave={() => rowHover.cancel()}
+                                {...(openRowDetail
+                                  ? {
+                                      onClick: (e) => {
+                                        // 줄 안의 조작(조정 고르기 · 가/부 · 딱지 버튼 …)과 그 조작이 띄운 포털 목록은 제 일을 하게 두고,
+                                        // 빈 자리를 누를 때만 상세 창을 연다.
+                                        if (!e.currentTarget.contains(e.target)) return;
+                                        if (e.target.closest(ROW_CONTROL_SELECTOR)) return;
+                                        openRowDetail();
+                                      },
+                                      onKeyDown: (e) => {
+                                        if (e.target !== e.currentTarget || !isEnterKey(e)) return;
+                                        e.preventDefault();
+                                        openRowDetail();
+                                      },
+                                      tabIndex: 0,
+                                      'aria-haspopup': 'dialog',
+                                      'aria-label': row.name,
+                                    }
+                                  : {})}
                               >
                                 <RosterTable.Cell className="evs-cw-num">{i + 1}</RosterTable.Cell>
                                 <RosterTable.Cell className="evs-cw-name">
@@ -6987,7 +7094,7 @@ export default function EvalCycleSummaryCanvas({
                                     )}
                                   </RosterTable.Cell>
                                 )}
-                                {colOn('detail') && (
+                                {colOn('detail') && !cwDetailModal && (
                                 <RosterTable.Cell>
                                   <button
                                     type="button"
@@ -7012,9 +7119,9 @@ export default function EvalCycleSummaryCanvas({
                               </RosterTable.Row>
                               </Tooltip>
                               {/* PW-520 — 「펼침 상세」를 끄면 대상자 정보 상자를 아예 쓰지 않는다. */}
-                              {expanded && colOn('detail') && (
-                                <RosterTable.Row data-testid="evs-cw-detail">
-                                  <RosterTable.Cell colSpan={calibColCount} className="evs-cw-detail-cell">
+                              {expanded && colOn('detail') && (() => {
+                                const detailBody = (
+                                  <>
                                     {!detail && calibMemberDetailFailed.includes(row.memberId) ? (
                                       <div className="evs-cw-empty-sub" role="alert" data-testid="evs-cw-detail-failed">
                                         {L.cwDetailFailed}
@@ -7029,7 +7136,7 @@ export default function EvalCycleSummaryCanvas({
                                             왼쪽 넓은 단(셀프 · 매니저 · 동료 · 상향 · 강점·보완) + 오른쪽 좁은 단(논의 · 위원회 전용 · 변경 로그).
                                             디자이너 원본이 없어 1on1 숫자 카드(.ono-kpi-card)의 회색 판·흰 카드 값을 빌렸다(design-review). */}
                                         <div className="evs-cw-detail-person" data-testid="evs-cw-detail-person">
-                                          <Avatar name={row.name} size={40} className="evs-cw-detail-person-avatar" />
+                                          <Avatar name={row.name} size={cwDetailModal ? 48 : 40} className="evs-cw-detail-person-avatar" />
                                           <div className="evs-cw-detail-person-who">
                                             <div className="evs-cw-detail-profile-name">
                                               {row.name}
@@ -7140,9 +7247,9 @@ export default function EvalCycleSummaryCanvas({
                                                         {fmtDate(h.at)}
                                                       </span>
                                                       <span className="evs-cw-timeline-move">
-                                                        {(h.fromPosition ?? L.noneLabel) +
-                                                          ' → ' +
-                                                          h.toPosition}
+                                                        {h.fromPosition ?? L.noneLabel}{' '}
+                                                        <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span>{' '}
+                                                        {h.toPosition}
                                                       </span>
                                                       {h.note ? (
                                                         <span className="evs-cw-timeline-note">
@@ -7437,9 +7544,7 @@ export default function EvalCycleSummaryCanvas({
                                                     <StatusBadge className="evs-cw-badge tone-muted">
                                                       {h.fromLabel ?? L.noneLabel}
                                                     </StatusBadge>
-                                                    <span className="evs-cw-arrow">
-                                                      →
-                                                    </span>
+                                                    <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span>
                                                     <StatusBadge className="evs-cw-badge tone-accent">
                                                       {h.toLabel}
                                                     </StatusBadge>
@@ -7490,9 +7595,31 @@ export default function EvalCycleSummaryCanvas({
                                           </div>
                                       </div>
                                     )}
-                                  </RosterTable.Cell>
-                                </RosterTable.Row>
-                              )}
+                                  </>
+                                );
+                                // 2026-12-09 `cwDetailPresentation="modal"` — 줄 아래 펼침 대신 세션 창(z 999) 위 가운데 창으로.
+                                return cwDetailModal ? (
+                                  <ModalShell
+                                    ariaLabel={row.name}
+                                    closeLabel={L.cwClose}
+                                    onClose={() => setExpandedRows([])}
+                                    footer={null}
+                                    zIndex={1000}
+                                    className="evc-shell is-pds evs-cw-detail-modal"
+                                    bodyClassName="evs-cw-detail-modal-body"
+                                    testId="evs-cw-detail"
+                                    closeTestId="evs-cw-detail-close"
+                                  >
+                                    <div className="evs-cw-detail-modal-scroll">{detailBody}</div>
+                                  </ModalShell>
+                                ) : (
+                                  <RosterTable.Row data-testid="evs-cw-detail">
+                                    <RosterTable.Cell colSpan={calibColCount} className="evs-cw-detail-cell">
+                                      {detailBody}
+                                    </RosterTable.Cell>
+                                  </RosterTable.Row>
+                                );
+                              })()}
                               </Fragment>
                               );
                             })}
@@ -7504,6 +7631,9 @@ export default function EvalCycleSummaryCanvas({
                 )}
                 </div>
               </div>
+            </EvalCalibSheetModal>
+            )}
+            </>
             )}
           </div>
         )}

@@ -71,12 +71,16 @@
   background: var(--bg-brand-solid);
   color: var(--text-primary-on-brand);
   font-family: inherit;
-  font-size: 16px;
+  /* 시안 PDS V1.0 17753:20965 — 아이콘 20 · 글자 Text md/Semibold 14/24 · 글자 좌우 2 (전에는 16px 이라 시안보다 컸다) */
+  font-size: var(--font-size-pds-text-md);
   font-weight: 600;
   line-height: 24px;
   cursor: pointer;
   flex-shrink: 0;
   transition: filter 0.15s ease;
+}
+.snippet-write-btn > span {
+  padding: 0 var(--spacing-xxs);
 }
 .snippet-write-btn:hover {
   filter: brightness(0.96);

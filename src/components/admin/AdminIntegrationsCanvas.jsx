@@ -27,7 +27,7 @@ import { LEAVE_CALENDAR_DEFAULT_LABELS } from './adminIntegrationsLeaveCalendarL
 import { FormModal, FrameTable, NoticeLines, Panel, StatStrip } from '../frames/index.js';
 import { DescLines, IntgBand } from './adminIntegrationsParts.jsx';
 import { sentences } from './adminIntegrationsText.js';
-import { ArrowLeftGlyph, ArrowRightGlyph, UserGlyph } from '../shared/lineIcons.jsx';
+import { UserGlyph } from '../shared/lineIcons.jsx';
 
 /**
  * AdminIntegrationsCanvas — 어드민 "연동(Integrations)" 탭 Pure 컴포넌트.
@@ -891,7 +891,6 @@ function SettingsModal({ modal, labels, baseUrl, onClose, onSave, onDisconnect, 
           <span>
             <Button variant="secondary" size="sm" className="intg-btn" onClick={onOpenOwner} data-testid="intg-open-owner">
               {labels.owner.open}
-              <ArrowRightGlyph size={14} aria-hidden />
             </Button>
           </span>
         </SettingRow>
@@ -1261,7 +1260,6 @@ function SlackOwnerView({ notices, transfer, card, labels, baseUrl, onBack, onEx
   return (
     <div className="intg-owner-view" data-testid="intg-transfer-panel">
       <Button variant="secondary" size="sm" className="intg-btn intg-owner-back" onClick={onBack} data-testid="intg-owner-back">
-        <ArrowLeftGlyph size={14} aria-hidden />
         {labels.owner.back}
       </Button>
       <h1 className="admin-page-title" data-testid="intg-owner-title">{labels.owner.title}</h1>
@@ -1275,7 +1273,6 @@ function SlackOwnerView({ notices, transfer, card, labels, baseUrl, onBack, onEx
           actions={readOnly ? null : (
             <Button variant="secondary" size="sm" className="intg-btn" onClick={() => setShowReauthModal(true)}>
               {labels.transfer.expiredBanner.reauthLink}
-              <ArrowRightGlyph size={14} aria-hidden />
             </Button>
           )}
           testId="intg-owner-expired"
@@ -1584,7 +1581,6 @@ export default function AdminIntegrationsCanvas({
         </div>
         <Button variant="secondary" size="sm" className="intg-btn" onClick={onPersonalIntegrationClick}>
           {labels.personalBanner.button}
-          <ArrowRightGlyph size={14} aria-hidden />
         </Button>
       </div>
     </Panel>

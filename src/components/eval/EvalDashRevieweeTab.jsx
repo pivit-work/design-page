@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react';
 import Button from '../shared/Button.jsx';
+import SearchInput from '../shared/SearchInput.jsx';
 import { FieldInfo } from './evalFieldMeta.jsx';
 
 /**
@@ -24,6 +26,9 @@ import { FieldInfo } from './evalFieldMeta.jsx';
  * @param {Function} [props.onReview]    () => void
  * @param {Function} [props.onOpenCalibSource]   캘리브레이션 결과 «원본 보기»
  * @param {Function} [props.onOpenManagerSource] (memberId) => void — 매니저 요약 «원본 보기»
+ * @param {string}   [props.query]       목록 찾기 칸 글자(캔버스가 든다)
+ * @param {Function} [props.onQuery]     (text) => void — 주면 목록 머리 아래에 찾기 칸이 선다
+ * @param {number}   [props.total]       거르기 전 전체 인원 — 목록 머리에 «1,000명»(찾는 중이면 «8 / 1,000명»)
  */
 const STATUS_TONE = { reviewed: 'success', unreviewed: 'warning', draft: 'warning', generating: 'progress' };
 
@@ -41,8 +46,22 @@ export default function EvalDashRevieweeTab({
   onReview,
   onOpenCalibSource,
   onOpenManagerSource,
+  query,
+  onQuery,
+  total,
 }) {
   const flat = groups.flatMap((g) => g.members);
+  // 고른 사람이 목록 칸 밖(아래쪽 부서)에 있으면 칸 안에서만 그 줄로 내린다 — 페이지는 움직이지 않는다.
+  const scrollRef = useRef(null);
+  useEffect(() => {
+    const box = scrollRef.current;
+    const row = box?.querySelector('[aria-current="true"]');
+    if (!box || !row) return;
+    const top = row.offsetTop - box.offsetTop;
+    if (top < box.scrollTop || top + row.offsetHeight > box.scrollTop + box.clientHeight) {
+      box.scrollTop = Math.max(0, top - box.clientHeight / 3);
+    }
+  }, [selectedId]);
   const at = flat.findIndex((m) => m.memberId === selectedId);
   const prev = at > 0 ? flat[at - 1] : null;
   const next = at >= 0 && at < flat.length - 1 ? flat[at + 1] : null;
@@ -61,11 +80,19 @@ export default function EvalDashRevieweeTab({
       <aside className="evd-split-list" data-testid="evs-re-list">
         <div className="evx-panel-head">
           <h2 className="evx-panel-title">{L.reListTitle}</h2>
+          {total > 0 && <span className="evx-panel-meta" data-testid="evs-re-count">{query ? `${flat.length} / ${total}` : total}{L.unit}</span>}
           <span data-testid="evs-re-access-info">
             <FieldInfo description={L.reAccessNote} />
           </span>
         </div>
-        {flat.length === 0 && <p className="evd-foot">{L.reEmptyList}</p>}
+        {/* 큰 조직(직원 1,000명) — 이름 · 부서로 찾고, 목록은 칸 안에서 스크롤한다. `onQuery` 를 안 주면 찾기 칸이 없다. */}
+        {onQuery && (
+          <div className="evd-split-search">
+            <SearchInput value={query ?? ''} onChange={(e) => onQuery(e.target.value)} placeholder={L.reSearch} data-testid="evs-re-search" />
+          </div>
+        )}
+        <div className="evd-split-scroll" ref={scrollRef} data-testid="evs-re-scroll">
+        {flat.length === 0 && <p className="evd-foot">{query ? L.reSearchEmpty : L.reEmptyList}</p>}
         {groups.map((g) => (
           <div key={g.dept}>
             <p className="evd-subhead">{g.dept}</p>
@@ -87,6 +114,7 @@ export default function EvalDashRevieweeTab({
             ))}
           </div>
         ))}
+        </div>
       </aside>
 
       <div data-testid="evs-re-detail">

@@ -9,7 +9,6 @@ import TextInput from '../shared/TextInput.jsx';
 import Spinner from '../shared/Spinner.jsx';
 import {
   AlertTriangleGlyph,
-  ArrowRightGlyph,
   CheckGlyph,
   CloseGlyph,
   PlusGlyph,
@@ -322,7 +321,6 @@ function AiSection({ ai, labels, busy, onAsk, onResolved, onRetry, onProceed }) 
                     data-testid={`support-ai-source-${src.id}`}
                   >
                     {src.title}
-                    <ArrowRightGlyph size={12} />
                   </a>
                 ))}
               </div>

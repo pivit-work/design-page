@@ -846,6 +846,18 @@ export default function EvalCycleLeaderCanvas({
    * 최종 등급(하단 위치)은 부가 평가 아래 맨 끝. 'evidence-first'(기본)는 근거가 왼쪽.
    */
   layout = 'evidence-first',
+  /**
+   * 큰 가운데 창으로 띄우기(2026-12-09 사용자 결정 — 동료 리뷰 작성 큰 창과 같은 모양). 주면 화면 전체를 `ModalShell` 에
+   * 담고 오른쪽 위 X 가 이 함수를 부른다. 안 주면 종전 페이지 그대로.
+   */
+  onClose,
+  /** 창 X 의 접근성 이름. */
+  closeLabel = '닫기',
+  /**
+   * 큰 창 왼쪽 칸(폭 240 고정 · 위 120 자리에 고정) — 예 `<EvalPeerQueueCard>` 로 «하향 리뷰 작성 · 팀원 목록».
+   * `onClose` 와 함께만 쓴다. 창이 좁아 왼쪽 칸이 본문에 닿으면 전체 폭을 고정하고 창 안에서 가로로 스크롤한다.
+   */
+  rail = null,
   /** 머리 ← 버튼(시안 «← 박민준 · 하향 리뷰»). 주면 버튼과 사람 원을 그린다. */
   onBack,
   /** AI 초안 실행을 작성 칸 맨 위 상자 대신 머리 오른쪽 «AI 초안 ⓘ [AI 생성]» 으로(시안). 기본 false. */
@@ -1102,8 +1114,29 @@ export default function EvalCycleLeaderCanvas({
     text: state[f.key]?.[aiTextKey(f)], confirmed: !!state[f.key]?.isConfirmed,
   })), { active: editable });
 
+  // 큰 창(onClose) — 화면을 동료 리뷰 작성 창과 같은 틀에 담는다: [왼쪽 칸(rail) | 본문]. 안 주면 그대로.
+  const asSheet = (page, footer = null, aside = null) => (onClose ? (
+    <ModalShell
+      ariaLabel={L.title || evaluateeName || closeLabel}
+      closeLabel={closeLabel}
+      onClose={onClose}
+      onOverlayClick={null}
+      className="evm-sheet-shell is-pds evlr-sheet-shell"
+      bodyClassName="evm-root evm-sheet-scroll"
+      footer={footer}
+      testId="evl-sheet-modal"
+    >
+      <div className="evlr-sheet-split" data-testid="evl-sheet-split">
+        {rail && <aside className="evm-sheet-side">{rail}</aside>}
+        <div className="evlr-sheet-main">{page}</div>
+        {/* 오른쪽 열 — 근거 칸. 왼쪽 목록과 같이 위 120 자리에 서고, 넘치면 칸 안에서만 스크롤 */}
+        {aside && <div className="evlr-sheet-ev">{aside}</div>}
+      </div>
+    </ModalShell>
+  ) : page);
+
   if (!active) {
-    return (
+    return asSheet(
       <div className="evc-root evlr-root">
         <div className="evc-empty" data-testid="evl-not-active">
           <p className="evc-empty-title">{L.notActive}</p>
@@ -1674,15 +1707,16 @@ export default function EvalCycleLeaderCanvas({
     </div>
   );
   const header = (
-    <header className={`evc-header${onBack || aiHeadRun ? ' evlr-head' : ''}`}>
+    <header className={`evc-header${onBack || aiHeadRun || onClose ? ' evlr-head' : ''}${onClose ? ' is-sheet' : ''}`}>
       {/* 2026-12-09 시안 — ← 뒤로 + 사람 원. `onBack` 을 주지 않으면 종전 머리 그대로. */}
       {/* 2026-12-09 사용자 결정 — 제목 왼쪽 ← 뒤로 아이콘 버튼은 모든 화면에서 두지 않는다(위 탭·세그먼트로 오간다) */}
-      {onBack && evaluateeName && (
-        <Avatar name={evaluateeName} text={evaluateeName.slice(0, 1)} size={32} color="var(--text-secondary)" className="evlr-head-avatar" />
+      {(onBack || onClose) && evaluateeName && (
+        <Avatar name={evaluateeName} text={evaluateeName.slice(0, 1)} size={onClose ? 48 : 32} color="var(--text-secondary)" className="evlr-head-avatar" />
       )}
       <div className="evlr-head-titles">
         <h1 className={`evc-title${titleHelp ? ' tvh-title-row' : ''}`} data-testid="evl-title">
-          {titleText}
+          {/* 큰 창은 왼쪽 칸이 «하향 리뷰 작성» 을 말하므로 머리는 이름만(동료 리뷰 창과 같은 머리) */}
+          {onClose && evaluateeName ? evaluateeName : titleText}
           {titleHelp}
           {/* PW-2440 — 1on1 «열람모드»(.ood-mode)·캘리브레이션 «조회 전용»(.evs-cw-mode)과 같은 딱지. */}
           {readOnlyView && (
@@ -1702,7 +1736,7 @@ export default function EvalCycleLeaderCanvas({
 
   // §5.10·§12.1 L5 — 제출 완료 화면. 끈 사이클은 「팀원 목록으로」 하나만.
   if (showCompletion) {
-    return (
+    return asSheet(
       <div className="evc-root evlr-root">
         {header}
         <section className="evc-card evl-done" data-testid="evl-done">
@@ -1729,7 +1763,7 @@ export default function EvalCycleLeaderCanvas({
 
   // PW-2440 — 위원에게 제출 전 하향 리뷰는 보이지 않는다(임시저장본 포함 · 리더 정책 §2 ①).
   if (readOnlyView && !submitted) {
-    return (
+    return asSheet(
       <div className="evc-root evlr-root">
         {header}
         <section className="evc-card" data-testid="evl-readonly-pending">
@@ -1754,7 +1788,7 @@ export default function EvalCycleLeaderCanvas({
   // 2026-12-09 시안 objection-* — 이의가 있으면 이의가 왼쪽 열의 일이 되고, 제출한 리뷰는 오른쪽 읽기 전용 참조가 된다.
   // form-first 이고 호출부가 `submittedReview` 를 줬을 때만. 안 주면 종전 배치(이의 블록이 2단 위).
   if (formFirst && objection && submittedReview) {
-    return (
+    return asSheet(
       <div className="evc-root evlr-root evlr-form-first">
         {header}
         <div className="evl-2pane" data-layout="objection">
@@ -1770,7 +1804,263 @@ export default function EvalCycleLeaderCanvas({
     );
   }
 
-  return (
+  // 근거 칸 — PW-2440 위원의 읽기 전용 화면에는 그리지 않는다(리더 정책 §2 ③).
+  const evidencePane = readOnlyView ? null : (
+  /* PW-2685 — 시안 manager_leader-review: 근거 칸은 흰 카드 하나(스크롤 따라옴), 안은 선으로 나눈 세 묶음
+     (셀프 리뷰·근거 지표 / 동료 피드백 / 과거 평가 추이). 가운데 묶음은 근거 칸 «안»에서만 스크롤한다. */
+  <aside className="evl-evidence evlr-evidence" data-testid="evl-evidence">
+    {L.evidencePanelTitle && (
+      <div className="evlr-panel-head" data-testid="evl-evidence-head">
+        <h3 className="evlr-panel-title">{L.evidencePanelTitle}</h3>
+        {L.evidencePanelSub && <span className="evlr-panel-sub">{L.evidencePanelSub}</span>}
+        {L.evidencePanelTag && <span className="evlr-panel-tag">{L.evidencePanelTag}</span>}
+      </div>
+    )}
+    {formFirst ? (
+      /* 2026-12-09 시안 근거 칸 순서 — 수치 띠 → KR 막대 → 셀프 리뷰 요약[전체 보기] → 동료 피드백 요약 →
+         원온원 기록 → 스니핏 하이라이트 → 과거 평가 추이. 묶음 사이는 1px 선. */
+      <div className="evlr-ev-list">
+        {priorRoundCards && <div className="evlr-ev-sec">{priorRoundCards}</div>}
+        {evidenceSignals && (
+          <div className="evlr-ev-sec">
+            <EvalLeaderEvidenceStrip signals={evidenceSignals} labels={L.evidenceStripLabels} />
+          </div>
+        )}
+        <section className="evlr-ev-sec" data-testid="evl-ev-self">
+          <div className="evlr-ev-sec-head">
+            <h4 className="evlr-ev-sec-title">{L.evidenceTitle}</h4>
+            {onOpenSelfReview && (
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={!selfSubmitted}
+                onClick={onOpenSelfReview}
+                data-testid="evl-self-review-open"
+              >
+                {L.selfReviewOpen}
+              </Button>
+            )}
+          </div>
+          {!selfSubmitted ? (
+            <p className="evlr-ev-muted" data-testid="evl-self-pending">{L.selfNotSubmitted}</p>
+          ) : selfReviewSummary ? (
+            <p className="evlr-ev-text evlr-clamp" data-testid="evl-self-summary">{selfReviewSummary}</p>
+          ) : selfAnswers.length === 0 ? (
+            <p className="evlr-ev-muted">{L.evidenceEmpty}</p>
+          ) : (
+            selfAnswers.map((a) => (
+              <div className="evl-evi-item" key={a.id} data-testid="evl-self-item">
+                <span className="evc-field-label">{evidenceLabel(a, L)}</span>
+                {a.textAnswer ? <p className="evl-evi-text">{a.textAnswer}</p> : null}
+              </div>
+            ))
+          )}
+        </section>
+        {peerSummary && (
+          <section className="evlr-ev-sec">
+            <EvalLeaderPeerSummary
+              peer={peerSummary}
+              onGenerate={onPeerSummaryGenerate}
+              labelOf={(a) => evidenceLabel(a, L)}
+              L={L}
+              onOpenOriginal={onOpenPeerOriginal}
+            />
+          </section>
+        )}
+        {oneOnOneNotes && (
+          <section className="evlr-ev-sec" data-testid="evl-ev-oneonone">
+            <div className="evlr-ev-sec-head">
+              <h4 className="evlr-ev-sec-title">{L.oneOnOneNotesTitle}</h4>
+            </div>
+            <p className="evlr-ev-text">{oneOnOneNotes}</p>
+          </section>
+        )}
+        {evidenceSignals?.snippetHighlights?.length > 0 && (
+          <section className="evlr-ev-sec" data-testid="evl-ev-highlights">
+            <div className="evlr-ev-sec-head">
+              <h4 className="evlr-ev-sec-title">{L.highlightsTitle}</h4>
+            </div>
+            <ul className="evlr-ev-list-items">
+              {evidenceSignals.snippetHighlights.map((h) => (
+                <li key={h.snippetId}>
+                  {h.text} ({String(h.date).slice(5).split('-').map(Number).join('/')})
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <section className="evlr-ev-sec" data-testid="evl-ev-history">
+          <div className="evlr-ev-sec-head">
+            <h4 className="evlr-ev-sec-title">{L.historyTitle}</h4>
+          </div>
+          {pastGrades.length === 0 ? (
+            <p className="evlr-ev-muted" data-testid="evl-history-empty">{L.historyEmpty}</p>
+          ) : (
+            <PastGradeTrend points={pastGrades} L={L} />
+          )}
+        </section>
+      </div>
+    ) : (
+    <>
+    <div className="evlr-ev-blk">
+    {/* PW-1594 §5.13.3 — 2차 이후면 근거 칸 맨 위(셀프 리뷰보다 위)에 앞 차수 리뷰 */}
+    {priorRoundCards}
+    <h3 className="evc-card-name">
+      {L.evidenceTitle}
+      {/* PW-2654 — 아직 안 냈을 때 «제출하면 여기에 보입니다»는 미제출 문장과 겹쳐 제목 옆 ⓘ 로. */}
+      {!selfSubmitted && selfAnswers.length === 0 && <EvalHintTip text={L.evidenceEmpty} testId="evx-field-info" />}
+    </h3>
+    {!selfSubmitted && (
+      <p className="evl-self-pending" data-testid="evl-self-pending">
+        {L.selfNotSubmitted}
+      </p>
+    )}
+    {selfAnswers.length === 0 ? (
+      selfSubmitted && <p className="evc-empty-sub">{L.evidenceEmpty}</p>
+    ) : (
+      selfAnswers.map((a) => (
+        <div className="evl-evi-item" key={a.id} data-testid="evl-self-item">
+          <span className="evc-field-label">
+            {evidenceLabel(a, L)}
+            {answerScoreText(a) ? ` · ${answerScoreText(a)}` : ''}
+          </span>
+          {/* [PW-2021] 체크·선택 답은 고른 이름을 쉼표로 — 앞 차수 리뷰(PW-1967)와 같은 줄 */}
+          {checkedAnswerText(a, L.priorNoneChecked) ? (
+            <p className="evl-evi-text" data-testid="evl-self-checked">{checkedAnswerText(a, L.priorNoneChecked)}</p>
+          ) : null}
+          {a.textAnswer ? <p className="evl-evi-text">{a.textAnswer}</p> : null}
+          {a.rationale ? (
+            <p className="evl-evi-text" data-testid="evl-self-rationale">
+              {L.evidenceRationaleLabel} · {a.rationale}
+            </p>
+          ) : null}
+        </div>
+      ))
+    )}
+
+    <EvalLeaderEvidenceSignals signals={evidenceSignals} L={L} />
+    </div>
+
+    <div className="evlr-ev-blk">
+    {peerSummary ? (
+      <EvalLeaderPeerSummary
+        peer={peerSummary}
+        onGenerate={onPeerSummaryGenerate}
+        labelOf={(a) => evidenceLabel(a, L)}
+        L={L}
+      />
+    ) : (
+      <>
+        <h3 className="evc-card-name">{L.peerEvidenceTitle}</h3>
+        {peerAnswers.length === 0 ? (
+          <p className="evc-empty-sub" data-testid="evl-peer-empty">{L.peerEvidenceEmpty}</p>
+        ) : (
+          peerAnswers.map((a) => (
+            <div className="evl-evi-item" key={a.id} data-testid="evl-peer-item">
+              <span className="evc-field-label">
+                {evidenceLabel(a, L)}
+                {answerScoreText(a) ? ` · ${answerScoreText(a)}` : ''}
+              </span>
+              {checkedAnswerText(a, L.priorNoneChecked) ? (
+                <p className="evl-evi-text" data-testid="evl-peer-checked">{checkedAnswerText(a, L.priorNoneChecked)}</p>
+              ) : null}
+              {a.textAnswer ? <p className="evl-evi-text">{a.textAnswer}</p> : null}
+            </div>
+          ))
+        )}
+      </>
+    )}
+
+    </div>
+
+    <div className="evlr-ev-blk">
+    <h3 className="evc-card-name">{L.historyTitle}</h3>
+    {pastGrades.length === 0 ? (
+      <p className="evc-empty-sub" data-testid="evl-history-empty">{L.historyEmpty}</p>
+    ) : (
+      <PastGradeTrend points={pastGrades} L={L} />
+    )}
+    </div>
+    </>
+    )}
+  </aside>
+  );
+
+  // 제출 줄 — 페이지면 작성 칸 아래에 떠 따라오고, 큰 창(onClose)이면 창 아래 고정 줄에 든다.
+  const submitBar = formLocked ? null : (
+    <div className="evm-submit-bar">
+      <span
+        className={`evm-progress${triedSubmit && (!grade || !ratingOk) ? ' evm-incomplete-warn' : ''}${
+          formFirst && grade && !(triedSubmit && !ratingOk) ? ' evlr-bar-grade' : ''
+        }`}
+        data-testid={formFirst && grade ? 'evl-bar-grade' : undefined}
+      >
+        {triedSubmit && !ratingOk
+          ? L.rationaleRequired
+          : grade
+            ? formFirst
+              ? fillLabel(L.submitBarGrade, { grade: priorGradeLabelOf(grade) })
+              : ''
+            : L.gradeRequired}
+      </span>
+      {lcOver && (
+        <span className="evl-lc-submit-block" data-testid="evl-leader-comment-submit-block">
+          {fillLabel(L.leaderCommentSubmitBlocked, { max: leaderCommentMax })}
+        </span>
+      )}
+      {/* PW-2654 — 켠 사이클의 «제출 후 캘리브레이션 단계에서 조정 가능»은 앞 문장 옆 ⓘ.
+          끈 사이클의 «제출한 등급이 그대로 최종» 경고는 그대로 보인다(되돌릴 수 없는 결과라). */}
+      {calibrationEnabled && L.submitCaptionCalibOn && (
+        <span className="evl-submit-tip" data-testid="evl-submit-caption">
+          <EvalHintTip text={L.submitCaptionCalibOn} testId="evx-field-info" />
+        </span>
+      )}
+      {!calibrationEnabled && L.submitCaptionCalibOff && (
+        <span className="evl-submit-caption is-calib-off" data-testid="evl-submit-caption">
+          <AlertIcon size={12} /> {L.submitCaptionCalibOff}
+        </span>
+      )}
+      <div className="evc-card-buttons">
+        {/* 낸 뒤 고칠 때는 [다시 제출] 하나 — 제출 검사(등급·사유)를 거치지 않은 저장이 남지 않게 */}
+        {!submitted && (
+          <button
+            type="button"
+            className="evc-btn is-ghost"
+            onClick={() => {
+              void runSave(false);
+              // form-first 는 [부가 평가 저장]이 없어 [임시저장]이 부가 평가도 함께 저장한다.
+              if (formFirst && !assessmentLocked && onSaveAssessment) {
+                setAssessBaseline(assessSnap);
+                onSaveAssessment(assessmentPayload());
+              }
+            }}
+            data-testid="evl-save"
+          >
+            {L.save}
+          </button>
+        )}
+        <button
+          type="button"
+          className={`evc-btn is-primary${submitting ? ' dp-busy-center' : ''}`}
+          onClick={handleSubmitClick}
+          disabled={lcOver || submitting}
+          aria-busy={submitting || undefined}
+          data-testid="evl-submit"
+        >
+          {/* PW-3024 — 기다리는 동안 글자는 자리만 남기고 가운데서 돈다(공용 Button pending 과 같은 모양 ·
+              글자 옆에 붙는 dp-busy-inline 은 AI 버튼 몫) */}
+          {submitting ? (
+            <>
+              <span className="dp-busy-center__label">{submitted ? L.resubmit : L.submit}</span>
+              <Spinner className="dp-busy-center__spinner" />
+            </>
+          ) : submitted ? L.resubmit : L.submit}
+        </button>
+      </div>
+    </div>
+  );
+
+  return asSheet(
     <div className={`evc-root evlr-root${formFirst ? ' evlr-form-first' : ''}`}>
       {header}
       {/* 안내 줄 사이·아래는 Stack 이 띄운다(12px). 줄마다 손으로 적던 여백을 걷었다. 자동저장 표시와 본문
@@ -1810,187 +2100,8 @@ export default function EvalCycleLeaderCanvas({
       )}
 
       <div className="evl-2pane">
-        {/* 좌: 근거 — PW-2440 위원의 읽기 전용 화면에는 그리지 않는다(리더 정책 §2 ③). */}
-        {!readOnlyView && (
-        /* PW-2685 — 시안 manager_leader-review: 근거 칸은 흰 카드 하나(스크롤 따라옴), 안은 선으로 나눈 세 묶음
-           (셀프 리뷰·근거 지표 / 동료 피드백 / 과거 평가 추이). 가운데 묶음은 근거 칸 «안»에서만 스크롤한다. */
-        <aside className="evl-evidence evlr-evidence" data-testid="evl-evidence">
-          {L.evidencePanelTitle && (
-            <div className="evlr-panel-head" data-testid="evl-evidence-head">
-              <h3 className="evlr-panel-title">{L.evidencePanelTitle}</h3>
-              {L.evidencePanelSub && <span className="evlr-panel-sub">{L.evidencePanelSub}</span>}
-              {L.evidencePanelTag && <span className="evlr-panel-tag">{L.evidencePanelTag}</span>}
-            </div>
-          )}
-          {formFirst ? (
-            /* 2026-12-09 시안 근거 칸 순서 — 수치 띠 → KR 막대 → 셀프 리뷰 요약[전체 보기] → 동료 피드백 요약 →
-               원온원 기록 → 스니핏 하이라이트 → 과거 평가 추이. 묶음 사이는 1px 선. */
-            <div className="evlr-ev-list">
-              {priorRoundCards && <div className="evlr-ev-sec">{priorRoundCards}</div>}
-              {evidenceSignals && (
-                <div className="evlr-ev-sec">
-                  <EvalLeaderEvidenceStrip signals={evidenceSignals} labels={L.evidenceStripLabels} />
-                </div>
-              )}
-              <section className="evlr-ev-sec" data-testid="evl-ev-self">
-                <div className="evlr-ev-sec-head">
-                  <h4 className="evlr-ev-sec-title">{L.evidenceTitle}</h4>
-                  {onOpenSelfReview && (
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={!selfSubmitted}
-                      onClick={onOpenSelfReview}
-                      data-testid="evl-self-review-open"
-                    >
-                      {L.selfReviewOpen}
-                    </Button>
-                  )}
-                </div>
-                {!selfSubmitted ? (
-                  <p className="evlr-ev-muted" data-testid="evl-self-pending">{L.selfNotSubmitted}</p>
-                ) : selfReviewSummary ? (
-                  <p className="evlr-ev-text evlr-clamp" data-testid="evl-self-summary">{selfReviewSummary}</p>
-                ) : selfAnswers.length === 0 ? (
-                  <p className="evlr-ev-muted">{L.evidenceEmpty}</p>
-                ) : (
-                  selfAnswers.map((a) => (
-                    <div className="evl-evi-item" key={a.id} data-testid="evl-self-item">
-                      <span className="evc-field-label">{evidenceLabel(a, L)}</span>
-                      {a.textAnswer ? <p className="evl-evi-text">{a.textAnswer}</p> : null}
-                    </div>
-                  ))
-                )}
-              </section>
-              {peerSummary && (
-                <section className="evlr-ev-sec">
-                  <EvalLeaderPeerSummary
-                    peer={peerSummary}
-                    onGenerate={onPeerSummaryGenerate}
-                    labelOf={(a) => evidenceLabel(a, L)}
-                    L={L}
-                    onOpenOriginal={onOpenPeerOriginal}
-                  />
-                </section>
-              )}
-              {oneOnOneNotes && (
-                <section className="evlr-ev-sec" data-testid="evl-ev-oneonone">
-                  <div className="evlr-ev-sec-head">
-                    <h4 className="evlr-ev-sec-title">{L.oneOnOneNotesTitle}</h4>
-                  </div>
-                  <p className="evlr-ev-text">{oneOnOneNotes}</p>
-                </section>
-              )}
-              {evidenceSignals?.snippetHighlights?.length > 0 && (
-                <section className="evlr-ev-sec" data-testid="evl-ev-highlights">
-                  <div className="evlr-ev-sec-head">
-                    <h4 className="evlr-ev-sec-title">{L.highlightsTitle}</h4>
-                  </div>
-                  <ul className="evlr-ev-list-items">
-                    {evidenceSignals.snippetHighlights.map((h) => (
-                      <li key={h.snippetId}>
-                        {h.text} ({String(h.date).slice(5).split('-').map(Number).join('/')})
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-              <section className="evlr-ev-sec" data-testid="evl-ev-history">
-                <div className="evlr-ev-sec-head">
-                  <h4 className="evlr-ev-sec-title">{L.historyTitle}</h4>
-                </div>
-                {pastGrades.length === 0 ? (
-                  <p className="evlr-ev-muted" data-testid="evl-history-empty">{L.historyEmpty}</p>
-                ) : (
-                  <PastGradeTrend points={pastGrades} L={L} />
-                )}
-              </section>
-            </div>
-          ) : (
-          <>
-          <div className="evlr-ev-blk">
-          {/* PW-1594 §5.13.3 — 2차 이후면 근거 칸 맨 위(셀프 리뷰보다 위)에 앞 차수 리뷰 */}
-          {priorRoundCards}
-          <h3 className="evc-card-name">
-            {L.evidenceTitle}
-            {/* PW-2654 — 아직 안 냈을 때 «제출하면 여기에 보입니다»는 미제출 문장과 겹쳐 제목 옆 ⓘ 로. */}
-            {!selfSubmitted && selfAnswers.length === 0 && <EvalHintTip text={L.evidenceEmpty} testId="evx-field-info" />}
-          </h3>
-          {!selfSubmitted && (
-            <p className="evl-self-pending" data-testid="evl-self-pending">
-              {L.selfNotSubmitted}
-            </p>
-          )}
-          {selfAnswers.length === 0 ? (
-            selfSubmitted && <p className="evc-empty-sub">{L.evidenceEmpty}</p>
-          ) : (
-            selfAnswers.map((a) => (
-              <div className="evl-evi-item" key={a.id} data-testid="evl-self-item">
-                <span className="evc-field-label">
-                  {evidenceLabel(a, L)}
-                  {answerScoreText(a) ? ` · ${answerScoreText(a)}` : ''}
-                </span>
-                {/* [PW-2021] 체크·선택 답은 고른 이름을 쉼표로 — 앞 차수 리뷰(PW-1967)와 같은 줄 */}
-                {checkedAnswerText(a, L.priorNoneChecked) ? (
-                  <p className="evl-evi-text" data-testid="evl-self-checked">{checkedAnswerText(a, L.priorNoneChecked)}</p>
-                ) : null}
-                {a.textAnswer ? <p className="evl-evi-text">{a.textAnswer}</p> : null}
-                {a.rationale ? (
-                  <p className="evl-evi-text" data-testid="evl-self-rationale">
-                    {L.evidenceRationaleLabel} · {a.rationale}
-                  </p>
-                ) : null}
-              </div>
-            ))
-          )}
-
-          <EvalLeaderEvidenceSignals signals={evidenceSignals} L={L} />
-          </div>
-
-          <div className="evlr-ev-blk">
-          {peerSummary ? (
-            <EvalLeaderPeerSummary
-              peer={peerSummary}
-              onGenerate={onPeerSummaryGenerate}
-              labelOf={(a) => evidenceLabel(a, L)}
-              L={L}
-            />
-          ) : (
-            <>
-              <h3 className="evc-card-name">{L.peerEvidenceTitle}</h3>
-              {peerAnswers.length === 0 ? (
-                <p className="evc-empty-sub" data-testid="evl-peer-empty">{L.peerEvidenceEmpty}</p>
-              ) : (
-                peerAnswers.map((a) => (
-                  <div className="evl-evi-item" key={a.id} data-testid="evl-peer-item">
-                    <span className="evc-field-label">
-                      {evidenceLabel(a, L)}
-                      {answerScoreText(a) ? ` · ${answerScoreText(a)}` : ''}
-                    </span>
-                    {checkedAnswerText(a, L.priorNoneChecked) ? (
-                      <p className="evl-evi-text" data-testid="evl-peer-checked">{checkedAnswerText(a, L.priorNoneChecked)}</p>
-                    ) : null}
-                    {a.textAnswer ? <p className="evl-evi-text">{a.textAnswer}</p> : null}
-                  </div>
-                ))
-              )}
-            </>
-          )}
-
-          </div>
-
-          <div className="evlr-ev-blk">
-          <h3 className="evc-card-name">{L.historyTitle}</h3>
-          {pastGrades.length === 0 ? (
-            <p className="evc-empty-sub" data-testid="evl-history-empty">{L.historyEmpty}</p>
-          ) : (
-            <PastGradeTrend points={pastGrades} L={L} />
-          )}
-          </div>
-          </>
-          )}
-        </aside>
-        )}
+        {/* 좌: 근거(form-first 는 오른쪽에 선다). 큰 창(onClose)이면 창의 오른쪽 열로 간다 — 작성 칸은 창 정중앙(2026-12-09 사용자 결정) */}
+        {!onClose && evidencePane}
 
         {/* 우: 작성 */}
         <div className="evl-form">
@@ -2501,78 +2612,8 @@ export default function EvalCycleLeaderCanvas({
           {!gradeAtTop && formFirst && gradeCard}
           {!gradeAtTop && formFirst && alignBlock}
 
-          {!formLocked && (
-            <div className="evm-submit-bar">
-              <span
-                className={`evm-progress${triedSubmit && (!grade || !ratingOk) ? ' evm-incomplete-warn' : ''}${
-                  formFirst && grade && !(triedSubmit && !ratingOk) ? ' evlr-bar-grade' : ''
-                }`}
-                data-testid={formFirst && grade ? 'evl-bar-grade' : undefined}
-              >
-                {triedSubmit && !ratingOk
-                  ? L.rationaleRequired
-                  : grade
-                    ? formFirst
-                      ? fillLabel(L.submitBarGrade, { grade: priorGradeLabelOf(grade) })
-                      : ''
-                    : L.gradeRequired}
-              </span>
-              {lcOver && (
-                <span className="evl-lc-submit-block" data-testid="evl-leader-comment-submit-block">
-                  {fillLabel(L.leaderCommentSubmitBlocked, { max: leaderCommentMax })}
-                </span>
-              )}
-              {/* PW-2654 — 켠 사이클의 «제출 후 캘리브레이션 단계에서 조정 가능»은 앞 문장 옆 ⓘ.
-                  끈 사이클의 «제출한 등급이 그대로 최종» 경고는 그대로 보인다(되돌릴 수 없는 결과라). */}
-              {calibrationEnabled && L.submitCaptionCalibOn && (
-                <span className="evl-submit-tip" data-testid="evl-submit-caption">
-                  <EvalHintTip text={L.submitCaptionCalibOn} testId="evx-field-info" />
-                </span>
-              )}
-              {!calibrationEnabled && L.submitCaptionCalibOff && (
-                <span className="evl-submit-caption is-calib-off" data-testid="evl-submit-caption">
-                  <AlertIcon size={12} /> {L.submitCaptionCalibOff}
-                </span>
-              )}
-              <div className="evc-card-buttons">
-                {/* 낸 뒤 고칠 때는 [다시 제출] 하나 — 제출 검사(등급·사유)를 거치지 않은 저장이 남지 않게 */}
-                {!submitted && (
-                  <button
-                    type="button"
-                    className="evc-btn is-ghost"
-                    onClick={() => {
-                      void runSave(false);
-                      // form-first 는 [부가 평가 저장]이 없어 [임시저장]이 부가 평가도 함께 저장한다.
-                      if (formFirst && !assessmentLocked && onSaveAssessment) {
-                        setAssessBaseline(assessSnap);
-                        onSaveAssessment(assessmentPayload());
-                      }
-                    }}
-                    data-testid="evl-save"
-                  >
-                    {L.save}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className={`evc-btn is-primary${submitting ? ' dp-busy-center' : ''}`}
-                  onClick={handleSubmitClick}
-                  disabled={lcOver || submitting}
-                  aria-busy={submitting || undefined}
-                  data-testid="evl-submit"
-                >
-                  {/* PW-3024 — 기다리는 동안 글자는 자리만 남기고 가운데서 돈다(공용 Button pending 과 같은 모양 ·
-                      글자 옆에 붙는 dp-busy-inline 은 AI 버튼 몫) */}
-                  {submitting ? (
-                    <>
-                      <span className="dp-busy-center__label">{submitted ? L.resubmit : L.submit}</span>
-                      <Spinner className="dp-busy-center__spinner" />
-                    </>
-                  ) : submitted ? L.resubmit : L.submit}
-                </button>
-              </div>
-            </div>
-          )}
+          {/* 큰 창이면 제출 줄은 창 아래 고정 줄(ModalShell footer)로 간다 — 동료 리뷰 창과 같은 자리 */}
+          {!formLocked && !onClose && submitBar}
         </div>
       </div>
       </Stack>
@@ -2669,6 +2710,8 @@ export default function EvalCycleLeaderCanvas({
       {selfReviewModal && <EvalLeaderSelfReviewModal {...selfReviewModal} />}
       {peerOriginalModal && <EvalLeaderPeerOriginalModal {...peerOriginalModal} />}
       {objectionConfirm && <EvalLeaderObjectionConfirmModal {...objectionConfirm} />}
-    </div>
+    </div>,
+    onClose ? submitBar : null,
+    onClose ? evidencePane : null,
   );
 }

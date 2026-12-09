@@ -7,7 +7,7 @@ import Chip from '../shared/Chip.jsx';
 import TextInput from '../shared/TextInput.jsx';
 import TextArea from '../shared/TextArea.jsx';
 import assetUrl from '../shared/assetUrl.js';
-import { ArrowRightGlyph, InfoGlyph, LockGlyph, SettingsGlyph } from '../shared/lineIcons.jsx';
+import { InfoGlyph, LockGlyph, SettingsGlyph } from '../shared/lineIcons.jsx';
 import { FormModal, NoticeLines, Panel } from '../frames/index.js';
 import { DescLines, IntgBand } from './adminIntegrationsParts.jsx';
 import { sentences } from './adminIntegrationsText.js';
@@ -357,7 +357,6 @@ export function RequestBanner({ labels, onOpen }) {
         </div>
         <Button variant="secondary" size="sm" className="intg-btn" data-testid="intg-request-open" onClick={onOpen}>
           {L.button}
-          <ArrowRightGlyph size={14} aria-hidden />
         </Button>
       </div>
     </Panel>

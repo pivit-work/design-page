@@ -25,7 +25,6 @@ import CustomSelect from '../timeline/CustomSelect.jsx';
 import { RsStackBar, RsStatCard } from '../okr/OkrResourcePieces.jsx';
 import { CheckIcon, CloseIcon, PlusIcon, SearchIcon, WarningIcon } from './squadIcons.jsx';
 import { avatarLabelLayout } from './squad-constants.js';
-import { ArrowRightGlyph } from '../shared/lineIcons.jsx';
 import { failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 
 const clampPct = (v) => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
@@ -445,7 +444,7 @@ function ResourceRow({
       if (onOpenMyCapacity) {
         action = (
           <Button className="sq-btn sq-btn-sm sq-btn-outline" data-testid={`project-resource-my-capacity-${row.memberId}`} onClick={onOpenMyCapacity}>
-            {L('projectDetail.resource.myCapacity')} <ArrowRightGlyph size={12} />
+            {L('projectDetail.resource.myCapacity')}
           </Button>
         );
       }

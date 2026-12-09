@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
+import EvalPageEmpty from './EvalPageEmpty.jsx';
 import Toast from '../shared/Toast.jsx';
 import { isNotifiedFailure } from '../shared/notifiedFailure.js';
 import Button from '../shared/Button.jsx';
@@ -9,8 +10,7 @@ import Tooltip from '../shared/Tooltip.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import AiMark from '../shared/AiMark.jsx';
 import MemberAiButton from '../oneonone/MemberAiButton.jsx';
-import { ChatIcon, ClockIcon, ChevronDownIcon, ChevronUpIcon } from './evalIcons';
-import { ArrowRightGlyph } from '../shared/lineIcons.jsx';
+import { ArrowRightIcon, ClockIcon, ChevronDownIcon, ChevronUpIcon } from './evalIcons';
 import Avatar from '../shared/Avatar.jsx';
 import Chip from '../shared/Chip.jsx';
 import FeedbackOkrLists from './FeedbackOkrLists.jsx';
@@ -19,7 +19,6 @@ import { SkeletonList } from '../shared/Skeleton.jsx';
 import { FeedbackTextLimitContext, useFeedbackTextLimit, useFeedbackTextTooLong } from './feedbackTextLimit.js';
 import FeedbackLengthNote from './FeedbackLengthNote.jsx';
 import LoadMoreButton from '../shared/LoadMoreButton.jsx';
-import EmptyState from '../shared/EmptyState.jsx';
 
 /**
  * EvalFeedbackCanvas — 내 피드백 (멤버 뷰, v2 재설계).
@@ -138,7 +137,7 @@ const DEFAULT_LABELS = {
   // 받는 사람 후보를 못 불러왔다 — 고를 수 없고 보낼 수 없다 (§8)
   recipientsLoadFailed: '요청할 사람 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
   requestSendPrefix: '',
-  // 끝의 화살표는 글자가 아니라 아이콘으로 붙인다(SendArrow) — 번역문에 기호를 넣지 않는다 (§6.4).
+  // 버튼 글자에 화살표를 붙이지 않는다 — 글자 기호도 아이콘도(2026-12-09 사용자 결정).
   requestSendSuffix: '에게 요청 전송',
   pastReadonly: '과거 기록에는 요청할 수 없습니다',
   // 대화 요약 (feedback-ai-spec §11 · screen-feedback-member §1.7.2) — 매니저 KR 창과 같은 모양.
@@ -623,7 +622,7 @@ function RequestBubble({ item, L, onEdit, onDelete }) {
       <div style={{ maxWidth: '80%' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: C.sub, justifyContent: 'flex-end', marginBottom: 3 }}>
           <span>
-            → {item.person?.name}
+            <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span> {item.person?.name}
             {/* 받는 사람이 그 뒤 퇴사했다 (§10-7) */}
             {item.person?.inactive ? ` ${L.incomingInactive}` : ''}
             {' '}({item.recipientKind === 'peer' ? L.kindPeer : L.kindManager})
@@ -719,11 +718,6 @@ function RequestBubble({ item, L, onEdit, onDelete }) {
  * 매니저가 둘(주 소속 쪽 · 겸직 쪽 조직장)이면 칩 둘 중 하나를 고르고, 기본은 그 KR 이 속한 조직 쪽 매니저다
  * (§6.2 PW-2784 «David 지시 11-16» — 같은 조직 매니저가 없으면 주 소속 쪽).
  */
-/** 요청 전송 버튼 끝의 화살표 (§6.4 「… 요청 전송 →」). */
-function SendArrow() {
-  return <ArrowRightGlyph size={13} style={{ verticalAlign: 'middle', marginLeft: 4 }} aria-hidden />;
-}
-
 function defaultRecipient(recipients, block) {
   const managers = recipients.filter((r) => r.kind === 'manager');
   return (
@@ -799,7 +793,6 @@ function RequestCompose({ block, L, recipients, recipientsFailed = false, onRequ
           {cancelButton}
           <Button type="button" disabled data-testid="fbm-request-send" className="evf-btn evf-btn-primary">
             {L.kindManager + L.requestSendSuffix}
-            <SendArrow />
           </Button>
         </div>
       </div>
@@ -873,7 +866,6 @@ function RequestCompose({ block, L, recipients, recipientsFailed = false, onRequ
           className="evf-btn evf-btn-primary"
         >
           {(recipient?.kind === 'peer' ? L.kindPeer : L.kindManager) + L.requestSendSuffix}
-          <SendArrow />
         </Button>
       </div>
     </div>
@@ -968,7 +960,7 @@ function IncomingRequestSection({ requests, L, isPastPeriod, onSend }) {
                     onClick={() => submit(req)}
                     data-testid={`fbm-incoming-send-${req.id}`}
                   >
-                    {L.incomingSend} <SendArrow />
+                    {L.incomingSend}
                   </Button>
                   <Button
                     variant="ghost"
@@ -1418,13 +1410,8 @@ export default function EvalFeedbackCanvas({
           </div>
         ) : !etc && (
           // PW-2684 — 빈 상태는 회색 네모 그림 + 진한 제목(내 평가 홈 빈 상태와 같은 모양).
-          <EmptyState
-            data-testid="fbm-empty"
-            className="evf-empty"
-            size="lg"
-            icon={<ChatIcon size={24} />}
-            title={L.emptyBlockInit}
-          />
+          // Figma PDS 17982:83125 «평가 - 없음» — 옅은 판 · 종이 그림 · 옅은 한 줄(2026-12-09)
+          <EvalPageEmpty fill data-testid="fbm-empty" title={L.emptyBlockInit} />
         )}
         {/* «기타»는 OKR 정보와 무관하게 받은 대화에서 그린다(§10-3) — OKR 을 못 읽어도 받은 피드백을 열 곳이 남는다. */}
         {etc && (

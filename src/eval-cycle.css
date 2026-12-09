@@ -27,6 +27,29 @@ body:has(.evnav-shell) .tl-modal-overlay {
   --line-height-text-xl: calc(var(--lineHeight-textXl) * 1px);
 }
 
+/* 평가 페이지의 옅은 글자 — 2026-12-09 사용자 결정 «평가 화면에 글자가 너무 희미해 안 보인다».
+   라이트 모드의 text-tertiary(gray-400 · 흰 바탕 대비 약 1.9:1)·text-quaternary(gray-300 · 약 1.5:1)를 읽어야 하는
+   정보 글자(직무 · 인원 수 · 단계 · 날짜 · 표 머리 등)에 써서 보이지 않았다. 평가 페이지(.evnav-shell) 안에서만
+   둘 다 gray-500(대비 약 3.2:1)으로 잇는다 — text-secondary(gray-600)보다는 옅어 위계는 남는다.
+   다크는 quaternary 만 tertiary 값으로 올린다. 평가 화면 위에 뜨는 창(.tl-modal-overlay)도 같다.
+   위 «정기 평가 · 수시 피드백» 큰 탭의 꺼진 쪽, 진한 배너 위 밝은 글자(.evmh-banner)는 원래 토큰 그대로 둔다. */
+.evnav-shell,
+body:has(.evnav-shell) .tl-modal-overlay {
+  --text-tertiary: var(--colors-grayNeutral-500);
+  --text-quaternary: var(--colors-grayNeutral-500);
+  --dp-badge-neutral-fg: var(--text-tertiary); /* :root 에서 이미 풀린 값을 이 범위에서 다시 잇는다 */
+}
+[data-theme="dark"] .evnav-shell,
+[data-theme="dark"] body:has(.evnav-shell) .tl-modal-overlay {
+  --text-tertiary: var(--colors-text-textTertiary);
+  --text-quaternary: var(--colors-text-textTertiary);
+}
+.evnav-shell .evnav-domains,
+.evnav-shell .evmh-banner {
+  --text-tertiary: var(--colors-text-textTertiary);
+  --text-quaternary: var(--colors-text-textQuaternary);
+}
+
 /* ════════════════════════════════════════════════════════════
    성과 평가 사이클 — HR 관리 화면 (EvalCycleHrCanvas)
    org-chart / snippet / admin 카드 톤을 따른다. 토큰만 사용.
@@ -2060,7 +2083,7 @@ body:has(.evnav-shell) .tl-modal-overlay {
   padding: 12px 16px;
   border: 1px solid var(--border-secondary);
   border-radius: 12px;
-  background: var(--colors-base-white);
+  background: var(--bg-quaternary); /* 다크에서도 바뀌는 흰 카드 면(base-white 는 다크에서 흰색으로 남아 글자가 안 보였다) */
   box-shadow: 0 1px 3px rgba(10, 13, 18, 0.06);
 }
 /* TC-051/052 항목 설명 입력 — 항목 행 아래 전체폭 */
@@ -7710,6 +7733,19 @@ button.evm-ai-source {
 .evmon-self {
   color: var(--text-secondary);
 }
+/* 2026-12-09 평가 메뉴 점검 — 여러 명에게 받는 단계(동료 · 상향)의 칸: 딱지 아래에 «제출 n / 배정 m» 한 줄.
+   한 줄에 나란히 두면 칸이 좁아 «제출 0 /» 에서 끊겨 두 줄로 흘렀다. */
+.evmon-pcell {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.evmon-pcell-count {
+  color: var(--text-tertiary);
+  font-size: var(--font-size-text-xs);
+  white-space: nowrap;
+}
 .evmon-check {
   color: var(--text-tertiary);
   font-weight: 700;
@@ -9704,7 +9740,8 @@ button.evm-ai-source {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-md);
-  max-height: 160px;
+  /* 2026-12-09 — 160 이면 둘째 코멘트부터 칸 안 스크롤에 숨어 «본문이 없다»로 읽혔다. 서너 건은 펼친 채 보이게 */
+  max-height: 320px;
   overflow-y: auto;
 }
 .evs-cw-comment-empty {
@@ -9712,12 +9749,19 @@ button.evm-ai-source {
   color: var(--text-secondary);
 }
 .evs-cw-comment {
+  /* 작성자 · 시각은 한 줄, 본문은 그 아래 — 말풍선 바탕은 흰 카드 위에서 보이는 옅은 회색(bg-primary).
+     예전 bg-secondary 는 라이트에서 흰색이라 카드와 구분되지 않았다(2026-12-09) */
   display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
-  background: var(--bg-secondary);
-  border-radius: 7px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--spacing-sm);
+  row-gap: var(--spacing-xs);
+  background: var(--bg-primary);
+  border-radius: var(--radius-md);
   padding: 10px 12px;
+}
+.evs-cw-comment > .evs-cw-comment-body {
+  flex-basis: 100%;
 }
 .evs-cw-comment-author {
   font-size: 12px;
@@ -9743,6 +9787,8 @@ button.evm-ai-source {
   font-size: var(--font-size-text-xs);
   font-family: inherit;
   color: var(--text-primary);
+  /* 바탕을 안 주면 브라우저 기본 흰색이 다크에서도 그대로 떴다(2026-12-09) — 다른 입력칸과 같은 필드 바탕 */
+  background: var(--bg-field);
   resize: vertical;
 }
 .evs-cw-comment-submit {
@@ -9808,7 +9854,6 @@ button.evm-ai-source {
   margin-left: auto;
 }
 .evs-cw-comment-at {
-  margin-left: 6px;
   font-size: var(--font-size-text-xs);
   color: var(--text-secondary);
 }
@@ -11038,23 +11083,10 @@ button.evm-ai-source {
 .evc-wiz-calibcard-remove:hover {
   color: var(--utility-error-600);
 }
+/* 2026-12-09 — 점선 상자 버튼이었다. 표준 Button(secondary · sm) 이 모양을 맡고, 여기는 자리만 잡는다. */
 .evc-wiz-calib-add {
-  display: block;
-  width: 100%;
-  margin-top: 12px;
-  padding: 10px;
-  border-radius: var(--radius-md);
-  border: 1px dashed var(--border-primary);
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-}
-.evc-wiz-calib-add:hover {
-  color: var(--text-primary);
-  border-color: var(--text-tertiary);
+  align-self: flex-start;
+  margin-top: var(--spacing-lg);
 }
 .evc-wiz-calib-alert {
   display: flex;
@@ -11676,6 +11708,12 @@ button.evm-ai-source {
 .evd-heat.is-h3 { background: var(--componentColors-utility-blue-utilityBlue200); }
 .evd-heat.is-h4 { background: var(--componentColors-utility-blue-utilityBlue300); }
 .evd-heat.is-h5 { background: var(--componentColors-utility-blue-utilityBlue400); }
+/* 진한 칸(h4·h5)의 글자 — 2026-12-09 사용자 지적 «부서별 등급 히트맵 충족 칸 글자가 잘 안 보인다».
+   blue-700 글자가 blue-400 바탕 위에서 대비 약 2.6:1 이었다. 두 테마 모두 진한 남색(blue-950) 글자로 — 다크는 바탕이
+   한 단계씩 밝아져 h3 부터 같은 문제가 있어 h3 도 포함. */
+.evd-heat.is-h4,
+.evd-heat.is-h5,
+[data-theme="dark"] .evd-heat.is-h3 { color: var(--colors-blue-950); }
 .rt-table.evd-table td.evd-heat-cell {
   padding: 0 var(--spacing-xxs);
 }
@@ -13001,7 +13039,10 @@ button.evm-ai-source {
   top: calc(72px + var(--evnav-h));
   padding-top: var(--spacing-3xl);
   padding-left: var(--evnav-pad-left);
-  padding-right: 68px;
+  /* 2026-12-09 평가 메뉴 전체 점검 — 오른쪽 끝을 탭 줄 · 오른쪽 위 버튼(32)과 같은 선에 맞춘다.
+     새 시안 화면(내 평가 홈 · 팀 평가 현황 · 사이클 목록 …)은 이미 32 였고, 옛 화면만 68 이라
+     같은 메뉴 안에서 카드 오른쪽 끝이 36px 씩 들쭉날쭉했다. */
+  padding-right: 32px;
 }
 /* 내리면 스크롤 칸의 위 여백(24)도 함께 올라가, 본문 줄이 탭 줄 바로 밑에서 반쯤 잘린 채 걸쳐 보였다
    (PW-2804 — 성과평가 대시보드 «조회 기간» 줄 · 사이클 목록 «평가 사이클 N개» 줄). 탭 줄에 그 여백만큼
@@ -16569,34 +16610,6 @@ button.evm-ai-source {
   color: var(--text-primary);
 }
 
-/* 진행 중인 평가가 없을 때(내 피드백의 «아직 피드백이 없어요»도 같은 모양) — 회색 네모 그림 + 진한 제목 + 회색 설명(매니저 대시보드 팀 빈 상태 .manager-team-empty 위계를
-   흰 카드 안에). 점선 대신 다른 카드와 같은 실선 테두리. */
-.dp-empty.evmh-empty,
-.dp-empty.evf-empty {
-  background: var(--bg-primary);
-  border: 1px solid var(--border-secondary);
-  gap: var(--spacing-sm);
-}
-.evmh-empty .dp-empty__icon,
-.evf-empty .dp-empty__icon {
-  width: 56px;
-  height: 56px;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: var(--spacing-md);
-  border-radius: var(--radius-2xl);
-  background: var(--alpha-black-3);
-  color: var(--text-subtle);
-}
-.evmh-empty .dp-empty__title,
-.evf-empty .dp-empty__title {
-  font-size: var(--font-size-text-lg);
-  line-height: var(--line-height-text-lg);
-}
-.evmh-empty .dp-empty__desc,
-.evf-empty .dp-empty__desc {
-  color: var(--text-subtle);
-}
 /* 캘리브레이션 «재검토 대기 중인 어필이 없습니다» — 점선 상자 대신 한 줄 */
 .evs-cw-empty {
   padding: var(--spacing-xl) 0;
@@ -17486,6 +17499,12 @@ button.evm-ai-source {
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-xs);
+}
+/* [PDF 저장] hover — 옆 [이의 제기](.evc-btn.is-ghost:hover)와 같은 면 · 글자색. 흰 창 위라 공용 보조 버튼의
+   hover 면(bg-secondary)이 바탕과 같아 올려도 변화가 없었다. */
+.evr-my .evc-header-actions .dp-btn--secondary:not(:disabled):hover {
+  background: var(--bg-active);
+  color: var(--text-primary);
 }
 /* 카드 안 보조 한 줄(갭 설명·OKR 없음 등) — 시안 .meta 13 · subtle */
 .evr-my .evc-card .evc-empty-sub {
@@ -20514,17 +20533,7 @@ button.evm-ai-source {
   transform: none;
 }
 .evc-wiz-calibstep .evc-wiz-calib-add {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 44px;
   margin: 0;
-  padding: 0;
-  border-radius: var(--radius-lg);
-  font-size: var(--font-size-text-sm);
-}
-.evc-wiz-calibstep .evc-wiz-calib-add:hover {
-  background: var(--bg-secondary);
 }
 
 /* ── 6단계 확인 및 생성 (시안 admin_wizard-6) ──
@@ -21735,31 +21744,7 @@ button.evmh-step:hover .evmh-step-action {
   color: var(--colors-text-textErrorPrimaryHover);
   white-space: nowrap;
 }
-/* 빈 상태 — Figma PDS 17982:83125 «평가 - 없음»(2026-12-09): bg-field 판(radius 16)을 아래까지 채우고 가운데에
-   종이 그림(43×60 · 그림자 포함 svg 84×101) + Text md/Medium text-tertiary 한 줄, 사이 16 · 위아래 80 */
-.evmh-root > .dp-empty.evmh-empty {
-  flex: 1 0 auto;
-  justify-content: center;
-  gap: var(--spacing-xl);
-  padding: calc(var(--spacing-20-80px) * 1px) var(--spacing-2xl);
-  border: none;
-  border-radius: var(--radius-2xl);
-  background: var(--bg-field);
-}
-/* svg 에 그림자 여백이 붙어 있다 — 종이 몸통(43×60)만 자리를 차지하게 바깥 여백을 걷는다 */
-.evmh-empty-paper {
-  display: block;
-  width: 84px;
-  height: auto;
-  margin: -0.5px -20.5px -40.5px;
-}
-.evmh-root > .dp-empty.evmh-empty .dp-empty__icon { margin: 0; }
-.evmh-root > .dp-empty.evmh-empty .dp-empty__title {
-  font-size: var(--font-size-text-md);
-  line-height: var(--line-height-text-md);
-  font-weight: 500;
-  color: var(--text-tertiary);
-}
+/* 빈 상태 — 공용 EvalPageEmpty(fill)로 그린다(.ev-page-empty · Figma PDS 17982:83125). 내 평가 홈 판이 세로 묶음이라 아래까지 채운다. */
 /* 대상자가 아님 안내 줄 — 원본 `.notice--neutral`: alpha-black-3 면 · radius-lg · 앞 info 아이콘(fg-tertiary) · 끝 글자 링크(브랜드) */
 .evx-notice.evmh-not-target {
   gap: var(--spacing-lg);
@@ -22381,11 +22366,14 @@ button.evmh-step:hover .evmh-step-action {
   line-height: var(--line-height-text-xs);
   color: var(--text-quaternary);
 }
-/* 문항 아래 공개 범위 안내 — 원본 `.field__hint`: 아이콘 없이 Text xs text-quaternary 한 줄 */
+/* 문항 아래 공개 범위 안내 — 아이콘 없이 Text xs Regular 한 줄. 색은 text-secondary
+   (2026-12-09 시안 PDS 17987:86966 Supporting text · 사용자 지적 «너무 밝아 안 보인다» — 셀프 · 동료 · 상향 리뷰 공통)
+   문항 글과의 간격은 4 (시안 17987:86969 · 사용자 지시) — 칸 간격(--spacing-lg)만큼 당겨 4만 남긴다 */
 .evm-root .evm-sheet .evm-field > .evx-field-visibility {
   margin: 0;
+  margin-top: calc(var(--spacing-xs) - var(--spacing-lg));
   font-weight: 400;
-  color: var(--text-quaternary);
+  color: var(--text-secondary);
 }
 .evm-root .evm-sheet .evm-field > .evx-field-visibility svg {
   display: none;
@@ -24269,7 +24257,9 @@ button.evtcx-row:hover {
   color: var(--text-secondary);
   text-align: center;
 }
-.evtcx-panel > .evtcx-empty {
+.evtcx-panel > .evtcx-empty,
+.evtcx-panel > .ev-page-empty,
+.evts-panel > .ev-page-empty {
   margin: 0 var(--spacing-2xl) var(--spacing-2xl);
 }
 .evtcx-empty-title {
@@ -24601,6 +24591,19 @@ button.evtcx-row:hover {
 /* ── 캘리브레이션 리포트 (evtcal- · 2026-12-09 판 모양) ── */
 .evtcal-case {
   box-shadow: inset 0 -1px 0 var(--border-secondary);
+}
+/* 2026-12-09 평가 메뉴 점검 — 위원회가 등급을 바꾼 팀원은 옅은 판으로 묶어 아래 표(조정 없음)와 갈라 보인다.
+   판 없이 표 머리 위에 한 줄로 얹혀 있어 표의 일부인지 따로 볼 일인지 읽히지 않았다. */
+.evtcal-case.is-changed {
+  margin: var(--spacing-md) var(--spacing-2xl);
+  border-radius: var(--radius-lg);
+  background: var(--alpha-black-3);
+  box-shadow: none;
+}
+.evtcal-case.is-changed > .evtcal-case-head,
+.evtcal-case.is-changed > .evtcal-appeal {
+  padding-left: var(--spacing-xl);
+  padding-right: var(--spacing-xl);
 }
 .evtcal-case-head {
   display: grid;
@@ -25595,7 +25598,8 @@ button.evtcx-row:hover {
 }
 .evmon-p-note.is-current {
   flex-basis: 100%;
-  text-align: right;
+  /* 2026-12-09 — 오른쪽 끝에 홀로 떠 있던 둘째 줄을 첫 줄과 같은 왼쪽 선에 맞춘다 */
+  text-align: left;
 }
 .evmon-p-panel,
 .evmon-p-members,
@@ -25674,6 +25678,14 @@ button.evmon-p-stage {
 }
 button.evmon-p-stage:hover {
   background: var(--row-hover-bg);
+}
+/* 연 단계 — 눌린 칸으로 남는다: 옅은 바탕(줄 올림과 같은 row-hover-bg · bg-active 는 너무 진했다) + 아래 브랜드 선 2px */
+button.evmon-p-stage.is-active {
+  background: var(--row-hover-bg);
+  box-shadow: inset 0 -2px 0 var(--bg-brand-solid);
+}
+button.evmon-p-stage.is-active .evmon-p-stage-name {
+  font-weight: 700;
 }
 .evmon-p-stage-name {
   overflow: hidden;
@@ -25802,6 +25814,12 @@ button.evmon-p-stage:hover {
   border: 0;
   border-radius: var(--radius-2xl);
 }
+/* 2026-12-09 평가 메뉴 점검 — [변경사항 저장]은 두 칸을 다 지나 오른쪽 끝에 선다(다른 사이클 관리 탭과 같은 자리).
+   왼쪽 칸 아래에 두면 화면 한가운데(왼쪽 카드 끝)에 버튼이 떠 있었다. */
+.evrs-split > .evrs-footer {
+  grid-column: 1 / -1;
+  margin-top: var(--spacing-md);
+}
 /* 리포트 구성 · 채널 — 원본은 칩 줄이 아니라 세로 목록(한 항목 = 한 줄) */
 .evrs-split [data-testid='evrs-sections'] {
   flex-direction: column;
@@ -25847,6 +25865,17 @@ button.evmon-p-stage:hover {
   padding: var(--spacing-md) var(--spacing-xl);
   border-radius: var(--radius-md);
   font-size: var(--font-size-text-md);
+}
+/* 머리 CTA — 시안 PDS V1.0 17753:20965(Buttons md): 안쪽 10×12 · 아이콘 20 ↔ 글자 6 · 글자 14/24 · 글자 좌우 2.
+   스니핏 · 원온원 머리 버튼과 같은 치수다. */
+.evc-board-actions .evc-btn.is-primary {
+  gap: var(--spacing-sm);
+  /* .evc-btn 의 투명 테두리 1px 만큼 뺀다 — 높이 44 · 겉 안쪽 10×12 그대로 */
+  padding: 9px calc(var(--spacing-lg) - 1px);
+  line-height: var(--line-height-text-md);
+}
+.evc-board-actions .evc-btn-label {
+  padding: 0 var(--spacing-xxs);
 }
 .evcb {
   display: flex;
@@ -26026,19 +26055,10 @@ button.evmon-p-stage:hover {
   justify-content: flex-end;
   gap: var(--spacing-sm);
 }
+/* 사이클 0개 — 안은 공용 빈 상태(EvalPageEmpty · Figma 17982:83125). 패널 안 여백만 */
 .evcb-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-md);
   margin: 0 var(--spacing-2xl) var(--spacing-2xl);
-  padding: var(--spacing-3xl);
-  border-radius: var(--radius-lg);
-  background: var(--bg-secondary);
-  font-size: var(--font-size-text-sm);
-  color: var(--text-tertiary);
 }
-.evcb-empty p { margin: 0; }
 /* 단계 패널 셋 나란히 */
 .evcb-stages {
   display: grid;
@@ -26263,7 +26283,10 @@ button.evmon-p-stage:hover {
   --evm-ai-gradient: linear-gradient(90deg, #7873f5 0%, #ec77ab 100%); /* TODO: token 없음 — AI 그라데이션 (one_on_one.css · report.css 와 같은 값) */
 }
 /* 닫기 — 면 없는 X(p8 · 아이콘 24 · 둥글기 14) */
-.evm-sheet-shell.is-pds > .tl-group-modal-top .tl-group-modal-close {
+/* 2026-12-09 평가 메뉴 점검 — 리포트 보기 창(.evr-sheet-shell)도 같은 풀 모달이라 X 를 같게 둔다 */
+.evm-sheet-shell.is-pds > .tl-group-modal-top .tl-group-modal-close,
+.evm-sheet-shell.evr-sheet-shell > .tl-group-modal-top .tl-group-modal-close,
+.evs-cw-detail-modal.is-pds > .tl-group-modal-top .tl-group-modal-close {
   padding: var(--spacing-md);
   border-radius: var(--radius-xl);
   background: none;
@@ -26542,77 +26565,332 @@ button.evmon-p-stage:hover {
 .evm-sheet-shell.is-pds .evm-kr-input::-webkit-inner-spin-button,
 .evm-sheet-shell.is-pds .evm-kr-input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
-/* ── 리뷰 작성 큰 창 — 문항지 왼쪽 칸 (2026-12-09 사용자 시안: 동료 리뷰 작성 창 왼쪽 동료 목록) ──
-   창 안에서 [왼쪽 칸 | 문항지 720] 을 가운데로 모은다. 왼쪽 칸은 문항지 제목 높이(위 120)에서 시작해
-   스크롤해도 위에 붙어 있다. 창이 좁으면(1100 미만) 왼쪽 칸을 접고 문항지만 보인다. */
+/* ── 리뷰 작성 큰 창 — 왼쪽 칸 (2026-12-09 시안 PDS 17987:86879 동료 리뷰 작성 모달) ──
+   문항지(720)는 창 정가운데, 왼쪽 칸은 폭 240 고정 · 창 왼쪽 끝에서 71 안쪽 · 위 120 자리에 고정 —
+   문항지를 세로로 스크롤해도 왼쪽 칸은 제자리(위 120)에서 움직이지 않는다(사용자 지시 2026-12-09).
+   가로 스크롤(아래) 때는 문항지와 같이 움직여야 겹치지 않아 position: fixed 대신 «붙는 높이 = 시작 높이»인 sticky 로 고정한다. [여백 | 720 | 여백] 세 칸 격자의 첫 칸에 왼쪽 칸을 둔다.
+   창이 좁아져 왼쪽 칸이 문항지에 닿으면(첫 칸 322 = 71 + 240 + 11) 더 줄지 않고 전체 폭을 1364(시안 창 폭)로 고정한다 —
+   창 안에서 가로로 스크롤된다(사용자 지시 2026-12-09). */
 .evm-root .evm-sheet-split {
+  --evm-side-col: 322px; /* TODO: token 없음 — 시안 왼쪽 열 최소 폭(41 + 칸 240 + 41) */
   display: grid;
-  grid-template-columns: minmax(0, 360px) minmax(0, 720px);
-  justify-content: center;
-  column-gap: var(--spacing-4xl);
-  padding: 0 var(--spacing-xl);
+  grid-template-columns: minmax(var(--evm-side-col), 1fr) 720px minmax(var(--evm-side-col), 1fr);
+  min-width: calc(var(--evm-side-col) * 2 + 720px);
 }
 .evm-root .evm-sheet-split > .evm-sheet {
+  grid-column: 2;
   padding: 0;
 }
+/* 2026-12-09 사용자 결정(시안 17987:86879 «Frame 838» 322 안 x41) — 왼쪽 칸은 문항지 왼쪽 여백 열의 한가운데에 선다.
+   창이 넓어지면 열이 넓어지고 칸도 그 가운데를 따라간다(가로 위치 반응형). 가장 좁을 때 열 322 = 41 + 240 + 41. */
 .evm-sheet-side {
-  padding-top: 120px; /* 문항지 열 위 여백(.evm-sheet-shell .evm-sheet-col)과 같은 값 */
-  min-width: 0;
+  grid-column: 1;
+  grid-row: 1;
+  --evm-side-top: 120px; /* TODO: token 없음 — 시안 위 120 */
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: var(--evm-side-top) 0 0;
 }
 .evm-sheet-side > * {
   position: sticky;
-  top: var(--spacing-3xl);
+  top: var(--evm-side-top); /* 시작 높이와 같아 세로 스크롤에 움직이지 않는다 */
+  width: 240px; /* TODO: token 없음 — 시안 왼쪽 칸 폭(고정) */
+  box-sizing: border-box;
 }
-@media (max-width: 1100px) {
-  .evm-root .evm-sheet-split { grid-template-columns: minmax(0, 720px); }
-  .evm-sheet-side { display: none; }
+.evm-sheet-shell .evm-sheet-scroll:has(> .evm-sheet-split) {
+  overflow-x: auto;
 }
 
-/* 동료 목록 카드 (EvalPeerQueueCard) — 시안 «주요 일정» 카드: 연회색 판 · 제목 + 꺾쇠 · 두 줄 설명 · 점 · 작은 글 · 굵은 이름 */
-.evm-queue {
+/* ── 하향 리뷰 큰 창 (EvalCycleLeaderCanvas onClose · 2026-12-09 사용자 결정 «동료 리뷰 작성 큰 창 스타일로») ──
+   동료 리뷰 창(Figma PDS 17987:86879)과 같은 뼈대: [왼쪽 열(최소 322) | 작성 칸 720(좌우 48) | 오른쪽 열(최소 322)].
+   작성 칸은 창 폭과 상관없이 늘 창 정중앙에 선다. 왼쪽 열 가운데에 팀원 목록(240), 오른쪽 열에 «근거 데이터» —
+   둘 다 위 120 자리에 고정되고, 근거 칸은 넘치면 칸 안에서만 스크롤한다. 카드를 걷은 흰 면, 큰 제목(30/38)으로 구획을
+   가르고, 회색 면 입력칸, 창 아래 고정 줄에 같은 폭 버튼 둘. 창이 좁아 열이 최소에 닿으면 전체 폭을 고정하고 가로로 스크롤. */
+.evlr-sheet-shell {
+  --evm-side-col: 322px; /* TODO: token 없음 — 동료 리뷰 창 옆 열 최소 폭과 같은 값 */
+  --evlr-edge: 48px; /* TODO: token 없음 — 작성 칸 좌우 48 · 창 오른쪽 여백(동료 리뷰 문항지와 같다) */
+  --evlr-ev-max: 360px; /* TODO: token 없음 — 근거 칸 최대 폭 */
+  --evlr-top: 120px; /* TODO: token 없음 — 시안 본문 위 120 */
+}
+.evlr-sheet-split {
+  display: grid;
+  grid-template-columns: minmax(var(--evm-side-col), 1fr) 720px minmax(var(--evm-side-col), 1fr);
+  min-width: calc(var(--evm-side-col) * 2 + 720px);
+}
+.evlr-sheet-split > .evm-sheet-side { grid-column: 1; grid-row: 1; }
+.evlr-sheet-main {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  padding: var(--evlr-top) var(--evlr-edge) 0;
+}
+.evlr-sheet-ev {
+  grid-column: 3;
+  grid-row: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  min-width: 0;
+  padding: var(--evlr-top) var(--evlr-edge) 0 0;
+}
+.evm-sheet-shell .evm-sheet-scroll:has(> .evlr-sheet-split) { overflow-x: auto; }
+/* 페이지 틀(.evc-root — 화면에 고정된 스크롤 칸)을 창 안에서는 평범한 칸으로 — 스크롤은 창 몸통이 맡는다 */
+.evlr-sheet-shell .evlr-sheet-main > .evc-root.evlr-root {
+  position: static;
+  inset: auto;
+  overflow: visible;
+  --evc-root-pad-bottom: 0px;
+  padding: 0 0 80px; /* TODO: token 없음 — 동료 리뷰 구획 사이 80 */
+  background: transparent;
+}
+
+/* 머리 — 사진 48 · 이름 Display sm Bold · 직무 · 마감 한 줄(동료 리뷰 창 머리와 같다). 오른쪽 AI 초안 버튼은 AI 그라데이션 */
+.evlr-sheet-shell .evc-header.evlr-head.is-sheet {
+  align-items: center;
+  gap: var(--spacing-xl);
+  margin: 0 0 var(--spacing-5xl);
+  padding: 0;
+}
+.evlr-sheet-shell .evlr-head.is-sheet .evlr-head-titles { gap: var(--spacing-xxs); }
+.evlr-sheet-shell .evlr-head.is-sheet .evc-title {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-display-sm);
+  line-height: var(--line-height-display-sm);
+  font-weight: 700;
+  color: var(--colors-foreground-fgPrimary);
+}
+.evlr-sheet-shell .evlr-head.is-sheet .evc-summary {
+  margin: 0;
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  font-weight: 600;
+  color: var(--text-tertiary);
+}
+.evlr-sheet-shell .evlr-head.is-sheet .evlr-head-ai > span > .dp-btn:not(:disabled) {
+  border: none;
+  background: var(--evm-ai-gradient);
+  color: var(--text-primary-on-brand);
+  box-shadow: none;
+}
+.evlr-sheet-shell .evlr-head.is-sheet .evlr-head-ai > span > .dp-btn:not(:disabled):hover { filter: brightness(0.96); }
+
+/* 작성 칸 — 열(624) 전체를 쓴다 */
+.evlr-sheet-shell .evlr-root.evlr-form-first .evl-form {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: none;
+  gap: 80px; /* TODO: token 없음 — 동료 리뷰 구획 사이 80 */
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+/* «평가 템플릿 · INPUT» 머리는 걷는다 — 구획 큰 제목이 말한다 */
+.evlr-sheet-shell .evlr-root .evl-form > .evlr-panel-head { display: none; }
+/* 구획 = 카드 없이 큰 제목 + 문항. 구획 안 문항 사이 32 */
+.evlr-sheet-shell .evlr-root.evlr-form-first .evl-form > .evc-card:not(.evm-ai-card):not(.evl-grade-freeze):not([data-testid="evl-grade-card"]) {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-lg);
-  padding: var(--spacing-2xl) var(--spacing-3xl) var(--spacing-3xl);
-  border: 1px solid var(--border-secondary);
-  border-radius: var(--radius-2xl);
-  /* 창 바탕(흰색 · 다크 bg-quaternary) 위 연회색 판 — 셀프 리뷰 창 입력칸과 같은 옅은 검정 3% */
-  background: var(--componentColors-alpha-alphaBlack3);
-}
-.evm-queue-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--spacing-md);
-  margin: 0;
+  gap: var(--spacing-4xl);
   padding: 0;
   border: 0;
-  background: none;
-  font: inherit;
-  color: var(--fg-tertiary);
-  text-align: left;
+  background: transparent;
+  box-shadow: none;
 }
-.evm-queue-head.is-link { cursor: pointer; }
-.evm-queue-title {
+.evlr-sheet-shell .evlr-root.evlr-form-first .evc-card.evlr-sec > .evm-field + .evm-field { margin-top: 0; }
+.evlr-sheet-shell .evlr-root.evlr-form-first .evc-card.evlr-sec > .evl-sec-head { margin: 0; padding: 0; }
+.evlr-sheet-shell .evlr-root.evlr-form-first .evc-card.evlr-sec.is-folded > .evl-sec-head { margin: 0; }
+.evlr-sheet-shell .evlr-root.evlr-form-first .evlr-sec .evc-card-name.evm-section-title,
+.evlr-sheet-shell .evlr-root.evlr-form-first .evlr-assess > .evlr-assess-title,
+.evlr-sheet-shell .evlr-root.evlr-form-first .evl-form > .evc-card .evl-lc-head .evc-card-name,
+.evlr-sheet-shell .evlr-root.evlr-form-first .evl-form > .evc-card > .evc-card-name {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-display-sm);
+  line-height: var(--line-height-display-sm);
+  font-weight: 700;
+  color: var(--colors-foreground-fgPrimary);
+}
+.evlr-sheet-shell .evlr-root.evlr-form-first .evlr-assess > .evlr-assess-title { padding: 0; }
+.evlr-sheet-shell .evlr-root.evlr-form-first .evlr-assess > .evlr-assess-title:empty { display: none; }
+.evlr-sheet-shell .evlr-root.evlr-form-first .evlr-assess-q { gap: var(--spacing-lg); padding-top: 0; }
+/* 부가 평가 — 위원회 코멘트 · 승진/보상은 각각 작은 구획(Display xs Bold). 그 안 문항은 Text md Bold */
+.evlr-sheet-shell .evlr-root.evlr-form-first .evlr-assess-q > .evc-card-name {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-display-xs);
+  line-height: var(--line-height-display-xs);
+  font-weight: 700;
+  color: var(--colors-foreground-fgPrimary);
+}
+.evlr-sheet-shell .evlr-root.evlr-form-first .evlr-assess-q > .evl-committee-hint {
+  margin: calc(var(--spacing-xs) - var(--spacing-lg)) 0 0;
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-secondary);
+}
+.evlr-sheet-shell .evlr-root.evlr-form-first .evlr-assess-q > .evm-field > .evc-field-label {
   font-size: var(--font-size-text-md);
   line-height: var(--line-height-text-md);
+}
+/* 리더 코멘트 — 제목 · 안내 · 입력칸 · 글자 수 · 다듬기 줄은 한 묶음이라 사이를 좁힌다 */
+.evlr-sheet-shell .evlr-root.evlr-form-first .evl-form > .evc-card:has(> .evl-lc-head) { gap: var(--spacing-lg); }
+.evlr-sheet-shell .evlr-root.evlr-form-first .evl-form > .evc-card > .evl-lc-head { margin: 0; }
+.evlr-sheet-shell .evlr-root.evlr-form-first .evl-form > .evc-card > .evl-lc-head + .evl-sec-note { margin-top: calc(var(--spacing-xs) - var(--spacing-lg)); }
+/* 접기 꺾쇠 — 큰 제목 줄 가운데에 */
+.evlr-sheet-shell .evlr-sec > .evl-sec-head { align-items: center; }
+.evlr-sheet-shell .evlr-fold-chev { color: var(--text-quaternary); }
+/* 구획 안내 · 문항 라벨 — 동료 리뷰 문항(Text lg Bold) · 도움말(xs · text-secondary) */
+.evlr-sheet-shell .evlr-root.evlr-form-first .evl-sec-note {
+  margin: calc(var(--spacing-lg) - var(--spacing-4xl)) 0 0;
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-secondary);
+}
+.evlr-sheet-shell .evlr-root.evlr-form-first .evm-field > .evc-field-label,
+.evlr-sheet-shell .evlr-root.evlr-form-first .evlr-sec .evm-field > .evc-field-label {
+  font-size: var(--font-size-text-lg);
+  line-height: var(--line-height-text-lg);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+/* 입력칸 · 점수 칸 — 동료 리뷰 창과 같은 회색 면(alpha-black-3 · 테두리 alpha-black-5). 상태 색 칸은 그대로 */
+.evlr-sheet-shell .evlr-root .evm-textarea:not(:disabled):not(:focus):not(.is-invalid):not(.is-pending):not(.is-ai-unconfirmed):not(.is-ai-confirmed) {
+  background: var(--alpha-black-3);
+  border-color: var(--alpha-black-5);
+}
+.evlr-sheet-shell .evlr-root .evm-textarea::placeholder { color: var(--text-placeholder); }
+.evlr-sheet-shell .evlr-root.evlr-form-first .evm-score-btn:not(.is-on):not(:disabled) {
+  background: var(--alpha-black-3);
+  border-color: var(--alpha-black-5);
+}
+/* 최종 등급 — 이 창에서 내리는 «결정» 이라 하나만 옅은 회색 판에 올려 무게를 준다(등급 칸은 흰 칸으로 떠 보인다) */
+.evlr-sheet-shell .evlr-root.evlr-form-first .evl-form > .evc-card[data-testid="evl-grade-card"]:not(.evl-grade-freeze) {
+  padding: var(--spacing-3xl);
+  border: 0;
+  border-radius: var(--radius-2xl);
+  background: var(--bg-secondary);
+  box-shadow: inset 0 0 0 1px var(--border-secondary);
+}
+.evlr-sheet-shell .evlr-root.evlr-form-first .evl-form > .evc-card[data-testid="evl-grade-card"].evl-grade-missing { box-shadow: inset 0 0 0 1px var(--colors-border-borderError); }
+.evlr-sheet-shell .evlr-root.evlr-form-first .evl-form > .evc-card[data-testid="evl-grade-card"] > .evc-card-name {
+  font-size: var(--font-size-display-xs);
+  line-height: var(--line-height-display-xs);
+}
+.evlr-sheet-shell .evlr-root.evlr-form-first .evl-form > .evl-align { padding: 0; margin-top: calc(var(--spacing-xl) - 80px); } /* 등급 판 바로 아래 */
+
+/* 근거 칸(오른쪽 열) — 상자 · 선 없이. 머리는 왼쪽 목록 머리와 같은 말씨(20 Bold + xs 설명).
+   위 120 자리에서 움직이지 않고(왼쪽 목록과 같다) 넘치면 칸 안에서만 스크롤 */
+.evlr-sheet-shell .evlr-sheet-ev > .evl-evidence.evlr-evidence {
+  position: sticky;
+  top: var(--evlr-top);
+  width: 100%;
+  max-width: var(--evlr-ev-max);
+  max-height: calc(100vh - 56px - 130px - var(--evlr-top) - var(--spacing-3xl)); /* TODO: token 없음 — 창 높이에서 아래 고정 줄(130) · 위 120 · 아래 여백을 뺀 값 */
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.evlr-sheet-shell .evlr-evidence > .evlr-panel-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-xxs);
+  padding: 0;
+  border: 0;
+}
+.evlr-sheet-shell .evlr-evidence > .evlr-panel-head > .evlr-panel-title {
+  font-size: var(--font-size-text-xl);
+  line-height: var(--line-height-text-xl);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.evlr-sheet-shell .evlr-evidence > .evlr-panel-head > .evlr-panel-sub {
   font-weight: 600;
   color: var(--text-secondary);
 }
+.evlr-sheet-shell .evlr-evidence > .evlr-panel-head > .evlr-panel-tag { display: none; }
+.evlr-sheet-shell .evlr-sheet-ev .evlr-ev-list { padding: var(--spacing-md) 0 0; }
+.evlr-sheet-shell .evlr-ev-sec { padding: var(--spacing-2xl) 0; }
+
+/* 창 아래 고정 줄 — 동료 리뷰 창과 같이 가운데 작성 칸(720 · 좌우 48)에 맞춘다. 윗줄 안내(ⓘ 포함 한 줄) · 아랫줄 같은 폭 버튼 둘 */
+.evm-sheet-shell.is-pds.evlr-sheet-shell .tl-group-modal-actions > .evm-submit-bar {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--spacing-md) var(--spacing-xs);
+  padding: var(--spacing-3xl) var(--evlr-edge) var(--spacing-4xl);
+}
+.evlr-sheet-shell .tl-group-modal-actions > .evm-submit-bar > .evc-card-buttons { flex: 1 0 100%; }
+.evlr-sheet-shell .tl-group-modal-actions > .evm-submit-bar > .evm-progress.evlr-bar-grade { color: var(--text-primary); }
+
+/* 문항지 머리(큰 창 + 왼쪽 칸) — 대상자 줄(아바타 48 · 이름 Display sm) + 오른쪽 진행 막대(아래 줄 높이에 맞춤) */
+.evc-header.evm-target-head {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--spacing-xxs);
+}
+.evm-target-head-who {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.evc-header.evm-target-head .evm-head-progress {
+  align-self: flex-end;
+  height: var(--line-height-text-xs);
+}
+.evm-who.is-lg {
+  align-items: flex-start;
+  gap: var(--spacing-xl);
+  min-height: 0;
+  padding: 0;
+}
+.evm-who.is-lg .evm-who-text { gap: var(--spacing-xxs); }
+.evm-who.is-lg .evm-who-name {
+  font-family: var(--font-family-display, inherit);
+  font-size: var(--font-size-display-sm);
+  line-height: var(--line-height-display-sm);
+  font-weight: 700;
+  color: var(--fg-primary);
+}
+.evm-who.is-lg .evm-who-sub {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-tertiary);
+}
+
+/* 동료 목록 (EvalPeerQueueCard) — 시안 PDS 17987:87150: 바탕 판 없음 · 제목 Text xl Bold primary · 아래 줄 Text xs Semibold secondary ·
+   줄마다 «점 6(체크 12) + 상태 Text xs Semibold» 50 칸 · 16 · 이름 Text sm Semibold primary */
+.evm-queue {
+  display: flex;
+  flex-direction: column;
+  gap: 14px; /* TODO: token 없음 — 시안 제목 묶음과 줄 사이 */
+  padding: 0 var(--spacing-md);
+}
+.evm-queue-head {
+  display: flex;
+  flex-direction: column;
+  padding: 0 var(--spacing-sm);
+}
+.evm-queue-title {
+  font-size: var(--font-size-text-xl);
+  line-height: var(--line-height-text-xl);
+  font-weight: 700;
+  color: var(--text-primary);
+}
 .evm-queue-desc {
   margin: 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: var(--font-size-text-md);
-  line-height: var(--line-height-text-md);
-  color: var(--text-tertiary);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-secondary);
 }
 .evm-queue-rows {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-xs);
+  gap: var(--spacing-sm);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -26620,36 +26898,53 @@ button.evmon-p-stage:hover {
 .evm-queue-row {
   display: flex;
   align-items: center;
-  gap: var(--spacing-lg);
+  gap: var(--spacing-xl);
   width: 100%;
   min-width: 0;
   margin: 0;
-  padding: var(--spacing-sm) var(--spacing-md);
-  margin-inline: calc(-1 * var(--spacing-md));
-  box-sizing: content-box;
+  padding: var(--spacing-xxs) var(--spacing-sm);
+  box-sizing: border-box;
   border: 0;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-xs);
   background: none;
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 .evm-queue-row:hover { background: var(--componentColors-alpha-alphaBlack3); }
+/* 지금 쓰고 있는 동료 줄 — 시안 PDS 17987:87155: bg-secondary_hover 바탕 · 모서리 radius-xs */
+.evm-queue-row.is-active,
+.evm-queue-row.is-active:hover { background: var(--colors-background-bgSecondaryHover); }
+.evm-queue-state {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 13px; /* TODO: token 없음 — 시안 점 6 과 글 사이 */
+  min-width: 50px; /* TODO: token 없음 — 시안 상태 칸 폭(이름 줄을 세운다) */
+}
 .evm-queue-dot {
-  flex-shrink: 0;
-  width: 8px; /* TODO: token 없음 — 시안 점 지름 */
-  height: 8px;
+  flex: none;
+  width: 6px; /* TODO: token 없음 — 시안 점 지름 6 */
+  height: 6px;
   border-radius: var(--radius-full);
-  background: var(--fg-tertiary);
+  background: var(--colors-foreground-fgDisabledSubtle); /* 시안 #D2D6DB */
 }
-.evm-queue-row.is-active .evm-queue-dot { background: var(--fg-success-secondary); }
+/* 다크 — fg-disabled_subtle 이 창 바탕과 거의 같아 점이 안 보인다 → 한 단계 진한 fg-disabled */
+[data-theme="dark"] .evm-queue-dot { background: var(--colors-foreground-fgDisabled); }
+.evm-queue-row.is-active .evm-queue-dot { background: var(--colors-foreground-fgBrandPrimary); }
+.evm-queue-row.is-done .evm-queue-state { gap: 7px; } /* TODO: token 없음 — 시안 체크 12 와 글 사이 */
+.evm-queue-check {
+  flex: none;
+  color: var(--text-brand-tertiary);
+}
 .evm-queue-label {
-  flex-shrink: 0;
-  min-width: 44px; /* TODO: token 없음 — 작은 글 칸 폭(«작성 중»)을 맞춰 이름 줄을 세운다 */
-  font-size: var(--font-size-text-sm);
-  line-height: var(--line-height-text-sm);
-  color: var(--text-tertiary);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-secondary);
 }
+.evm-queue-row.is-done .evm-queue-label { color: var(--text-brand-tertiary); }
 .evm-queue-text {
   display: flex;
   flex-direction: column;
@@ -26659,12 +26954,11 @@ button.evmon-p-stage:hover {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: var(--font-size-text-md);
-  line-height: var(--line-height-text-md);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
   font-weight: 600;
-  color: var(--text-secondary);
+  color: var(--text-primary);
 }
-.evm-queue-row.is-active .evm-queue-name { color: var(--text-primary); }
 .evm-queue-sub {
   overflow: hidden;
   white-space: nowrap;
@@ -26673,3 +26967,568 @@ button.evmon-p-stage:hover {
   line-height: var(--line-height-text-xs);
   color: var(--text-quaternary);
 }
+
+/* ── 평가 탭 화면의 내용 제목(탭 바로 아래 · 카드 밖) — 시안 «평가 - 요약» 의 «2026 상반기 정기 평가» 와 같은 Text xl/Bold(20/30) ·
+   text-primary 로 맞춘다(2026-12-09 사용자 결정 — 캘리브레이션 워크스페이스 24 · 사이클 관리 16 · 새 사이클 마법사 16 이
+   제각각이었다). 창(.tl-group-modal) 안의 머리는 각 창 시안대로 둔다. */
+.evnav-shell .evc-root > .evc-header .evc-title,
+.evnav-shell .evmg-line-head .evmg-line-row .evc-title,
+.evnav-shell .evc-wiz-page-title {
+  font-size: var(--font-size-text-xl);
+  line-height: var(--line-height-text-xl);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* ── 평가 페이지 타이포 리듬 (2026-12-09 사용자 결정 «제목과 설명 텍스트 간의 차이가 있어야 가독성이 오른다») ──
+   디자이너 시안이 없는 평가 페이지(.evnav-shell 안 · 창 제외)의 제목 단계를 셋으로 맞춘다. 전에는 카드 제목 16/600 옆 설명
+   12, 카드 안 소제목 13~15/600~700 이 본문(13~14)과 같은 크기라 위계가 보이지 않았다.
+     ① 카드(패널) 제목   Text xl 20/30 Bold · text-primary   — 옆 · 아래 설명은 xs 12 그대로
+     ② 카드 안 소제목    Text lg 16/24 Bold · text-primary   — 본문 13~14 와 한 단계 차이
+     ③ 목록 행 이름      Text md 14/20 Semibold              — 아래 줄 설명 xs 12
+   내용 제목(탭 바로 아래 · 20/30 Bold)은 위 «내용 제목» 규칙. 내 평가 홈 · 리뷰 작성 창 등 시안이 있는 화면은 시안대로 둔다. */
+.evnav-shell .evfb-panel-title,
+.evnav-shell .etr-panel-title,
+.evnav-shell .evcb-panel-title,
+.evnav-shell .evpn-t-title,
+.evnav-shell .evrp-head-title,
+.evnav-shell .evs-hc-title,
+.evnav-shell .evtcx-title,
+.evnav-shell .evts-panel-title,
+.evnav-shell .evx-panel-title,
+.evnav-shell .evxp-name,
+.evnav-shell .etr-preview-title,
+.evnav-shell .etr-preview-title-text,
+.evnav-shell .evmon-p-title,
+.evnav-shell .evc-wiz-card-title,
+.evnav-shell .evs-section-label.evs-cwl-title {
+  font-size: var(--font-size-text-xl);
+  line-height: var(--line-height-text-xl);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.evnav-shell .evd-sec-title,
+.evnav-shell .evc-root h3.evc-card-name,
+.evnav-shell .evpn-t-lead-title,
+.evnav-shell .evpn-t-panel-title,
+.evnav-shell .evrp-sec-title,
+.evnav-shell .evtcm-block-title,
+.evnav-shell .evxp-title,
+.evnav-shell .etr-comment-title,
+.evnav-shell .evc-sched-anchor-title,
+.evnav-shell .evc-tpl-set-title,
+.evnav-shell .evc-wiz-calibcard-title,
+.evnav-shell .evc-review-pane-title,
+.evnav-shell .evc-wiz-calibscope-title,
+.evnav-shell .evd-block-title {
+  font-size: var(--font-size-text-lg);
+  line-height: var(--line-height-text-md);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.evnav-shell .evtcx-row-title,
+.evnav-shell .evd-row-title,
+.evnav-shell .evcb-row-title,
+.evnav-shell .evfb-article-title {
+  font-size: var(--font-size-text-md);
+  line-height: var(--line-height-text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* 바뀌기 전 → 후를 잇는 화살표 아이콘 (2026-12-09 사용자 결정 «평가 화면에 → 기호를 지워라» — 글자 기호 대신 아이콘).
+   글자 줄 가운데에 맞추고 옅은 색으로. */
+.ev-flow-arrow {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: -2px;
+  color: var(--text-tertiary);
+}
+
+/* ── 평가 화면 빈 상태 (EvalPageEmpty) — Figma PDS 17982:83125 «평가 - 없음» (2026-12-09 사용자 결정 «empty 다른 페이지들도 이렇게»).
+   내 평가 홈 빈 상태도 이 부품: bg-field 판 · radius 2xl · 가운데 종이 그림(84 · 그림자 여백 걷음) + Text md/Medium
+   text-tertiary 한 줄 · 사이 16 · 위아래 80. 설명 줄은 Text sm text-tertiary, 버튼 줄은 그 아래.
+   is-fill — 화면에 이것뿐일 때 아래 끝까지 채운다(부모 .evc-root 를 세로 묶음으로 돌린다). */
+.dp-empty.ev-page-empty {
+  width: auto; /* 공용 빈 칸의 width:100% 를 걷는다 — 패널 안 좌우 여백을 줄 때 넘치지 않게 */
+  align-self: stretch;
+  justify-content: center;
+  gap: var(--spacing-xl);
+  padding: calc(var(--spacing-20-80px) * 1px) var(--spacing-2xl);
+  border: none;
+  border-radius: var(--radius-2xl);
+  background: var(--bg-field);
+  text-align: center;
+}
+.dp-empty.ev-page-empty .dp-empty__icon { margin: 0; }
+.ev-page-empty-paper {
+  display: block;
+  width: 84px;
+  height: auto;
+  margin: -0.5px -20.5px -40.5px;
+}
+.dp-empty.ev-page-empty .dp-empty__title {
+  margin: 0;
+  font-size: var(--font-size-text-md);
+  line-height: var(--line-height-text-md);
+  font-weight: 500;
+  color: var(--text-tertiary);
+}
+.dp-empty.ev-page-empty .dp-empty__desc {
+  margin: calc(-1 * var(--spacing-md)) 0 0;
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  color: var(--text-tertiary);
+}
+.dp-empty.ev-page-empty .dp-empty__actions { margin-top: 0; }
+.dp-empty.ev-page-empty.is-fill {
+  flex: 1 0 auto;
+  min-height: 420px;
+}
+.evnav-shell .evc-root:has(> .dp-empty.ev-page-empty.is-fill) {
+  display: flex;
+  flex-direction: column;
+}
+
+/* 패널 안에 놓인 빈 상태 — 패널 좌우·아래 여백(2xl)만 둔다 */
+.evts-fill-empty {
+  margin: 0 var(--spacing-2xl) var(--spacing-2xl);
+}
+
+/* ════════════════════════════════════════════════════════════
+   캘리브레이션 세션 · 어필 재검토 — 큰 가운데 창(EvalCalibSheetModal · 2026-12-09 «열기 버튼 클릭 시 연결되는 페이지를 풀 모달로»).
+   모양은 셀프 리뷰 작성 창(Figma PDS 17978:82968 · .evm-sheet-shell.is-pds)을 따른다(2026-12-09 «셀프평가 전체모달 디자인 스타일로»):
+   흰 면(bg-quaternary) · 면 없는 X · 가운데 열 · 위 여백 80 · 큰 제목(display-sm 30/38) 아래 옅은 설명 줄 ·
+   구역은 회색 카드 대신 옅은 테두리 상자(border-secondary), 표는 상자 없이 면 위에 바로.
+   셀프 리뷰는 글쓰기 열이라 720 이지만 세션 표는 9칸이라 1200 까지 연다. 어필 재검토는 글 위주라 800.
+   ════════════════════════════════════════════════════════════ */
+.tl-group-modal.evm-sheet-shell.evs-cw-session-modal {
+  background: var(--bg-quaternary);
+}
+.evs-cw-session-modal .evs-cw-session-modal-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.evs-cw-session-modal-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: calc(var(--spacing-20-80px) * 1px) 48px calc(var(--spacing-20-80px) * 1px); /* 좌우 48 — 셀프 리뷰 열과 같은 값 */
+}
+.evs-cw-session-modal-scroll > * {
+  max-width: 1200px;
+  margin-inline: auto;
+}
+.evs-cw-session-modal-scroll > .evs-cw-review {
+  max-width: 800px;
+}
+.evs-cw-session-modal .evs-cw-table-view {
+  gap: 0;
+}
+
+/* 머리 — 셀프 리뷰 «셀프 리뷰 작성» 제목(30/38 bold)과 그 아래 옅은 한 줄(범위 · 상태 · 권한) */
+.evs-cw-session-modal :is(.evs-cw-table-head, .evs-cw-review-head) {
+  column-gap: var(--spacing-md);
+  row-gap: var(--spacing-md);
+  padding: 0 0 var(--spacing-5xl);
+}
+.evs-cw-session-modal :is(.evs-cw-table-title, .evs-cw-review-title) {
+  flex-basis: 100%;
+  font-size: var(--font-size-display-sm);
+  line-height: var(--line-height-display-sm);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.evs-cw-session-modal :is(.evs-cw-session-meta, .evs-cw-review-sub) {
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  color: var(--text-tertiary);
+}
+/* 어필 상태 딱지는 오른쪽 끝으로 밀지 않고 설명 줄에 붙인다 */
+.evs-cw-session-modal .evs-cw-review-head .evs-cw-review-status {
+  margin-left: 0;
+}
+
+/* 등급 분포 · 위원회 승진 마킹 — 회색 판 대신 옅은 테두리 상자(셀프 리뷰의 1on1 · 받은 피드백 상자) */
+.evs-cw-session-modal .evs-cw-session-card.is-split > :is(.evs-cw-dist, .evs-cw-promo-card) {
+  margin-bottom: var(--spacing-4xl);
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-lg);
+  background: none;
+}
+/* 버튼 줄 · 표 — 상자 없이 면 위에 바로(좌우 여백 0) */
+.evs-cw-session-modal .evs-cw-session-card.is-split > :is(.evs-cw-table-actions, .evs-cw-table-wrap) {
+  padding-left: 0;
+  padding-right: 0;
+  border-radius: 0;
+  background: none;
+}
+.evs-cw-session-modal .evs-cw-session-card.is-split > .evs-cw-table-actions {
+  padding-top: 0;
+}
+
+/* 어필 재검토 구역 제목(«재검토 판단 자료» · «위원회 재검토 결정») — 셀프 리뷰의 구역 제목처럼 크게, 구역 사이 넓게 */
+.evs-cw-session-modal :is(.evs-cw-review-context, .evs-cw-review-form) > .evs-cw-review-k:first-child {
+  margin-bottom: var(--spacing-md);
+  font-size: var(--font-size-text-lg);
+  line-height: var(--line-height-text-lg);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.evs-cw-session-modal :is(.evs-cw-review-context, .evs-cw-review-form) {
+  margin-top: var(--spacing-xl);
+  padding-top: var(--spacing-3xl);
+}
+/* 어필 재검토 본문 — 흰 카드를 걷고 면 위에 바로 */
+.evs-cw-session-modal .evc-card.evs-cw-review-card {
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+}
+
+/* ── 큰 창 안 [+] 펼침 상세(대상자 정보 박스 · spec-calibration §4.5) — 동료 리뷰 작성 창 시안(Figma PDS 17987:86879)의 결로
+   (2026-12-09 «셀프평가 모달 안 디자인이랑 이질감» · «이런 디자인 이해해서 진행해»).
+   창 밖(목록 자리에 그리는 종전 화면)의 회색 판 · 카드 모양은 그대로 두고, 큰 창 안에서만:
+   · 회색 판 · 흰 카드 상자를 걷고 흰 면 위에 «굵은 제목 + 옅은 테두리 상자(둥글기 8 · 안쪽 8/14)»를 반복한다
+   · 사람 머리 — 아바타 옆 큰 이름(20 굵게) + 옅은 설명 줄(12 · 600 · tertiary), 사실 칸은 옅은 이름 + 600 값
+   · 구역 제목 16/28 굵게 · 질문 13/20 굵게 · 답은 13/20 600 secondary(상자 안) · 구역 사이 32 */
+/* 펼친 칸 뒤 판(라이트 흰 · 다크 회색)도 걷는다 — 다크에서 창 바탕과 다른 띠로 보였다 */
+.evs-cw-session-modal .evs-cw-detail-cell {
+  background: none;
+}
+/* 2026-12-09 «펼쳐진 면의 구분이 안 느껴지고 글자 사이가 넓다» — 펼친 면을 옅은 판(시안 입력칸 바탕 alpha-black-3 ·
+   다크에선 흰 7%) + 테두리 상자 하나로 묶어 표 줄과 가르고, 안쪽 답 상자는 창 바탕색으로 띄운다(시안 AI 상자 «옅은 판 + 흰 카드»). */
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board {
+  gap: var(--spacing-3xl);
+  margin-top: var(--spacing-xs);
+  padding: var(--spacing-3xl);
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-xl);
+  background: var(--alpha-black-3);
+}
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board .evs-cw-detail-person {
+  align-items: center;
+  gap: var(--spacing-xl) var(--spacing-4xl);
+  padding: 0 0 var(--spacing-3xl);
+  border: none;
+  border-bottom: 1px solid var(--border-secondary);
+  border-radius: 0;
+  background: none;
+}
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board .evs-cw-detail-profile-name {
+  font-size: var(--font-size-text-xl);
+  line-height: var(--line-height-text-xl);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board .evs-cw-detail-profile-role {
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  font-weight: 600;
+  color: var(--text-tertiary);
+}
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board .evs-cw-detail-facts dt {
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  font-weight: 500;
+  color: var(--text-tertiary);
+}
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board .evs-cw-detail-facts dd {
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board .evs-cw-timeline {
+  padding-top: 0;
+  border-top: none;
+}
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board .evs-cw-timeline > .evs-cw-review-k {
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  font-weight: 500;
+  color: var(--text-tertiary);
+}
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board :is(.evs-cw-detail-cols, .evs-cw-detail-main, .evs-cw-detail-side) {
+  gap: var(--spacing-3xl);
+}
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board .evs-cw-detail-card {
+  gap: var(--spacing-md);
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board .evs-cw-card-title {
+  font-size: var(--font-size-text-md);
+  line-height: var(--line-height-text-md);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+/* 답 — 묶음(성과·역량·성장)은 옅은 한 줄 이름, 질문은 굵은 글자, 답은 테두리 상자 */
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board .evs-qa {
+  gap: var(--spacing-xl);
+}
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board .evs-qa-group {
+  gap: var(--spacing-md);
+  padding: 0;
+  border-top: none;
+}
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board .evs-qa-group-name {
+  font-weight: 600;
+  color: var(--text-tertiary);
+}
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board .evs-qa-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--spacing-xs);
+}
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board .evs-qa-q {
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board :is(.evs-qa-a, .evs-cw-detail-log) {
+  padding: var(--spacing-md) 14px; /* TODO: token 없음 — 시안 상자 좌우 14 */
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-sm);
+  background: var(--bg-quaternary);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+/* 한 질문에 답이 여럿(동료 여러 명 등)이면 시안처럼 점 목록 */
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board .evs-qa-a:has(> li + li) > li::before {
+  content: '•';
+  color: var(--text-tertiary);
+}
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board .evs-qa-score {
+  border-radius: var(--radius-sm);
+}
+/* 변경 로그 — 줄마다 테두리 상자, 상자 사이 4(시안 KR 줄과 같다) */
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board .evs-cw-detail-card.evs-cw-detail-logs {
+  gap: var(--spacing-xs);
+  padding-top: 0;
+  border-top: none;
+}
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board .evs-cw-detail-logs > .evs-cw-card-title {
+  margin-bottom: var(--spacing-xs);
+}
+/* 위원회 논의 — 말풍선도 같은 테두리 상자 */
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board .evs-cw-comment {
+  padding: var(--spacing-md) 14px; /* TODO: token 없음 — 시안 상자 좌우 14 */
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-sm);
+  background: var(--bg-quaternary);
+}
+/* 위원회 전용 · 구성원 비공개 상자 — 흰 면 위에서 보이도록 옅은 회색 판 */
+:is(.evs-cw-session-modal, .evs-cw-detail-modal) .evs-cw-detail-board .evs-cw-confidential-box {
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-sm);
+  background: var(--bg-quaternary);
+}
+
+/* 2026-12-09 «+ 버튼 지우고 줄 전체를 눌러 그 위에 모달로» — 대상자 정보 상자를 세션 창 위 가운데 창(cwDetailPresentation="modal")에.
+   창이 곧 면이라 옅은 판 · 테두리는 걷고(위 규칙들의 글자 · 상자 결은 같게 받는다), 창 안에서 세로로 스크롤한다. */
+.tl-group-modal.evs-cw-detail-modal {
+  width: min(1120px, calc(100vw - 80px));
+  max-width: none;
+  max-height: calc(100vh - 80px);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-quaternary);
+}
+.evs-cw-detail-modal .evs-cw-detail-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+.evs-cw-detail-modal-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--spacing-5xl) var(--spacing-5xl);
+}
+.evs-cw-detail-modal .evs-cw-detail-board {
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+}
+
+/* 2026-12-09 «셀프리뷰 작성 디자인처럼 텍스트 리듬감» — 상세 창 안 글자 단계를 셀프 리뷰 창(.evm-sheet · 시안 17987:86879)처럼 벌린다:
+   사람 이름 30/38 → 구역 제목 24/32(오른쪽 좁은 단 18/28) → 옅은 묶음 이름 12 → 질문 16/24 굵게 → 답 13 상자.
+   간격은 «안은 좁게 · 사이는 넓게» — 묶음 이름↔질문 4 · 질문↔답 12 · 질문 사이 24 · 묶음 사이 32 · 구역 사이 64. */
+.evs-cw-detail-modal .evs-cw-detail-board {
+  gap: var(--spacing-5xl);
+}
+.evs-cw-detail-modal .evs-cw-detail-board .evs-cw-detail-person {
+  gap: var(--spacing-xl) var(--spacing-5xl);
+  padding-bottom: var(--spacing-5xl);
+}
+.evs-cw-detail-modal .evs-cw-detail-board .evs-cw-detail-person-who {
+  gap: var(--spacing-xxs);
+}
+.evs-cw-detail-modal .evs-cw-detail-board .evs-cw-detail-profile-name {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-display-sm);
+  line-height: var(--line-height-display-sm);
+  font-weight: 700;
+  color: var(--colors-foreground-fgPrimary);
+}
+.evs-cw-detail-modal .evs-cw-detail-board .evs-cw-detail-cols {
+  gap: var(--spacing-5xl);
+}
+.evs-cw-detail-modal .evs-cw-detail-board .evs-cw-detail-main {
+  gap: calc(var(--spacing-16-64px) * 1px);
+}
+.evs-cw-detail-modal .evs-cw-detail-board .evs-cw-detail-side {
+  gap: var(--spacing-5xl);
+}
+.evs-cw-detail-modal .evs-cw-detail-board .evs-cw-detail-card {
+  gap: var(--spacing-3xl);
+}
+.evs-cw-detail-modal .evs-cw-detail-board .evs-cw-detail-main .evs-cw-card-title {
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-display-xs);
+  line-height: var(--line-height-display-xs);
+  font-weight: 700;
+  color: var(--colors-foreground-fgPrimary);
+}
+.evs-cw-detail-modal .evs-cw-detail-board .evs-cw-detail-side .evs-cw-card-title {
+  font-size: var(--font-size-text-lg);
+  line-height: var(--line-height-text-lg);
+  font-weight: 700;
+}
+.evs-cw-detail-modal .evs-cw-detail-board .evs-cw-detail-logs > .evs-cw-card-title {
+  margin-bottom: var(--spacing-md);
+}
+.evs-cw-detail-modal .evs-cw-detail-board .evs-qa {
+  gap: var(--spacing-4xl);
+}
+.evs-cw-detail-modal .evs-cw-detail-board .evs-qa-group {
+  gap: var(--spacing-3xl);
+}
+.evs-cw-detail-modal .evs-cw-detail-board .evs-qa-group-name {
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  font-weight: 600;
+  color: var(--text-tertiary);
+}
+/* 묶음 이름은 바로 아래 질문에 붙는다(4) — 질문 사이 24 는 그대로 */
+.evs-cw-detail-modal .evs-cw-detail-board .evs-qa-group-name + .evs-qa-row {
+  margin-top: calc(var(--spacing-xs) - var(--spacing-3xl));
+}
+.evs-cw-detail-modal .evs-cw-detail-board .evs-qa-row {
+  gap: var(--spacing-lg);
+}
+.evs-cw-detail-modal .evs-cw-detail-board .evs-qa-q {
+  font-size: var(--font-size-text-md);
+  line-height: var(--line-height-text-md);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* 2026-12-09 «이 사이클에 적용할 템플릿» 줄 — 눌러서 그 유형 · 차수를 편집 칸에 연다(오른쪽 유형 세그먼트를 대신한다) */
+.evc-tpl-confirm-row.is-clickable {
+  cursor: pointer;
+}
+.evc-tpl-confirm-row.is-clickable:not(.is-editing):hover {
+  background: var(--row-hover-bg);
+}
+.evc-tpl-confirm-row.is-clickable:focus-visible {
+  outline: 2px solid var(--bg-brand-solid);
+  outline-offset: -2px;
+}
+
+/* ════════════════════════════════════════════════════════════
+   2026-12-09 평가 메뉴 전체 점검 — 화면형 위자드 · 사이클 관리 탭의 바깥 카드 면을 하나로 맞춘다.
+   같은 회색 바탕 위에서 탭마다 «테두리 있는 r12 카드»(단계별 일정) · «테두리 없는 r16 카드»(평가지 · 대상자 위 칸) ·
+   «테두리 있는 r16 카드»(대상자 아래 칸 · 위원회)가 섞여 있었다. 회색 바탕에 바로 놓이는 칸은
+   모두 테두리 없는 흰 면 · 둥글기 2xl 로 둔다(창 모양 위자드는 흰 바탕이라 테두리를 그대로 쓴다).
+   ════════════════════════════════════════════════════════════ */
+.evc-wiz.is-page :is(.evc-sched-anchor, .evc-sched-card, .evc-excl-block, .evc-wiz-calibcard.is-page, .evc-s5-list) {
+  border-color: transparent;
+  border-radius: var(--radius-2xl);
+}
+/* 겹침 · 끌어 놓기처럼 테두리 색이 뜻을 갖는 상태는 그대로 보인다 */
+.evc-wiz.is-page .evc-sched-card.has-overlap { border-color: var(--utility-blue-200); }
+.evc-wiz.is-page .evc-s3-table { box-shadow: none; }
+
+/* ════════════════════════════════════════════════════════════
+   2026-12-09 직원 1,000명 · 팀 100개 이상 기준 — 큰 조직에서 목록이 화면을 덮지 않게 하는 손질.
+   ════════════════════════════════════════════════════════════ */
+/* 위원 후보 목록 맨 아래 [더 보기] — 목록 칸 안에서 줄 하나 높이로 */
+.evc-wiz-committee-list > .evc-wiz-committee-more { padding: var(--spacing-md) var(--spacing-lg); }
+/* 진행 현황 구성원 판 머리 — 부서 고르기 칸 · 이름 찾기 칸 */
+.evmon-p-dept { flex: 0 0 240px; min-width: 0; }
+.evmon-p-search { flex: 0 1 280px; min-width: 200px; }
+/* 구성원 이름 아래 소속 한 줄 */
+.evmon-c-name.has-sub { display: flex; flex-direction: column; gap: var(--spacing-xxs); min-width: 0; }
+.evmon-c-sub {
+  overflow: hidden;
+  color: var(--text-tertiary);
+  font-size: var(--font-size-text-xs);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.evmon-members-empty { padding: var(--spacing-3xl) var(--spacing-2xl); text-align: center; }
+/* 성과평가 대시보드 — 큰 조직용 찾기 칸 · 스크롤 틀 */
+.evd-search { flex: 0 1 260px; min-width: 180px; }
+.evx-panel-head > .evd-search:not(.evx-panel-tools) { margin-left: var(--spacing-md); }
+.rt-table.evx-table td.evd-search-empty {
+  padding: var(--spacing-3xl) var(--spacing-2xl);
+  color: var(--text-tertiary);
+  text-align: center;
+}
+/* 팀 이름 뒤 상위 조직(본부) — 옅은 글자 */
+.evd-dept-group {
+  margin-left: var(--spacing-md);
+  color: var(--text-quaternary);
+  font-size: var(--font-size-text-xs);
+  font-weight: 400;
+}
+/* 피평가자 목록 — 찾기 칸 + 칸 안 스크롤(1,000명을 다 펴면 화면이 48,000px 였다). 오른쪽 상세와 같이 화면에 머문다. */
+.evd-split-search { padding: var(--spacing-xs) var(--spacing-2xl) var(--spacing-md); }
+.evd-split-scroll {
+  max-height: max(480px, calc(100vh - 360px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+/* 9블록 칸의 «+N명» · 승진 요청 목록 스크롤 */
+.evd-nine-more { font-size: var(--font-size-text-xs); }
+.evd-req-scroll {
+  max-height: 460px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.evd-search > * { width: 100%; }
+.evd-split-scroll { position: relative; }
+/* 리포트 검수 목록 — 큰 조직: 칩의 건수 · 찾기 칸 · 칸 안 스크롤. 이름은 줄이지 않고 소속만 말줄임한다(이름이 «박…» 으로 잘렸다). */
+.evrp-chip-count { margin-left: var(--spacing-xs); color: var(--text-quaternary); font-weight: 400; }
+[aria-pressed="true"] > .evrp-chip-count { color: inherit; }
+.evrp-search { padding: 0 var(--spacing-2xl) var(--spacing-md); }
+.evrp-scroll { max-height: max(480px, calc(100vh - 420px)); overscroll-behavior: contain; }
+.evrp-table .evd-who-name { flex: none; }
+.evrp-table .evrp-dept { white-space: nowrap; }
+/* 5단계 왼쪽 위원회 목록 — 위원회가 많으면 목록이 화면보다 길어져 붙어 있는(sticky) 칸 아래가 잘렸다. 칸 안에서 스크롤한다. */
+.evc-s5-items {
+  display: flex;
+  flex-direction: column;
+  max-height: max(320px, calc(100vh - 400px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.evc-s5-item { flex: none; }
+.evc-s5-item-name { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sm); }

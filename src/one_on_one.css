@@ -64,7 +64,8 @@
   gap: 6px;
   color: var(--text-primary-on-brand);
   border: none;
-  font-size: 16px;
+  /* 시안 PDS V1.0 17753:20965 — 글자 Text md/Semibold 14/24 */
+  font-size: var(--font-size-pds-text-md);
   font-family: var(--font-family-body);
   cursor: pointer;
   transition: opacity 0.15s;
@@ -636,10 +637,14 @@
   color: var(--text-primary-on-brand);
   font-family: var(--font-family-body);
   font-weight: 600;
-  font-size: var(--font-size-text-md);
+  /* 시안 PDS V1.0 17753:20965 — 아이콘 20 · 글자 Text md/Semibold 14/24 · 글자 좌우 2 (옛 별칭 text-md 는 16px 이라 시안보다 컸다) */
+  font-size: var(--font-size-pds-text-md);
   line-height: var(--line-height-text-md);
   cursor: pointer;
   transition: filter 0.15s;
+}
+.ono-add-btn > span:first-of-type {
+  padding: 0 var(--spacing-xxs);
 }
 
 .ono-add-btn:hover { filter: brightness(0.96); }

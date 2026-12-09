@@ -1,6 +1,7 @@
 import ConfirmModal from '../shared/ConfirmModal.jsx';
 import Stack from '../shared/Stack.jsx';
 import { FieldError } from '../shared/FormField.jsx';
+import { ArrowRightIcon } from './evalIcons.jsx';
 
 /**
  * 하향 리뷰 › 구성원 이의 결정 보내기 확인 창 (2026-12-09 시안 `downward-review.html` data-modal="objection-confirm" ·
@@ -47,9 +48,12 @@ export default function EvalLeaderObjectionConfirmModal({
   onCancel,
 }) {
   const L = { ...DEFAULT_LABELS, ...labels };
-  const resultText = `${fill(L.result, { result: result === 'accepted' ? L.accepted : L.rejected })}${
-    gradeChange ? ` · ${gradeChange.from} → ${gradeChange.to}` : ''
-  }`;
+  const resultText = (
+    <>
+      {fill(L.result, { result: result === 'accepted' ? L.accepted : L.rejected })}
+      {gradeChange ? <>{' · '}{gradeChange.from} <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span> {gradeChange.to}</> : null}
+    </>
+  );
   return (
     <ConfirmModal
       title={L.title}

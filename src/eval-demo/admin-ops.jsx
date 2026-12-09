@@ -16,8 +16,11 @@ import {
   GRADE_DIST,
   PREVIOUS_CYCLE,
   LEADER_STATS,
-  DEPT_STATS,
-  DEPT_OUTLIERS,
+  DASH_TOTALS,
+  DEPT_STATS_BY_DIVISION,
+  DEPT_STATS_BY_TEAM,
+  DEPT_OUTLIERS_BY_DIVISION,
+  DEPT_OUTLIERS_BY_TEAM,
   LEADER_PATTERNS,
   CALIB_RESULT,
   INTEGRATED,
@@ -39,6 +42,8 @@ import {
   CALIB_TABLE,
   CALIB_PRESETS,
   TEMPLATE_PREVIEWS,
+  CALIB_MEMBER_DETAILS,
+  CALIB_COMMENTS_BY_MEMBER,
 } from './admin-ops-data.js';
 
 /**
@@ -69,6 +74,9 @@ const detailOf = (id) => {
 /** 성과평가 대시보드 탭 A~F — 같은 캔버스의 탭 하나씩. 탭 줄은 셸 내비(안의 탭)가 그리므로 캔버스 탭 줄은 숨긴다. */
 function DashboardDemo({ initialTab, go }) {
   const [memberId, setMemberId] = useState(MEMBER_DETAIL.memberId);
+  // 부서 표의 조직 깊이 — 본부 12(처음) · 팀 112. 고른 깊이의 수치를 넘긴다.
+  const [deptLevel, setDeptLevel] = useState('division');
+  const byTeam = deptLevel === 'team';
   return (
       <EvalCycleSummaryCanvas
         initialTab={initialTab}
@@ -80,21 +88,27 @@ function DashboardDemo({ initialTab, go }) {
         onPeriodChange={noop}
         archivedDepartedCount={1}
         showArchivedRecordsPath
-        totalParticipants={100}
-        completedCount={91}
-        unsubmittedReviewCount={9}
-        gradedCount={100}
+        totalParticipants={DASH_TOTALS.total}
+        completedCount={DASH_TOTALS.completed}
+        unsubmittedReviewCount={DASH_TOTALS.unsubmitted}
+        gradedCount={DASH_TOTALS.graded}
         gradeDistribution={GRADE_DIST}
-        excellentCount={16}
-        excellentPct={16}
+        excellentCount={GRADE_DIST[0].count}
+        excellentPct={GRADE_DIST[0].pct}
         excellentGuidelinePct={15}
         avgGradeScore={2.02}
         avgGradeLabel="충족"
         maxGradeScore={3}
         previousCycle={PREVIOUS_CYCLE}
         leaderStats={LEADER_STATS}
-        deptStats={DEPT_STATS}
-        deptOutliers={DEPT_OUTLIERS}
+        deptStats={byTeam ? DEPT_STATS_BY_TEAM : DEPT_STATS_BY_DIVISION}
+        deptOutliers={byTeam ? DEPT_OUTLIERS_BY_TEAM : DEPT_OUTLIERS_BY_DIVISION}
+        deptLevels={[
+          { value: 'division', label: `본부 ${DEPT_STATS_BY_DIVISION.length}` },
+          { value: 'team', label: `팀 ${DEPT_STATS_BY_TEAM.length}` },
+        ]}
+        deptLevel={deptLevel}
+        onDeptLevelChange={setDeptLevel}
         leaderPatterns={LEADER_PATTERNS}
         calibResult={CALIB_RESULT}
         integrated={INTEGRATED}
@@ -126,8 +140,11 @@ function DashboardDemo({ initialTab, go }) {
  * 원본 session-hr / session-chair / session-member / session-done 을 세션 모양(canCalibrate·readOnly·status)으로 가른다.
  */
 function CalibWorkspaceDemo({ admin, initial }) {
-  const mode = initial === 'default' ? null : initial === 'session-open' ? (admin ? 'hr' : 'chair') : initial.replace('session-', '');
+  const appealOpen = initial === 'appeal-open';
+  const mode = initial === 'default' || appealOpen ? null : initial === 'session-open' ? (admin ? 'hr' : 'chair') : initial.replace('session-', '');
   const [sessionId, setSessionId] = useState(mode ? 's1' : null);
+  // 어필 인박스 [재검토] — 큰 가운데 창으로 연다(cwAppealPresentation="modal")
+  const [appealId, setAppealId] = useState(appealOpen ? 'a1' : null);
   const m = mode ?? (admin ? 'hr' : 'chair');
   const table = {
     ...CALIB_TABLE,
@@ -144,6 +161,8 @@ function CalibWorkspaceDemo({ admin, initial }) {
       workspaceOnly
       cwLandingLayout="split"
       cwSessionLayout="split"
+      cwSessionPresentation="modal"
+      cwDetailPresentation="modal"
       filterPresets={CALIB_PRESETS}
       labels={admin ? { cwSessionsTitle: '캘리브레이션 세션 관리 (HR 준비)' } : undefined}
       cycle={DASH_CYCLE}
@@ -155,10 +174,17 @@ function CalibWorkspaceDemo({ admin, initial }) {
       calibSessions={admin ? CALIB_SESSIONS.map((s) => ({ ...s, myRole: null })) : CALIB_SESSIONS}
       gradeAppeals={GRADE_APPEALS}
       appealCanReview={!admin}
-      onSelectAppeal={noop}
+      selectedAppealId={appealId}
+      onSelectAppeal={setAppealId}
+      onReviewAppeal={resolved}
+      cwAppealPresentation="modal"
       selectedCalibSessionId={sessionId}
       onSelectCalibSession={setSessionId}
       calibTable={sessionId ? table : null}
+      // [+] 펼침 상세(spec-calibration §4.5) — 행마다의 상세 · 논의 코멘트
+      calibMemberDetails={CALIB_MEMBER_DETAILS}
+      calibCommentsByMember={CALIB_COMMENTS_BY_MEMBER}
+      onAddCalibComment={resolved}
       onAdjustGrade={resolved}
       onCommitCalibSession={resolved}
       onExportCalibCsv={noop}
@@ -342,6 +368,7 @@ export const ADMIN_OPS_VIEWS = {
           { value: 'session-open', label: '세션 열림 (역할대로: 어드민=조회 · 매니저=위원장)' },
           { value: 'session-member', label: '세션 열림 · 위원' },
           { value: 'session-done', label: '세션 열림 · 확정 완료' },
+          { value: 'appeal-open', label: '어필 재검토 창 (역할대로: 어드민=조회 · 매니저=결정)' },
         ],
       },
     ],

@@ -1,5 +1,7 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import RosterTable from '../shared/RosterTable.jsx';
+import SearchInput from '../shared/SearchInput.jsx';
+import { DASH_BIG_ROWS, dashFilter, dashFoldNames, dashTableScroll } from './evalDashScale.js';
 import EvalDashDistBar from './EvalDashDistBar.jsx';
 import dashAdjusted from './dashAdjusted.jsx';
 
@@ -16,6 +18,8 @@ import dashAdjusted from './dashAdjusted.jsx';
  * @param {boolean} [props.calibrationEnabled]
  */
 const ORDER = ['lenient', 'strict', 'balanced'];
+/** 묶음 머리 줄에 이름을 적는 리더 수 — 넘으면 «외 N명»(리더가 백 명을 넘는 회사에서 이름 줄이 표 밖으로 나갔다). */
+const GROUP_NAME_FOLD = 6;
 
 export default function EvalDashLeaderTab({ L, patterns, calibrationEnabled = true }) {
   const meta = {
@@ -26,17 +30,24 @@ export default function EvalDashLeaderTab({ L, patterns, calibrationEnabled = tr
   const anyAdjusted = patterns.some((p) => (p.calibUp ?? 0) + (p.calibDown ?? 0) > 0);
   const withCalib = calibrationEnabled && anyAdjusted;
   const cols = withCalib ? 5 : 3;
+  const [query, setQuery] = useState('');
+  const shown = dashFilter(patterns, query, (p) => `${p.name ?? ''} ${p.dept ?? ''}`);
   const groups = [
-    ...ORDER.map((key) => ({ key, ...meta[key], leaders: patterns.filter((p) => p.tendency === key) })),
-    { key: 'none', label: null, leaders: patterns.filter((p) => !meta[p.tendency]) },
+    ...ORDER.map((key) => ({ key, ...meta[key], leaders: shown.filter((p) => p.tendency === key) })),
+    { key: 'none', label: null, leaders: shown.filter((p) => !meta[p.tendency]) },
   ].filter((g) => g.leaders.length > 0);
 
   return (
     <section className="evx-panel" data-testid="evs-lp-card">
       <div className="evx-panel-head">
         <h2 className="evx-panel-title">{L.lpDistTitle}</h2>
+        {patterns.length > DASH_BIG_ROWS && (
+          <span className="evx-panel-tools evd-search">
+            <SearchInput value={query} onChange={(e) => setQuery(e.target.value)} placeholder={L.leaderSearch} data-testid="evs-lp-search" />
+          </span>
+        )}
       </div>
-      <RosterTable nowrap scroll="none" tableClassName="evx-table evd-table" testId="evs-lp-table">
+      <RosterTable nowrap {...dashTableScroll(patterns.length)} tableClassName="evx-table evd-table" testId="evs-lp-table">
         <RosterTable.Head groups={withCalib ? [{ label: null, span: 3 }, { label: L.lpCalibTitle, span: 2 }] : undefined}>
           <RosterTable.HeadCell width={200}>{L.lpColLeader}</RosterTable.HeadCell>
           <RosterTable.HeadCell width={160}>{L.lpColDept}</RosterTable.HeadCell>
@@ -49,6 +60,11 @@ export default function EvalDashLeaderTab({ L, patterns, calibrationEnabled = tr
           )}
         </RosterTable.Head>
         <RosterTable.Body>
+          {groups.length === 0 && (
+            <RosterTable.Row>
+              <RosterTable.Cell colSpan={cols} className="evd-search-empty" data-testid="evs-lp-search-empty">{L.leaderSearchEmpty}</RosterTable.Cell>
+            </RosterTable.Row>
+          )}
           {groups.map((g) => (
             <Fragment key={g.key}>
               {g.label && (
@@ -56,7 +72,7 @@ export default function EvalDashLeaderTab({ L, patterns, calibrationEnabled = tr
                   <span className="evd-group">
                     <span className={`evd-tone ${g.tone}`}>{g.label}</span>
                     <strong>{g.leaders.length}{L.unit}</strong>
-                    <span className="evd-group-names">{g.leaders.map((p) => p.name).join(', ')}</span>
+                    <span className="evd-group-names">{dashFoldNames(g.leaders.map((p) => p.name), GROUP_NAME_FOLD, L.dashNamesMore)}</span>
                   </span>
                 </RosterTable.GroupRow>
               )}

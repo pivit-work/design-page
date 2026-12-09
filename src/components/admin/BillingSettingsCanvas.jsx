@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import Button from '../shared/Button.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
-import { AlertTriangleGlyph, ArrowRightGlyph, InfoGlyph } from '../shared/lineIcons.jsx';
+import { AlertTriangleGlyph, InfoGlyph } from '../shared/lineIcons.jsx';
 import { Panel, SaveBar } from '../frames/index.js';
 import { BillingCheckoutSteps, BillingNotice, BillingPage, BillingPageHead } from './kit/BillingSurface.jsx';
 import { BILLING_PAGE_WIDTH } from './kit/billingPageWidth.js';
@@ -502,8 +502,6 @@ export default function BillingSettingsCanvas({
                       : cardMode
                         ? isDirty ? labels.cardContinueSaveLabel : labels.cardContinueLabel
                         : isDirty ? labels.continueSaveLabel : labels.continueLabel}
-                  {/* 기획서 settings §51·§53 이름 «[… 계속 →]» — 기다리는 글자일 때는 붙이지 않는다 (PW-2938) */}
-                  {!saving && !openingCard && <ArrowRightGlyph size={13} />}
                 </Btn>
               }
             />

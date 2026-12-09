@@ -3,7 +3,7 @@ import StatusBadge from '../shared/StatusBadge.jsx';
 import Button from '../shared/Button.jsx';
 import Avatar from '../shared/Avatar.jsx';
 import EmptyState from '../shared/EmptyState.jsx';
-import EmptyPaper from '../shared/EmptyPaper.jsx';
+import EvalPageEmpty from './EvalPageEmpty.jsx';
 import { ExclusionReasonCard } from './EvalCycleExcludedCanvas.jsx';
 import { AnnouncementIcon, InfoIcon, PauseIcon } from './evalIcons.jsx';
 import { CheckGlyph } from '../shared/lineIcons.jsx';
@@ -364,14 +364,8 @@ export default function EvalMyHomeCanvas({
       )}
 
       {cycles.length === 0 ? (
-        <EmptyState
-          data-testid="evmh-empty"
-          className="evmh-empty"
-          // Figma PDS 17982:83125 «평가 - 없음» — 판 가운데 종이 그림(공용 EmptyPaper · 다크 그림 포함) + 한 줄
-          icon={<EmptyPaper className="evmh-empty-paper" baseUrl={baseUrl} />}
-          title={L.empty}
-          description={L.emptySub || undefined}
-        />
+        // Figma PDS 17982:83125 «평가 - 없음» — 평가 화면 공용 빈 상태(판 · 종이 그림 · 옅은 한 줄)
+        <EvalPageEmpty fill data-testid="evmh-empty" baseUrl={baseUrl} title={L.empty} description={L.emptySub} />
       ) : (
         <div className="evmh-sheet">
           <div className="evmh-col">

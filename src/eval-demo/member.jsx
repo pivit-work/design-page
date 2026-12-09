@@ -75,7 +75,7 @@ const PEER_TASKS = [
 
 /** 셀프 리뷰 데모 값 — 기획 eval-app.jsx 의 활동 요약 · KR. 평가지는 주지 않아 기본 폼(성과 · 역량 · 성장)이 선다. */
 const SELF_ACTIVITY = {
-  oneOnOne: ['2회 진행 (1/25, 3/15)', '번아웃 징후 논의 → 업무 조정 합의', '시니어 전환 로드맵 논의'],
+  oneOnOne: ['2회 진행 (1/25, 3/15)', '번아웃 징후 논의 후 업무 조정 합의', '시니어 전환 로드맵 논의'],
   receivedFeedback: ['긍정 2건: 코드 리뷰 꼼꼼함, 엣지케이스', '개선 1건: 번들 최적화 신경 쓸 것', '동료 리뷰 4명이 남긴 피드백'],
   snippets: ['Auth 플로우 리팩토링 완료 (3/11)', '컴포넌트 라이브러리 정리 (3/8)', 'pgvector 검색 응답 3.2배 개선'],
 };
@@ -144,7 +144,7 @@ const REPORT = {
     insight: '최현우 님은 2026년 상반기, 핵심 인프라 성능 개선과 문서화를 통해 팀 생산성을 눈에 띄게 높였습니다. pgvector 최적화, Whisper 파이프라인 개선, API 문서 자동화 등 KR 전반에 걸쳐 탁월한 실행력을 발휘했습니다.',
   },
   highlights: [
-    { text: '검색 응답시간 3.2배 개선 (120ms → 38ms)', date: '2026-03-11' },
+    { text: '검색 응답시간 3.2배 개선 (120ms에서 38ms로)', date: '2026-03-11' },
     { text: 'Whisper 배치 처리 동시 처리량 2배 달성', date: '2026-03-10' },
     { text: 'API 문서 자동화로 팀 온보딩 효율 향상', date: '2026-03-09' },
   ],
@@ -189,8 +189,8 @@ const EXCLUDED_CRITERIA = [
 /** 맡은 일 3건 — 원본 excluded.html ?state=duties */
 const EXCLUDED_DUTIES = [
   { id: 'peer', title: '동료 리뷰', meta: '마감 04/27', status: '작성 전', tone: 'warning', onOpen: () => {} },
-  { id: 'down', title: '팀원 하향 리뷰', meta: '평가자 · 팀 평가 관리 → ∙ 마감 05/04', status: '진행 중', tone: 'progress', onOpen: () => {} },
-  { id: 'calib', title: '캘리브레이션', meta: '위원(초대) · 캘리브레이션 → ∙ 마감 05/09', status: '열리기 전', tone: 'disabled' },
+  { id: 'down', title: '팀원 하향 리뷰', meta: '평가자 · 팀 평가 관리 · 마감 05/04', status: '진행 중', tone: 'progress', onOpen: () => {} },
+  { id: 'calib', title: '캘리브레이션', meta: '위원(초대) · 캘리브레이션 · 마감 05/09', status: '열리기 전', tone: 'disabled' },
 ];
 const EXCLUDED_PREV = [{ label: '2025 하반기 정기평가 ∙ 2025.07 – 2025.12', value: '충족' }];
 const EXCLUDED_INQUIRY = {
@@ -233,9 +233,9 @@ const SELF_CYCLE = { id: 'c1', name: '2026년 상반기 정기 평가 · 마감 
  */
 /** 동료 리뷰 작성 창 왼쪽 목록 — 줄을 누르면 그 동료의 리뷰로 바뀐다(데모는 머리 줄 이름 · 부서만 바꾼다). */
 const PEER_QUEUE = [
-  { id: 'p1', name: '박민준', dept: 'Engineering', history: '같은 스프린트 3회 참여, 상호 코드 리뷰 12회', status: '작성 중' },
-  { id: 'p2', name: '정다은', dept: 'Data', history: '공동 회의 4회, 데이터 파이프라인 공동 작업', status: '대기' },
-  { id: 'p3', name: '이서연', dept: 'Design', history: '디자인 리뷰 6회 참여', status: '제출', done: true },
+  { id: 'p1', name: '박민준', photo: '/eval-demo/peer-yoon.jpg', dept: 'Engineering', history: '같은 스프린트 3회 참여, 상호 코드 리뷰 12회', status: '작성 중' },
+  { id: 'p2', name: '정다은', photo: '/eval-demo/peer-shin.jpg', dept: 'Data', history: '공동 회의 4회, 데이터 파이프라인 공동 작업', status: '대기' },
+  { id: 'p3', name: '이서연', dept: 'Design', history: '디자인 리뷰 6회 참여', status: '완료', done: true },
 ];
 
 function PeerReviewDemo({ go, closeProps }) {
@@ -244,8 +244,8 @@ function PeerReviewDemo({ go, closeProps }) {
   const asModal = !!closeProps.onClose;
   const queue = (
     <EvalPeerQueueCard
-      title="내가 쓸 동료 리뷰"
-      description="2026년 상반기 정기 평가 · 마감 04/27 · 3명 중 1명 제출"
+      title="동료 리뷰 작성"
+      description="2026년 상반기 정기 평가 · 마감 04/27"
       items={PEER_QUEUE.map((p) => ({ id: p.id, name: p.name, label: p.status, active: p.id === peer.id, done: p.done }))}
       onSelect={setPeerId}
     />
@@ -271,11 +271,15 @@ function PeerReviewDemo({ go, closeProps }) {
       onBack={() => go('my-home')}
       headNote="이 리뷰는 익명으로 종합 요약됩니다."
       headerSlot={
-        <EvalReviewTargetRow
-          name={peer.name}
-          tag="AI 협업 이력 기반 초안"
-          sub={`${peer.dept} · 협업 이력: ${peer.history}`}
-        />
+        asModal ? (
+          <EvalReviewTargetRow size="lg" name={peer.name} photo={peer.photo} sub={`${peer.dept} · 협업 이력: ${peer.history}`} />
+        ) : (
+          <EvalReviewTargetRow
+            name={peer.name}
+            tag="AI 협업 이력 기반 초안"
+            sub={`${peer.dept} · 협업 이력: ${peer.history}`}
+          />
+        )
       }
       countOptional={false}
       rail={queue}
@@ -481,6 +485,8 @@ export const MEMBER_VIEWS = {
         state="ready"
         data={UPWARD_DATA}
         progressChips={false}
+        // 2026-12-09 평가 메뉴 점검 — 셀프 · 동료 리뷰 작성 창과 같은 시안 모양(면 없는 X · 그라데이션 [초안 보기] · 아래 줄 버튼 둘)
+        sheetLook="pds"
         labels={{ form: { submitNote: '제출 후에는 마감 전까지 수정 가능합니다' } }}
         aiDraftAllButton={false}
         onSave={() => Promise.resolve()}
@@ -491,16 +497,21 @@ export const MEMBER_VIEWS = {
     ),
   },
   'my-report': {
-    render: ({ closeProps }) => (
-      <EvalCycleReportCanvas
-        {...REPORT}
-        labels={{ insightTitle: '종합 요약' }}
-        sections={{ okr: false }}
-        objection={{ state: 'available' }}
-        onPrint={() => {}}
-        {...closeProps}
-      />
-    ),
+    knobs: [
+      {
+        key: 'objection',
+        label: '이의 제기',
+        options: [
+          { value: 'default', label: '접수 가능' },
+          { value: 'submitted', label: '접수됨' },
+          { value: 'in-review', label: '검토 중' },
+          { value: 'accepted', label: '결정 · 수용' },
+          { value: 'rejected', label: '결정 · 기각' },
+          { value: 'closed', label: '접수 기간 지남' },
+        ],
+      },
+    ],
+    render: ({ k, closeProps }) => <MyReportDemo key={k.objection} k={k} closeProps={closeProps} />,
   },
   excluded: {
     knobs: [
@@ -538,6 +549,99 @@ export const MEMBER_VIEWS = {
 };
 
 /** 평가 제외 데모 — 사유 · 맡은 일 · 지난 결과 · 문의 창(원본 excluded.html / excluded--inquiry-*) */
+/** 이의 데모의 바탕 — 접수 기간 · 답변 기한 · 공개 시작 단계(1차 팀장 → 2차 본부장) · 판단자(평가위원회). */
+const OBJECTION_BASE = {
+  windowEndsLabel: '2026.05.26',
+  replyDays: 10,
+  line: [
+    { round: 1, name: '박준서' },
+    { round: 2, name: '민현식' },
+  ],
+  judge: { route: 'committee', name: '' },
+};
+const OBJECTION_ITEM = {
+  status: 'submitted',
+  targets: ['content'],
+  reason: '상반기 Whisper 파이프라인 개선 과제의 기여 범위가 리더 코멘트에 일부만 반영되어 있습니다. 배치 처리 설계와 장애 대응까지 맡았던 내용을 다시 확인해 주시기 바랍니다.',
+  dueLabel: '2026.05.26',
+  overdue: false,
+  disclosureRound: 2,
+  files: [{ id: 'f1', name: 'whisper-개선-작업기록.pdf' }],
+  interimNote: null,
+  decision: null,
+};
+const OBJECTION_DECISION = {
+  accepted: {
+    result: 'accepted',
+    reason: '배치 처리 설계와 장애 대응 기여를 확인했습니다. 리더 코멘트에 해당 기여를 추가로 기록하고, 다음 평가의 근거 자료로 남깁니다.',
+    decidedLabel: '2026.05.22',
+    route: 'committee',
+  },
+  rejected: {
+    result: 'rejected',
+    reason: '제출하신 작업 기록을 검토했으나, 리더 코멘트가 이미 같은 기여를 근거로 작성되어 있어 평가 내용은 그대로 유지합니다.',
+    decidedLabel: '2026.05.22',
+    route: 'committee',
+  },
+};
+/** 상태 스위처 값 → 화면이 받는 `objection`(서버가 정한 상태 그대로 · EvalReportObjection.jsx 머리 주석). */
+function objectionOf(knob) {
+  if (knob === 'closed') return { ...OBJECTION_BASE, state: 'closed', item: null };
+  if (knob === 'submitted') return { ...OBJECTION_BASE, state: 'active', item: OBJECTION_ITEM };
+  if (knob === 'in-review') return { ...OBJECTION_BASE, state: 'active', item: { ...OBJECTION_ITEM, status: 'in_review' } };
+  if (knob === 'accepted' || knob === 'rejected') {
+    return { ...OBJECTION_BASE, state: 'decided', item: { ...OBJECTION_ITEM, status: 'decided', decision: OBJECTION_DECISION[knob] } };
+  }
+  return { ...OBJECTION_BASE, state: 'open', item: null };
+}
+
+/**
+ * 내 리포트 — [이의 제기] → 접수 칸 → [접수] → «접수됨» 블록 → [철회] 로 다시 접수 가능까지 한 바퀴 돈다.
+ * 전에는 없는 상태값(`available`)을 넘겨 버튼만 뜨고 눌러도 아무 일이 없었다 — 접수 가능은 `open` 이다.
+ */
+function MyReportDemo({ k, closeProps }) {
+  const [objection, setObjection] = useState(() => objectionOf(k.objection));
+  const [files, setFiles] = useState([]);
+  return (
+    <EvalCycleReportCanvas
+      {...REPORT}
+      labels={{ insightTitle: '종합 요약' }}
+      sections={{ okr: false }}
+      objection={objection}
+      objectionReasonMaxLength={2000}
+      onObjectionUploadFile={async (file) => {
+        const saved = { id: `up-${Date.now()}`, name: file.name };
+        setFiles((prev) => [...prev, saved]);
+        return saved;
+      }}
+      onObjectionSubmit={async ({ targets, reason, disclosureRound, fileIds }) => {
+        setObjection({
+          ...OBJECTION_BASE,
+          state: 'active',
+          item: {
+            ...OBJECTION_ITEM,
+            targets,
+            reason,
+            disclosureRound,
+            files: files.filter((f) => (fileIds ?? []).includes(f.id)),
+          },
+        });
+        return true;
+      }}
+      onObjectionWiden={async (round) => {
+        setObjection((prev) => ({ ...prev, item: { ...prev.item, disclosureRound: round } }));
+        return true;
+      }}
+      onObjectionWithdraw={async () => {
+        setFiles([]);
+        setObjection({ ...OBJECTION_BASE, state: 'open', item: null });
+      }}
+      onPrint={() => {}}
+      {...closeProps}
+    />
+  );
+}
+
 function ExcludedDemo({ k, go }) {
   const knobInquiry = k.inquiry && k.inquiry !== 'default' ? k.inquiry : null;
   const [inquiry, setInquiry] = useState(knobInquiry);

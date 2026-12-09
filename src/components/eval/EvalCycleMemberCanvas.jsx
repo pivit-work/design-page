@@ -25,7 +25,6 @@ import {
   PaperclipIcon,
   AlertIcon,
   CheckCircleIcon,
-  ArrowRightIcon,
   InfoIcon,
 } from './evalIcons.jsx';
 import { fieldsShape, reseedKeepingEdits } from './reseedAnswers.js';
@@ -664,6 +663,8 @@ export default function EvalCycleMemberCanvas({
   /**
    * [2026-12-09 원본 design-agent peer-review.html] 넘기면(창이 아닐 때) 2열 본문 페이지로 그린다 — 위 머리 판(← · 제목 · 사이클 ·
    * `headNote` · `headerSlot`), 왼쪽 문항지, 오른쪽 칸(이 노드 + «작성 진행» 목차 · 남은 수 · [임시저장][제출하기]).
+   * 큰 창(`onClose`)에서는 창 왼쪽 칸에 이 노드를 두고 문항지는 창 가운데 — 제목 줄 대신 `headerSlot` + 진행 막대가 머리다
+   * (2026-12-09 시안 PDS 17987:86879, 제목 · 기간은 이 노드가 보여 준다).
    * 안 넘기면 종전 모양.
    * 🔴 [2026-12-09 사용자 결정] `onClose` 와 함께 주면(큰 창) 문항지 «왼쪽»에 이 노드를 세운다 — 동료 리뷰 작성 창의
    * 동료 목록 카드(`EvalPeerQueueCard`). 창 안에서 문항지와 함께 스크롤되지 않고 위에 붙어 있다.
@@ -2049,31 +2050,37 @@ export default function EvalCycleMemberCanvas({
           </div>
   ) : null;
 
+  // 원본 self-review.html `.sheet__progress` — 제목 오른쪽 «n/m 항목 작성» + 막대 (셈은 아래 제출 줄과 같다)
+  const headProgress = !progressChips && !submitted && countedFields.length > 0 ? (
+    <div className="evm-head-progress" data-testid="evm-head-progress">
+      <span>{fill(L.headProgress, { filled: countedFilled, total: countedFields.length })}</span>
+      <span className="evm-head-progress-bar" aria-hidden>
+        <span style={{ width: `${Math.round((countedFilled / countedFields.length) * 100)}%` }} />
+      </span>
+    </div>
+  ) : null;
+  // [2026-12-09 시안 PDS 17987:86879] 큰 창 + 왼쪽 칸(rail) — 제목 · 기간은 왼쪽 칸이 맡고, 문항지 머리는
+  // «누구에 대해 쓰는지»(headerSlot) 줄 + 오른쪽 진행 막대만.
+  const modalRail = rail != null && !!onClose;
   const sheetBody = (
     <div className="evm-sheet-col">
       {/* rail 모양(pageMode)은 머리 판을 바깥에 따로 그린다 */}
-      {!pageMode && (
+      {modalRail ? (
+        <header className="evc-header evm-target-head" data-testid="evm-target-head">
+          <div className="evm-target-head-who">{headerSlot}</div>
+          {headProgress}
+        </header>
+      ) : !pageMode && (
       <header className="evc-header">
         <div>
           <h1 className={`evc-title${titleHelp ? ' tvh-title-row' : ''}`}>{L.title}{titleHelp}</h1>
           {cycle?.name && <p className="evc-summary">{cycle.name}</p>}
         </div>
-        {/* 원본 self-review.html `.sheet__progress` — 제목 오른쪽 «n/m 항목 작성» + 막대 (셈은 아래 제출 줄과 같다) */}
-        {!progressChips && !submitted && countedFields.length > 0 && (() => {
-          const filled = countedFilled;
-          return (
-            <div className="evm-head-progress" data-testid="evm-head-progress">
-              <span>{fill(L.headProgress, { filled, total: countedFields.length })}</span>
-              <span className="evm-head-progress-bar" aria-hidden>
-                <span style={{ width: `${Math.round((filled / countedFields.length) * 100)}%` }} />
-              </span>
-            </div>
-          );
-        })()}
+        {headProgress}
       </header>
       )}
 
-      {!pageMode && headerSlot}
+      {!pageMode && !modalRail && headerSlot}
 
       {/* [PW-1464] §4.7 셀프 리뷰의 임시저장 실패는 위쪽 빨간 띠로 알린다. */}
       {selfReview && !readOnly && saveError && (
@@ -2217,7 +2224,6 @@ export default function EvalCycleMemberCanvas({
                             data-testid={`evm-done-remaining-${r.id}`}
                           >
                             {r.name}
-                            <ArrowRightIcon size={12} />
                           </Button>
                         </div>
                       ))}
@@ -2235,7 +2241,6 @@ export default function EvalCycleMemberCanvas({
                   {onGoPeerReview && (
                     <Button className="evc-btn is-primary" onClick={onGoPeerReview} data-testid="evm-done-peer">
                       {L.donePeerReview}
-                      <ArrowRightIcon size={14} />
                     </Button>
                   )}
                   {onGoMyEval && (

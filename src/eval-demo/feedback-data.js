@@ -31,11 +31,11 @@ export const MY_OKR_GROUPS = [
 
 const MANAGER = { name: '민현식' };
 const TEXT_KR1 =
-  '4월 초 인증 모듈에서 레이스 컨디션이 발견됐을 때 원인을 즉시 추적해 리팩터링을 단독으로 완료했어요. 커버리지 78→94%, 배포 오류 70% 감소, 배포 시간 42% 단축. KR1(서비스 가동률) 82% 달성에 직접 기여했습니다.';
+  '4월 초 인증 모듈에서 레이스 컨디션이 발견됐을 때 원인을 즉시 추적해 리팩터링을 단독으로 완료했어요. 커버리지 78%에서 94%로 향상, 배포 오류 70% 감소, 배포 시간 42% 단축. KR1(서비스 가동률) 82% 달성에 직접 기여했습니다.';
 const TEXT_KR4 =
   '4월 내내 PR 리뷰를 평균 18.2시간 내 완료하며 스스로 SLO를 설정하고 이행했어요. 팀 내 코드 리뷰 속도 문화 형성에 긍정적인 영향을 주고 있습니다.';
 const TEXT_I1 =
-  '인증 모듈 리팩터링을 통해 Jest 커버리지 78→94%를 달성하고 배포 자동화 스크립트까지 도입해 이니셔티브 목표를 완전히 수행했어요. 팀 전체 배포 프로세스 개선에도 기여했습니다.';
+  '인증 모듈 리팩터링을 통해 Jest 커버리지를 78%에서 94%로 끌어올리고 배포 자동화 스크립트까지 도입해 이니셔티브 목표를 완전히 수행했어요. 팀 전체 배포 프로세스 개선에도 기여했습니다.';
 
 /** 받은 피드백·보낸 요청. KR1 은 답하지 않은 새 피드백(내 차례), KR2 는 매니저에게 보낸 요청(대기). */
 export function myItems({ unread = true } = {}) {
@@ -150,7 +150,7 @@ export const THREAD_MEMBERS = {
     snippets: [
       { id: 's1', date: '04-28', summary: 'KR4 PR 리뷰 응답 평균 18.2h, SLO 달성' },
       { id: 's2', date: '04-15', summary: 'KR2 대시보드 UI 개발 3일 선행 납기, WCAG AA 충족' },
-      { id: 's3', date: '04-03', summary: 'KR1 인증 모듈 리팩터링 완료, 커버리지 78→94%' },
+      { id: 's3', date: '04-03', summary: 'KR1 인증 모듈 리팩터링 완료, 커버리지 78%에서 94%로' },
     ],
     items: [
       { id: 'tf1', itemType: 'feedback', mine: true, author: { name: '민현식' }, text: TEXT_KR1, sentAt: '2026-04-02T10:00:00', linkedTargetType: 'kr', linkedTargetId: 'kr1' },
@@ -186,4 +186,61 @@ export const HR_DASHBOARD = {
     { id: 'g4', name: '박팀장', team: 'Growth', coveragePct: 67, avgInterval: 35, sbiPct: 55, activityScore: 59 },
     { id: 'g5', name: '김매니저', team: 'Data', coveragePct: 50, avgInterval: 40, sbiPct: 50, activityScore: 46 },
   ],
+};
+
+/*
+ * 큰 조직 상태 — 피드백 필요 120명 · 팀 56개 · 매니저 56명 (2026-12-09 사용자 지적 «100명+ · 팀 50개+ 대비»).
+ * 이름·숫자는 정해진 규칙으로 만든다(새로 고쳐도 같은 화면).
+ */
+const BIG_FAMILY = ['김', '이', '박', '최', '정', '강', '조', '윤', '장', '임', '한', '오', '서', '신', '권', '황', '안', '송', '류', '홍'];
+const BIG_GIVEN = ['민준', '서연', '도윤', '하은', '시우', '지우', '예준', '수아', '주원', '지아', '하준', '서윤', '건우', '채원', '현우', '유진'];
+const BIG_AREAS = ['Platform', 'Payments', 'Search', 'Growth', 'Data', 'Design', 'Mobile', 'Infra', 'Security', 'Ads', 'Commerce', 'CX', 'Content', 'ML', 'Finance', 'People'];
+const BIG_ROLES = ['Backend Engineer', 'Frontend Engineer', 'Product Designer', 'Data Analyst', 'Product Manager', 'QA Engineer', 'Marketer'];
+const bigName = (i) => `${BIG_FAMILY[i % BIG_FAMILY.length]}${BIG_GIVEN[(i * 7) % BIG_GIVEN.length]}`;
+const BIG_TEAMS = Array.from({ length: 56 }, (_, i) => {
+  const total = 8 + ((i * 5) % 17);
+  const ratePct = 38 + ((i * 23) % 60);
+  return {
+    team: `${BIG_AREAS[i % BIG_AREAS.length]} ${Math.floor(i / BIG_AREAS.length) + 1}팀`,
+    covered: Math.round((total * ratePct) / 100),
+    total,
+    avgInterval: 14 + ((i * 11) % 34),
+    ratePct,
+  };
+});
+const BIG_MANAGERS = BIG_TEAMS.map((t, i) => {
+  const coveragePct = t.ratePct;
+  const sbiPct = 40 + ((i * 17) % 56);
+  return {
+    id: `bg${i + 1}`,
+    name: bigName(i + 3),
+    team: t.team,
+    coveragePct,
+    avgInterval: t.avgInterval,
+    sbiPct,
+    activityScore: Math.round(coveragePct * 0.5 + Math.max(0, 100 - t.avgInterval) * 0.3 + sbiPct * 0.2),
+  };
+}).sort((a, b) => b.activityScore - a.activityScore);
+const BIG_AT_RISK = Array.from({ length: 120 }, (_, i) => {
+  const t = i % BIG_TEAMS.length;
+  const never = i % 9 === 0;
+  const daysSince = never ? null : 31 + ((i * 13) % 60);
+  return {
+    id: `ba${i + 1}`,
+    name: bigName(i * 3 + 1),
+    role: BIG_ROLES[i % BIG_ROLES.length],
+    department: BIG_TEAMS[t].team,
+    lastFeedbackAt: never ? null : '2026-03-01',
+    daysSince,
+    managerId: i % 23 === 5 ? null : `bg${t + 1}`,
+    managerName: i % 23 === 5 ? null : BIG_MANAGERS.find((m) => m.id === `bg${t + 1}`).name,
+    urgent: never || daysSince >= 60,
+  };
+});
+export const HR_DASHBOARD_LARGE = {
+  asOf: '2026-04-20',
+  kpi: { total: 1240, covered: 1120, coveragePct: 90, avgInterval: 24, reactionRate: 68 },
+  teams: BIG_TEAMS,
+  atRisk: BIG_AT_RISK,
+  managerActivity: BIG_MANAGERS,
 };

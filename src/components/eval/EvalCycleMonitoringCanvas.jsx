@@ -9,6 +9,8 @@ import ConfirmModal from '../shared/ConfirmModal.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import SearchSelect from '../shared/SearchSelect.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
+import SearchInput from '../shared/SearchInput.jsx';
+import useProgressiveList from '../shared/useProgressiveList.js';
 
 /**
  * EvalCycleMonitoringCanvas — HR 진행 현황 (단계 진행·완료율·멤버 상태·리마인더·비상정지).
@@ -89,6 +91,8 @@ const DEFAULT_LABELS = {
   deptFilterLabel: '부서',
   deptSearchPlaceholder: '부서 이름으로 찾기',
   deptSearchEmpty: '일치하는 부서가 없습니다',
+  memberSearchPlaceholder: '이름 · 소속으로 찾기',
+  memberSearchEmpty: '일치하는 구성원이 없습니다.',
   navTemplate: '템플릿',
   navCalibration: '캘리브레이션',
   navReport: '종합 리포트',
@@ -353,6 +357,9 @@ function fmtSubmittedAt(iso) {
  * 제출일시는 셀 «툴팁»이다. 표에 열로 펼치면 한 사람이 한 행이라는 축이 깨진다 —
  * 건별 내역은 평가 응답 CSV(§6.9 B)에서 본다.
  */
+/** 판 모양 부서 거르기 — 이 수까지는 버튼 줄, 넘으면 찾는 고르기 칸. */
+const PANEL_DEPT_PICK_MAX = 8;
+
 function PhaseCell({ phase, phaseKey, L }) {
   if (!phase || phase.status == null) {
     return <span className="evmon-self">{L.cellNone}</span>;
@@ -378,9 +385,9 @@ function PhaseCell({ phase, phaseKey, L }) {
   }
   return (
     <Tooltip content={title}>
-      <span className="evmon-self" data-testid="evmon-phase-cell">
+      <span className="evmon-self evmon-pcell" data-testid="evmon-phase-cell">
         {badge}{' '}
-        <span data-testid="evmon-phase-count">
+        <span className="evmon-pcell-count" data-testid="evmon-phase-count">
           {fill(L.cellCount, { done: phase.done, total: phase.total })}
         </span>
       </span>
@@ -560,6 +567,11 @@ export default function EvalCycleMonitoringCanvas({
    * view?, onView?, note?, current? }`. 안 넘기면 줄을 그리지 않는다.
    */
   unitBar = null,
+  /**
+   * 2026-12-09 «직원 1,000명 기준» — 구성원 표 위에 이름 · 소속 찾기 칸을 둔다(판 모양 `layout="panel"` 에서만).
+   * 줄의 `m.sub`(소속 한 줄)가 있으면 이름 아래에 적고 찾기에도 쓴다. 안 주면 지금과 같다.
+   */
+  memberSearch = false,
 }) {
   const panel = layout === 'panel' && embedded;
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
@@ -661,6 +673,14 @@ export default function EvalCycleMonitoringCanvas({
      받는 것이 같아야 한다」). 제외자를 빼고 세면 화면 인원과 파일 줄 수가 갈리고, 전원이
      제외된 사이클은 서버가 만들 수 있는 파일을 화면이 잠갔다. */
   const visibleCount = members.length;
+  /* 구성원 표 — 찾기 칸으로 거르고, 줄이 많으면 나눠 그린다(다 그린 뒤 모습은 같다). */
+  const [memberQuery, setMemberQuery] = useState('');
+  const memberQ = memberQuery.trim().toLowerCase();
+  const shownMembers = useMemo(
+    () => (memberQ ? members.filter((m) => `${m.name ?? ''} ${m.sub ?? ''}`.toLowerCase().includes(memberQ)) : members),
+    [members, memberQ],
+  );
+  const drawnMembers = useProgressiveList(shownMembers, { first: 40, step: 120 });
   const canExport = exportEnabled && !exportBusy && visibleCount > 0;
 
   const openExport = (kind) => {
@@ -911,14 +931,18 @@ export default function EvalCycleMonitoringCanvas({
                       ? 'done'
                       : 'waiting';
                 const Cell = onSelectStage ? 'button' : 'div';
+                // 2026-12-09 «단계 블록을 누르면 active 상태로 머물러야» — 연 단계는 눌린 칸으로 남고, 다시 누르면 닫는다(띠 아래 줄 목록과 같게).
+                const open = !!onSelectStage && selectedStage?.key === s.key;
                 return (
                   <Cell
                     key={s.key}
-                    {...(onSelectStage ? { type: 'button', onClick: () => onSelectStage(s.key) } : {})}
-                    className={`evmon-p-stage is-${st}`}
+                    {...(onSelectStage
+                      ? { type: 'button', 'aria-pressed': open, onClick: () => onSelectStage(open ? null : s.key) }
+                      : {})}
+                    className={`evmon-p-stage is-${st}${open ? ' is-active' : ''}`}
                     data-testid="evmon-stage"
                   >
-                    <span className="evmon-p-stage-name">{stageLabel}</span>
+                    <span className="evmon-p-stage-name" title={stageLabel}>{stageLabel}</span>
                     {period && (
                       <span className="evmon-p-stage-period">
                         {md(period.start)}~{md(period.end)}
@@ -1032,7 +1056,31 @@ export default function EvalCycleMonitoringCanvas({
         <MembersWrap {...(panel ? { className: 'evmon-p-members', 'data-testid': 'evmon-members-panel' } : {})}>
         {panel && (
           <div className="evmon-p-members-head">
-            {departmentOptions && departmentOptions.length > 1 && (
+            {/* 부서가 많으면(팀 100개 회사) 버튼 줄 대신 이름으로 찾는 고르기 칸 — 버튼 수십 개가 판 머리를 덮지 않게. */}
+            {departmentOptions && departmentOptions.length > PANEL_DEPT_PICK_MAX && (
+              <span className="evmon-p-dept" data-testid="evmon-dept-filter">
+                <SearchSelect
+                  value={departmentValue ?? ''}
+                  onChange={(v) => onSelectDepartment?.(v)}
+                  options={departmentOptions}
+                  aria-label={L.deptFilterLabel}
+                  searchPlaceholder={L.deptSearchPlaceholder}
+                  noResultLabel={L.deptSearchEmpty}
+                  data-testid="evmon-dept-select"
+                />
+              </span>
+            )}
+            {memberSearch && (
+              <span className="evmon-p-search">
+                <SearchInput
+                  value={memberQuery}
+                  onChange={(e) => setMemberQuery(e.target.value)}
+                  placeholder={L.memberSearchPlaceholder}
+                  data-testid="evmon-member-search"
+                />
+              </span>
+            )}
+            {departmentOptions && departmentOptions.length > 1 && departmentOptions.length <= PANEL_DEPT_PICK_MAX && (
               <span className="evmon-p-picks" data-testid="evmon-dept-filter">
                 {departmentOptions.map((o) => (
                   <button
@@ -1139,10 +1187,14 @@ export default function EvalCycleMonitoringCanvas({
               <span>{L.colGrade}</span>
               <span />
             </div>
-            {members.map((m) => (
+            {shownMembers.length === 0 && memberQ && (
+              <p className="evc-empty-sub evmon-members-empty" data-testid="evmon-member-search-empty">{L.memberSearchEmpty}</p>
+            )}
+            {drawnMembers.map((m) => (
               <div className="evmon-row" role="row" key={m.memberId} data-testid="evmon-member" style={{ gridTemplateColumns: cols, opacity: m.excluded || m.retired ? 0.55 : 1 }}>
-                <span className="evmon-c-name">
+                <span className={`evmon-c-name${m.sub ? ' has-sub' : ''}`}>
                   {m.name || m.memberId}
+                  {m.sub && <span className="evmon-c-sub">{m.sub}</span>}
                   {m.excluded && (
                     <StatusBadge className="evc-status-badge tone-neutral" style={{ marginLeft: 'var(--spacing-sm)' }} data-testid="evmon-excluded-badge">
                       {L.excludedBadge}

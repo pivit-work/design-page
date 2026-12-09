@@ -1879,7 +1879,7 @@ export default function EvalReportReviewCanvas({
   const needle = search.trim().toLowerCase();
   const visibleRows = needle
     ? shownRows.filter((r) =>
-        [r.name, r.leaderName].some((v) => typeof v === 'string' && v.toLowerCase().includes(needle)),
+        [r.name, r.leaderName, r.department].some((v) => typeof v === 'string' && v.toLowerCase().includes(needle)),
       )
     : shownRows;
   /**
@@ -2286,7 +2286,15 @@ export default function EvalReportReviewCanvas({
             <div className="evc-list">
               <EvalReportReviewSplit
                 L={L}
-                stages={STAGE_TABS.map((t) => ({ key: t.key, label: L[t.label] }))}
+                // 직원 1,000명 기준 — 칩에 단계별 건수를 적는다(줄이 적은 화면은 예전처럼 이름만)
+                stages={STAGE_TABS.map((t) => ({
+                  key: t.key,
+                  label: L[t.label],
+                  count: q.rows.length > 12 ? (t.count ? t.count(q.counts ?? {}) : q.rows.length) : null,
+                }))}
+                query={search}
+                onQuery={setSearch}
+                total={q.rows.length}
                 stage={stageTab.key}
                 onStage={(k) => {
                   setStage(k);

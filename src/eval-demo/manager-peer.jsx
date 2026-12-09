@@ -137,7 +137,7 @@ const STAGE = {
   closed: '동료 리뷰 기간이 끝나, 지금 확정해도 리뷰 요청은 가지 않습니다.',
 };
 const CONFIRM_LABELS = {
-  titleTip: '동료 리뷰 워크플로우의 최종 확정 단계 · AI/본인/HR 추천 → 리더 검토·가감 → 최종 확정 → 발송',
+  titleTip: '동료 리뷰 워크플로우의 최종 확정 단계 · AI/본인/HR 추천, 리더 검토·가감, 최종 확정, 발송 순서',
   feedbackOnlyNotice:
     'AI·본인·HR이 추천한 동료 리뷰 대상자를 검토하고, 가감 후 최종 확정하세요. 동료 리뷰는 서술형 피드백만 가능합니다. 등급·레이팅 부여 권한은 담당 매니저에게만 있습니다.',
   confirmedBadge: '확정 · {{count}}명에게 발송됨',
@@ -227,7 +227,7 @@ function PeerConfirmDemo({ k, go }) {
         labels={{
           ...CONFIRM_LABELS,
           subtitle: STAGE[stage],
-          confirm: stage === 'open' ? '최종 확정 → 발송' : '최종 확정',
+          confirm: stage === 'open' ? '최종 확정 후 발송' : '최종 확정',
           ...(view === 'no-members' ? { emptyTitle: '담당 팀원이 없습니다.', emptySub: '' } : {}),
           ...(view === 'error' ? { emptyTitle: '동료 리뷰어 목록을 불러오지 못했습니다.', emptySub: '' } : {}),
         }}

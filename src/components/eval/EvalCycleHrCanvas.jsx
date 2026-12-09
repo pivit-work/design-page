@@ -16,7 +16,7 @@ import LoadMoreButton from '../shared/LoadMoreButton.jsx';
 import EvalProgressBar from './EvalProgressBar.jsx';
 import { cycleListTab } from './evalCycleListTab.js';
 import { ChevronDownIcon, ChevronUpIcon, PauseIcon, PlayIcon } from './evalIcons.jsx';
-import { ArrowRightGlyph, CheckGlyph, PlusGlyph } from '../shared/lineIcons.jsx';
+import { CheckGlyph, PlusGlyph } from '../shared/lineIcons.jsx';
 import { stampScheduleDateTime } from './evalScheduleStamp.js';
 import {
   countRemindersBeforePhaseStart,
@@ -281,7 +281,7 @@ const DEFAULT_LABELS = {
   tplConfirmUnknown: '이름을 확인할 수 없는 템플릿',
   tplConfirmArchived: '보관된 템플릿',
   tplConfirmSwapTitle: '적용 템플릿을 바꿉니다',
-  tplConfirmSwapBody: '{{type}} 적용 템플릿을 「{{from}}」 → 「{{to}}」 로 바꿉니다.',
+  tplConfirmSwapBody: '{{type}} 적용 템플릿을 「{{to}}」 로 바꿉니다. 지금은 「{{from}}」 입니다.',
   tplConfirmGoChange: '2단계에서 변경',
   tplConfirmGoSet: '2단계에서 확정하기',
   tplConfirmMissing: '{{type}}용 템플릿이 아직 확정되지 않았습니다',
@@ -478,7 +478,7 @@ const DEFAULT_LABELS = {
   leaderAsgSubGrouped: "조직 단계와 배정 규칙으로 추천했으며, 모든 조직을 확정해야 오픈할 수 있습니다.",
   leaderAsgOrder: "순서: ① 조직도에서 조직장 지정 확인 → ② 배정 규칙 → ③ 경고 처리 → ④ 조직별 확정 → ⑤ 6단계에서 오픈",
   leaderAsgVacantHead: "조직장이 빈 조직 {{count}}곳 — 추천 평가자를 한 단계 위 조직장으로 올렸습니다.",
-  leaderAsgVacantLine: "· {{path}} ({{count}}명) → 추천 1차: {{name}}",
+  leaderAsgVacantLine: "· {{path}} ({{count}}명) · 추천 1차: {{name}}",
   leaderAsgVacantFoot: "조직장을 지정하려면 어드민 › 조직단위 설정에서 바꾼 뒤 이 섹션을 다시 여세요. 바뀐 추천은 조정하지 않은 칸에만 들어갑니다.",
   leaderAsgVacantShow: "목록 보기",
   leaderAsgVacantHide: "접기",
@@ -585,8 +585,8 @@ const DEFAULT_LABELS = {
   reviewTypeDescLeader: '리더가 팀원을 평가 (등급 부여)',
   reviewTypeDescUpward: '구성원이 리더를 평가 (익명)',
   peerAssignModeMeta: '다중 선택 가능. 선택한 방식이 함께 동작 (예: AI 추천 + 본인 지명)',
-  modeAiRecommendDesc: '협업 네트워크 분석(공동 회의·메시지·피드백·OKR) → 피평가자 가감 → 리더 최종 확정',
-  modeSelfSelectDesc: '피평가자가 동료 리뷰어를 직접 지명 → 리더 확인',
+  modeAiRecommendDesc: '협업 네트워크 분석(공동 회의·메시지·피드백·OKR) 추천, 피평가자 가감, 리더 최종 확정 순',
+  modeSelfSelectDesc: '피평가자가 동료 리뷰어를 직접 지명하고 리더가 확인',
   modeLeaderAssignDesc: '리더가 팀원의 동료 리뷰어를 직접 지정',
   modeHrAssignDesc: 'HR이 전사 리뷰어를 배정 · 협업 데이터 부족 등 예외 상황용',
   peerAiOnlyWarn:
@@ -625,7 +625,7 @@ const DEFAULT_LABELS = {
   s6PointsTitle: '오픈 전 확인사항',
   s6Points: [
     '단계별 일정이 올바르게 설정되었는지 확인하세요',
-    '동료 리뷰어는 협업 네트워크 분석 기반 AI 추천 → 피평가자 가감 → 리더 최종 확정 순서로 진행됩니다',
+    '동료 리뷰어는 협업 네트워크 분석 기반 AI 추천, 피평가자 가감, 리더 최종 확정 순서로 진행됩니다',
     '구성원에게 평가 시작 알림이 즉시 발송됩니다',
     '오픈 후에도 진행 중 언제든 일시 중단·재개할 수 있습니다',
   ],
@@ -1729,7 +1729,6 @@ function CycleCard({ cycle, labels: L, onManage, onOpen, onAdvance, advancing = 
               data-testid="evc-advance"
             >
               {fill(L.advance, { stage: nextStageLabel(cycle, L) })}
-              <ArrowRightGlyph size={14} />
             </Button>
           )}
         </div>
@@ -2601,7 +2600,8 @@ export default function EvalCycleHrCanvas({
             <button type="button" className="evc-btn is-primary" onClick={() => openWizard('new')} data-testid="evc-new-cycle">
               {/* 표 모양은 시안처럼 «+» 아이콘(icon-plus 20) · 카드 모양은 종전 글자 «+». */}
               {board ? <PlusGlyph size={20} aria-hidden="true" /> : '+ '}
-              {L.newCycle}
+              {/* 표 모양 — 시안 Buttons md 의 «글자 좌우 2» 를 주려고 글자를 감싼다(17753:20965). */}
+              {board ? <span className="evc-btn-label">{L.newCycle}</span> : L.newCycle}
             </button>
           )}
             </>

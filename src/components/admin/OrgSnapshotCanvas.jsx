@@ -9,7 +9,7 @@ import JobAxisSelect from './JobAxisSelect.jsx';
 import { IconUpload } from './employeesIcons.jsx';
 import DateInput from '../shared/DateInput.jsx';
 import {
-  LockGlyph, ArrowLeftGlyph, ArrowRightGlyph, ChevronDownGlyph, ChevronRightGlyph, ChevronUpGlyph,
+  LockGlyph, ChevronDownGlyph, ChevronRightGlyph, ChevronUpGlyph,
   ClockGlyph, DownloadGlyph, InfoGlyph,
 } from '../shared/lineIcons.jsx';
 import { Panel, StatStrip, NoticeLines, FrameTable } from '../frames/index.js';
@@ -1687,7 +1687,6 @@ function AppointmentBulkView({
           <div className="admin-snap-header-side">
             <div className="admin-snap-header-actions">
               <Button variant="secondary" size="sm" onClick={() => onBack()} data-testid="snap-bulk-back">
-                <ArrowLeftGlyph size={14} />
                 {labels.backToHistory}
               </Button>
             </div>
@@ -2422,7 +2421,6 @@ function AppointmentHistoryView({
                             data-testid={`snap-hist-reservation-${rec.id}`}
                           >
                             {labels.historyReservationCancel}
-                            <ArrowRightGlyph size={12} />
                           </Button>
                           <span className="admin-snap-hist-detaillink">{'\u00a0·\u00a0'}</span>
                         </>
@@ -3227,7 +3225,6 @@ export default function OrgSnapshotCanvas({
                 <div className="admin-snap-header-actions">
                   <Button variant="secondary" size="sm" onClick={() => onGoAppointments()} data-testid="snap-hist-go-appointments">
                     {labels.historyReadOnlyAction}
-                    <ArrowRightGlyph size={14} />
                   </Button>
                 </div>
               </div>

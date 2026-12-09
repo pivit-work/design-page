@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { EvalCycleLeaderCanvas, Toast } from '../components';
+import { EvalCycleLeaderCanvas, EvalPeerQueueCard, Toast } from '../components';
 
 /**
  * 평가 데모 — 묶음 C 「하향 리뷰 작성」(downward-review). manager.jsx 가 합친다.
@@ -13,6 +13,14 @@ const WHO = {
   m4: { name: '이준혁', sub: 'Frontend Engineer · 마감 05/04' },
   r2: { name: '윤서진', sub: 'Frontend Engineer · 마감 05/11' },
 };
+
+/** 큰 창 왼쪽 «하향 리뷰 작성» 팀원 목록 — 평가 현황 1차 명단(manager-status 데모와 같은 사람 · 상태). */
+const DOWNWARD_QUEUE = [
+  { id: 'm1', name: '박민준', sub: 'Backend Engineer · 마감 05/04' },
+  { id: 'm3', name: '정다은', sub: 'Data Analyst · 마감 05/04' },
+  { id: 'm4', name: '이준혁', sub: 'Frontend Engineer · 마감 05/04' },
+  { id: 'm2', name: '최현우', sub: 'Backend Engineer · 마감 05/04', done: true },
+];
 
 /** 평가지 — 원본 «평가 템플릿» 패널의 세 구획(업적 · 역량 · 강점·보완·성장). 최종 등급은 캔버스가 따로 그린다. */
 const SEC_WORK = '업적(What) · 성과(Performance) 하위';
@@ -326,7 +334,10 @@ const DECIDED_TOAST = '결정을 보냈습니다';
  * 하향 리뷰 데모 한 장 — 셀프 리뷰 창 열기/닫기 · 토스트처럼 누르면 바뀌는 것만 여기서 쥔다.
  * 상태·창 knob 은 처음 그릴 값이다.
  */
-function DownwardReviewDemo({ k, go }) {
+function DownwardReviewDemo({ k, go, closeProps = {} }) {
+  const asModal = !!closeProps.onClose;
+  // 큰 창 왼쪽 목록에서 고른 팀원 — 고르기 전에는 상태가 정한 사람(who)
+  const [pickId, setPickId] = useState(null);
   const modal = k.modal_downward;
   const s0 = k.downwardState;
   // 창 knob 이 그 창이 뜨는 상태를 요구하면 상태를 맞춘다(미확인 AI 초안 경고 = AI 초안 · 이의 확인 = 결정할 차례).
@@ -361,18 +372,39 @@ function DownwardReviewDemo({ k, go }) {
     ['grade-selected', 'ai-confirmed', 'align-partial'].includes(s) || objection ? 'meets' : s === 'reopened' || s === 'readonly' ? 'exceeds' : null;
   const submitted = s === 'reopened' || s === 'readonly' || !!objection;
   const back = () => go('team-status');
+  const whoId = Object.keys(WHO).find((id) => WHO[id] === who);
+  const picked = DOWNWARD_QUEUE.find((q) => q.id === pickId) ?? null;
+  const shown = picked ?? who;
+  const activeId = picked?.id ?? whoId;
+  const rail = asModal ? (
+    <EvalPeerQueueCard
+      title="하향 리뷰 작성"
+      description={`2026년 상반기 정기 평가 · 마감 ${s === 'round2' || objection ? '05/11' : '05/04'}`}
+      items={DOWNWARD_QUEUE.map((q) => ({
+        id: q.id,
+        name: q.name,
+        label: q.done ? '완료' : q.id === activeId ? '작성 중' : '대기',
+        active: q.id === activeId,
+        done: q.done,
+      }))}
+      onSelect={setPickId}
+    />
+  ) : null;
   const oneOnOne = s === 'self-not-submitted' ? ONE_ON_ONE.m4 : s === 'reopened' || s === 'readonly' ? ONE_ON_ONE.m2 : ONE_ON_ONE.m1;
   return (
     <>
       <EvalCycleLeaderCanvas
-        key={`${s}-${modal}`}
+        key={`${s}-${modal}-${pickId}`}
+        onClose={asModal ? back : undefined}
+        closeLabel={closeProps.closeLabel}
+        rail={rail}
         layout="form-first"
         onBack={back}
         aiInHeader
         fieldVisibility={false}
         labels={labelsFor(s === 'round2' || objection ? 2 : 1)}
-        evaluateeName={who.name}
-        cycle={{ id: 'c1', name: who.sub, reviewSequence: { gradeCardPosition: 'bottom' } }}
+        evaluateeName={shown.name}
+        cycle={{ id: 'c1', name: shown.sub, reviewSequence: { gradeCardPosition: 'bottom' } }}
         template={TEMPLATE}
         gradeOptions={GRADES}
         selfAnswers={s === 'self-not-submitted' ? [] : SELF_M1}
@@ -468,6 +500,8 @@ export const DOWNWARD_VIEWS = {
   'downward-review': {
     knobs: [STATE_KNOB, MODAL_KNOB],
     // knob 이 바뀌면 처음 값부터 다시 그린다.
-    render: ({ k, go }) => <DownwardReviewDemo key={`${k.downwardState}-${k.modal_downward}`} k={k} go={go} />,
+    render: ({ k, go, closeProps }) => (
+      <DownwardReviewDemo key={`${k.downwardState}-${k.modal_downward}`} k={k} go={go} closeProps={closeProps} />
+    ),
   },
 };

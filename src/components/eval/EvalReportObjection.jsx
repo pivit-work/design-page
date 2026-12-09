@@ -8,6 +8,7 @@ import Radio from '../shared/Radio.jsx';
 import TextArea from '../shared/TextArea.jsx';
 import Stack from '../shared/Stack.jsx';
 import ConfirmModal from '../shared/ConfirmModal.jsx';
+import ModalShell from '../shared/ModalShell.jsx';
 import { NoteText, ReadonlyBox, MetaLabel } from '../shared/SharedText.jsx';
 import { resolveKoreanParticles } from '../shared/koreanParticle.js';
 import { OBJECTION_TARGETS, OBJECTION_STATUS_META, fillObjectionText as fill } from './evalObjectionLabels.js';
@@ -110,7 +111,7 @@ export function ObjectionHeaderAction({ objection, formOpen, onToggleForm, L }) 
 }
 
 /**
- * 머리 아래 — 접수 칸 · 접수 뒤 블록 · 결정 완료 블록 · 기간 지남 안내.
+ * 접수 창(화면 가운데 모달 · 2026-12-10) + 머리 아래 — 접수 뒤 블록 · 결정 완료 블록 · 기간 지남 안내.
  *
  * onSubmit({ targets, reason, disclosureRound, fileIds }) → Promise<boolean>(성공이면 칸을 비운다)
  * onUploadFile(file) → Promise<{ id, name }> — 하나씩. 던진 에러에 `objectionFileInvalid` 가 있으면 «형식·크기» 거절
@@ -195,10 +196,56 @@ export function ObjectionPanel({
       upload(key, file);
     };
 
+    // 2026-12-10 — 머리 아래에 펼치던 접수 칸을 화면 가운데 창으로 띄운다(«창은 무조건 가운데 모달»).
+    // 쓰던 글을 잃지 않게 막을 눌러서는 닫히지 않는다(onOverlayClick=null) — 닫기 X · Esc · [취소]로 닫고, 닫아도 적던 값은 남는다.
+    const submit = async () => {
+      const ok = await onSubmit?.({
+        targets,
+        reason,
+        disclosureRound: line.length > 0 ? pickedRound : null,
+        fileIds: files.map((f) => f.id).filter(Boolean),
+      });
+      // 접수되면 칸을 비운다 — 철회 뒤 다시 낼 때 공개 시작 단계를 처음부터 고른다(§8 «결정 전 이의를 철회»).
+      if (ok === true) {
+        setTargets([]);
+        setReason('');
+        setRound(null);
+        setFiles([]);
+        setFileError(null);
+      }
+    };
     return (
-      <section className="evc-card" data-print-hide data-testid="evr-objection-form">
+      <ModalShell
+        title={L.objectionFormTitle}
+        titleId="evr-objection-form-title"
+        closeLabel={L.objectionFormClose}
+        onClose={onCloseForm}
+        onOverlayClick={null}
+        busy={busy}
+        className="evc-shell is-wide"
+        testId="evr-objection-form"
+        footer={
+          <>
+            <Button
+              className="tl-group-modal-btn tl-group-modal-btn-secondary"
+              onClick={onCloseForm}
+              disabled={busy}
+              data-testid="evr-objection-cancel"
+            >
+              {L.objectionCancel}
+            </Button>
+            <Button
+              className="tl-group-modal-btn tl-group-modal-btn-primary"
+              disabled={!ready || busy}
+              onClick={submit}
+              data-testid="evr-objection-submit"
+            >
+              {L.objectionSubmit}
+            </Button>
+          </>
+        }
+      >
         <Stack gap="xl">
-          <h3 className="evc-card-name">{L.objectionFormTitle}</h3>
           <FormField label={L.objectionTargetsLabel} required group>
             <Stack gap="md">
               {OBJECTION_TARGETS.map((t) => (
@@ -304,41 +351,8 @@ export function ObjectionPanel({
             <NoteText tone="read">{resolveKoreanParticles(fill(L.objectionReplyNotice, { judge, days: objection.replyDays }))}</NoteText>
           </Stack>
           {error ? <FieldError data-testid="evr-objection-error">{error}</FieldError> : null}
-          <div className="evc-card-buttons">
-            <Button
-              className="evc-btn is-ghost"
-              onClick={onCloseForm}
-              disabled={busy}
-              data-testid="evr-objection-cancel"
-            >
-              {L.objectionCancel}
-            </Button>
-            <Button
-              className="evc-btn is-primary"
-              disabled={!ready || busy}
-              onClick={async () => {
-                const ok = await onSubmit?.({
-                  targets,
-                  reason,
-                  disclosureRound: line.length > 0 ? pickedRound : null,
-                  fileIds: files.map((f) => f.id).filter(Boolean),
-                });
-                // 접수되면 칸을 비운다 — 철회 뒤 다시 낼 때 공개 시작 단계를 처음부터 고른다(§8 «결정 전 이의를 철회»).
-                if (ok === true) {
-                  setTargets([]);
-                  setReason('');
-                  setRound(null);
-                  setFiles([]);
-                  setFileError(null);
-                }
-              }}
-              data-testid="evr-objection-submit"
-            >
-              {L.objectionSubmit}
-            </Button>
-          </div>
         </Stack>
-      </section>
+      </ModalShell>
     );
   }
 

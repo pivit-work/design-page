@@ -1,4 +1,8 @@
+import { useState } from 'react';
 import RosterTable from '../shared/RosterTable.jsx';
+import SearchInput from '../shared/SearchInput.jsx';
+import SegmentedControl from '../shared/SegmentedControl.jsx';
+import { DASH_BIG_ROWS, dashFilter, dashTableScroll } from './evalDashScale.js';
 
 /**
  * EvalDashDeptTab — 성과평가 대시보드 탭 B «부서별 분석» 본문(2026-12-09 시안 배치).
@@ -14,18 +18,36 @@ import RosterTable from '../shared/RosterTable.jsx';
  * @param {Array}   [props.outliers]       deptOutliers [{ dept, grade, actual, guide, delta }]
  * @param {object}  props.rankOf           { [dept]: 1부터 순위 } — 달성률이 비공개(null)면 없음
  * @param {boolean} [props.calibrationEnabled] 끈 사이클은 경고 머리 «리더 등급 재검토 권장»
+ * @param {Array}   [props.levels]         [{ value, label }] — 조직 깊이 고르기(«본부 12 · 팀 112»). 둘 이상일 때만 머리에 선다
+ * @param {string}  [props.level]          지금 고른 깊이
+ * @param {Function} [props.onLevelChange] (value) => void — 호출부가 그 깊이의 `depts` · `outliers` 를 다시 넘긴다
+ *
+ * 큰 조직(2026-12-09 «팀 100개 이상 기준») — 줄이 많으면 부서 이름(· 상위 조직 `d.group`)으로 찾는 칸이 서고 표는 칸 안에서
+ * 스크롤한다. 이상치 경고는 편차가 큰 OUTLIER_FOLD 곳만 적고 나머지는 «외 N곳».
  */
+const OUTLIER_FOLD = 3;
 // 원본 히트 칸 다섯 단계(.heat--blue-1~5): 6%→1 · 10~17%→2 · 20~23%→3 · 65~78%→5
 const heatLevel = (pct) => (pct < 10 ? 1 : pct < 20 ? 2 : pct < 40 ? 3 : pct < 60 ? 4 : 5);
 const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0');
 
-export default function EvalDashDeptTab({ L, depts, outliers = [], rankOf, calibrationEnabled = true }) {
+export default function EvalDashDeptTab({ L, depts, outliers = [], rankOf, calibrationEnabled = true, levels, level, onLevelChange }) {
   const grades = depts[0]?.gradeCounts ?? [];
   const outlierDepts = new Set(outliers.map((o) => o.dept));
+  const [query, setQuery] = useState('');
+  const shownDepts = dashFilter(depts, query, (d) => `${d.dept ?? ''} ${d.group ?? ''}`);
+  const cols = 4 + grades.length;
   return (
     <section className="evx-panel" data-testid="evs-dept-detail">
       <div className="evx-panel-head">
         <h2 className="evx-panel-title">{L.deptDetailTitle}</h2>
+        {Array.isArray(levels) && levels.length > 1 && (
+          <SegmentedControl ariaLabel={L.deptColDept} items={levels} value={level} onChange={(v) => onLevelChange?.(v)} />
+        )}
+        {depts.length > DASH_BIG_ROWS && (
+          <span className="evd-search">
+            <SearchInput value={query} onChange={(e) => setQuery(e.target.value)} placeholder={L.deptSearch} data-testid="evs-dept-search" />
+          </span>
+        )}
         <span className="evx-panel-tools evd-legend" aria-hidden="true">
           <span>{L.deptLegendLow}</span>
           <span className="evd-heatmap">
@@ -39,15 +61,18 @@ export default function EvalDashDeptTab({ L, depts, outliers = [], rankOf, calib
       {outliers.length > 0 && (
         <p className="evd-insight" data-testid="evs-dept-outlier">
           <span className="evd-warn">{calibrationEnabled ? L.dashDeptOutlierLead : L.dashDeptOutlierLeadOff}</span>
-          {outliers.map((o, i) => (
+          {outliers.slice(0, OUTLIER_FOLD).map((o, i) => (
             <span key={i} data-testid="evs-dept-outlier-row">
               {' · '}
               {o.dept} · {o.grade} {L.dashRatioWord} {o.actual}% ({L.guideWord} {o.guide}% {L.dashVsWord} <strong>+{o.delta}%p</strong>)
             </span>
           ))}
+          {outliers.length > OUTLIER_FOLD && (
+            <span data-testid="evs-dept-outlier-more"> {String(L.dashDeptOutlierMore).split('{n}').join(String(outliers.length - OUTLIER_FOLD))}</span>
+          )}
         </p>
       )}
-      <RosterTable nowrap scroll="none" tableClassName="evx-table evd-table" testId="evs-dept-table">
+      <RosterTable nowrap {...dashTableScroll(depts.length)} tableClassName="evx-table evd-table" testId="evs-dept-table">
         <RosterTable.Head
           groups={[
             { label: null, span: 2 },
@@ -66,11 +91,19 @@ export default function EvalDashDeptTab({ L, depts, outliers = [], rankOf, calib
           <RosterTable.HeadCell width={176} align="right">{L.deptColVsGuide}</RosterTable.HeadCell>
         </RosterTable.Head>
         <RosterTable.Body>
-          {depts.map((d) => {
+          {shownDepts.length === 0 && (
+            <RosterTable.Row>
+              <RosterTable.Cell colSpan={cols} className="evd-search-empty" data-testid="evs-dept-search-empty">{L.leaderSearchEmpty}</RosterTable.Cell>
+            </RosterTable.Row>
+          )}
+          {shownDepts.map((d) => {
             const rank = rankOf[d.dept];
             return (
               <RosterTable.Row key={d.dept} data-testid="evs-dept-drow">
-                <RosterTable.Cell className="evd-em" title={d.dept}>{d.dept}</RosterTable.Cell>
+                <RosterTable.Cell className="evd-em" title={d.group ? `${d.group} · ${d.dept}` : d.dept}>
+                  {d.dept}
+                  {d.group && <span className="evd-dept-group">{d.group}</span>}
+                </RosterTable.Cell>
                 <RosterTable.Cell align="right">{d.total}{L.unit}</RosterTable.Cell>
                 {d.gradeCounts.map((g) => (
                   <RosterTable.Cell key={g.gradeKey} className="evd-heat-cell">

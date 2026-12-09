@@ -550,7 +550,7 @@ export function leaderRuleText(L, r, unitNameOf, personNameOf) {
           round: r.round,
           name: personNameOf(r.evaluatorId ?? null) ?? L.leaderAsgNone,
         });
-  return `${conds.join(` ${L.leaderRuleAnd} `) || L.leaderRuleAll} → ${action}`;
+  return `${conds.join(` ${L.leaderRuleAnd} `) || L.leaderRuleAll}: ${action}`;
 }
 
 /* ── pivit-work PW-2784 — 겸직한 대상자의 «겸직 조직장» 칸 ──────────────────────────────────────────

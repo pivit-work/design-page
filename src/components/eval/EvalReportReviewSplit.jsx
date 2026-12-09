@@ -1,6 +1,7 @@
 import Button from '../shared/Button.jsx';
 import Checkbox from '../shared/Checkbox.jsx';
 import RosterTable from '../shared/RosterTable.jsx';
+import SearchInput from '../shared/SearchInput.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 
 /**
@@ -35,6 +36,11 @@ import StatusBadge from '../shared/StatusBadge.jsx';
  * @param {Function} [props.onReject]  (row) => void — 반려 사유 창을 연다
  * @param {Function} [props.onSendOne] (row) => void
  * @param {Function} [props.onAiConfirm] · [props.onAiGenerate] (memberId, itemId?) => void
+ * @param {string}   [props.query] · {Function} [props.onQuery] (text) => void — 주면 칩 아래에 이름 · 소속 · 리더 찾기 칸이 선다
+ * @param {number}   [props.total]    거르기 전 전체 줄 수 — BIG_LIST_ROWS 를 넘으면 표가 칸 안에서 스크롤한다(머리 줄 고정)
+ *
+ * 큰 조직(2026-12-09 «직원 1,000명 기준») — 1,000줄을 다 펴면 화면이 40,000px 였다. 칩에 단계별 건수를 적고, 찾기 칸과
+ * 칸 안 스크롤로 목록이 오른쪽 미리보기와 한 화면에 머물게 한다.
  */
 const REPORT_STATUS = {
   leader_approved: { key: 'splitStatusHr', tone: 'is-warning' },
@@ -54,6 +60,7 @@ const refineOf = (r) =>
           ? { key: 'refinePending', tone: '' }
           : null;
 const fill = (s, n) => s.split('{count}').join(String(n));
+const BIG_LIST_ROWS = 12;
 
 export default function EvalReportReviewSplit({
   L,
@@ -80,6 +87,9 @@ export default function EvalReportReviewSplit({
   onSendOne,
   onAiConfirm,
   onAiGenerate,
+  query,
+  onQuery,
+  total = 0,
 }) {
   const row = rows.find((r) => r.memberId === selectedId) ?? null;
   const status = row ? REPORT_STATUS[row.status] : null;
@@ -104,10 +114,22 @@ export default function EvalReportReviewSplit({
           {stages.map((s) => (
             <Button key={s.key} className="evd-chip" aria-pressed={stage === s.key} onClick={() => onStage(s.key)} data-testid={`evrr-tab-${s.key}`}>
               {s.label}
+              {s.count != null && <span className="evrp-chip-count">{s.count}</span>}
             </Button>
           ))}
         </div>
-        <RosterTable fixed nowrap scroll="none" tableClassName="evx-table evrp-table" testId="evrr-split-table">
+        {onQuery && total > BIG_LIST_ROWS && (
+          <div className="evrp-search">
+            <SearchInput value={query ?? ''} onChange={(e) => onQuery(e.target.value)} placeholder={L.searchPh} data-testid="evrr-split-search" />
+          </div>
+        )}
+        <RosterTable
+          fixed
+          nowrap
+          {...(total > BIG_LIST_ROWS ? { scroll: 'both', scrollClassName: 'evrp-scroll' } : { scroll: 'none' })}
+          tableClassName="evx-table evrp-table"
+          testId="evrr-split-table"
+        >
           <RosterTable.Head>
             <RosterTable.HeadCell width={56}>
               <Checkbox checked={allChecked} onChange={onCheckAll} aria-label={L.splitCheckAll} />

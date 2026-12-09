@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import EvalPageEmpty from './EvalPageEmpty.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Stack from '../shared/Stack.jsx';
 import { SkeletonList } from '../shared/Skeleton.jsx';
@@ -57,7 +58,7 @@ const DEFAULT_LABELS = {
   noNominees: '아직 지명된 동료 리뷰어가 없습니다.',
   nominees: '확정 대상 {{count}}명',
   confirmedBadge: '✓ 확정 · {{count}}명에게 발송됨',
-  confirm: '최종 확정 → 발송',
+  confirm: '최종 확정 후 발송',
   // PW-1945 — 팀이 3명 미만이라 이 사이클에서 동료 리뷰를 받지 않는 팀원 카드(리더 정책 §6 엣지).
   peerOffNotTarget: '확정 대상 아님',
   peerOffTitle: '팀 인원이 3명 미만이라 이번 평가에서는 동료 리뷰를 받지 않습니다',
@@ -118,7 +119,7 @@ const DEFAULT_LABELS = {
   unsolicitedTitle: '자발적 리뷰 신청 대기',
   unsolicitedSub: '팀원이 직접 신청한 동료 리뷰입니다. 채택하면 리뷰어에게 작성 요청이 발송됩니다.',
   unsolicitedBadge: '자발적 요청',
-  volunteerArrow: '→ 리뷰 대상',
+  volunteerArrow: '리뷰 대상',
   reasonLabel: '신청 사유',
   adopt: '채택',
   reject: '제외',
@@ -624,10 +625,7 @@ export default function EvalCyclePeerConfirmCanvas({
               <SkeletonList count={3} height={40} />
             </div>
           ) : groups.length === 0 ? (
-            <div className="evts-fill" data-testid="evp-empty">
-              <p className="evts-fill-title">{L.emptyTitle}</p>
-              {L.emptySub && <p>{L.emptySub}</p>}
-            </div>
+            <EvalPageEmpty data-testid="evp-empty" title={L.emptyTitle} description={L.emptySub} />
           ) : (
             <div data-testid="evp-row-list">
               {/* 시안 «동료 검색» 줄 — 조직 + 이름 AND 검색. 결과를 고르면 어느 피평가자에게 넣을지 기획에 없어

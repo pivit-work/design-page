@@ -9,7 +9,7 @@ import Select from '../shared/Select.jsx';
 import TextArea from '../shared/TextArea.jsx';
 import TextInput from '../shared/TextInput.jsx';
 import { NoteText } from '../shared/SharedText.jsx';
-import { ArrowLeftGlyph, ArrowRightGlyph, CalendarGlyph } from '../shared/lineIcons.jsx';
+import { CalendarGlyph } from '../shared/lineIcons.jsx';
 import Card from './Card.jsx';
 import { IconAlert } from './employeesIcons.jsx';
 import {
@@ -669,7 +669,6 @@ export default function AdminOffboardingCanvas({
           disabled={running}
           onClick={onBack}
         >
-          <ArrowLeftGlyph size={14} aria-hidden />
           {labels.back}
         </button>
         <h1 className={`admin-offb-title${titleHelp ? ' tvh-title-row' : ''}`}>{labels.title}{titleHelp}</h1>
@@ -713,7 +712,6 @@ export default function AdminOffboardingCanvas({
                 data-testid="offboarding-unreturned-assets-view"
               >
                 {labels.unreturnedAssets.view}
-                <ArrowRightGlyph size={14} aria-hidden />
               </Button>
             )}
           >

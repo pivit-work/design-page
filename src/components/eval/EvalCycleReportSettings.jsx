@@ -68,7 +68,7 @@ const DEFAULT_LABELS = {
   timelineNow: '지금 여기',
   timelineBefore: '아직 리포트 단계 전입니다 — 캘리브레이션이 확정되면 시작됩니다.',
   timelineFootnote:
-    '위 «본부장 승인 단계»를 켜 두면 조직장 승인 뒤 본부장이 한 번 더 승인합니다 (정책 §8.6).',
+    '위 «본부장 승인 단계»를 켜 두면 조직장 승인 뒤 본부장이 한 번 더 승인합니다.',
   // PW-1839 — 회사 단위 «본부장 승인 단계» (PW-1854 커트 결정 ② 2026-10-17)
   execApprovalTitle: '본부장 승인 단계',
   execApprovalLabel: '사용',

@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react';
 import RosterTable from '../shared/RosterTable.jsx';
 import Button from '../shared/Button.jsx';
+import SearchInput from '../shared/SearchInput.jsx';
+import SegmentedControl from '../shared/SegmentedControl.jsx';
+import { DASH_BIG_ROWS, dashFilter, dashTableScroll } from './evalDashScale.js';
 import EvalDashDistBar from './EvalDashDistBar.jsx';
 import dashAdjusted from './dashAdjusted.jsx';
 import { ChevronDownGlyph, DownloadGlyph, FunnelGlyph, InfoGlyph } from '../shared/lineIcons.jsx';
@@ -33,9 +36,15 @@ import { ChevronDownGlyph, DownloadGlyph, FunnelGlyph, InfoGlyph } from '../shar
  * @param {Function} [props.onOpenFilter]
  * @param {object}   [props.aiDiagnosis] { text } — 없으면 «아직 없습니다» 빈 자리
  * @param {Function} [props.onGenerateAiDiagnosis]
+ * @param {Array}    [props.deptLevels]  [{ value, label }] — 부서별 상세 표의 조직 깊이 고르기(«본부 · 팀»). 둘 이상일 때만 선다
+ * @param {string}   [props.deptLevel]
+ * @param {Function} [props.onDeptLevelChange] (value) => void
  */
 const Y_KEYS = ['recommended', 'not_yet', 'deferred'];
 const X_KEYS = ['urgent', 'moderate', 'maintain'];
+/* 큰 조직(2026-12-09 «직원 1,000명 기준») — 9블록 한 칸에 이름을 적는 수 · 관대화 경고 줄에 적는 리더 수. 넘으면 «+N명» · «외 N명». */
+const NB_NAME_FOLD = 6;
+const LENIENT_FOLD = 3;
 // 캔버스 prStatusMeta 의 tone(amber · accent · green · red)을 원본 .status 색 글자로
 const TONE_CLASS = { amber: 'is-warning', warning: 'is-warning', red: 'is-danger', danger: 'is-danger', green: 'is-success', success: 'is-success', accent: 'is-progress', progress: 'is-progress' };
 
@@ -56,6 +65,9 @@ export default function EvalDashExecTab({
   onOpenFilter,
   aiDiagnosis,
   onGenerateAiDiagnosis,
+  deptLevels,
+  deptLevel,
+  onDeptLevelChange,
 }) {
   // 바로가기 — 구역마다 ref 하나(한 객체에 모으면 린트가 «그리는 중 ref 읽기»로 본다)
   const j1Ref = useRef(null);
@@ -65,6 +77,10 @@ export default function EvalDashExecTab({
   const [picked, setPicked] = useState(null);
   const [preset, setPreset] = useState(null);
   const [sort, setSort] = useState({ key: null, dir: 'desc' });
+  // 9블록에서 이름을 다 편 칸(«y:x») · 부서 표 · 리더 표 찾기 칸
+  const [openCells, setOpenCells] = useState(() => new Set());
+  const [deptQuery, setDeptQuery] = useState('');
+  const [leaderQuery, setLeaderQuery] = useState('');
   const go = (k) => ({ j1: j1Ref, j2: j2Ref, j3: j3Ref, j4: j4Ref })[k].current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   const pick = (id) => {
     setPicked(id);
@@ -99,6 +115,8 @@ export default function EvalDashExecTab({
         return sort.dir === 'asc' ? c : -c;
       })
     : depts;
+  const shownDepts = dashFilter(sortedDepts, deptQuery, (d) => `${d.dept ?? ''} ${d.group ?? ''}`);
+  const shownPatterns = dashFilter(patterns, leaderQuery, (p) => `${p.name ?? ''} ${p.dept ?? ''}`);
   const sortHead = (key, label, extra = {}) => (
     <RosterTable.HeadCell key={key} {...extra} aria-sort={sort.key === key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
       <Button
@@ -163,11 +181,27 @@ export default function EvalDashExecTab({
                             <>
                               <span className="evd-nine-count">{ms.length}{L.unit}</span>
                               <span className="evd-nine-names">
-                                {ms.map((m) => (
+                                {(openCells.has(`${y}:${x}`) ? ms : ms.slice(0, NB_NAME_FOLD)).map((m) => (
                                   <Button key={m.memberId} className="evd-name-link" onClick={() => pick(m.memberId)}>
                                     {m.name || m.memberId}
                                   </Button>
                                 ))}
+                                {ms.length > NB_NAME_FOLD && (
+                                  <Button
+                                    className="evd-link evd-nine-more"
+                                    aria-expanded={openCells.has(`${y}:${x}`)}
+                                    onClick={() =>
+                                      setOpenCells((prev) => {
+                                        const next = new Set(prev);
+                                        if (!next.delete(`${y}:${x}`)) next.add(`${y}:${x}`);
+                                        return next;
+                                      })
+                                    }
+                                    data-testid={`evs-nb-more-${y}-${x}`}
+                                  >
+                                    {openCells.has(`${y}:${x}`) ? L.dashFoldLess : String(L.dashNbMore).split('{n}').join(String(ms.length - NB_NAME_FOLD))}
+                                  </Button>
+                                )}
                               </span>
                             </>
                           )}
@@ -218,6 +252,7 @@ export default function EvalDashExecTab({
                 </Button>
               )}
             </div>
+            <div className="evd-req-scroll">
             {shownRequests.length === 0 ? (
               <p className="evd-foot">{L.prEmpty}</p>
             ) : (
@@ -251,6 +286,7 @@ export default function EvalDashExecTab({
                 </article>
               ))
             )}
+            </div>
           </div>
         </div>
       </section>
@@ -346,6 +382,14 @@ export default function EvalDashExecTab({
         <div className="evx-panel" ref={j4Ref} data-testid="evs-j1-dept">
           <div className="evx-panel-head">
             <h3 className="evx-panel-title">{L.dashDeptSortTitle}</h3>
+            {Array.isArray(deptLevels) && deptLevels.length > 1 && (
+              <SegmentedControl ariaLabel={L.deptColDept} items={deptLevels} value={deptLevel} onChange={(v) => onDeptLevelChange?.(v)} />
+            )}
+            {depts.length > DASH_BIG_ROWS && (
+              <span className="evd-search">
+                <SearchInput value={deptQuery} onChange={(e) => setDeptQuery(e.target.value)} placeholder={L.deptSearch} data-testid="evs-j1-dept-search" />
+              </span>
+            )}
             <span className="evx-panel-tools">
               {onOpenFilter && (
                 <Button variant="ghost" size="sm" onClick={() => onOpenFilter()} data-testid="evs-j4-filter">
@@ -367,7 +411,7 @@ export default function EvalDashExecTab({
           {depts.length === 0 ? (
             <p className="evd-foot">{L.deptDataEmpty}</p>
           ) : (
-            <RosterTable fixed nowrap scroll="none" tableClassName="evx-table evd-table" testId="evs-j1-dept-table">
+            <RosterTable fixed nowrap {...dashTableScroll(depts.length)} tableClassName="evx-table evd-table" testId="evs-j1-dept-table">
               <RosterTable.Head>
                 {sortHead('dept', L.deptColDept, { width: '22%' })}
                 {sortHead('total', L.deptColCount, { align: 'right' })}
@@ -377,9 +421,17 @@ export default function EvalDashExecTab({
                 {sortHead('achieve', L.j1ColAchieve, { align: 'right' })}
               </RosterTable.Head>
               <RosterTable.Body>
-                {sortedDepts.map((d) => (
+                {shownDepts.length === 0 && (
+                  <RosterTable.Row>
+                    <RosterTable.Cell colSpan={5 + (depts[0]?.gradeCounts ?? []).length} className="evd-search-empty">{L.leaderSearchEmpty}</RosterTable.Cell>
+                  </RosterTable.Row>
+                )}
+                {shownDepts.map((d) => (
                   <RosterTable.Row key={d.dept} data-testid="evs-j1-dept-row">
-                    <RosterTable.Cell className="evd-em">{d.dept}</RosterTable.Cell>
+                    <RosterTable.Cell className="evd-em" title={d.group ? `${d.group} · ${d.dept}` : d.dept}>
+                      {d.dept}
+                      {d.group && <span className="evd-dept-group">{d.group}</span>}
+                    </RosterTable.Cell>
                     <RosterTable.Cell align="right">{d.total}{L.unit}</RosterTable.Cell>
                     {d.gradeCounts.map((g) => (
                       <RosterTable.Cell align="right" key={g.gradeKey}>{g.count}{L.unit}</RosterTable.Cell>
@@ -401,23 +453,30 @@ export default function EvalDashExecTab({
         <div className="evx-panel">
           <div className="evx-panel-head">
             <h3 className="evx-panel-title">{calibrationEnabled ? L.dashExecJ2Card : L.lpDistTitle}</h3>
+            {patterns.length > DASH_BIG_ROWS && (
+              <span className="evx-panel-tools evd-search">
+                <SearchInput value={leaderQuery} onChange={(e) => setLeaderQuery(e.target.value)} placeholder={L.leaderSearch} data-testid="evs-exec-j2-search" />
+              </span>
+            )}
           </div>
           {lenient.length > 0 && companyExcellentPct != null && (
             <p className="evd-alert" data-testid="evs-exec-j2-lenient">
               {L.dashLenientLead}:{' '}
               {lenient
+                .slice(0, LENIENT_FOLD)
                 .map((p) => {
                   const top = p.gradeDistribution[0]?.pct ?? 0;
                   const d = top - companyExcellentPct;
                   return `${p.name}(${p.dept}): ${p.gradeDistribution[0]?.label ?? ''} ${L.dashRatioWord} ${top}% (${L.dashCompanyAvg} ${companyExcellentPct}% ${L.dashVsWord} ${d >= 0 ? '+' : '−'}${Math.abs(d)}%p)`;
                 })
                 .join(' · ')}
+              {lenient.length > LENIENT_FOLD && ` ${String(L.dashNamesMore).split('{n}').join(String(lenient.length - LENIENT_FOLD))}`}
             </p>
           )}
           {patterns.length === 0 ? (
             <p className="evd-foot">{L.lpEmpty}</p>
           ) : (
-            <RosterTable fixed nowrap scroll="none" tableClassName="evx-table evd-table" testId="evs-exec-j2-table">
+            <RosterTable fixed nowrap {...dashTableScroll(patterns.length)} tableClassName="evx-table evd-table" testId="evs-exec-j2-table">
               <RosterTable.Head>
                 <RosterTable.HeadCell width={200}>{L.lpColLeader}</RosterTable.HeadCell>
                 <RosterTable.HeadCell width={160}>{L.lpColDept}</RosterTable.HeadCell>
@@ -426,7 +485,12 @@ export default function EvalDashExecTab({
                 <RosterTable.HeadCell>{(patterns[0]?.gradeDistribution ?? []).map((g) => g.label).join(' · ')}</RosterTable.HeadCell>
               </RosterTable.Head>
               <RosterTable.Body>
-                {patterns.map((p) => (
+                {shownPatterns.length === 0 && (
+                  <RosterTable.Row>
+                    <RosterTable.Cell colSpan={calibrationEnabled ? 5 : 4} className="evd-search-empty">{L.leaderSearchEmpty}</RosterTable.Cell>
+                  </RosterTable.Row>
+                )}
+                {shownPatterns.map((p) => (
                   <RosterTable.Row key={p.leaderId} data-testid="evs-exec-j2-row">
                     <RosterTable.Cell>
                       <span className="evd-who">

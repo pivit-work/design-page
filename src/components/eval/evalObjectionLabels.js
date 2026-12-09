@@ -49,6 +49,8 @@ export const OBJECTION_DEFAULT_LABELS = {
   /** `{days}` 답변 기한 일수. */
   objectionReplyNotice: '{judge}이(가) 다시 검토해 {days}일 안에 답변합니다.',
   objectionCancel: '취소',
+  /** 접수 창 닫기 X 의 이름. */
+  objectionFormClose: '닫기',
   objectionSubmit: '이의 접수',
   objectionStatusSubmitted: '접수됨',
   objectionStatusInReview: '검토 중',
@@ -78,7 +80,7 @@ export const OBJECTION_DEFAULT_LABELS = {
   /** `{date}` 결정일. */
   objectionDecidedMeta: '{date} · {judge}',
   /** `{after}` 자리는 굵게. */
-  objectionChangedGrade: '바뀐 등급: {before} → {after}',
+  objectionChangedGrade: '바뀐 등급: {after} (이전 {before})',
   objectionDecisionReasonLabel: '결정 사유',
   objectionAiLabel: 'AI 관여 설명',
   objectionDecidedFollowup: '결정에 다시 이의가 있으면 소속 회사 인사 담당자에게 문의해 주십시오.',
@@ -140,7 +142,7 @@ export const OBJECTION_WORKSPACE_LABELS = {
   logNudge: '독촉',
   logInterim: '중간 안내',
   /** `{kind}` 독촉/중간 안내 · `{author}` 보낸 사람 · `{recipient}` 받은 사람 · `{date}` 시각. */
-  logLine: '{kind} · {author} → {recipient} · {date}',
+  logLine: '{kind} · 보낸 사람 {author} · 받는 사람 {recipient} · {date}',
   nudge: '독촉 보내기',
   /** `{name}` 보낸 사람 · `{time}` HH:MM. */
   nudgedToday: '오늘 독촉함 · {name} {time}',

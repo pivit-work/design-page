@@ -6,7 +6,7 @@ import ConfirmModal from '../shared/ConfirmModal.jsx';
 import Icon from '../shared/Icon.jsx';
 import Spinner from '../shared/Spinner.jsx';
 import Stack from '../shared/Stack.jsx';
-import { ArrowRightGlyph, ChevronDownGlyph, CloseGlyph } from '../shared/lineIcons.jsx';
+import { ChevronDownGlyph, CloseGlyph } from '../shared/lineIcons.jsx';
 import StepNavButton from '../shared/StepNav.jsx';
 import Toast from '../shared/Toast.jsx';
 import { LockBadge } from '../admin/BillingTierGate.jsx';
@@ -925,7 +925,6 @@ export default function SnippetModal({
                               disabled={!onOpenAccountLinks}
                             >
                               {src.text}
-                              <ArrowRightGlyph size={12} />
                             </Button>
                           ) : (
                             <span className="tl-snippet-band-stat-val">

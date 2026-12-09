@@ -1,4 +1,4 @@
-import { OnbArrowLeftIcon, OnbCheckIcon, OnbLockIcon } from './onboardingIcons.jsx';
+import { OnbCheckIcon, OnbLockIcon } from './onboardingIcons.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import assetUrl from '../shared/assetUrl.js';
 
@@ -119,7 +119,6 @@ export function OnboardingScrollPane({ children, onScroll, testId = 'onboarding-
 export function OnboardingTopBar({ progress, backLabel, onBack, scrolled = false, logo = false, baseUrl = '' }) {
   const back = backLabel ? (
     <button type="button" className="onb-back" onClick={onBack}>
-      <OnbArrowLeftIcon size={14} />
       {backLabel}
     </button>
   ) : (
@@ -128,7 +127,6 @@ export function OnboardingTopBar({ progress, backLabel, onBack, scrolled = false
   // 오른쪽은 뒤로가기와 같은 폭의 보이지 않는 짝 — 좌우 레일 폭이 같아야 가운데가 정중앙이다.
   const mirror = backLabel ? (
     <span className="onb-back is-ghost" aria-hidden>
-      <OnbArrowLeftIcon size={14} />
       {backLabel}
     </span>
   ) : (

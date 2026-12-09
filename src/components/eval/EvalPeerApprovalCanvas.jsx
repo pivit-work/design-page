@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import EvalPageEmpty from './EvalPageEmpty.jsx';
 import Button from '../shared/Button.jsx';
 import RosterTable from '../shared/RosterTable.jsx';
 import EvalRichParts from './EvalRichParts.jsx';
@@ -43,7 +44,7 @@ const DEFAULT_LABELS = {
   lead: [
     '팀원별 동료 리뷰어(AI추천·본인지명·HR지정·자발적 신청)를 승인합니다. ',
     { strong: '자발적(언솔리시티드) 신청은 채택해야 승인 카운트에 들어가고 요청이 발송' },
-    '됩니다(F3 채택 게이트). 필요 시 ',
+    '됩니다. 필요 시 ',
     { strong: '직접 추가' },
     '할 수 있고, 부적절한 리뷰어는 ',
     { strong: '제외 사유를 입력해 제외' },
@@ -113,14 +114,18 @@ export default function EvalPeerApprovalCanvas({
     return (
       <div className="evc-root evts-root" data-testid="evpa-root">
         {persona}
-        <div className={`evts-fill is-bare${state === 'error' ? ' is-error' : ''}`} role={state === 'error' ? 'alert' : undefined}>
-          <p className="evts-fill-title">{state === 'error' ? L.error : L.noMembers}</p>
-          {state === 'error' && onRetry ? (
-            <Button variant="secondary" size="sm" className="evts-fill-btn" onClick={onRetry}>
-              {L.retry}
-            </Button>
-          ) : null}
-        </div>
+        {state === 'error' ? (
+          <div className="evts-fill is-bare is-error" role="alert">
+            <p className="evts-fill-title">{L.error}</p>
+            {onRetry ? (
+              <Button variant="secondary" size="sm" className="evts-fill-btn" onClick={onRetry}>
+                {L.retry}
+              </Button>
+            ) : null}
+          </div>
+        ) : (
+          <EvalPageEmpty fill title={L.noMembers} />
+        )}
       </div>
     );
   }
