@@ -5,7 +5,7 @@ import {
   DownloadSolidGlyph,
   AutoArrangeGlyph,
 } from '../shared/lineIcons.jsx';
-import usePanZoom from '../shared/usePanZoom.js';
+import usePanZoom, { liveTransform } from '../shared/usePanZoom.js';
 import {
   useHoldInPlace, treeWheelAction, isOrgChromeHidden, isOrgChromeMoving, setOrgChromeHidden,
   ORG_TREE_CANVAS_ATTR, ORG_VIEW_ATTR,
@@ -134,7 +134,7 @@ export default function OrgChartViewport({
   const allCollapsed = belowRoot.size > 0 && [...belowRoot].every((id) => collapsedIds.has(id));
 
   const chromeWheel = pageView && !expanded;
-  const { canvasRef, scale, translate, isDragging, canvasProps, zoomIn, zoomOut, setView, zoomAt } = usePanZoom({
+  const { canvasRef, scale, translate, isDragging, canvasProps, zoomIn, zoomOut, setView, zoomAt, isLive, shiftLive } = usePanZoom({
     ignoreSelector: '.org-toolbar, .member-node, .dept-card',
     wheelZoom: !chromeWheel,
   });
@@ -147,7 +147,8 @@ export default function OrgChartViewport({
   // nonce 를 올려 effect 를 한 번 더 태운다. 배지로 한 조직을 여닫을 때는 맞추지 않는다(보던 자리가 튀면 안 된다).
   // 지금 배율·이동값은 ref 로 읽는다 — effect 의존성에 넣으면 끌 때마다 다시 맞춰 버린다.
   const viewRef = useRef({ scale, translate });
-  useEffect(() => { viewRef.current = { scale, translate }; }, [scale, translate]);
+  // 집는 중에는 화면 값이 상태보다 앞서 있다(아래 집기에서 바로 적는다) — 다른 까닭의 다시 그리기가 옛 상태로 되돌리지 않게 한다
+  useEffect(() => { if (!isLive()) viewRef.current = { scale, translate }; }, [scale, translate, isLive]);
 
   // 창이 움직여도 트리는 화면 제자리 (§5.1) — 캔버스 윗변이 올라간 만큼 트리를 내려 놓는다. 배율 그대로 · 멈춘 뒤 다시 맞추지 않음
   // 매 프레임 React 로 트리 전체를 다시 그리면 한두 프레임 늦어 창이 움직이는 동안 트리가 60px 가까이 끌려갔다(로컬 1440×900 실측) —
@@ -155,14 +156,22 @@ export default function OrgChartViewport({
   const commitTimer = useRef(0);
   useEffect(() => () => clearTimeout(commitTimer.current), []);
   const holdTree = useCallback((dy) => {
+    // 집는 중(PW-3726)이면 판 훅의 값에 더한다 — 확대가 멎어 상태로 넘길 때 이 이동도 함께 넘어간다
+    if (isLive()) {
+      viewRef.current = shiftLive(0, dy);
+      return;
+    }
     const { scale: s, translate: t } = viewRef.current;
     const next = { x: t.x, y: t.y + dy };
     viewRef.current = { scale: s, translate: next };
     const pan = canvasRef.current?.querySelector(':scope > [data-canvas-pan]');
-    if (pan) pan.style.transform = `translate(${next.x}px, ${next.y}px)`;
+    if (pan) pan.style.transform = liveTransform(next, pan);
     clearTimeout(commitTimer.current);
-    commitTimer.current = setTimeout(() => setView(viewRef.current.scale, viewRef.current.translate), 80);
-  }, [setView, canvasRef]);
+    commitTimer.current = setTimeout(() => {
+      commitTimer.current = 0;
+      setView(viewRef.current.scale, viewRef.current.translate);
+    }, 80);
+  }, [setView, canvasRef, isLive, shiftLive]);
   // 끌기 · 확대가 시작되기 전에 아직 안 넘긴 이동을 넘긴다 — 판 훅(usePanZoom)은 자기 값에서 출발한다
   const flushHold = useCallback(() => {
     if (!commitTimer.current) return;
@@ -182,7 +191,8 @@ export default function OrgChartViewport({
       const rect = area.getBoundingClientRect();
       if (e.ctrlKey) {   // 트랙패드 집기 · Ctrl + 휠 — 확대 · 축소(가리킨 자리 그대로)
         flushHold();
-        zoomAt(e.clientX - rect.left, e.clientY - rect.top, viewRef.current.scale - e.deltaY * 0.002);
+        // 화면에 아직 안 그린 배율에서 이어 센다 — 한 프레임에 집기 이벤트가 여럿 와도 버리지 않는다(PW-3726)
+        viewRef.current = zoomAt(e.clientX - rect.left, e.clientY - rect.top, (s) => s - e.deltaY * 0.002, { live: true });
         return;
       }
       const inner = canvasInnerRef.current;

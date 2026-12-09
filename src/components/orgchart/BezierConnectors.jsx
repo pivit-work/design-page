@@ -27,6 +27,12 @@ export default function BezierConnectors({ containerRef, scale, lineStyle = 'ort
       const svg = svgRef.current;
       const container = containerRef.current;
       if (!svg || !container) return;
+      // 집는 중(usePanZoom · PW-3726) — 이동 상자에 배율이 덧걸려 화면 좌표가 상태 배율과 어긋난다.
+      // 선은 카드와 같은 상자 안에 있어 함께 커지고 줄어드니 다시 재지 않고, 멎어 상태로 넘긴 뒤 잰다.
+      if (container.closest('[data-live-zoom]')) {
+        rafRef.current = requestAnimationFrame(draw);
+        return;
+      }
 
       const s = scale || 1;
       const containerRect = container.getBoundingClientRect();

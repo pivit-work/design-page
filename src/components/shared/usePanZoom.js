@@ -1,4 +1,5 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect, useLayoutEffect } from 'react';
+import { flushSync } from 'react-dom';
 import { isWheelTakenByChrome } from './pageOnlyWheel.js';
 
 /**
@@ -25,24 +26,85 @@ export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 
   const translateStart = useRef({ x: 0, y: 0 });
   const canvasRef = useRef(null);
 
+  // 집는 중(휠 · 트랙패드 집기) — 상태로 넘기지 않고 이동 상자에 배율을 덧건 동안. { timer }
+  // (pivit-work PW-3726) 조직도 판은 배율을 CSS `zoom` 으로 건다(OrgCanvasFrame — 글자 선명도 PW-2645).
+  // 휠마다 상태로 넘기면 카드 전부를 다시 배치·다시 렌더해 손가락을 못 따라왔다(카드 173개 · 두 프레임에 한 번 바뀜).
+  // 집는 동안은 이동 상자(data-canvas-pan)에 `scale` 만 덧걸고, 멎으면(LIVE_COMMIT_MS) 한 번만 상태로 넘긴다.
+  const liveRef = useRef(null);
+  const [liveEpoch, setLiveEpoch] = useState(0);
+  const shownScaleRef = useRef(1);   // 화면(zoom)에 걸려 있는 배율 = 마지막으로 그린 상태값
+  useEffect(() => () => clearTimeout(liveRef.current?.timer), []);
+
   const applyView = useCallback((nextScale, nextTranslate) => {
+    const wasLive = !!liveRef.current;
+    if (wasLive) {
+      clearTimeout(liveRef.current.timer);
+      liveRef.current = null;
+    }
     scaleRef.current = nextScale;
     translateRef.current = nextTranslate;
     setScale(nextScale);
     setTranslate(nextTranslate);
+    // 값이 같아 다시 그리지 않더라도 덧건 배율은 걷어야 한다 — 아래 layout effect 를 한 번 더 태운다
+    if (wasLive) setLiveEpoch((n) => n + 1);
   }, []);
 
+  // 상태가 화면에 걸린 직후(그리기 전) — 집는 동안 이동 상자에 덧건 배율을 걷는다. 한 프레임도 두 배율이 겹치지 않는다.
+  useLayoutEffect(() => {
+    shownScaleRef.current = scale;
+    if (liveRef.current) return;
+    const pan = livePanBox(canvasRef.current);
+    if (!pan || !pan.hasAttribute(LIVE_ATTR)) return;
+    pan.removeAttribute(LIVE_ATTR);
+    pan.style.transformOrigin = '';
+    // 덧건 배율만 뗀다 — 이동은 React 가 새로 썼거나, 그 사이 소비 측이 직접 쓴(조직도 트리 «창 먼저») 값 그대로 둔다
+    pan.style.transform = pan.style.transform.replace(/\s*scale\([^)]*\)/, '');
+  }, [scale, translate, liveEpoch]);
+
   // 앵커 포인트(캔버스 좌표) 기준으로 배율 변경 — 앵커 아래 콘텐츠가 고정된다.
-  const zoomAt = useCallback((anchorX, anchorY, nextScaleRaw) => {
+  // `nextScaleRaw` 는 숫자 또는 «지금 배율 → 다음 배율» 함수. 함수는 아직 화면에 안 그린 배율에서 이어 센다
+  // (한 프레임에 휠이 여럿 와도 하나도 버리지 않는다 · PW-3726).
+  // `{ live: true }` — 휠 · 집기처럼 잇달아 오는 확대. 이동 상자가 있으면 위 «집는 중»으로 그린다.
+  // 돌려주는 값은 적용한 { scale, translate }.
+  const zoomAt = useCallback((anchorX, anchorY, nextScaleRaw, { live = false } = {}) => {
     const prevScale = scaleRef.current;
-    const nextScale = Math.min(Math.max(minScale, nextScaleRaw), maxScale);
+    const raw = typeof nextScaleRaw === 'function' ? nextScaleRaw(prevScale) : nextScaleRaw;
+    const nextScale = Math.min(Math.max(minScale, raw), maxScale);
     const ratio = nextScale / prevScale;
     const prevT = translateRef.current;
-    applyView(nextScale, {
+    const next = {
       x: anchorX - ratio * (anchorX - prevT.x),
       y: anchorY - ratio * (anchorY - prevT.y),
-    });
+    };
+    const pan = live ? livePanBox(canvasRef.current) : null;
+    if (!pan) {
+      applyView(nextScale, next);
+      return { scale: nextScale, translate: next };
+    }
+    scaleRef.current = nextScale;
+    translateRef.current = next;
+    pan.setAttribute(LIVE_ATTR, String(nextScale / shownScaleRef.current));
+    pan.style.transformOrigin = '0 0';
+    pan.style.transform = liveTransform(next, pan);
+    if (liveRef.current) clearTimeout(liveRef.current.timer);
+    liveRef.current = { timer: setTimeout(() => applyView(scaleRef.current, translateRef.current), LIVE_COMMIT_MS) };
+    return { scale: nextScale, translate: next };
   }, [applyView, minScale, maxScale]);
+
+  // 집는 중이면 지금 값으로 바로 상태에 넘긴다 — 끌기처럼 상태로 이동을 그리는 동작 전에 부른다.
+  const commitLive = useCallback(() => {
+    if (liveRef.current) applyView(scaleRef.current, translateRef.current);
+  }, [applyView]);
+  const isLive = useCallback(() => !!liveRef.current, []);
+  // 집는 중 이동만 더한다(배율 그대로) — 집는 동안 창이 움직여 트리를 제자리에 두는 쪽(조직도 «창 먼저»)이 쓴다.
+  const shiftLive = useCallback((dx, dy) => {
+    const t = translateRef.current;
+    const next = { x: t.x + dx, y: t.y + dy };
+    translateRef.current = next;
+    const pan = livePanBox(canvasRef.current);
+    if (pan) pan.style.transform = liveTransform(next, pan);
+    return { scale: scaleRef.current, translate: next };
+  }, []);
 
   const holdRef = useRef(wheelHold);
   useEffect(() => { holdRef.current = wheelHold; });
@@ -56,7 +118,7 @@ export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 
     const canvas = canvasRef.current;
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
-    zoomAt(e.clientX - rect.left, e.clientY - rect.top, scaleRef.current - e.deltaY * 0.002);
+    zoomAt(e.clientX - rect.left, e.clientY - rect.top, (s) => s - e.deltaY * 0.002, { live: true });
   }, [zoomAt]);
 
   useEffect(() => {
@@ -66,6 +128,22 @@ export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 
     el.addEventListener('wheel', handleWheel, { passive: false });
     return () => el.removeEventListener('wheel', handleWheel);
   }, [handleWheel, wheelZoom]);
+
+  // 집는 중 판 안 어디를 누르든(카드 · 툴바 포함) 먼저 넘긴다 — 카드는 누름을 판까지 안 올려 보낸다.
+  // 카드 끌기는 상태 배율로 화면 좌표를 되돌리므로(PW-248) 누르는 그 순간 화면에 그려져 있어야 한다(flushSync)
+  useEffect(() => {
+    const el = canvasRef.current;
+    if (!el) return undefined;
+    const onDown = () => {
+      if (liveRef.current) flushSync(() => applyView(scaleRef.current, translateRef.current));
+    };
+    el.addEventListener('mousedown', onDown, true);
+    el.addEventListener('touchstart', onDown, { capture: true, passive: true });
+    return () => {
+      el.removeEventListener('mousedown', onDown, true);
+      el.removeEventListener('touchstart', onDown, { capture: true });
+    };
+  }, [applyView]);
 
   const onMouseDown = (e) => {
     if (ignoreSelector && e.target.closest(ignoreSelector)) return;
@@ -106,7 +184,27 @@ export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 
     resetView,
     // 앵커(캔버스 좌표) 기준 배율 바꾸기 — 휠을 따로 맡는 소비 측(조직도 트리 «창 먼저» · PW-3314)이 Ctrl+휠 확대에 쓴다.
     zoomAt,
+    // 집는 중(휠 확대를 아직 상태로 안 넘김)인가 · 지금 바로 넘기기 — 이동 상자에 직접 쓰는 소비 측(조직도 트리 «창 먼저»)이 쓴다.
+    isLive,
+    commitLive,
+    shiftLive,
     // 초기 카메라 정렬 등에서 소비 측이 배율/이동을 직접 지정할 때 사용.
     setView: applyView,
   };
+}
+
+// 휠 확대가 멎은 뒤 상태로 넘기기까지 — 트랙패드 집기 이벤트 사이(8~17ms)보다 넉넉히 길고, 손을 뗀 뒤 글자가 다시 또렷해지기까지 짧게.
+export const LIVE_COMMIT_MS = 120;
+// 집는 동안 이동 상자에 다는 표지 — 값은 화면에 걸린 배율 대비 덧건 배율. 연결선(BezierConnectors)은 이 동안 다시 재지 않는다.
+export const LIVE_ATTR = 'data-live-zoom';
+
+// 배율을 덧걸 이동 상자 — 판(OrgCanvasFrame)의 바로 아래 `data-canvas-pan`. 없는 판(스쿼드 그림 · OKR)은 늘 상태로 그린다.
+function livePanBox(canvas) {
+  return canvas?.querySelector(':scope > [data-canvas-pan]') ?? null;
+}
+
+/** 집는 중 이동 상자의 transform — 이동은 그대로, 덧건 배율(LIVE_ATTR)이 있으면 붙인다. 이동 상자에 이동을 직접 쓰는 쪽도 이것으로 쓴다. */
+export function liveTransform(t, pan) {
+  const k = pan?.getAttribute(LIVE_ATTR);
+  return `translate(${t.x}px, ${t.y}px)${k ? ` scale(${k})` : ''}`;
 }
