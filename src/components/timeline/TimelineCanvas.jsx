@@ -710,9 +710,15 @@ export default function TimelineCanvas({
       }
     };
     const close = () => endCalendarEventHover();
-    // 그날 일정 전체 카드 안에서 굴리는 것은 화면 스크롤이 아니다 — 넘친 줄을 카드 안에서 내린다 (pivit-work PW-3730)
+    // 그날 일정 전체 카드 안에서 굴려 넘친 줄이 그 방향으로 더 움직일 수 있으면 카드 안 스크롤이다 — 닫지 않는다 (pivit-work PW-3730 ⑤).
+    // 넘치지 않거나 끝까지 내렸으면 종전 규칙대로 닫는다(§13.3-A «카드 위에서 굴리면 카드가 닫히고, 이어서 굴리면 화면이 움직인다»).
     const onWheel = (e) => {
-      if (e.target?.closest?.('.tl-day-hover-card')) return;
+      const list = e.target?.closest?.('.tl-day-hover-card')?.querySelector('.tl-day-popover-events');
+      if (list) {
+        const canDown = list.scrollTop + list.clientHeight < list.scrollHeight - 1;
+        const canUp = list.scrollTop > 0;
+        if ((e.deltaY > 0 && canDown) || (e.deltaY < 0 && canUp)) return;
+      }
       endCalendarEventHover();
     };
     // 앱 · design-page 의 창은 body 에 막(.tl-modal-overlay)이나 role="dialog" · aria-modal 로 붙는다 — 그것이 생기면 닫는다
