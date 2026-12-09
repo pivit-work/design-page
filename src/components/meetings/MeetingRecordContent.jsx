@@ -387,8 +387,17 @@ export default function MeetingRecordContent({
                     className={open ? 'mtg-record-chevron is-open' : 'mtg-record-chevron'}
                   />
                 </button>
-                {open && d.body && (
-                  <div className="mtg-record-discussion-body">{d.body}</div>
+                {open && (d.body || d.figures?.length > 0) && (
+                  <div className="mtg-record-discussion-body">
+                    {d.body}
+                    {d.figures?.length > 0 && (
+                      <ul className="mtg-record-bullet-list mtg-record-discussion-figures">
+                        {d.figures.map((f, j) => (
+                          <li key={`${f.value}-${j}`}>{f.value} — {f.meaning}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
                 )}
               </li>
             );

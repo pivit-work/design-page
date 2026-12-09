@@ -749,6 +749,16 @@
   white-space: pre-wrap;
 }
 
+/* 주요논의 본문 아래 숫자 서브 포인트 «값 — 뜻» — 결정 사항 점 목록 모양에 본문 글자 크기·색 (pivit-work PW-3738) */
+.mtg-record-discussion-figures {
+  margin-top: 8px;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* 액션 아이템 리스트 */
 .mtg-record-action-list {
   list-style: none;
