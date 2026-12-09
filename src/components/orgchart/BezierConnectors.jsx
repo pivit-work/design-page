@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useLayoutEffect } from 'react';
 import { connectorPath } from './connectorPath.js';
 
 // 대표 직속 곁가지가 부서 카드에 닿는 높이 — 카드 제목 줄의 가운데(padding 20 + 줄 높이 28 / 2).
@@ -17,6 +17,10 @@ const FADED_OPACITY = 0.6;
 export default function BezierConnectors({ containerRef, scale, lineStyle = 'ortho', highlightIds }) {
   const svgRef = useRef(null);
   const rafRef = useRef(null);
+  // 그리는 배율은 화면에 걸린 배율로 — 배율이 바뀐 화면이 그려진 뒤(effect 정리 전) 옛 반복이 한 번 더 돌면
+  // 옛 배율로 선을 그어 150ms 동안 굵기·자리가 카드와 어긋났다(PW-3726 리뷰 2회차). 그리기 직전(layout effect)에 적는다.
+  const scaleRef = useRef(scale);
+  useLayoutEffect(() => { scaleRef.current = scale; }, [scale]);
   // 배열은 렌더마다 새로 올 수 있다 — 문자열로 묶어 effect 를 다시 걸지 않는다.
   const highlightKey = highlightIds && highlightIds.length > 0 ? highlightIds.join('\n') : '';
 
@@ -32,9 +36,10 @@ export default function BezierConnectors({ containerRef, scale, lineStyle = 'ort
       const container = containerRef.current;
       const live = container?.closest('[data-live-zoom]');
       if (!svg || !live) return false;
-      const drawnAt = Number(svg.dataset.s) || scale || 1;
+      const now = scaleRef.current || 1;
+      const drawnAt = Number(svg.dataset.s) || now;
       const k = Number(live.getAttribute('data-live-zoom')) || 1;
-      const f = Math.min(1, drawnAt) / Math.min(1, (scale || 1) * k);
+      const f = Math.min(1, drawnAt) / Math.min(1, now * k);
       svg.querySelectorAll('path').forEach((p) => {
         if (p.dataset.w == null) p.dataset.w = p.style.strokeWidth || '';
         if (p.dataset.w) p.style.strokeWidth = `${parseFloat(p.dataset.w) * f}px`;
@@ -51,7 +56,7 @@ export default function BezierConnectors({ containerRef, scale, lineStyle = 'ort
         return;
       }
 
-      const s = scale || 1;
+      const s = scaleRef.current || 1;
       svg.dataset.s = String(s);
       const containerRect = container.getBoundingClientRect();
       let pathData = '';
