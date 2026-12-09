@@ -728,7 +728,7 @@ export default function BillingCheckoutCanvas({
                 <div data-testid="checkout-seat-pick-note" aria-live="polite"
                   style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-xs)', fontSize: 'var(--font-size-text-xs)', color: 'var(--text-secondary)' }}>
                   {seatPick.adjustedNote && (
-                    <span data-testid="checkout-seat-pick-adjusted" style={{ color: 'var(--text-warning-primary)', fontWeight: 600 }}>
+                    <span data-testid="checkout-seat-pick-adjusted" style={{ color: 'var(--text-warning-primary)' }}>
                       {seatPick.adjustedNote}
                     </span>
                   )}
