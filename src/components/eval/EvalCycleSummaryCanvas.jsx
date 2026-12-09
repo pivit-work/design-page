@@ -38,6 +38,12 @@ import SearchInput from '../shared/SearchInput.jsx';
 import EmptyState from '../shared/EmptyState.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
 import { FieldInfo } from './evalFieldMeta.jsx';
+import {
+  CalibAdjustmentModeField,
+  CalibMyOpinion,
+  CalibOpinionEntriesRow,
+  CalibOpinionSummary,
+} from './CalibOpinionParts.jsx';
 import { failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import { highestFirst } from '../shared/hierarchyPickOrder.js';
 import EmptyPaper from '../shared/EmptyPaper.jsx';
@@ -522,6 +528,22 @@ const DEFAULT_LABELS = {
   cwManageBtn: '위원 {n}명 관리',
   cwManageTitle: '위원 관리',
   cwManageListLabel: '참여 위원',
+  // PW-3691 · spec-calibration §7.6 · summary 정책 §10.G.2-C · §10.G.11
+  cwModeLabel: '조정 방식',
+  cwModeChairOnly: '위원장 단독',
+  cwModeChairOnlyDesc: '위원장이 등급을 조정하고 확정합니다.',
+  cwModeOpinion: '위원 의견 모아 위원장 결정',
+  cwModeOpinionDesc: '위원마다 대상자별 의견 등급을 고르고, 위원장이 모인 의견을 보고 등급을 정해 확정합니다.',
+  cwModeSaving: '조정 방식 저장 중',
+  cwColOpinions: '위원 의견',
+  cwColMyOpinion: '내 의견',
+  cwOpinionHelp: '위원마다 고른 의견 등급입니다. 최종 등급은 위원장이 정합니다.',
+  cwOpinionCount: '의견 {picked}/{eligible}',
+  cwOpinionSplit: '의견 갈림',
+  cwOpinionNotPicked: '아직 고르지 않음',
+  cwOpinionPlaceholder: '의견 고르기',
+  cwOpinionClear: '비우기',
+  cwOpinionSaving: '의견 저장 중',
   cwManageHint:
     '위원장을 제외하려면 위원장을 이어받을 위원을 지정해야 합니다.',
   // PW-134 위원장 이양 — 별도 화면 없이 이 모달 안에서 고른다.
@@ -3140,6 +3162,12 @@ export default function EvalCycleSummaryCanvas({
   /* PW-3362 — 등급 조정 저장 응답을 기다리는 줄의 memberId. 그 줄 조정 칸 옆에서 돈다(칸은 흐리게 하지 않는다).
      기다리는 동안 또 고른 값은 호출부가 보내지 않는다 — 보내면 낙관적으로 바꾼 값을 «이전 값»으로 보내 409 가 난다. */
   calibAdjustingIds = [],
+  /** PW-3691 · §10.G.11 — 위원 의견 고르기(`memberId`, 등급 또는 null) · 저장을 기다리는 줄. */
+  onPickOpinion,
+  opinionPendingIds = [],
+  /** PW-3691 — 위원장이 «위원 관리» 창에서 조정 방식을 바꾼다(바로 저장). */
+  onChangeAdjustmentMode,
+  adjustmentModePending = false,
   // §7.4 최종 확정 — 위원장(session.canCalibrate)에게만 버튼이 뜬다.
   // 확정 여부는 서버가 판정하므로 여기서는 콜백 유무가 아니라 canCalibrate 로 가른다.
   onCommitCalibSession,
@@ -3396,10 +3424,16 @@ export default function EvalCycleSummaryCanvas({
    * 고정 5열(순번·이름·직급/레벨·현재 등급·조정 등급) + 켜진 선택 열. 빈 상태·펼친 칸이 따라 준다.
    * 직무·소속 팀은 PW-2786 부터 이름 칸 아래 글이라 열로 세지 않는다.
    */
+  /** PW-3691 · §10.G.11 — «위원 의견 모아 위원장 결정» 세션만 의견 칸이 선다(표시 항목 설정으로 끄지 않는다). */
+  const calibOpinions = calibTable?.opinions ?? null;
+  const [opinionOpen, setOpinionOpen] = useState({ session: null, ids: [] });
+  const opinionOpenIds = opinionOpen.session === selectedCalibSessionId ? opinionOpen.ids : [];
+  const setOpinionOpenIds = (ids) => setOpinionOpen({ session: selectedCalibSessionId, ids });
   const calibColCount =
     5 +
     ['lead', 'joined', 'trend', 'promo', ...(cwDetailModal ? [] : ['detail'])].filter(colOn).length +
-    (showCompCol ? 1 : 0);
+    (showCompCol ? 1 : 0) +
+    (calibOpinions ? 1 : 0);
   const [showDisplay, setShowDisplay] = useState(false);
   const [displayDraft, setDisplayDraft] = useState(null);
   const [displaySaving, setDisplaySaving] = useState(false);
@@ -3483,6 +3517,8 @@ export default function EvalCycleSummaryCanvas({
   const [createName, setCreateName] = useState('');
   // PW-1611 — 'YYYY-MM-DD' | ''. 시각으로 바꾸는 것(사용자 시간대)은 앱이 한다.
   const [createDate, setCreateDate] = useState('');
+  /** PW-3691 · §10.G.2-C — 새 위원회의 조정 방식(기본 «위원장 단독»). */
+  const [createMode, setCreateMode] = useState('chair_only');
   const [createDepts, setCreateDepts] = useState([]);
   const [createLevels, setCreateLevels] = useState([]);
   /* PW-444 — 자동 매핑에 대한 사람 손. 유효 대상 = (조건 매칭 ∪ 추가) − 제외 − 위원.
@@ -3792,6 +3828,7 @@ export default function EvalCycleSummaryCanvas({
     setCommitteeManage(false);
     setRemoveConfirming(false);
     setCreateDate('');
+    setCreateMode('chair_only');
     setDirectTransferPick('');
     setDirectTransferConfirming(false);
     setCreateAdded([]);
@@ -6677,6 +6714,10 @@ export default function EvalCycleSummaryCanvas({
                                 onClick={() => {
                                   // §10.G.9 최대 50행 — 넘으면 앞 50행만 펼치고 알린다.
                                   setExpandedRows(visibleRows.slice(0, EXPAND_ALL_MAX).map((r) => r.memberId));
+                                  // PW-3691 §10.G.11 — 위원 의견 펼친 줄도 함께 펼친다.
+                                  if (calibOpinions?.view === 'all') {
+                                    setOpinionOpenIds(visibleRows.slice(0, EXPAND_ALL_MAX).map((r) => r.memberId));
+                                  }
                                   setExpandCappedSession(
                                     visibleRows.length > EXPAND_ALL_MAX ? selectedCalibSessionId : null,
                                   );
@@ -6690,9 +6731,10 @@ export default function EvalCycleSummaryCanvas({
                                 size="sm"
                                 onClick={() => {
                                   setExpandedRows([]);
+                                  setOpinionOpenIds([]);
                                   setExpandCappedSession(null);
                                 }}
-                                disabled={expandedCalibRows.length === 0}
+                                disabled={expandedCalibRows.length === 0 && opinionOpenIds.length === 0}
                                 data-testid="evs-cw-collapse-all"
                               >
                                 {L.cwCollapseAll}
@@ -6731,6 +6773,12 @@ export default function EvalCycleSummaryCanvas({
                               {colOn('joined') && <SortTh sortKey="hireDate" label={L.cwColDates} sort={effectiveCalibSort} onSort={setCalibSort} />}
                               <SortTh sortKey="current" label={currentGradeColLabel} sort={effectiveCalibSort} onSort={setCalibSort} />
                               {colOn('trend') && <RosterTable.HeadCell>{L.cwColTrend}</RosterTable.HeadCell>}
+                              {calibOpinions && (
+                                <RosterTable.HeadCell data-testid="evs-cw-opinion-head">
+                                  {calibOpinions.view === 'all' ? L.cwColOpinions : L.cwColMyOpinion}
+                                  <FieldInfo description={L.cwOpinionHelp} />
+                                </RosterTable.HeadCell>
+                              )}
                               <RosterTable.HeadCell>{L.cwColAdjust}</RosterTable.HeadCell>
                               {colOn('promo') && <RosterTable.HeadCell>{L.cwColPromo}</RosterTable.HeadCell>}
                               {showCompCol && <RosterTable.HeadCell>{L.cwColComp}</RosterTable.HeadCell>}
@@ -6902,6 +6950,33 @@ export default function EvalCycleSummaryCanvas({
                                 <RosterTable.Cell className="evs-cw-nowrap">
                                   <MiniSparkline trend={row.gradeTrend} domain={domain} emptyLabel={L.cwTrendEmpty} archivedPrior={row.priorTenureArchived} archivedLabel={L.cwTrendPriorArchived} />
                                 </RosterTable.Cell>
+                                )}
+                                {calibOpinions && (
+                                  <RosterTable.Cell data-testid="evs-cw-opinion-cell">
+                                    {calibOpinions.view === 'all' ? (
+                                      <CalibOpinionSummary
+                                        L={L}
+                                        op={calibOpinions.rows?.[row.memberId]}
+                                        expanded={opinionOpenIds.includes(row.memberId)}
+                                        onToggle={() =>
+                                          setOpinionOpenIds(
+                                            opinionOpenIds.includes(row.memberId)
+                                              ? opinionOpenIds.filter((x) => x !== row.memberId)
+                                              : [...opinionOpenIds, row.memberId],
+                                          )
+                                        }
+                                      />
+                                    ) : (
+                                      <CalibMyOpinion
+                                        L={L}
+                                        op={calibOpinions.rows?.[row.memberId]}
+                                        grades={og}
+                                        rowName={row.name}
+                                        pending={opinionPendingIds.includes(row.memberId)}
+                                        onPick={(k) => onPickOpinion?.(row.memberId, k)}
+                                      />
+                                    )}
+                                  </RosterTable.Cell>
                                 )}
                                 <RosterTable.Cell>
                                   {/* PW-1047 ④ 「현재등급」 칸에 이미 있는 배지를 여기서 또 그리지 않는다.
@@ -7118,6 +7193,17 @@ export default function EvalCycleSummaryCanvas({
                                 )}
                               </RosterTable.Row>
                               </Tooltip>
+                              {calibOpinions?.view === 'all' && opinionOpenIds.includes(row.memberId) && (
+                                <CalibOpinionEntriesRow
+                                  L={L}
+                                  op={calibOpinions.rows?.[row.memberId]}
+                                  grades={og}
+                                  colSpan={calibColCount}
+                                  rowName={row.name}
+                                  pending={opinionPendingIds.includes(row.memberId)}
+                                  onPick={(k) => onPickOpinion?.(row.memberId, k)}
+                                />
+                              )}
                               {/* PW-520 — 「펼침 상세」를 끄면 대상자 정보 상자를 아예 쓰지 않는다. */}
                               {expanded && colOn('detail') && (() => {
                                 const detailBody = (
@@ -8339,6 +8425,7 @@ export default function EvalCycleSummaryCanvas({
                       name: createName.trim(),
                       scope,
                       scheduledDate: createDate || null,
+                      adjustmentMode: createMode,
                       // PW-444 — 명단에서 손으로 더하고 뺀 결과. 서버 유효 대상 계산식
                       // (조건 매칭 ∪ 추가) − 제외 의 두 항이다.
                       addedMemberIds: createAdded,
@@ -8630,6 +8717,18 @@ export default function EvalCycleSummaryCanvas({
             </div>
             )}
 
+            {/* PW-3691 §10.G.2-D — 위원 관리 창: 명단 위 «조정 방식». 위원장 · 확정 전만 고치고(바로 저장) 그 밖에는 글로만. */}
+            {committeeManage && (
+              <CalibAdjustmentModeField
+                L={L}
+                name="calib-adjustment-mode-manage"
+                testId="evs-cw-manage-mode"
+                value={calibTable?.session?.adjustmentMode}
+                readOnly={!calibTable?.canChangeAdjustmentMode || !onChangeAdjustmentMode}
+                pending={adjustmentModePending}
+                onChange={(m) => onChangeAdjustmentMode?.(m)}
+              />
+            )}
             <div className="evs-cw-create-section">
               <div className="evs-cw-create-lbl">
                 {committeeManage ? L.cwManageListLabel : L.cwCreateCommitteeLabel}
@@ -8985,6 +9084,16 @@ export default function EvalCycleSummaryCanvas({
                 </div>
               )}
             </div>
+            {/* PW-3691 §10.G.2-C — 만들기 창: ② 참여 위원 아래 «조정 방식»(기본 «위원장 단독»). */}
+            {!committeeManage && (
+              <CalibAdjustmentModeField
+                L={L}
+                name="calib-adjustment-mode-create"
+                testId="evs-cw-create-mode"
+                value={createMode}
+                onChange={setCreateMode}
+              />
+            )}
 
           </div>
         </ModalShell>

@@ -155,6 +155,7 @@ import EvalLeaderAssignmentSection from './EvalLeaderAssignmentSection.jsx';
 import { axisValueLabel } from '../admin/jobAxis.js';
 import { leavesBeforeDate, withoutLeavingBefore } from './evalRetiring.js';
 import RetiringTag from './RetiringTag.jsx';
+import { CalibAdjustmentModeField } from './CalibOpinionParts.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
 import Spinner from '../shared/Spinner.jsx';
 import { highestFirst, pickOrder } from '../shared/hierarchyPickOrder.js';
@@ -2085,6 +2086,8 @@ function newCommitteeCard(seed = {}) {
     sessionId: seed.sessionId ?? null,
     /* PW-550 — 개최일(날짜 · 선택). 치는 중인 값도 그대로 담는다 — 온전한 날짜가 아니면 카드가 «덜 채움». */
     scheduledAt: seed.scheduledAt ?? '',
+    /* PW-3691 · spec-calibration §7.6 — 조정 방식(기본 «위원장 단독»). */
+    adjustmentMode: seed.adjustmentMode === 'committee_opinion' ? 'committee_opinion' : 'chair_only',
     name: seed.name ?? '',
     depts: [...(seed.depts ?? [])],
     levels: [...(seed.levels ?? [])],
@@ -2124,6 +2127,7 @@ function initialCommitteeCards(D, CI) {
       newCommitteeCard({
         sessionId: one.id,
         scheduledAt: one.scheduledAt,
+        adjustmentMode: one.adjustmentMode,
         name: one.name,
         depts: one.depts,
         levels: one.levels,
@@ -3040,6 +3044,17 @@ function CommitteeCard({
           ))}
         </>
       )}
+      {/* PW-3691 · spec-calibration §7.6 · hr 정책 §7.A-1 «조정 방식» — ② 참여 위원 아래 라디오 둘. 시작 뒤(잠김)는 글로만. */}
+      <div className="evc-wiz-calib-mode">
+        <CalibAdjustmentModeField
+          L={L}
+          name={`calib-adjustment-mode-${card.key}`}
+          testId="evc-wiz-committee-mode"
+          value={card.adjustmentMode}
+          readOnly={locked}
+          onChange={setField('adjustmentMode')}
+        />
+      </div>
       </MembersCol>
     </section>
   );
@@ -8166,9 +8181,11 @@ export default function EvalCycleWizard({
     manualInclude: keptIds,
     // 5단계 — 캘리브레이션 카드(PW-1460). 화면용 key 는 싣지 않는다.
     /* PW-550 — sessionId·scheduledAt 은 값이 있을 때만 싣는다. 항상 실으면 이전 초안이 «새 양식»으로 읽혀 전부 옮겨졌다고 뜬다(§5.1-A-6). */
-    committees: committees.map(({ key, sessionId: _sessionId, scheduledAt, ...rest }) => ({
+    committees: committees.map(({ key, sessionId: _sessionId, scheduledAt, adjustmentMode, ...rest }) => ({
       ...rest,
       ...(scheduledAt ? { scheduledAt } : {}),
+      /* PW-3691 — 기본값(«위원장 단독»)은 싣지 않는다 — 위 PW-550 줄과 같은 까닭. */
+      ...(adjustmentMode === 'committee_opinion' ? { adjustmentMode } : {}),
     })),
     /* [PW-1594] 하향 차수 · 차수별 편집 버퍼 · 하향 평가자 칸. 기본값(1차만 · 손대지 않음)이면 싣지 않는다 —
        칸 이름이 늘면 그 전에 저장한 초안이 전부 「최신 양식으로 옮겨졌습니다」로 열린다(§5.1-A-6).
@@ -8766,6 +8783,7 @@ export default function EvalCycleWizard({
               name: c.name.trim(),
               /* PW-550 — 개최일. 비우면 null(날짜 미정) — 서버가 «그대로»와 «비움»을 가른다. */
               scheduledAt: isIsoDate(c.scheduledAt) ? c.scheduledAt : null,
+              adjustmentMode: c.adjustmentMode ?? 'chair_only',
               scope: {
                 ...(c.depts.length > 0 ? { departments: c.depts } : {}),
                 ...(c.levels.length > 0 ? { levels: c.levels } : {}),
