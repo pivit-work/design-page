@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CloseGlyph } from '../shared/lineIcons.jsx';
-import { calendarEventLook } from './constants.js';
-import { CalendarEventLock } from './CalendarEventMarks.jsx';
+import DayEventRow from './DayEventRow.jsx';
 import { useTimelineLabels, formatWeekdayShort, formatMonthDay } from './timelineLabels.js';
 
 const parseIsoDate = (s) => {
@@ -99,44 +98,15 @@ export default function DayEventsPopover({
         </div>
 
         <div className="tl-day-popover-events">
-          {events.map((ev) => {
-            // 월 칸과 같은 규칙 — 내 일정은 색 칸, 팀원 일정은 점 + 글자만 (calendarEventLook)
-            const look = calendarEventLook(ev);
-            return (
-              <div
-                key={ev.id}
-                className={`tl-cal-event${look.className}`}
-                style={{
-                  ...look.style,
-                  cursor: ev.noOpen ? 'default' : 'pointer',
-                }}
-                onMouseEnter={(e) =>
-                  onEventHover?.(ev, e.currentTarget.getBoundingClientRect())
-                }
-                onMouseLeave={() => onEventHoverEnd?.()}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (!ev.noOpen) onEventClick?.(ev, e.currentTarget.getBoundingClientRect());
-                }}
-              >
-                <span className="tl-cal-event-dot" aria-hidden="true" />
-                <span
-                  className="tl-cal-event-time"
-                  style={{ color: look.timeColor }}
-                >
-                  {ev.time}
-                </span>
-                <span
-                  className="tl-cal-event-title"
-                  style={{ color: look.titleColor }}
-                >
-                  <CalendarEventLock ev={ev} />
-                  {ev.title}
-                  {ev.roomName ? ` · ${ev.roomName}` : ''}
-                </span>
-              </div>
-            );
-          })}
+          {events.map((ev) => (
+            <DayEventRow
+              key={ev.id}
+              ev={ev}
+              onClick={onEventClick}
+              onMouseEnter={(e) => onEventHover?.(ev, e.currentTarget.getBoundingClientRect())}
+              onMouseLeave={() => onEventHoverEnd?.()}
+            />
+          ))}
         </div>
       </div>
     </div>,

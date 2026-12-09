@@ -8,6 +8,7 @@ import MeetingModal from './MeetingModal.jsx';
 import EventHoverCard from './EventHoverCard.jsx';
 import CellPicker from './CellPicker.jsx';
 import DayEventsPopover from './DayEventsPopover.jsx';
+import DayEventsHoverCard from './DayEventsHoverCard.jsx';
 import DatePickerPopover from './DatePickerPopover.jsx';
 import CustomSelect from './CustomSelect.jsx';
 import DragPreview from './DragPreview.jsx';
@@ -365,14 +366,15 @@ export default function TimelineCanvas({
   // 회의록 링크가 없는 카드는 칸을 벗어나면 바로 닫힌다(마우스가 걸리지 않는다).
   // 회의록 링크가 있는 카드만 마우스가 칸이나 카드 위에 있는 동안 남고, 둘 다 벗어나 0.3초가 지나면 닫힌다 —
   // 칸에서 떨어져 뜬 카드로 건너가 링크를 누를 수 있게 (pivit-work PW-3210 · 기획서 §13.3-A). 카드는 늘 하나다.
-  const [hoverEvent, setHoverEvent] = useState(null); // { ev, rect } | { meeting, rect } | null
+  // 월 보기 «+N more» 에 올린 그날 일정 전체 카드도 같은 자리를 쓴다 — 카드는 늘 하나다 (pivit-work PW-3730)
+  const [hoverEvent, setHoverEvent] = useState(null); // { ev, rect } | { meeting, rect } | { day: { dateIso, events }, rect } | null
   const hoverTimerRef = useRef(null); // 여는 0.3초
   const hoverCloseTimerRef = useRef(null); // 링크 있는 카드를 닫는 0.3초
   const hoverShownRef = useRef({ key: null, sticky: false }); // 지금 떠 있는 카드 — 아래 liveHoverCard 를 그릴 때 적는다
   const HOVER_DELAY_MS = 300;
   // 같은 일정이라도 칸이 다르면(두 그룹에 걸친 회의 막대 · 날짜 칸과 «+N more» 목록) 다른 카드다 — 자리까지 넣는다
   const hoverKeyOf = (item) =>
-    `${item.ev ? `ev:${item.ev.id}:${item.ev.date}` : `mt:${item.meeting.id}`}@${Math.round(item.rect?.left ?? 0)},${Math.round(item.rect?.top ?? 0)}`;
+    `${item.ev ? `ev:${item.ev.id}:${item.ev.date}` : item.day ? `day:${item.day.dateIso}` : `mt:${item.meeting.id}`}@${Math.round(item.rect?.left ?? 0)},${Math.round(item.rect?.top ?? 0)}`;
   // ref 와 setState 만 써서 늘 같은 함수다 — 아래 닫기 효과들의 의존 값으로 써도 다시 돌지 않는다
   const endCalendarEventHover = useCallback(() => {
     clearTimeout(hoverTimerRef.current);
@@ -460,6 +462,8 @@ export default function TimelineCanvas({
     };
   };
   const handleMeetingHover = (meeting, rect) => startHover({ meeting, rect });
+  // 월 보기 «+N more» 에 0.3초 머물면 그날 일정 전체 카드 (pivit-work PW-3730). 줄을 누르는 카드라 늘 마우스가 걸린다(아래 hoverSticky).
+  const handleMoreHover = (dateIso, events, rect) => startHover({ day: { dateIso, events }, rect });
   const handleMinutesClick = (meeting) => {
     endCalendarEventHover();
     if (meeting.minutes) onMinutesOpen?.(meeting.minutes.id);
@@ -636,7 +640,11 @@ export default function TimelineCanvas({
     : meetingVariant === 'calendar' && openMeeting.calendarEvent
       ? calendarEventToMeeting(findLiveEvent(openMeeting.calendarEvent))
       : (meetings ?? []).find((m) => m.id === openMeeting.id) ?? openMeeting;
-  const liveHoverCard = !hoverEvent
+  // 그날 일정 전체 카드도 «지금» 목록을 그린다 — 칸이 그리는 것과 같은 거름(보기 필터)을 거친 목록
+  const liveHoverDayEvents = hoverEvent?.day
+    ? (wrappedGetEventsForDate?.(hoverEvent.day.dateIso) ?? hoverEvent.day.events)
+    : null;
+  const liveHoverCard = !hoverEvent || hoverEvent.day
     ? null
     : hoverEvent.ev
       ? toEventCard(findLiveEvent(hoverEvent.ev))
@@ -645,11 +653,13 @@ export default function TimelineCanvas({
   // 열린 상세 창(위 liveOpenMeeting)은 연 모습 그대로 두지만, 호버 카드는 가리킬 칸이 없어졌다.
   const hoverItemGone = !hoverEvent
     ? false
-    : hoverEvent.ev
+    : hoverEvent.day
+      ? liveHoverDayEvents.length === 0
+      : hoverEvent.ev
       ? !!getEventsForDate && !(getEventsForDate(hoverEvent.ev.date) ?? []).some((e) => e.id === hoverEvent.ev.id)
       : !!meetings && !meetings.some((m) => m.id === hoverEvent.meeting.id);
   const hoverShownKey = hoverEvent && !hoverItemGone ? hoverKeyOf(hoverEvent) : null;
-  const hoverSticky = !!hoverShownKey && !!liveHoverCard?.minutesId;
+  const hoverSticky = !!hoverShownKey && (!!hoverEvent?.day || !!liveHoverCard?.minutesId);
   // 그린 직후(화면에 보이기 전) 적는다 — 카드가 막 뜬 순간 벗어나도 링크 카드의 0.3초를 지킨다
   useLayoutEffect(() => {
     hoverShownRef.current = { key: hoverShownKey, sticky: hoverSticky };
@@ -675,6 +685,11 @@ export default function TimelineCanvas({
       }
     };
     const close = () => endCalendarEventHover();
+    // 그날 일정 전체 카드 안에서 굴리는 것은 화면 스크롤이 아니다 — 넘친 줄을 카드 안에서 내린다 (pivit-work PW-3730)
+    const onWheel = (e) => {
+      if (e.target?.closest?.('.tl-day-hover-card')) return;
+      endCalendarEventHover();
+    };
     // 앱 · design-page 의 창은 body 에 막(.tl-modal-overlay)이나 role="dialog" · aria-modal 로 붙는다 — 그것이 생기면 닫는다
     const DIALOG = '.tl-modal-overlay, [role="dialog"], [aria-modal="true"]';
     const observer = typeof MutationObserver === 'undefined' ? null : new MutationObserver((records) => {
@@ -689,13 +704,13 @@ export default function TimelineCanvas({
     });
     observer?.observe(document.body, { childList: true, subtree: true });
     window.addEventListener('keydown', onKey, true);
-    window.addEventListener('wheel', close, { capture: true, passive: true });
+    window.addEventListener('wheel', onWheel, { capture: true, passive: true });
     window.addEventListener('touchmove', close, { capture: true, passive: true });
     window.addEventListener('resize', close);
     return () => {
       observer?.disconnect();
       window.removeEventListener('keydown', onKey, true);
-      window.removeEventListener('wheel', close, { capture: true });
+      window.removeEventListener('wheel', onWheel, { capture: true });
       window.removeEventListener('touchmove', close, { capture: true });
       window.removeEventListener('resize', close);
     };
@@ -1007,6 +1022,8 @@ export default function TimelineCanvas({
               onMoreClick={handleMoreClick}
               onEventHover={handleCalendarEventHover}
               onEventHoverEnd={leaveHover}
+              onMoreHover={handleMoreHover}
+              onMoreHoverEnd={leaveHover}
             />
           ) : (
             <CalendarWeekView
@@ -1122,8 +1139,20 @@ export default function TimelineCanvas({
         />
       )}
 
+      {/* 월 보기 «+N more» 에 올린 그날 일정 전체 카드 (pivit-work PW-3730) — 줄을 누르면 목록 창 줄과 같이 그 일정 창 */}
+      {hoverEvent?.day && !hoverItemGone && (
+        <DayEventsHoverCard
+          dateIso={hoverEvent.day.dateIso}
+          events={liveHoverDayEvents}
+          anchorRect={hoverEvent.rect}
+          onEventClick={handleCalendarEventClick}
+          onMouseEnter={enterHoverCard}
+          onMouseLeave={leaveHover}
+        />
+      )}
+
       {/* 캘린더 일정 호버 카드 (PW-1515) */}
-      {hoverEvent && (
+      {hoverEvent && !hoverEvent.day && (
         <EventHoverCard
           event={liveHoverCard}
           anchorRect={hoverEvent.rect}
