@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom';
 import Icon from '../shared/Icon.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
+import { memberTokenPalette } from './constants.js';
 
 export const FILTER_TYPES = ['회의', '1on1', '집중작업', '리뷰', '외부미팅', '기타'];
 
@@ -16,6 +17,8 @@ export const FILTER_TYPES = ['회의', '1on1', '집중작업', '리뷰', '외부
  *   - `items=[{ id, label }]` — 호스트가 항목을 준다. 모양은 레거시와 같다(라벨 + 선택 체크).
  *     `onToggleAll` 을 주면 맨 위에 「전체」(`allLabel`) 줄을 더한다 — 다른 줄과 같은 모양이고,
  *     항목이 모두 선택됐을 때만 체크가 붙는다.
+ *   - 항목에 `color`(구성원 색 키)가 있으면 «색 점» 줄로 그린다(2026-12-09 시안 PDS 17986:85735 캘린더 «팀원 일정 보기»):
+ *     켜진 줄 = 그 색 점 + text-primary 이름, 꺼진 줄 = 빈 동그라미 + text-tertiary 이름. 체크 표시는 없다.
  * 목록이 창 높이보다 길면 목록 안에서 스크롤한다(CSS max-height).
  *
  * document.body 로 포털한다 — 앱 셸(.app)이 transform 을 가져 그 안의 position: fixed 가
@@ -112,17 +115,26 @@ export default function FilterMenuPopover({
       )}
       {rows.map((row) => {
         const isSelected = selected.includes(row.id);
+        const dotted = row.color != null;
         return (
           <button
             key={row.id}
             type="button"
             role="menuitemcheckbox"
             aria-checked={isSelected}
-            className={`tl-filter-menu-item ${isSelected ? 'is-selected' : ''}`}
+            className={`tl-filter-menu-item ${isSelected ? 'is-selected' : ''}${dotted ? ' is-dotted' : ''}`}
             onClick={() => onToggle(row.id)}
           >
+            {dotted && (
+              <span className="tl-filter-menu-dot" aria-hidden="true">
+                <span
+                  className={`tl-filter-menu-dot-mark${isSelected ? '' : ' is-off'}`}
+                  style={{ '--dot': memberTokenPalette(row.color).dot }}
+                />
+              </span>
+            )}
             <span className="tl-filter-menu-label">{row.label}</span>
-            {isSelected && checkIcon}
+            {isSelected && !dotted && checkIcon}
           </button>
         );
       })}

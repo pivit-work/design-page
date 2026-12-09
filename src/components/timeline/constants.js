@@ -99,7 +99,26 @@ export const memberTokenPalette = (memberOrKey) => {
   const raw = typeof memberOrKey === 'string' ? memberOrKey : memberOrKey?.color;
   const key = MEMBER_COLORS[raw] ? raw : 'gray';
   const t = (n) => `var(--componentColors-utility-${key}-utility${key[0].toUpperCase()}${key.slice(1)}${n})`;
-  return { bg: t(50), bgHover: t(100), border: t(200), timeText: t(600), titleText: t(700) };
+  return { bg: t(50), bgHover: t(100), border: t(200), dot: t(500), timeText: t(600), titleText: t(700) };
+};
+
+/**
+ * 캘린더(월 칸 · 하루 목록) 일정 줄의 모양 — 🔴 2026-12-09 디자이너 시안(Figma PDS 17986:84613 · 17986:85735)·규칙 변경.
+ *   - 내 일정(`ev.mine` 참 — 보는 사람이 주인이거나 참석자, PW-3695 약속 그대로): 색 바탕(50) · 테두리(200) · 점(500) · 시각(600) · 제목(700).
+ *   - 팀원 일정(`ev.mine` 거짓·없음): 바탕·테두리 없이 «점(그 사람 색 500) + 글자(text-primary)» 만.
+ * PW-3695 의 «내 일정 600 진한 채움»을 이 시안이 대신한다(월 칸 · 하루 목록). 주 보기는 아직 calendarEventPalette.
+ */
+export const calendarEventLook = (ev) => {
+  const palette = memberTokenPalette(ev.color);
+  const others = !ev.mine;
+  return {
+    className: others ? ' is-others' : '',
+    style: others
+      ? { '--event-dot': palette.dot }
+      : { '--event-bg': palette.bg, '--event-bg-hover': palette.bgHover, '--event-dot': palette.dot, borderColor: palette.border },
+    timeColor: others ? undefined : palette.timeText,
+    titleColor: others ? undefined : palette.titleText,
+  };
 };
 
 // 캘린더 탭 일정 칸의 색 (pivit-work PW-3695 · 타임라인 정책서 §5-A-1) — 색(일정 종류)은 그대로, 채움 정도로 «내 것»을 가른다.

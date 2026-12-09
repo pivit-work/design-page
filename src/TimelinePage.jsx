@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { TimelineCanvas } from './components';
 import StateSwitcher from './devtools/StateSwitcher.jsx';
 import { LABEL_KNOB, VOLUME_KNOB, knobKey, useKnobs } from './devtools/knobs.js';
@@ -67,6 +67,21 @@ function shapeGroups(members, volume, labelMode) {
   return groups;
 }
 
+/* ── 캘린더 «팀원 일정 보기» (2026-12-09 시안 PDS 17986:85735) ─────────────────────
+   내 일정은 색 칸, 팀원 일정은 점 + 글자만. 데모는 일정마다 주인을 정해(아이디 해시) 그 사람 색과 mine 을 단다. */
+const CAL_PEOPLE = [
+  { id: 'me', label: '내 일정', color: 'brand' },
+  { id: 'p-kim', label: '김지훈', color: 'gray' },
+  { id: 'p-park', label: '박은영', color: 'blue' },
+  { id: 'p-choi', label: '최지훈', color: 'pink' },
+  { id: 'p-ryu', label: '류지우', color: 'purple' },
+];
+const hashId = (id) => [...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
+const withOwner = (ev) => {
+  const owner = CAL_PEOPLE[hashId(ev.id) % CAL_PEOPLE.length];
+  return { ...ev, ownerId: owner.id, color: owner.color, mine: owner.id === 'me' };
+};
+
 /**
  * TimelinePage — 타임라인 demo wrapper.
  *
@@ -83,8 +98,10 @@ export default function TimelinePage({ icons, baseUrl }) {
   const members = useMemo(() => shapeMembers(volume, labelMode), [volume, labelMode]);
   const groups = useMemo(() => shapeGroups(members, volume, labelMode), [members, volume, labelMode]);
 
+  // 시안처럼 처음엔 «내 일정»과 김지훈(꺼짐)을 뺀 팀원 셋을 켠다
+  const [calPeople, setCalPeople] = useState(['me', 'p-park', 'p-choi', 'p-ryu']);
   const eventsForDate = useCallback((iso) => {
-    const events = getEventsForDate(iso);
+    const events = getEventsForDate(iso).map(withOwner).filter((ev) => calPeople.includes(ev.ownerId));
     if (volume === 'empty') return [];
     if (volume === 'one') return events.slice(0, 1);
     if (volume === 'many') {
@@ -95,7 +112,7 @@ export default function TimelinePage({ icons, baseUrl }) {
       }).filter(Boolean);
     }
     return events;
-  }, [volume]);
+  }, [volume, calPeople]);
 
   return (
     <>
@@ -111,6 +128,14 @@ export default function TimelinePage({ icons, baseUrl }) {
         onCalendarEventDelete={() => {}}
         snippets={volume === 'empty' ? [] : SNIPPETS}
         getEventsForDate={eventsForDate}
+        calendarPeople={{
+          label: '내 일정',
+          active: calPeople.includes('me'),
+          ariaLabel: '팀원 일정 보기',
+          items: CAL_PEOPLE,
+          selected: calPeople,
+          onChange: setCalPeople,
+        }}
         initialGroups={groups}
         // 스니핏 상세 팝오버의 "전체 보기" — 실서비스는 /snippet/:id 로 라우팅한다.
         onSnippetOpen={(snippet) => console.log('open snippet', snippet.id)}

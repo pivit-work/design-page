@@ -3,8 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import {
   TODAY_STR,
   formatIsoDate,
-  memberTokenPalette,
-  calendarEventPalette,
+  calendarEventLook,
 } from './constants.js';
 import useTimelineData from './useTimelineData.js';
 import { weekdayShortLabels, formatMonthDay, useTimelineLabels } from './timelineLabels.js';
@@ -175,16 +174,14 @@ export default function CalendarMonthView({
   }
 
   const renderPill = (ev, extraClass, children) => {
-    const palette = calendarEventPalette(ev);
+    // 내 일정은 색 칸, 팀원 일정은 점 + 글자만 (calendarEventLook — 2026-12-09 시안)
+    const look = calendarEventLook(ev);
     return (
       <div
         key={ev.id}
-        className={`tl-cal-event${extraClass}`}
+        className={`tl-cal-event${look.className}${extraClass}`}
         style={{
-          // CSS variable 로 hover bg 주입 — :hover 시 bgHover 로 전환
-          '--event-bg': palette.bg,
-          '--event-bg-hover': palette.bgHover,
-          borderColor: palette.border,
+          ...look.style,
           cursor: ev.noOpen ? 'default' : 'pointer',
         }}
         // 호버 카드(PW-1515) — 0.3초 대기·닫기는 호스트가 정한다. 칸 위치만 올린다.
@@ -197,7 +194,8 @@ export default function CalendarMonthView({
           if (!ev.noOpen) onEventClick?.(ev, e.currentTarget.getBoundingClientRect());
         }}
       >
-        {children(palette)}
+        <span className="tl-cal-event-dot" aria-hidden="true" />
+        {children(look)}
       </div>
     );
   };
@@ -274,8 +272,8 @@ export default function CalendarMonthView({
                       col === bar.endCol && bar.cutRight ? ' is-cut-right' : '',
                     ].join('');
                     // 제목은 그 주 줄에서 막대가 시작하는 칸에만 쓴다 — 다음 주 줄에서 다시 시작한 막대에도 쓴다
-                    return renderPill(bar.ev, cls, (palette) => (
-                      <span className="tl-cal-event-title" style={{ color: palette.titleText }}>
+                    return renderPill(bar.ev, cls, (look) => (
+                      <span className="tl-cal-event-title" style={{ color: look.titleColor }}>
                         {col === bar.startCol ? <><CalendarEventLock ev={bar.ev} />{bar.ev.title}</> : '\u00a0'}
                       </span>
                     ));
@@ -285,17 +283,17 @@ export default function CalendarMonthView({
               {(visible.length > 0 || moreCount > 0) && (
                 <div className="tl-cal-events">
                   {visible.map((ev) =>
-                    renderPill(ev, '', (palette) => (
+                    renderPill(ev, '', (look) => (
                       <>
                         <span
                           className="tl-cal-event-time"
-                          style={{ color: palette.timeText }}
+                          style={{ color: look.timeColor }}
                         >
                           {ev.time}
                         </span>
                         <span
                           className="tl-cal-event-title"
-                          style={{ color: palette.titleText }}
+                          style={{ color: look.titleColor }}
                         >
                           <CalendarEventLock ev={ev} />
                           {ev.title}

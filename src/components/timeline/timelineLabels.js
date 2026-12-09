@@ -19,9 +19,6 @@ export const DEFAULT_TIMELINE_LABELS = {
   next: '다음',
   filter: '필터',
   addEvent: '이벤트 추가',
-  // 캘린더 탭 머리 오른쪽 범례 (pivit-work PW-3695 · 정책서 §5-A-1 C)
-  legendMine: '내 일정',
-  legendTeam: '팀원 일정',
   snippetWrite: '스니핏 작성',
   snippetEdit: '스니핏 수정',
   snippetEditRequested: '스니핏 수정 승인 요청 완료',

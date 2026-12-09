@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CloseGlyph } from '../shared/lineIcons.jsx';
-import { memberTokenPalette } from './constants.js';
-import { CalendarEventLock, CalendarOwnerDot } from './CalendarEventMarks.jsx';
+import { calendarEventLook } from './constants.js';
+import { CalendarEventLock } from './CalendarEventMarks.jsx';
 import { useTimelineLabels, formatWeekdayShort, formatMonthDay } from './timelineLabels.js';
 
 const parseIsoDate = (s) => {
@@ -100,15 +100,14 @@ export default function DayEventsPopover({
 
         <div className="tl-day-popover-events">
           {events.map((ev) => {
-            const palette = memberTokenPalette(ev.color);
+            // 월 칸과 같은 규칙 — 내 일정은 색 칸, 팀원 일정은 점 + 글자만 (calendarEventLook)
+            const look = calendarEventLook(ev);
             return (
               <div
                 key={ev.id}
-                className="tl-cal-event"
+                className={`tl-cal-event${look.className}`}
                 style={{
-                  '--event-bg': palette.bg,
-                  '--event-bg-hover': palette.bgHover,
-                  borderColor: palette.border,
+                  ...look.style,
                   cursor: ev.noOpen ? 'default' : 'pointer',
                 }}
                 onMouseEnter={(e) =>
@@ -120,17 +119,16 @@ export default function DayEventsPopover({
                   if (!ev.noOpen) onEventClick?.(ev, e.currentTarget.getBoundingClientRect());
                 }}
               >
-                {/* 줄 앞 점 — 내 일정은 채운 점 · 팀원 일정은 테두리 점 (pivit-work PW-3695 · 정책서 §5-A-1 C) */}
-                <CalendarOwnerDot ev={ev} color={palette.timeText} />
+                <span className="tl-cal-event-dot" aria-hidden="true" />
                 <span
                   className="tl-cal-event-time"
-                  style={{ color: palette.timeText }}
+                  style={{ color: look.timeColor }}
                 >
                   {ev.time}
                 </span>
                 <span
                   className="tl-cal-event-title"
-                  style={{ color: palette.titleText }}
+                  style={{ color: look.titleColor }}
                 >
                   <CalendarEventLock ev={ev} />
                   {ev.title}

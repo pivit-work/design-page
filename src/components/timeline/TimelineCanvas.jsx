@@ -1,4 +1,3 @@
-import { CalendarOwnerLegend } from './CalendarEventMarks.jsx';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../shared/Icon.jsx';
 import NameColumn from './NameColumn.jsx';
@@ -43,6 +42,7 @@ import {
   formatIsoDate,
   getTodayStr,
   SNIPPET_COLORS,
+  memberTokenPalette,
 } from './constants.js';
 import { TimelineLabelsContext, mergeTimelineLabels, formatToolbarDate, formatEventDate } from './timelineLabels.js';
 
@@ -123,6 +123,11 @@ export default function TimelineCanvas({
   // allLabel 은 목록 맨 위 「전체」 줄의 이름(다른 줄과 같은 모양).
   // [{ key, label, items: [{ id, label }], selected: string[], onChange(ids), allLabel? }]
   viewFilters,
+  // 🔴 [2026-12-09 시안 PDS 17986:85735] 캘린더 탭 «팀원 일정 보기» — 필터 버튼 오른쪽 «● 내 일정» 버튼과 사람 목록.
+  // { label(버튼 글), color?(버튼 점 색 키, 기본 brand), active?(기본 true — false 면 버튼이 빈 동그라미 + 흐린 글자, 시안 «내 일정» 꺼짐),
+  //   ariaLabel?, items: [{ id, label, color }], selected: string[], onChange(ids) }
+  // 목록 줄은 그 사람 색 점(꺼지면 빈 동그라미). 무엇을 보일지 거르는 것은 호스트 몫(getEventsForDate). 안 주면 버튼이 없다.
+  calendarPeople,
   // 구글 캘린더 연동 상태 — 셀 피커 「Google Calendar」 줄이 쓴다. 기본 true.
   gcalConnected = true,
   // 연결은 됐는데 Google 이 인증을 거절함 — 셀 피커에서 미연동으로 본다 (pivit-work PW-2211).
@@ -562,6 +567,17 @@ export default function TimelineCanvas({
     setInternalSnippetState((prev) => (prev === 'create' ? 'edit' : 'requested'));
   };
 
+  // ── 캘린더 «팀원 일정 보기» 사람 목록 (calendarPeople) ─────────────────────
+  const [peopleAnchorEl, setPeopleAnchorEl] = useState(null);
+  const togglePeople = (e) => {
+    const el = e.currentTarget;
+    setPeopleAnchorEl((prev) => (prev ? null : el));
+  };
+  const togglePerson = (id) => {
+    const sel = calendarPeople?.selected ?? [];
+    calendarPeople?.onChange?.(sel.includes(id) ? sel.filter((x) => x !== id) : [...sel, id]);
+  };
+
   // ── Filter menu (popover) ────────────────────────────────────────────────
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterAnchor, setFilterAnchor] = useState(null);
@@ -896,14 +912,30 @@ export default function TimelineCanvas({
           </button>
         )}
 
+        {currentTab === 'calendar' && calendarPeople && (
+          <button
+            type="button"
+            className={`tl-people-btn${peopleAnchorEl ? ' is-open' : ''}${calendarPeople.active === false ? ' is-off' : ''}`}
+            aria-label={calendarPeople.ariaLabel}
+            aria-haspopup="menu"
+            aria-expanded={!!peopleAnchorEl}
+            onClick={togglePeople}
+            data-testid="tl-people-btn"
+          >
+            <span className="tl-people-btn-dot" aria-hidden="true">
+              <span
+                className={`tl-filter-menu-dot-mark${calendarPeople.active === false ? ' is-off' : ''}`}
+                style={{ '--dot': memberTokenPalette(calendarPeople.color ?? 'brand').dot }}
+              />
+            </span>
+            <span className="tl-people-btn-label">{calendarPeople.label}</span>
+          </button>
+        )}
+
         {titleHelp}
         </div>
 
         <div className="tl-toolbar-right">
-        {/* 내 일정 · 팀원 일정 범례 — 캘린더 탭에만 (pivit-work PW-3695 · 정책서 §5-A-1 C). 간트는 사람마다 행이 따로라 없다. */}
-        {currentTab === 'calendar' && (
-          <CalendarOwnerLegend mineLabel={L.legendMine} teamLabel={L.legendTeam} />
-        )}
         {isGantt && (
           <button
             type="button"
@@ -915,7 +947,19 @@ export default function TimelineCanvas({
           </button>
         )}
 
-        {snippetState === 'create' ? (
+        {/* 캘린더 탭 오른쪽은 초록 «+ 이벤트 추가» 하나뿐 — 시안 PDS 17986:85758 (2026-12-09).
+            스니핏 작성·수정 버튼은 간트 탭에만 둔다. */}
+        {!isGantt ? (
+          <button
+            type="button"
+            className="tl-add-event"
+            onClick={() => handleAddEventClick(undefined, selectedIsoDate)}
+            data-testid="tl-cal-add-event"
+          >
+            <Icon src={icons.plus} size={20} color="var(--colors-base-white)" baseUrl={baseUrl} />
+            <span>{L.addEvent}</span>
+          </button>
+        ) : snippetState === 'create' ? (
           <Tooltip content={headerSnippetDisabled ? snippetFutureLabel : undefined}>
             <button
               type="button"
@@ -1124,6 +1168,17 @@ export default function TimelineCanvas({
           snippetDisabledLabel={snippetFutureLabel}
           onEvent={handleAddEventClick}
           onClose={() => setCellPicker(null)}
+        />
+      )}
+
+      {peopleAnchorEl && calendarPeople && currentTab === 'calendar' && (
+        <FilterMenuPopover
+          anchorEl={peopleAnchorEl}
+          items={calendarPeople.items}
+          selected={calendarPeople.selected ?? []}
+          onToggle={togglePerson}
+          onClose={() => setPeopleAnchorEl(null)}
+          baseUrl={baseUrl}
         />
       )}
 
