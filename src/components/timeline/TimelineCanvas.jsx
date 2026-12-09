@@ -710,15 +710,12 @@ export default function TimelineCanvas({
       }
     };
     const close = () => endCalendarEventHover();
-    // 그날 일정 전체 카드 안에서 굴려 넘친 줄이 그 방향으로 더 움직일 수 있으면 카드 안 스크롤이다 — 닫지 않는다 (pivit-work PW-3730 ⑤).
-    // 넘치지 않거나 끝까지 내렸으면 종전 규칙대로 닫는다(§13.3-A «카드 위에서 굴리면 카드가 닫히고, 이어서 굴리면 화면이 움직인다»).
+    // 그날 일정 전체 카드의 목록이 넘치면 카드 위 휠은 카드 안 스크롤이다 — 닫지 않는다 (pivit-work PW-3730 ⑤).
+    // 끝에 닿았는지로 가르지 않는다 — 맥 트랙패드는 끝에 닿은 뒤에도 관성 휠이 1초 가까이 들어와 맨 아래 줄을 누르기 전에 닫혔다.
+    // 넘치지 않으면 종전 규칙대로 닫는다(§13.3-A «카드 위에서 굴리면 카드가 닫히고, 이어서 굴리면 화면이 움직인다»).
     const onWheel = (e) => {
       const list = e.target?.closest?.('.tl-day-hover-card')?.querySelector('.tl-day-popover-events');
-      if (list) {
-        const canDown = list.scrollTop + list.clientHeight < list.scrollHeight - 1;
-        const canUp = list.scrollTop > 0;
-        if ((e.deltaY > 0 && canDown) || (e.deltaY < 0 && canUp)) return;
-      }
+      if (list && list.scrollHeight > list.clientHeight + 1) return;
       endCalendarEventHover();
     };
     // 앱 · design-page 의 창은 body 에 막(.tl-modal-overlay)이나 role="dialog" · aria-modal 로 붙는다 — 그것이 생기면 닫는다
