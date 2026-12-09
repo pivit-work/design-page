@@ -1365,7 +1365,7 @@ function UnassignedTab({
   const [pickerFor, setPickerFor] = useState(null);
   const orgTree = useMemo(() => buildOrgTree(orgUnits), [orgUnits]);
 
-  const noOrg = members.filter((m) => !hasOrgUnit(m) && isEmployedRow(m));
+  const noOrg = members.filter((m) => !hasOrgUnit(m) && m.employmentStatus !== 'terminated');
   /**
    * 조직장이 없는 조직 (PW-873).
    *
@@ -2254,13 +2254,13 @@ const emailsWhere = (members, pred) => members.filter(pred).map((m) => m.email).
  * 판정**을 같이 쓴다. 따로 세면 목록 272명·탭 275·③ 275명처럼 숫자가 갈리고, 창에 적힌
  * 인원과 받은 파일 줄 수가 어긋난다(PW-1126).
  */
-/** 재직상태 거르기 값 «재직 중»(재직 · 수습 · 휴직 · pivit-work PW-3628). 목록 · 탭 숫자 · 내보내기가 같이 쓴다.
-    «재직»은 호스트 판정(`isEmployedRow` — 퇴사 · 계정 비활성을 뺀다)이다. 합계 줄 «재직 N명»과 서버 인원 수가 같은 판정이라
-    여기만 퇴사로 거르면 계정이 꺼진 채 재직으로 남은 사람만큼 목록 · 탭 숫자가 어긋난다(dev 1044 ↔ 1042). */
+/** 재직상태 거르기 값 «재직 중»(재직 · 수습 · 휴직 — 퇴사만 뺀다 · pivit-work PW-3628). 목록 · 탭 숫자 · 내보내기가 같이 쓴다.
+    재직상태 값으로만 가른다(admin-spec §3.1 PW-3619 «재직 = 재직상태가 재직 · 수습 · 휴직인 사람») — 계정이 꺼진 사람도 재직상태가
+    재직이면 든다. 호스트의 합계 줄 «재직 N명»도 같은 셈이다. */
 const STATUS_WORKING = 'working';
 function statusPasses(status, m) {
   if (status === 'all') return true;
-  if (status === STATUS_WORKING) return isEmployedRow(m);
+  if (status === STATUS_WORKING) return m.employmentStatus !== 'terminated';
   return m.employmentStatus === status;
 }
 
@@ -3636,7 +3636,7 @@ function EmployeesListView({
   /** « · 퇴사 {r}명 숨김»의 r — 다른 거르기는 그대로 둔 채 재직상태만 «전체»로 하면 더 보일 사람(PW-3628). 처음 값일 때만 센다. */
   const hiddenResigned = useMemo(
     () => (status === STATUS_WORKING
-      ? members.filter((m) => !isEmployedRow(m) && passesBase(m, 'all') && valueAxes.every((ax) => axisPasses(ax, m))).length
+      ? members.filter((m) => m.employmentStatus === 'terminated' && passesBase(m, 'all') && valueAxes.every((ax) => axisPasses(ax, m))).length
       : 0),
     [members, passesBase, valueAxes, status],
   );
@@ -9875,7 +9875,7 @@ export default function AdminEmployeesCanvas({
     () =>
       members.filter(
         (m) =>
-          isEmployedRow(m) &&
+          m.employmentStatus !== 'terminated' &&
           // 배지는 «손볼 사람» 수다(기획 §3.0 합집합). 조직이 없는 사람 + 조직장이 빈
           // 조직·대표 미지정 때문에 매니저가 빈 사람(PW-873). 조직장이 비어도 위 조직장이
           // 매니저를 채우는 사람은 세지 않는다 — 그걸 세면 파트를 두는 회사는 늘 켜져 있다.
