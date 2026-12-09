@@ -37,7 +37,7 @@ jobs:
       # push 했으므로, 옛 커밋에서 버전을 올리면 같은 번호를 다시 쓰고 package.json 이 부딪힌다.
       - uses: actions/checkout@v4
         with:
-          ref: main
+          ref: hotfix/pw3691-on-1296  # 이 갈래 그대로 낸다(main 끝을 받지 않는다)
           # check:direct-paint 가 줄마다 쓴 사람(git blame)을 본다 — 얕은 clone 이면 모든 줄이 마지막 작성자로 잡힌다.
           fetch-depth: 0
 
