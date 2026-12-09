@@ -114,7 +114,7 @@
 /* ── 저장 / 매니저 코멘트 ── */
 /* 막힌 이유(.rsx-total-warn)가 [저장] 왼쪽에 붙는다 — 간격은 같은 화면 .rsx-add-head 의 12px (PW-1657). */
 .rsx-save-row { display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
-.rsx-save-btn { padding: 10px 14px; background: var(--bg-brand-solid); border: none; border-radius: 10px; font-family: inherit; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--text-primary-on-brand); cursor: pointer; }
+.rsx-save-btn { padding: 10px 14px; background: var(--bg-brand-solid); border: none; border-radius: 10px; font-family: inherit; font-size: var(--font-size-pds-text-md); font-weight: 600; line-height: 24px; color: var(--text-primary-on-brand); cursor: pointer; }
 /* 누를 수 없음 — design-page 의 disabled 관례 그대로(.seg-item:disabled · .intg-btn:disabled). */
 .rsx-save-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .rsx-comments-section { padding-left: 24px; display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }

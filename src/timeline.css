@@ -5033,7 +5033,7 @@
   border-radius: 10px;
   color: var(--text-primary-on-brand);
   font-family: inherit;
-  font-size: 16px;
+  font-size: var(--font-size-pds-text-md);
   line-height: 24px;
   font-weight: 600;
   cursor: pointer;

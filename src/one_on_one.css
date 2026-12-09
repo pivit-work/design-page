@@ -4950,7 +4950,7 @@ button.ono-add-modal-input { cursor: pointer; }
 /* 연동 확인 동그라미는 글자 묶음에서 12 (17413:26531) */
 .ood-calendar-ok { margin-left: 4px; }
 .ood-schedule-hint { font-size: 14px; font-weight: 400; line-height: 20px; color: var(--text-tertiary); }
-.ood-schedule-btn { padding: 10px 14px; background: var(--bg-brand-solid); border: none; border-radius: 10px; font-family: inherit; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--text-primary-on-brand); cursor: pointer; }
+.ood-schedule-btn { padding: 10px 14px; background: var(--bg-brand-solid); border: none; border-radius: 10px; font-family: inherit; font-size: var(--font-size-pds-text-md); font-weight: 600; line-height: 24px; color: var(--text-primary-on-brand); cursor: pointer; }
 .ono-member-card.is-clickable { cursor: pointer; }
 /* 코칭 지표 칸도 누르면 지난 1on1 목록으로 간다 (PW-1493) — 같은 화면 팀원 카드의 «눌리는 카드» 모양을 값 그대로 쓴다. */
 .ono-kpi-card.is-clickable { cursor: pointer; }
