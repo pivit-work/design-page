@@ -1491,7 +1491,8 @@ export default function AdminInviteModal({
           disabled={!canSend}
           onClick={() => (adminRows.length > 0 ? setConfirmAdmin(true) : doSend())}
         >
-          {sending ? labels.sending : labels.send}
+          {/* 보내는 동안 스피너 + «보내는 중…» — 어드민 초대 정책 §3 «발송 중 | 푸터 버튼 스피너» (pivit-work PW-754 · TC-ONB-111 3) */}
+          {sending ? <span className="dp-busy-inline"><Spinner size={14} />{labels.sending}</span> : labels.send}
         </button>
       </div>
     </div>
