@@ -119,7 +119,7 @@ export function CalibOpinionSummary({ L, op, expanded, onToggle }) {
         {opinionSummaryText(L, op)}
       </Button>
       {op.split && (
-        <StatusBadge tone="warning" className="evs-cw-opinion-split" data-testid="evs-cw-opinion-split">
+        <StatusBadge tone="warning" className="evc-status-badge evs-cw-opinion-split" data-testid="evs-cw-opinion-split">
           {L.cwOpinionSplit}
         </StatusBadge>
       )}
