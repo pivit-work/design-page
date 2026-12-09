@@ -22522,6 +22522,11 @@ button.evmh-step:hover .evmh-step-action {
   border-radius: 0;
   background: none;
 }
+/* [pivit-work PW-3761] 작성 진행이 붙어 멈추지 않으니 그 위를 가리던 덮개도 쓰지 않는다 — 문항지 열 규칙(margin:0)이
+   덮개의 -24px 를 지워 «익명 안내»와 «작성 진행» 사이에 빈 회색 줄(24px)로 드러났다. */
+.evm-root .evm-sheet .evm-review-progress-cover {
+  display: none;
+}
 .evm-root .evm-sheet .evm-write-divider {
   justify-content: flex-start;
   margin: 0;
