@@ -1287,6 +1287,29 @@
     max-height: none;
     overflow: visible;
   }
+  /* «인사 정보» 하위 탭 줄(기본정보 · 조직·재직 정보 · 개인 정보 …) — 바깥 탭 줄(.profile-seg-dock, 11-30)과 같은 규칙.
+     쌓은 창 폭(400 → 탭 칸 312)에 일곱 탭이 다 안 들어가 탭이 줄어들며 «조직·재직 / 정보»가 세 줄로 꺾였다(PW-3273).
+     탭 글자는 한 줄 그대로 두고, 줄에 안 들어가는 탭은 다음 줄로 내린다. 밑줄 막대(.tl-tabs-indicator)는 아래 0 에 붙어
+     둘째 줄이 생기면 마지막 줄 밑으로 가므로, 이 폭에서는 고른 탭 자기 밑에 같은 색·두께로 긋는다. */
+  /* 공용 탭 줄 높이 36(timeline.css .tl-tabs-row)이 뒤에 실려 같은 무게로는 못 이긴다 — 줄 클래스를 겹쳐 둘째 줄까지 품고 긴 밑선도 그 밑에 */
+  .profile-card.is-split .tl-tabs-row.profile-subnav {
+    height: auto;
+  }
+  .profile-card.is-split .profile-subnav .tl-tabs {
+    flex-wrap: wrap;
+    row-gap: 0;
+    min-width: 0;
+  }
+  .profile-card.is-split .profile-subnav .tl-tab {
+    flex: none;
+    white-space: nowrap;
+  }
+  .profile-card.is-split .profile-subnav .tl-tabs-indicator {
+    display: none;
+  }
+  .profile-card.is-split .profile-subnav .tl-tab.is-active {
+    box-shadow: inset 0 -2px 0 var(--colors-foreground-fgSecondary);
+  }
 }
 
 /* 지표 칸 넷(17873:33554) — 탭 칸이 좁으면(440 이하 · 화면 400 의 쌓은 창 328 · 두 단 801~1000 의 탭 칸) 한 줄 넷을 두 줄 둘로.
