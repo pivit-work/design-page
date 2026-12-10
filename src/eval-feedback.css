@@ -1031,3 +1031,7 @@
 .evfb-inbox-cols > :last-child {
   justify-self: end;
 }
+/* pivit-work PW-3757 — [전체] 고르는 줄은 버튼 칸이 없어 마지막이 «담당 매니저» 칸 — 대시보드처럼 왼쪽에 둔다 */
+.evfb-atrisk-cols.is-pick > :last-child {
+  justify-self: stretch;
+}
