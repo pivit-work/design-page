@@ -28173,3 +28173,12 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
 .evs-cw-cmp-cell .dp-badge {
   line-height: var(--line-height-text-sm);
 }
+/* 비교 칸은 좁다 — 문항 이름을 답 위에 얹어 답이 칸 폭을 다 쓴다(표의 펼친 상세는 이름 160 | 답 두 칸). */
+.evs-cw-cmp-cell .evs-qa-row {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-xs);
+}
+/* 창 안에서는 열 머리가 위에 붙는다 — 분포 바까지 붙으면 내렸을 때 열 머리(이름)를 덮는다. */
+.evs-cw-cmp-modal .evs-cw-dist {
+  position: static;
+}
