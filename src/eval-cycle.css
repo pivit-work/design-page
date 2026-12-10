@@ -21629,6 +21629,11 @@ button.evmh-step:focus-visible {
 }
 .evmh-step-body {
   flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  min-width: 0;
+}
 /* PW-3691 · spec-calibration §7.6 · summary 정책 §10.G.2-C · §10.G.11 — 조정 방식 라디오와 위원 의견 칸.
    라디오 짜임(공용 Radio card + 이름/설명 두 줄)과 글씨 값은 내 설정 «선호 설정» 탭(.msc-pref-option*)과 같다 —
    그 CSS 는 설정 화면에서만 실려 여기 같은 값으로 둔다. 셀렉트는 같은 표 .evs-cw-adjust-select 를 그대로 쓴다. */
