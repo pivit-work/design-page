@@ -26,6 +26,7 @@ import {
 import PreferenceTab from './PreferenceTab.jsx';
 import DisplayTab from './DisplayTab.jsx';
 import PersonalTagsField from './PersonalTagsField.jsx';
+import TshirtSizeField from './TshirtSizeField.jsx';
 import { formatEduPeriod, formatYm, fromRange, nowYm, ymNum, isYm } from './educationForm.js';
 import Button from '../shared/Button.jsx';
 import LoadMoreButton from '../shared/LoadMoreButton.jsx';
@@ -307,8 +308,11 @@ const DEFAULT_LABELS = {
     nicknameEnHint: '닉네임의 영문 대응입니다. 비우면 닉네임을 그대로 사용합니다.',
     nicknameEnPlaceholder: '예: David',
     tshirtSize: '티셔츠 사이즈',
-    tshirtSizeHint: '사내 굿즈 발송에 사용됩니다.',
-    tshirtSizePlaceholder: '예: L',
+    tshirtSizeHint: '사내 굿즈 발송에 사용됩니다. 목록에 없는 사이즈는 «직접 입력»을 고르세요.',
+    tshirtSizePlaceholder: '예: XXS, 5XL',
+    tshirtSizeNone: '선택 안 함',
+    tshirtSizeCustom: '직접 입력',
+    tshirtSizeCustomLabel: '티셔츠 사이즈 직접 입력',
     nationalId: '주민등록번호',
     nationalIdHint: '본인·인사담당자만 열람할 수 있습니다. 보기를 누르면 열람 기록이 남습니다.',
     nationalIdEmpty: '미입력',
@@ -2582,14 +2586,8 @@ export default function MySettingsCanvas({
                   </Field>
                   {/* 티셔츠 사이즈 — 굿즈 발송용이라 본인만 쓴다(W62 · my-settings §4.2). */}
                   <Field label={labels.profile.tshirtSize} hint={labels.profile.tshirtSizeHint}>
-                    <TextInput
-                      className="admin-emp-input"
-                      value={draft.tshirtSize || ''}
-                      maxLength={10}
-                      onChange={(e) => setField('tshirtSize')(e.target.value)}
-                      placeholder={labels.profile.tshirtSizePlaceholder}
-                      aria-label={labels.profile.tshirtSize}
-                    />
+                    {/* XS ~ 4XL 드롭다운 + «직접 입력» (PW-3728) */}
+                    <TshirtSizeField value={draft.tshirtSize || ''} onChange={setField('tshirtSize')} labels={labels.profile} />
                   </Field>
                   {/* 주민등록번호 — 입력은 본인만(어드민은 열람만). 저장된 값은 가린 채 두고,
                       바꿀 때는 새 번호를 아래 칸에 넣어 [변경사항 저장]한다.
