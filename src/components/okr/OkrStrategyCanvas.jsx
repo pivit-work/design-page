@@ -59,7 +59,15 @@ import { OkrLabelsContext, makeOkrLabels } from './okr-labels.jsx';
 export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, history, icons, baseUrl = '', onKrUpdate, onSubmitFeedback, onViewAllFeedback, onWriteFeedback, onSave, onAiAutocomplete, canEdit = true, onRefreshInsights, onInsightAction, onCloseInsights, showInsights = true, onToggleInitiative, canEditInitiative = false , focusKrId = null, focusObjectiveId = null, historyEmptyLabel, toolbarAside = null, labels, checkPrerequisites = true, onAiError, aiNotice = null, onAiClick }) {
   // 화면 문구 — 소비자가 번역을 넘긴다(PW-2415). 안 넘기면 종전 한국어.
   const L = useMemo(() => makeOkrLabels(labels), [labels]);
-  const [subTab, setSubTab] = useState('canvas');
+  const [subTab, setSubTab] = useState(focusKrId || focusObjectiveId ? 'company' : 'canvas');
+  // [PW-3739] 목표 · KR 을 가리켜 들어오면(알림 · 평가 «함께한 업무» 줄 `?objective=`) 그 목표가 있는 «전사 OKR» 판을 연다 —
+  // «전략 캔버스»로 열면 가리킨 목표가 화면에 없다. 가리킨 값이 바뀔 때마다 한 번, 그 뒤로는 사용자가 고른 판을 따른다.
+  const focusKey = focusKrId || focusObjectiveId || null;
+  const [seenFocusKey, setSeenFocusKey] = useState(focusKey);
+  if (focusKey !== seenFocusKey) {
+    setSeenFocusKey(focusKey);
+    if (focusKey) setSubTab('company');
+  }
   const [editing, setEditing] = useState(false);
   // AI 응답이 올 «때»의 편집 여부 — 누른 뒤 [편집]을 눌러 쓴 글도 덮지 않으려고 (PW-3055).
   const editingRef = useRef(editing);
