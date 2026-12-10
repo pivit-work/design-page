@@ -129,6 +129,8 @@ export default function OfficeSpace({
   const deskRows = bldgView
     ? drawnRows.flatMap((r) => [...r.desks].sort(byDeskName).map((d) => ({ d, r })))
     : floor ? [...floor.desks].sort(byDeskName).map((d) => ({ d, r: floor })) : [];
+  // 배치를 아직 못 받은 층이 있으면 찾은 것이 없어도 «없다»고 말하지 않는다
+  const desksPending = (bldgView ? drawnRows : floor ? [floor] : []).some((f) => f.deskCount > 0);
   const norm = (s) => String(s || '').trim().toLowerCase();
   const hitP = (x) => !norm(q) || [x.p.name, x.p.unit, x.p.unitPath, x.p.title, x.deskName].some((s) => norm(s).includes(norm(q)));
   const noZero = (s) => norm(s).replace(/(^|\D)0+(?=\d)/g, '$1');
@@ -678,14 +680,14 @@ export default function OfficeSpace({
               </div>
             );
           })}
-          {curTab === 'desk' && !!norm(q) && !deskRows.some((x) => hitD(x.d)) && <div className="osp-list-empty">{L('office.noDeskMatch')}</div>}
+          {curTab === 'desk' && !!norm(q) && !desksPending && !deskRows.some((x) => hitD(x.d)) && <div className="osp-list-empty">{L('office.noDeskMatch')}</div>}
           {curTab === 'area' && areas.map((a) => (
             <div key={a.id} className={`osp-row${a.id === sel ? ' is-on' : ''}`} data-area-row={labelOf(a)} role="button" tabIndex={0} onClick={() => pickArea(a)} onKeyDown={onActKey}>
               <span className="osp-area-name osp-cut">{labelOf(a)}</span>
               <span className="osp-row-side">{kindName[a.kind]}</span>
             </div>
           ))}
-          {curTab === 'area' && floor && areas.length === 0 && <div className="osp-list-empty">{L('office.noAreas')}</div>}
+          {curTab === 'area' && floor && areas.length === 0 && !floor.areaCount && <div className="osp-list-empty">{L('office.noAreas')}</div>}
         </div>
       </aside>
 
