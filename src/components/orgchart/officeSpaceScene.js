@@ -16,6 +16,8 @@ export const FOV = Math.PI / 4.6;
 export const WALK_FOV = Math.PI / 2.9;
 /** 건물 보기 층 사이 */
 export const GAP = 8;
+/** 카메라가 물러날 수 있는 끝 — 건물 보기는 50층을 쌓아도 처음 시야에 다 들어와야 한다(정본 §2 «처음 시야») */
+export const MAX_DIST = { floor: 600, bldg: 2000 };
 
 /** 책상 종류(앉는 자리 수) → 가로 자리 × 줄 — 도면 맞추기(pivit-work PW-3357 · arch-office-space.md §3-A [v1.4]) */
 export const SEAT_GRID = { 1: [1, 1], 2: [1, 2], 4: [2, 2], 6: [3, 2], 8: [4, 2] };
@@ -460,7 +462,7 @@ export function buildScene(f, C, opt = {}) {
  * 처음 시야 — 놓인 것 전체(B · 높이 y0~y1)가 판 안에 다 들어오는 가장 가까운 거리(정본 §2).
  * @param {number} asp 무대 가로 / 세로
  */
-export function fitCam(yaw, pitch, B, y0, y1, asp, fov = FOV) {
+export function fitCam(yaw, pitch, B, y0, y1, asp, fov = FOV, maxDist = MAX_DIST.floor) {
   const half = Math.tan(fov / 2);
   const pts = [B.x0, B.x1].flatMap((x) => [B.z0, B.z1].flatMap((z) => [y0, y1].map((y) => [x, y, z])));
   const cp = Math.cos(pitch), sp = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -477,7 +479,7 @@ export function fitCam(yaw, pitch, B, y0, y1, asp, fov = FOV) {
       });
       return [x0, x1, v0, v1];
     };
-    let lo = 4, hi = 600;
+    let lo = 4, hi = maxDist;
     for (let k = 0; k < 30; k++) { const m = (lo + hi) / 2, [x0, x1, v0, v1] = ext(m); if (x1 - x0 < 1.8 && v1 - v0 < 1.78) hi = m; else lo = m; }
     dist = hi;
     const [x0, x1, v0, v1] = ext(dist), ox = ((x0 + x1) / 2) * half * asp * dist, oy = ((v0 + v1) / 2) * half * dist;

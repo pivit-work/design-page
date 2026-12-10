@@ -10,7 +10,7 @@ import { OrgToolButton } from './OrgCanvasFrame.jsx';
 import { useChromeShiftRect } from './orgChrome.js';
 import { CloseGlyph, MinusGlyph, PlusGlyph } from '../shared/lineIcons.jsx';
 import {
-  FOV, FS, GAP, M4, U, VS, WALK_FOV, blockedBy, boundsOf, buildScene, canDraw3d, centerOf, clampWalk, fitCam,
+  FOV, FS, GAP, M4, MAX_DIST, U, VS, WALK_FOV, blockedBy, boundsOf, buildScene, canDraw3d, centerOf, clampWalk, fitCam,
   floorNo, homeWalk, mix, readRgb, rectOf, solidsOf, toWorld, toneSlots, toneVar, unionOf, crossesWall, walkGate, wallSegsOf, purposeColors,
 } from './officeSpaceScene.js';
 
@@ -30,8 +30,9 @@ import {
  * @param {'loading'|'failed'|'ready'} [props.status]  판 불러오기 상태(정본 §8) — 왼쪽 목록은 받은 만큼 보인다
  * @param {() => void} [props.onRetry]
  * @param {string[]} [props.buildings]  빌딩 순서(필드 옵션 순번). 없으면 받은 층 순서
- * @param {Array<{id: string, building: string, floor: string, desks: object[], areas?: object[], loose?: Array<{id: string, deskName?: string|null, free?: boolean}>}>} props.floors
+ * @param {Array<{id: string, building: string, floor: string, desks: object[], deskCount?: number, areas?: object[], loose?: Array<{id: string, deskName?: string|null, free?: boolean}>}>} props.floors
  *   그림이 있는 층. desks `{ id, name, kind: 'desk'|'room', x, y, rot, seatId }` · areas `{ id, name, kind: 'room'|'open'|'zone', x, y, w, h }`
+ *   · deskCount = 배치를 아직 못 받은 층의 책상 수(목록이 아는 값) — 없으면 desks 를 센다
  *   · loose = 그림에 자리가 없는 그 층 사람(자유석이면 deskName 없음 · 배치도에 없는 책상이면 그 이름)
  * @param {Array<{building: string, floor: string, people: Array<{id: string, deskName?: string|null, free?: boolean}>}>} [props.plain]  그림이 없는 층(org)
  * @param {(id: string) => object|null} [props.personOf]  `{ id, name, initials, title, unit, unitPath, group, tone, top, topTone, badges: [{label, tone: 'ceo'|'top'|'tl'}], lead, squads }`
@@ -58,6 +59,8 @@ import {
  * @param {import('react').ReactNode} [props.noBuildingsLink]  빌딩 없음 뒤(어드민만)
  * @param {object|function} [props.labels]
  */
+const deskN = (f) => f.deskCount ?? f.desks.length;
+
 export default function OfficeSpace({
   mode = 'org', status = 'ready', onRetry, buildings: buildingOrder, floors = [], plain = [], personOf = () => null,
   groups = [], tops = [], assetsOf, onOpenPerson, onOpenDesk, onPickDesk, onPickArea,
@@ -74,7 +77,7 @@ export default function OfficeSpace({
   }, [buildingOrder, floors, plain]);
   const seatedN = (f) => f.desks.filter((d) => d.seatId && personOf(d.seatId)).length;
   // 빌딩을 고를 때 여는 층 — 조직도는 앉은 사람이 가장 많은 층(근무지 정책 §3), 회사 자산은 책상이 가장 많은 층(정책서 §4 «빌딩 고르기»)
-  const most = (list) => [...list].sort((a, b) => (org ? seatedN(b) - seatedN(a) : b.desks.length - a.desks.length))[0] || null;
+  const most = (list) => [...list].sort((a, b) => (org ? seatedN(b) - seatedN(a) : deskN(b) - deskN(a)))[0] || null;
   const plainKey = (f) => `x:${f.building}|${f.floor || ''}`;
   const firstRow = () => {
     const f = floors.find((x) => x.id === initialFloorKey);
@@ -146,7 +149,7 @@ export default function OfficeSpace({
   const dim = (p) => (grp && (!p || keyOf(p) !== grp)) || (norm(q) && org && p && !hitP({ p, deskName: deskNameOf.get(p.id) ?? null }));
   const selDesk = (floor && floor.desks.find((d) => d.id === sel)) || null;
   const selPerson = selDesk && selDesk.seatId ? personOf(selDesk.seatId) : null;
-  const cntOf = (r) => (org ? L('office.countPeople', { count: rowHead(r) }) : r.drawn ? L('office.countDesks', { count: r.desks.length }) : '');
+  const cntOf = (r) => (org ? L('office.countPeople', { count: rowHead(r) }) : r.drawn ? L('office.countDesks', { count: deskN(r) }) : '');
   const floorName = (r) => r.floor || L('office.floorUnset');
 
   useEffect(() => { if (onView) onView(v); }, [v]);
@@ -168,8 +171,9 @@ export default function OfficeSpace({
   const b3 = floor ? toWorld(boundsOf(floor)) : null;
   const unionB = unionOf(drawnRows);
   const asp = () => (wrap.current ? wrap.current.clientWidth / Math.max(1, wrap.current.clientHeight) : 1.4);
+  const maxDist = v === 'bldg' ? MAX_DIST.bldg : MAX_DIST.floor;
   const homeCam = () => {
-    if (v === 'bldg') return fitCam(-0.62, 0.46, toWorld(unionB), 0, (drawnRows.length - 1) * GAP + 0.6, asp(), 0.26);
+    if (v === 'bldg') return fitCam(-0.62, 0.46, toWorld(unionB), 0, (drawnRows.length - 1) * GAP + 0.6, asp(), 0.26, maxDist);
     return fitCam(-0.5, 0.82, b3, 0, 2.5, asp());
   };
   const solids = solidsOf(floor);
@@ -310,7 +314,7 @@ export default function OfficeSpace({
       e.preventDefault();
       const c = cam.current;
       if (!c) return;
-      if (c.walk) step(-Math.sign(e.deltaY) * 0.5, 0); else c.orbit.dist = Math.max(4, Math.min(600, c.orbit.dist * Math.exp(e.deltaY * 0.0012)));
+      if (c.walk) step(-Math.sign(e.deltaY) * 0.5, 0); else c.orbit.dist = Math.max(4, Math.min(maxDist, c.orbit.dist * Math.exp(e.deltaY * 0.0012)));
       kick();
     };
     el.addEventListener('wheel', onWheel, { passive: false });
@@ -417,7 +421,7 @@ export default function OfficeSpace({
   const zoomBy = (k) => {
     const c = cam.current;
     if (!c) return;
-    if (c.walk) step(k < 1 ? 0.8 : -0.8, 0); else fly({ dist: Math.max(4, Math.min(600, c.orbit.dist * k)) }, 220);
+    if (c.walk) step(k < 1 ? 0.8 : -0.8, 0); else fly({ dist: Math.max(4, Math.min(maxDist, c.orbit.dist * k)) }, 220);
   };
   const fit = () => { if (!cam.current) return; setSel(null); fly(cam.current.walk ? homeWalk(floor) : homeCam(), 420); };
 
@@ -475,7 +479,7 @@ export default function OfficeSpace({
 
   const head = (() => {
     if (bldgView) {
-      const total = org ? drawnRows.reduce((s, f) => s + rowHead(f), 0) : drawnRows.reduce((s, f) => s + f.desks.length, 0);
+      const total = org ? drawnRows.reduce((s, f) => s + rowHead(f), 0) : drawnRows.reduce((s, f) => s + deskN(f), 0);
       return L(org ? 'office.bldgSummaryOrg' : 'office.bldgSummaryAssets', { floors: drawnRows.length, count: total });
     }
     if (floor) {
