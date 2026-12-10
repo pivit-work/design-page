@@ -1117,11 +1117,13 @@ export default function SquadPillarStage({
   // 집자마자 누르거나 키를 치면 그 동작이 옛 배율에서 시작하지 않게 먼저 넘긴다
   useEffect(() => {
     const flush = () => { if (pinch.current) flushSync(commitPinch); };
+    // 보조 키(Ctrl 등) · 누르고 있어 되풀이되는 키는 거른다 — 마우스 Ctrl+휠은 Ctrl 을 누른 채라 되풀이 keydown 이 와, 그때마다 넘기면 다시 끊겼다
+    const onKey = (e) => { if (!e.repeat && !['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) flush(); };
     window.addEventListener('mousedown', flush, true);
-    window.addEventListener('keydown', flush, true);
+    window.addEventListener('keydown', onKey, true);
     return () => {
       window.removeEventListener('mousedown', flush, true);
-      window.removeEventListener('keydown', flush, true);
+      window.removeEventListener('keydown', onKey, true);
       clearTimeout(pinch.current?.timer);
     };
   }, [commitPinch]);
