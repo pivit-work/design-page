@@ -75,18 +75,21 @@ function CycleBox({ box, L, onOpenCycle, onCreate, onOpenSession, onManageSessio
           <span data-testid="evs-cbx-sessions">{fmt(L.boxSessions, { n: box.sessionCount })}</span>
         </div>
       </div>
-      {box.expanded && (
+      {box.expanded && (() => {
+        // 캘리브레이션이 닫힌 사이클(리포트 검수 뒤 · 완료)은 새 위원회를 만들 수 없다 — 사이클 안 화면도 같은 판정(PW-1044).
+        const creatable = !!onCreate && box.creatable !== false;
+        return (
         <div className="evs-cbx-body">
           <div className="evs-cbx-body-head">
             <h4 className="evs-cbx-body-title">{L.boxCommittee}</h4>
-            {onCreate && (
+            {creatable && (
               <Button variant="primary" size="sm" onClick={() => onCreate(box.cycleId)} data-testid="evs-cbx-create">
                 {L.boxCreate}
               </Button>
             )}
           </div>
           {box.sessions.length === 0 ? (
-            <p className="evs-cbx-none" data-testid="evs-cbx-none">{L.boxNoCommittee}</p>
+            creatable ? <p className="evs-cbx-none" data-testid="evs-cbx-none">{L.boxNoCommittee}</p> : null
           ) : (
             <div className="evs-cw-landing evs-cbx-sessions">
               {box.sessions.map((s) => (
@@ -106,7 +109,8 @@ function CycleBox({ box, L, onOpenCycle, onCreate, onOpenSession, onManageSessio
             </div>
           )}
         </div>
-      )}
+        );
+      })()}
     </section>
   );
 }
@@ -114,7 +118,7 @@ function CycleBox({ box, L, onOpenCycle, onCreate, onOpenSession, onManageSessio
 /**
  * props
  *   state      'loading' | 'error' | 'ok'
- *   boxes      [{ cycleId, name, period, status: 'in_progress'|'done', sessionCount, appealCount, expanded, sessions }]
+ *   boxes      [{ cycleId, name, period, status: 'in_progress'|'done', sessionCount, appealCount, expanded, sessions, calibrationStarted?, creatable? }]
  *   hr         인사 담당자 화면이면 true — 목록 제목만 다르다
  *   onOpenCycle(cycleId) · onRetry() · onCreate(cycleId) · onOpenSession(cycleId, sessionId) · onManageSession(cycleId, sessionId)
  *   labels     앱이 넘기는 문구(없으면 기본값)
