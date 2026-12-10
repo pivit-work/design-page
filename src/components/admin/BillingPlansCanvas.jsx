@@ -1925,7 +1925,7 @@ export default function BillingPlansCanvas({
             <span>
               {seatPick ? labels.registeredSeatsLine(seatMin) : labels.currentActiveSeats(activeSeats)}
               {seats !== seatBase && (
-                <b style={{ color: seats > seatBase ? T.accentText : T.amber, marginLeft: 6 }}>
+                <b style={{ color: seats > seatBase ? T.accentText : T.amber, marginLeft: 'var(--spacing-sm)' }}>
                   {labels.seatDelta(seats, seats - seatBase)}
                 </b>
               )}
