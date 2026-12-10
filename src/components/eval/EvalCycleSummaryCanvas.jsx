@@ -642,6 +642,14 @@ const DEFAULT_LABELS = {
   nbTitle: '승진 × 보상 9블록 (이름 표출)',
   nbWorkspaceOpen: '승진 9블록 매트릭스',
   cwClose: '닫기',
+  // pivit-work PW-3741 · spec-calibration §7.5.1 — 어필은 그 세션 안에서 본다(`cwAppealPlacement="session"`)
+  cwSessionAppealCount: '어필 {n}건',
+  cwSessionAppealsTitle: '어필 재검토 대기 {n}건',
+  cwSessionAppealsHint: '카드를 누르면 표 옆에서 판단 자료를 보고 결정합니다',
+  cwSessionAppealsHintLocked: '카드를 누르면 표 옆에서 판단 자료를 보고 결정합니다 · 등급 표는 확정 완료로 잠겨 있습니다',
+  cwAppealPanelCloseCta: '패널 닫기',
+  cwStatusWithdrawn: '철회됨',
+  cwReviewOnlyNoteSubstitute: '조회 전용입니다. 위원장 본인 등급에 걸린 어필이라 수용·반려는 위원장 승계 순서의 첫 위원이 합니다.',
   nbXUrgent: '시급한 보상',
   nbXModerate: '어느 정도 필요',
   nbXMaintain: '현 수준 유지',
@@ -1248,6 +1256,27 @@ function calibScopeLabel(scope, L) {
  * 이의(어필) 상태 — 수용·반려만 결정된 것이다. 대기(pending)와 위원이 열어 본 재검토 중(reviewing)은
  * 인박스에 남는다(PW-1612). 옛 값 'open' 도 대기로 읽힌다.
  */
+/**
+ * pivit-work PW-3741 · spec-calibration §7.5.1 «옆 패널» — 등급 표 오른쪽에 어필 재검토 패널. 패널이 없으면 표를 감싸지 않는다
+ * (세션 카드의 `is-split` 자식 선택자가 그대로 맞게).
+ */
+function CwAppealSplit({ panel, children }) {
+  if (!panel) return children;
+  return (
+    <div className="evs-cw-appeal-split" data-testid="evs-cw-appeal-split">
+      <div className="evs-cw-appeal-split-main">{children}</div>
+      <aside className="evs-cw-appeal-panel" data-testid="evs-cw-appeal-panel">
+        {panel}
+      </aside>
+    </div>
+  );
+}
+
+/** PW-3741 §7.5.1 «결정 전 철회» — 철회된 구성원 이의는 대기 카드 · 세션 카드 건수에서 뺀다(패널은 «본인이 철회했습니다»로 남는다). */
+function isObjectionWithdrawn(a) {
+  return a.source === 'member_objection' && !!a.objection && (a.objection.status === 'withdrawn' || !!a.objection.withdrawnAt);
+}
+
 function isAppealDecided(status) {
   return status === 'accepted' || status === 'rejected';
 }
@@ -1256,7 +1285,7 @@ function isAppealDecided(status) {
 function AppealSourceBadge({ source, L }) {
   const member = source === 'member_objection';
   return (
-    <StatusBadge tone="neutral" className="evs-cw-appeal-badge" data-testid="evs-cw-appeal-source">
+    <StatusBadge tone="neutral" className="evs-cw-appeal-badge is-source" data-testid="evs-cw-appeal-source">
       {member ? L.cwAppealSourceMember : L.cwAppealSourceManager}
     </StatusBadge>
   );
@@ -3152,6 +3181,12 @@ export default function EvalCycleSummaryCanvas({
    */
   cwAppealPresentation = 'inline',
   /**
+   * pivit-work PW-3741 · spec-calibration §7.5.1 — `'session'` 이면 조견표 위 어필 인박스를 걷고, 세션 카드에 «어필 N건»,
+   * 세션 안 등급 표 위에 대기 어필 카드 묶음, 카드를 누르면 표를 그대로 둔 채 오른쪽 옆 패널(폭 420)에서 재검토한다.
+   * 안 주면(`'inbox'`) 종전 인박스 + 재검토 화면(`cwAppealPresentation`) 그대로다.
+   */
+  cwAppealPlacement = 'inbox',
+  /**
    * 2026-12-09 사용자 요청 «아코디언으로 펼쳐지는 게 따로 논다 — + 버튼을 지우고 줄 전체를 눌러 그 위에 모달로».
    * `'modal'` 이면 줄 끝 [+]/[−] 열과 «모두 펼치기 · 모두 접기»를 그리지 않고, 줄의 빈 자리(조정 고르기 · 가/부 같은 조작 밖)를
    * 누르거나 줄에서 Enter 를 치면 그 대상자 정보 상자(§4.5)를 가운데 창으로 띄운다. 한 번에 한 명 — 열 때
@@ -3358,8 +3393,9 @@ export default function EvalCycleSummaryCanvas({
   const cwSessionModal = cwSessionPresentation === 'modal' && !!selectedCalibSessionId;
   const cwDetailModal = cwDetailPresentation === 'modal';
   const cwSessionInline = !!selectedCalibSessionId && !cwSessionModal;
-  const cwAppealModal = cwAppealPresentation === 'modal' && !!selectedAppealId;
-  const cwAppealInline = !!selectedAppealId && !cwAppealModal;
+  const cwAppealInSession = cwAppealPlacement === 'session';
+  const cwAppealModal = !cwAppealInSession && cwAppealPresentation === 'modal' && !!selectedAppealId;
+  const cwAppealInline = !cwAppealInSession && !!selectedAppealId && !cwAppealModal;
   // 요약 정책 §2·§3 — 탭마다 열리는 사이클 단계가 다르다. 상태를 모르면(사이클 없음) 막지 않는다.
   const gateStatus = tabGateStatus(cycle);
   const periodEmpty = !workspaceOnly && noPeriodData;
@@ -3387,6 +3423,20 @@ export default function EvalCycleSummaryCanvas({
     setReviewGrade('');
     setReviewError('');
   };
+  // PW-3741 — 옆 패널은 카드끼리 바로 넘어가므로, 다른 건을 열면 앞 건에 적던 메모 · 고른 등급 · 오류 줄을 비운다
+  const [reviewFor, setReviewFor] = useState(selectedAppealId);
+  // 보낸 결정의 응답이 늦게 와도, 그사이 다른 카드를 열었으면 그 카드 칸을 건드리지 않는다
+  const openAppealRef = useRef(selectedAppealId);
+  useEffect(() => {
+    openAppealRef.current = selectedAppealId;
+  }, [selectedAppealId]);
+  if (reviewFor !== selectedAppealId) {
+    setReviewFor(selectedAppealId);
+    setReviewSaving(false);
+    setReviewNote('');
+    setReviewGrade('');
+    setReviewError('');
+  }
   // §10.G4 캘리 테이블 행 펼침(아코디언)
   // §4.5 행마다 +/− 로 펼치고, 표 위 「모두 펼치기/모두 접기」로 한꺼번에 — 여러 행이 함께 열린다.
   // 세션을 바꾸면 펼침은 비어서 시작한다 — 펼친 세션을 함께 기억해 다른 세션이면 버린다.
@@ -4206,6 +4256,377 @@ export default function EvalCycleSummaryCanvas({
   };
 
   const showHeadCard = !!headCard && !workspaceOnly;
+  // 어필 한 건 줄 — 조견표 위 인박스(세션 이름 있음)와 PW-3741 세션 안 카드 묶음(세션 이름 없음 · 고르면 옆 패널)이 같이 쓴다.
+  const renderAppealRow = (a, { withSession = false, selected = false } = {}) => (
+                        <button
+                          type="button"
+                          key={a.id}
+                          className={`evs-cw-appeal${selected ? ' is-selected' : ''}`}
+                          aria-pressed={cwAppealInSession ? selected : undefined}
+                          onClick={() => (selected ? closeAppeal() : onSelectAppeal?.(a.id))}
+                          data-testid="evs-cw-appeal"
+                        >
+                          <StatusBadge className="evs-cw-appeal-badge" data-status={a.status}>
+                            {appealWaitingText(a.status, L)}
+                          </StatusBadge>
+                          <AppealSourceBadge source={a.source} L={L} />
+                          <div className="evs-cw-appeal-main">
+                            <div className="evs-cw-appeal-name">
+                              {a.memberName}
+                              <span className="evs-cw-appeal-sub">
+                                {[a.job, a.team].filter((v) => v && String(v).trim()).map((v) => ` · ${v}`).join('')}
+                              </span>
+                            </div>
+                            <div className="evs-cw-appeal-meta" data-testid="evs-cw-appeal-meta">
+                              {/* §7.5 인박스 줄 — 세션 · 전→후 · 제출 매니저 · 시각 */}
+                              {withSession && (a.sessionName || L.cwAppealNoSession) ? `${a.sessionName || L.cwAppealNoSession} · ` : ''}
+                              {a.fromGradeLabel && a.toGradeLabel
+                                ? <>{a.fromGradeLabel} <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span> {a.toGradeLabel}{' · '}</>
+                                : ''}
+                              {a.source === 'member_objection'
+                                ? appealRaiserText(a, L)
+                                : `${a.raisedByName ? `${a.raisedByName} ` : ''}${L.cwAppealRaisedSuffix}`}
+                              {a.createdAt ? ` · ${fmtDateTime(a.createdAt)}` : ''}
+                              {/* pivit-work PW-2636 · §7.5.5 — 구성원 이의는 답변 기한을 목록에서 보인다(결정 입력자가 지키는 값). */}
+                              {a.source === 'member_objection' && a.objection?.dueAt
+                                ? ` · ${fmt(L.cwAppealObjectionDue, { date: objDate(a.objection.dueAt) })}`
+                                : ''}
+                            </div>
+                          </div>
+                          <span className="evs-cw-appeal-cta">{selected ? L.cwAppealPanelCloseCta : <>{L.cwAppealReviewCta}<ChevronRightIcon size={14} /></>}</span>
+                        </button>
+  );
+
+  // §10.G5 어필 1인 재검토 — 인박스 자리 · 큰 창 · PW-3741 세션 표 옆 패널이 같이 쓴다.
+  const renderAppealReview = () => {
+                const appeal = gradeAppeals.find((a) => a.id === selectedAppealId);
+                if (!appeal) return null;
+                const decided = isAppealDecided(appeal.status);
+                const gradeOpts = (appealGradeOptions ?? gradeDistribution).map((d) => ({
+                  gradeKey: d.gradeKey,
+                  label: d.label,
+                }));
+                // PW-966 — 결과를 받은 «뒤에» 메모를 비운다. 예전에는 보내자마자 비워서,
+                // 실패하면 적은 검토 메모가 사라지고 안내도 없었다.
+                const submit = (decision) => {
+                  if (!reviewNote.trim() || reviewSaving) return;
+                  setReviewError('');
+                  setReviewSaving(true);
+                  Promise.resolve(
+                    onReviewAppeal?.(appeal.id, {
+                      decision,
+                      reviewNote: reviewNote.trim(),
+                      newGradeKey:
+                        decision === 'accept' ? reviewGrade || undefined : undefined,
+                    }),
+                  ).then(
+                    () => {
+                      if (openAppealRef.current !== appeal.id) return;
+                      setReviewSaving(false);
+                      setReviewNote('');
+                      setReviewGrade('');
+                    },
+                    (err) => {
+                      if (openAppealRef.current !== appeal.id) return;
+                      setReviewSaving(false);
+                      setReviewError(failureText(err, L.cwReviewFailed));
+                    },
+                  );
+                };
+                const statusTone = decided
+                  ? appeal.status === 'accepted'
+                    ? 'green'
+                    : 'red'
+                  : 'accent';
+                // pivit-work PW-2636 · §7.5.5 — 출처 «구성원 이의» 건은 어필 내용·결정 칸을 공용 칸으로 바꾼다.
+                const obj = appeal.source === 'member_objection' ? appeal.objection : null;
+                // PW-3741 · spec-calibration §7.5.1 «결정 전 철회» — 철회된 이의는 머리 딱지도 «철회됨»(본문은 «본인이 철회했습니다»)
+                const withdrawn = isObjectionWithdrawn(appeal);
+                const statusText = decided
+                  ? appealDecidedText(appeal, L)
+                  : withdrawn
+                    ? L.cwStatusWithdrawn
+                    : appealWaitingText(appeal.status, L);
+                return (
+                  <div className="evs-cw-review" data-testid="evs-cw-review">
+                    <div className="evs-cw-review-head">
+                      {/* 큰 창으로 뜨면 돌아가기는 창의 닫기 X 가 맡는다 */}
+                      {!cwAppealModal && !cwAppealInSession && (
+                      <button
+                        type="button"
+                        className="evc-btn is-ghost"
+                        onClick={closeAppeal}
+                        data-testid="evs-cw-appeal-back"
+                      >
+                        {L.cwBackToInbox}
+                      </button>
+                      )}
+                      <div className="evs-cw-review-title">
+                        {L.cwAppealTitle} · {appeal.memberName}
+                      </div>
+                      <span className="evs-cw-review-sub">
+                        {[appeal.job, appeal.team].filter((v) => v && String(v).trim()).join(' · ')}
+                      </span>
+                      <StatusBadge
+                        className={
+                          decided
+                            ? `evs-cw-status tone-${statusTone} evs-cw-review-status`
+                            : withdrawn
+                              ? 'evs-cw-status tone-muted evs-cw-review-status'
+                              : 'evs-cw-appeal-badge evs-cw-review-status'
+                        }
+                      >
+                        {statusText}
+                      </StatusBadge>
+                      {/* PW-3741 · summary.policy §10.G.2 «옆 패널» — 위 오른쪽 [닫기](닫으면 표만 남는다) */}
+                      {cwAppealInSession && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          
+                          onClick={closeAppeal}
+                          data-testid="evs-cw-appeal-close"
+                        >
+                          {L.cwClose}
+                        </Button>
+                      )}
+                    </div>
+                    <div className="evc-card evs-cw-review-card">
+                      <div className="evs-cw-review-grid">
+                        <div>
+                          <div className="evs-cw-review-k">{L.cwAppealRaisedBy}</div>
+                          <div className="evs-cw-review-v">{appealRaiserText(appeal, L) || ''}</div>
+                        </div>
+                        <div>
+                          <div className="evs-cw-review-k">{L.cwAppealFromTo}</div>
+                          <div className="evs-cw-review-v">
+                            {appeal.fromGradeLabel ? (
+                              <StatusBadge className="evs-cw-badge tone-muted">
+                                {appeal.fromGradeLabel}
+                              </StatusBadge>
+                            ) : !appeal.toGradeLabel && appeal.currentGradeLabel ? (
+                              // pivit-work PW-2636 — 위원회가 조정하지 않은 등급에 낸 구성원 이의는 근거 기록이 없다.
+                              // 빈칸 대신 지금 확정 등급을 보인다.
+                              <StatusBadge className="evs-cw-badge tone-muted" data-testid="evs-cw-review-current-grade">
+                                {appeal.currentGradeLabel}
+                              </StatusBadge>
+                            ) : (
+                              appeal.toGradeLabel ? L.noneLabel : ''
+                            )}
+                            {appeal.toGradeLabel ? (
+                              <>
+                                {' '}
+                                <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span>{' '}
+                                <StatusBadge className="evs-cw-badge tone-accent">
+                                  {appeal.toGradeLabel}
+                                </StatusBadge>
+                              </>
+                            ) : null}
+                          </div>
+                        </div>
+                      </div>
+                      {obj ? (
+                        /* 대상 · 사유 원문 · 증빙 · 공개 시작 단계(평가 라인 차수별 «보는지») · 의견(시각순) + 입력칸 */
+                        <div data-testid="evs-cw-review-objection">
+                          <ObjectionContent
+                            item={obj}
+                            showLine
+                            fmtDate={objDate}
+                            onDownload={(f) => onObjectionDownload?.(appeal, f)}
+                            labels={objectionLabels}
+                            opinionSlot={
+                              obj.canOpinion && !obj.decision && !obj.withdrawnAt && obj.status !== 'withdrawn' ? (
+                                <ObjectionOpinionInput
+                                  key={appeal.id}
+                                  onSubmit={(body) => Promise.resolve(onObjectionOpinion?.(appeal, body))}
+                                  maxLength={objectionOpinionMaxLength}
+                                  labels={objectionLabels}
+                                />
+                              ) : null
+                            }
+                          />
+                        </div>
+                      ) : (
+                        <div className="evs-cw-review-reason">
+                          <div className="evs-cw-review-k">
+                            {appeal.source === 'member_objection' ? L.cwAppealMemberReasonLabel : L.cwAppealReasonLabel}
+                          </div>
+                          <div className="evs-cw-review-reason-body">{appeal.reason}</div>
+                        </div>
+                      )}
+                      {appeal.originalNote ? (
+                        <div className="evs-cw-review-reason" data-testid="evs-cw-review-original-note">
+                          <div className="evs-cw-review-k">{L.cwAppealOriginalNote}</div>
+                          <div className="evs-cw-review-reason-body">{appeal.originalNote}</div>
+                        </div>
+                      ) : null}
+                      {/* §7.5 ② 재검토 판단 자료 — blind 판정 방지 */}
+                      <div className="evs-cw-review-context" data-testid="evs-cw-review-context">
+                        <div className="evs-cw-review-k">{L.cwAppealContextTitle}</div>
+                        {appealMemberDetail && (
+                          <div className="evs-cw-review-grid">
+                            <div>
+                              <div className="evs-cw-review-k">{L.cwDetailSelf}</div>
+                              <div className="evs-cw-review-v">
+                                {answerSummary(appealMemberDetail.self?.answers, 400, L) || L.cwDetailEmpty}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="evs-cw-review-k">{L.cwDetailManager}</div>
+                              <div className="evs-cw-review-v">
+                                {answerSummary(appealMemberDetail.manager?.answers, 400, L) || L.cwDetailEmpty}
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                        <div className="evs-cw-review-k">{L.cwAppealTrend}</div>
+                        <div className="evs-cw-review-trend" data-testid="evs-cw-review-trend">
+                          {(appeal.gradeTrend ?? []).length === 0
+                            ? L.cwAppealTrendEmpty
+                            : appeal.gradeTrend.map((t, ti) => (
+                                <span key={ti} className="evs-cw-review-trend-pt">
+                                  {t.cycleName} {t.gradeLabel ?? ''}
+                                </span>
+                              ))}
+                        </div>
+                        <div className="evs-cw-review-k">{L.cwAppealDistribution}</div>
+                        {(appeal.sessionDistribution ?? []).length === 0 ? (
+                          <div className="evs-cw-review-v">{L.cwAppealDistributionEmpty}</div>
+                        ) : (
+                          <div className="evs-cw-review-dist" data-testid="evs-cw-review-dist">
+                            {appeal.sessionDistribution.map((d) => (
+                              <StatusBadge
+                                key={d.gradeKey}
+                                className={`evs-cw-badge ${d.gradeKey === appeal.currentGradeKey ? 'tone-accent is-current' : 'tone-muted'}`}
+                                data-testid={d.gradeKey === appeal.currentGradeKey ? 'evs-cw-review-dist-current' : undefined}
+                              >
+                                {d.label} {d.count}
+                              </StatusBadge>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {obj ? (
+                        obj.status === 'withdrawn' || obj.withdrawnAt ? (
+                          <div className="evs-cw-review-readonly" data-testid="evs-cw-objection-withdrawn">
+                            {L.cwObjectionWithdrawn}
+                          </div>
+                        ) : obj.decision ? (
+                          <ObjectionDecisionResult decision={obj.decision} fmtDate={objDate} labels={objectionLabels} />
+                        ) : obj.canDecide ? (
+                          <ObjectionDecisionForm
+                            key={appeal.id}
+                            item={obj}
+                            grades={gradeOpts}
+                            shareCandidates={obj.shareCandidates ?? []}
+                            aiSummary={obj.aiSummary ?? null}
+                            aiOmitted={!!obj.aiSummaryOmitted}
+                            onSubmit={(input) => Promise.resolve(onObjectionDecide?.(appeal, input))}
+                            maxLength={objectionDecisionMaxLength}
+                            labels={objectionLabels}
+                          />
+                        ) : (
+                          <div className="evs-cw-review-readonly" data-testid="evs-cw-objection-inputter">
+                            {obj.inputter === 'hr' ? L.cwObjectionInputterHr : L.cwObjectionInputterChair}
+                          </div>
+                        )
+                      ) : decided ? (
+                        <div className="evs-cw-review-decided">
+                          <div className="evs-cw-review-k">
+                            {L.cwReviewedByLabel}
+                            {appeal.reviewedByName ? ` · ${appeal.reviewedByName}` : ''}
+                            {appeal.reviewedAt ? ` · ${fmtDateTime(appeal.reviewedAt)}` : ''}
+                          </div>
+                          {/* PW-2477 · §7.5.3 결정 결과 — 수용하며 고른 재조정 등급(결정 폼의 「새 등급」 줄 모양). */}
+                          {appeal.revisedGradeLabel && (
+                            <div className="evs-cw-review-row" data-testid="evs-cw-review-revised">
+                              <span className="evs-cw-review-k">{L.cwNewGradeLabel}</span>
+                              <span className="evs-cw-review-v">{appeal.revisedGradeLabel}</span>
+                            </div>
+                          )}
+                          <div className="evs-cw-review-v">{appeal.reviewNote}</div>
+                        </div>
+                      ) : appealCanReview ? (
+                        <div className="evs-cw-review-form">
+                          <div className="evs-cw-review-k">{L.cwReviewDecisionTitle}</div>
+                          <div className="evs-cw-review-row">
+                            <span className="evs-cw-review-k">{L.cwNewGradeLabel}</span>
+                            <Select
+                              className="evs-cw-create-input"
+                              data-testid="evs-cw-review-grade"
+                              value={reviewGrade}
+                              onChange={(e) => setReviewGrade(e.target.value)}
+                            >
+                              <option value="">{''}</option>
+                              {gradeOpts.map((g) => (
+                                <option key={g.gradeKey} value={g.gradeKey}>
+                                  {g.label}
+                                </option>
+                              ))}
+                            </Select>
+                          </div>
+                          <textarea
+                            className="evs-cw-review-note"
+                            data-testid="evs-cw-review-note"
+                            placeholder={L.cwReviewNotePlaceholder}
+                            value={reviewNote}
+                            onChange={(e) => setReviewNote(e.target.value)}
+                            rows={3}
+                          />
+                          {reviewError && (
+                            <div
+                              className="evs-cw-review-error"
+                              role="alert"
+                              data-testid="evs-cw-review-error"
+                            >
+                              {reviewError}
+                            </div>
+                          )}
+                          <div className="evs-cw-review-actions">
+                            <button
+                              type="button"
+                              className="evc-btn is-ghost"
+                              disabled={!reviewNote.trim() || reviewSaving}
+                              onClick={() => submit('reject')}
+                              data-testid="evs-cw-appeal-reject"
+                            >
+                              {L.cwReject}
+                            </button>
+                            <button
+                              type="button"
+                              className="evc-btn is-primary"
+                              disabled={!reviewNote.trim() || reviewSaving}
+                              onClick={() => submit('accept')}
+                              data-testid="evs-cw-appeal-accept"
+                            >
+                              {L.cwAccept}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="evs-cw-review-readonly">
+                          {/* pivit-work PW-3674 — 위원장 본인 등급에 걸린 매니저 어필은 승계 순서 첫 위원이 정한다(서버 `substituteDecider`) */}
+                          {appeal.substituteDecider ? L.cwReviewOnlyNoteSubstitute : L.cwReviewOnlyNote}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+  };
+
+  // pivit-work PW-3741 · spec-calibration §7.5.1 — 그 세션의 결정 대기 어필(서버가 보는 사람 기준으로 이미 거른 목록).
+  const sessionPendingAppeals = (sid) =>
+    sid
+      ? gradeAppeals
+          .filter((a) => !isAppealDecided(a.status) && !isObjectionWithdrawn(a) && a.sessionId === sid)
+          .sort((x, y) => String(y.createdAt ?? '').localeCompare(String(x.createdAt ?? '')))
+      : [];
+  const panelAppeal =
+    cwAppealInSession && selectedAppealId
+      ? gradeAppeals.find((a) => a.id === selectedAppealId && a.sessionId === selectedCalibSessionId) ?? null
+      : null;
+
   return (
     <div className="evc-root">
       {showHeadCard ? (
@@ -5713,7 +6134,7 @@ export default function EvalCycleSummaryCanvas({
               </ModalShell>
             )}
 
-            {selectedAppealId && (
+            {selectedAppealId && !cwAppealInSession && (
             <EvalCalibSheetModal
               asModal={cwAppealModal}
               ariaLabel={gradeAppeals.find((a) => a.id === selectedAppealId)?.memberName ?? ''}
@@ -5722,291 +6143,7 @@ export default function EvalCycleSummaryCanvas({
               testId="evs-cw-appeal-modal"
             >
               {/* G5 — 어필 1인 재검토 */}
-              {(() => {
-                const appeal = gradeAppeals.find((a) => a.id === selectedAppealId);
-                if (!appeal) return null;
-                const decided = isAppealDecided(appeal.status);
-                const gradeOpts = (appealGradeOptions ?? gradeDistribution).map((d) => ({
-                  gradeKey: d.gradeKey,
-                  label: d.label,
-                }));
-                // PW-966 — 결과를 받은 «뒤에» 메모를 비운다. 예전에는 보내자마자 비워서,
-                // 실패하면 적은 검토 메모가 사라지고 안내도 없었다.
-                const submit = (decision) => {
-                  if (!reviewNote.trim() || reviewSaving) return;
-                  setReviewError('');
-                  setReviewSaving(true);
-                  Promise.resolve(
-                    onReviewAppeal?.(appeal.id, {
-                      decision,
-                      reviewNote: reviewNote.trim(),
-                      newGradeKey:
-                        decision === 'accept' ? reviewGrade || undefined : undefined,
-                    }),
-                  ).then(
-                    () => {
-                      setReviewSaving(false);
-                      setReviewNote('');
-                      setReviewGrade('');
-                    },
-                    (err) => {
-                      setReviewSaving(false);
-                      setReviewError(failureText(err, L.cwReviewFailed));
-                    },
-                  );
-                };
-                const statusTone = decided
-                  ? appeal.status === 'accepted'
-                    ? 'green'
-                    : 'red'
-                  : 'accent';
-                const statusText = decided
-                  ? appealDecidedText(appeal, L)
-                  : appealWaitingText(appeal.status, L);
-                // pivit-work PW-2636 · §7.5.5 — 출처 «구성원 이의» 건은 어필 내용·결정 칸을 공용 칸으로 바꾼다.
-                const obj = appeal.source === 'member_objection' ? appeal.objection : null;
-                return (
-                  <div className="evs-cw-review" data-testid="evs-cw-review">
-                    <div className="evs-cw-review-head">
-                      {/* 큰 창으로 뜨면 돌아가기는 창의 닫기 X 가 맡는다 */}
-                      {!cwAppealModal && (
-                      <button
-                        type="button"
-                        className="evc-btn is-ghost"
-                        onClick={closeAppeal}
-                        data-testid="evs-cw-appeal-back"
-                      >
-                        {L.cwBackToInbox}
-                      </button>
-                      )}
-                      <div className="evs-cw-review-title">
-                        {L.cwAppealTitle} · {appeal.memberName}
-                      </div>
-                      <span className="evs-cw-review-sub">
-                        {[appeal.job, appeal.team].filter((v) => v && String(v).trim()).join(' · ')}
-                      </span>
-                      <StatusBadge className={`evs-cw-status tone-${statusTone} evs-cw-review-status`}>
-                        {statusText}
-                      </StatusBadge>
-                    </div>
-                    <div className="evc-card evs-cw-review-card">
-                      <div className="evs-cw-review-grid">
-                        <div>
-                          <div className="evs-cw-review-k">{L.cwAppealRaisedBy}</div>
-                          <div className="evs-cw-review-v">{appealRaiserText(appeal, L) || ''}</div>
-                        </div>
-                        <div>
-                          <div className="evs-cw-review-k">{L.cwAppealFromTo}</div>
-                          <div className="evs-cw-review-v">
-                            {appeal.fromGradeLabel ? (
-                              <StatusBadge className="evs-cw-badge tone-muted">
-                                {appeal.fromGradeLabel}
-                              </StatusBadge>
-                            ) : !appeal.toGradeLabel && appeal.currentGradeLabel ? (
-                              // pivit-work PW-2636 — 위원회가 조정하지 않은 등급에 낸 구성원 이의는 근거 기록이 없다.
-                              // 빈칸 대신 지금 확정 등급을 보인다.
-                              <StatusBadge className="evs-cw-badge tone-muted" data-testid="evs-cw-review-current-grade">
-                                {appeal.currentGradeLabel}
-                              </StatusBadge>
-                            ) : (
-                              appeal.toGradeLabel ? L.noneLabel : ''
-                            )}
-                            {appeal.toGradeLabel ? (
-                              <>
-                                {' '}
-                                <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span>{' '}
-                                <StatusBadge className="evs-cw-badge tone-accent">
-                                  {appeal.toGradeLabel}
-                                </StatusBadge>
-                              </>
-                            ) : null}
-                          </div>
-                        </div>
-                      </div>
-                      {obj ? (
-                        /* 대상 · 사유 원문 · 증빙 · 공개 시작 단계(평가 라인 차수별 «보는지») · 의견(시각순) + 입력칸 */
-                        <div data-testid="evs-cw-review-objection">
-                          <ObjectionContent
-                            item={obj}
-                            showLine
-                            fmtDate={objDate}
-                            onDownload={(f) => onObjectionDownload?.(appeal, f)}
-                            labels={objectionLabels}
-                            opinionSlot={
-                              obj.canOpinion && !obj.decision && !obj.withdrawnAt && obj.status !== 'withdrawn' ? (
-                                <ObjectionOpinionInput
-                                  onSubmit={(body) => Promise.resolve(onObjectionOpinion?.(appeal, body))}
-                                  maxLength={objectionOpinionMaxLength}
-                                  labels={objectionLabels}
-                                />
-                              ) : null
-                            }
-                          />
-                        </div>
-                      ) : (
-                        <div className="evs-cw-review-reason">
-                          <div className="evs-cw-review-k">
-                            {appeal.source === 'member_objection' ? L.cwAppealMemberReasonLabel : L.cwAppealReasonLabel}
-                          </div>
-                          <div className="evs-cw-review-reason-body">{appeal.reason}</div>
-                        </div>
-                      )}
-                      {appeal.originalNote ? (
-                        <div className="evs-cw-review-reason" data-testid="evs-cw-review-original-note">
-                          <div className="evs-cw-review-k">{L.cwAppealOriginalNote}</div>
-                          <div className="evs-cw-review-reason-body">{appeal.originalNote}</div>
-                        </div>
-                      ) : null}
-                      {/* §7.5 ② 재검토 판단 자료 — blind 판정 방지 */}
-                      <div className="evs-cw-review-context" data-testid="evs-cw-review-context">
-                        <div className="evs-cw-review-k">{L.cwAppealContextTitle}</div>
-                        {appealMemberDetail && (
-                          <div className="evs-cw-review-grid">
-                            <div>
-                              <div className="evs-cw-review-k">{L.cwDetailSelf}</div>
-                              <div className="evs-cw-review-v">
-                                {answerSummary(appealMemberDetail.self?.answers, 400, L) || L.cwDetailEmpty}
-                              </div>
-                            </div>
-                            <div>
-                              <div className="evs-cw-review-k">{L.cwDetailManager}</div>
-                              <div className="evs-cw-review-v">
-                                {answerSummary(appealMemberDetail.manager?.answers, 400, L) || L.cwDetailEmpty}
-                              </div>
-                            </div>
-                          </div>
-                        )}
-                        <div className="evs-cw-review-k">{L.cwAppealTrend}</div>
-                        <div className="evs-cw-review-trend" data-testid="evs-cw-review-trend">
-                          {(appeal.gradeTrend ?? []).length === 0
-                            ? L.cwAppealTrendEmpty
-                            : appeal.gradeTrend.map((t, ti) => (
-                                <span key={ti} className="evs-cw-review-trend-pt">
-                                  {t.cycleName} {t.gradeLabel ?? ''}
-                                </span>
-                              ))}
-                        </div>
-                        <div className="evs-cw-review-k">{L.cwAppealDistribution}</div>
-                        {(appeal.sessionDistribution ?? []).length === 0 ? (
-                          <div className="evs-cw-review-v">{L.cwAppealDistributionEmpty}</div>
-                        ) : (
-                          <div className="evs-cw-review-dist" data-testid="evs-cw-review-dist">
-                            {appeal.sessionDistribution.map((d) => (
-                              <StatusBadge
-                                key={d.gradeKey}
-                                className={`evs-cw-badge ${d.gradeKey === appeal.currentGradeKey ? 'tone-accent is-current' : 'tone-muted'}`}
-                                data-testid={d.gradeKey === appeal.currentGradeKey ? 'evs-cw-review-dist-current' : undefined}
-                              >
-                                {d.label} {d.count}
-                              </StatusBadge>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      {obj ? (
-                        obj.status === 'withdrawn' || obj.withdrawnAt ? (
-                          <div className="evs-cw-review-readonly" data-testid="evs-cw-objection-withdrawn">
-                            {L.cwObjectionWithdrawn}
-                          </div>
-                        ) : obj.decision ? (
-                          <ObjectionDecisionResult decision={obj.decision} fmtDate={objDate} labels={objectionLabels} />
-                        ) : obj.canDecide ? (
-                          <ObjectionDecisionForm
-                            item={obj}
-                            grades={gradeOpts}
-                            shareCandidates={obj.shareCandidates ?? []}
-                            aiSummary={obj.aiSummary ?? null}
-                            aiOmitted={!!obj.aiSummaryOmitted}
-                            onSubmit={(input) => Promise.resolve(onObjectionDecide?.(appeal, input))}
-                            maxLength={objectionDecisionMaxLength}
-                            labels={objectionLabels}
-                          />
-                        ) : (
-                          <div className="evs-cw-review-readonly" data-testid="evs-cw-objection-inputter">
-                            {obj.inputter === 'hr' ? L.cwObjectionInputterHr : L.cwObjectionInputterChair}
-                          </div>
-                        )
-                      ) : decided ? (
-                        <div className="evs-cw-review-decided">
-                          <div className="evs-cw-review-k">
-                            {L.cwReviewedByLabel}
-                            {appeal.reviewedByName ? ` · ${appeal.reviewedByName}` : ''}
-                            {appeal.reviewedAt ? ` · ${fmtDateTime(appeal.reviewedAt)}` : ''}
-                          </div>
-                          {/* PW-2477 · §7.5.3 결정 결과 — 수용하며 고른 재조정 등급(결정 폼의 「새 등급」 줄 모양). */}
-                          {appeal.revisedGradeLabel && (
-                            <div className="evs-cw-review-row" data-testid="evs-cw-review-revised">
-                              <span className="evs-cw-review-k">{L.cwNewGradeLabel}</span>
-                              <span className="evs-cw-review-v">{appeal.revisedGradeLabel}</span>
-                            </div>
-                          )}
-                          <div className="evs-cw-review-v">{appeal.reviewNote}</div>
-                        </div>
-                      ) : appealCanReview ? (
-                        <div className="evs-cw-review-form">
-                          <div className="evs-cw-review-k">{L.cwReviewDecisionTitle}</div>
-                          <div className="evs-cw-review-row">
-                            <span className="evs-cw-review-k">{L.cwNewGradeLabel}</span>
-                            <Select
-                              className="evs-cw-create-input"
-                              data-testid="evs-cw-review-grade"
-                              value={reviewGrade}
-                              onChange={(e) => setReviewGrade(e.target.value)}
-                            >
-                              <option value="">{''}</option>
-                              {gradeOpts.map((g) => (
-                                <option key={g.gradeKey} value={g.gradeKey}>
-                                  {g.label}
-                                </option>
-                              ))}
-                            </Select>
-                          </div>
-                          <textarea
-                            className="evs-cw-review-note"
-                            data-testid="evs-cw-review-note"
-                            placeholder={L.cwReviewNotePlaceholder}
-                            value={reviewNote}
-                            onChange={(e) => setReviewNote(e.target.value)}
-                            rows={3}
-                          />
-                          {reviewError && (
-                            <div
-                              className="evs-cw-exclusion"
-                              role="alert"
-                              data-testid="evs-cw-review-error"
-                            >
-                              {reviewError}
-                            </div>
-                          )}
-                          <div className="evs-cw-review-actions">
-                            <button
-                              type="button"
-                              className="evc-btn is-ghost"
-                              disabled={!reviewNote.trim() || reviewSaving}
-                              onClick={() => submit('reject')}
-                              data-testid="evs-cw-appeal-reject"
-                            >
-                              {L.cwReject}
-                            </button>
-                            <button
-                              type="button"
-                              className="evc-btn is-primary"
-                              disabled={!reviewNote.trim() || reviewSaving}
-                              onClick={() => submit('accept')}
-                              data-testid="evs-cw-appeal-accept"
-                            >
-                              {L.cwAccept}
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <div className="evs-cw-review-readonly">{L.cwReviewOnlyNote}</div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })()}
+              {renderAppealReview()}
             </EvalCalibSheetModal>
             )}
             {/* 2026-12-09 — `cwAppealPresentation="modal"` 이면 재검토를 열어도 인박스 · 세션 목록은 그대로 둔다 */}
@@ -6025,6 +6162,8 @@ export default function EvalCycleSummaryCanvas({
                 const shownSessions = q ? calibSessions.filter((s) => (s.name || '').toLowerCase().includes(q)) : calibSessions;
                 return (
               <div className={`evs-cw-roster evs-cw-landing${cwLandingLayout === 'split' ? ' is-split' : ''}`}>
+                {/* PW-3741 — 어필을 세션 안에서 보면(`cwAppealPlacement="session"`) 인박스 · 처리된 어필 칸을 그리지 않는다 */}
+                {!cwAppealInSession && (<>
                 <section className="evs-cwl-card evs-cw-inbox" data-testid="evs-cw-inbox-card">
                   <div className="evs-cwl-head">
                     <h3 className="evs-section-label evs-cwl-title">
@@ -6041,42 +6180,7 @@ export default function EvalCycleSummaryCanvas({
                   ) : (
                     pendingAppeals
                       .map((a) => (
-                        <button
-                          type="button"
-                          key={a.id}
-                          className="evs-cw-appeal"
-                          onClick={() => onSelectAppeal?.(a.id)}
-                          data-testid="evs-cw-appeal"
-                        >
-                          <StatusBadge className="evs-cw-appeal-badge" data-status={a.status}>
-                            {appealWaitingText(a.status, L)}
-                          </StatusBadge>
-                          <AppealSourceBadge source={a.source} L={L} />
-                          <div className="evs-cw-appeal-main">
-                            <div className="evs-cw-appeal-name">
-                              {a.memberName}
-                              <span className="evs-cw-appeal-sub">
-                                {[a.job, a.team].filter((v) => v && String(v).trim()).map((v) => ` · ${v}`).join('')}
-                              </span>
-                            </div>
-                            <div className="evs-cw-appeal-meta" data-testid="evs-cw-appeal-meta">
-                              {/* §7.5 인박스 줄 — 세션 · 전→후 · 제출 매니저 · 시각 */}
-                              {a.sessionName || L.cwAppealNoSession ? `${a.sessionName || L.cwAppealNoSession} · ` : ''}
-                              {a.fromGradeLabel && a.toGradeLabel
-                                ? <>{a.fromGradeLabel} <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span> {a.toGradeLabel}{' · '}</>
-                                : ''}
-                              {a.source === 'member_objection'
-                                ? appealRaiserText(a, L)
-                                : `${a.raisedByName ? `${a.raisedByName} ` : ''}${L.cwAppealRaisedSuffix}`}
-                              {a.createdAt ? ` · ${fmtDateTime(a.createdAt)}` : ''}
-                              {/* pivit-work PW-2636 · §7.5.5 — 구성원 이의는 답변 기한을 목록에서 보인다(결정 입력자가 지키는 값). */}
-                              {a.source === 'member_objection' && a.objection?.dueAt
-                                ? ` · ${fmt(L.cwAppealObjectionDue, { date: objDate(a.objection.dueAt) })}`
-                                : ''}
-                            </div>
-                          </div>
-                          <span className="evs-cw-appeal-cta">{L.cwAppealReviewCta}<ChevronRightIcon size={14} /></span>
-                        </button>
+                        renderAppealRow(a, { withSession: true })
                       ))
                   )}
                 </section>
@@ -6139,6 +6243,7 @@ export default function EvalCycleSummaryCanvas({
                       )}
                     </section>
                   )}
+                </>)}
                 <section className="evs-cwl-card" data-testid="evs-cw-sessions-card">
                 <div className="evs-cw-roster-head evs-cwl-head">
                   <h3 className="evs-section-label evs-cwl-title">
@@ -6251,6 +6356,12 @@ export default function EvalCycleSummaryCanvas({
                             })}
                           </div>
                         </div>
+                        {/* PW-3741 · §7.5.1 «세션 카드» — 보이는 대기 어필 건수 · 0건이면 그리지 않는다(표 «어필 중»과 같은 딱지) */}
+                        {cwAppealInSession && sessionPendingAppeals(s.id).length > 0 && (
+                          <StatusBadge className="evs-cw-appeal-badge" data-testid="evs-cw-session-appeals">
+                            {fmt(L.cwSessionAppealCount, { n: sessionPendingAppeals(s.id).length })}
+                          </StatusBadge>
+                        )}
                         <StatusBadge tone={tone} className="evs-cw-badge" data-testid="evs-cw-session-status">{statusLabel}</StatusBadge>
                         {/* 줄 전체가 여는 버튼이라 «열기»는 버튼 안의 글자다 — 모양만 공용 회색 버튼(dp-btn ghost sm). */}
                         <span className="evs-cw-open dp-btn dp-btn--ghost dp-btn--sm">{L.cwOpen}</span>
@@ -6589,6 +6700,22 @@ export default function EvalCycleSummaryCanvas({
                       )}
                     </div>
                   )}
+                {/* PW-3741 · spec-calibration §7.5.1 «세션 안 어필 카드 묶음» — 등급 표 위 · 접수 최신순 · 0건이면 묶음 없음 */}
+                {cwAppealInSession && sessionPendingAppeals(selectedCalibSessionId).length > 0 && (
+                  <section className="evs-cw-inbox evs-cw-session-appeal-list" data-testid="evs-cw-session-appeal-list">
+                    <h3 className="evs-section-label evs-cw-session-appeal-title">
+                      {fmt(L.cwSessionAppealsTitle, { n: sessionPendingAppeals(selectedCalibSessionId).length })}
+                      <span className="evs-cw-session-appeal-hint">
+                        {' · '}
+                        {calibTable?.session?.status === 'closed' ? L.cwSessionAppealsHintLocked : L.cwSessionAppealsHint}
+                      </span>
+                    </h3>
+                    {sessionPendingAppeals(selectedCalibSessionId).map((a) =>
+                      renderAppealRow(a, { selected: a.id === selectedAppealId }),
+                    )}
+                  </section>
+                )}
+                <CwAppealSplit panel={panelAppeal ? renderAppealReview() : null}>
                 {calibTableLoading || !calibTable ? (
                   <div className="evs-cw-empty">
                     <div className="evs-cw-empty-sub">{L.cwLoadingTable}</div>
@@ -6866,6 +6993,7 @@ export default function EvalCycleSummaryCanvas({
                               >
                               <RosterTable.Row
                                 data-testid="evs-cw-row"
+                                tone={panelAppeal && panelAppeal.memberId === row.memberId ? 'selected' : undefined}
                                 onMouseEnter={() => rowHover.start(() => onPreviewCalibRow?.(row.memberId))}
                                 onMouseLeave={() => rowHover.cancel()}
                                 {...(openRowDetail
@@ -7722,6 +7850,7 @@ export default function EvalCycleSummaryCanvas({
                     );
                   })()
                 )}
+                </CwAppealSplit>
                 </div>
               </div>
             </EvalCalibSheetModal>

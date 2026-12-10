@@ -2806,6 +2806,10 @@
    "background": "#ffffff / 어두운 화면 #343537",
    "border": "0",
    "box-shadow": "inset 0 0 0 1px var(--border-secondary)"
+  },
+  "status-badge.css|.evs-cw-appeal-badge.is-source": {
+   "background": "#ffffff / 어두운 화면 #343537",
+   "color": "#b1b6be / 어두운 화면 #95979b"
   }
  }
 }

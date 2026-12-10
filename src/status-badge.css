@@ -919,6 +919,11 @@
   color: var(--dp-badge-warning-fg);
   flex-shrink: 0;
 }
+/* 출처 딱지(매니저 어필 / 구성원 이의)는 중립 회색 — 주황은 «재검토 대기»에만(pivit-work PW-3741 · 시안 eval-app.jsx 출처 배지 bgSection) */
+.evs-cw-appeal-badge.is-source {
+  background: var(--dp-badge-neutral-bg);
+  color: var(--dp-badge-neutral-fg);
+}
 
 .evs-cw-dist-chip {
   display: flex;
