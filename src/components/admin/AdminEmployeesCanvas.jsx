@@ -5449,7 +5449,7 @@ function EmployeesListView({
               // [민감 3종 빼고]는 연봉·은행 계좌번호·주민번호 3열을 뺀다(정책 §2-4 · 시안 admin-app.jsx 확인 창 · pivit-work PW-3631).
               salaryExclude: exportLabels?.fullExclude || '민감 3종 빼고 내보내기',
               // 무엇이 나가는지 먼저 알린다 — 다건 항목은 한 셀에 요약(정책 §2-4 «다건 항목» · 시안 admin-app.jsx 확인 창 · pivit-work PW-3631).
-              salaryNote: exportLabels?.fullNote || '인사 항목 전량입니다. 다건 항목(학력·경력·자격증·교육·부양가족·서류)은 한 셀에 요약됩니다.',
+              salaryNote: exportLabels?.fullNote || '시트 106항목 전량입니다. 다건 항목(학력·경력·자격증·교육·부양가족·서류·휴가)은 한 셀에 요약됩니다.',
             }
             /* 업로드 양식(⑤ · §2-5) — 보상 «열 묶음»을 묻는 창이라 제목·본문·버튼을 그 말로 바꾸고, 파일에 없는
                기록을 한 줄 알린다. */
