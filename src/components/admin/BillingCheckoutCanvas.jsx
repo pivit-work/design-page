@@ -398,7 +398,8 @@ export default function BillingCheckoutCanvas({
    * **서버 체크아웃 세션이 정한 값만** 넘긴다 — 화면이 차액·일수를 따로 세지 않는다.
    * `{ kind: 'charge'|'carry'|'none', fromPlanLabel, fromUnitPrice, toUnitPrice, seats, months,
    *    remainingDays, periodDays, diffSubtotal, lastDay, nextBillingDate: 'YYYY-MM-DD', anchorDay,
-   *    nextInterval: 'monthly'|'annual', intervalSwitch: boolean, nextUnitPrice, firstCycle }`.
+   *    nextInterval: 'monthly'|'annual', intervalSwitch: boolean, nextUnitPrice, firstCycle,
+   *    nextSeats?, paidSeats? }` — `paidSeats` 는 첫 주기에 이미 낸 좌석이 쓰는 중보다 많을 때만(PW-3731).
    * 있으면 금액(`amounts`)은 오늘 결제할 차액이고, «오늘이 청구 기준일» 안내 대신 다음 청구 안내를 그린다.
    */
   planChange = null,
@@ -813,7 +814,9 @@ export default function BillingCheckoutCanvas({
                     ]}
                   />
                   {planChange.firstCycle && (
-                    <NoticeLines lines={[labels.firstCycleNote(planChange.anchorDay)]} />
+                    <NoticeLines lines={[planChange.paidSeats
+                      ? labels.termsFirstCyclePick(planChange.paidSeats)
+                      : labels.firstCycleNote(planChange.anchorDay)]} />
                   )}
                 </>
               ) : (
@@ -936,7 +939,8 @@ export default function BillingCheckoutCanvas({
                   : quoteOk ? labels.termsAmountNegotiated(minSeats) : labels.termsAmount}</li>
                 {/* ③ 연간(요금제 변경 모드 밖)은 구매한 좌석 · [좌석 추가] 문장(pivit-work PW-3506 · checkout policy §2 요약 블록 ③ 2026-11-30) */}
                 <li>{annual && !planChange ? labels.termsFirstCycleAnnual : wirePicked ? labels.termsFirstCycleWire
-                  : seatPick ? labels.termsFirstCyclePick(seatPick.value) : labels.termsFirstCycle}</li>
+                  : seatPick ? labels.termsFirstCyclePick(seatPick.value)
+                  : planChange?.paidSeats ? labels.termsFirstCyclePick(planChange.paidSeats) : labels.termsFirstCycle}</li>
                 <li>{labels.termsCancel}</li>
                 <li>
                   {termsAnnual ? labels.termsRefundAnnual : labels.termsRefundMonthly}{' '}
