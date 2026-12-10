@@ -674,6 +674,26 @@ const DEFAULT_LABELS = {
   cwCmpAdd: '+ 사람 더하기',
   cwCmpLoadFailed: '불러오지 못했습니다.',
   cwCmpRetry: '다시 시도',
+  cwCmpExpandAll: '모든 섹션 펼치기',
+  cwCmpCollapseAll: '모든 섹션 접기',
+  cwCmpInCompare: '비교 중',
+  cwCmpViewOnly: '조회',
+  cwCmpRowCurrent: '현재 등급',
+  cwCmpRowAdjust: '1차 → 위원회 조정',
+  cwCmpRowTrend: '과거 성과 추이',
+  cwCmpRowPromo: '승진 마킹',
+  cwCmpRowComp: '보상 조정',
+  cwCmpRowOkr: 'OKR 달성률',
+  cwCmpRowLead: '팀장',
+  cwCmpRowDates: '입사일 / 승급일',
+  cwCmpSecSelf: '셀프 서머리',
+  cwCmpSecManager: '조직장(매니저) 리뷰',
+  cwCmpSecPeer: '주요 동료 리뷰',
+  cwCmpSecUpward: '상향 리뷰',
+  cwCmpSecTrait: '강점·성장 영역',
+  cwCmpSecComments: '캘리브레이션 논의 코멘트',
+  cwCmpSecCommittee: '위원회 전용(승진·보상)',
+  cwCmpSecLogs: '변경 로그',
   nbXUrgent: '시급한 보상',
   nbXModerate: '어느 정도 필요',
   nbXMaintain: '현 수준 유지',
@@ -2649,14 +2669,16 @@ function rangeHit(row, key, range) {
   if (range.to && d > range.to) return false;
   return true;
 }
-// 행에서 필터 필드값 추출. grade 는 유효등급(위원회 조정 우선).
+// 행에서 필터 필드값 추출. grade 는 1차 «현재 등급»(§4.2 9번 · PW-3753).
 function calibFilterFields(rows, L, positionOrder) {
   const defs = [
     { key: 'team', label: L.cwColTeam, get: (r) => r.team },
     {
       key: 'grade',
       label: L.cwColCurrent,
-      get: (r) => r.calibratedGradeLabel ?? r.currentGradeLabel,
+      // PW-3753 · spec-calibration §4.2 9번 «현재 등급 = 1차 매니저 부여 등급» — 위원회가 조정해도 «현재 등급 = A»로 거른
+      // 사람이 표 · 비교 창에서 빠지지 않아야 바꿔 가며 비율을 본다(TC-EVAL-494).
+      get: (r) => r.currentGradeLabel,
     },
     {
       key: 'promo',
@@ -7982,7 +8004,7 @@ export default function EvalCycleSummaryCanvas({
                                   />
                                 }
                                 summary={[
-                                  { key: 'current', label: currentGradeColLabel, render: cwCell.current },
+                                  { key: 'current', label: multiLeaderRound ? L.cwColLeaderGrade : L.cwCmpRowCurrent, render: cwCell.current },
                                   ...(calibOpinions
                                     ? [{ key: 'opinion', label: calibOpinions.view === 'all' ? L.cwColOpinions : L.cwColMyOpinion, render: (row) => (
                                           <>
@@ -8000,16 +8022,30 @@ export default function EvalCycleSummaryCanvas({
                                           </>
                                         ) }]
                                     : []),
-                                  { key: 'adjust', label: L.cwColAdjust, render: cwCell.adjust },
-                                  ...(colOn('trend') ? [{ key: 'trend', label: L.cwColTrend, render: cwCell.trend }] : []),
-                                  ...(colOn('promo') ? [{ key: 'promo', label: L.cwColPromo, render: cwCell.promo }] : []),
-                                  ...(showCompCol ? [{ key: 'comp', label: L.cwColComp, render: cwCell.comp }] : []),
-                                  { key: 'okr', label: L.cwOkrLabel, render: (row) => okrPctText(row, L) },
+                                  {
+                                    key: 'adjust',
+                                    label: L.cwCmpRowAdjust,
+                                    // §4.6 «조정 권한» — 위원 · HR · 확정 완료는 등급 칸 자리에 «조회» 딱지.
+                                    render: (row) => (
+                                      <>
+                                        {cwCell.adjust(row)}
+                                        {calibTable.readOnly && (
+                                          <StatusBadge className="evs-cw-badge tone-muted" data-testid="evs-cw-cmp-view-only">
+                                            {L.cwCmpViewOnly}
+                                          </StatusBadge>
+                                        )}
+                                      </>
+                                    ),
+                                  },
+                                  ...(colOn('trend') ? [{ key: 'trend', label: L.cwCmpRowTrend, render: cwCell.trend }] : []),
+                                  ...(colOn('promo') ? [{ key: 'promo', label: L.cwCmpRowPromo, render: cwCell.promo }] : []),
+                                  ...(showCompCol ? [{ key: 'comp', label: L.cwCmpRowComp, render: cwCell.comp }] : []),
+                                  { key: 'okr', label: L.cwCmpRowOkr, render: (row) => okrPctText(row, L) },
                                   // §4.6 «회사가 끈 열» — 팀장 · 입사일/승급일은 표에서 꺼도 비교 요약에 남긴다.
-                                  { key: 'lead', label: L.cwColLeader, render: (row) => row.leaderName ?? '' },
+                                  { key: 'lead', label: L.cwCmpRowLead, render: (row) => row.leaderName ?? '' },
                                   {
                                     key: 'joined',
-                                    label: L.cwColDates,
+                                    label: L.cwCmpRowDates,
                                     render: (row) => (
                                       <>
                                         <div className="evs-cw-date">{row.hireDate ?? ''}</div>
@@ -8022,24 +8058,24 @@ export default function EvalCycleSummaryCanvas({
                                   !colOn('detail')
                                     ? []
                                     : [
-                                        { key: 'self', label: L.cwDetailSelf, render: cwSec.self, present: (r, d) => !!d?.self?.answers?.length },
+                                        { key: 'self', label: L.cwCmpSecSelf, render: cwSec.self, present: (r, d) => !!d?.self?.answers?.length },
                                         {
                                           key: 'manager',
-                                          label: L.cwDetailManager,
+                                          label: L.cwCmpSecManager,
                                           render: cwSec.manager,
                                           present: (r, d) => !!(leaderRoundsOf(d?.manager) || d?.manager?.answers?.length || r.confidentialComment?.trim()),
                                         },
-                                        { key: 'peer', label: L.cwDetailPeer, render: cwSec.peer, present: (r, d) => !!(d?.peer?.answers?.length || d?.peer?.afterCalibration) },
-                                        { key: 'upward', label: L.cwDetailUpward, render: cwSec.upward, present: (r, d) => !!d?.upward?.answers?.length },
+                                        { key: 'peer', label: L.cwCmpSecPeer, render: cwSec.peer, present: (r, d) => !!(d?.peer?.answers?.length || d?.peer?.afterCalibration) },
+                                        { key: 'upward', label: L.cwCmpSecUpward, render: cwSec.upward, present: (r, d) => !!d?.upward?.answers?.length },
                                         {
                                           key: 'trait',
-                                          label: L.cwDetailTrait,
+                                          label: L.cwCmpSecTrait,
                                           render: cwSec.trait,
                                           present: (r, d) => secOn('strength') && cwTraitsOf(d).length > 0,
                                         },
-                                        { key: 'comments', label: L.cwCommentsTitle, render: (r) => cwSec.comments(r), present: () => true },
-                                        { key: 'committee', label: L.cwCommitteeOnlyTitle, render: cwSec.committee, present: () => !!compView && secOn('committee') },
-                                        { key: 'logs', label: L.cwDetailLogs, render: cwSec.logs, present: (r, d) => d?.calibration?.history?.length > 0 },
+                                        { key: 'comments', label: L.cwCmpSecComments, render: (r) => cwSec.comments(r), present: () => true },
+                                        { key: 'committee', label: L.cwCmpSecCommittee, render: cwSec.committee, present: () => !!compView && secOn('committee') },
+                                        { key: 'logs', label: L.cwCmpSecLogs, render: cwSec.logs, present: (r, d) => d?.calibration?.history?.length > 0 },
                                       ]
                                 }
                                 details={calibMemberDetails ?? {}}
