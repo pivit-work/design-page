@@ -179,35 +179,43 @@ export function CalibMyOpinion({ L, op, grades, rowName, onPick, pending }) {
 }
 
 /** 위원장 자기 줄만 셀렉트다 — `canPick` 은 위원장이 보는 모음 표에서만 참이 된다(HR 은 늘 거짓). */
+/** 위원마다 고른 의견 목록 — 표의 펼친 줄과 비교 창(PW-3740 §4.6) 칸이 같이 쓴다. */
+export function CalibOpinionEntriesList({ L, op, grades, rowName, onPick, pending }) {
+  if (!op?.entries) return null;
+  return (
+    <ul className="evs-cw-opinion-list">
+      {op.entries.map((e) => (
+        <li key={e.userId} className="evs-cw-opinion-entry" data-testid="evs-cw-opinion-entry">
+          <span className="evs-cw-opinion-name">{e.name}</span>
+          {e.chair && <span className="evs-cw-myrole tone-chair">{L.cwRoleChair}</span>}
+          <span className="evs-cw-opinion-sep">·</span>
+          {e.chair && op.canPick ? (
+            <OpinionSelect
+              L={L}
+              grades={grades}
+              value={e.gradeKey}
+              onPick={onPick}
+              pending={pending}
+              ariaLabel={`${rowName} ${L.cwColOpinions}`}
+              testId="evs-cw-chair-opinion"
+            />
+          ) : (
+            <span className={e.gradeKey ? 'evs-cw-opinion-text' : 'evs-cw-opinion-none'}>
+              {e.gradeKey ? e.gradeLabel : L.cwOpinionNotPicked}
+            </span>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function CalibOpinionEntriesRow({ L, op, grades, colSpan, rowName, onPick, pending }) {
   if (!op?.entries) return null;
   return (
     <RosterTable.Row data-testid="evs-cw-opinion-entries">
       <RosterTable.Cell colSpan={colSpan} className="evs-cw-detail-cell">
-        <ul className="evs-cw-opinion-list">
-          {op.entries.map((e) => (
-            <li key={e.userId} className="evs-cw-opinion-entry" data-testid="evs-cw-opinion-entry">
-              <span className="evs-cw-opinion-name">{e.name}</span>
-              {e.chair && <span className="evs-cw-myrole tone-chair">{L.cwRoleChair}</span>}
-              <span className="evs-cw-opinion-sep">·</span>
-              {e.chair && op.canPick ? (
-                <OpinionSelect
-                  L={L}
-                  grades={grades}
-                  value={e.gradeKey}
-                  onPick={onPick}
-                  pending={pending}
-                  ariaLabel={`${rowName} ${L.cwColOpinions}`}
-                  testId="evs-cw-chair-opinion"
-                />
-              ) : (
-                <span className={e.gradeKey ? 'evs-cw-opinion-text' : 'evs-cw-opinion-none'}>
-                  {e.gradeKey ? e.gradeLabel : L.cwOpinionNotPicked}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
+        <CalibOpinionEntriesList L={L} op={op} grades={grades} rowName={rowName} onPick={onPick} pending={pending} />
       </RosterTable.Cell>
     </RosterTable.Row>
   );

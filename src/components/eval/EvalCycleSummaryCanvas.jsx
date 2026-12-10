@@ -26,6 +26,7 @@ import Avatar from '../shared/Avatar.jsx';
 import LoadingState from '../shared/LoadingState.jsx';
 import DateInput from '../shared/DateInput.jsx';
 import Checkbox from '../shared/Checkbox.jsx';
+import { useCalibCompare, CalibCompareCheck, CalibCompareBar, CalibCompareModal } from './CalibCompare.jsx';
 import { scaleMaxOf, answerScoreText, checkedAnswerText, answerLineText, categoryKind, storedCategoryName, peerAuthorLabel } from './evalTemplateItemModel.js';
 import { leaderGradeMarks } from './evalLeaderLive.js';
 import { concurrentLeaderLines } from './calibrationConcurrentGrade.js';
@@ -41,6 +42,7 @@ import { FieldInfo } from './evalFieldMeta.jsx';
 import {
   CalibAdjustmentModeField,
   CalibMyOpinion,
+  CalibOpinionEntriesList,
   CalibOpinionEntriesRow,
   CalibOpinionLoadFailed,
   CalibOpinionSummary,
@@ -650,6 +652,28 @@ const DEFAULT_LABELS = {
   cwAppealPanelCloseCta: '패널 닫기',
   cwStatusWithdrawn: '철회됨',
   cwReviewOnlyNoteSubstitute: '조회 전용입니다. 위원장 본인 등급에 걸린 어필이라 수용·반려는 위원장 승계 순서의 첫 위원이 합니다.',
+  // PW-3740 §4.6 상대 비교 뷰
+  cwCmpHead: '비교할 사람 고르기',
+  cwCmpPick: '{name} 비교에 넣기',
+  cwCmpFullHint: '최대 3명까지 비교할 수 있습니다. 한 명을 빼고 고르세요.',
+  cwCmpBarLabel: '비교할 사람',
+  cwCmpCount: '{n}명 선택',
+  cwCmpMax: '최대 3명',
+  cwCmpRemoveChip: '{name} 빼기',
+  cwCmpFilteredOut: '필터에서 빠진 {n}명을 선택에서 뺐습니다.',
+  cwCmpClear: '선택 해제',
+  cwCmpOpen: '{n}명 비교',
+  cwCmpPickerLabel: '비교할 사람 고르기',
+  cwCmpPickerSearch: '이름 검색',
+  cwCmpPickerEmpty: '맞는 사람이 없습니다.',
+  cwCmpTitle: '비교 {n}명',
+  cwCmpClosed: '확정 완료 · 조회 전용',
+  cwCmpChairLost: '위원장이 바뀌어 등급을 조정할 수 없습니다.',
+  cwCmpSwap: '사람 바꾸기',
+  cwCmpRemove: '빼기',
+  cwCmpAdd: '+ 사람 더하기',
+  cwCmpLoadFailed: '불러오지 못했습니다.',
+  cwCmpRetry: '다시 시도',
   nbXUrgent: '시급한 보상',
   nbXModerate: '어느 정도 필요',
   nbXMaintain: '현 수준 유지',
@@ -1904,6 +1928,14 @@ function mergeLabels(base, provided) {
 
 // §10.G 성과 추이 미니 선그래프 (eval_grade_history 스파크라인).
 /** §4.5 행 상세 가운데의 정성 섹션 — 접고 펼 수 있는 머리. */
+/** §4.5 «강점·성장 영역» — 셀프 · 매니저 · 동료 답 가운데 강점/보완으로 표시된 글. 펼친 상세와 비교 창(PW-3740)이 같이 쓴다. */
+function cwTraitsOf(detail) {
+  return [
+    ...(detail?.self?.answers ?? []),
+    ...(detail?.manager?.answers ?? []),
+    ...(detail?.peer?.answers ?? []),
+  ].filter((a) => a.growthType && a.textAnswer);
+}
 const DETAIL_SECTION_KEYS = ['self', 'manager', 'peer', 'upward', 'trait', 'committee'];
 function DetailSectionHead({ open, onToggle, testId, children }) {
   return (
@@ -3485,7 +3517,7 @@ export default function EvalCycleSummaryCanvas({
   const opinionOpenIds = opinionOpen.session === selectedCalibSessionId ? opinionOpen.ids : [];
   const setOpinionOpenIds = (ids) => setOpinionOpen({ session: selectedCalibSessionId, ids });
   const calibColCount =
-    5 +
+    6 +
     ['lead', 'joined', 'trend', 'promo', ...(cwDetailModal ? [] : ['detail'])].filter(colOn).length +
     (showCompCol ? 1 : 0) +
     (calibOpinions ? 1 : 0);
@@ -3556,6 +3588,14 @@ export default function EvalCycleSummaryCanvas({
     effectiveCalibSort,
     calibTable?.orderedGrades ?? [],
   );
+  // PW-3740 §4.6 상대 비교 — 표(필터 결과)에서 2 ~ 3명을 고른다. 세션을 바꾸면 비어서 시작한다.
+  const calibCmp = useCalibCompare({
+    sessionId: selectedCalibSessionId,
+    baseIds: (calibTable?.rows ?? []).map((r) => r.memberId),
+    shownIds: calibShownRows.map((r) => r.memberId),
+    editable: !!calibTable && !calibTable.readOnly,
+    onLoad: (ids) => onExpandCalibRows?.(ids),
+  });
   // PW-1882 차수 댓글의 등급 딱지 색 — 표의 등급 순서, 표가 없는 탭(리포트 검수)에서는 분포의 순서(위가 먼저).
   const roundGrades = calibTable?.orderedGrades?.length ? calibTable.orderedGrades : gradeDistribution;
   // R4b 프리셋 저장 입력
@@ -6734,6 +6774,468 @@ export default function EvalCycleSummaryCanvas({
                     };
                     const filterActive = isCalibFilterActive(calibFilter);
                     const visibleRows = calibShownRows;
+                    // PW-3740 — 펼친 상세(§4.5)와 비교 창(§4.6 «줄 — 상세 섹션»)이 같은 섹션 본문을 그린다.
+                    const cwSec = {
+                      self: (row, detail) => {
+                        return (
+                          <QuestionAnswerList answers={detail.self?.answers} empty={L.cwDetailEmpty} testId="evs-cw-self-answers" L={L} />
+                        );
+                      },
+                      manager: (row, detail) => {
+                        return (
+                          leaderRoundsOf(detail.manager) ? (
+                            <LeaderRoundsDetail
+                              rounds={[...leaderRoundsOf(detail.manager), ...(concurrentRoundsOf(detail.manager, L) ?? [])]}
+                              L={L}
+                              grades={roundGrades}
+                              questionNames
+                            />
+                          ) : (
+                            <>
+                              {/* 위원회에 공개된 답이 없어도 위원회 전용 코멘트가 있으면 이 상자만 보인다(§4.5-A-2 4번). */}
+                              {(detail.manager?.answers?.length || !row.confidentialComment?.trim()) ? (
+                                <QuestionAnswerList answers={detail.manager?.answers} empty={L.cwDetailEmpty} testId="evs-cw-manager-answers" L={L} />
+                              ) : null}
+                              {row.confidentialComment?.trim() ? (
+                                <div className="evs-cw-confidential-box" data-testid="evs-cw-manager-confidential">
+                                  <div className="evs-cw-review-k">
+                                    <LockIcon size={12} /> {L.leaderRoundDetail?.confidentialTitle}
+                                  </div>
+                                  <div className="evs-cw-detail-body">{row.confidentialComment}</div>
+                                </div>
+                              ) : null}
+                              {concurrentRoundsOf(detail.manager, L) && (
+                                <LeaderRoundsDetail rounds={concurrentRoundsOf(detail.manager, L)} L={L} grades={roundGrades} questionNames />
+                              )}
+                            </>
+                          )
+                        );
+                      },
+                      peer: (row, detail) => {
+                        return (
+                          <QuestionAnswerList
+                            answers={detail.peer?.answers}
+                            /* [pivit-work PW-2583] 캘리브레이션 뒤에 둔 동료 리뷰는 싣지 않는다(§4.1-C). PW-3479 — 그 칸도 답 없는 칸도 공란(§4.5). */
+                            empty={detail.peer?.afterCalibration ? L.cwDetailPeerAfterCalib : (L.cwDetailPeerEmpty ?? '')}
+                            testId="evs-cw-peer-answers"
+                            L={L}
+                            authorOf={(a) => peerAuthorLabel(a, L)}
+                          />
+                        );
+                      },
+                      upward: (row, detail) => {
+                        return (
+                          <QuestionAnswerList
+                            answers={detail.upward?.answers}
+                            empty={L.cwDetailUpwardEmpty}
+                            testId="evs-cw-upward-answers"
+                            L={L}
+                            authorOf={(a) => a.authorName || L.cwDetailUpwardAnonAuthor}
+                          />
+                        );
+                      },
+                      trait: (row, detail) => {
+                        const traits = cwTraitsOf(detail);
+                        return (
+                          <QuestionAnswerList answers={traits} empty={L.cwDetailEmpty} testId="evs-cw-trait-answers" L={L} />
+                        );
+                      },
+                      comments: (row) => {
+                        const rowComments = calibCommentsByMember
+                          ? (calibCommentsByMember[row.memberId] ?? [])
+                          : selectedMemberId === row.memberId
+                            ? calibComments
+                            : [];
+                        return (
+                          rowComments.length === 0 && calibCommentsFailed.includes(row.memberId) ? (
+                            <div className="evs-cw-comment-empty" role="alert" data-testid="evs-cw-comments-failed">
+                              {L.cwCommentsFailed}
+                            </div>
+                          ) : rowComments.length === 0 ? (
+                            <div className="evs-cw-comment-empty">
+                              {L.cwCommentsEmpty}
+                            </div>
+                          ) : (
+                            rowComments.map((cm) => (
+                              <div
+                                className="evs-cw-comment"
+                                key={cm.id}
+                                data-testid="evs-cw-comment"
+                              >
+                                <span className="evs-cw-comment-author">
+                                  {cm.authorName || L.cwCommentAuthorFallback}
+                                </span>
+                                {/* §4.5 코멘트 목록 — 작성자·시각·본문. */}
+                                {cm.createdAt ? (
+                                  <span className="evs-cw-comment-at" data-testid="evs-cw-comment-at">
+                                    {fmtDateTime(cm.createdAt)}
+                                  </span>
+                                ) : null}
+                                <span className="evs-cw-comment-body">
+                                  {cm.body}
+                                </span>
+                              </div>
+                            ))
+                          )
+                        );
+                      },
+                      committee: (row, detail) => {
+                        return (
+                          <>
+                            <ManagerNoteLines
+                              note={{
+                                /* PW-2655 — 위원회 전용 코멘트는 매니저 코멘트 안 상자에 한 번만(§4.5 «중» 덧붙임). */
+                                promotionReady: row.promotionReady,
+                              }}
+                              L={L}
+                            />
+                            <div className="evs-cw-detail-body">
+                              <span className="evs-cw-committee-k">
+                                {L.cwPromoReasonLabel}
+                              </span>
+                              {row.promotionReason || ''}
+                            </div>
+                            {compView.visible ? (
+                              <>
+                              <div
+                                className="evs-cw-detail-body"
+                                data-testid="evs-cw-comp-detail"
+                              >
+                                <span className="evs-cw-committee-k">
+                                  {L.cwCompOpinionLabel}
+                                </span>
+                                {row.compensationStatus &&
+                                L.cwCompStatus[row.compensationStatus] ? (
+                                  <StatusBadge
+                                    className={`evs-cw-badge tone-${COMP_TONE[row.compensationStatus] ?? 'muted'}`}>
+                                    {L.cwCompStatus[row.compensationStatus]}
+                                  </StatusBadge>
+                                ) : (
+                                  ''
+                                )}{' '}
+                                {row.compensationReason || ''}
+                              </div>
+                              <ManagerNoteLines
+                                note={{ compensationNote: row.compensationNote }}
+                                L={L}
+                              />
+                              </>
+                            ) : (
+                              <div
+                                className="evs-cw-detail-body evs-cw-comp-locked-box"
+                                data-testid="evs-cw-comp-locked-detail"
+                              >
+                                <LockIcon size={12} />{' '}
+                                {/* PW-520 — 가린 이유를 둘로 가른다. 담당자가 무엇을 만져야 하는지 알 수 있어야 한다. */}
+                                {colOn('comp') ? L.cwCompLocked : L.cwCompColumnOff}
+                              </div>
+                            )}
+                          </>
+                        );
+                      },
+                      logs: (row, detail) => {
+                        return (
+                          detail.calibration.history.map(
+                            (h, hi) => (
+                              <div
+                                className={`evs-cw-detail-log${h.isFinal ? ' is-final' : ''}`}
+                                key={hi}
+                                data-testid="evs-cw-detail-log"
+                              >
+                                {/* §10.G.6 확정 기록 — 「최종 확정」 배지 + 굵은 테두리. */}
+                                {h.isFinal && (
+                                  <StatusBadge className="evs-cw-badge tone-accent" data-testid="evs-cw-log-final">
+                                    {L.cwDetailFinal}
+                                  </StatusBadge>
+                                )}
+                                <StatusBadge className="evs-cw-badge tone-muted">
+                                  {h.fromLabel ?? L.noneLabel}
+                                </StatusBadge>
+                                <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span>
+                                {/* [PW-3779] «하향 없음» 사람의 [조정 해제]는 후 등급이 비어 «없음». */}
+                                <StatusBadge className="evs-cw-badge tone-accent">
+                                  {h.toLabel ?? L.noneLabel}
+                                </StatusBadge>
+                                {h.note ? (
+                                  <span className="evs-cw-detail-log-note">
+                                    {h.note}
+                                  </span>
+                                ) : null}
+                                {/* PW-1016 — 누가 바꿨나. 문구 조합(대신 로그인 표기)은 소비처가 한다. */}
+                                {h.byLabel ? (
+                                  <span className="evs-cw-detail-log-by">
+                                    {h.byLabel}
+                                    {h.adjusterRole && L.cwLogRoles?.[h.adjusterRole]
+                                      ? ` · ${L.cwLogRoles[h.adjusterRole]}`
+                                      : ''}
+                                  </span>
+                                ) : null}
+                                {h.at ? (
+                                  <span className="evs-cw-detail-log-at" data-testid="evs-cw-log-at">
+                                    {fmtDateTime(h.at)}
+                                  </span>
+                                ) : null}
+                              </div>
+                            ),
+                          )
+                        );
+                      },
+                    };
+                    // PW-3740 — 표 칸과 비교 창(§4.6 «줄 — 늘 보이는 요약»)이 같은 값을 그리도록 칸 안을 한 곳에서 그린다.
+                    const cwCell = {
+                      current: (row) => (
+                        <>
+                          <span className="evs-cw-leader-grade">
+                            {row.currentGradeKey ? (
+                              <StatusBadge
+                                className={`evs-cw-badge tone-${gradeTone(row.currentGradeKey, og)}`}>
+                                {row.currentGradeLabel}
+                              </StatusBadge>
+                            ) : leaderGradeMarks(row.leaderGrade)?.none ||
+                              leaderGradeMarks(row.leaderGrade)?.pending ? null : (
+                              <span className="evs-cw-muted"></span>
+                            )}
+                            <LeaderGradeMarks leaderGrade={row.leaderGrade} multiRound={multiLeaderRound} L={L} />
+                          </span>
+                          {/* [pivit-work PW-2784 · §20.1 «겸직한 대상자»] 열은 늘리지 않고 칸 아래 작은 글씨 한 줄 — 이름 칸의
+                              작은 줄(.evs-cw-name-sub, 12px 회색 · 넘치면 «…» · 전체 글은 title)과 같은 모양. */}
+                          {concurrentLeaderLines(row.concurrentLeaderGrades, L).map((x) => (
+                            <div
+                              key={x.key}
+                              className="evs-cw-name-sub"
+                              data-testid="evs-cw-concurrent-grade"
+                              title={x.text}
+                            >
+                              {x.text}
+                            </div>
+                          ))}
+                        </>
+                      ),
+                      trend: (row) => (
+                        <>
+                          <MiniSparkline trend={row.gradeTrend} domain={domain} emptyLabel={L.cwTrendEmpty} archivedPrior={row.priorTenureArchived} archivedLabel={L.cwTrendPriorArchived} />
+                        </>
+                      ),
+                      opinion: (row) => (
+                        <>
+                          {calibOpinions.failed ? (
+                            <CalibOpinionLoadFailed L={L} onRetry={onRetryOpinions} />
+                          ) : calibOpinions.view === 'all' ? (
+                            <CalibOpinionSummary
+                              L={L}
+                              op={calibOpinions.rows?.[row.memberId]}
+                              expanded={opinionOpenIds.includes(row.memberId)}
+                              onToggle={() =>
+                                setOpinionOpenIds(
+                                  opinionOpenIds.includes(row.memberId)
+                                    ? opinionOpenIds.filter((x) => x !== row.memberId)
+                                    : [...opinionOpenIds, row.memberId],
+                                )
+                              }
+                            />
+                          ) : (
+                            <CalibMyOpinion
+                              L={L}
+                              op={calibOpinions.rows?.[row.memberId]}
+                              grades={og}
+                              rowName={row.name}
+                              pending={opinionPendingIds.includes(row.memberId)}
+                              onPick={(k) => onPickOpinion?.(row.memberId, k)}
+                            />
+                          )}
+                        </>
+                      ),
+                      adjust: (row) => (
+                        <>
+                          {/* PW-1047 ④ 「현재등급」 칸에 이미 있는 배지를 여기서 또 그리지 않는다.
+                              색은 위원회가 바꾼 줄에만 — 바뀐 등급의 좋고 나쁨으로 칠하지 않는다
+                              (빨간 테두리 입력칸은 «입력이 틀렸다»로 읽힌다). */}
+                          {(() => {
+                            const dir = adjustDirection(row, og);
+                            /* PW-2738 — «바뀐 줄»은 서버 `adjusted` 와 같은 판정(adjustedKey)이다. 1차 등급이 비어
+                               위원회가 직접 정한 줄(spec-calibration §20.1)은 위·아래를 가를 수 없어 ▲/▼ 만 뺀다.
+                               예전엔 방향으로 «바뀐 줄»을 갈라, 조회 전용 칸이 «—»로 비고 조정자만 남았다. */
+                            const changed = !!adjustedKey(row);
+                            // §15 「조정 셀 — 변경 시 로그 아이콘」. 기록 자체는 펼친 상세의 변경 이력에 있다.
+                            const dirTag = changed && (
+                              <>
+                                {dir && (
+                                <span className={`evs-cw-adjust-dir is-${dir}`} data-testid="evs-cw-adjust-dir">
+                                  {dir === 'up' ? <ChevronUpIcon size={12} /> : <ChevronDownIcon size={12} />}
+                                  {dir === 'up' ? L.cwAdjustUp : L.cwAdjustDown}
+                                </span>
+                                )}
+                                <span
+                                  className="evs-cw-adjust-log"
+                                  role="img"
+                                  aria-label={L.cwAdjustLogIcon}
+                                  title={L.cwAdjustLogIcon}
+                                  data-testid="evs-cw-adjust-log"
+                                >
+                                  <ClockGlyph size={12} aria-hidden="true" />
+                                </span>
+                              </>
+                            );
+                            // arch 조정자 표기 — 실제로 등급이 바뀐 가장 최근 기록의 사람. 모두 유지면 없다.
+                            /* PW-2477 · hr.policy §7.C — 확정된 줄에만(확정 전 줄은 서버가 false).
+                               PW-2655 — 늘 보이던 «담당 매니저에게 알림 발송됨»은 «조정자 …» 옆 ⓘ 로(§7.C «화면 표시» 덧붙임). */
+                            const notifiedInfo = row.managerNotified ? (
+                              <span data-testid="evs-cw-manager-notified">
+                                <FieldInfo description={L.cwManagerNotified} />
+                              </span>
+                            ) : null;
+                            const adjusterTag = row.adjusterName ? (
+                              <span className="evs-cw-adjuster" data-testid="evs-cw-adjuster">
+                                {fmt(L.cwAdjusterBadge, { name: row.adjusterName })}
+                                {notifiedInfo}
+                              </span>
+                            ) : notifiedInfo;
+                            return (
+                              <div className="evs-cw-adjust">
+                                {calibTable.readOnly ? (
+                                  changed ? (
+                                    <>
+                                      <span className="evs-cw-adjust-value is-changed" data-testid="evs-cw-adjust-value">
+                                        {row.calibratedGradeLabel}
+                                      </span>
+                                      {dirTag}
+                                    </>
+                                  ) : (
+                                    <span className="evs-cw-muted">{L.cwAdjustNone}</span>
+                                  )
+                                ) : (
+                                  <>
+                                    {/* [PW-1120] 조정 안 한 줄은 칸을 비운다. 예전에는 빈 선택지가 없어
+                                        조정값이 없는 줄에 첫 등급(「탁월」)이 골라진 것처럼 보였고, 그 등급을
+                                        고르려 해도 바뀌지 않았다. 「조정 해제」를 고르면 `onAdjustGrade(id, '')`
+                                        — 1차 등급으로 되돌리는 것은 호출부가 한다. [PW-3779] 1차 등급이 없는 줄
+                                        («하향 없음»)도 해제할 수 있다 — 위원회 등급이 빈 값으로 남는다(§20.1). */}
+                                    <Select
+                                      className={`evs-cw-adjust-select${changed ? ' is-changed' : ''}`}
+                                      data-testid="evs-cw-adjust-select"
+                                      aria-label={`${row.name} ${L.cwColAdjust}`}
+                                      value={adjustedKey(row)}
+                                      onChange={(e) =>
+                                        onAdjustGrade?.(row.memberId, e.target.value)
+                                      }
+                                    >
+                                      <option value="">
+                                        {adjustedKey(row) ? L.cwAdjustClear : L.cwAdjustPlaceholder}
+                                      </option>
+                                      {og.map((g) => (
+                                        <option key={g.gradeKey} value={g.gradeKey}>
+                                          {g.label}
+                                        </option>
+                                      ))}
+                                    </Select>
+                                    {calibAdjustingIds.includes(row.memberId) && (
+                                      <span
+                                        className="dp-busy-inline"
+                                        role="status"
+                                        aria-label={L.cwAdjustSaving}
+                                        data-testid="evs-cw-adjust-saving"
+                                      >
+                                        <Spinner size={14} />
+                                      </span>
+                                    )}
+                                    {dirTag}
+                                  </>
+                                )}
+                                {adjusterTag}
+                              </div>
+                            );
+                          })()}
+                        </>
+                      ),
+                      promo: (row) => (
+                        <>
+                          <div className="evs-cw-promo-cell">
+                            {row.promotionStatus === 'recommended' && (
+                              <span className="evs-cw-promo tone-green">
+                                {L.cwPromoRecommended}
+                              </span>
+                            )}
+                            {/* §9.1 매니저 추천 축 — 미추천은 회색으로 함께 보인다(위원회 마킹과 나란히). */}
+                            {row.promotionStatus === 'not_yet' && (
+                              <span className="evs-cw-promo tone-muted" data-testid="evs-cw-promo-not-recommended">
+                                {L.cwPromoNotRecommended}
+                              </span>
+                            )}
+                            {calibTable.readOnly ? (
+                              row.committeePromotion ? (
+                                <span
+                                  className={`evs-cw-promo tone-${row.committeePromotion === 'approved' ? 'green' : 'red'}`}
+                                >
+                                  {row.committeePromotion === 'approved'
+                                    ? L.cwPromoApproved
+                                    : L.cwPromoRejected}
+                                </span>
+                              ) : row.promotionStatus !== 'recommended' ? (
+                                <span className="evs-cw-muted">
+                                  {L.cwPromoNone}
+                                </span>
+                              ) : null
+                            ) : (
+                              <div className="evs-cw-promo-toggle">
+                                <Tooltip content={L.cwPromoApproved}>
+                                  <button
+                                    type="button"
+                                    className={`evs-cw-promo-btn${row.committeePromotion === 'approved' ? ' is-on tone-green' : ''}`}
+                                    data-testid="evs-cw-promo-approve"
+                                    onClick={() =>
+                                      onSetCommitteePromotion?.(
+                                        row.memberId,
+                                        row.committeePromotion === 'approved'
+                                          ? null
+                                          : 'approved',
+                                      )
+                                    }
+                                  >
+                                    {L.cwPromoApprove}
+                                  </button>
+                                </Tooltip>
+                                <Tooltip content={L.cwPromoRejected}>
+                                  <button
+                                    type="button"
+                                    className={`evs-cw-promo-btn${row.committeePromotion === 'rejected' ? ' is-on tone-red' : ''}`}
+                                    onClick={() =>
+                                      onSetCommitteePromotion?.(
+                                        row.memberId,
+                                        row.committeePromotion === 'rejected'
+                                          ? null
+                                          : 'rejected',
+                                      )
+                                    }
+                                  >
+                                    {L.cwPromoReject}
+                                  </button>
+                                </Tooltip>
+                              </div>
+                            )}
+                          </div>
+                        </>
+                      ),
+                      comp: (row) => (
+                        <>
+                          {!compView.visible ? (
+                            <StatusBadge
+                              className="evs-cw-badge tone-muted evs-cw-comp-lock"
+                              title={L.cwCompLocked}
+                              aria-label={L.cwCompLocked}
+                              data-testid="evs-cw-comp-locked">
+                              <LockIcon size={12} />
+                            </StatusBadge>
+                          ) : row.compensationStatus && L.cwCompStatus[row.compensationStatus] ? (
+                            <StatusBadge
+                              className={`evs-cw-badge tone-${COMP_TONE[row.compensationStatus] ?? 'muted'}`}>
+                              {L.cwCompStatus[row.compensationStatus]}
+                            </StatusBadge>
+                          ) : (
+                            <span className="evs-cw-muted"></span>
+                          )}
+                        </>
+                      ),
+                    };
                     return (
                       <>
                       <CalibDistributionBar
@@ -6804,13 +7306,12 @@ export default function EvalCycleSummaryCanvas({
                               {L.cwFilterHiddenColumn}
                             </span>
                           )}
-                          <button
-                            type="button"
+                          <Button
                             className="evs-cw-filter-clear"
                             onClick={() => setCalibFilter(EMPTY_CALIB_FILTER)}
                           >
                             {L.cwFilterClear}
-                          </button>
+                          </Button>
                         </div>
                       )}
                       {cwSessionLayout !== 'split' && (colOn('promo') || colOn('detail')) && (
@@ -6892,6 +7393,8 @@ export default function EvalCycleSummaryCanvas({
                         scrollTestId="evs-cw-table-scroll"
                       >
                           <RosterTable.Head>
+                              {/* PW-3740 §4.6 — 비교할 사람 고르는 칸. 최대 3명이라 «전체 선택»은 두지 않는다. */}
+                              <RosterTable.HeadCell className="evs-cw-cmp-check-cell" aria-label={L.cwCmpHead}></RosterTable.HeadCell>
                               <RosterTable.HeadCell>{L.cwColNo}</RosterTable.HeadCell>
                               <NameSortTh
                                 L={L}
@@ -6923,14 +7426,13 @@ export default function EvalCycleSummaryCanvas({
                                 {filterActive && (
                                   <>
                                     {' '}
-                                    <button
-                                      type="button"
+                                    <Button
                                       className="evs-cw-filter-clear"
                                       onClick={() => setCalibFilter(EMPTY_CALIB_FILTER)}
                                       data-testid="evs-cw-no-match-reset"
                                     >
                                       {L.cwNoMatchReset}
-                                    </button>
+                                    </Button>
                                   </>
                                 )}
                               </RosterTable.Empty>
@@ -7016,6 +7518,9 @@ export default function EvalCycleSummaryCanvas({
                                     }
                                   : {})}
                               >
+                                <RosterTable.Cell className="evs-cw-cmp-check-cell">
+                                  <CalibCompareCheck L={L} row={row} cmp={calibCmp} />
+                                </RosterTable.Cell>
                                 <RosterTable.Cell className="evs-cw-num">{i + 1}</RosterTable.Cell>
                                 <RosterTable.Cell className="evs-cw-name">
                                   {row.name}
@@ -7054,231 +7559,24 @@ export default function EvalCycleSummaryCanvas({
                                 </RosterTable.Cell>
                                 )}
                                 <RosterTable.Cell>
-                                  <span className="evs-cw-leader-grade">
-                                    {row.currentGradeKey ? (
-                                      <StatusBadge
-                                        className={`evs-cw-badge tone-${gradeTone(row.currentGradeKey, og)}`}>
-                                        {row.currentGradeLabel}
-                                      </StatusBadge>
-                                    ) : leaderGradeMarks(row.leaderGrade)?.none ||
-                                      leaderGradeMarks(row.leaderGrade)?.pending ? null : (
-                                      <span className="evs-cw-muted"></span>
-                                    )}
-                                    <LeaderGradeMarks leaderGrade={row.leaderGrade} multiRound={multiLeaderRound} L={L} />
-                                  </span>
-                                  {/* [pivit-work PW-2784 · §20.1 «겸직한 대상자»] 열은 늘리지 않고 칸 아래 작은 글씨 한 줄 — 이름 칸의
-                                      작은 줄(.evs-cw-name-sub, 12px 회색 · 넘치면 «…» · 전체 글은 title)과 같은 모양. */}
-                                  {concurrentLeaderLines(row.concurrentLeaderGrades, L).map((x) => (
-                                    <div
-                                      key={x.key}
-                                      className="evs-cw-name-sub"
-                                      data-testid="evs-cw-concurrent-grade"
-                                      title={x.text}
-                                    >
-                                      {x.text}
-                                    </div>
-                                  ))}
+                                  {cwCell.current(row)}
                                 </RosterTable.Cell>
                                 {colOn('trend') && (
                                 <RosterTable.Cell className="evs-cw-nowrap">
-                                  <MiniSparkline trend={row.gradeTrend} domain={domain} emptyLabel={L.cwTrendEmpty} archivedPrior={row.priorTenureArchived} archivedLabel={L.cwTrendPriorArchived} />
+                                  {cwCell.trend(row)}
                                 </RosterTable.Cell>
                                 )}
                                 {calibOpinions && (
                                   <RosterTable.Cell data-testid="evs-cw-opinion-cell">
-                                    {calibOpinions.failed ? (
-                                      <CalibOpinionLoadFailed L={L} onRetry={onRetryOpinions} />
-                                    ) : calibOpinions.view === 'all' ? (
-                                      <CalibOpinionSummary
-                                        L={L}
-                                        op={calibOpinions.rows?.[row.memberId]}
-                                        expanded={opinionOpenIds.includes(row.memberId)}
-                                        onToggle={() =>
-                                          setOpinionOpenIds(
-                                            opinionOpenIds.includes(row.memberId)
-                                              ? opinionOpenIds.filter((x) => x !== row.memberId)
-                                              : [...opinionOpenIds, row.memberId],
-                                          )
-                                        }
-                                      />
-                                    ) : (
-                                      <CalibMyOpinion
-                                        L={L}
-                                        op={calibOpinions.rows?.[row.memberId]}
-                                        grades={og}
-                                        rowName={row.name}
-                                        pending={opinionPendingIds.includes(row.memberId)}
-                                        onPick={(k) => onPickOpinion?.(row.memberId, k)}
-                                      />
-                                    )}
+                                    {cwCell.opinion(row)}
                                   </RosterTable.Cell>
                                 )}
                                 <RosterTable.Cell>
-                                  {/* PW-1047 ④ 「현재등급」 칸에 이미 있는 배지를 여기서 또 그리지 않는다.
-                                      색은 위원회가 바꾼 줄에만 — 바뀐 등급의 좋고 나쁨으로 칠하지 않는다
-                                      (빨간 테두리 입력칸은 «입력이 틀렸다»로 읽힌다). */}
-                                  {(() => {
-                                    const dir = adjustDirection(row, og);
-                                    /* PW-2738 — «바뀐 줄»은 서버 `adjusted` 와 같은 판정(adjustedKey)이다. 1차 등급이 비어
-                                       위원회가 직접 정한 줄(spec-calibration §20.1)은 위·아래를 가를 수 없어 ▲/▼ 만 뺀다.
-                                       예전엔 방향으로 «바뀐 줄»을 갈라, 조회 전용 칸이 «—»로 비고 조정자만 남았다. */
-                                    const changed = !!adjustedKey(row);
-                                    // §15 「조정 셀 — 변경 시 로그 아이콘」. 기록 자체는 펼친 상세의 변경 이력에 있다.
-                                    const dirTag = changed && (
-                                      <>
-                                        {dir && (
-                                        <span className={`evs-cw-adjust-dir is-${dir}`} data-testid="evs-cw-adjust-dir">
-                                          {dir === 'up' ? <ChevronUpIcon size={12} /> : <ChevronDownIcon size={12} />}
-                                          {dir === 'up' ? L.cwAdjustUp : L.cwAdjustDown}
-                                        </span>
-                                        )}
-                                        <span
-                                          className="evs-cw-adjust-log"
-                                          role="img"
-                                          aria-label={L.cwAdjustLogIcon}
-                                          title={L.cwAdjustLogIcon}
-                                          data-testid="evs-cw-adjust-log"
-                                        >
-                                          <ClockGlyph size={12} aria-hidden="true" />
-                                        </span>
-                                      </>
-                                    );
-                                    // arch 조정자 표기 — 실제로 등급이 바뀐 가장 최근 기록의 사람. 모두 유지면 없다.
-                                    /* PW-2477 · hr.policy §7.C — 확정된 줄에만(확정 전 줄은 서버가 false).
-                                       PW-2655 — 늘 보이던 «담당 매니저에게 알림 발송됨»은 «조정자 …» 옆 ⓘ 로(§7.C «화면 표시» 덧붙임). */
-                                    const notifiedInfo = row.managerNotified ? (
-                                      <span data-testid="evs-cw-manager-notified">
-                                        <FieldInfo description={L.cwManagerNotified} />
-                                      </span>
-                                    ) : null;
-                                    const adjusterTag = row.adjusterName ? (
-                                      <span className="evs-cw-adjuster" data-testid="evs-cw-adjuster">
-                                        {fmt(L.cwAdjusterBadge, { name: row.adjusterName })}
-                                        {notifiedInfo}
-                                      </span>
-                                    ) : notifiedInfo;
-                                    return (
-                                      <div className="evs-cw-adjust">
-                                        {calibTable.readOnly ? (
-                                          changed ? (
-                                            <>
-                                              <span className="evs-cw-adjust-value is-changed" data-testid="evs-cw-adjust-value">
-                                                {row.calibratedGradeLabel}
-                                              </span>
-                                              {dirTag}
-                                            </>
-                                          ) : (
-                                            <span className="evs-cw-muted">{L.cwAdjustNone}</span>
-                                          )
-                                        ) : (
-                                          <>
-                                            {/* [PW-1120] 조정 안 한 줄은 칸을 비운다. 예전에는 빈 선택지가 없어
-                                                조정값이 없는 줄에 첫 등급(「탁월」)이 골라진 것처럼 보였고, 그 등급을
-                                                고르려 해도 바뀌지 않았다. 「조정 해제」를 고르면 `onAdjustGrade(id, '')`
-                                                — 1차 등급으로 되돌리는 것은 호출부가 한다. [PW-3779] 1차 등급이 없는 줄
-                                                («하향 없음»)도 해제할 수 있다 — 위원회 등급이 빈 값으로 남는다(§20.1). */}
-                                            <Select
-                                              className={`evs-cw-adjust-select${changed ? ' is-changed' : ''}`}
-                                              data-testid="evs-cw-adjust-select"
-                                              aria-label={`${row.name} ${L.cwColAdjust}`}
-                                              value={adjustedKey(row)}
-                                              onChange={(e) =>
-                                                onAdjustGrade?.(row.memberId, e.target.value)
-                                              }
-                                            >
-                                              <option value="">
-                                                {adjustedKey(row) ? L.cwAdjustClear : L.cwAdjustPlaceholder}
-                                              </option>
-                                              {og.map((g) => (
-                                                <option key={g.gradeKey} value={g.gradeKey}>
-                                                  {g.label}
-                                                </option>
-                                              ))}
-                                            </Select>
-                                            {calibAdjustingIds.includes(row.memberId) && (
-                                              <span
-                                                className="dp-busy-inline"
-                                                role="status"
-                                                aria-label={L.cwAdjustSaving}
-                                                data-testid="evs-cw-adjust-saving"
-                                              >
-                                                <Spinner size={14} />
-                                              </span>
-                                            )}
-                                            {dirTag}
-                                          </>
-                                        )}
-                                        {adjusterTag}
-                                      </div>
-                                    );
-                                  })()}
+                                  {cwCell.adjust(row)}
                                 </RosterTable.Cell>
                                 {colOn('promo') && (
                                 <RosterTable.Cell>
-                                  <div className="evs-cw-promo-cell">
-                                    {row.promotionStatus === 'recommended' && (
-                                      <span className="evs-cw-promo tone-green">
-                                        {L.cwPromoRecommended}
-                                      </span>
-                                    )}
-                                    {/* §9.1 매니저 추천 축 — 미추천은 회색으로 함께 보인다(위원회 마킹과 나란히). */}
-                                    {row.promotionStatus === 'not_yet' && (
-                                      <span className="evs-cw-promo tone-muted" data-testid="evs-cw-promo-not-recommended">
-                                        {L.cwPromoNotRecommended}
-                                      </span>
-                                    )}
-                                    {calibTable.readOnly ? (
-                                      row.committeePromotion ? (
-                                        <span
-                                          className={`evs-cw-promo tone-${row.committeePromotion === 'approved' ? 'green' : 'red'}`}
-                                        >
-                                          {row.committeePromotion === 'approved'
-                                            ? L.cwPromoApproved
-                                            : L.cwPromoRejected}
-                                        </span>
-                                      ) : row.promotionStatus !== 'recommended' ? (
-                                        <span className="evs-cw-muted">
-                                          {L.cwPromoNone}
-                                        </span>
-                                      ) : null
-                                    ) : (
-                                      <div className="evs-cw-promo-toggle">
-                                        <Tooltip content={L.cwPromoApproved}>
-                                          <button
-                                            type="button"
-                                            className={`evs-cw-promo-btn${row.committeePromotion === 'approved' ? ' is-on tone-green' : ''}`}
-                                            data-testid="evs-cw-promo-approve"
-                                            onClick={() =>
-                                              onSetCommitteePromotion?.(
-                                                row.memberId,
-                                                row.committeePromotion === 'approved'
-                                                  ? null
-                                                  : 'approved',
-                                              )
-                                            }
-                                          >
-                                            {L.cwPromoApprove}
-                                          </button>
-                                        </Tooltip>
-                                        <Tooltip content={L.cwPromoRejected}>
-                                          <button
-                                            type="button"
-                                            className={`evs-cw-promo-btn${row.committeePromotion === 'rejected' ? ' is-on tone-red' : ''}`}
-                                            onClick={() =>
-                                              onSetCommitteePromotion?.(
-                                                row.memberId,
-                                                row.committeePromotion === 'rejected'
-                                                  ? null
-                                                  : 'rejected',
-                                              )
-                                            }
-                                          >
-                                            {L.cwPromoReject}
-                                          </button>
-                                        </Tooltip>
-                                      </div>
-                                    )}
-                                  </div>
+                                  {cwCell.promo(row)}
                                 </RosterTable.Cell>
                                 )}
                                 {/* PW-519 §4.2 13번 보상 조정 — 권한이 없으면 열은 두고 칸만 잠근다.
@@ -7286,22 +7584,7 @@ export default function EvalCycleSummaryCanvas({
                                     열이 통째로 없어지는 것은 회사가 껐을 때뿐이다(PW-520). */}
                                 {showCompCol && (
                                   <RosterTable.Cell data-testid="evs-cw-comp-cell">
-                                    {!compView.visible ? (
-                                      <StatusBadge
-                                        className="evs-cw-badge tone-muted evs-cw-comp-lock"
-                                        title={L.cwCompLocked}
-                                        aria-label={L.cwCompLocked}
-                                        data-testid="evs-cw-comp-locked">
-                                        <LockIcon size={12} />
-                                      </StatusBadge>
-                                    ) : row.compensationStatus && L.cwCompStatus[row.compensationStatus] ? (
-                                      <StatusBadge
-                                        className={`evs-cw-badge tone-${COMP_TONE[row.compensationStatus] ?? 'muted'}`}>
-                                        {L.cwCompStatus[row.compensationStatus]}
-                                      </StatusBadge>
-                                    ) : (
-                                      <span className="evs-cw-muted"></span>
-                                    )}
+                                    {cwCell.comp(row)}
                                   </RosterTable.Cell>
                                 )}
                                 {colOn('detail') && !cwDetailModal && (
@@ -7512,79 +7795,29 @@ export default function EvalCycleSummaryCanvas({
                                             <DetailSectionHead open={secOpen('self')} onToggle={() => toggleSec('self')} testId="evs-cw-sec-self">
                                               {L.cwDetailSelf}
                                             </DetailSectionHead>
-                                            {secOpen('self') && (
-                                              <QuestionAnswerList answers={detail.self?.answers} empty={L.cwDetailEmpty} testId="evs-cw-self-answers" L={L} />
-                                            )}
+                                            {secOpen('self') && cwSec.self(row, detail)}
                                           </div>
                                           <div className="evs-cw-detail-card">
                                             <DetailSectionHead open={secOpen('manager')} onToggle={() => toggleSec('manager')} testId="evs-cw-sec-manager">
                                               {L.cwDetailManager}
                                             </DetailSectionHead>
                                             {/* [pivit-work PW-2784 · §20.2] «겸직 조직장» 칸 묶음은 주 소속 쪽 묶음 뒤에 나란히. */}
-                                            {secOpen('manager') && leaderRoundsOf(detail.manager) ? (
-                                              <LeaderRoundsDetail
-                                                rounds={[...leaderRoundsOf(detail.manager), ...(concurrentRoundsOf(detail.manager, L) ?? [])]}
-                                                L={L}
-                                                grades={roundGrades}
-                                                questionNames
-                                              />
-                                            ) : secOpen('manager') && (
-                                              <>
-                                                {/* 위원회에 공개된 답이 없어도 위원회 전용 코멘트가 있으면 이 상자만 보인다(§4.5-A-2 4번). */}
-                                                {(detail.manager?.answers?.length || !row.confidentialComment?.trim()) ? (
-                                                  <QuestionAnswerList answers={detail.manager?.answers} empty={L.cwDetailEmpty} testId="evs-cw-manager-answers" L={L} />
-                                                ) : null}
-                                                {row.confidentialComment?.trim() ? (
-                                                  <div className="evs-cw-confidential-box" data-testid="evs-cw-manager-confidential">
-                                                    <div className="evs-cw-review-k">
-                                                      <LockIcon size={12} /> {L.leaderRoundDetail?.confidentialTitle}
-                                                    </div>
-                                                    <div className="evs-cw-detail-body">{row.confidentialComment}</div>
-                                                  </div>
-                                                ) : null}
-                                                {concurrentRoundsOf(detail.manager, L) && (
-                                                  <LeaderRoundsDetail rounds={concurrentRoundsOf(detail.manager, L)} L={L} grades={roundGrades} questionNames />
-                                                )}
-                                              </>
-                                            )}
+                                            {secOpen('manager') && cwSec.manager(row, detail)}
                                           </div>
                                           <div className="evs-cw-detail-card">
                                             <DetailSectionHead open={secOpen('peer')} onToggle={() => toggleSec('peer')} testId="evs-cw-sec-peer">
                                               {L.cwDetailPeer}
                                             </DetailSectionHead>
-                                            {secOpen('peer') && (
-                                              <QuestionAnswerList
-                                                answers={detail.peer?.answers}
-                                                /* [pivit-work PW-2583] 캘리브레이션 뒤에 둔 동료 리뷰는 싣지 않는다(§4.1-C). PW-3479 — 그 칸도 답 없는 칸도 공란(§4.5). */
-                                                empty={detail.peer?.afterCalibration ? L.cwDetailPeerAfterCalib : (L.cwDetailPeerEmpty ?? '')}
-                                                testId="evs-cw-peer-answers"
-                                                L={L}
-                                                authorOf={(a) => peerAuthorLabel(a, L)}
-                                              />
-                                            )}
+                                            {secOpen('peer') && cwSec.peer(row, detail)}
                                           </div>
                                           <div className="evs-cw-detail-card">
                                             <DetailSectionHead open={secOpen('upward')} onToggle={() => toggleSec('upward')} testId="evs-cw-sec-upward">
                                               {L.cwDetailUpward}
                                             </DetailSectionHead>
-                                            {secOpen('upward') && (
-                                              <QuestionAnswerList
-                                                answers={detail.upward?.answers}
-                                                empty={L.cwDetailUpwardEmpty}
-                                                testId="evs-cw-upward-answers"
-                                                L={L}
-                                                authorOf={(a) => a.authorName || L.cwDetailUpwardAnonAuthor}
-                                              />
-                                            )}
+                                            {secOpen('upward') && cwSec.upward(row, detail)}
                                           </div>
                                           {(() => {
-                                            const traits = [
-                                              ...(detail.self?.answers ?? []),
-                                              ...(detail.manager?.answers ?? []),
-                                              ...(detail.peer?.answers ?? []),
-                                            ].filter(
-                                              (a) => a.growthType && a.textAnswer,
-                                            );
+                                            const traits = cwTraitsOf(detail);
                                             // PW-520 「강점·성장 영역」은 회사가 끌 수 있는 칸이다.
                                             if (!traits.length || !secOn('strength')) return null;
                                             return (
@@ -7592,9 +7825,7 @@ export default function EvalCycleSummaryCanvas({
                                                 <DetailSectionHead open={secOpen('trait')} onToggle={() => toggleSec('trait')} testId="evs-cw-sec-trait">
                                                   {L.cwDetailTrait}
                                                 </DetailSectionHead>
-                                                {secOpen('trait') && (
-                                                  <QuestionAnswerList answers={traits} empty={L.cwDetailEmpty} testId="evs-cw-trait-answers" L={L} />
-                                                )}
+                                                {secOpen('trait') && cwSec.trait(row, detail)}
                                               </div>
                                             );
                                           })()}
@@ -7612,36 +7843,7 @@ export default function EvalCycleSummaryCanvas({
                                             ) : null}
                                           </div>
                                           <div className="evs-cw-comment-list">
-                                            {rowComments.length === 0 && calibCommentsFailed.includes(row.memberId) ? (
-                                              <div className="evs-cw-comment-empty" role="alert" data-testid="evs-cw-comments-failed">
-                                                {L.cwCommentsFailed}
-                                              </div>
-                                            ) : rowComments.length === 0 ? (
-                                              <div className="evs-cw-comment-empty">
-                                                {L.cwCommentsEmpty}
-                                              </div>
-                                            ) : (
-                                              rowComments.map((cm) => (
-                                                <div
-                                                  className="evs-cw-comment"
-                                                  key={cm.id}
-                                                  data-testid="evs-cw-comment"
-                                                >
-                                                  <span className="evs-cw-comment-author">
-                                                    {cm.authorName || L.cwCommentAuthorFallback}
-                                                  </span>
-                                                  {/* §4.5 코멘트 목록 — 작성자·시각·본문. */}
-                                                  {cm.createdAt ? (
-                                                    <span className="evs-cw-comment-at" data-testid="evs-cw-comment-at">
-                                                      {fmtDateTime(cm.createdAt)}
-                                                    </span>
-                                                  ) : null}
-                                                  <span className="evs-cw-comment-body">
-                                                    {cm.body}
-                                                  </span>
-                                                </div>
-                                              ))
-                                            )}
+                                            {cwSec.comments(row)}
                                           </div>
                                           {/* PW-2477 — 위원도 확정 전에는 이견을 코멘트로 남긴다(조정만 위원장).
                                               옛 소비처는 canComment 를 안 넘기므로 조정 권한으로 읽는다. */}
@@ -7690,58 +7892,7 @@ export default function EvalCycleSummaryCanvas({
                                               <DetailSectionHead open={secOpen('committee')} onToggle={() => toggleSec('committee')} testId="evs-cw-sec-committee">
                                                 <LockIcon size={12} /> {L.cwCommitteeOnlyTitle}
                                               </DetailSectionHead>
-                                              {secOpen('committee') && (
-                                                <>
-                                                  <ManagerNoteLines
-                                                    note={{
-                                                      /* PW-2655 — 위원회 전용 코멘트는 매니저 코멘트 안 상자에 한 번만(§4.5 «중» 덧붙임). */
-                                                      promotionReady: row.promotionReady,
-                                                    }}
-                                                    L={L}
-                                                  />
-                                                  <div className="evs-cw-detail-body">
-                                                    <span className="evs-cw-committee-k">
-                                                      {L.cwPromoReasonLabel}
-                                                    </span>
-                                                    {row.promotionReason || ''}
-                                                  </div>
-                                                  {compView.visible ? (
-                                                    <>
-                                                    <div
-                                                      className="evs-cw-detail-body"
-                                                      data-testid="evs-cw-comp-detail"
-                                                    >
-                                                      <span className="evs-cw-committee-k">
-                                                        {L.cwCompOpinionLabel}
-                                                      </span>
-                                                      {row.compensationStatus &&
-                                                      L.cwCompStatus[row.compensationStatus] ? (
-                                                        <StatusBadge
-                                                          className={`evs-cw-badge tone-${COMP_TONE[row.compensationStatus] ?? 'muted'}`}>
-                                                          {L.cwCompStatus[row.compensationStatus]}
-                                                        </StatusBadge>
-                                                      ) : (
-                                                        ''
-                                                      )}{' '}
-                                                      {row.compensationReason || ''}
-                                                    </div>
-                                                    <ManagerNoteLines
-                                                      note={{ compensationNote: row.compensationNote }}
-                                                      L={L}
-                                                    />
-                                                    </>
-                                                  ) : (
-                                                    <div
-                                                      className="evs-cw-detail-body evs-cw-comp-locked-box"
-                                                      data-testid="evs-cw-comp-locked-detail"
-                                                    >
-                                                      <LockIcon size={12} />{' '}
-                                                      {/* PW-520 — 가린 이유를 둘로 가른다. 담당자가 무엇을 만져야 하는지 알 수 있어야 한다. */}
-                                                      {colOn('comp') ? L.cwCompLocked : L.cwCompColumnOff}
-                                                    </div>
-                                                  )}
-                                                </>
-                                              )}
+                                              {secOpen('committee') && cwSec.committee(row, detail)}
                                             </div>
                                           )}
                                           {detail.calibration?.history?.length > 0 && (
@@ -7749,49 +7900,7 @@ export default function EvalCycleSummaryCanvas({
                                               <div className="evs-cw-card-title">
                                                 {L.cwDetailLogs}
                                               </div>
-                                              {detail.calibration.history.map(
-                                                (h, hi) => (
-                                                  <div
-                                                    className={`evs-cw-detail-log${h.isFinal ? ' is-final' : ''}`}
-                                                    key={hi}
-                                                    data-testid="evs-cw-detail-log"
-                                                  >
-                                                    {/* §10.G.6 확정 기록 — 「최종 확정」 배지 + 굵은 테두리. */}
-                                                    {h.isFinal && (
-                                                      <StatusBadge className="evs-cw-badge tone-accent" data-testid="evs-cw-log-final">
-                                                        {L.cwDetailFinal}
-                                                      </StatusBadge>
-                                                    )}
-                                                    <StatusBadge className="evs-cw-badge tone-muted">
-                                                      {h.fromLabel ?? L.noneLabel}
-                                                    </StatusBadge>
-                                                    <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span>
-                                                    {/* [PW-3779] «하향 없음» 사람의 [조정 해제]는 후 등급이 비어 «없음». */}
-                                                    <StatusBadge className="evs-cw-badge tone-accent">
-                                                      {h.toLabel ?? L.noneLabel}
-                                                    </StatusBadge>
-                                                    {h.note ? (
-                                                      <span className="evs-cw-detail-log-note">
-                                                        {h.note}
-                                                      </span>
-                                                    ) : null}
-                                                    {/* PW-1016 — 누가 바꿨나. 문구 조합(대신 로그인 표기)은 소비처가 한다. */}
-                                                    {h.byLabel ? (
-                                                      <span className="evs-cw-detail-log-by">
-                                                        {h.byLabel}
-                                                        {h.adjusterRole && L.cwLogRoles?.[h.adjusterRole]
-                                                          ? ` · ${L.cwLogRoles[h.adjusterRole]}`
-                                                          : ''}
-                                                      </span>
-                                                    ) : null}
-                                                    {h.at ? (
-                                                      <span className="evs-cw-detail-log-at" data-testid="evs-cw-log-at">
-                                                        {fmtDateTime(h.at)}
-                                                      </span>
-                                                    ) : null}
-                                                  </div>
-                                                ),
-                                              )}
+                                              {cwSec.logs(row, detail)}
                                             </div>
                                           )}
                                           </div>
@@ -7847,6 +7956,100 @@ export default function EvalCycleSummaryCanvas({
                             })}
                           </RosterTable.Body>
                       </RosterTable>
+                      {(() => {
+                        const cmpPeople = calibCmp.picked
+                          .map((id) => visibleRows.find((r) => r.memberId === id))
+                          .filter(Boolean);
+                        return (
+                          <>
+                            <CalibCompareBar L={L} people={cmpPeople} cmp={calibCmp} />
+                            {calibCmp.open && cmpPeople.length >= 2 && (
+                              <CalibCompareModal
+                                L={L}
+                                people={cmpPeople}
+                                candidates={visibleRows}
+                                cmp={calibCmp}
+                                closed={calibTable.session?.status === 'closed'}
+                                readOnly={!!calibTable.readOnly}
+                                distBar={
+                                  <CalibDistributionBar
+                                    rows={visibleRows}
+                                    orderedGrades={og}
+                                    L={L}
+                                    total={calibBaseRows.length}
+                                    filterActive={filterActive}
+                                    levelMix={calibLevelMix}
+                                  />
+                                }
+                                summary={[
+                                  { key: 'current', label: currentGradeColLabel, render: cwCell.current },
+                                  ...(calibOpinions
+                                    ? [{ key: 'opinion', label: calibOpinions.view === 'all' ? L.cwColOpinions : L.cwColMyOpinion, render: (row) => (
+                                          <>
+                                            {cwCell.opinion(row)}
+                                            {calibOpinions.view === 'all' && !calibOpinions.failed && opinionOpenIds.includes(row.memberId) && (
+                                              <CalibOpinionEntriesList
+                                                L={L}
+                                                op={calibOpinions.rows?.[row.memberId]}
+                                                grades={og}
+                                                rowName={row.name}
+                                                pending={opinionPendingIds.includes(row.memberId)}
+                                                onPick={(k) => onPickOpinion?.(row.memberId, k)}
+                                              />
+                                            )}
+                                          </>
+                                        ) }]
+                                    : []),
+                                  { key: 'adjust', label: L.cwColAdjust, render: cwCell.adjust },
+                                  ...(colOn('trend') ? [{ key: 'trend', label: L.cwColTrend, render: cwCell.trend }] : []),
+                                  ...(colOn('promo') ? [{ key: 'promo', label: L.cwColPromo, render: cwCell.promo }] : []),
+                                  ...(showCompCol ? [{ key: 'comp', label: L.cwColComp, render: cwCell.comp }] : []),
+                                  { key: 'okr', label: L.cwOkrLabel, render: (row) => okrPctText(row, L) },
+                                  // §4.6 «회사가 끈 열» — 팀장 · 입사일/승급일은 표에서 꺼도 비교 요약에 남긴다.
+                                  { key: 'lead', label: L.cwColLeader, render: (row) => row.leaderName ?? '' },
+                                  {
+                                    key: 'joined',
+                                    label: L.cwColDates,
+                                    render: (row) => (
+                                      <>
+                                        <div className="evs-cw-date">{row.hireDate ?? ''}</div>
+                                        <div className="evs-cw-date is-sub">{row.promotedAt ?? L.cwNoPromotion}</div>
+                                      </>
+                                    ),
+                                  },
+                                ]}
+                                sections={
+                                  !colOn('detail')
+                                    ? []
+                                    : [
+                                        { key: 'self', label: L.cwDetailSelf, render: cwSec.self, present: (r, d) => !!d?.self?.answers?.length },
+                                        {
+                                          key: 'manager',
+                                          label: L.cwDetailManager,
+                                          render: cwSec.manager,
+                                          present: (r, d) => !!(leaderRoundsOf(d?.manager) || d?.manager?.answers?.length || r.confidentialComment?.trim()),
+                                        },
+                                        { key: 'peer', label: L.cwDetailPeer, render: cwSec.peer, present: (r, d) => !!(d?.peer?.answers?.length || d?.peer?.afterCalibration) },
+                                        { key: 'upward', label: L.cwDetailUpward, render: cwSec.upward, present: (r, d) => !!d?.upward?.answers?.length },
+                                        {
+                                          key: 'trait',
+                                          label: L.cwDetailTrait,
+                                          render: cwSec.trait,
+                                          present: (r, d) => secOn('strength') && cwTraitsOf(d).length > 0,
+                                        },
+                                        { key: 'comments', label: L.cwCommentsTitle, render: (r) => cwSec.comments(r), present: () => true },
+                                        { key: 'committee', label: L.cwCommitteeOnlyTitle, render: cwSec.committee, present: () => !!compView && secOn('committee') },
+                                        { key: 'logs', label: L.cwDetailLogs, render: cwSec.logs, present: (r, d) => d?.calibration?.history?.length > 0 },
+                                      ]
+                                }
+                                details={calibMemberDetails ?? {}}
+                                failedIds={calibMemberDetailFailed}
+                                onRetry={(id) => onExpandCalibRows?.([id])}
+                              />
+                            )}
+                          </>
+                        );
+                      })()}
                       </>
                     );
                   })()
