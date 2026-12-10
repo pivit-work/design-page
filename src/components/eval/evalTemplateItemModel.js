@@ -25,7 +25,9 @@ import { resolveKoreanParticles } from '../shared/koreanParticle.js';
  */
 export const fill = (s, vars) => {
   let out = s == null ? '' : String(s);
-  for (const k of Object.keys(vars)) out = out.replace(`{{${k}}}`, vars[k]);
+  // [PW-3755] 한 문장에 같은 자리가 두 번 나올 수 있다(«{{type}}용 … 이 사이클의 {{type}} 평가지») — 전부 채운다.
+  // split·join 으로 바꾼다 — replace 의 문자열 값은 `$&` 같은 치환 기호로 읽힌다.
+  for (const k of Object.keys(vars)) out = out.split(`{{${k}}}`).join(String(vars[k] ?? ''));
   return resolveKoreanParticles(out);
 };
 

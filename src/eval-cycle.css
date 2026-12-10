@@ -25223,24 +25223,11 @@ button.evtcx-row:hover {
   font-weight: 600;
 }
 
-/* 2단계 화면 본문 — 원본 cycle-wizard-step2.html: 왼쪽 «이 사이클에 적용할 템플릿»(320) | 오른쪽 편집기(머리 줄 + 카드들) */
-.evc-wiz.is-page .evc-wiz-panel.is-tpl-form {
-  display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
-  grid-auto-flow: row dense;
-  gap: 10px;
-  align-items: start;
-}
+/* 2단계 화면 본문 — 원본 cycle-wizard-step2.html 은 왼쪽 «이 사이클에 적용할 템플릿»(320) | 오른쪽 편집기였다.
+   [PW-3755 · ✅ David 결정 2026-12-10] 그 목록은 위 노선도로 옮겨 가 걷었다 — 본문은 편집기 한 칸(넓은 창은 오른쪽 평가지 칸, 아래 .has-tpl-sheet). */
 .evc-wiz.is-page .evc-wiz-panel.is-tpl-form > * {
-  grid-column: 2;
   min-width: 0;
   margin: 0;
-}
-.evc-wiz.is-page .evc-wiz-panel.is-tpl-form > .evc-tpl-confirm {
-  grid-column: 1;
-  grid-row: 1 / span 20;
-  position: sticky;
-  top: 0;
 }
 .evc-wiz.is-page .evc-wiz-panel.is-tpl-form > .evc-tpl-ctxbar {
   min-height: 64px;
@@ -25250,9 +25237,253 @@ button.evtcx-row:hover {
   background: var(--bg-quaternary);
   box-shadow: none;
 }
-.evc-wiz.is-page .evc-tpl-confirm-row {
-  border-radius: 0;
-  border-width: 0 0 1px;
+
+/* ════════════════════════════════════════════════════════════
+   [PW-3755] 2단계 «위 노선도 · 왼쪽 편집 · 오른쪽 평가지» — 정책 screen-eval-cycle-hr.policy.md §5.10 머리 PW-3755 상자.
+   새 시각 언어를 만들지 않는다: 정거장 = 위자드 단계 표시(.evc-wiz-step-num 20 · radius-xs · .evc-wiz-step-label 13 ·
+   .evc-wiz-step-bar 선), 상태 글 = 걷은 확정 목록의 딱지(.evc-tpl-confirm-state 3종), 옆 칸 = 리뷰 작성 화면 근거 칸(.evlr-evidence 360).
+   ════════════════════════════════════════════════════════════ */
+.evc-tpl-ctxbar.is-route {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--spacing-md);
+}
+.evc-tpl-route-row {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  min-width: 0;
+}
+.evc-tpl-route {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.evc-tpl-station {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.evc-tpl-station + .evc-tpl-station {
+  flex: 1 1 0;
+}
+.evc-tpl-station-line {
+  flex: 1 1 auto;
+  min-width: var(--spacing-xl);
+  height: 4px;
+  margin: 0 var(--spacing-md);
+  border-radius: var(--radius-xxs);
+  background: var(--alpha-black-5);
+}
+.evc-tpl-station-line.is-done {
+  background: var(--bg-brand-solid);
+}
+.evc-tpl-station-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.evc-tpl-station.is-current .evc-tpl-station-btn {
+  cursor: default;
+}
+.evc-tpl-station-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-xs);
+  font-size: var(--font-size-text-xs);
+  font-weight: 700;
+  background: var(--alpha-black-3);
+  color: var(--text-tertiary);
+}
+.evc-tpl-station.is-done .evc-tpl-station-num {
+  background: var(--bg-brand-secondary);
+  color: var(--text-brand-secondary);
+}
+.evc-tpl-station.is-dirty .evc-tpl-station-num {
+  background: var(--bg-warning-primary);
+  color: var(--text-warning-primary);
+}
+/* 지금 편집 중 = 단계 표시의 «현재»와 같은 채움 + 바깥 고리 */
+.evc-tpl-station.is-current .evc-tpl-station-num {
+  background: var(--bg-brand-solid);
+  color: var(--text-white);
+  box-shadow: 0 0 0 3px var(--bg-brand-secondary);
+}
+.evc-tpl-station-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-xxs);
+  min-width: 0;
+}
+.evc-tpl-station-name {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: var(--line-height-text-sm);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.evc-tpl-station.is-current .evc-tpl-station-name {
+  font-weight: 700;
+  color: var(--fg-primary);
+}
+.evc-tpl-station-btn:hover .evc-tpl-station-name {
+  color: var(--fg-primary);
+}
+.evc-tpl-confirm-state.evc-tpl-station-state {
+  max-width: 220px;
+  padding: var(--spacing-xxs) var(--spacing-sm);
+  border: 0;
+  border-radius: var(--radius-xs);
+  font-size: var(--font-size-text-xs);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.evc-tpl-confirm-state.evc-tpl-station-state.is-none {
+  background: var(--utility-orange-50);
+  color: var(--utility-orange-600);
+}
+.evc-tpl-confirm-state.evc-tpl-station-state.is-done {
+  background: var(--bg-brand-secondary);
+  color: var(--text-brand-secondary);
+}
+.evc-tpl-confirm-state.evc-tpl-station-state.is-dirty {
+  background: var(--bg-warning-primary);
+  color: var(--text-warning-primary);
+}
+.evc-tpl-ctxbar.is-route > .evc-tpl-ctxbar-info {
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--border-secondary);
+}
+
+/* 두 칸 — 왼쪽 편집 · 오른쪽 평가지(360). 창(모달)은 2단계에서 편집 칸 폭을 그대로 두도록 그만큼 넓힌다. */
+.tl-group-modal.evc-shell.evc-wiz-shell.has-tpl-sheet {
+  width: min(1340px, calc(100vw - 48px));
+}
+.evc-wiz-panel.is-tpl-form.has-tpl-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  grid-auto-flow: row dense;
+  column-gap: var(--spacing-xl);
+  row-gap: calc(var(--spacing-2xl) + var(--spacing-xxs));
+  align-items: start;
+}
+.evc-wiz-panel.is-tpl-form.has-tpl-sheet > * {
+  grid-column: 1;
+  min-width: 0;
+}
+.evc-wiz-panel.is-tpl-form.has-tpl-sheet > .evc-tpl-ctxbar {
+  grid-column: 1 / -1;
+}
+.evc-wiz-panel.is-tpl-form.has-tpl-sheet > .evc-tpl-sheet {
+  grid-column: 2;
+  grid-row: 2 / span 40;
+}
+.evc-tpl-sheet {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 280px);
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-2xl);
+  background: var(--bg-quaternary);
+}
+.evc-tpl-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  padding: var(--spacing-lg) var(--spacing-2xl);
+  border-bottom: 1px solid var(--border-secondary);
+}
+.evc-tpl-sheet-title {
+  font-size: var(--font-size-text-sm);
+  font-weight: 700;
+  color: var(--fg-primary);
+  white-space: nowrap;
+}
+.evc-tpl-sheet-count {
+  margin-left: auto;
+  font-size: var(--font-size-text-xs);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+.evc-tpl-sheet-note {
+  margin: 0;
+  padding: var(--spacing-md) var(--spacing-2xl);
+  border-bottom: 1px solid var(--border-secondary);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-secondary);
+}
+.evc-tpl-sheet-body {
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--spacing-xl) var(--spacing-2xl) var(--spacing-3xl);
+}
+/* 잠긴 단계 정거장 — 사이클 관리 «평가지» 탭(엣지 ⑤). 꺼진 상태라 흐린 회색 번호 칸 + 사유는 읽을 글이라 보조 글색. */
+.evc-tpl-station.is-locked .evc-tpl-station-num {
+  background: var(--bg-secondary);
+  color: var(--text-tertiary);
+}
+.evc-tpl-confirm-state.evc-tpl-station-state.is-locked {
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+/* 사이클 관리 «평가지» 탭 — 단계 줄(노선도) + 좁은 창 `평가지 보기` 가 한 줄, 저장 버튼은 같은 바 오른쪽(.evtpl-embedded-bar). */
+.evtpl-route-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* 사이클 관리 «평가지» 탭 두 칸 — 위자드 2단계와 같은 폭(오른쪽 360). 왼쪽은 종전 본문 카드 사이 간격 그대로. */
+.evc-tpl-sheet-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  column-gap: var(--spacing-xl);
+  align-items: start;
+}
+.evc-tpl-sheet-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xl);
+  min-width: 0;
+}
+.evc-tpl-sheet-layout > .evc-tpl-sheet {
+  top: var(--spacing-xl);
+  max-height: calc(100vh - 2 * var(--spacing-xl));
+}
+
+/* 저장 버튼 옆 안내 — 위자드 발 줄 안내(.evc-wiz-draft-state 13 · 400) 크기, 읽어야 할 안내라 보조 글색. */
+.evc-tpl-save-note {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: var(--line-height-text-sm);
+  color: var(--text-secondary);
 }
 
 /* 일정 수정 창 격자 표(layout="grid") — 평가 시안 cycle-list--schedule-edit.html «단계 / 시작 / 종료».

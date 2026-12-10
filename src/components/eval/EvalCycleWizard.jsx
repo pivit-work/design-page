@@ -3060,6 +3060,11 @@ function CommitteeCard({
   );
 }
 
+/** [PW-3755] 옆 평가지 칸을 두는 창 폭(기획 판단 1200px). */
+const TPL_SIDE_SHEET_QUERY = '(min-width: 1200px)';
+/** [PW-3755] 2단계 문구의 {종류} — 단계 이름 라벨 키. */
+const TPL_PHASE_NAME_KEY = { self: 'phaseSelf', peer: 'phasePeer', upward: 'phaseUpward', leader: 'phaseLeader' };
+
 export default function EvalCycleWizard({
   /** 창 제목 바로 오른쪽 «?» 튜토리얼 도움말 버튼 (pivit-work PW-2567) — 틀(`ModalShell`)의 `titleAside` 로 넘긴다. 안 주면 지금과 같다. */
   titleHelp,
@@ -3961,6 +3966,8 @@ export default function EvalCycleWizard({
   // PW-119: 저장 직후엔 이름이 비므로 "이름을 입력하세요" 안내가 성공 직후 뜬다.
   // 방금 저장했다는 사실을 들고 있다가 안내 대신 확인 문구를 보여준다(프리셋 저장과 같은 방식).
   const [tplSaved, setTplSaved] = useState(false);
+  /** [PW-3755] 저장 응답을 기다리는 중 — 두 번 눌러 같은 템플릿이 둘 생기지 않게 버튼을 잠근다. */
+  const [tplSaving, setTplSaving] = useState(false);
   /**
    * PW-1964 — [저장] 을 누를 때의 입력. 서버가 거절한 사유(templateSaveError)는 «그 입력»에 대한
    * 답이라, 이름·항목·등급을 고치면 해소됐을 수 있는 옛 사유를 남기지 않는다. 다시 저장하면 다시 판정한다.
@@ -4034,6 +4041,48 @@ export default function EvalCycleWizard({
       }),
   });
   const [tplPreview, setTplPreview] = useState(null); // null | 'all' | {questionId}
+  /**
+   * [PW-3755 ① 좁은 화면 — 기획 판단] 창 폭 1200px 이상이면 2단계 오른쪽에 평가지 칸을 늘 둔다.
+   * 좁으면 한 칸으로 그리고 고정 바의 `평가지 보기` 가 전체 미리보기 창을 연다.
+   */
+  const [tplWideView, setTplWideView] = useState(
+    () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(TPL_SIDE_SHEET_QUERY).matches,
+  );
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia(TPL_SIDE_SHEET_QUERY);
+    const on = () => setTplWideView(mq.matches);
+    on();
+    mq.addEventListener?.('change', on);
+    return () => mq.removeEventListener?.('change', on);
+  }, []);
+  /** 옆 평가지 칸은 고정 바 아래에 붙어 따라온다 — 고정 바 높이(두 줄 · 줄바꿈)를 재서 sticky top 으로 쓴다. */
+  const tplCtxbarRef = useRef(null);
+  const [tplCtxbarH, setTplCtxbarH] = useState(0);
+  const [tplViewH, setTplViewH] = useState(0);
+  /** 옆 평가지 칸을 그리나 — 넓은 창이면 창(모달)이든 화면이든. 창은 2단계에서 그 폭만큼 넓어진다(.has-tpl-sheet). */
+  const tplSideSheet = tplWideView;
+  useLayoutEffect(() => {
+    const el = tplCtxbarRef.current;
+    if (!el) return undefined;
+    // sticky 기준 = 바의 top(창 안에서는 음수 — 바가 본문 여백 위로 붙는다) + 바 높이.
+    // 칸 높이는 «스크롤 칸 높이 − 바 − 위아래 여백»을 넘지 않게 — 넘으면 맨 끝까지 내렸을 때 칸 위가 바 밑으로 들어간다.
+    const scroller = el.closest('.evc-wiz-body');
+    const measure = () => {
+      setTplCtxbarH(el.getBoundingClientRect().height + (parseFloat(window.getComputedStyle(el).top) || 0));
+      setTplViewH(scroller ? scroller.clientHeight : window.innerHeight);
+    };
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    if (scroller) ro.observe(scroller);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [step]);
   /**
    * PW-434 ⑤ 「전체 목록에서 찾기」 모달 · ② 상단 카드에서 «불러오기 전» 여는 전체 미리보기.
    * `tplPeek` 는 «남의 템플릿» 을 읽기 전용으로 보는 것이라 편집 버퍼(`tplPreview`)와
@@ -6076,6 +6125,35 @@ export default function EvalCycleWizard({
   const templateNameOf = (row) =>
     row?.tpl ? `${row.tpl.name} v${row.tpl.revision || 1}` : '';
 
+  /**
+   * [PW-3755 ② · 정책 §5.10 머리 PW-3755 상자] 2단계 위 노선도 — 1단계에서 고른 리뷰 종류마다 정거장 하나(1단계 순서).
+   * 상태는 확정 칸(`confirmRows`)을 종류마다 모은 값이다: 하향 차수 중 하나라도 미확정이면 미확정,
+   * 미확정이 없고 수정 중이 있으면 확정 · 수정 중, 모두 확정이면 확정(기획 판단). 차수별 상태는 차수 칩이 말한다.
+   * 종전 «이 사이클에 적용할 템플릿» 세로 목록이 하던 일을 옮겨 받았다 — 같은 정보를 두 곳에 두지 않는다(§5.10-C 주의).
+   */
+  /**
+   * [PW-3755] 2단계에서 종류를 부르는 이름 — 기획 문구가 «셀프 리뷰 · 편집 중» · «셀프 리뷰 템플릿 저장» ·
+   * «이 사이클의 동료 리뷰 평가지»처럼 단계 이름(`phase*`)을 쓴다. 1단계 칩 이름(`review*` — «셀프»)이 아니다.
+   */
+  const tplTypeName = (type) =>
+    L[TPL_PHASE_NAME_KEY[type]] || L[TEMPLATE_TYPES.find((rt) => rt.id === type)?.nameKey] || type;
+  const tplStations = TEMPLATE_TYPES.filter((rt) => reviewTypes.includes(rt.id)).map((rt) => {
+    const rows = confirmRows.filter((r) => r.baseType === rt.id);
+    const state = rows.some((r) => !r.confirmed) ? 'none' : rows.some((r) => r.dirty) ? 'dirty' : 'done';
+    const single = rows.length === 1 ? rows[0] : null;
+    return {
+      type: rt.id,
+      label: tplTypeName(rt.id),
+      state,
+      name: state === 'done' && single ? templateNameOf(single) || L.tplConfirmUnknown : '',
+      archived: rows.some((r) => r.confirmed && r.archived),
+      editing: rt.id === tplType,
+    };
+  });
+  /** 지금 편집 중인 종류의 이름 — 하향을 차수로 나눴으면 차수까지(`하향 2차`). 저장 버튼 · 옆 평가지 배지가 같이 쓴다. */
+  const tplCurTypeName =
+    tplType === 'leader' && roundsInUse > 1 ? leaderRoundShort(tplRound) : tplTypeName(tplType);
+
   /** 확정 갈아 끼우기 확인 — `{ type, from, to, run }`. */
   const [pendingConfirmSwap, setPendingConfirmSwap] = useState(null);
   /** 불러오기 교체 확인 — `{ run }`. 확정 갈아 끼우기가 아닌 모든 불러오기가 거친다. */
@@ -6267,6 +6345,8 @@ export default function EvalCycleWizard({
     setTplRound(k);
     setGradesSharedTo(null);
     setItemShareResult(null);
+    // [PW-3755] «라이브러리에 저장했습니다»는 방금 저장한 그 종류의 일이다 — 다른 정거장으로 옮기면 지운다.
+    setTplSaved(false);
   };
   /** 확정 칸 키(`self` · `leader_2` …)로 그 칸을 연다 — 3·6단계에서 2단계로 보낼 때. */
   const openTplKey = (key) => {
@@ -6657,7 +6737,14 @@ export default function EvalCycleWizard({
       setTplSaveAttempt({ name: tplName, questions: tplQuestions, grades: tplGrades });
       // 🔴 마법사를 끝내거나 사이클을 오픈해야 등재되는 지연 저장은 금지다 —
       // 사용자가 "저장했는데 없다" 고 느끼는 지점이 정확히 여기다(정책 §3).
-      Promise.resolve(onSaveTemplate?.(tpl)).then((saved) => {
+      if (tplSaving) return;
+      setTplSaving(true);
+      const done = Promise.resolve(onSaveTemplate?.(tpl));
+      done.then(
+        () => setTplSaving(false),
+        () => setTplSaving(false),
+      );
+      done.then((saved) => {
         if (!saved) return; // 실패 사유는 templateSaveError 로 온다. 입력은 남긴다.
         setTplName('');
         setTplSaved(true);
@@ -9905,29 +9992,80 @@ export default function EvalCycleWizard({
           )}
 
           {step === 1 && (
-            <div className="evc-wiz-panel is-tpl-form">
-              {/* PW-434 ③ 편집 컨텍스트 고정 바 — 「템플릿을 수정시 내가 지금 어떤 템플릿을
-                  수정하는지 확인이 필요함 · 스크롤을 내리면 위의 선택된 부분이 안보이다 보니
-                  어떤 항목인지 헷갈릴 수 있음」(티켓 원문).
-                  2단계는 유형·버전·직급·등급·항목이 한 화면에 세로로 쌓이는데, 시간을 오래 쓰는
-                  곳은 맨 아래 항목이고 «지금 무엇을 만드는가» 는 전부 맨 위에 있었다.
-                  고정 오프셋 top:94 는 통합 셸 헤더(sticky top:0, h60)와 평가 서브내비
-                  (sticky top:60)가 상단을 덮기 때문이다 — top:0 이면 그 아래로 들어가 안 보인다.
-                  끌 수 없다: 끌 수 있으면 꺼 둔 사람에게 원래 문제가 그대로 돌아온다.
-                  정책: screen-eval-cycle-hr.policy.md §5.10-C */}
-              <div className="evc-tpl-ctxbar" data-testid="evc-tpl-ctxbar">
-                <div className="evc-tpl-ctxbar-info">
-                  <span className="evc-tpl-ctxbar-label">{L.tplEditingNow}</span>
+            <div className={`evc-wiz-panel is-tpl-form${tplSideSheet ? ' has-tpl-sheet' : ''}`}>
+              {/* PW-434 ③ 편집 컨텍스트 고정 바 — 「스크롤을 내리면 위의 선택된 부분이 안보이다 보니 어떤 항목인지
+                  헷갈릴 수 있음」(티켓 원문). 끌 수 없다: 끌 수 있으면 꺼 둔 사람에게 원래 문제가 그대로 돌아온다(§5.10-C).
+                  [PW-3755 ② · ✅ David 결정 2026-12-10 «2 A»] 첫 줄 = 노선도(1단계에서 고른 리뷰 종류의 정거장 · 누르면 그 종류로),
+                  둘째 줄 = 종전 정보(버전 · 직급별 구분 · 항목 수 · 등급 단계 수 · 불러온 원본). 종전 «지금 편집 중» + 유형 배지는
+                  «편집 중» 정거장이 맡고, 종전 «이 사이클에 적용할 템플릿» 세로 목록(PW-441 §5.10-D)은 걷었다 — 확정 상태를 두 곳에
+                  두면 한쪽만 갱신된다. 그 목록의 머리 안내 · `라이브러리 열기` 는 저장 버튼 옆으로, 행 셀렉트(직접 선택)는
+                  `저장된 템플릿에서 시작` 의 `불러오기` 가 대신한다. 정거장 모양은 위자드 단계 표시(.evc-wiz-step-*)를, 상태 글은
+                  걷은 목록의 상태 딱지(.evc-tpl-confirm-state 3종)를 그대로 따른다. */}
+              <div className="evc-tpl-ctxbar is-route" data-testid="evc-tpl-ctxbar" ref={tplCtxbarRef}>
+                <div className="evc-tpl-route-row">
+                  <ol className="evc-tpl-route" aria-label={L.tplRouteLabel} data-testid="evc-tpl-route">
+                    {tplStations.map((st, i) => (
+                      <li
+                        key={st.type}
+                        className={`evc-tpl-station is-${st.state}${st.editing ? ' is-current' : ''}`}
+                        data-testid={`evc-tpl-station-${st.type}`}
+                        data-state={st.state}
+                      >
+                        {i > 0 && (
+                          <span
+                            className={`evc-tpl-station-line${tplStations[i - 1].state === 'done' ? ' is-done' : ''}`}
+                            aria-hidden="true"
+                          />
+                        )}
+                        {/* 누르면 그 종류로 옮겨 간다 — 편집 버퍼가 종류마다 따로라 저장하지 않은 편집은 그대로 남고
+                            경고 창을 띄우지 않는다(§5.10-D 엣지 3). 처음 여는 종류는 기본 구성에서 시작한다. */}
+                        <Button
+                          className="evc-tpl-station-btn"
+                          onClick={() => {
+                            if (!st.editing) openTplSlot(st.type);
+                          }}
+                          aria-current={st.editing ? 'step' : undefined}
+                          data-testid={`evc-tpl-station-btn-${st.type}`}
+                        >
+                          <span className="evc-tpl-station-num" aria-hidden="true">
+                            {st.state === 'done' ? <CheckGlyph size={12} /> : st.state === 'dirty' ? '!' : i + 1}
+                          </span>
+                          <span className="evc-tpl-station-text">
+                            <span className="evc-tpl-station-name">
+                              {st.editing ? fill(L.tplStationEditing, { type: st.label }) : st.label}
+                            </span>
+                            <span
+                              className={`evc-tpl-confirm-state evc-tpl-station-state is-${st.state}`}
+                              data-testid={`evc-tpl-station-state-${st.type}`}
+                            >
+                              {st.state === 'none'
+                                ? L.tplConfirmStateNone
+                                : st.state === 'dirty'
+                                  ? L.tplConfirmStateDirty
+                                  : st.name
+                                    ? fill(L.tplStationDone, { name: st.name })
+                                    : L.tplConfirmStateDone}
+                              {st.archived ? ` · ${L.tplConfirmArchived}` : ''}
+                            </span>
+                          </span>
+                        </Button>
+                      </li>
+                    ))}
+                  </ol>
                   {aiUnconfirmedBadge(1, 'evc-wiz-ai-unconfirmed-1')}
-                  <span className="evc-tpl-ctxbar-type" data-testid="evc-tpl-ctxbar-type">
-                    {fill(L.tplForType, {
-                      // [PW-1594] 하향 차수를 나눴으면 지금 편집 중인 차수까지(`하향 2차용`).
-                      type:
-                        tplType === 'leader' && roundsInUse > 1
-                          ? leaderRoundShort(tplRound)
-                          : L[TEMPLATE_TYPES.find((rt) => rt.id === tplType)?.nameKey] || tplType,
-                    })}
-                  </span>
+                  <EvalHintTip text={L.templateHint} testId="evc-tpl-route-hint" />
+                  {/* [PW-3755 ①] 넓은 화면은 오른쪽 평가지 칸이 늘 보여 여기 버튼이 없다. 좁은 화면만 전체 미리보기 창. */}
+                  {!tplSideSheet && (
+                    <Button
+                      className="evc-btn is-ghost evc-tpl-ctxbar-preview"
+                      onClick={() => setTplPreview('all')}
+                      data-testid="evc-tpl-ctxbar-preview"
+                    >
+                      <EyeIcon size={13} /> {L.tplSheetOpen}
+                    </Button>
+                  )}
+                </div>
+                <div className="evc-tpl-ctxbar-info">
                   <span className="evc-tpl-ctxbar-version" data-testid="evc-tpl-ctxbar-version">
                     {/* [pivit-work PW-3076 S-6] AI 초안이 채운 평가지는 프리셋과 견주지 않는다 — 고쳐도 «AI 초안». */}
                     {tplAiDrafted
@@ -9961,160 +10099,60 @@ export default function EvalCycleWizard({
                     </span>
                   )}
                 </div>
-                {/* 스크롤 위치와 무관하게 닿아야 한다 — 하단 액션바의 미리보기와 같은 동작이며
-                    중복 배치는 의도다 (policy §5.10-C 「우측 액션」). */}
-                <button
-                  type="button"
-                  className="evc-btn is-ghost evc-tpl-ctxbar-preview"
-                  onClick={() => setTplPreview('all')}
-                  data-testid="evc-tpl-ctxbar-preview"
-                >
-                  <EyeIcon size={13} /> {L.templatePreview}
-                </button>
               </div>
 
-              {/* PW-441 §5.10-D 「이 사이클에 적용할 템플릿」 — 유형별 확정.
-                  2단계는 유형을 «한 번에 하나씩» 편집하는 화면이라(`tplType` 단일 상태),
-                  지금까지 몇 유형을 확정했는지 보여 주는 자리가 **아예 없었다.** 그 자리를
-                  만드는 것이 이 블록이고, 만들고 나면 3단계에서 물을 것이 없어진다(§5.2.4).
-                  시각은 §9-D-1 「선택 요약 바」 규격을 그대로 이어 쓴다 — 새 시각 언어를
-                  만들지 않는다. */}
-              <div className="evc-tpl-confirm evc-wiz-card" data-testid="evc-tpl-confirm">
-                <div className="evc-tpl-confirm-head">
-                  {/* 「범용 양식이면 별도 탭이 낫지 않나」 — 이미 그렇다. 위자드에서 저장한
-                      템플릿도 그 즉시 조직 라이브러리 자산이 된다(§5.10.1). 구조는 이미 그
-                      모양이고 **그 사실이 화면에 안 보이는 것**이 문제라 드러낸다.
-                      PW-2646 — 제목 옆 회색 줄과 상자 밑 «저장하면 바로 쓰입니다» 두 문장을 제목 옆 ⓘ 하나로. */}
-                  <span className="evc-field-label">
-                    {L.tplConfirmTitle}
-                    <EvalHintTip
-                      text={joinHintSentences([L.tplConfirmLibraryNote, L.templateHint])}
-                      testId="evc-tpl-confirm-hint"
-                    />
-                  </span>
-                  {onOpenTemplateLibrary && (
-                    <button
-                      type="button"
-                      className="evc-btn is-ghost evc-tpl-confirm-open"
-                      onClick={() => onOpenTemplateLibrary()}
-                      data-testid="evc-tpl-confirm-open-library"
-                    >
-                      {L.tplConfirmOpenLibrary}
-                    </button>
-                  )}
-                </div>
-                {confirmRows.map((row) => (
-                  /* 2026-12-09 «여기를 클릭 가능하게 · 오른쪽 중복(평가 유형 고르기)은 삭제» — 줄의 빈 자리를 누르면(또는 Enter)
-                     그 유형 · 차수를 편집 칸에 연다. 줄 안의 고르기 · 버튼은 제 일을 한다. */
-                  <div
-                    key={row.type}
-                    className={`evc-tpl-confirm-row is-clickable${row.editing ? ' is-editing' : ''}`}
-                    data-testid={`evc-tpl-confirm-row-${row.type}`}
-                    role="button"
-                    tabIndex={0}
-                    aria-current={row.editing ? 'true' : undefined}
-                    onClick={(e) => {
-                      if (!e.currentTarget.contains(e.target)) return;
-                      if (e.target.closest('button, a, input, select, textarea, label, [role="combobox"], [role="listbox"], [role="option"]')) return;
-                      openTplKey(row.type);
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.target !== e.currentTarget || !isEnterKey(e)) return;
-                      e.preventDefault();
-                      openTplKey(row.type);
-                    }}
-                  >
-                    {/* PW-2683 — 유형 이름은 딱지가 아니라 굵은 글씨(시안 .apply-row .k). */}
-                    <span className="evc-tpl-confirm-type">{row.label}</span>
-                    {/* 상태 배지는 라이브러리 조회를 «기다리지 않고» 먼저 그린다 —
-                        확정 여부는 위자드가 이미 아는 사실인데 덮으면 「모른다」로 보인다
-                        (엣지 1-A). */}
-                    <span
-                      className={`evc-tpl-confirm-state is-${
-                        row.confirmed ? (row.dirty ? 'dirty' : 'done') : 'none'
-                      }`}
-                      data-testid={`evc-tpl-confirm-state-${row.type}`}
-                    >
-                      {row.confirmed
-                        ? row.dirty
-                          ? L.tplConfirmStateDirty
-                          : L.tplConfirmStateDone
-                        : L.tplConfirmStateNone}
+              {/* [PW-3755 ① · ✅ David 결정 2026-12-10 «1 B»] 오른쪽 상시 평가지 — 구성원이 받는 평가지와 같은 렌더(EvalSheetBody ·
+                  전체 미리보기 창과 같은 부품)를 편집 버퍼 그대로 그린다. 왼쪽을 고치면 누르지 않아도 바로 바뀐다.
+                  입력은 활성이고 저장 경로는 없다(라이브러리 정책 §6.2 «위자드 미리보기와의 경계»). key = 종류 · 차수라 종류를
+                  바꾸면 넣어 본 값이 비워진다(기획 판단). 모양은 리뷰 작성 화면 오른쪽 근거 칸(.evlr-evidence)을 따른다. */}
+              {tplSideSheet && (
+                <aside
+                  className="evc-tpl-sheet"
+                  aria-label={L.tplSheetTitle}
+                  data-testid="evc-tpl-sheet"
+                  style={
+                    tplCtxbarH
+                      ? {
+                          top: `calc(${Math.round(tplCtxbarH)}px + var(--spacing-xl))`,
+                          maxHeight: `calc(${Math.round(tplViewH - tplCtxbarH)}px - 2 * var(--spacing-xl))`,
+                        }
+                      : undefined
+                  }
+                >
+                  <div className="evc-tpl-sheet-head">
+                    <span className="evc-tpl-sheet-title">{L.tplSheetTitle}</span>
+                    <span className="evc-tpl-ctxbar-type" data-testid="evc-tpl-sheet-type">
+                      {fill(L.tplForType, { type: tplCurTypeName })}
                     </span>
-                    <span
-                      className="evc-tpl-confirm-name"
-                      data-testid={`evc-tpl-confirm-name-${row.type}`}
-                    >
-                      {row.confirmed ? templateNameOf(row) || L.tplConfirmUnknown : ''}
+                    <span className="evc-tpl-sheet-count" data-testid="evc-tpl-sheet-count">
+                      {fill(L.tplSheetCount, { count: questionItems(tplQuestions).length })}
                     </span>
-                    {row.archived && (
-                      <StatusBadge className="evc-mode-badge is-warn">{L.tplConfirmArchived}</StatusBadge>
-                    )}
-                    {!confirmReadOnly && (
-                      <>
-                        {libraryStatus === 'loading' ? (
-                          <Skeleton
-                            inline
-                            width={140}
-                            height={28}
-                            radius="var(--radius-sm)"
-                            className="evc-tpl-confirm-slot"
-                            data-testid={`evc-tpl-confirm-loading-${row.type}`}
-                          />
-                        ) : libraryStatus === 'error' ? (
-                          /* 「없다」와 「못 불러왔다」는 다른 사실이다 — 빈 상태로 대체하지 않는다. */
-                          <span
-                            className="evc-tpl-confirm-error"
-                            role="alert"
-                            data-testid={`evc-tpl-confirm-error-${row.type}`}
-                          >
-                            {L.tplStartLoadFailed}
-                            {onReloadLibraryTemplates && (
-                              <button
-                                type="button"
-                                className="evc-btn is-ghost"
-                                onClick={() => onReloadLibraryTemplates()}
-                                data-testid={`evc-tpl-confirm-retry-${row.type}`}
-                              >
-                                {L.tplStartRetry}
-                              </button>
-                            )}
-                          </span>
-                        ) : row.options.length >= 2 ? (
-                          /* 후보가 둘 이상일 때만 편다 — 하나뿐인 질문을 두 번 묻지 않기 위해
-                             3단계에서 걷어낸 선택권이 여기로 옮겨 온 것이다. */
-                          <Select
-                            className="evc-input evc-tpl-confirm-select"
-                            value={row.confirmed ? row.id : ''}
-                            onChange={(e) => {
-                              const picked = row.options.find((t) => t.id === e.target.value);
-                              if (picked) confirmTemplateFor(row.type, picked);
-                              if (picked && row.round) markRoundStarted(row.round);
-                            }}
-                            data-testid={`evc-tpl-confirm-select-${row.type}`}
-                          >
-                            <option value="">{L.templateSelectPlaceholder}</option>
-                            {row.options.map((t) => (
-                              <option key={t.id} value={t.id}>
-                                {t.name}
-                              </option>
-                            ))}
-                          </Select>
-                        ) : null}
-                        <button
-                          type="button"
-                          className="evc-btn is-ghost"
-                          onClick={() => openTplKey(row.type)}
-                          disabled={row.editing}
-                          data-testid={`evc-tpl-confirm-edit-${row.type}`}
-                        >
-                          {L.tplConfirmEdit}
-                        </button>
-                      </>
+                    <Button
+                      className="evc-btn is-ghost evc-tpl-ctxbar-preview"
+                      onClick={() => setTplPreview('all')}
+                      data-testid="evc-tpl-sheet-zoom"
+                    >
+                      {L.tplSheetZoom}
+                    </Button>
+                  </div>
+                  <p className="evc-tpl-sheet-note">{L.tplSheetNote}</p>
+                  <div className="evc-tpl-sheet-body" data-testid="evc-tpl-sheet-body">
+                    {tplQuestions.length === 0 ? (
+                      <p className="evtl-pv-empty" data-testid="evc-tpl-sheet-empty">
+                        {L.tplSheetEmpty}
+                      </p>
+                    ) : (
+                      <EvalSheetBody
+                        key={`${tplType}:${tplType === 'leader' ? tplRound : 1}`}
+                        items={tplQuestions}
+                        grades={tplGrades}
+                        labels={L}
+                        interactive
+                      />
                     )}
                   </div>
-                ))}
-              </div>
+                </aside>
+              )}
 
               {/* PW-2683 — 평가 유형 · 저장된 템플릿 · 이름 · 버전 · 직급을 흰 카드 하나로(시안 admin_wizard-2). */}
               <section className="evc-wiz-card" data-testid="evc-tpl-card-type">
@@ -10127,7 +10165,27 @@ export default function EvalCycleWizard({
                   다르면 칩 줄 아래 빨간 줄 — 진행은 막지 않고 오픈에서 막는다(§5.13.5 ②). */}
               {tplType === 'leader' && roundsInUse > 1 && (
                 <div className="evc-tpl-rounds" data-testid="evc-tpl-rounds">
-                  {/* 차수 칩 줄(1차 · 2차 …)도 왼쪽 «하향 리뷰 · k차» 줄과 같은 일이라 뺐다(2026-12-09). */}
+                  {/* [PW-3755 ②] 차수 칩 줄 — 12-09 에 왼쪽 «하향 리뷰 · k차» 줄과 같은 일이라 뺐으나 그 목록을 걷었으므로 되살린다.
+                      하향 정거장은 하나이고 차수별 상태는 이 칩이 말한다(정책 §5.10 머리 PW-3755 상자 ② · §5.13.2). */}
+                  <div className="evc-tpl-rounds-row" data-testid="evc-tpl-rounds-row">
+                    <span className="evc-tpl-rounds-label">{L.leaderRoundsLabel}</span>
+                    {Array.from({ length: roundsInUse }, (_, i) => i + 1).map((k) => {
+                      const row = confirmRowOf(leaderPhaseId(k));
+                      const dot = row?.confirmed ? (row.dirty ? 'dirty' : 'done') : 'none';
+                      return (
+                        <Chip
+                          key={k}
+                          selected={k === tplRound}
+                          onClick={() => openTplSlot('leader', k)}
+                          icon={<span className={`evc-tpl-round-dot is-${dot}`} aria-hidden />}
+                          data-testid={`evc-tpl-round-${k}`}
+                          data-state={dot}
+                        >
+                          {leaderRoundShort(k)}
+                        </Chip>
+                      );
+                    })}
+                  </div>
                   {tplRound > 1 && !roundStarted(tplRound) && (
                     <div className="evc-tpl-round-start" data-testid="evc-tpl-round-start">
                       <span className="evc-tpl-round-start-title">
@@ -10210,9 +10268,7 @@ export default function EvalCycleWizard({
                   <span className="evc-tpl-start-optional">{L.tplStartOptional}</span>
                   {/* PW-2646 — 늘 보이던 회색 줄을 ⓘ 로 옮겼다. */}
                   <EvalHintTip
-                    text={fill(L.tplStartHint, {
-                      type: L[TEMPLATE_TYPES.find((rt) => rt.id === tplType)?.nameKey] || tplType,
-                    })}
+                    text={fill(L.tplStartHint, { type: tplCurTypeName })}
                     testId="evc-tpl-start-hint"
                   />
                 </span>
@@ -10252,9 +10308,7 @@ export default function EvalCycleWizard({
                 /* 저장된 것이 없어도 블록을 숨기지 않는다 — 숨기면 「저장하면 다음에 쓸 수
                    있다」는 사실 자체가 전달되지 않는다 (policy §5.10.1 「빈 상태」). */
                 <p className="evc-tpl-start-empty" data-testid="evc-tpl-start-empty">
-                  {fill(L.tplStartEmpty, {
-                    type: L[TEMPLATE_TYPES.find((rt) => rt.id === tplType)?.nameKey] || tplType,
-                  })}
+                  {fill(L.tplStartEmpty, { type: tplCurTypeName })}
                 </p>
               ) : (
                 <div className="evc-tpl-start-cards" data-testid="evc-tpl-start-cards">
@@ -10563,14 +10617,7 @@ export default function EvalCycleWizard({
                 <span className="evc-field-label">
                   {L.templateItemsLabel} ({tplQuestions.length})
                 </span>
-                <button
-                  type="button"
-                  className="evc-btn is-ghost"
-                  onClick={() => setTplPreview('all')}
-                  data-testid="evc-tpl-preview-all"
-                >
-                  <EyeIcon size={15} /> {L.templatePreview}
-                </button>
+                {/* [PW-3755 ③] 항목 머리의 «미리보기» 는 뺐다 — 넓은 화면은 오른쪽 평가지 칸, 좁은 화면은 고정 바 «평가지 보기». */}
               </div>
               {/* PW-1459 §5.10 — 막지 않고 경고만 한다. */}
               {tplQuestions.length > TEMPLATE_ITEMS_WARN && (
@@ -10695,18 +10742,36 @@ export default function EvalCycleWizard({
               <AddQuestionRow onAdd={addQuestion} reviewType={tplType} labels={L} />
 
               <div className="evc-tpl-lib">
-                {/* PW-434 ⑤ 하단에는 «저장» 만 남는다 — 저장은 «다 만든 뒤» 의 행위다.
-                    미리보기는 「평가 항목 구성」 섹션 헤더(`evc-tpl-preview-all`)와 2단계
-                    고정 바 두 곳에 이미 있다. 불러오기 목록은 최상단으로 올라갔다. */}
+                {/* PW-434 ⑤ 하단에는 «저장» 만 남는다 — 저장은 «다 만든 뒤» 의 행위다. 불러오기 목록은 최상단으로 올라갔다.
+                    [PW-3755 ③ · «3 A»] 동선은 그대로, 버튼 이름에 종류를 넣고 옆에 «저장하면 이 사이클의 그 종류 평가지로
+                    정해진다» 안내 + `라이브러리 열기` 를 둔다 — 걷은 확정 목록의 머리 한 줄을 옮겨 온 것이다. */}
                 <button
                   type="button"
                   className="evc-btn is-primary"
                   onClick={saveTemplate}
-                  disabled={!tplName.trim() || !tplGradesValid}
+                  disabled={!tplName.trim() || !tplGradesValid || tplSaving}
+                  aria-busy={tplSaving || undefined}
                   data-testid="evc-tpl-save"
                 >
-                  {L.templateSave}
+                  {fill(L.tplSaveForType, { type: tplCurTypeName })}
                 </button>
+                {!templateSaveError && !tplSaved && !tplSaveBlockKey && (
+                  <span className="evc-tpl-save-note" data-testid="evc-tpl-save-note">
+                    {fill(L.tplSaveNote, { type: tplCurTypeName })}
+                    {onOpenTemplateLibrary && (
+                      <>
+                        {' '}
+                        <Button
+                          className="evc-tpl-save-hint is-link is-ok"
+                          onClick={() => onOpenTemplateLibrary()}
+                          data-testid="evc-tpl-save-open-library"
+                        >
+                          {L.tplConfirmOpenLibrary}
+                        </Button>
+                      </>
+                    )}
+                  </span>
+                )}
                 {templateSaveError &&
                 tplSaveAttempt?.name === tplName &&
                 tplSaveAttempt?.questions === tplQuestions &&
@@ -14232,7 +14297,7 @@ export default function EvalCycleWizard({
         closeLabel={L.close}
         onClose={requestClose}
         zIndex={1000}
-        className="evc-shell is-xwide has-own-footer evc-wiz-shell"
+        className={`evc-shell is-xwide has-own-footer evc-wiz-shell${step === 1 && tplSideSheet ? ' has-tpl-sheet' : ''}`}
         /* PW-2683 — 제목·안내 줄·단계 표는 위에 두고 본문(.evc-wiz-body)만 스크롤한다. */
         contentClassName="evc-wiz-shell-content"
         bodyClassName="evc-wiz-shell-frame"
