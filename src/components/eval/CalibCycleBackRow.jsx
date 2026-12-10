@@ -9,7 +9,7 @@ export default function CalibCycleBackRow({ label, name, period, onBack }) {
         <ChevronLeftGlyph size={16} />
         {label}
       </Button>
-      <span className="evc-card-name evs-cbx-back-name">{name}</span>
+      <span className="evc-card-name" data-role="cycle-name">{name}</span>
       {period && <span className="evc-card-meta evs-cbx-back-period">{period}</span>}
     </div>
   );

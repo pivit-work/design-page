@@ -39,7 +39,7 @@ export default function CalibSessionCard({
     /* PW-1927 — 「열기」와 「위원 관리」를 한 상자 안에 둔다. 상자는 바깥 div 가 그리고,
        줄을 눌러 여는 버튼과 위원 관리 버튼은 그 안의 형제라 클릭이 섞이지 않는다. */
     <div className="evs-cw-session-wrap" data-testid="evs-cw-session-box" data-session-id={s.id}>
-      <button
+      <Button
         type="button"
         className={`evs-cw-session${closed ? ' is-closed' : ''}`}
         onClick={() => onOpen?.(s.id)}
@@ -72,14 +72,14 @@ export default function CalibSessionCard({
         </div>
         {/* PW-3750 · PW-3741 — 세션별 대기 어필 건수. 표의 «어필 중»과 같은 배지 */}
         {appealCount > 0 && (
-          <StatusBadge className="evs-cw-appeal-badge" data-testid="evs-cw-session-appeals">
+          <StatusBadge tone="warning" className="evs-cw-appeal-badge" data-testid="evs-cw-session-appeals">
             {fmt(L.cwSessionAppealCount, { n: appealCount })}
           </StatusBadge>
         )}
         <StatusBadge tone={tone} className="evs-cw-badge" data-testid="evs-cw-session-status">{statusLabel}</StatusBadge>
         {/* 줄 전체가 여는 버튼이라 «열기»는 버튼 안의 글자다 — 모양만 공용 회색 버튼(dp-btn ghost sm). */}
         <span className="evs-cw-open dp-btn dp-btn--ghost dp-btn--sm">{L.cwOpen}</span>
-      </button>
+      </Button>
       {/* §10.G.2-D — 줄을 눌러 여는 것과 따로, 그 세션의 위원 관리 창만 연다. */}
       {onManage && (
         <Button

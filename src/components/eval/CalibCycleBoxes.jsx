@@ -53,9 +53,9 @@ function CycleBox({ box, L, onOpenCycle, onCreate, onOpenSession, onManageSessio
             {done ? L.boxStatusDone : L.boxStatusActive}
           </StatusBadge>
           {box.appealCount > 0 && (
-            <span className="evs-cw-appeal-badge" data-testid="evs-cbx-appeals">
+            <StatusBadge tone="warning" className="evs-cw-appeal-badge" data-testid="evs-cbx-appeals">
               {fmt(L.boxAppeals, { n: box.appealCount })}
-            </span>
+            </StatusBadge>
           )}
           {!box.expanded && (
             <Button

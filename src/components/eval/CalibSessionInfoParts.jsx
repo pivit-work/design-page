@@ -51,7 +51,7 @@ export function CalibSessionInfoSave({ L, state, pending, disabled, onSave }) {
 export function CalibSessionDeleteButton({ L, last, disabled, onClick }) {
   const btn = (
     /* 같은 줄 [취소]·[저장]과 같은 창 아래 버튼 틀(16px) — 글자만 위험 색. */
-    <button
+    <Button
       type="button"
       className="tl-group-modal-btn tl-group-modal-btn-secondary evs-cw-info-delete"
       disabled={last || disabled}
@@ -59,7 +59,7 @@ export function CalibSessionDeleteButton({ L, last, disabled, onClick }) {
       data-testid="evs-cw-session-delete"
     >
       {L.cwDeleteBtn}
-    </button>
+    </Button>
   );
   if (!last) return btn;
   // 꺼진 버튼은 마우스 이벤트를 받지 않는다 — 말풍선은 감싼 칸이 받는다.
