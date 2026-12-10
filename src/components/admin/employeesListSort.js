@@ -112,5 +112,6 @@ export function sortListMembers(rows, sort, ctx = {}) {
     });
     out.splice(0, out.length, ...keyed.map((x) => x.m));
   }
-  return out.sort((a, b) => (b.isCeo ? 1 : 0) - (a.isCeo ? 1 : 0));
+  // 대표는 맨 위 — 필터·정렬과 무관하게 받은 순서(앱이 넘기는 «지정한 차례»)대로 둔다(pivit-work PW-3698 · 정책 §2 · E15).
+  return [...rows.filter((m) => m.isCeo), ...out.filter((m) => !m.isCeo)];
 }

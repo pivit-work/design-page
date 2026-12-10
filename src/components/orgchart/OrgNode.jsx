@@ -103,7 +103,8 @@ export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, 
   const members = node.members ? splitByDensity(node.members, density, L, node.membersSummary) : null;
   // 공동대표(pivit-work PW-3698 · org-chart-public-card-spec §3-0) — 맨 위 회사 카드에 대표가 둘 이상이면 나란히 한 줄로 서고,
   // 대표끼리는 선을 긋지 않는다(BezierConnectors 가 `is-ceo-row` 를 본다). 여러 명 카드 모양은 디자이너 시안 전이다.
-  const ceoRow = (node.members || []).filter((m) => m.isCeo).length > 1;
+  // 대표만 선 카드일 때만 — 회사 단위 없는 옛 조직처럼 구성원이 함께 실린 카드는 세로 줄을 그대로 둔다.
+  const ceoRow = (node.members || []).length > 1 && node.members.every((m) => m.isCeo);
   const directs = splitByDensity(directReports, density, L, node.directReportsSummary);
 
   return (
