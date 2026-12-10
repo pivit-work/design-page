@@ -1,6 +1,6 @@
 {
   "name": "@pivit-work/design-page",
-  "version": "0.1.1305",
+  "version": "0.1.1306",
   "type": "module",
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
