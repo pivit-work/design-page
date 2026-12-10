@@ -25259,6 +25259,7 @@ button.evtcx-row:hover {
   align-items: center;
   flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -25348,7 +25349,7 @@ button.evtcx-row:hover {
 }
 .evc-tpl-confirm-state.evc-tpl-station-state {
   max-width: 220px;
-  padding: var(--spacing-xxs) var(--spacing-sm);
+  padding: var(--spacing-xxs) var(--spacing-md);
   border: 0;
   border-radius: var(--radius-xs);
   font-size: var(--font-size-text-xs);
@@ -25476,6 +25477,35 @@ button.evtcx-row:hover {
 .evc-tpl-sheet-layout > .evc-tpl-sheet {
   top: var(--spacing-xl);
   max-height: calc(100vh - 2 * var(--spacing-xl));
+}
+
+/* 정거장은 좁아지면 상태 글부터 말줄임 — 공용 Button 의 글 칸(.dp-btn__label)도 줄어들 수 있어야 옆 ⓘ·[평가지 보기] 밑으로 겹치지 않는다. */
+.evc-tpl-station-btn > .dp-btn__label,
+.evc-tpl-station-text {
+  min-width: 0;
+  overflow: hidden;
+}
+/* 지금 보는 단계가 잠겼어도 «지금 여기» 표시가 앞선다. */
+.evc-tpl-station.is-current.is-locked .evc-tpl-station-num {
+  background: var(--bg-brand-solid);
+  color: var(--text-white);
+}
+/* 옆 칸 머리 배지 — 위자드 고정 바 배지(.evc-wiz-panel.is-tpl-form .evc-tpl-ctxbar-type)와 같은 값을 «평가지» 탭에도. */
+.evc-tpl-sheet .evc-tpl-ctxbar-type {
+  padding: var(--spacing-xxs) var(--spacing-md);
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: var(--bg-brand-secondary);
+  color: var(--text-brand-secondary);
+  font-weight: 600;
+}
+/* 항목 0개 안내는 읽을 글 — 보조 글색. */
+.evc-tpl-sheet .evtl-pv-empty,
+.evc-preview-body .evtl-pv-empty {
+  color: var(--text-secondary);
+}
+.evc-tpl-save-note .evc-tpl-save-hint {
+  font-size: inherit;
 }
 
 /* 저장 버튼 옆 안내 — 위자드 발 줄 안내(.evc-wiz-draft-state 13 · 400) 크기, 읽어야 할 안내라 보조 글색. */

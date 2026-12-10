@@ -81,6 +81,8 @@ function splitDraft(draft) {
     tplTypeBuffers,
     tplRoundBuffers,
     targetCount: _targetCount,
+    // [PW-3755] 확정 정거장의 «수정 중» 비교 기준 — 정거장을 오가기만 해도 찍히는 표시라 고친 것으로 세지 않는다.
+    confirmSnapshot: _confirmSnapshot,
     // 하향 평가자 칸·확정 표시는 `draftsDiffer` 가 따로 견준다(`leaderEdits`·`confirmGained`).
     leaderAssignments: _leaderAssignments,
     leaderConcurrentAssignments: _leaderConcurrent,

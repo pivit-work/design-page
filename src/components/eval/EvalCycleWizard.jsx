@@ -6057,7 +6057,8 @@ export default function EvalCycleWizard({
    * 붙이고 기본값을 채워 돌려주므로, **방금 저장했는데도 「수정 중」으로 보인다**
    * (브라우저 검증에서 실제로 그랬다). 견줄 대상은 서버 응답이 아니라 우리가 보낸 버퍼다.
    */
-  const [confirmSnapshot, setConfirmSnapshot] = useState({});
+  // [PW-3755] 초안에 함께 남긴다 — 남기지 않으면 «이어서 작성»으로 연 뒤 확정 종류를 고쳐도 «확정 · 수정 중»이 안 된다(TC-EVAL-496).
+  const [confirmSnapshot, setConfirmSnapshot] = useState(() => ({ ...(D?.confirmSnapshot ?? {}) }));
   /**
    * 확정이 가리키는 템플릿을 «없다» 고 단정해도 되는 때인가.
    * 조회 중·조회 실패에는 판단하지 않는다 — 못 불러온 것을 삭제됐다고 말하면
@@ -8285,6 +8286,7 @@ export default function EvalCycleWizard({
     tplRound: tplRound > 1 ? tplRound : undefined,
     tplRoundBuffers: Object.keys(tplRoundBuffers).length > 0 ? tplRoundBuffers : undefined,
     tplTypeBuffers: Object.keys(tplTypeBuffers).length > 0 ? tplTypeBuffers : undefined,
+    confirmSnapshot: Object.keys(confirmSnapshot).length > 0 ? confirmSnapshot : undefined,
     tplRoundStarted: tplRoundStarted.some((k) => k > 1) ? tplRoundStarted : undefined,
     leaderAssignments:
       leaderCells.length > 0 ? leaderCells.map(({ warnings: _w, ...rest }) => rest) : undefined,
@@ -10759,7 +10761,7 @@ export default function EvalCycleWizard({
                 >
                   {fill(L.tplSaveForType, { type: tplCurTypeName })}
                 </button>
-                {!templateSaveError && !tplSaved && !tplSaveBlockKey && (
+                {!templateSaveError && !tplSaved && (
                   <span className="evc-tpl-save-note" data-testid="evc-tpl-save-note">
                     {fill(L.tplSaveNote, { type: tplCurTypeName })}
                     {onOpenTemplateLibrary && (
