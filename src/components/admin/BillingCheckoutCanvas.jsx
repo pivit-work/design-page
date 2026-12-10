@@ -7,6 +7,7 @@ import { AlertCircleGlyph, AlertTriangleGlyph, CheckGlyph, InfoGlyph } from '../
 import { NoticeLines, Panel } from '../frames/index.js';
 import { BillingCheckoutSteps, BillingNotice, BillingPage, BillingPageHead } from './kit/BillingSurface.jsx';
 import { BILLING_PAGE_WIDTH } from './kit/billingPageWidth.js';
+import SeatCountInput from './SeatCountInput.jsx';
 import Spinner from '../shared/Spinner.jsx';
 import Button from '../shared/Button.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
@@ -714,12 +715,12 @@ export default function BillingCheckoutCanvas({
                       onClick={() => seatPick.onChange(seatPick.value - 1)}
                       disabled={busy || seatPick.value <= seatPick.min}
                       aria-label={labels.seatDecreaseAria}>−</Button>
-                    <input
-                      type="number" min={seatPick.min} max={seatPick.max} value={seatPick.value}
+                    <SeatCountInput
+                      min={seatPick.min} max={seatPick.max} value={seatPick.value}
                       className="tl-emp-input"
                       aria-label={labels.seatPickAria}
                       data-testid="checkout-seat-pick-input"
-                      onChange={(e) => seatPick.onChange(parseInt(e.target.value, 10))}
+                      onCommit={seatPick.onChange}
                       disabled={busy}
                       style={SEAT_PICK_INPUT_STYLE} />
                     <Button variant="secondary" size="sm"

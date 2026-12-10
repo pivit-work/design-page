@@ -3,6 +3,7 @@ import Checkbox from '../shared/Checkbox.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
 import Button from '../shared/Button.jsx';
 import LinkButton from './LinkButton.jsx';
+import SeatCountInput from './SeatCountInput.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
@@ -1903,11 +1904,11 @@ export default function BillingPlansCanvas({
                 onClick={() => canEdit && setSeatsClamped(seats - 1)}
                 disabled={!canEdit || seats <= seatMin}
                 aria-label={labels.seatDecreaseAria}>−</Button>
-              <input
-                type="number" min={seatMin} max={999} value={seats}
+              <SeatCountInput
+                min={seatMin} max={999} value={seats}
                 className="tl-emp-input"
                 aria-label={labels.seatCardTitle}
-                onChange={(e) => setSeatsClamped(parseInt(e.target.value, 10))}
+                onCommit={setSeatsClamped}
                 disabled={!canEdit}
                 style={SEAT_INPUT_STYLE} />
               <Button variant="secondary" size="sm"
