@@ -2587,7 +2587,7 @@ export default function MySettingsCanvas({
                   {/* 티셔츠 사이즈 — 굿즈 발송용이라 본인만 쓴다(W62 · my-settings §4.2). */}
                   <Field label={labels.profile.tshirtSize} hint={labels.profile.tshirtSizeHint}>
                     {/* XS ~ 4XL 드롭다운 + «직접 입력» (PW-3728) */}
-                    <TshirtSizeField value={draft.tshirtSize || ''} onChange={setField('tshirtSize')} labels={labels.profile} />
+                    <TshirtSizeField value={draft.tshirtSize || ''} onChange={setField('tshirtSize')} labels={labels.profile} resetKey={seededFrom} />
                   </Field>
                   {/* 주민등록번호 — 입력은 본인만(어드민은 열람만). 저장된 값은 가린 채 두고,
                       바꿀 때는 새 번호를 아래 칸에 넣어 [변경사항 저장]한다.

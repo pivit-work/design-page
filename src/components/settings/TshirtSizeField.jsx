@@ -32,15 +32,21 @@ function choiceOf(value) {
   return hit ? { mode: hit, custom: '' } : { mode: CUSTOM, custom: t };
 }
 
-export default function TshirtSizeField({ value, onChange, labels }) {
+/**
+ * `resetKey` — 저장된 프로필이 새로 들어올 때마다 바뀌는 값(캔버스의 프로필 객체). 바뀌면 칸을 저장된 값에
+ * 다시 맞춘다 — « l » 을 저장하면 새로고침 없이도 `L` 보기로, 빈 «직접 입력»을 저장하면 «선택 안 함»으로 보인다.
+ */
+export default function TshirtSizeField({ value, onChange, labels, resetKey }) {
   const [mode, setMode] = useState(() => choiceOf(value).mode);
   const [custom, setCustom] = useState(() => choiceOf(value).custom);
   /* 바깥에서 값이 바뀌면(다른 프로필이 들어옴) 다시 맞춘다. 이 칸이 넘긴 값은 다시 맞추지 않는다 —
      « m » 를 적는 중에 «M» 보기로 튀지 않게. */
   const [seen, setSeen] = useState(value ?? '');
-  if ((value ?? '') !== seen) {
+  const [seenKey, setSeenKey] = useState(resetKey);
+  if ((value ?? '') !== seen || resetKey !== seenKey) {
     const next = choiceOf(value);
     setSeen(value ?? '');
+    setSeenKey(resetKey);
     setMode(next.mode);
     setCustom(next.custom);
   }
