@@ -4059,6 +4059,7 @@ export default function EvalCycleWizard({
   /** 옆 평가지 칸은 고정 바 아래에 붙어 따라온다 — 고정 바 높이(두 줄 · 줄바꿈)를 재서 sticky top 으로 쓴다. */
   const tplCtxbarRef = useRef(null);
   const [tplCtxbarH, setTplCtxbarH] = useState(0);
+  /** 고정 바 아래로 옆 칸이 설 수 있는 높이(px). */
   const [tplViewH, setTplViewH] = useState(0);
   /** 옆 평가지 칸을 그리나 — 넓은 창이면 창(모달)이든 화면이든. 창은 2단계에서 그 폭만큼 넓어진다(.has-tpl-sheet). */
   const tplSideSheet = tplWideView;
@@ -4070,7 +4071,10 @@ export default function EvalCycleWizard({
     const scroller = el.closest('.evc-wiz-body');
     const measure = () => {
       setTplCtxbarH(el.getBoundingClientRect().height + (parseFloat(window.getComputedStyle(el).top) || 0));
-      setTplViewH(scroller ? scroller.clientHeight : window.innerHeight);
+      // 칸이 설 수 있는 높이 = 스크롤 칸 아래 끝 − 바 아래 끝 − 스크롤 칸 아래 여백(맨 끝에서 칸 자리가 그만큼 일찍 끝난다).
+      const box = scroller ? scroller.getBoundingClientRect() : { bottom: window.innerHeight };
+      const padBottom = scroller ? parseFloat(window.getComputedStyle(scroller).paddingBottom) || 0 : 0;
+      setTplViewH(box.bottom - el.getBoundingClientRect().bottom - padBottom);
     };
     measure();
     if (typeof ResizeObserver === 'undefined') return undefined;
@@ -10114,7 +10118,7 @@ export default function EvalCycleWizard({
                     tplCtxbarH
                       ? {
                           top: `calc(${Math.round(tplCtxbarH)}px + var(--spacing-xl))`,
-                          maxHeight: `calc(${Math.round(tplViewH - tplCtxbarH)}px - 2 * var(--spacing-xl))`,
+                          maxHeight: `calc(${Math.floor(tplViewH)}px - 2 * var(--spacing-xl))`,
                         }
                       : undefined
                   }
