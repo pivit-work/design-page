@@ -12742,8 +12742,8 @@ export default function EvalCycleWizard({
                 className="evc-wiz-skipped"
                 data-testid="evc-wiz-committee-elsewhere"
               >
-                <p className="evc-wiz-skipped-title">{committeeElsewhere.title}</p>
-                <p className="evc-wiz-skipped-body">{committeeElsewhere.body}</p>
+                {committeeElsewhere.title && <p className="evc-wiz-skipped-title">{committeeElsewhere.title}</p>}
+                {committeeElsewhere.body && <p className="evc-wiz-skipped-body">{committeeElsewhere.body}</p>}
                 {committeeElsewhere.onAction && (
                   <button
                     type="button"
@@ -12755,6 +12755,26 @@ export default function EvalCycleWizard({
                   </button>
                 )}
               </div>
+              {/* pivit-work PW-3743 후속 — 이 탭은 그 사이클 위원회를 읽기 전용 카드로만 보인다(입력 칸 · 추가 · 지우기 없음).
+                  카드는 위자드 검토 단계의 요약 상자(.evc-wiz-review .evc-summary-card · 이름표 + 글) 모양을 쓴다. */}
+              {committeeElsewhere.note && (
+                <p className="evc-wiz-hint is-locked" data-testid="evc-wiz-committee-locked">{committeeElsewhere.note}</p>
+              )}
+              {Array.isArray(committeeElsewhere.cards) && committeeElsewhere.cards.length > 0 && (
+                <div className="evc-wiz-review evc-wiz-elsewhere-cards" data-testid="evc-wiz-committee-readonly">
+                  {committeeElsewhere.cards.map((c) => (
+                    <section key={c.id} className="evc-summary-card" data-testid="evc-wiz-committee-readonly-card">
+                      <h4 className="evc-wiz-elsewhere-title">{c.title}</h4>
+                      {c.rows.map((r) => (
+                        <div key={r.label} className="evc-summary-row">
+                          <span>{r.label}</span>
+                          <b>{r.value}</b>
+                        </div>
+                      ))}
+                    </section>
+                  ))}
+                </div>
+              )}
             </div>
           )}
           {step === 4 && calibrationOn && !committeeElsewhere && (
