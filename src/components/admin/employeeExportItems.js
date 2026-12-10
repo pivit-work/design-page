@@ -105,7 +105,7 @@ export function buildExportItems({
         id: 'full',
         label: L.scopeFull || '전체 필드',
         purpose: L.purposeFull || null,
-        caption: fill(L.scopeFullCaption || '{count}명 · 시트 106항목 전량 ·연봉·계좌·주민번호 포함', {
+        caption: fill(L.scopeFullCaption || '{count}명 · 시트 106항목 전량 · 연봉·계좌·주민번호 포함', {
           count: viewRows.length,
         }),
         warn: warnOf(viewRows),
