@@ -10187,7 +10187,11 @@ export default function EvalCycleWizard({
                         <Chip
                           key={k}
                           selected={k === tplRound}
-                          onClick={() => openTplSlot('leader', k)}
+                          onClick={() => {
+                            // 저장 응답을 기다리는 동안은 다른 차수로 옮기지 않는다(정거장과 같은 까닭).
+                            if (!tplSaving || k === tplRound) openTplSlot('leader', k);
+                          }}
+                          aria-disabled={tplSaving && k !== tplRound ? true : undefined}
                           icon={<span className={`evc-tpl-round-dot is-${dot}`} aria-hidden />}
                           data-testid={`evc-tpl-round-${k}`}
                           data-state={dot}
