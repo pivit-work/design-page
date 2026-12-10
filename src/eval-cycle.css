@@ -26623,6 +26623,21 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
 .evm-sheet-shell .evm-sheet-scroll:has(> .evm-sheet-split) {
   overflow-x: auto;
 }
+/* [PW-3739] member policy §4.11 ① · ② · §3.1.1-A — 셀프 · 동료 작성 화면은 근거가 있으면 2단(왼쪽 근거 340 · 간격 20 ·
+   오른쪽 문항). 문항 칸 폭(720 열 안 624)은 그대로 두고 문항지 열을 근거 칸만큼 넓힌다 — 큰 창 가운데 열도 같이. */
+.evm-root {
+  --evm-evidence-col: calc(340px + var(--spacing-2xl)); /* TODO: token 없음 — §4.11 ① 근거 340 + 간격 */
+}
+.evm-root .evm-sheet .evm-sheet-col.is-2pane {
+  max-width: calc(720px + var(--evm-evidence-col));
+}
+.evm-root .evm-sheet-split.is-2pane {
+  grid-template-columns: minmax(var(--evm-side-col), 1fr) calc(720px + var(--evm-evidence-col)) minmax(var(--evm-side-col), 1fr);
+  min-width: calc(var(--evm-side-col) * 2 + 720px + var(--evm-evidence-col));
+}
+.evm-root .evm-sheet-col.is-2pane .evm-2pane .evl-evidence {
+  top: var(--spacing-xl);
+}
 
 /* ── 하향 리뷰 큰 창 (EvalCycleLeaderCanvas onClose · 2026-12-09 사용자 결정 «동료 리뷰 작성 큰 창 스타일로») ──
    동료 리뷰 창(Figma PDS 17987:86879)과 같은 뼈대: [왼쪽 열(최소 322) | 작성 칸 720(좌우 48) | 오른쪽 열(최소 322)].

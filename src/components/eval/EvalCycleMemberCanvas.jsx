@@ -2068,7 +2068,7 @@ export default function EvalCycleMemberCanvas({
   // «누구에 대해 쓰는지»(headerSlot) 줄 + 오른쪽 진행 막대만.
   const modalRail = rail != null && !!onClose;
   const sheetBody = (
-    <div className="evm-sheet-col">
+    <div className={twoPane ? 'evm-sheet-col is-2pane' : 'evm-sheet-col'}>
       {/* rail 모양(pageMode)은 머리 판을 바깥에 따로 그린다 */}
       {modalRail ? (
         <header className="evc-header evm-target-head" data-testid="evm-target-head">
@@ -2147,17 +2147,9 @@ export default function EvalCycleMemberCanvas({
 
       {/* §4.2 활동 요약 박스 — 작성 참고용(리뷰 기간 활동 집계). 데이터 있는 블록만 노출 */}
       {/* §4.2.1 KR 달성률 수기입력 — 참고 영역과 같은 박스에 full-width 로 노출 */}
-      {evidenceNode && (
+      {/* 1단(상향 리뷰 등)은 근거를 문항 위에 둔다. 2단이면 아래 문항 옆 왼쪽 칸(PW-3739). */}
+      {evidenceNode && !twoPane && (
         <div className="evc-list evm-evidence" data-testid="evm-evidence">
-          {/* 제목 라벨을 비우면(원본 시안 — 기간이 곧 제목) 줄을 그리지 않는다 */}
-          {twoPane && evidenceTitle && (
-            <h3 className="evm-evidence-title">
-              {evidenceTitle}
-              {!selfReference && selfReview && (
-                <EvalHintTip text={joinTip(L.evidenceSelfTip, L.actPeriodNote)} testId="evx-field-info" />
-              )}
-            </h3>
-          )}
           {evidenceNode}
         </div>
       )}
@@ -2279,7 +2271,26 @@ export default function EvalCycleMemberCanvas({
         </div>
       )}
 
-      {formBody}
+      {/* [PW-3739] member policy §4.11 ① · ② — 2단이면 왼쪽 근거 340 · 간격 20 · 오른쪽 문항(셀프 · 동료, 큰 창 안에서도 · §3.1.1-A).
+          틀은 하향 리뷰의 .evl-2pane · .evl-evidence 그대로(§4.11 ① «하향 리뷰 실측»). 상향 리뷰 · 근거 없음은 1단 그대로. */}
+      {twoPane ? (
+        <div className="evl-2pane evm-2pane" data-testid="evm-2pane">
+          <aside className="evl-evidence evm-evidence" data-testid="evm-evidence">
+            {evidenceTitle && (
+              <h3 className="evm-evidence-title">
+                {evidenceTitle}
+                {!selfReference && selfReview && (
+                  <EvalHintTip text={joinTip(L.evidenceSelfTip, L.actPeriodNote)} testId="evx-field-info" />
+                )}
+              </h3>
+            )}
+            {evidenceNode}
+          </aside>
+          <div className="evl-form">{formBody}</div>
+        </div>
+      ) : (
+        formBody
+      )}
     </div>
   );
   const krConfirm = krAsk && (
@@ -2394,7 +2405,7 @@ export default function EvalCycleMemberCanvas({
         testId="evm-sheet-modal"
       >
         {rail ? (
-          <div className="evm-sheet-split" data-testid="evm-sheet-split">
+          <div className={twoPane ? 'evm-sheet-split is-2pane' : 'evm-sheet-split'} data-testid="evm-sheet-split">
             <aside className="evm-sheet-side">{rail}</aside>
             <div className="evm-sheet">{sheetBody}</div>
           </div>
