@@ -1115,18 +1115,18 @@ export default function SquadPillarStage({
     setPinchEpoch((n) => n + 1); // 배율이 제자리로 돌아와 같아도 덧건 것은 걷어야 한다
   }, []);
   // 집자마자 누르거나 키를 치면 그 동작이 옛 배율에서 시작하지 않게 먼저 넘긴다
+  const flushPinch = useCallback(() => { if (pinch.current) flushSync(commitPinch); }, [commitPinch]);
   useEffect(() => {
-    const flush = () => { if (pinch.current) flushSync(commitPinch); };
+    const flush = flushPinch;
     // 보조 키(Ctrl 등) · 누르고 있어 되풀이되는 키는 거른다 — 마우스 Ctrl+휠은 Ctrl 을 누른 채라 되풀이 keydown 이 와, 그때마다 넘기면 다시 끊겼다
     const onKey = (e) => { if (!e.repeat && !['Control', 'Shift', 'Alt', 'Meta'].includes(e.key)) flush(); };
-    window.addEventListener('mousedown', flush, true);
+    // 누르기는 무대 안에서만 본다(onMouseDownCapture) — 창 전체에 mousedown 을 거는 곳은 공용 바깥 누르기 훅 하나뿐이어야 한다
     window.addEventListener('keydown', onKey, true);
     return () => {
-      window.removeEventListener('mousedown', flush, true);
       window.removeEventListener('keydown', onKey, true);
       clearTimeout(pinch.current?.timer);
     };
-  }, [commitPinch]);
+  }, [flushPinch]);
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return undefined;
@@ -1459,7 +1459,7 @@ export default function SquadPillarStage({
   const hasMine = !!currentUserId && tokens.some((t) => isMine(t));
 
   return (
-    <div className={`sq-pillar${far ? ' is-far' : ''}${solid ? ' is-3d' : ''}${intro ? ' is-intro' : ''}`} data-testid="squad-pillar-stage" data-phase={playing ? 'play' : 'done'} data-side={view} data-zoom={z.toFixed(2)}>
+    <div className={`sq-pillar${far ? ' is-far' : ''}${solid ? ' is-3d' : ''}${intro ? ' is-intro' : ''}`} data-testid="squad-pillar-stage" onMouseDownCapture={flushPinch} data-phase={playing ? 'play' : 'done'} data-side={view} data-zoom={z.toFixed(2)}>
       <div className="sq-pillar-head">
         <div className="sq-pillar-head-lead">
         {headStart}
