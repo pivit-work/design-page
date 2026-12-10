@@ -20,7 +20,7 @@ import { useOrgLabels } from './orgchart-labels.jsx';
 import { LeadTag, UserIcon, WarningIcon } from './squadIcons.jsx';
 import { GAUGE_SCALE, OVER_HATCH, gaugeSegWidth, gaugeSegs } from './squad-constants.js';
 import Tooltip from '../shared/Tooltip.jsx';
-import { useFillToBottom, useHoldInPlace, isOrgChromeMoving, ORG_CHROME_SHIFT_EVENT } from './orgChrome.js';
+import { useFillToBottom, useHoldInPlace, isAutoCentered, isOrgChromeMoving, ORG_CHROME_SHIFT_EVENT } from './orgChrome.js';
 import { isWheelTakenByChrome } from '../shared/pageOnlyWheel.js';
 import SquadPillarScene3D from './SquadPillarScene3D.jsx';
 import {
@@ -719,9 +719,8 @@ export default function SquadPillarStage({
     if (Math.abs(holdY.current) <= 1) holdY.current = 0;
     s.style.transform = holdY.current ? `translateY(${holdY.current}px)` : '';
   }, {
-    // 판보다 작으면 가운데에 놓여 높이 변화의 절반만큼도 움직인다
-    center: () => !!svgRef.current && !!scrollRef.current
-      && svgRef.current.getBoundingClientRect().height <= scrollRef.current.clientHeight,
+    // 판보다 작으면 가운데에 놓여 높이 변화의 절반만큼도 움직인다 — 휠 확대 · 축소가 둘레 여백(slack)을 붙인 뒤엔 가운데가 아니다
+    center: () => isAutoCentered(svgRef.current, scrollRef.current),
   });
 
   // ── 재생: 기둥이 떠올라 포물선으로 날아 도착 판에 내려앉는다 ──

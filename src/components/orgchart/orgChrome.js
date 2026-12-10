@@ -285,6 +285,17 @@ function scrollParent(el) {
 }
 
 /**
+ * 그림(child)이 판(board) 세로 가운데에 놓였나 — CSS `margin: auto` 로 가운데 두는 그림에서 판보다 낮을 때만 그렇다.
+ * 휠 확대 · 축소가 둘레 여백을 px 로 붙이면(inline margin) 그림은 판 위에 붙는다 — 그때 «가운데»로 보면
+ * 창을 펼 때 판 높이 변화의 절반만큼 덜 되돌려 그림이 밀렸다(pivit-work PW-3454 David 12-10 QA: 접고 축소한 뒤 펴면 47.5px).
+ */
+export function isAutoCentered(child, board) {
+  if (!child || !board) return false;
+  if (child.style.marginTop) return false;
+  return child.getBoundingClientRect().height <= board.clientHeight;
+}
+
+/**
  * 창이 움직여도 안의 그림은 제자리 (§5.1) — 캔버스의 윗변 · 높이가 바뀐 만큼 그림을 되돌린다. 배율은 건드리지 않는다.
  *
  *   apply(dy) — 그림을 화면에서 dy 만큼 옮겨 달라는 요청(양수 = 아래로). 캔버스가 위로 d 올라가면 dy = +d 다.
