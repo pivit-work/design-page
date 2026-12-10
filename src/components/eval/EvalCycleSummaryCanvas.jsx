@@ -596,7 +596,7 @@ const DEFAULT_LABELS = {
   cwSessionSelect: '위원 선정/수정',
   /** PW-3743 · summary §10.G.2-D PW-3743 상자 — «위원 관리» 창 인사 담당자 · 예정 */
   cwManageBadgeHrEdit: '인사 담당자 · 시작 전 편집',
-  cwManageBadgeHrView: 'HR · 조회 전용',
+  cwManageBadgeHrView: '인사 담당자 · 조회 전용',
   cwInfoTitle: '세션 정보',
   cwInfoSave: '세션 정보 저장',
   cwInfoSaved: '저장했습니다',
