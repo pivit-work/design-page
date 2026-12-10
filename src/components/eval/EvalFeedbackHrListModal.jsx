@@ -20,9 +20,11 @@ import useProgressiveList from '../shared/useProgressiveList.js';
  *   sortOptions   [{ value, label, compare? }] — compare 가 없으면 받은 순서 그대로
  *   defaultSort   처음 고른 정렬
  *   sortAriaLabel 정렬 칸 이름
- *   head          머리 줄(ReactNode)
+ *   head          머리 줄(ReactNode) — 함수면 (지금 검색으로 보이는 줄들) => 머리 줄 (pivit-work PW-3757 «전체 선택»)
  *   renderRow     (item, index) => 한 줄
  *   emptyText     검색 결과가 없을 때
+ *   notice        검색 줄 위 안내(ReactNode) — 보낸 뒤 결과 요약 등 (PW-3757). 없으면 없다
+ *   footer        창 아래 고정 줄(ReactNode) — 고른 멤버 보내기 등 (PW-3757). 없으면 지금처럼 줄이 없다
  *   closeLabel    닫기 X 이름
  *   onClose
  *   testId
@@ -42,6 +44,8 @@ export default function EvalFeedbackHrListModal({
   closeLabel,
   onClose,
   testId,
+  notice = null,
+  footer = null,
 }) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState(defaultSort ?? sortOptions?.[0]?.value);
@@ -60,13 +64,14 @@ export default function EvalFeedbackHrListModal({
       titleId={`${testId}-title`}
       closeLabel={closeLabel}
       onClose={onClose}
-      footer={null}
+      footer={footer}
       // 줄의 [매니저 알림]·[독려 알림]이 여는 알림 창(z 1000)이 이 창 위에 떠야 한다 — 기본 막(아주 큰 값)보다 낮춘다.
       zIndex={999}
       className="evc-shell evfb-list-modal"
       bodyClassName="evfb-list-modal-body"
       testId={testId}
     >
+      {notice}
       <div className="evfb-list-modal-tools">
         <div className="evfb-list-modal-search">
           <SearchInput
@@ -90,7 +95,7 @@ export default function EvalFeedbackHrListModal({
           <p className="evfb-list-modal-empty" data-testid={`${testId}-empty`}>{emptyText}</p>
         ) : (
           <div className="evfb-rows">
-            {head}
+            {typeof head === 'function' ? head(shown) : head}
             {drawn.map((it, i) => renderRow(it, i))}
           </div>
         )}

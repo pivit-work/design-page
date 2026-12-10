@@ -149,6 +149,30 @@ const DEFAULT_LABELS = {
   sortRank: '순위순',
   sortScoreLow: '점수 낮은 순',
   listEmpty: '검색 결과가 없습니다',
+  // pivit-work PW-3757 — 피드백 필요 멤버 [전체] 창에서 골라 매니저마다 1건 보내기 (hr.policy §2.6 · §3.1 «여러 명 묶음»)
+  atRiskAllTitle: '피드백 필요 멤버 전체',
+  pickAll: '전체 선택',
+  pickRow: '{name} 선택',
+  pickCount: '{n}명 선택',
+  sentAtFormat: '{month}월 {day}일 {hh}:{mm}',
+  cooldownNote: '{time}에 보냄 · 24시간 뒤 다시 보낼 수 있습니다',
+  pickNoManagerNote: '매니저 없는 {k}명은 보내지 않습니다',
+  sendBulk: '매니저에게 보내기 ({n}명 · 매니저 {m}명)',
+  bulkSubtitle: '매니저 {m}명 · 멤버 {n}명',
+  bulkCollabMissing: '협업툴 미연동 매니저 {names}에게는 이메일로만 발송됩니다',
+  bulkPlanFailed: '보낼 대상을 확인하지 못했습니다',
+  bulkSentTitle: '매니저 {m}명에게 보냈습니다 ({channels})',
+  bulkSentLine: '{manager} — {members}',
+  bulkSkipped: '건너뜀 {k}명 — {list}',
+  bulkSkippedItem: '{name}({reason})',
+  bulkSkipReason: {
+    no_manager: '담당 매니저 미지정',
+    no_channel: '발송 가능한 채널 없음',
+    recently_sent: '24시간 안에 이미 보냄',
+  },
+  bulkFailed: '보내지 못함 — {managers}',
+  bulkResend: '다시 보내기',
+  toastSentBulk: '매니저 {m}명에게 피드백 요청 알림을 보냈습니다 ({channels})',
   csvEmpty: '내보낼 데이터가 없습니다',
   exportFailed: '내보내기 실패',
 };
@@ -316,9 +340,10 @@ function TeamCoverage({ teams, L, limit, onViewAll }) {
   );
 }
 
-function AtRiskHead({ L }) {
+function AtRiskHead({ L, pick = false }) {
   return (
-    <div className="evfb-rows-head evfb-atrisk-cols">
+    <div className={`evfb-rows-head evfb-atrisk-cols${pick ? ' is-pick' : ''}`}>
+      {pick && <span />}
       <span>{L.colMember}</span>
       <span>{L.colRoleDept}</span>
       <span>{L.colLastFeedback}</span>
@@ -327,17 +352,46 @@ function AtRiskHead({ L }) {
     </div>
   );
 }
-function atRiskRow(m, { L, onNudge, isSent }) {
-  const sent = isSent('request', null, m.id);
+function atRiskRow(m, { L, onNudge, isSent, sentAtOf, pick }) {
+  // pivit-work PW-3757 — 서버가 준 «24시간 안에 보낸 시각»(새로고침해도 남는다)도 «발송됨»으로 센다(§3.3 · 엣지 12).
+  const cooldownAt = sentAtOf?.(m) ?? null;
+  const sent = isSent('request', null, m.id) || !!cooldownAt;
+  const on = !!pick?.picked.has(m.id);
   return (
-    <div key={m.id} className="evfb-row evfb-atrisk-cols">
+    <div
+      key={m.id}
+      className={`evfb-row evfb-atrisk-cols${pick ? ' is-pick' : ''}${pick && cooldownAt ? ' is-cooldown' : ''}`}
+      data-testid={pick ? `fbhr-pick-row-${m.id}` : undefined}
+    >
+      {/* [전체] 창에서 고르기 — 24시간 안에 보낸 멤버는 고를 수 없다(§2.6 «쿨다운 중인 멤버») */}
+      {pick && (
+        <Checkbox
+          checked={on}
+          disabled={!!cooldownAt}
+          onChange={() => pick.toggle(m.id)}
+          aria-label={fmtLabel(L.pickRow, { name: m.name })}
+          data-testid={`fbhr-pick-${m.id}`}
+        />
+      )}
       <PersonMini name={m.name} photo={m.avatar} />
       {/* 「역할 · 팀」 (정책 §2.4) — 역할(직무)이 없으면 팀만. */}
-      <span className="evfb-ellipsis" data-testid={`fbhr-atrisk-sub-${m.id}`}>{[m.role, m.department].filter(Boolean).join(' · ')}</span>
+      <span className="evfb-ellipsis" data-testid={`fbhr-atrisk-sub-${m.id}`}>
+        {[m.role, m.department].filter(Boolean).join(' · ')}
+        {pick && cooldownAt && (
+          <span className="evfb-cooldown-note" data-testid={`fbhr-cooldown-${m.id}`}>
+            {fmtLabel(L.cooldownNote, { time: fmtSentAt(cooldownAt, L) })}
+          </span>
+        )}
+      </span>
       <span className={`evfb-status ${m.urgent ? 'is-danger' : 'is-warning'}`}>
         {m.lastFeedbackAt == null ? L.notWritten : `${m.daysSince}${L.daysOver}`}
       </span>
-      <span className="evfb-ellipsis" title={m.managerName || undefined}>{m.managerName || '-'}</span>
+      {/* [전체] 창에서는 매니저 없는 멤버도 고를 수 있어 그 칸에 «매니저 없음»(빨강)을 적는다(§2.6) */}
+      {pick && !m.managerName ? (
+        <span className="evfb-status is-danger" data-testid={`fbhr-pick-nomgr-${m.id}`}>{L.noManager}</span>
+      ) : (
+        <span className="evfb-ellipsis" title={m.managerName || undefined}>{m.managerName || '-'}</span>
+      )}
       {/* 못 누르는 이유를 말풍선으로 (정책 §3.3·§8-1). 읽기만(pivit-work PW-3286)이면 onNudge 가 없어 그리지 않는다 */}
       {onNudge ? (
         <Tooltip content={!m.managerName ? L.noManagerTooltip : sent ? L.sentTooltip : null}>
@@ -357,7 +411,7 @@ function atRiskRow(m, { L, onNudge, isSent }) {
   );
 }
 
-function AtRiskMembers({ atRisk, L, onNudge, isSent, limit, onViewAll }) {
+function AtRiskMembers({ atRisk, L, onNudge, isSent, sentAtOf, limit, onViewAll }) {
   // 100명이 넘어도 패널은 오래 못 받은 순 limit 명만 — 나머지는 [전체 N명 보기] 창에서.
   const cut = atRisk.length > limit;
   const shown = cut ? [...atRisk].sort(byUrgency).slice(0, limit) : atRisk;
@@ -370,7 +424,8 @@ function AtRiskMembers({ atRisk, L, onNudge, isSent, limit, onViewAll }) {
           {atRisk.length}{L.unitPeople}
         </span>
       }
-      tools={cut ? (
+      // pivit-work PW-3757 — [전체]는 골라 보내는 입구라 줄이 잘리지 않아도 1명 이상이면 늘 선다(§2.4 «[전체] 버튼»)
+      tools={atRisk.length > 0 ? (
         <Button variant="secondary" size="sm" onClick={onViewAll} data-testid="fbhr-atrisk-all">{fmtLabel(L.viewAllPeople, { n: atRisk.length })}</Button>
       ) : null}
     >
@@ -384,7 +439,7 @@ function AtRiskMembers({ atRisk, L, onNudge, isSent, limit, onViewAll }) {
         <>
           <div className="evfb-rows">
             <AtRiskHead L={L} />
-            {shown.map((m) => atRiskRow(m, { L, onNudge, isSent }))}
+            {shown.map((m) => atRiskRow(m, { L, onNudge, isSent, sentAtOf }))}
           </div>
           {cut && (
             <p className="evfb-panel-foot" data-testid="fbhr-atrisk-preview-note">
@@ -480,8 +535,11 @@ function ManagerActivity({ rows, L, onNudge, isSent, notice, limit, onViewAll })
   );
 }
 function NudgeModal({ target, channels, L, onConfirm, onClose }) {
-  const collabAvail = !!channels?.collab;
-  const emailAvail = !!channels?.email;
+  // pivit-work PW-3757 — 묶음(type=request_bulk): 받는 매니저 가운데 한 명이라도 닿으면 그 채널을 고를 수 있다(§3.1 «묶음일 때의 팝업»).
+  const bulk = target.type === 'request_bulk' ? target.plan : null;
+  const collabAvail = bulk ? bulk.groups.some((g) => g.collab) : !!channels?.collab;
+  const emailAvail = bulk ? bulk.groups.some((g) => g.email) : !!channels?.email;
+  const collabMissing = bulk && collabAvail ? bulk.groups.filter((g) => !g.collab).map((g) => g.managerName) : [];
   const [collab, setCollab] = useState(collabAvail);
   const [email, setEmail] = useState(emailAvail);
   const [busy, setBusy] = useState(false);
@@ -503,8 +561,10 @@ function NudgeModal({ target, channels, L, onConfirm, onClose }) {
       title={L.nudgeTitle}
       description={
         <>
-          <span style={{ display: 'block', color: 'var(--text-secondary)' }}>
-            {fmtLabel(target.type === 'request' ? L.nudgeHeadRequest : L.nudgeHeadEncourage, { manager: target.targetManagerName })}
+          <span style={{ display: 'block', color: 'var(--text-secondary)' }} data-testid="fbhr-nudge-head">
+            {bulk
+              ? fmtLabel(L.bulkSubtitle, { m: bulk.groups.length, n: bulk.groups.reduce((n, g) => n + g.members.length, 0) })
+              : fmtLabel(target.type === 'request' ? L.nudgeHeadRequest : L.nudgeHeadEncourage, { manager: target.targetManagerName })}
           </span>
           {target.memberName && <span style={{ display: 'block' }}>{L.nudgeMember}: {target.memberName}</span>}
         </>
@@ -538,13 +598,104 @@ function NudgeModal({ target, channels, L, onConfirm, onClose }) {
           {!collabAvail && <><AlertIcon size={13} /> </>}
           {!collabAvail && !emailAvail ? L.channelNone : !collabAvail ? L.channelEmailOnly : L.channelHint}
         </p>
+        {collabMissing.length > 0 && (
+          <p className="evfb-nudge-note" data-testid="fbhr-nudge-collab-missing">
+            {fmtLabel(L.bulkCollabMissing, { names: collabMissing.join(', ') })}
+          </p>
+        )}
       </div>
     </ModalShell>
   );
 }
 
+/** 보낸 시각(ISO) → «12월 11일 14:05» (보는 사람 시간대). */
+function fmtSentAt(iso, L) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const two = (n) => String(n).padStart(2, '0');
+  return fmtLabel(L.sentAtFormat, { month: d.getMonth() + 1, day: d.getDate(), hh: two(d.getHours()), mm: two(d.getMinutes()) });
+}
+
+/**
+ * pivit-work PW-3757 — [전체] 창 머리: «전체 선택»은 지금 검색으로 보이는 줄 가운데 고를 수 있는 줄만 고르고 푼다(§2.6 «선택»).
+ * 검색어를 바꿔도 이미 고른 멤버는 남는다.
+ */
+function AtRiskPickHead({ L, shown, pick, sentAtOf }) {
+  const pickable = shown.filter((m) => !sentAtOf(m));
+  const allOn = pickable.length > 0 && pickable.every((m) => pick.picked.has(m.id));
+  return (
+    <>
+      <div className="evfb-pick-all">
+        <Checkbox
+          checked={allOn}
+          disabled={pickable.length === 0}
+          onChange={() => pick.setMany(pickable.map((m) => m.id), !allOn)}
+          label={L.pickAll}
+          data-testid="fbhr-pick-all"
+        />
+        <span className="evfb-pick-count" data-testid="fbhr-pick-count">{fmtLabel(L.pickCount, { n: pick.picked.size })}</span>
+      </div>
+      <AtRiskHead L={L} pick />
+    </>
+  );
+}
+
+/** [전체] 창 아래 줄 — «매니저 없는 k명은 보내지 않습니다» · [매니저에게 보내기 (N명 · 매니저 M명)] (§2.6 «보내기 버튼»). */
+function AtRiskPickFoot({ L, atRisk, picked, busy, onSend }) {
+  const rows = atRisk.filter((m) => picked.has(m.id));
+  const noMgr = rows.filter((m) => !m.managerId).length;
+  const mgrCount = new Set(rows.filter((m) => m.managerId).map((m) => m.managerId)).size;
+  return (
+    <div className="evfb-pick-foot">
+      {noMgr > 0 && (
+        <span className="evfb-pick-foot-note" data-testid="fbhr-pick-nomgr-note">{fmtLabel(L.pickNoManagerNote, { k: noMgr })}</span>
+      )}
+      <Button
+        variant="primary"
+        disabled={mgrCount === 0 || busy}
+        pending={busy}
+        onClick={() => onSend(rows.filter((m) => m.managerId).map((m) => m.id))}
+        data-testid="fbhr-pick-send"
+      >
+        {fmtLabel(L.sendBulk, { n: rows.length, m: mgrCount })}
+      </Button>
+    </div>
+  );
+}
+
+/** 보낸 뒤 결과 요약 — 매니저별로 담긴 멤버 · 건너뜀 사유 · 보내지 못한 매니저와 [다시 보내기] (§2.6 «결과 요약» · §6). */
+function BulkResultNotice({ L, result, onResend, busy }) {
+  const { sent, skipped, failed, chLabel } = result;
+  return (
+    <div className={`evfb-notice is-stacked ${sent.length ? 'is-success' : 'is-warning'}`} role="status" data-testid="fbhr-bulk-result">
+      {sent.length > 0 && <strong>{fmtLabel(L.bulkSentTitle, { m: sent.length, channels: chLabel })}</strong>}
+      {sent.map((g) => (
+        <span key={g.managerId} className="evfb-bulk-line">
+          {fmtLabel(L.bulkSentLine, { manager: g.managerName, members: g.members.map((x) => x.name).join(', ') })}
+        </span>
+      ))}
+      {skipped.length > 0 && (
+        <span className="evfb-bulk-skip" data-testid="fbhr-bulk-skipped">
+          {fmtLabel(L.bulkSkipped, {
+            k: skipped.length,
+            list: skipped.map((x) => fmtLabel(L.bulkSkippedItem, { name: x.memberName, reason: L.bulkSkipReason?.[x.reason] ?? '' })).join(', '),
+          })}
+        </span>
+      )}
+      {failed.length > 0 && (
+        <span className="evfb-bulk-fail" data-testid="fbhr-bulk-failed">
+          {fmtLabel(L.bulkFailed, { managers: failed.map((g) => g.managerName).join(', ') })}
+          <Button variant="secondary" size="sm" disabled={busy} onClick={() => onResend(failed.flatMap((g) => g.members.map((x) => x.id)))} data-testid="fbhr-bulk-resend">
+            {L.bulkResend}
+          </Button>
+        </span>
+      )}
+    </div>
+  );
+}
+
 /** [전체 N명 보기] 창 — 세 목록이 같은 창(검색 · 정렬)을 쓰고, 줄은 패널과 같은 줄을 그린다. */
-function FullListModal({ kind, L, atRisk, teams, managers, rowCtx, onClose }) {
+function FullListModal({ kind, L, atRisk, teams, managers, rowCtx, onClose, pick = null, notice = null, footer = null }) {
   const count = (unit) => (shown, total) =>
     shown === total ? fmtLabel(L.listCount, { total, unit }) : fmtLabel(L.listCountFiltered, { total, shown, unit });
   const common = { closeLabel: L.close, onClose, emptyText: L.listEmpty, sortAriaLabel: L.sortAria };
@@ -592,7 +743,7 @@ function FullListModal({ kind, L, atRisk, teams, managers, rowCtx, onClose }) {
     <EvalFeedbackHrListModal
       {...common}
       testId="fbhr-list-atrisk"
-      title={L.atRiskTitle}
+      title={L.atRiskAllTitle}
       countText={count(L.unitPeople)}
       items={atRisk}
       searchText={(m) => [m.name, m.role, m.department, m.managerName].filter(Boolean).join(' ')}
@@ -602,8 +753,10 @@ function FullListModal({ kind, L, atRisk, teams, managers, rowCtx, onClose }) {
         { value: 'name', label: L.sortName, compare: (a, b) => byName(a.name, b.name) },
         { value: 'team', label: L.sortTeamName, compare: (a, b) => byName(a.department, b.department) || byUrgency(a, b) },
       ]}
-      head={<AtRiskHead L={L} />}
-      renderRow={(m) => atRiskRow(m, rowCtx)}
+      head={pick ? (shown) => <AtRiskPickHead L={L} shown={shown} pick={pick} sentAtOf={rowCtx.sentAtOf} /> : <AtRiskHead L={L} />}
+      renderRow={(m) => atRiskRow(m, { ...rowCtx, pick })}
+      notice={notice}
+      footer={footer}
     />
   );
 }
@@ -627,6 +780,14 @@ export default function EvalFeedbackHrCanvas({
    * 이미 보냄(`reason: 'duplicate'`)·일부 채널 실패·전부 실패 (정책 §3.2·§3.3·§8-6).
    */
   onNudge,
+  /**
+   * pivit-work PW-3757 — [전체] 창에서 고른 멤버를 매니저별로 묶어 본다 `(memberIds) => { groups, skipped }`.
+   * groups: [{ managerId, managerName, members: [{ id, name }], collab, email }] · skipped: [{ memberId, memberName, reason, sentAt? }].
+   * 이것과 onSendBulk 를 둘 다 주고 readOnly 가 아니면 [전체] 창에 체크칸 · «전체 선택» · 보내기 줄이 선다.
+   */
+  onPlanBulk,
+  /** PW-3757 — 매니저마다 1건 보낸다 `({ memberIds, channels }) => { sent, skipped, failed, sentAt }`. 실패는 던진다. */
+  onSendBulk,
   /**
    * [CSV 내보내기] — 파일은 앱이 만든다 (PW-1028). 실패하면 던진다 → 「내보내기 실패」.
    * 앱이 명단을 다시 받아 보니 비었으면 `'empty'` 를 돌려준다 → 「내보낼 데이터가 없습니다」.
@@ -678,6 +839,89 @@ export default function EvalFeedbackHrCanvas({
 
   const keyOf = (type, mgrId, memberId) => `${type}:${mgrId || ''}:${memberId || ''}`;
   const isSent = (type, mgrId, memberId) => sentKeys.has(keyOf(type, mgrId, memberId));
+  // pivit-work PW-3757 — 피드백 요청 쿨다운(같은 멤버 · 같은 매니저 24시간). 서버가 준 시각(`requestSentAt`)과 이 화면에서 보낸 시각.
+  const [localSentAt, setLocalSentAt] = useState(() => new Map());
+  const markRequestSent = useCallback((ids, at) => {
+    setLocalSentAt((prev) => {
+      const next = new Map(prev);
+      for (const id of ids) next.set(id, at);
+      return next;
+    });
+  }, []);
+  const sentAtOf = useCallback((m) => localSentAt.get(m.id) ?? m.requestSentAt ?? null, [localSentAt]);
+  const canPick = !readOnly && !!onPlanBulk && !!onSendBulk;
+  const [picked, setPicked] = useState(() => new Set());
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkResult, setBulkResult] = useState(null);
+  const pick = useMemo(
+    () =>
+      canPick
+        ? {
+            picked,
+            toggle: (id) =>
+              setPicked((prev) => {
+                const next = new Set(prev);
+                if (next.has(id)) next.delete(id);
+                else next.add(id);
+                return next;
+              }),
+            setMany: (ids, on) =>
+              setPicked((prev) => {
+                const next = new Set(prev);
+                for (const id of ids) {
+                  if (on) next.add(id);
+                  else next.delete(id);
+                }
+                return next;
+              }),
+          }
+        : null,
+    [canPick, picked],
+  );
+  const chLabelOf = (selected) => selected.map((c) => (c === 'collab' ? L.toastChannelCollab : L.toastChannelEmail)).join('·');
+
+  // [매니저에게 보내기] — 먼저 매니저별로 묶어 보고(채널 · 협업툴 미연동 매니저) 채널 팝업을 한 번 연다(§3.1 «여러 명 묶음»).
+  const startBulk = async (memberIds) => {
+    if (!memberIds.length || bulkBusy) return;
+    setBulkBusy(true);
+    try {
+      const plan = await onPlanBulk(memberIds);
+      // 목록을 연 사이 다른 HR 이 먼저 보낸 멤버는 흐림으로 바꾸고 고른 것에서 뺀다(§8 엣지 13)
+      const already = plan.skipped.filter((x) => x.reason === 'recently_sent');
+      for (const x of already) markRequestSent([x.memberId], x.sentAt ?? new Date().toISOString());
+      if (already.length) pick?.setMany(already.map((x) => x.memberId), false);
+      setNudgeTarget({ type: 'request_bulk', plan, memberIds });
+    } catch (e) {
+      if (!isNotifiedFailure(e)) showToast(L.bulkPlanFailed, 'error');
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
+  const handleBulkConfirm = async (selected) => {
+    const target = nudgeTarget;
+    if (!target || target.type !== 'request_bulk') return;
+    try {
+      const res = await onSendBulk({ memberIds: target.memberIds, channels: selected });
+      if (res.sent.length === 0 && res.failed.length > 0) {
+        // 전부 실패 — 보낸 것이 아니다. 고른 채로 두고 다시 보낼 수 있다(§6 · 쿨다운 미적용).
+        showToast(L.toastError, 'error');
+        return;
+      }
+      const sentIds = res.sent.flatMap((g) => g.members.map((x) => x.id));
+      markRequestSent(sentIds, res.sentAt);
+      for (const x of res.skipped) if (x.reason === 'recently_sent') markRequestSent([x.memberId], x.sentAt ?? res.sentAt);
+      // 보낸 멤버 · 이미 보낸 멤버는 선택에서 빠진다. 보내지 못한 매니저 밑 멤버는 고른 채로 남는다(§2.6 «결과 요약» · §6).
+      const done = new Set([...sentIds, ...res.skipped.filter((x) => x.reason !== 'no_manager').map((x) => x.memberId)]);
+      setPicked((prev) => new Set([...prev].filter((id) => !done.has(id))));
+      setBulkResult({ ...res, chLabel: chLabelOf(selected) });
+      if (res.sent.length) showToast(fmtLabel(L.toastSentBulk, { m: res.sent.length, channels: chLabelOf(selected) }));
+    } catch (e) {
+      if (!isNotifiedFailure(e)) showToast(L.toastError, 'error');
+    } finally {
+      setNudgeTarget(null);
+    }
+  };
 
   const handleNudgeConfirm = async (selected) => {
     if (!nudgeTarget) return;
@@ -700,6 +944,7 @@ export default function EvalFeedbackHrCanvas({
         // 그 밖(채널 전부 실패 `all_channels_failed` 등)은 실패 토스트 + 버튼 그대로 열어 둔다.
         if (res.reason === 'duplicate') {
           markSent();
+          if (target.type === 'request' && target.memberId) markRequestSent([target.memberId], res.sentAt ?? new Date().toISOString());
           showToast(L.sentTooltip, 'error');
         } else {
           showToast(L.toastError, 'error');
@@ -715,6 +960,7 @@ export default function EvalFeedbackHrCanvas({
       }
       // 일부 실패면 실패한 채널은 서버가 나중에 다시 보낸다 — 같은 알림을 또 누르지 않게 「발송됨」.
       markSent();
+      if (target.type === 'request' && target.memberId) markRequestSent([target.memberId], new Date().toISOString());
       if (failed > 0) {
         showToast(L.toastPartial, 'error');
       } else {
@@ -791,7 +1037,7 @@ export default function EvalFeedbackHrCanvas({
       <div className="evfb-hr-grid">
         {view.atRisk === 'loading' ? <SectionLoading testId="fbhr-atrisk-loading" title={L.atRiskTitle} />
           : view.atRisk === 'error' ? <SectionError L={L} onRetry={retry('atRisk')} testId="fbhr-atrisk-error" title={L.atRiskTitle} />
-          : <AtRiskMembers atRisk={atRisk} L={L} onNudge={readOnly ? null : openNudge} isSent={isSent} limit={limits.atRisk} onViewAll={() => setListOpen('atRisk')} />}
+          : <AtRiskMembers atRisk={atRisk} L={L} onNudge={readOnly ? null : openNudge} isSent={isSent} sentAtOf={sentAtOf} limit={limits.atRisk} onViewAll={() => setListOpen('atRisk')} />}
         {view.teams === 'loading' ? <SectionLoading testId="fbhr-teams-loading" title={L.teamCoverageTitle} />
           : view.teams === 'error' ? <SectionError L={L} onRetry={retry('teams')} testId="fbhr-teams-error" title={L.teamCoverageTitle} />
           : <TeamCoverage teams={teams} L={L} limit={limits.teams} onViewAll={() => setListOpen('teams')} />}
@@ -807,12 +1053,25 @@ export default function EvalFeedbackHrCanvas({
           atRisk={atRisk}
           teams={teams}
           managers={managerActivity}
-          rowCtx={{ L, onNudge: readOnly ? null : openNudge, isSent }}
-          onClose={() => setListOpen(null)}
+          rowCtx={{ L, onNudge: readOnly ? null : openNudge, isSent, sentAtOf }}
+          onClose={() => {
+            setListOpen(null);
+            setPicked(new Set());
+            setBulkResult(null);
+          }}
+          pick={listOpen === 'atRisk' ? pick : null}
+          notice={listOpen === 'atRisk' && bulkResult ? <BulkResultNotice L={L} result={bulkResult} onResend={startBulk} busy={bulkBusy} /> : null}
+          footer={listOpen === 'atRisk' && pick ? <AtRiskPickFoot L={L} atRisk={atRisk} picked={picked} busy={bulkBusy} onSend={startBulk} /> : null}
         />
       )}
       {!readOnly && nudgeTarget && (
-        <NudgeModal target={nudgeTarget} channels={channels} L={L} onConfirm={handleNudgeConfirm} onClose={() => setNudgeTarget(null)} />
+        <NudgeModal
+          target={nudgeTarget}
+          channels={channels}
+          L={L}
+          onConfirm={nudgeTarget.type === 'request_bulk' ? handleBulkConfirm : handleNudgeConfirm}
+          onClose={() => setNudgeTarget(null)}
+        />
       )}
     </div>
   );

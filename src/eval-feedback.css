@@ -289,6 +289,29 @@
 .evfb-notice > .evfb-notice-action {
   margin-left: auto;
 }
+/* pivit-work PW-3757 — 묶음 보내기 결과 요약(성공 톤 = .evx-notice.is-success 와 같은 토큰) · 여러 줄 */
+.evfb-notice.is-success {
+  background: var(--utility-success-50);
+  color: var(--utility-success-700);
+}
+.evfb-notice.is-stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-xs);
+}
+.evfb-notice .evfb-bulk-line {
+  font-weight: 400;
+  color: var(--text-primary);
+}
+.evfb-notice .evfb-bulk-skip {
+  color: var(--text-warning-primary);
+}
+.evfb-notice .evfb-bulk-fail {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  color: var(--text-error-primary);
+}
 
 /* ── 한 판(.evfb-sheet) — 내 피드백은 띠·요청·목록·안내를 흰 판 하나에 선으로 가른다 (원본 .workspace--rows) ── */
 .evfb-sheet {
@@ -771,6 +794,48 @@
 }
 .evfb-hr-kpi .evfb-strip-value {
   font-size: var(--font-size-text-sm);
+}
+/* pivit-work PW-3757 — [전체] 창에서 고르는 줄: 맨 앞 체크칸 한 칸을 더한다(나머지 칸 폭은 그대로) */
+.evfb-atrisk-cols.is-pick {
+  --evfb-cols: 20px minmax(0, 1.2fr) minmax(0, 2fr) 96px minmax(0, 1fr) 96px;
+}
+/* 24시간 안에 보낸 멤버 — 흐리게, 고를 수 없다(평가 리마인드 창 .evs-remind-row.is-sent 와 같은 0.55) */
+.evfb-row.is-cooldown {
+  opacity: 0.55;
+}
+.evfb-cooldown-note {
+  display: block;
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-secondary);
+}
+.evfb-pick-all {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  padding-bottom: var(--spacing-sm);
+  font-size: var(--font-size-text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.evfb-pick-count {
+  font-weight: 400;
+}
+.evfb-pick-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-lg);
+  width: 100%;
+}
+.evfb-pick-foot-note {
+  font-size: var(--font-size-text-sm);
+  color: var(--text-warning-primary);
+}
+.evfb-nudge-note {
+  margin: var(--spacing-sm) 0 0;
+  font-size: var(--font-size-text-xs);
+  color: var(--text-secondary);
 }
 .evfb-atrisk-cols {
   /* 마지막(버튼) 칸은 고정 폭 — auto 면 버튼 없는 머리 줄에서만 0 이 되어 머리와 값 칸이 어긋난다(2026-12-09 사용자 지적) */
