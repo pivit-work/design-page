@@ -603,7 +603,7 @@ const DEFAULT_LABELS = {
   cwInfoSaveFailed: '세션 정보를 저장하지 못했습니다. 다시 시도해 주세요.',
   cwDeleteBtn: '이 위원회 삭제',
   cwDeleteLastHint: '사이클에는 위원회가 1개 이상 있어야 합니다',
-  cwDeleteConfirmBody: '이 위원회({name})를 지웁니다. 이 세션의 대상자는 다른 위원회가 맡지 않으면 캘리브레이션 대상에서 빠집니다.',
+  cwDeleteConfirmBody: '{name} 위원회를 지웁니다. 이 세션의 대상자는 다른 위원회가 맡지 않으면 캘리브레이션 대상에서 빠집니다.',
   cwDeleteConfirmSubmit: '지우기',
   cwDeleteFailed: '위원회를 지우지 못했습니다. 다시 시도해 주세요.',
   cwManageSaveFailed: '위원 구성을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.',
@@ -3334,6 +3334,7 @@ export default function EvalCycleSummaryCanvas({
   onSaveCommittee,
   // PW-3743 — 인사 담당자 · 세션 «예정»: «위원 관리» 창 «세션 정보» 저장과 위원회 지우기. (config) => Promise · (sessionId) => Promise
   onSaveSessionConfig,
+  calibrationStarted = false,
   onDeleteSession,
   // PW-3750 — 사이클 박스 안: «← 사이클 목록» · 사이클 이름 · 기간. { label, name, period, onBack } — 없으면 그리지 않는다
   cycleBack = null,
@@ -3880,7 +3881,8 @@ export default function EvalCycleSummaryCanvas({
     ? calibSessions.find((x) => x.id === sessionCommittee.sessionId) ?? null
     : null;
   /** PW-3743 — 카드 버튼 «위원 선정/수정»: 인사 담당자(만들 수 있는 사람) · 세션 «예정». */
-  const hrPreStartEdit = (sess) => canCreateSession && sess.status === 'draft';
+  // 세션은 첫 조정 때에야 draft 를 벗는다 — 사이클의 캘리브레이션 시작도 본다(서버 committee-config 와 같은 판정).
+  const hrPreStartEdit = (sess) => canCreateSession && !calibrationStarted && sess.status === 'draft';
   /* PW-1610 — 서버가 조직도 위쪽 조직장(leadersAbove)을 줄 때만 버튼을 띄운다. */
   const canAutoAssign = !committeeManage && scopeRoster.some((m) => Array.isArray(m.leadersAbove));
   /* 위쪽 조직장 전부(이미 고른 사람 포함) — 0명이면 «없다», 남은 게 0명이면 «다 넣었다»를 가른다. */
@@ -8775,9 +8777,9 @@ export default function EvalCycleSummaryCanvas({
           titleAside={committeeManage ? (
             /* PW-3743 · summary §10.G.2-D — 창 머리 배지: 인사 담당자 · 예정은 «시작 전 편집», 그 밖의 인사 담당자는 «조회 전용» */
             hrEdit ? (
-              <StatusBadge tone="info" data-testid="evs-cw-manage-badge">{L.cwManageBadgeHrEdit}</StatusBadge>
+              <StatusBadge className="evc-status-badge tone-info" data-testid="evs-cw-manage-badge">{L.cwManageBadgeHrEdit}</StatusBadge>
             ) : manageSession && manageSession.myRole == null ? (
-              <StatusBadge tone="neutral" data-testid="evs-cw-manage-badge">{L.cwManageBadgeHrView}</StatusBadge>
+              <StatusBadge className="evc-status-badge tone-neutral" data-testid="evs-cw-manage-badge">{L.cwManageBadgeHrView}</StatusBadge>
             ) : null
           ) : (
             <span data-testid="evs-cw-create-desc-info"><FieldInfo description={L.cwCreateDesc} /></span>

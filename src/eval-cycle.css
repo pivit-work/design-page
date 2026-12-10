@@ -28299,3 +28299,7 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
   font-weight: 700;
   color: var(--fg-primary);
 }
+
+.tl-group-modal-btn.evs-cw-info-delete:not(:disabled) {
+  color: var(--text-error-primary);
+}

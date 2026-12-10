@@ -49,7 +49,7 @@ function CycleBox({ box, L, onOpenCycle, onCreate, onOpenSession, onManageSessio
       <div className="evc-card-top">
         <div className="evc-card-head">
           <h3 className="evc-card-name evs-cbx-name">{box.name}</h3>
-          <StatusBadge tone={done ? 'neutral' : 'info'} data-testid="evs-cbx-status">
+          <StatusBadge className={`evc-status-badge tone-${done ? 'neutral' : 'info'}`} data-testid="evs-cbx-status">
             {done ? L.boxStatusDone : L.boxStatusActive}
           </StatusBadge>
           {box.appealCount > 0 && (
@@ -99,7 +99,7 @@ function CycleBox({ box, L, onOpenCycle, onCreate, onOpenSession, onManageSessio
                   fmtDate={fmtDate}
                   onOpen={(sid) => onOpenSession?.(box.cycleId, sid)}
                   appealCount={s.pendingAppealCount ?? 0}
-                  manageLabel={s.status === 'draft' ? L.cwSessionSelect : L.cwSessionManage}
+                  manageLabel={s.status === 'draft' && !box.calibrationStarted ? L.cwSessionSelect : L.cwSessionManage}
                   onManage={onManageSession ? (sid) => onManageSession(box.cycleId, sid) : null}
                 />
               ))}

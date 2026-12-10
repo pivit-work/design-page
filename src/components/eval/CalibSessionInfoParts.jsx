@@ -50,16 +50,16 @@ export function CalibSessionInfoSave({ L, state, pending, disabled, onSave }) {
 /** 창 아래 왼쪽 [이 위원회 삭제] — 사이클의 마지막 위원회면 꺼지고 까닭을 말풍선으로. */
 export function CalibSessionDeleteButton({ L, last, disabled, onClick }) {
   const btn = (
-    <Button
-      variant="danger-ghost"
-      size="md"
-      className="evs-cw-info-delete"
+    /* 같은 줄 [취소]·[저장]과 같은 창 아래 버튼 틀(16px) — 글자만 위험 색. */
+    <button
+      type="button"
+      className="tl-group-modal-btn tl-group-modal-btn-secondary evs-cw-info-delete"
       disabled={last || disabled}
       onClick={onClick}
       data-testid="evs-cw-session-delete"
     >
       {L.cwDeleteBtn}
-    </Button>
+    </button>
   );
   if (!last) return btn;
   // 꺼진 버튼은 마우스 이벤트를 받지 않는다 — 말풍선은 감싼 칸이 받는다.
