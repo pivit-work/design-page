@@ -2669,16 +2669,14 @@ function rangeHit(row, key, range) {
   if (range.to && d > range.to) return false;
   return true;
 }
-// 행에서 필터 필드값 추출. grade 는 1차 «현재 등급»(§4.2 9번 · PW-3753).
+// 행에서 필터 필드값 추출. grade 는 유효등급(위원회 조정 우선).
 function calibFilterFields(rows, L, positionOrder) {
   const defs = [
     { key: 'team', label: L.cwColTeam, get: (r) => r.team },
     {
       key: 'grade',
       label: L.cwColCurrent,
-      // PW-3753 · spec-calibration §4.2 9번 «현재 등급 = 1차 매니저 부여 등급» — 위원회가 조정해도 «현재 등급 = A»로 거른
-      // 사람이 표 · 비교 창에서 빠지지 않아야 바꿔 가며 비율을 본다(TC-EVAL-494).
-      get: (r) => r.currentGradeLabel,
+      get: (r) => r.calibratedGradeLabel ?? r.currentGradeLabel,
     },
     {
       key: 'promo',
@@ -7993,6 +7991,9 @@ export default function EvalCycleSummaryCanvas({
                                 cmp={calibCmp}
                                 closed={calibTable.session?.status === 'closed'}
                                 readOnly={!!calibTable.readOnly}
+                                // §4.6 엣지 — 창을 연 뒤 조회 전용이 된 까닭이 «위원장이 바뀜»일 때만 그 안내(요금제 잠금 등은 아님).
+                                chairLost={calibCmp.lostEditable && calibTable.session?.myRole !== 'chair' && calibTable.session?.status !== 'closed'}
+                                renderRank={(r) => <RankLevel row={r} />}
                                 distBar={
                                   <CalibDistributionBar
                                     rows={visibleRows}

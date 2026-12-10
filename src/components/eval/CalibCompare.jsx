@@ -212,10 +212,11 @@ export function CalibCompareBar({ L, people, cmp }) {
 }
 
 /** «사람 바꾸기» · «+ 사람 더하기» 목록 — 후보는 지금 표에 보이는 사람, 비교 중인 사람은 흐리게 · 못 고름. */
-function ComparePicker({ L, candidates, pickedIds, onPick, onClose }) {
+function ComparePicker({ L, candidates, pickedIds, onPick, onClose, renderRank }) {
   const [q, setQ] = useState('');
   const ref = useRef(null);
-  useDismissLayer(onClose, ref);
+  // 목록을 연 단추는 바깥이 아니다 — 다시 누르면 단추가 닫는다(누르는 순간 닫혔다 다시 열리지 않게).
+  useDismissLayer(onClose, ref, '[data-cmp-picker-trigger]');
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
     return t ? candidates.filter((r) => String(r.name ?? '').toLowerCase().includes(t)) : candidates;
@@ -259,7 +260,7 @@ function ComparePicker({ L, candidates, pickedIds, onPick, onClose }) {
                   )}
                 </span>
                 <span className="evs-cw-cmp-picker-sub">
-                  {[r.team, [r.rank, r.level].filter(Boolean).join(' '), r.currentGradeLabel].filter(Boolean).join(' · ')}
+                  {[r.team, r.currentGradeLabel].filter(Boolean).join(' · ')} {renderRank(r)}
                 </span>
               </button>
             );
@@ -291,6 +292,8 @@ export function CalibCompareModal({
   onRetry,
   closed = false,
   readOnly = false,
+  chairLost = false,
+  renderRank = () => null,
 }) {
   const [openSecs, setOpenSecs] = useState([]);
   const [picker, setPicker] = useState(null);
@@ -299,7 +302,10 @@ export function CalibCompareModal({
   const grid = { gridTemplateColumns: `var(--evs-cw-cmp-lab-w) repeat(${cols}, minmax(0, 1fr))` };
   const pad = people.length < COMPARE_MAX ? [<div key="pad" className="evs-cw-cmp-cell is-pad" />] : null;
   const loading = (id) => !details?.[id] && !failedIds.includes(id);
-  const shownSections = sections.filter((s) => people.some((p) => loading(p.memberId) || s.present(p, details?.[p.memberId] ?? null)));
+  // 받는 중이거나 못 받은 열이 있으면 줄을 남긴다 — 그 열의 회색 줄 · «다시 시도»가 설 자리(§4.6 «불러오는 중» · «불러오지 못함»).
+  const shownSections = sections.filter((s) =>
+    people.some((p) => !details?.[p.memberId] || s.present(p, details[p.memberId])),
+  );
   const allOpen = shownSections.length > 0 && shownSections.every((s) => openSecs.includes(s.key));
   const toggleSec = (k) => setOpenSecs((o) => (o.includes(k) ? o.filter((x) => x !== k) : [...o, k]));
 
@@ -321,12 +327,12 @@ export function CalibCompareModal({
             <LockIcon size={12} /> {L.cwCmpClosed}
           </StatusBadge>
         )}
-        {readOnly && !closed && !cmp.lostEditable && (
+        {readOnly && !closed && !chairLost && (
           <StatusBadge className="evs-cw-badge tone-muted" data-testid="evs-cw-cmp-readonly">
             {L.cwModeReadOnly}
           </StatusBadge>
         )}
-        {cmp.lostEditable && !closed && (
+        {chairLost && (
           <span className="evs-cw-cmp-lost" role="status" data-testid="evs-cw-cmp-chair-lost">
             {L.cwCmpChairLost}
           </span>
@@ -348,12 +354,18 @@ export function CalibCompareModal({
         <div className="evs-cw-cmp-cell is-lab is-colhead" />
         {people.map((p, i) => (
           <div key={p.memberId} className="evs-cw-cmp-cell is-colhead" data-testid="evs-cw-cmp-col" aria-busy={loading(p.memberId) || undefined}>
-            <div className="evs-cw-cmp-name">{p.name}</div>
-            <div className="evs-cw-cmp-sub">{[p.job, p.team].filter(Boolean).join(' · ')}</div>
-            {(p.rank || p.level) && (
-              <div>
-                <StatusBadge className="evs-cw-badge tone-muted">{[p.rank, p.level].filter(Boolean).join(' · ')}</StatusBadge>
+            {loading(p.memberId) ? (
+              <div data-testid="evs-cw-cmp-head-skeleton">
+                <div className="evs-cw-cmp-skel" />
+                <div className="evs-cw-cmp-skel" />
               </div>
+            ) : (
+              <>
+                <div className="evs-cw-cmp-name">{p.name}</div>
+                <div className="evs-cw-cmp-sub">{[p.job, p.team].filter(Boolean).join(' · ')}</div>
+                {/* 표 «직급·레벨» 칸과 같은 그리기(직위 · 직급 · 레벨). */}
+                <div className="evs-cw-cmp-sub" data-testid="evs-cw-cmp-rank">{renderRank(p)}</div>
+              </>
             )}
             <div className="evs-cw-cmp-acts">
               <Button
@@ -361,12 +373,13 @@ export function CalibCompareModal({
                 size="sm"
                 disabled={loading(p.memberId)}
                 onClick={() => setPicker(picker === i ? null : i)}
+                data-cmp-picker-trigger=""
                 data-testid="evs-cw-cmp-swap"
               >
                 {L.cwCmpSwap}
               </Button>
               {people.length > COMPARE_MIN && (
-                <Button variant="ghost" size="sm" onClick={() => cmp.remove(p.memberId)} data-testid="evs-cw-cmp-remove">
+                <Button variant="secondary" size="sm" onClick={() => cmp.remove(p.memberId)} data-testid="evs-cw-cmp-remove">
                   {L.cwCmpRemove}
                 </Button>
               )}
@@ -376,6 +389,7 @@ export function CalibCompareModal({
                 L={L}
                 candidates={candidates}
                 pickedIds={ids}
+                renderRank={renderRank}
                 onClose={() => setPicker(null)}
                 onPick={(id) => {
                   cmp.replace(p.memberId, id);
@@ -390,6 +404,7 @@ export function CalibCompareModal({
             <Button
               className="evs-cw-cmp-add"
               onClick={() => setPicker(picker === 'add' ? null : 'add')}
+              data-cmp-picker-trigger=""
               data-testid="evs-cw-cmp-add"
             >
               {L.cwCmpAdd}
@@ -399,6 +414,7 @@ export function CalibCompareModal({
                 L={L}
                 candidates={candidates}
                 pickedIds={ids}
+                renderRank={renderRank}
                 onClose={() => setPicker(null)}
                 onPick={(id) => {
                   cmp.add(id);

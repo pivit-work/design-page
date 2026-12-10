@@ -28169,3 +28169,7 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
 .evs-cw-cmp-cell.is-pad {
   padding-right: 0;
 }
+/* 칸 줄 높이(24)가 딱지에 내려와 표(24px 딱지)보다 커지지 않게 — 딱지는 표와 같은 높이. */
+.evs-cw-cmp-cell .evs-cw-badge {
+  line-height: var(--line-height-text-sm);
+}
