@@ -84,7 +84,7 @@ import {
 } from './evalTemplateGradeRules.js';
 import { useHandleReorder } from './useHandleReorder.js';
 import { gradeKeywordsForSave } from './evalGradeKeywords.js';
-import { draftsDiffer } from './evalDraftsDiffer.js';
+import { draftsDiffer, stableStringify } from './evalDraftsDiffer.js';
 import EvalSheetBody from './EvalSheetBody.jsx';
 import EvalWizardChipPicker from './EvalWizardChipPicker.jsx';
 import { CHIP_PICKER_SEARCH_MIN, filterByQuery } from './chipPickerFilter.js';
@@ -6024,8 +6024,9 @@ export default function EvalCycleWizard({
       하나로 모여 셀프 전용 정규화(구 `hideFromEvaluatee` 끄기)가 필요 없어졌다. */
   const normalizeQuestions = (qs) => qs || [];
   /** [PW-1831 J-8] 「수정 중」 지문 — 항목과 등급 체계. 등급만 바꿔도(다른 유형에서 퍼뜨려도) 확정본과 달라진다. */
+  // [PW-3755] 칸 순서와 상관없이 — 초안에 남긴 지문을 서버가 칸 순서를 바꿔 돌려준 버퍼와 견줘도 같아야 한다.
   const bufferFingerprint = (questions, grades) =>
-    JSON.stringify({ q: normalizeQuestions(questions), g: grades ?? DEFAULT_GRADES });
+    stableStringify({ q: normalizeQuestions(questions), g: grades ?? DEFAULT_GRADES });
   /** [PW-2076 §5.1-D W1] 불러온 저장본의 지문 — 항목과 등급 체계 둘 다. */
   const loadedSnapshotOf = (tpl) => bufferFingerprint(tpl.questions ?? [], tpl.grades);
   // 불러온 뒤 고쳤는가 — 📎 칩의 «저장본 그대로 / 저장본에서 수정함» 판정 (policy §5.1-D W1).
