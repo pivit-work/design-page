@@ -14,6 +14,8 @@ import {
   floorNo, homeWalk, mix, readRgb, rectOf, solidsOf, toWorld, toneSlots, toneVar, unionOf, crossesWall, walkGate, wallSegsOf, purposeColors,
 } from './officeSpaceScene.js';
 
+const deskN = (f) => f.deskCount ?? f.desks.length;
+
 /**
  * 근무 공간 보기 — 빌딩 · 층을 «평면 2D · 3D 조감 · 둘러보기 · 건물 보기»로 본다 (pivit-work PW-3238).
  *
@@ -30,9 +32,9 @@ import {
  * @param {'loading'|'failed'|'ready'} [props.status]  판 불러오기 상태(정본 §8) — 왼쪽 목록은 받은 만큼 보인다
  * @param {() => void} [props.onRetry]
  * @param {string[]} [props.buildings]  빌딩 순서(필드 옵션 순번). 없으면 받은 층 순서
- * @param {Array<{id: string, building: string, floor: string, desks: object[], deskCount?: number, areas?: object[], loose?: Array<{id: string, deskName?: string|null, free?: boolean}>}>} props.floors
+ * @param {Array<{id: string, building: string, floor: string, desks: object[], deskCount?: number, areaCount?: number, areas?: object[], loose?: Array<{id: string, deskName?: string|null, free?: boolean}>}>} props.floors
  *   그림이 있는 층. desks `{ id, name, kind: 'desk'|'room', x, y, rot, seatId }` · areas `{ id, name, kind: 'room'|'open'|'zone', x, y, w, h }`
- *   · deskCount = 배치를 아직 못 받은 층의 책상 수(목록이 아는 값) — 없으면 desks 를 센다
+ *   · deskCount · areaCount = 배치를 아직 못 받은 층의 책상 · 공간 수(목록이 아는 값) — 없으면 desks · areas 를 센다
  *   · loose = 그림에 자리가 없는 그 층 사람(자유석이면 deskName 없음 · 배치도에 없는 책상이면 그 이름)
  * @param {Array<{building: string, floor: string, people: Array<{id: string, deskName?: string|null, free?: boolean}>}>} [props.plain]  그림이 없는 층(org)
  * @param {(id: string) => object|null} [props.personOf]  `{ id, name, initials, title, unit, unitPath, group, tone, top, topTone, badges: [{label, tone: 'ceo'|'top'|'tl'}], lead, squads }`
@@ -59,8 +61,6 @@ import {
  * @param {import('react').ReactNode} [props.noBuildingsLink]  빌딩 없음 뒤(어드민만)
  * @param {object|function} [props.labels]
  */
-const deskN = (f) => f.deskCount ?? f.desks.length;
-
 export default function OfficeSpace({
   mode = 'org', status = 'ready', onRetry, buildings: buildingOrder, floors = [], plain = [], personOf = () => null,
   groups = [], tops = [], assetsOf, onOpenPerson, onOpenDesk, onPickDesk, onPickArea,
@@ -493,8 +493,8 @@ export default function OfficeSpace({
   })();
 
   const listTabs = [
-    org ? { value: 'people', label: L('office.tabPeople', { count: people.length }), testId: 'office-tab-people' } : { value: 'desk', label: L('office.tabDesks', { count: deskRows.length }), testId: 'office-tab-desk' },
-    ...(bldgView ? [] : [{ value: 'area', label: L('office.tabAreas', { count: areas.length }), testId: 'office-tab-area' }]),
+    org ? { value: 'people', label: L('office.tabPeople', { count: people.length }), testId: 'office-tab-people' } : { value: 'desk', label: L('office.tabDesks', { count: bldgView ? drawnRows.reduce((s, f) => s + deskN(f), 0) : floor ? deskN(floor) : 0 }), testId: 'office-tab-desk' },
+    ...(bldgView ? [] : [{ value: 'area', label: L('office.tabAreas', { count: (floor && floor.areaCount) ?? areas.length }), testId: 'office-tab-area' }]),
   ];
   const curTab = bldgView ? (org ? 'people' : 'desk') : tab;
   const buildingSelect = buildings.length > 0 && (
