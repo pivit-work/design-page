@@ -25348,7 +25348,9 @@ button.evtcx-row:hover {
   color: var(--fg-primary);
 }
 .evc-tpl-confirm-state.evc-tpl-station-state {
-  max-width: 220px;
+  /* 세로로 쌓는 칸(align-items: flex-start) 안에서는 글 폭대로 커지므로 칸 폭을 넘지 않게 묶어야 «…»로 줄어든다. */
+  display: block;
+  max-width: min(220px, 100%);
   padding: var(--spacing-xxs) var(--spacing-md);
   border: 0;
   border-radius: var(--radius-xs);
