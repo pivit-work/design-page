@@ -20,6 +20,9 @@ export const SIDEBAR_MENU = [
   // 나온 값이라, 앱 표기(원온원)와 어긋난 쪽이 design-page 였다. pivit-work 는
   // i18n ko 라벨이 이미 «원온원» 이고, `SideNav.drift.test` 가 두 값을 대조한다.
   { id: 'oneonone', icon: '/icons-solid/user-03.svg',             label: '원온원',   section: 'top' },
+  // «피드백» — 기획 정본 arch-nav-routing-policy §1 상단 6번(v2.38 · 2026-12-10 David 결정 · pivit-work PW-3744).
+  // 평가 서브네비의 «수시 피드백»을 왼쪽 메뉴로 올렸다(원온원 바로 다음). 기획 글자 «◇» 는 같은 아이콘 모음의 말풍선으로.
+  { id: 'feedback', icon: '/icons-solid/message-chat-square.svg', label: '피드백',   section: 'top' },
   { id: 'orgchart', icon: '/icons-solid/layers-three-01.svg',     label: '조직도',   section: 'top' },
   { id: 'meetings', icon: '/icons-solid/file-02.svg',             label: '회의',     section: 'top' },
   // '평가'(/eval)는 역할로 분기한다(스펙 eval-app.jsx 역할섹션): 매니저는 '팀 평가
