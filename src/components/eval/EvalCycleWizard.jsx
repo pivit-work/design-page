@@ -6034,8 +6034,10 @@ export default function EvalCycleWizard({
   const tplLoadedEdited =
     !!tplLoadedFrom &&
     (tplLoadedFrom.snapshot.startsWith('[')
-      ? JSON.stringify(tplQuestions)
-      : bufferFingerprint(tplQuestions, tplGrades)) !== tplLoadedFrom.snapshot;
+      ? JSON.stringify(tplQuestions) !== tplLoadedFrom.snapshot
+      : bufferFingerprint(tplQuestions, tplGrades) !== tplLoadedFrom.snapshot &&
+        // [PW-3755] 지문을 칸 순서와 무관하게 바꾸기 전에 남긴 초안의 지문 — 옛 방식으로도 견줘 «수정함»으로 잘못 읽지 않는다.
+        JSON.stringify({ q: normalizeQuestions(tplQuestions), g: tplGrades ?? DEFAULT_GRADES }) !== tplLoadedFrom.snapshot);
   /** 확정 칸 키의 «지금 편집하지 않는» 버퍼. 편집 중인 칸이면 null(화면 값이 곧 버퍼다). */
   const parkedBufferOf = (key) => {
     const base = phaseBaseId(key);
@@ -10031,6 +10033,8 @@ export default function EvalCycleWizard({
                           onClick={() => {
                             if (!st.editing) openTplSlot(st.type);
                           }}
+                          // 저장 응답을 기다리는 동안은 옮기지 않는다 — 응답이 옮겨 간 종류의 이름 칸·«저장했습니다»에 내려앉는다.
+                          disabled={tplSaving && !st.editing}
                           aria-current={st.editing ? 'step' : undefined}
                           data-testid={`evc-tpl-station-btn-${st.type}`}
                         >
