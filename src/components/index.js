@@ -512,7 +512,7 @@ export { default as EvalPeerGivingList } from './eval/EvalPeerGivingList.jsx';
 export { default as EvalPeerQueueCard } from './eval/EvalPeerQueueCard.jsx';
 // [2026-12-09 원본 excluded--inquiry-manager/hr] 평가 제외 화면의 문의 창
 export { default as EvalExclusionInquiryModal } from './eval/EvalExclusionInquiryModal.jsx';
-export { default as EvalUpwardReviewCanvas } from './eval/EvalUpwardReviewCanvas.jsx';
+export { default as EvalUpwardReviewCanvas, EvalTargetCard } from './eval/EvalUpwardReviewCanvas.jsx';
 export { default as EvalFeedbackHrCanvas } from './eval/EvalFeedbackHrCanvas.jsx';
 export { default as EvalFeedbackComposeCanvas } from './eval/EvalFeedbackComposeCanvas.jsx';
 // 수시 피드백 시안 맞춤(2026-12-09) — OKR 컨텍스트 목록 · 스레드 옆 패널 · 셸 머리 도구

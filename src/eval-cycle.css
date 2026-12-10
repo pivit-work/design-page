@@ -26635,9 +26635,6 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
   grid-template-columns: minmax(var(--evm-side-col), 1fr) calc(720px + var(--evm-evidence-col)) minmax(var(--evm-side-col), 1fr);
   min-width: calc(var(--evm-side-col) * 2 + 720px + var(--evm-evidence-col));
 }
-.evm-root .evm-sheet-col.is-2pane .evm-2pane .evl-evidence {
-  top: var(--spacing-xl);
-}
 
 /* ── 하향 리뷰 큰 창 (EvalCycleLeaderCanvas onClose · 2026-12-09 사용자 결정 «동료 리뷰 작성 큰 창 스타일로») ──
    동료 리뷰 창(Figma PDS 17987:86879)과 같은 뼈대: [왼쪽 열(최소 322) | 작성 칸 720(좌우 48) | 오른쪽 열(최소 322)].

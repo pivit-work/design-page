@@ -167,6 +167,12 @@ function TargetCards({ data, L, onSelectSheet }) {
   );
 }
 
+// [PW-3739] 동료 리뷰 근거 칸 맨 위 «리뷰 대상 카드»도 같은 카드를 쓴다(member policy §4.11 ② · §5.5-A «자리»).
+// 모양은 그대로 꺼낸 것 — 관계 · AI 글은 labels 에 글이 있을 때만 그린다(상향은 늘 준다).
+export function EvalTargetCard({ target, labels = {} }) {
+  return <TargetCard target={target} L={labels} />;
+}
+
 function TargetCard({ target, sheet = null, L }) {
   // 원본 upward-review.html — 이름 아래 한 줄에 직함 · 부서 · 관계 · 함께한 기간(앱이 주면)을 잇는다
   const meta = [target.jobPosition, target.department, L.targetRelation, target.sharedPeriod]
@@ -190,9 +196,11 @@ function TargetCard({ target, sheet = null, L }) {
         <span className="evu-target-name-row">
           <span className="evc-card-name">{target.name}</span>
           {/* 원본 upward-review.html — AI 초안 근거는 이름 옆 보라 글자(딱지 상자 없음) */}
-          <StatusBadge className="evu-ai-text" data-testid="evu-target-ai-badge">
-            {L.aiBadge}
-          </StatusBadge>
+          {L.aiBadge && (
+            <StatusBadge className="evu-ai-text" data-testid="evu-target-ai-badge">
+              {L.aiBadge}
+            </StatusBadge>
+          )}
         </span>
         {meta && <span className="evc-card-meta">{meta}</span>}
         <SheetBadges sheet={sheet} L={L} />
