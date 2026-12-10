@@ -30,6 +30,7 @@
    두 글 중 긴 쪽 폭을 처음부터 잡는다. 요청 중에는 원래 글을 숨기고 «…하는 중…»을 보인다. */
 .dp-btn__stack {
   display: inline-grid;
+  gap: inherit; /* 글 옆 아이콘의 간격을 버튼에서 글까지 잇는다 — 칸이 하나라 겹친 두 글 사이에는 안 생긴다 */
   justify-items: center;
   align-items: center;
 }
