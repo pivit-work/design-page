@@ -127,7 +127,7 @@
    머리 문구뿐이다. 연결선은 BezierConnectors 가 긋는다. */
 .direct-slot { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin-top: 24px; }
 .direct-slot-label { font-size: 12px; line-height: 18px; font-weight: 600; color: var(--text-tertiary); text-align: center; }
-.direct-slot > .member-node { border-style: dashed; border-color: var(--border-primary); }
+.direct-slot > .member-node::after { border-style: dashed; border-color: var(--border-primary); }
 
 /* SVG connector overlay */
 .connector-svg { position: absolute; top: 0; left: 0; pointer-events: none; overflow: visible; }
@@ -176,11 +176,17 @@
 .member-node {
   display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 161px;
   /* 바탕 = bg-tertiary — 피그마 조직도 라이트(16558:19978) · 다크(16596:48857) 둘 다 이 토큰. 판(bg-quaternary)과 같은 색이면 다크에서 카드가 판에 묻혔다 */
-  padding: 16px 22px; border-radius: 12px; background: var(--bg-tertiary);
+  padding: 17px 23px; border-radius: 12px; background: var(--bg-tertiary);
   box-shadow: 0 1px 3px rgba(10,13,18,0.1), 0 1px 2px rgba(10,13,18,0.1);
   position: relative; cursor: pointer;
-  border: 1px solid transparent;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: box-shadow 0.2s;
+}
+/* 테두리는 덮어 그린다(자리를 차지하지 않는다) — 브라우저는 축소(zoom)해도 테두리를 화면 1px 아래로 안 줄여, 자리를 차지하면
+   작은 배율에서 카드마다 2px 남짓 커진 것이 쌓여 트리가 배율대로 안 줄었다: 손을 뗄 때 트리가 튀고 연결선이 카드에서 떨어졌다
+   (pivit-work PW-3726). 안쪽 여백 17 · 23 은 종전 16 · 22 + 테두리 1 — 카드 크기는 그대로다. */
+.member-node::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  border: 1px solid transparent; transition: border-color 0.2s;
 }
 
 .member-content {
@@ -197,17 +203,17 @@
   gap: 8px;
 }
 /* 지난 날짜에 지금과 다른 사람(어드민 As Of 조직도 · PW-1998) — 앰버 점선 + ▲. 명단 변경 하이라이트와 같은 경고색. */
-.member-node.is-asof-changed { border: 1.5px dashed var(--fg-warning-primary); }
+.member-node.is-asof-changed::after { border: 1.5px dashed var(--fg-warning-primary); }
 /* 올려도 앰버를 지킨다 — 공용 hover 는 상태색으로 테두리를 바꿔 «현재와 다름» 표시가 사라졌다(브라우저 확인). */
-.member-node.is-asof-changed:hover { border-color: var(--fg-warning-primary); }
+.member-node.is-asof-changed:hover::after { border-color: var(--fg-warning-primary); }
 .member-asof-mark { font-size: 10px; font-weight: 700; color: var(--fg-warning-primary); }
+.member-node:hover::after { border-color: var(--member-border-color, var(--bg-brand-solid)); }
 .member-node:hover {
-  border-color: var(--member-border-color, var(--bg-brand-solid));
   box-shadow: 0 20px 24px rgba(10,13,18,0.08), 0 8px 8px rgba(10,13,18,0.03), 0 3px 3px rgba(10,13,18,0.04);
   z-index: 100;
 }
+.member-dragging::after { border: 2px solid var(--member-border-color, var(--bg-brand-solid)) !important; }
 .member-dragging {
-  border: 2px solid var(--member-border-color, var(--bg-brand-solid)) !important;
   box-shadow: 0 20px 24px rgba(10,13,18,0.12), 0 8px 8px rgba(10,13,18,0.06) !important;
   z-index: 200 !important;
   cursor: grabbing;

@@ -2080,7 +2080,11 @@
 .sq-pillar-scroll { overflow: auto; height: clamp(560px, calc(100vh - 300px), 760px); cursor: grab; display: flex; user-select: none; }
 .sq-pillar-scroll:active { cursor: grabbing; }
 /* 들어오는 움직임 동안(is-intro) 이름표는 감췄다가 끝날 즈음 떠오른다 */
-.sq-pillar-svg { display: block; flex: none; margin: auto; transition: opacity 420ms; }
+/* 집는 동안(트랙패드 집기 · 휠) 이동 · 배율을 덧거는 상자 — svg 를 감싸기만 한다 (pivit-work PW-3726).
+   will-change 는 늘 켜 둔다 — 집기 시작과 같은 프레임에 켜면 브라우저가 svg 글자를 프레임마다 다시 배치해 100ms 씩 끊겼다.
+   멈춘 화면에서는 덧건 배율이 없어 글자가 또렷하다 */
+.sq-pillar-live { display: flow-root; flex: none; margin: auto; will-change: transform; }
+.sq-pillar-svg { display: block; transition: opacity 420ms; }
 .sq-pillar.is-intro .sq-pillar-svg { opacity: 0; }
 /* 떠오르기 — 판이 뜰 때 그 위 기둥·이름표도 3D 그림과 같은 빠르기(320ms · 끝에서 느려짐)로 따라 오른다 */
 .sq-pillar-lift { transition: transform 320ms cubic-bezier(0.215, 0.61, 0.355, 1); }

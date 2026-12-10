@@ -10,8 +10,10 @@
  * 디자이너 원본이 없다 — 요약 카드는 디자이너 스쿼드 카드 값(제목 20 · 색 상자 20 · 여백 24 · 모서리 16 · 막대 12),
  * 과부하 띠·LEAD 태그·검색칸·확대 단추는 같은 탭의 디자이너 부품을 쓴다. 재생 중에는 기둥 자리를 rAF 로 직접 옮긴다.
  */
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import Button from '../shared/Button.jsx';
+import { LIVE_COMMIT_MS } from '../shared/usePanZoom.js';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import SearchInput from '../shared/SearchInput.jsx';
 import { ArrowDownGlyph, ArrowUpGlyph, CloseGlyph, MinusGlyph, PlusGlyph } from '../shared/lineIcons.jsx';
@@ -108,8 +110,9 @@ function roundPath(x, y, w, d, r, z, iso = pillarIso) {
 const faceFront = (x0, x1, y, z, h) => pillarPts([[x0, y, z], [x1, y, z], [x1, y, z - h], [x0, y, z - h]]);
 const faceRight = (x, y0, y1, z, h) => pillarPts([[x, y1, z], [x, y0, z], [x, y0, z - h], [x, y1, z - h]]);
 
+// 아래 그림 조각들은 memo — 집기가 멎어 배율만 바뀌면(PW-3726) 배율을 쓰지 않는 조각은 다시 만들지 않는다
 /** 판·받침 — 두께 · 오른쪽 면 · 앞 띠(스쿼드 = 주 프로젝트 진행률, 받침 = 색) · 윗면 */
-function Plate({ n, ghost, proj = PILLAR_PROJ0 }) {
+const Plate = memo(function Plate({ n, ghost, proj = PILLAR_PROJ0 }) {
   const isStep = n.kind !== 'plate';
   const r = isStep ? 12 : 7;
   const c = n.squad?.color || n.color || (n.family ? PILLAR_FAMILY_COLOR[n.family] : null);
@@ -158,7 +161,7 @@ function Plate({ n, ghost, proj = PILLAR_PROJ0 }) {
       />
     </>
   );
-}
+});
 
 /** 기울기 버튼 한 번에 바뀌는 각(rad) — 오른쪽 끌기 20px 과 같다 */
 const PILLAR_TILT_STEP = 0.1;
@@ -178,7 +181,7 @@ const PILLAR_LINK_MID = 1.5;
 const PILLAR_LINK_END = 0.3;
 
 /** 판 앞 글자 — 이름만(스쿼드는 색 상자 + 이름 · 받침은 층 이름 + 이름). 판이 놓인 바닥에 판과 같은 방향으로 눕는다 */
-function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ0, part = 'all' }) {
+const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ0, part = 'all' }) {
   const barId = `pl-bar-${useId().replace(/:/g, '')}`;
   // 글자의 가로는 바닥 x 축, 세로는 바닥 y 축 — 세워진 옆면이 아니라 바닥에 누운 글자다.
   // 카메라를 돌려 x 축이 화면 왼쪽을 향하면 글자가 뒤집히므로, 맞은편 가장자리로 옮겨 반 바퀴 돌려 놓는다
@@ -240,10 +243,10 @@ function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ0, part = 'all' }) {
     );
   }
   return <g transform={tf} pointerEvents="none" data-pillar-label={n.id}>{body}</g>;
-}
+});
 
 /** 기둥 하나(조각 하나). side = 그 기둥이 그려지는 쪽의 모양 */
-function Pillar({ tk, side, gradId, hatchId, unsetOn, ghost, kz = 1 }) {
+const Pillar = memo(function Pillar({ tk, side, gradId, hatchId, unsetOn, ghost, kz = 1 }) {
   const p = tk.x.person;
   const c = colorOf(p);
   const { a, h } = tk;
@@ -302,13 +305,13 @@ function Pillar({ tk, side, gradId, hatchId, unsetOn, ghost, kz = 1 }) {
     }
   }
   return wrap(out, over);
-}
+});
 
 /**
  * 기둥의 윤곽 — 바닥에 누운 달성률 막대를 그 앞에 선 기둥이 가리게 하는 마스크에 검게 칠한다.
  * 막대는 3D 캔버스 위 SVG 에 그려져, 가리지 않으면 앞 판의 기둥을 덮는다. 모양은 `Pillar` 의 몸과 같다
  */
-function PillarShade({ tk, side, kz = 1 }) {
+const PillarShade = memo(function PillarShade({ tk, side, kz = 1 }) {
   const { a, h } = tk;
   if (!a) return null;
   const isCyl = side === 'squad' ? tk.lead : tk.head;
@@ -322,14 +325,14 @@ function PillarShade({ tk, side, kz = 1 }) {
       </>
     );
   return <g transform={kz === 1 ? undefined : `scale(1 ${kz.toFixed(3)})`}>{body}</g>;
-}
+});
 
 /**
  * 평면(2D · 위에서 내려다봄) 그림의 사람 — 윗면(사각 = 사람 · 고리 두른 원 = 리드·조직장)은 3D 캔버스가 그린다.
  * 높이가 보이지 않으므로 윗면 가운데에 캐파 숫자(자기 시간 중 %)를 얹는다. 자기 시간을 넘긴 사람은 숫자를 빨갛게 칠한다(3D 의 경고 표 대신).
  * 누름 자리는 윗면만 한 안 보이는 동그라미다
  */
-function PillarFlat({ tk, side }) {
+const PillarFlat = memo(function PillarFlat({ tk, side }) {
   const { a } = tk;
   const isCyl = side === 'squad' ? tk.lead : tk.head;
   // 스쿼드 쪽 = 그 스쿼드 몫 · 조직도 쪽 = 쌓인 기둥의 꼭대기 조각에만 그 사람의 합
@@ -357,7 +360,7 @@ function PillarFlat({ tk, side }) {
       )}
     </>
   );
-}
+});
 
 /** LEAD 칩 글자(Figma 17945:81123 · 22.53×6.33) — 글꼴이 아니라 시안의 윤곽선 그대로다 */
 const LEAD_GLYPH = [
@@ -390,7 +393,7 @@ function textW(text, size = 11.5, weight = 600) {
 }
 
 /** 이름표 — 리드 = LEAD 알약 · 조직장 = «이름 · 팀장» 알약 · 나 = 초록 테두리 두 줄 · 고른 사람 = 민트 알약 · 그 밖 = 이름만 */
-function Tag({ tk, side, name, mine, L, picked, pickFill, flat = false }) {
+const Tag = memo(function Tag({ tk, side, name, mine, L, picked, pickFill, flat = false }) {
   const p = tk.x;
   // 3D 는 기둥 위 경고 표만큼 이름표를 올린다 — 평면 그림에는 경고 표가 없다
   const lift = tk.a && p.total > PILLAR_OVER && !flat ? 20 : 0;
@@ -449,7 +452,7 @@ function Tag({ tk, side, name, mine, L, picked, pickFill, flat = false }) {
     <text x={0} y={-5 - lift} textAnchor="middle" fontSize={10} fontWeight={600}
       paintOrder="stroke" strokeWidth={2.6} strokeLinejoin="round" style={{ fill: tk.a ? C.ink : C.sub, stroke: 'var(--alpha-white-90)' }}>{shortName(name)}</text>
   );
-}
+});
 
 /** 범례 작은 기둥 */
 function Mini({ h, c, cyl, dash, dots, warn }) {
@@ -707,13 +710,26 @@ export default function SquadPillarStage({
     return () => window.removeEventListener(ORG_CHROME_SHIFT_EVENT, onShift);
   }, []);
   const holdY = useRef(0);
+  // 집는 중(휠 · 트랙패드 집기 · pivit-work PW-3726) — 배율을 상태로 넘기지 않고 svg 를 감싼 상자에 이동 · 배율만 덧건 동안. { x, y, k, z, mx, my, timer }
+  // 휠마다 상태로 넘기면 무대 전체(큰 조직 요소 12,000개)를 다시 그려 한 프레임에 200ms 가 걸렸다. svg 에 바로 걸면 안의 글자 전부를
+  // 다시 배치해(브라우저가 svg 글자를 배율마다 다시 잰다) 여전히 100ms 였다. 3D 캔버스는 svg 의 화면 자리를 읽어 저절로 따라온다.
+  const pinch = useRef(null);
+  const pinchBox = useRef(null);
+  function drawPinch(p) {
+    pinchBox.current.style.transform = `translate(${p.x}px, ${p.y}px) scale(${p.k})`;
+  }
   function resetHold() {
     holdY.current = 0;
     if (svgRef.current) svgRef.current.style.transform = '';
+    const box = pinchBox.current;
+    if (!box) return;
+    box.style.transform = '';
+    box.style.transformOrigin = '';
   }
   useHoldInPlace(scrollRef, (dy) => {
     const s = svgRef.current;
     if (!s) return;
+    if (pinch.current) { pinch.current.y += dy; drawPinch(pinch.current); return; } // 집는 중이면 덧건 이동에 더한다 — 멎어 넘길 때 함께 넘어간다
     holdY.current += dy;
     // 접었다 펴면 1px 안쪽 찌꺼기가 남는다(0.3px 미만 프레임은 버림) — 그 찌꺼기가 가운데 맞춤을 영영 막지 않게 0 으로 걷는다(PW-3454 리뷰 2회차)
     if (Math.abs(holdY.current) <= 1) holdY.current = 0;
@@ -1063,7 +1079,7 @@ export default function SquadPillarStage({
   // ── 휠 = 확대·축소 — 마우스가 가리키는 자리가 그대로 남는다(조직도 트리와 같다) ──
   // 그림이 판보다 작거나 끝에 닿아 있으면 스크롤만으로는 그 자리를 지킬 수 없다(가운데로 끌려갔다) —
   // 모자란 만큼 둘레에 빈 여백(slack)을 붙여 스크롤할 자리를 만든다. 다가가기(flyTo)와 같은 수다
-  const zRef = useRef(z); zRef.current = z;
+  const zRef = useRef(z); if (!pinch.current) zRef.current = z; // 집는 중에는 화면이 상태보다 앞서 있다
   const playingRef = useRef(playing); playingRef.current = playing;
   const wheelFix = useRef(null);
   useLayoutEffect(() => {
@@ -1076,6 +1092,39 @@ export default function SquadPillarStage({
     resetHold();
     el.scrollLeft = f.x; el.scrollTop = f.y;
   });
+  // 집기가 멎었다 — 지금 화면 자리 그대로 배율 · 여백 · 스크롤을 상태로 넘긴다. 덧건 이동 · 배율은 그려진 바로 뒤(위 layout effect)에 걷는다
+  const [, setPinchEpoch] = useState(0);
+  const commitPinch = useCallback(() => {
+    const p = pinch.current; const el = scrollRef.current; const svg = svgRef.current;
+    if (!p) return;
+    clearTimeout(p.timer);
+    pinch.current = null;
+    if (!el || !svg) return;
+    const next = zRef.current;
+    const vb = svg.viewBox.baseVal;
+    const a = svg.getBoundingClientRect(); const b = el.getBoundingClientRect();
+    const zDom = a.width / vb.width;
+    const px = p.mx - b.left - el.clientLeft; const py = p.my - b.top - el.clientTop;
+    // 여백이 없을 때 그 자리가 마우스 밑에 오려면 필요한 스크롤 — 음수거나 끝을 넘으면 그만큼 여백을 붙인다
+    const sx = ((p.mx - a.left) / zDom) * next - px; const sy = ((p.my - a.top) / zDom) * next - py;
+    const W = Math.round(vb.width * next); const H = Math.round(vb.height * next);
+    const sl = { l: Math.ceil(Math.max(0, -sx)), t: Math.ceil(Math.max(0, -sy)), r: Math.ceil(Math.max(0, sx + el.clientWidth - W)), b: Math.ceil(Math.max(0, sy + el.clientHeight - H)) };
+    wheelFix.current = { x: sl.l + sx, y: sl.t + sy };
+    setSlack(sl.l || sl.t || sl.r || sl.b ? sl : null);
+    setZoom(next);
+    setPinchEpoch((n) => n + 1); // 배율이 제자리로 돌아와 같아도 덧건 것은 걷어야 한다
+  }, []);
+  // 집자마자 누르거나 키를 치면 그 동작이 옛 배율에서 시작하지 않게 먼저 넘긴다
+  useEffect(() => {
+    const flush = () => { if (pinch.current) flushSync(commitPinch); };
+    window.addEventListener('mousedown', flush, true);
+    window.addEventListener('keydown', flush, true);
+    return () => {
+      window.removeEventListener('mousedown', flush, true);
+      window.removeEventListener('keydown', flush, true);
+      clearTimeout(pinch.current?.timer);
+    };
+  }, [commitPinch]);
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return undefined;
@@ -1090,28 +1139,33 @@ export default function SquadPillarStage({
       const unit = e.deltaMode === 1 ? 16 : 1; const rate = e.ctrlKey ? 0.01 : 0.0015;
       const next = Math.min(PILLAR_ZOOM_MAX, Math.max(PILLAR_ZOOM_MIN, zRef.current * Math.exp(-e.deltaY * unit * rate)));
       const svg = svgRef.current; if (!svg) return;
-      const a = svg.getBoundingClientRect(); const b = el.getBoundingClientRect();
+      const a = svg.getBoundingClientRect();
       const vb = svg.viewBox.baseVal;
       if (!vb || vb.width <= 0 || a.width <= 0) return;
-      // 마우스 밑 그림 자리(그림 왼쪽 위에서 잰 viewBox 길이) — 화면에 지금 그려진 배율로 잰다
-      const zDom = a.width / vb.width;
-      const wx = (e.clientX - a.left) / zDom; const wy = (e.clientY - a.top) / zDom;
-      const px = e.clientX - b.left - el.clientLeft; const py = e.clientY - b.top - el.clientTop;
-      // 여백이 없을 때 그 자리가 마우스 밑에 오려면 필요한 스크롤 — 음수거나 끝을 넘으면 그만큼 여백을 붙인다
-      const sx = wx * next - px; const sy = wy * next - py;
-      const cw = el.clientWidth; const ch = el.clientHeight;
-      const W = Math.round(vb.width * next); const H = Math.round(vb.height * next);
-      const sl = { l: Math.ceil(Math.max(0, -sx)), t: Math.ceil(Math.max(0, -sy)), r: Math.ceil(Math.max(0, sx + cw - W)), b: Math.ceil(Math.max(0, sy + ch - H)) };
-      const useSl = sl.l || sl.t || sl.r || sl.b ? sl : null;
+      const zDom = a.width / vb.width; // 화면에 지금 보이는 배율
+      let p = pinch.current;
+      if (!p) {
+        p = { x: 0, y: 0, z: zDom, k: 1, timer: 0 };
+        pinch.current = p;
+        const box = pinchBox.current;
+        const o = box.getBoundingClientRect();
+        box.style.transformOrigin = `${a.left - o.left}px ${a.top - o.top}px`; // 여백(slack)을 뺀 그림의 왼쪽 위
+        hideCard();
+      }
+      // 마우스 밑 그림 자리가 그대로 남게 — 지금 자리에서 모자란 만큼 옮긴다
+      p.x += (e.clientX - a.left) * (1 - next / zDom);
+      p.y += (e.clientY - a.top) * (1 - next / zDom);
+      p.k = next / p.z;
+      p.mx = e.clientX; p.my = e.clientY;
       recenter.current = false;
       zRef.current = next; // 그리기 전에 휠이 또 와도 이어서 센다
-      wheelFix.current = { x: sl.l + sx, y: sl.t + sy };
-      setSlack(useSl);
-      setZoom(next);
+      drawPinch(p);
+      clearTimeout(p.timer);
+      p.timer = setTimeout(commitPinch, LIVE_COMMIT_MS);
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, []);
+  }, [commitPinch]);
 
   // ── 끌기 — 끌어서 옮긴 것은 누른 것으로 치지 않는다 ──
   const onDown = (e) => {
@@ -1253,7 +1307,7 @@ export default function SquadPillarStage({
     return key ? tokens.find((t) => t.key === key) : null;
   };
   const onOver = (e) => {
-    if (playing || drag.current?.moved) return;
+    if (playing || drag.current?.moved || pinch.current) return; // 집는 동안 그림이 마우스 밑을 지나가도 다시 그리지 않는다
     const tk = tokenAt(e.target);
     const pid = tk ? tk.x.id : null;
     if (pid !== hov) setHov(pid);
@@ -1522,6 +1576,7 @@ export default function SquadPillarStage({
           onMouseLeave={onUp}
           onContextMenu={(e) => { if (solid) e.preventDefault(); }}
         >
+          <div ref={pinchBox} className="sq-pillar-live">
           <svg
             ref={svgRef}
             className="sq-pillar-svg"
@@ -1653,6 +1708,7 @@ export default function SquadPillarStage({
               })}
             </g>
           </svg>
+          </div>
         </div>
       </div>
 

@@ -15,8 +15,10 @@ import { isWheelTakenByChrome } from './pageOnlyWheel.js';
  * `wheelZoom: false` — 휠을 가로채지 않는다(줌은 버튼으로만). 페이지 한가운데 놓인 판처럼
  * 휠이 페이지 스크롤이어야 하는 곳이 쓴다 — 휠을 줌에 쓰면 판 위에서 페이지가 안 내려간다
  * (pivit-work 스쿼드 그림 보기 · screen-org-chart-squad.policy.md §5-6).
+ *
+ * `anchorSelector` — 판 안의 카드. 집다가 멎을 때 집은 자리에서 가장 가까운 카드를 화면 제자리에 붙든다(안 주면 판 안 그림의 왼쪽 위).
  */
-export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 3, wheelZoom = true, wheelHold } = {}) {
+export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 3, wheelZoom = true, wheelHold, anchorSelector } = {}) {
   const [scale, setScale] = useState(1);
   const [translate, setTranslate] = useState({ x: 0, y: 0 });
   const scaleRef = useRef(1);
@@ -55,9 +57,9 @@ export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 
   const anchorRef = useRef(null);
   const commitLiveNow = useCallback(() => {
     if (!liveRef.current) return;
-    anchorRef.current = readAnchor(livePanBox(canvasRef.current));
+    anchorRef.current = readAnchor(livePanBox(canvasRef.current), anchorSelector, liveRef.current.at);
     applyView(scaleRef.current, translateRef.current);
-  }, [applyView]);
+  }, [applyView, anchorSelector]);
 
   // 상태가 화면에 걸린 직후(그리기 전) — 집는 동안 이동 상자에 덧건 배율을 걷는다. 한 프레임도 두 배율이 겹치지 않는다.
   useLayoutEffect(() => {
@@ -68,15 +70,15 @@ export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 
     anchorRef.current = null;
     if (!pan || !pan.hasAttribute(LIVE_ATTR)) return;
     pan.removeAttribute(LIVE_ATTR);
-    pan.style.removeProperty(LIVE_LINE_VAR);
+    for (const el of liveLines(pan)) el.style.removeProperty(LIVE_LINE_VAR);
     pan.style.transformOrigin = '';
     // 덧건 배율만 뗀다 — 이동은 React 가 새로 썼거나, 그 사이 소비 측이 직접 쓴(조직도 트리 «창 먼저») 값 그대로 둔다
     pan.style.transform = pan.style.transform.replace(/\s*scale\([^)]*\)/, '');
     if (!anchor) return;
     const now = anchor.el.getBoundingClientRect();
-    const dx = anchor.left - now.left;
+    const dx = anchor.x - (now.left + now.right) / 2;
     const dy = anchor.top - now.top;
-    if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+    if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) return;
     const t = { x: translateRef.current.x + dx, y: translateRef.current.y + dy };
     translateRef.current = t;
     pan.style.transform = `translate(${t.x}px, ${t.y}px)`;
@@ -107,11 +109,14 @@ export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 
     translateRef.current = next;
     pan.setAttribute(LIVE_ATTR, String(nextScale / shownScaleRef.current));
     // 연결선 «축소해도 화면 2px»(A16) — 그려 둔 굵기(화면 배율 기준)에 곱하면 덧건 배율에서도 같은 규칙이 되는 값
-    pan.style.setProperty(LIVE_LINE_VAR, String(Math.min(1, shownScaleRef.current) / Math.min(1, nextScale)));
+    // 이동 상자에 달면 물려받는 그 아래 요소 전부(dev 큰 조직 7,500개)가 이벤트마다 다시 계산돼 프레임마다 끊겼다 — 선에만 단다
+    const lineFix = String(Math.min(1, shownScaleRef.current) / Math.min(1, nextScale));
+    const lines = liveRef.current?.lines ?? liveLines(pan);
+    for (const el of lines) el.style.setProperty(LIVE_LINE_VAR, lineFix);
     pan.style.transformOrigin = '0 0';
     pan.style.transform = liveTransform(next, pan);
     if (liveRef.current) clearTimeout(liveRef.current.timer);
-    liveRef.current = { timer: setTimeout(commitLiveNow, LIVE_COMMIT_MS) };
+    liveRef.current = { lines, at: { x: anchorX, y: anchorY }, timer: setTimeout(commitLiveNow, LIVE_COMMIT_MS) };
     return { scale: nextScale, translate: next };
   }, [applyView, commitLiveNow, minScale, maxScale]);
 
@@ -216,26 +221,42 @@ export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 
 }
 
 // 휠 확대가 멎은 뒤 상태로 넘기기까지 — 트랙패드 집기 이벤트 사이(8~17ms)보다 넉넉히 길고, 손을 뗀 뒤 글자가 다시 또렷해지기까지 짧게.
-export const LIVE_COMMIT_MS = 120;
+// 큰 조직(카드 800장)은 넘기는 데만 60ms 남짓 걸려, 더 길면 멈춘 뒤 0.2초가 지나야 또렷해졌다.
+export const LIVE_COMMIT_MS = 80;
 // 집는 동안 이동 상자에 다는 표지 — 값은 화면에 걸린 배율 대비 덧건 배율. 연결선(BezierConnectors)은 이 동안 다시 재지 않는다.
 export const LIVE_ATTR = 'data-live-zoom';
-// 집는 동안 이동 상자에 다는 CSS 변수 — 연결선 굵기에 곱한다(`calc(2px * var(--live-line-fix, 1))`). 멎어 넘기면 걷는다.
+// 집는 동안 연결선(`data-live-line` 을 단 요소)에 다는 CSS 변수 — 굵기에 곱한다(`calc(2px * var(--live-line-fix, 1))`). 멎어 넘기면 걷는다.
 // 상태 배율로 굵기를 그리는 쪽(pivit-work 어드민 조직단위 설정 판)이 쓴다. 조직도 트리 연결선(BezierConnectors)은 같은 셈을 직접 한다.
 export const LIVE_LINE_VAR = '--live-line-fix';
+
+function liveLines(pan) {
+  return pan.querySelectorAll('[data-live-line]');
+}
 
 // 배율을 덧걸 이동 상자 — 판(OrgCanvasFrame)의 바로 아래 `data-canvas-pan`. 없는 판(스쿼드 그림 · OKR)은 늘 상태로 그린다.
 function livePanBox(canvas) {
   return canvas?.querySelector(':scope > [data-canvas-pan]') ?? null;
 }
 
-// 넘기기 전후로 잴 그림 — 배율 상자(.canvas-inner) 안에서 흐름대로 놓인 첫 요소(연결선 svg 처럼 덮어 놓인 것은 가운데 정렬을 안 따른다)
-function readAnchor(pan) {
+// 넘기기 전후로 잴 그림 — 집은 자리(at · 판 좌표)에서 가장 가까운 카드. 글자 폭은 배율대로 딱 안 줄어 먼 카드일수록 몇 px 씩 밀린다.
+// 카드를 모르면 배율 상자(.canvas-inner) 안에서 흐름대로 놓인 첫 요소(연결선 svg 처럼 덮어 놓인 것은 가운데 정렬을 안 따른다)
+function readAnchor(pan, selector, at) {
   const inner = pan?.firstElementChild;
   if (!inner) return null;
-  const el = Array.from(inner.children).find((c) => getComputedStyle(c).position !== 'absolute');
+  let el = null;
+  if (selector && at) {
+    const area = pan.parentElement.getBoundingClientRect();
+    let near = Infinity;
+    for (const card of inner.querySelectorAll(selector)) {
+      const r = card.getBoundingClientRect();
+      const d = Math.hypot((r.left + r.right) / 2 - area.left - at.x, (r.top + r.bottom) / 2 - area.top - at.y);
+      if (r.width && d < near) { near = d; el = card; }
+    }
+  }
+  el ??= Array.from(inner.children).find((c) => getComputedStyle(c).position !== 'absolute');
   if (!el) return null;
   const r = el.getBoundingClientRect();
-  return { el, left: r.left, top: r.top };
+  return { el, x: (r.left + r.right) / 2, top: r.top };
 }
 
 /** 집는 중 이동 상자의 transform — 이동은 그대로, 덧건 배율(LIVE_ATTR)이 있으면 붙인다. 이동 상자에 이동을 직접 쓰는 쪽도 이것으로 쓴다. */

@@ -14,13 +14,42 @@ const STAFF_STUB_Y = 34;
  * 직각 선이 형제의 진한 선과 겹치는 구간은 진한 선이 보인다(기획 v3.69 §5-6-B 가 허용).
  */
 const FADED_OPACITY = 0.6;
+
+// 선의 가짓수(보통 · 점선 · 강조 · 흐림)가 같으면 있는 path 의 값만 바꾼다 — 요소를 갈아 끼우면 판 전체의 스타일이 다시 계산된다(PW-3726)
+function writePaths(svg, html) {
+  const next = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  next.innerHTML = html;
+  const olds = [...svg.children];
+  const news = [...next.children];
+  if (olds.length !== news.length || news.some((n, i) => n.getAttribute('class') !== olds[i].getAttribute('class'))) {
+    svg.innerHTML = html;
+    return;
+  }
+  news.forEach((n, i) => {
+    const p = olds[i];
+    delete p.dataset.w;   // 집는 중 굵기 보정(fixLive)이 적어 둔 바탕 굵기 — 새로 그린 굵기에서 다시 센다
+    p.setAttribute('d', n.getAttribute('d'));
+    p.style.strokeWidth = n.style.strokeWidth;
+  });
+}
+
 export default function BezierConnectors({ containerRef, scale, lineStyle = 'ortho', highlightIds }) {
   const svgRef = useRef(null);
   const rafRef = useRef(null);
   // 그리는 배율은 화면에 걸린 배율로 — 배율이 바뀐 화면이 그려진 뒤(effect 정리 전) 옛 반복이 한 번 더 돌면
   // 옛 배율로 선을 그어 150ms 동안 굵기·자리가 카드와 어긋났다(PW-3726 리뷰 2회차). 그리기 직전(layout effect)에 적는다.
   const scaleRef = useRef(scale);
-  useLayoutEffect(() => { scaleRef.current = scale; }, [scale]);
+  const paintRef = useRef(null);
+  const paintedRef = useRef(null);   // 지금 svg 에 넣어 둔 선(html)
+  useLayoutEffect(() => {
+    if (scaleRef.current === scale) return;
+    scaleRef.current = scale;
+    // 배율이 바뀐 카드가 화면에 나가기 전에 선도 같은 배율로 긋는다 — 아래 150ms 뒤의 다시 재기를 기다리면 그동안 선이 카드에서 떨어져 보인다(PW-3726).
+    // 이때 집는 중 덧건 배율이 아직 남아 있을 수 있다(React 가 이동을 새로 쓰면 사라지고, 아니면 부모 usePanZoom 이 뒤에 걷는다) — 남은 만큼 더 나눈다
+    const pan = containerRef.current?.closest('[data-live-zoom]');
+    const live = Number(/scale\(([^)]+)\)/.exec(pan?.style.transform ?? '')?.[1]) || 1;
+    paintRef.current?.((scale || 1) * live);
+  }, [scale, containerRef]);
   // 배열은 렌더마다 새로 올 수 있다 — 문자열로 묶어 effect 를 다시 걸지 않는다.
   const highlightKey = highlightIds && highlightIds.length > 0 ? highlightIds.join('\n') : '';
 
@@ -47,17 +76,12 @@ export default function BezierConnectors({ containerRef, scale, lineStyle = 'ort
       return true;
     };
 
-    const draw = () => {
+    // s — 화면 좌표를 판 안 좌표로 되돌릴 배율. 굵기는 늘 판에 걸린 배율(scaleRef)로 셈한다
+    const paint = (s) => {
       const svg = svgRef.current;
       const container = containerRef.current;
       if (!svg || !container) return;
-      if (fixLive()) {
-        rafRef.current = requestAnimationFrame(draw);
-        return;
-      }
-
-      const s = scaleRef.current || 1;
-      svg.dataset.s = String(s);
+      const drawnAt = scaleRef.current || 1;
       const containerRect = container.getBoundingClientRect();
       let pathData = '';
       // 직속 칸으로 가는 보고선 — 소속선과 가르려고 점선으로 따로 긋는다.
@@ -178,10 +202,10 @@ export default function BezierConnectors({ containerRef, scale, lineStyle = 'ort
 
       // 굵기 — 회색 2px · 강조 3px, 줄여도 화면에서 그 굵기 아래로 안 내려가고 키우면 함께 굵어진다
       // (pivit-specs org-chart-public-card-spec.md §5.1 · §5.4-B · 2026-11-26 · pivit-work PW-3285). 직속 점선은 1px 그대로.
-      const keep = 1 / Math.min(1, s);
+      const keep = 1 / Math.min(1, drawnAt);
       const solid = `style="stroke-width:${2 * keep}px"`;
       // 색은 CSS(.connector-svg path · --border-primary)가 칠한다 — 값을 박지 않는다(check:direct-paint)
-      svg.innerHTML = `<path d="${pathData}" fill="none" ${solid} stroke-linejoin="round"/>`
+      let html = `<path d="${pathData}" fill="none" ${solid} stroke-linejoin="round"/>`
         + (dashedPathData ? `<path class="connector-direct" d="${dashedPathData}" fill="none" stroke="#d2d6db" stroke-width="1" stroke-dasharray="4 3"/>` : '')
         // 강조선은 회색선 위에 — 나중에 넣는 것이 위에 그려진다.
         + (hiPathData ? `<path class="connector-highlight" d="${hiPathData}" fill="none" style="stroke-width:${3 * keep}px" stroke-linejoin="round"/>` : '')
@@ -189,8 +213,19 @@ export default function BezierConnectors({ containerRef, scale, lineStyle = 'ort
       // 흐린 선은 맨 앞(보통 선 아래) — 형제와 같이 쓰는 구간은 진한 선이 위에 온다. 색은 적지 않고 보통 선과 같은
       // CSS(.connector-svg path · 테마별 --border-primary)를 받는다(색을 박으면 다크 테마에서 흐린 선이 더 밝아진다).
       if (fadedPathData) {
-        svg.insertAdjacentHTML('afterbegin', `<path class="connector-faded" d="${fadedPathData}" fill="none" ${solid} stroke-linejoin="round" opacity="${FADED_OPACITY}"/>`);
+        html = `<path class="connector-faded" d="${fadedPathData}" fill="none" ${solid} stroke-linejoin="round" opacity="${FADED_OPACITY}"/>${html}`;
       }
+      // 그대로면 다시 쓰지 않는다 — 선을 갈아 끼울 때마다 판 전체(큰 조직 8,000개)의 스타일이 다시 계산돼 가만히 있어도 프레임마다 19ms 를 썼다(PW-3726)
+      if (svg.dataset.s === String(drawnAt) && paintedRef.current === html) return;
+      svg.dataset.s = String(drawnAt);
+      paintedRef.current = html;
+      writePaths(svg, html);
+    };
+    paintRef.current = paint;
+
+    const draw = () => {
+      if (!svgRef.current || !containerRef.current) return;
+      if (!fixLive()) paint(scaleRef.current || 1);
       rafRef.current = requestAnimationFrame(draw);
     };
 

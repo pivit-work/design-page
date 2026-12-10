@@ -137,6 +137,7 @@ export default function OrgChartViewport({
   const { canvasRef, scale, translate, isDragging, canvasProps, zoomIn, zoomOut, setView, zoomAt, isLive, shiftLive } = usePanZoom({
     ignoreSelector: '.org-toolbar, .member-node, .dept-card',
     wheelZoom: !chromeWheel,
+    anchorSelector: '.dept-card, .member-node',
   });
 
   // 첫 화면 위치 — 회사 카드를 캔버스 가로 가운데 · 맨 위에 둔다. **줌 배율은 바꾸지 않는다**
