@@ -57,13 +57,14 @@ const DEFAULT_LABELS = {
   orderSummary: '주문 요약',
   seatPriceLine: (planLabel, unitPrice) => `${planLabel} · 좌석당 ${won(unitPrice)} / 월`,
   registeredSeats: (n) => `등록 구성원 ${n}좌석`,
-  // 연간 새 결제 좌석 스테퍼 (pivit-work PW-3731 · checkout §2 «결제 좌석 수» · §4 [카드 등록·결제])
+  // 새 결제 좌석 스테퍼 (pivit-work PW-3731 · checkout §2 «결제 좌석 수» · §4 [카드 등록·결제]) — Monthly 는 월간 새 결제
   seatDecreaseAria: '좌석 감소',
   seatIncreaseAria: '좌석 증가',
   seatPickAria: '결제 좌석 수',
   seatPickUnit: '좌석',
   seatFloorNote: (n) => `등록 좌석 ${n}석 아래로는 고를 수 없습니다`,
   seatPickHint: '고른 좌석 수만큼 연간 결제합니다 · 남는 좌석은 빈 자리로 두고 새 입사자가 추가 결제 없이 씁니다',
+  seatPickHintMonthly: '고른 좌석 수만큼 첫 달 요금을 결제합니다 · 첫 결제 주기에는 이 인원까지 추가 결제가 없고, 다음 결제부터는 결제일 인원으로 다시 셉니다',
   seatAdjusted: (n) => `등록 좌석이 ${n}석으로 늘어 좌석 수를 맞췄습니다`,
   subtotal: '소계',
   vat: (rate) => `부가세 (${Math.round(rate * 100)}%)`,
@@ -72,6 +73,9 @@ const DEFAULT_LABELS = {
   intervalNoteAnnual: '연간 결제: 1년분을 선결제하며, 다음 갱신일에 자동 결제됩니다.',
   intervalNoteMonthly: '월간 결제: 1개월분을 선결제하며, 다음 청구일부터 매월 자동 결제됩니다.',
   seatBasisNote: '금액은 결제일 기준 활성 좌석 수로 산정됩니다.',
+  // 새 결제 — 고른 좌석 n. min 은 협의 견적의 약정 최소 좌석(없으면 null)
+  seatBasisPickAnnual: (n, min) => `금액은 고른 좌석 ${n}석으로 산정됩니다. 갱신 때는 갱신일 등록 좌석으로 다시 ${min == null ? '셉니다.' : `세되, 약정 최소 좌석(${min}명) 아래로는 내려가지 않습니다.`}`,
+  seatBasisPickMonthly: (n, min) => `금액은 고른 좌석 ${n}석으로 산정됩니다. 다음 결제부터는 결제일 등록 좌석으로 다시 ${min == null ? '셉니다.' : `세되, 약정 최소 좌석(${min}명) 아래로는 내려가지 않습니다.`}`,
 
   billingInfo: '청구 정보',
   billingInfoDisplay: (companyName, bizRegNo) => `${companyName} · ${bizRegNo}`,
@@ -202,6 +206,9 @@ const DEFAULT_LABELS = {
   firstCycleNote: (day) => (
     <>첫 결제 후 {day}일까지 구성원을 추가하면 <b style={{ color: T.text }}>남은 기간분이 즉시 추가 청구</b>됩니다(일할). 2주기부터는 다음 청구일에 반영됩니다.</>
   ),
+  firstCycleNotePick: (day, n) => (
+    <>첫 결제 주기(다음 달 {day}일 전까지)에는 구성원 <b style={{ color: T.text }}>{n}명까지 추가 결제가 없고</b>, 넘는 인원만 남은 기간분이 즉시 추가 청구됩니다(일할). 2주기부터는 다음 청구일에 반영됩니다.</>
+  ),
 
   // ── 결제 조건 요약 (법무 D2 · D25-8 · screen-billing-checkout §2) ──
   termsTitle: '요금·자동 갱신·해지·환불 요약',
@@ -214,6 +221,9 @@ const DEFAULT_LABELS = {
   termsAmount: '매 결제 금액은 결제일의 활성 구성원 수 × 좌석 단가입니다. 구성원이 늘면 금액이 늘어납니다.',
   termsAmountNegotiated: (min) =>
     `매 결제 금액은 결제일의 활성 구성원 수 × 좌석 단가입니다. 약정 최소 좌석(${min}명) 아래로는 내려가지 않습니다.`,
+  termsAmountPickAnnual: (n, min) => `오늘 금액은 고른 좌석 ${n}석 × 좌석 단가 × 12개월이고, 갱신 금액은 갱신일의 활성 구성원 수 × 좌석 단가입니다.${min == null ? '' : ` 약정 최소 좌석(${min}명) 아래로는 내려가지 않습니다.`}`,
+  termsAmountPickMonthly: (n, min) => `오늘 금액은 고른 좌석 ${n}석 × 좌석 단가이고, 다음 결제부터는 결제일의 활성 구성원 수 × 좌석 단가입니다.${min == null ? '' : ` 약정 최소 좌석(${min}명) 아래로는 내려가지 않습니다.`}`,
+  termsFirstCyclePick: (n) => `첫 결제 주기 안에는 구성원 ${n}명까지 추가 결제가 없고, 넘는 인원만 남은 기간만큼 바로 추가 결제됩니다.`,
   termsFirstCycle: '첫 결제 주기 안에 구성원이 늘면 남은 기간만큼 바로 추가 결제됩니다.',
   termsFirstCycleAnnual: '연간은 구매한 좌석을 계약 끝까지 유지합니다. 인원이 줄어도 금액은 줄지 않고, 좌석을 늘리려면 [좌석 추가]에서 신청한 달을 뺀 남은 달 몫을 한 번에 결제합니다.',
   termsCancel: '해지는 구독 현황에서 언제든 할 수 있고, 해지해도 이번 주기 끝까지 이용하신 뒤 무료 플랜으로 바뀝니다.',
@@ -309,10 +319,10 @@ export default function BillingCheckoutCanvas({
    */
   newPaymentBlockedHint = null,
   /**
-   * 연간 새 결제의 좌석 스테퍼 (pivit-work PW-3731 · spec-billing §2.2-C · checkout §2 «결제 좌석 수» 행).
+   * 새 결제(연간 · 월간)의 좌석 스테퍼 (pivit-work PW-3731 · spec-billing §2.2-C · checkout §2 «결제 좌석 수» 행).
    * `{ value, min, max, onChange(n), pending, adjustedNote }` — 있으면 «등록 구성원 N좌석» 대신 − N + 를 그린다.
    * `pending` 이면 고른 좌석의 금액을 서버에서 다시 받는 중이라 결제 버튼을 끈다. `adjustedNote` 는 등록 좌석이 늘어
-   * 좌석을 올렸을 때의 안내 한 줄. 월간 · 요금제 변경 · 미납 재결제 · 좌석 추가 모드에서는 앱이 넘기지 않는다(PW-1102 그대로).
+   * 좌석을 올렸을 때의 안내 한 줄. 요금제 변경 · 미납 재결제 · 좌석 추가 모드에서는 앱이 넘기지 않는다(PW-1102 그대로).
    */
   seatPick = null,
   order = { planCode: 'growth', planLabel: 'Growth', unitPrice: 15000, interval: 'monthly', seatCount: 1 },
@@ -441,6 +451,7 @@ export default function BillingCheckoutCanvas({
   // 협의 단가 모드에서는 플랜·주기·단가·좌석 범위가 견적에서 확정돼 온다. 화면에서 바꿀
   // 수 있는 값은 없다.
   const minSeats = quoteOk ? quote.minSeats : 1;
+  const pickMinSeats = quoteOk ? minSeats : null;
 
   // 좌석 수 = 결제 시점의 등록 좌석(재직 구성원) 수 — **이 화면에서 고르지 않는다** (PW-1102 ·
   // spec-billing.md §2.2). 좌석 칸이 있으면 화면 합계와 실제 청구(등록 좌석 기준)가 갈린다.
@@ -734,7 +745,7 @@ export default function BillingCheckoutCanvas({
                   )}
                   <span>
                     {seatPick.value <= seatPick.min ? `${labels.seatFloorNote(seatPick.min)} · ` : ''}
-                    {labels.seatPickHint}
+                    {annual ? labels.seatPickHint : labels.seatPickHintMonthly}
                   </span>
                 </div>
               )}
@@ -818,6 +829,8 @@ export default function BillingCheckoutCanvas({
                             : labels.intervalNoteMonthly}{' '}
                         {wirePicked
                           ? labels.seatBasisNoteWire
+                          : seatPick
+                          ? (annual ? labels.seatBasisPickAnnual : labels.seatBasisPickMonthly)(seatPick.value, pickMinSeats)
                           : quoteOk
                             ? labels.negotiatedSeatBasisNote(minSeats)
                             : labels.seatBasisNote}
@@ -840,7 +853,9 @@ export default function BillingCheckoutCanvas({
                   {annual && !planChange ? null : wirePicked ? (
                     <NoticeLines lines={[labels.firstCycleNoteWire]} />
                   ) : anchor && anchor.firstCycle && (
-                    <NoticeLines lines={[labels.firstCycleNote(anchor.anchorDay)]} />
+                    <NoticeLines lines={[seatPick
+                      ? labels.firstCycleNotePick(anchor.anchorDay, seatPick.value)
+                      : labels.firstCycleNote(anchor.anchorDay)]} />
                   )}
                 </>
               )}
@@ -916,9 +931,12 @@ export default function BillingCheckoutCanvas({
                       : labels.termsChargeMonthly(total, anchor.anchorDay)}
                   </li>
                 )}
-                <li>{wirePicked ? labels.termsAmountWire : quoteOk ? labels.termsAmountNegotiated(minSeats) : labels.termsAmount}</li>
+                <li>{wirePicked ? labels.termsAmountWire
+                  : seatPick ? (annual ? labels.termsAmountPickAnnual : labels.termsAmountPickMonthly)(seatPick.value, pickMinSeats)
+                  : quoteOk ? labels.termsAmountNegotiated(minSeats) : labels.termsAmount}</li>
                 {/* ③ 연간(요금제 변경 모드 밖)은 구매한 좌석 · [좌석 추가] 문장(pivit-work PW-3506 · checkout policy §2 요약 블록 ③ 2026-11-30) */}
-                <li>{annual && !planChange ? labels.termsFirstCycleAnnual : wirePicked ? labels.termsFirstCycleWire : labels.termsFirstCycle}</li>
+                <li>{annual && !planChange ? labels.termsFirstCycleAnnual : wirePicked ? labels.termsFirstCycleWire
+                  : seatPick ? labels.termsFirstCyclePick(seatPick.value) : labels.termsFirstCycle}</li>
                 <li>{labels.termsCancel}</li>
                 <li>
                   {termsAnnual ? labels.termsRefundAnnual : labels.termsRefundMonthly}{' '}

@@ -122,8 +122,11 @@ const DEFAULT_LABELS = {
   estimateTitle: '예상 청구액',
   estimateTitleUpgrade: (label) => `${label} 업그레이드 시 예상 청구액`,
   estimateSubnote: (seats) => `(선택 ${seats}명 기준 미리보기 · 실제 청구는 재직 좌석 · 확정 단가)`,
-  // 연간 새 결제(pivit-work PW-3731 · spec-billing §2.2-C) — 스테퍼가 결제할 좌석 수일 때의 문구
-  estimateSubnotePick: (seats) => `(고른 ${seats}좌석 기준 · 이 좌석 수만큼 연간 결제)`,
+  // 새 결제(pivit-work PW-3731 · spec-billing §2.2-C) — 스테퍼가 결제할 좌석 수일 때의 문구. Monthly 는 (5-1)
+  estimateSubnotePick: (seats) => `(고른 좌석 ${seats}석 기준 · 확정 단가)`,
+  seatTooltipPickMonthly: '결제할 좌석(인원) 수입니다. 기본값은 현재 재직 구성원 수이며 직접 조정할 수 있습니다.',
+  seatPickStrongMonthly: '고른 좌석 수만큼 첫 달 요금을 결제합니다',
+  seatPickRestMonthly: ' · 첫 결제 주기에는 이 인원까지 추가 결제가 없고, 다음 결제부터는 결제일 인원으로 다시 셉니다. 결제 화면에서도 바꿀 수 있습니다.',
   seatTooltipPick: '연간으로 결제할 좌석 수입니다. 처음 값은 등록 좌석(재직 · 수습 구성원 + 자리를 잡아 둔 이메일 초대) 수이며 그 아래로는 고를 수 없습니다. 고른 좌석 수만큼 1년분을 결제하고, 남는 좌석은 빈 자리로 두어 새 입사자가 추가 결제 없이 씁니다.',
   registeredSeatsLine: (n) => `등록 좌석 ${n}석`,
   matchRegisteredSeats: (n) => `등록 좌석(${n}석)으로 맞추기`,
@@ -1212,8 +1215,8 @@ export default function BillingPlansCanvas({
   interval: intervalProp,
   seats: seatsProp,
   /**
-   * 연간 새 결제의 좌석 하한(pivit-work PW-3731 · spec-billing §2.2-C (4)) — Free · 체험 · 해지됨일 때 앱이 등록 좌석
-   * (재직 · 수습 + 잡아 둔 초대)을 넘긴다. 토글이 «연간»이면 스테퍼가 결제할 좌석 수가 되고 [−]는 이 값에서 꺼진다. null 이면 종전 미리보기.
+   * 새 결제의 좌석 하한(pivit-work PW-3731 · spec-billing §2.2-C (4) · (5-1)) — Free · 체험 · 해지됨일 때 앱이 지금 토글의 등록 좌석
+   * (재직 · 수습 · 연간만 + 잡아 둔 초대)을 넘긴다. 스테퍼가 결제할 좌석 수가 되고 [−]는 이 값에서 꺼진다. null 이면 종전 미리보기.
    */
   seatFloor = null,
   onIntervalChange,
@@ -1383,9 +1386,10 @@ export default function BillingPlansCanvas({
     if (onIntervalChange) onIntervalChange(v);
     else setIntervalState(v);
   };
-  // 연간 새 결제(pivit-work PW-3731 · spec-billing §2.2-C) — 앱이 하한(등록 좌석)을 넘기고 토글이 «연간»이면
+  // 새 결제(pivit-work PW-3731 · spec-billing §2.2-C) — 앱이 하한(등록 좌석)을 넘기면
   // 이 값은 미리보기가 아니라 결제할 좌석 수다. 하한 아래로는 고를 수 없고, 비교 기준도 재직 인원이 아니라 등록 좌석이다.
-  const seatPick = seatFloor != null && interval === 'annual';
+  const seatPick = seatFloor != null;
+  const pickMonthly = interval === 'monthly';
   const seatMin = seatPick ? Math.max(1, seatFloor) : 1;
   const seatBase = seatPick ? seatMin : activeSeats;
   const seats = Math.max(seatMin, onSeatsChange ? (seatsProp ?? seatBase) : seatsState);
@@ -1891,7 +1895,7 @@ export default function BillingPlansCanvas({
             title={labels.seatCardTitle}
             actions={(
               <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)' }}>
-                <Tooltip content={seatPick ? labels.seatTooltipPick : labels.seatTooltip}>
+                <Tooltip content={!seatPick ? labels.seatTooltip : pickMonthly ? labels.seatTooltipPickMonthly : labels.seatTooltipPick}>
                   <span style={{ display: 'flex', cursor: 'help', color: 'var(--text-tertiary)' }}><InfoGlyph size={16} /></span>
                 </Tooltip>
               {/* 좌석 조절 — 공용 보조 버튼(작게) + «그룹 추가» 창 입력칸(tl-emp-input) 모양 */}
@@ -1945,8 +1949,8 @@ export default function BillingPlansCanvas({
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--spacing-md)', flexWrap: 'wrap' }}>
             <NoticeLines lines={[seatPick ? (
               <span data-testid="billing-plans-seat-pick-note">
-                <b>{labels.seatPickStrong}</b>
-                {labels.seatPickRest}
+                <b>{pickMonthly ? labels.seatPickStrongMonthly : labels.seatPickStrong}</b>
+                {pickMonthly ? labels.seatPickRestMonthly : labels.seatPickRest}
               </span>
             ) : (
               <>
