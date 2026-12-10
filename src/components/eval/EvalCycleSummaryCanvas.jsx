@@ -5977,7 +5977,7 @@ export default function EvalCycleSummaryCanvas({
                         </div>
                         {memberDetail.calibration.history.map((h, i) => (
                           <div className="evs-re-calib-hist" key={i}>
-                            {h.fromLabel ?? L.noneLabel} <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span> <strong>{h.toLabel}</strong>{h.note ? ` · ${h.note}` : ''}
+                            {h.fromLabel ?? L.noneLabel} <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span> <strong>{h.toLabel ?? L.noneLabel}</strong>{h.note ? ` · ${h.note}` : ''}
                           </div>
                         ))}
                       </>
@@ -7175,8 +7175,8 @@ export default function EvalCycleSummaryCanvas({
                                             {/* [PW-1120] 조정 안 한 줄은 칸을 비운다. 예전에는 빈 선택지가 없어
                                                 조정값이 없는 줄에 첫 등급(「탁월」)이 골라진 것처럼 보였고, 그 등급을
                                                 고르려 해도 바뀌지 않았다. 「조정 해제」를 고르면 `onAdjustGrade(id, '')`
-                                                — 1차 등급으로 되돌리는 것은 호출부가 한다. 1차 등급이 없는 줄은
-                                                되돌아갈 등급이 없어 해제를 막는다. */}
+                                                — 1차 등급으로 되돌리는 것은 호출부가 한다. [PW-3779] 1차 등급이 없는 줄
+                                                («하향 없음»)도 해제할 수 있다 — 위원회 등급이 빈 값으로 남는다(§20.1). */}
                                             <Select
                                               className={`evs-cw-adjust-select${changed ? ' is-changed' : ''}`}
                                               data-testid="evs-cw-adjust-select"
@@ -7186,7 +7186,7 @@ export default function EvalCycleSummaryCanvas({
                                                 onAdjustGrade?.(row.memberId, e.target.value)
                                               }
                                             >
-                                              <option value="" disabled={!!adjustedKey(row) && !row.currentGradeKey}>
+                                              <option value="">
                                                 {adjustedKey(row) ? L.cwAdjustClear : L.cwAdjustPlaceholder}
                                               </option>
                                               {og.map((g) => (
@@ -7766,8 +7766,9 @@ export default function EvalCycleSummaryCanvas({
                                                       {h.fromLabel ?? L.noneLabel}
                                                     </StatusBadge>
                                                     <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span>
+                                                    {/* [PW-3779] «하향 없음» 사람의 [조정 해제]는 후 등급이 비어 «없음». */}
                                                     <StatusBadge className="evs-cw-badge tone-accent">
-                                                      {h.toLabel}
+                                                      {h.toLabel ?? L.noneLabel}
                                                     </StatusBadge>
                                                     {h.note ? (
                                                       <span className="evs-cw-detail-log-note">
