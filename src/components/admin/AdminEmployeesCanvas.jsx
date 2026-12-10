@@ -10245,7 +10245,7 @@ export default function AdminEmployeesCanvas({
         <CeoConfirmModal
           row={ceoConfirm.row}
           mode={ceoConfirm.mode}
-          currentCeoName={members.find((m) => m.isCeo && m.id !== ceoConfirm.row.id)?.name}
+          otherCeoNames={members.filter((m) => m.isCeo && m.id !== ceoConfirm.row.id).map((m) => m.name)}
           labels={labels.records}
           positionOptions={positionOptions ?? EMPTY_ARRAY}
           onOpenFieldOptions={onOpenFieldOptions}

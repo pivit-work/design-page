@@ -25,7 +25,7 @@ import Button from '../shared/Button.jsx';
 import { CsvDropZone } from './kit/CsvImportParts.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import RosterTable from '../shared/RosterTable.jsx';
-import { AlertCircleGlyph, AlertTriangleGlyph, CheckGlyph, CloseGlyph, CrownGlyph, PlusGlyph } from '../shared/lineIcons.jsx';
+import { AlertCircleGlyph, CheckGlyph, CloseGlyph, CrownGlyph, PlusGlyph } from '../shared/lineIcons.jsx';
 import LoadingState from '../shared/LoadingState.jsx';
 import Select from '../shared/Select.jsx';
 import { isMoneyCellText } from './inviteCsv.js';
@@ -130,10 +130,12 @@ export function CeoBadge({ label }) {
 }
 
 
-/** 대표 지정/해제 확인 모달 — 정책 §4-A. 실패해도 닫지 않고 인라인 에러를 띄운다. */
+/** 대표 지정/해제 확인 모달 — 정책 §4-A. 실패해도 닫지 않고 인라인 에러를 띄운다.
+   `otherCeoNames` — 이 사람 말고 지금 대표들의 이름(지정한 차례). 공동대표(pivit-work PW-3698 · 정책 v1.8 §4-A 덧붙임)면
+   지정 창은 «함께 대표가 됩니다», 해제 창은 «남은 대표 …이 그대로 섭니다»로 바뀐다. */
 /* `onOpenFieldOptions` — 직책 옵션에 '대표'가 없을 때 [조직 설정 →] 으로 그 값을 더하는 화면을 연다
    (screen-admin-ceo-assign.policy §4-A). 미주입이면 사유 글만 남는다. */
-export function CeoConfirmModal({ row, mode, currentCeoName, labels, positionOptions = [], onConfirm, onClose, onOpenFieldOptions }) {
+export function CeoConfirmModal({ row, mode, otherCeoNames = [], labels, positionOptions = [], onConfirm, onClose, onOpenFieldOptions }) {
   const L = labels || {};
   const assigning = mode === 'assign';
   // 체크박스는 isCeo 와 독립된 컬럼을 함께 설정할 뿐, 자동 연동이 아니다.
@@ -181,6 +183,16 @@ export function CeoConfirmModal({ row, mode, currentCeoName, labels, positionOpt
     </div>
   );
 
+  // «A님» · 둘 이상이면 «A님 외 N명» — 뒤에 붙는 조사(과·이)는 둘 다 받침 뒤 꼴이라 문구에 그대로 둔다.
+  // 이 사람은 캔버스가 id 로 이미 뺐다 — 이름으로 다시 거르면 같은 이름의 공동대표가 빠진다.
+  const others = otherCeoNames.filter(Boolean);
+  const othersText = others.length === 0
+    ? ''
+    : others.length === 1
+      ? (L.ceoNameOne || '{name}님').replace('{name}', others[0])
+      : (L.ceoNameMany || '{name}님 외 {count}명').replace('{name}', others[0]).replace('{count}', String(others.length - 1));
+  const coCeo = others.length > 0;
+
   const title = assigning
     ? (L.ceoAssignTitle || '{name}님을 대표로 지정합니다').replace('{name}', name)
     : (L.ceoReleaseTitle || '{name}님의 대표 지정을 해제합니다').replace('{name}', name);
@@ -191,7 +203,11 @@ export function CeoConfirmModal({ row, mode, currentCeoName, labels, positionOpt
     <ModalShell
       title={title}
       // [PW-2042] 첫 줄은 창 부제로 — 지정 창만. 해제 창 설명은 길어 본문에 둔다.
-      description={assigning ? (L.ceoAssignBody || '이 구성원이 조직도의 최상위가 됩니다.') : undefined}
+      description={assigning
+        ? (coCeo
+          ? (L.ceoAssignBodyCo || '이 구성원도 조직도의 최상위에 함께 섭니다.')
+          : (L.ceoAssignBody || '이 구성원이 조직도의 최상위가 됩니다.'))
+        : undefined}
       titleId="ceo-confirm-title"
       closeLabel={L.close || '닫기'}
       onClose={onClose}
@@ -221,17 +237,19 @@ export function CeoConfirmModal({ row, mode, currentCeoName, labels, positionOpt
       }
     >
       <div className="adm-shell-body">
-        {/* [PW-2042] «기존 대표가 풀린다»는 노란 주의 상자 — 묻히면 안 되는 한 줄이다. */}
+        {/* 공동대표 — 지정은 지금 대표를 풀지 않는다(경고가 아니라 안내라 노란 상자를 쓰지 않는다 · 정책 v1.8 §4-A). */}
         {assigning ? (
-          currentCeoName && currentCeoName !== name && (
-            <div className="adm-warn-box" data-testid="ceo-replace-note">
-              <AlertTriangleGlyph size={18} />
-              <span>{(L.ceoAssignReplace || '현재 대표 {name}님의 지정은 해제됩니다.').replace('{name}', currentCeoName)}</span>
+          coCeo && (
+            <div className="adm-modal-note" data-testid="ceo-with-note">
+              {(L.ceoAssignWith || '{names}과 함께 대표가 됩니다. 지금 대표의 지정은 그대로입니다.').replace('{names}', othersText)}
             </div>
           )
         ) : (
           <div className="adm-modal-note" data-testid="ceo-release-body">
-            {(L.ceoReleaseBody || '대표 지정을 해제하면 조직도 최상위가 비어 가상 루트 노드로 표시됩니다. {name}님의 매니저는 소속 조직의 조직장으로 다시 계산됩니다. 권한과 직책은 자동으로 되돌리지 않습니다.').replace('{name}', name)}
+            {(coCeo
+              ? (L.ceoReleaseBodyCo || '남은 대표 {names}이 조직도 최상위에 그대로 섭니다. {name}님의 매니저는 소속 조직의 조직장으로 다시 계산됩니다. 권한과 직책은 자동으로 되돌리지 않습니다.')
+              : (L.ceoReleaseBody || '대표 지정을 해제하면 조직도 최상위가 비어 가상 루트 노드로 표시됩니다. {name}님의 매니저는 소속 조직의 조직장으로 다시 계산됩니다. 권한과 직책은 자동으로 되돌리지 않습니다.'))
+              .replace('{names}', othersText).replace('{name}', name)}
           </div>
         )}
 
@@ -263,6 +281,12 @@ export function CeoConfirmModal({ row, mode, currentCeoName, labels, positionOpt
             <li className="adm-modal-note">{L.ceoNoteManager || '매니저가 없어지고 이후 매니저가 생기지 않습니다 (조직 최상위)'}</li>
             <li className="adm-modal-note">{L.ceoNoteRole || '권한은 바뀌지 않습니다 — 권한 관리 화면에서 따로 조정하세요.'}</li>
             <li className="adm-modal-note is-hint">{L.ceoNoteHistory || '이 변경은 발령 이력에 기록됩니다.'}</li>
+            {/* 대표는 핵심인재 «관리 · 전사»를 갖는다 — 대표가 이미 있으면 그 권한은 그대로이고 이 사람에게도 생긴다(정책 §4-A). */}
+            <li className="adm-modal-note" data-testid="ceo-talent-note">
+              {(coCeo
+                ? (L.ceoNoteTalentCo || '핵심인재 관리 권한이 {name}님에게도 생깁니다')
+                : (L.ceoNoteTalent || '핵심인재 관리 권한도 {name}님에게 옮겨 갑니다')).replace('{name}', name)}
+            </li>
           </ul>
         )}
 

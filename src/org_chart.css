@@ -113,6 +113,8 @@
 .canvas-inner > .org-node > .children-row { gap: 120px; }
 .child-branch { display: flex; flex-direction: column; align-items: center; position: relative; }
 .members-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+/* 공동대표 — 맨 위 회사 카드에 대표가 둘 이상이면 나란히(pivit-work PW-3698 · 기획 §3-0). 간격은 위 목록 줄 간격 그대로 · 디자이너 시안 전 */
+.members-list.is-ceo-row { flex-direction: row; justify-content: center; align-items: flex-start; }
 .has-children { margin-bottom: 0; }
 
 /* 대표 직속 곁가지(org-chart-public-card-spec.md §5.6) — 회사 카드 아래 폭 0 블록.

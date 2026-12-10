@@ -101,6 +101,9 @@ export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, 
   );
 
   const members = node.members ? splitByDensity(node.members, density, L, node.membersSummary) : null;
+  // 공동대표(pivit-work PW-3698 · org-chart-public-card-spec §3-0) — 맨 위 회사 카드에 대표가 둘 이상이면 나란히 한 줄로 서고,
+  // 대표끼리는 선을 긋지 않는다(BezierConnectors 가 `is-ceo-row` 를 본다). 여러 명 카드 모양은 디자이너 시안 전이다.
+  const ceoRow = (node.members || []).filter((m) => m.isCeo).length > 1;
   const directs = splitByDensity(directReports, density, L, node.directReportsSummary);
 
   return (
@@ -119,7 +122,7 @@ export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, 
         onToggle={() => collapse?.toggleCollapse(node.id)}
       />
       {members && !isCollapsed && (members.shown.length > 0 || members.summary || isDropTarget) && (
-        <div className={`members-list ${isDropTarget ? 'drop-target' : ''}`}>
+        <div className={`members-list ${isDropTarget ? 'drop-target' : ''}${ceoRow ? ' is-ceo-row' : ''}`}>
           {members.shown.map(({ m, i }) => (
             <React.Fragment key={`${node.id}_${m.name}_${i}`}>
               {isDropTarget && dropTarget.insertIndex === i && (

@@ -109,6 +109,8 @@ export default function BezierConnectors({ containerRef, scale, lineStyle = 'ort
         if (membersList) {
           const attachedMembers = membersList.querySelectorAll(':scope > .member-node:not([data-detached="true"])');
           parentBottom = attachedMembers.length > 0 ? attachedMembers[attachedMembers.length - 1] : deptCard;
+          // 공동대표 줄 — 아래로 가는 선은 대표 한 명이 아니라 줄 전체 가운데에서 떠난다(보고선은 카드 한 장에서 · §3-0).
+          if (membersList.classList.contains('is-ceo-row')) parentBottom = membersList;
         }
         if (!parentBottom) return;
 
@@ -181,6 +183,8 @@ export default function BezierConnectors({ containerRef, scale, lineStyle = 'ort
         let memberHi = isOn(node) && (hasSelf || childOnPath(node));
         let lastX = dx;
         let lastY = dy;
+        // 공동대표 줄 — 회사 카드에서 대표마다 선을 잇고 대표끼리는 잇지 않는다(서로의 상급자가 아니다 · §3-0).
+        const ceoRow = membersList.classList.contains('is-ceo-row');
         members.forEach((memberEl) => {
           const isDetached = memberEl.dataset.detached === 'true';
           if (isDetached) return;
@@ -195,6 +199,7 @@ export default function BezierConnectors({ containerRef, scale, lineStyle = 'ort
           if (memberHi) hiPathData += seg;
           if (memberEl.dataset.self === 'true') memberHi = false;
 
+          if (ceoRow) return;
           lastX = targetX;
           lastY = (mRect.bottom - containerRect.top) / s;
         });
