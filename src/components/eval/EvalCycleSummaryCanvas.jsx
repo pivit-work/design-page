@@ -11,6 +11,9 @@ import {
 } from './EvalObjectionShared.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
 import EvalCalibSheetModal from './EvalCalibSheetModal.jsx';
+import CalibSessionCard from './CalibSessionCard.jsx';
+import CalibCycleBackRow from './CalibCycleBackRow.jsx';
+import { CalibSessionInfoBox, CalibSessionInfoSave, CalibSessionDeleteButton, CalibSessionDeleteConfirm } from './CalibSessionInfoParts.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
 import AnchoredLayer from '../shared/AnchoredLayer.jsx';
@@ -589,6 +592,20 @@ const DEFAULT_LABELS = {
   cwConflictOption: '{name} (이해상충)',
   cwJoinedAt: '합류 {date}',
   cwSessionManage: '위원 관리',
+  /** PW-3743 — 인사 담당자 · 세션 «예정»(캘리브레이션 시작 전)이면 같은 창을 편집으로 연다 */
+  cwSessionSelect: '위원 선정/수정',
+  /** PW-3743 · summary §10.G.2-D PW-3743 상자 — «위원 관리» 창 인사 담당자 · 예정 */
+  cwManageBadgeHrEdit: '인사 담당자 · 시작 전 편집',
+  cwManageBadgeHrView: 'HR · 조회 전용',
+  cwInfoTitle: '세션 정보',
+  cwInfoSave: '세션 정보 저장',
+  cwInfoSaved: '저장했습니다',
+  cwInfoSaveFailed: '세션 정보를 저장하지 못했습니다. 다시 시도해 주세요.',
+  cwDeleteBtn: '이 위원회 삭제',
+  cwDeleteLastHint: '사이클에는 위원회가 1개 이상 있어야 합니다',
+  cwDeleteConfirmBody: '{name} 위원회를 지웁니다. 이 세션의 대상자는 다른 위원회가 맡지 않으면 캘리브레이션 대상에서 빠집니다.',
+  cwDeleteConfirmSubmit: '지우기',
+  cwDeleteFailed: '위원회를 지우지 못했습니다. 다시 시도해 주세요.',
   cwManageSaveFailed: '위원 구성을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.',
   cwCreateFailed: '위원회를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.',
   cwReviewFailed: '재검토 결과를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.',
@@ -1044,7 +1061,7 @@ function isObj(v) {
 const DECIDED_PREVIEW = 3;
 const SESSION_SEARCH_MIN = 5;
 
-function fmt(str, vars) {
+export function fmt(str, vars) {
   return String(str).replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? String(vars[k]) : m));
 }
 /**
@@ -1285,7 +1302,7 @@ function ChipDropdown({ items, keyOf, textOf, isOn, onToggle, onClear, name, ton
   );
 }
 /** §3.2·§3.3 — 세션 범위 라벨(조직 / 레벨). 고르지 않은 축은 빼고, 둘 다 없으면 전체 조직. */
-function calibScopeLabel(scope, L) {
+export function calibScopeLabel(scope, L) {
   const depts = Array.isArray(scope?.departments) ? scope.departments.filter(Boolean) : [];
   // PW-1687 — 옛 위원회의 직책 조건(`levels`)과 직급 조건(`jobLevels`)을 함께 보인다.
   const levels = [scope?.levels, scope?.jobLevels]
@@ -1366,7 +1383,7 @@ function isoToDateKey(iso) {
   const dd = String(d.getDate()).padStart(2, '0');
   return `${d.getFullYear()}-${mm}-${dd}`;
 }
-function fmtDate(iso) {
+export function fmtDate(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return String(iso);
   return `${d.getMonth() + 1}/${d.getDate()}`;
@@ -3314,6 +3331,15 @@ export default function EvalCycleSummaryCanvas({
   sessionCommittee = null,
   onOpenCommittee,
   onSaveCommittee,
+  // PW-3743 — 인사 담당자 · 세션 «예정»: «위원 관리» 창 «세션 정보» 저장과 위원회 지우기. (config) => Promise · (sessionId) => Promise
+  onSaveSessionConfig,
+  onDeleteSession,
+  // PW-3750 — 사이클 박스 안: «← 사이클 목록» · 사이클 이름 · 기간. { label, name, period, onBack } — 없으면 그리지 않는다
+  cycleBack = null,
+  // PW-3743 — 박스 목록에서 누른 창을 열어 둔 채 들어온다. { kind: 'manage', sessionId } | { kind: 'create' } | null
+  openOnMount = null,
+  // PW-3743 — 만들기 · 위원 관리 창이 닫히면(저장 · 취소 모두) 부른다 — 박스에서 왔으면 목록으로 돌아간다.
+  onCommitteeModalClosed,
   // §3.4③ 위원장 이양 — (userId) => Promise. 없으면 이양 칸을 그리지 않는다.
   onTransferChair,
   gradeAppeals = [],
@@ -3772,6 +3798,7 @@ export default function EvalCycleSummaryCanvas({
   // 위원 목록은 모달을 연 뒤 비동기로 도착한다. 도착 시 한 번만 체크 상태를 심는다 —
   // 매번 덮으면 사용자가 방금 바꾼 선택이 되돌아간다.
   const seededSessionRef = useRef(null);
+  const infoSeededRef = useRef(null);
   /** PW-1928 「관리 ▾」 안의 항목 — 보이는 조건은 예전 버튼마다의 조건 그대로다. */
   const manageItems = [
     onOpenCommittee && {
@@ -3801,6 +3828,7 @@ export default function EvalCycleSummaryCanvas({
       setCommitteeSearch('');
       setCreateCommittee([]);
       seededSessionRef.current = null;
+      infoSeededRef.current = null;
       onOpenCommittee?.();
     } else if (key === 'comp') {
       openCompAccess();
@@ -3808,6 +3836,11 @@ export default function EvalCycleSummaryCanvas({
       onExportCalibCsv?.(calibShownRows, calibFilter);
     }
   };
+  // PW-3743 — «세션 정보» 저장 상태('' · 'saved' · 'failed')와 위원회 지우기 확인 창.
+  const [infoState, setInfoState] = useState('');
+  const [infoSaving, setInfoSaving] = useState(false);
+  const [deleteAsk, setDeleteAsk] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   useEffect(() => {
     if (!showCreate || !committeeManage || !sessionCommittee) return;
     if (seededSessionRef.current === sessionCommittee.sessionId) return;
@@ -3815,10 +3848,38 @@ export default function EvalCycleSummaryCanvas({
     setCreateCommittee(activeCommittee.map((m) => m.userId));
     setCreateDate(savedSessionDate);
   }, [showCreate, committeeManage, sessionCommittee, activeCommittee, savedSessionDate]);
-  const committeeLocked = committeeManage && sessionCommittee?.locked === true;
+  // PW-3743 — 인사 담당자 · 예정: «세션 정보» 칸을 지금 세션 값으로 채운다(만들기 창과 같은 칸) · 창을 연 세션마다 한 번.
+  useEffect(() => {
+    if (!showCreate || !committeeManage || !sessionCommittee?.hrCanEdit) return undefined;
+    if (infoSeededRef.current === sessionCommittee.sessionId) return undefined;
+    const s0 = calibSessions.find((x) => x.id === sessionCommittee.sessionId);
+    if (!s0) return undefined;
+    // 효과 안에서 바로 상태를 바꾸면 렌더가 이어서 돈다(react-hooks/set-state-in-effect) — 다음 틱에 채운다.
+    // 표시(ref)는 채운 뒤에 세운다: 그사이 다시 그려져 타이머가 걷혀도 다음 효과가 다시 건다.
+    const timer = setTimeout(() => {
+      infoSeededRef.current = s0.id;
+      setCreateName(s0.name ?? '');
+      setCreateDepts(s0.scope?.departments ?? []);
+      setCreateLevels(s0.scope?.jobLevels ?? []);
+      setCreateAdded(s0.addedMemberIds ?? []);
+      setCreateExcluded(s0.excludedMemberIds ?? []);
+      setCreateMode(s0.adjustmentMode ?? 'chair_only');
+      setInfoState('');
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [showCreate, committeeManage, sessionCommittee, calibSessions]);
+  // PW-3743 — 인사 담당자 · 세션 «예정»이면 같은 창에서 세션 정보 · 위원을 고친다(페이지가 hrCanEdit 로 알려 준다 · 서버가 시작 뒤를 409 로 막는다).
+  const hrEdit = committeeManage && sessionCommittee?.hrCanEdit === true;
+  const committeeLocked = committeeManage && !hrEdit && sessionCommittee?.locked === true;
   const committeeReadOnly =
     committeeManage &&
+    !hrEdit &&
     (committeeLocked || sessionCommittee?.canManage === false);
+  const manageSession = committeeManage && sessionCommittee
+    ? calibSessions.find((x) => x.id === sessionCommittee.sessionId) ?? null
+    : null;
+  /** PW-3743 — 카드 버튼 «위원 선정/수정»: 인사 담당자(만들 수 있는 사람) · 세션 «예정». */
+  const hrPreStartEdit = (sess) => canCreateSession && sess.status === 'draft';
   /* PW-1610 — 서버가 조직도 위쪽 조직장(leadersAbove)을 줄 때만 버튼을 띄운다. */
   const canAutoAssign = !committeeManage && scopeRoster.some((m) => Array.isArray(m.leadersAbove));
   /* 위쪽 조직장 전부(이미 고른 사람 포함) — 0명이면 «없다», 남은 게 0명이면 «다 넣었다»를 가른다. */
@@ -3927,6 +3988,35 @@ export default function EvalCycleSummaryCanvas({
    */
   const [committeeError, setCommitteeError] = useState('');
   const [committeeSaving, setCommitteeSaving] = useState(false);
+  /** 서버 «세션 통째 고치기»에 싣는 값 — 만들기 창과 같은 칸 · 위원 순서는 첫 사람이 위원장. */
+  const sessionConfigOf = (committeeUserIds) => {
+    const scope = {};
+    if (createDepts.length > 0) scope.departments = createDepts;
+    if (createLevels.length > 0) scope.jobLevels = createLevels;
+    return {
+      name: createName.trim(),
+      scope,
+      addedMemberIds: createAdded,
+      excludedMemberIds: createExcluded,
+      scheduledDate: createDate || null,
+      adjustmentMode: createMode,
+      committeeUserIds,
+    };
+  };
+  const infoInvalid =
+    !createName.trim() || (scopeRoster.length > 0 && createRoster.length === 0);
+  const saveSessionInfo = () => {
+    if (!sessionCommittee || infoInvalid) return;
+    setInfoSaving(true);
+    setInfoState('');
+    // 명단은 저장된 그대로 싣는다 — 위원 추가 · 제외는 창 아래 [저장](제외 확인 포함)이 맡는다.
+    Promise.resolve(
+      onSaveSessionConfig?.(sessionCommittee.sessionId, sessionConfigOf(activeCommittee.map((m) => m.userId))),
+    ).then(
+      () => { setInfoSaving(false); setInfoState('saved'); },
+      () => { setInfoSaving(false); setInfoState('failed'); },
+    );
+  };
   /**
    * §10.G.2-D 일반 위원 제외 — 저장 전에 「{이름}을 위원회에서 제외합니다…」를 한 번 보이고 다시 눌러야
    * 저장한다. 위원장 제외는 이양 대상 고르기가 그 확인을 대신한다.
@@ -3938,7 +4028,43 @@ export default function EvalCycleSummaryCanvas({
     return activeCommittee.filter((m) => !keep.has(m.userId) && m.userId !== chairUserId);
   }, [committeeManage, createCommittee, activeCommittee, chairUserId]);
 
+  const openCreateModal = () => {
+    setShowCreate(true);
+    setCreateName('');
+    setCreateDepts([]);
+    setCreateLevels([]);
+    setCreateCommittee([]);
+    setCommitteeSearch('');
+    onOpenCreateModal?.();
+  };
+  const openManageModal = (sid) => {
+    setShowCreate(true);
+    setCommitteeManage(true);
+    setCommitteeSearch('');
+    setCreateCommittee([]);
+    seededSessionRef.current = null;
+    infoSeededRef.current = null;
+    onOpenCommittee?.(sid);
+  };
+  // PW-3743 — 박스 목록의 «＋ 위원회 생성» · «위원 선정/수정»으로 들어오면 그 창을 한 번 연다(세션 목록이 온 뒤).
+  const openedOnMountRef = useRef(false);
+  useEffect(() => {
+    if (!openOnMount || openedOnMountRef.current) return undefined;
+    const create = openOnMount.kind === 'create' && canCreateSession;
+    const sid = openOnMount.kind === 'manage' && onOpenCommittee
+      && calibSessions.some((x) => x.id === openOnMount.sessionId) ? openOnMount.sessionId : null;
+    if (!create && !sid) return undefined;
+    // 효과 안에서 바로 상태를 바꾸면 렌더가 이어서 돈다(react-hooks/set-state-in-effect) — 다음 틱에 연다.
+    // 표시(ref)는 실제로 연 뒤에 세운다: StrictMode 가 효과를 걷었다 다시 걸어도 한 번은 열린다.
+    const timer = setTimeout(() => {
+      openedOnMountRef.current = true;
+      if (create) openCreateModal();
+      else openManageModal(sid);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [openOnMount, canCreateSession, calibSessions, onOpenCommittee, openCreateModal, openManageModal]);
   const closeCreateModal = () => {
+    onCommitteeModalClosed?.();
     setShowCreate(false);
     setCommitteeManage(false);
     setRemoveConfirming(false);
@@ -3954,6 +4080,7 @@ export default function EvalCycleSummaryCanvas({
     setCommitteeError('');
     setCommitteeSaving(false);
     seededSessionRef.current = null;
+    infoSeededRef.current = null;
   };
   const doneCount = completedCount ?? selfSubmittedCount;
   const submitPct = totalParticipants > 0 ? Math.round((100 * doneCount) / totalParticipants) : 0;
@@ -4720,8 +4847,9 @@ export default function EvalCycleSummaryCanvas({
             {titleHelp}
           </h1>
           {workspaceOnly ? (
-            /* PW-1928 — 만든 사람의 메모(「조견표 로스터 → …」)는 빼고 사이클 이름만 남긴다. */
-            cycle?.name && <p className="evc-summary">{cycle.name}</p>
+            /* PW-1928 — 만든 사람의 메모(「조견표 로스터 → …」)는 빼고 사이클 이름만 남긴다.
+               PW-3750 — 사이클 박스 안이면 이름은 «‹ 사이클 목록» 줄에 있어 여기서 두 번 적지 않는다. */
+            !cycleBack && cycle?.name && <p className="evc-summary">{cycle.name}</p>
           ) : (
             cycle?.name && (
               <p className="evc-summary">
@@ -6221,6 +6349,16 @@ export default function EvalCycleSummaryCanvas({
                 const q = sessionQuery.trim().toLowerCase();
                 const shownSessions = q ? calibSessions.filter((s) => (s.name || '').toLowerCase().includes(q)) : calibSessions;
                 return (
+              <>
+              {/* PW-3750 · spec-calibration §3.2 «박스 안» — 사이클 박스 목록으로 돌아가기 · 이 사이클 이름 · 기간 */}
+              {cycleBack && (
+                <CalibCycleBackRow
+                  label={cycleBack.label}
+                  name={cycleBack.name}
+                  period={cycleBack.period}
+                  onBack={cycleBack.onBack}
+                />
+              )}
               <div className={`evs-cw-roster evs-cw-landing${cwLandingLayout === 'split' ? ' is-split' : ''}`}>
                 {/* PW-3741 — 어필을 세션 안에서 보면(`cwAppealPlacement="session"`) 인박스 · 처리된 어필 칸을 그리지 않는다 */}
                 {!cwAppealInSession && (<>
@@ -6316,15 +6454,7 @@ export default function EvalCycleSummaryCanvas({
                     <Button
                       variant="primary"
                       size="sm"
-                      onClick={() => {
-                        setShowCreate(true);
-                        setCreateName('');
-                        setCreateDepts([]);
-                        setCreateLevels([]);
-                        setCreateCommittee([]);
-                        setCommitteeSearch('');
-                        onOpenCreateModal?.();
-                      }}
+                      onClick={openCreateModal}
                       data-testid="evs-cw-create"
                     >
                       {L.cwCreateBtn}
@@ -6359,99 +6489,25 @@ export default function EvalCycleSummaryCanvas({
                       <div className="evs-cw-empty-sub">{L.cwSessionSearchEmpty}</div>
                     </div>
                   )}
-                  {shownSessions.map((s) => {
-                    const statusLabel =
-                      s.status === 'closed'
-                        ? L.cwStatusClosed
-                        : s.status === 'in_progress'
-                          ? L.cwStatusInProgress
-                          : L.cwStatusDraft;
-                    // PW-2684 — 공용 뜻→색 표: 완료 = 성공(초록) · 진행 중 = 정보(파랑) · 예정 = 중립(회색).
-                    // 위원회를 연 제목 줄 딱지(evs-cw-state)와 같은 뜻·색이다.
-                    const tone =
-                      s.status === 'closed'
-                        ? 'success'
-                        : s.status === 'in_progress'
-                          ? 'info'
-                          : 'neutral';
-                    const closed = s.status === 'closed';
-                    return (
-                      /* PW-1927 — 「열기」와 「위원 관리」를 한 상자 안에 둔다. 상자는 바깥 div 가 그리고,
-                         줄을 눌러 여는 버튼과 위원 관리 버튼은 그 안의 형제라 클릭이 섞이지 않는다. */
-                      <div key={s.id} className="evs-cw-session-wrap" data-testid="evs-cw-session-box">
-                      <button
-                        type="button"
-                        className={`evs-cw-session${closed ? ' is-closed' : ''}`}
-                        onClick={() => onSelectCalibSession?.(s.id)}
-                        data-testid="evs-cw-session"
-                      >
-                        <div className="evs-cw-session-main">
-                          <div className="evs-cw-session-name">
-                            <span className="evs-cwl-name-text">{s.name}</span>
-                            {s.myRole === 'chair' ? (
-                              <span className="evs-cw-myrole tone-chair">
-                                {L.cwRoleChair}
-                              </span>
-                            ) : s.myRole === 'member' ? (
-                              <span className="evs-cw-myrole tone-member">
-                                {L.cwRoleMember}
-                              </span>
-                            ) : s.myRole == null ? (
-                              <span className="evs-cw-myrole tone-hr">
-                                {L.cwRoleHrView}
-                              </span>
-                            ) : null}
-                          </div>
-                          <div className="evs-cw-session-meta">
-                            <span data-testid="evs-cw-session-scope">{calibScopeLabel(s.scope, L)}</span>
-                            {/* PW-3479 — 개최일이 비면 공란이라, 그 앞 구분점도 함께 뺀다(«QA · · 대상자» 겹침 방지). */}
-                            {(s.scheduledAt || L.cwScheduledUnset) && ' · '}
-                            <span data-testid="evs-cw-session-date">
-                              {s.scheduledAt ? fmtDate(s.scheduledAt) : L.cwScheduledUnset}
-                            </span>
-                            {' · '}
-                            {fmt(L.cwSessionMeta, {
-                              members: s.memberCount,
-                              committee: s.committeeCount,
-                            })}
-                          </div>
-                        </div>
-                        {/* PW-3741 · §7.5.1 «세션 카드» — 보이는 대기 어필 건수 · 0건이면 그리지 않는다(표 «어필 중»과 같은 딱지) */}
-                        {cwAppealInSession && sessionPendingAppeals(s.id).length > 0 && (
-                          <StatusBadge className="evs-cw-appeal-badge" data-testid="evs-cw-session-appeals">
-                            {fmt(L.cwSessionAppealCount, { n: sessionPendingAppeals(s.id).length })}
-                          </StatusBadge>
-                        )}
-                        <StatusBadge tone={tone} className="evs-cw-badge" data-testid="evs-cw-session-status">{statusLabel}</StatusBadge>
-                        {/* 줄 전체가 여는 버튼이라 «열기»는 버튼 안의 글자다 — 모양만 공용 회색 버튼(dp-btn ghost sm). */}
-                        <span className="evs-cw-open dp-btn dp-btn--ghost dp-btn--sm">{L.cwOpen}</span>
-                      </button>
-                      {/* §10.G.2-D — 줄을 눌러 여는 것과 따로, 그 세션의 위원 관리 창만 연다. */}
-                      {onOpenCommittee && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          className="evs-cw-session-manage"
-                          onClick={() => {
-                            setShowCreate(true);
-                            setCommitteeManage(true);
-                            setCommitteeSearch('');
-                            setCreateCommittee([]);
-                            seededSessionRef.current = null;
-                            onOpenCommittee(s.id);
-                          }}
-                          data-testid="evs-cw-session-manage"
-                        >
-                          {L.cwSessionManage}
-                        </Button>
-                      )}
-                      </div>
-                    );
-                  })}
+                  {shownSessions.map((s) => (
+                    <CalibSessionCard
+                      key={s.id}
+                      session={s}
+                      L={L}
+                      calibScopeLabel={calibScopeLabel}
+                      fmt={fmt}
+                      fmtDate={fmtDate}
+                      onOpen={onSelectCalibSession}
+                      appealCount={sessionPendingAppeals(s.id).length}
+                      manageLabel={hrPreStartEdit(s) ? L.cwSessionSelect : L.cwSessionManage}
+                      onManage={onOpenCommittee ? openManageModal : null}
+                    />
+                  ))}
                   </div>
                 )}
                 </section>
               </div>
+              </>
                 );
               })()
             )}
@@ -8713,7 +8769,14 @@ export default function EvalCycleSummaryCanvas({
       {showCreate && (
         <ModalShell
           title={committeeManage ? L.cwManageTitle : L.cwCreateTitle}
-          titleAside={committeeManage ? null : (
+          titleAside={committeeManage ? (
+            /* PW-3743 · summary §10.G.2-D — 창 머리 배지: 인사 담당자 · 예정은 «시작 전 편집», 그 밖의 인사 담당자는 «조회 전용» */
+            hrEdit ? (
+              <StatusBadge tone="info" data-testid="evs-cw-manage-badge">{L.cwManageBadgeHrEdit}</StatusBadge>
+            ) : manageSession && manageSession.myRole == null ? (
+              <StatusBadge tone="neutral" data-testid="evs-cw-manage-badge">{L.cwManageBadgeHrView}</StatusBadge>
+            ) : null
+          ) : (
             <span data-testid="evs-cw-create-desc-info"><FieldInfo description={L.cwCreateDesc} /></span>
           )}
           description={committeeManage ? L.cwManageDesc : undefined}
@@ -8726,6 +8789,15 @@ export default function EvalCycleSummaryCanvas({
           overlayTestId="evs-cw-create-modal"
           footer={
             <>
+              {/* PW-3743 — 인사 담당자 · 예정만: 위원회 지우기. 사이클의 마지막 위원회는 지울 수 없다(서버도 막는다). */}
+              {hrEdit && (
+                <CalibSessionDeleteButton
+                  L={L}
+                  last={calibSessions.length <= 1}
+                  disabled={committeeSaving || deleteBusy}
+                  onClick={() => setDeleteAsk(true)}
+                />
+              )}
               <button
                 type="button"
                 className="tl-group-modal-btn tl-group-modal-btn-secondary"
@@ -8742,7 +8814,7 @@ export default function EvalCycleSummaryCanvas({
                     committeeReadOnly ||
                     committeeSaving ||
                     createCommittee.length === 0 ||
-                    (!committeeDirty && !dateDirty) ||
+                    (hrEdit ? infoInvalid || !committeeDirty : !committeeDirty && !dateDirty) ||
                     // PW-134 — 위원장을 빼는데 이어받을 사람이 정해지지 않았으면
                     // 저장 자체를 막는다. 서버도 400 으로 막지만, 여기서 막아야
                     // "저장을 눌렀는데 에러" 대신 "고르면 저장" 이 된다.
@@ -8755,10 +8827,17 @@ export default function EvalCycleSummaryCanvas({
                     }
                     setCommitteeError('');
                     setCommitteeSaving(true);
+                    // PW-3743 — 인사 담당자 · 예정: 위원장 엔드포인트가 아니라 «세션 통째 고치기»로 저장한다(첫 사람 = 위원장).
+                    const chairNext = chairTransferTo || (createCommittee.includes(chairUserId) ? chairUserId : createCommittee[0]);
                     // 성공했을 때만 닫는다 — 실패하면 사용자가 고른 명단이 그대로
                     // 남아 있어야 다시 시도할 수 있다.
                     Promise.resolve(
-                      onSaveCommittee?.(createCommittee, {
+                      hrEdit
+                        ? onSaveSessionConfig?.(
+                            sessionCommittee.sessionId,
+                            sessionConfigOf([chairNext, ...createCommittee.filter((u) => u !== chairNext)]),
+                          )
+                        : onSaveCommittee?.(createCommittee, {
                         transferChairTo: chairTransferTo || undefined,
                         // PW-1611 — 바뀐 때만 싣는다. '' 는 «날짜 미정»으로 되돌린다는 뜻이라 null.
                         ...(dateDirty ? { scheduledDate: createDate || null } : {}),
@@ -8827,10 +8906,13 @@ export default function EvalCycleSummaryCanvas({
           }
         >
           <div className="evc-shell-body">
-            {!committeeManage && (
+            {/* PW-3743 · summary §10.G.2-D — 인사 담당자 · 예정이면 명단 위 «세션 정보» 칸(만들기 창과 같은 제목 · 개최일 · 대상 · 조정 방식). */}
+            <CalibSessionInfoBox L={L} on={hrEdit}>
+            {(!committeeManage || hrEdit) && (
               <>
-                <label className="evs-cw-create-lbl">{L.cwCreateNameLabel}</label>
+                <label className="evs-cw-create-lbl" htmlFor="evs-cw-create-name">{L.cwCreateNameLabel}</label>
                 <input
+                  id="evs-cw-create-name"
                   className="evs-cw-create-input"
                   data-testid="evs-cw-create-name"
                   value={createName}
@@ -8853,7 +8935,7 @@ export default function EvalCycleSummaryCanvas({
               data-testid="evs-cw-create-date"
             />
 
-            {!committeeManage && (
+            {(!committeeManage || hrEdit) && (
             <div className="evs-cw-create-section">
               <div className="evs-cw-create-lbl">
                 {L.cwCreateTargetLabel}
@@ -9097,7 +9179,26 @@ export default function EvalCycleSummaryCanvas({
             {/* PW-3691 §10.G.2-D — 위원 관리 창: 명단 위 «조정 방식». 위원장 · 확정 전만 고치고(바로 저장) 그 밖에는 글로만. */}
             {/* 값 · 고칠 수 있나는 창이 가리키는 세션의 위원회 응답으로 본다 — 세션 목록 «위원 관리»로 열면 표는 다른 세션이다.
                 위원장(canManage)이 확정 전에만 고친다. 위원회를 아직 못 읽었으면 칸을 그리지 않는다. */}
-            {committeeManage && sessionCommittee && (
+            {hrEdit && (
+              <>
+                <CalibAdjustmentModeField
+                  L={L}
+                  name="calib-adjustment-mode-info"
+                  testId="evs-cw-info-mode"
+                  value={createMode}
+                  onChange={(m) => { setCreateMode(m); setInfoState(''); }}
+                />
+                <CalibSessionInfoSave
+                  L={L}
+                  state={infoState}
+                  pending={infoSaving}
+                  disabled={infoInvalid || committeeSaving}
+                  onSave={saveSessionInfo}
+                />
+              </>
+            )}
+            </CalibSessionInfoBox>
+            {committeeManage && !hrEdit && sessionCommittee && (
               <CalibAdjustmentModeField
                 L={L}
                 name="calib-adjustment-mode-manage"
@@ -9477,6 +9578,23 @@ export default function EvalCycleSummaryCanvas({
           </div>
         </ModalShell>
       )}
+      {/* PW-3743 — «이 위원회 삭제» 확인 창. 실패하면 창 안 빨간 줄로 알리고 위원회는 남는다. */}
+      {deleteAsk && hrEdit && (
+        <CalibSessionDeleteConfirm
+          L={L}
+          name={manageSession?.name ?? ''}
+          busy={deleteBusy}
+          onCancel={() => setDeleteAsk(false)}
+          onConfirm={() => {
+            setDeleteBusy(true);
+            setCommitteeError('');
+            Promise.resolve(onDeleteSession?.(sessionCommittee.sessionId)).then(
+              () => { setDeleteBusy(false); setDeleteAsk(false); closeCreateModal(); },
+              () => { setDeleteBusy(false); setDeleteAsk(false); setInfoState('deleteFailed'); },
+            );
+          }}
+        />
+      )}
 
       {/* §4.A 미제출자 리마인드 모달 */}
       {showRemind && (
@@ -9606,3 +9724,6 @@ export default function EvalCycleSummaryCanvas({
     </div>
   );
 }
+
+/** PW-3750 — 사이클 박스 목록(CalibCycleBoxes)이 세션 카드 문구를 같은 기본값으로 쓴다. */
+export { DEFAULT_LABELS as CALIB_DEFAULT_LABELS };

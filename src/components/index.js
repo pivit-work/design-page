@@ -490,6 +490,8 @@ export { default as EvalTeamStatusCanvas } from './eval/EvalTeamStatusCanvas.jsx
 // 매니저 「팀 평가 관리 › 동료리뷰어 승인」 (design-agent screens/eval/peer-approval.html · 2026-12-09)
 export { default as EvalPeerApprovalCanvas } from './eval/EvalPeerApprovalCanvas.jsx';
 export { default as EvalCycleSummaryCanvas } from './eval/EvalCycleSummaryCanvas.jsx';
+// PW-3750 · PW-3743 — 캘리브레이션 탭 첫 화면 사이클 박스 목록
+export { default as CalibCycleBoxes } from './eval/CalibCycleBoxes.jsx';
 export { default as EvalCycleReportCanvas } from './eval/EvalCycleReportCanvas.jsx';
 export { default as EvalReportReviewCanvas } from './eval/EvalReportReviewCanvas.jsx';
 export { default as EvalExternalDataCanvas } from './eval/EvalExternalDataCanvas.jsx';
