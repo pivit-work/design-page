@@ -28193,7 +28193,8 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
 .evs-cbx.is-folded:hover {
   background: var(--bg-secondary);
 }
-.evs-cbx.is-done .evs-cbx-name {
+/* 앱 셸의 `.evnav-shell .evc-root h3.evc-card-name` 보다 세야 끝난 박스 이름이 흐려진다(PW-3750 브라우저 확인 1). */
+.evs-cbx.evc-cycle-card.is-done h3.evs-cbx-name {
   color: var(--text-tertiary);
 }
 .evs-cbx-open {

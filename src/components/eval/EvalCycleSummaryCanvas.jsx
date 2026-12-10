@@ -603,7 +603,7 @@ const DEFAULT_LABELS = {
   cwInfoSaveFailed: '세션 정보를 저장하지 못했습니다. 다시 시도해 주세요.',
   cwDeleteBtn: '이 위원회 삭제',
   cwDeleteLastHint: '사이클에는 위원회가 1개 이상 있어야 합니다',
-  cwDeleteConfirmBody: '{name} 위원회를 지웁니다. 이 세션의 대상자는 다른 위원회가 맡지 않으면 캘리브레이션 대상에서 빠집니다.',
+  cwDeleteConfirmBody: '이 위원회({name})를 지웁니다. 이 세션의 대상자는 다른 위원회가 맡지 않으면 캘리브레이션 대상에서 빠집니다.',
   cwDeleteConfirmSubmit: '지우기',
   cwDeleteFailed: '위원회를 지우지 못했습니다. 다시 시도해 주세요.',
   cwManageSaveFailed: '위원 구성을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.',
@@ -618,6 +618,7 @@ const DEFAULT_LABELS = {
   cwDirectTransferLabel: '위원장 이양',
   cwDirectTransferPlaceholder: '이어받을 위원을 선택하세요',
   cwDirectTransferSubmit: '위원장 넘기기',
+  cwDirectTransferConfirmHr: '{name} 님을 위원장으로 바꿉니다.',
   cwDirectTransferConfirm:
     '{name}에게 위원장을 넘깁니다. 이후 내 화면은 조회 전용으로 바뀝니다.',
   cwDirectTransferConfirmSubmit: '넘기기',
@@ -3977,7 +3978,7 @@ export default function EvalCycleSummaryCanvas({
     : '';
   const showDirectTransfer =
     committeeManage &&
-    !!onTransferChair &&
+    (!!onTransferChair || hrEdit) &&
     !committeeReadOnly &&
     !committeeDirty &&
     directTransferOptions.length > 0;
@@ -3990,7 +3991,9 @@ export default function EvalCycleSummaryCanvas({
   const [committeeSaving, setCommitteeSaving] = useState(false);
   /** 서버 «세션 통째 고치기»에 싣는 값 — 만들기 창과 같은 칸 · 위원 순서는 첫 사람이 위원장. */
   const sessionConfigOf = (committeeUserIds) => {
-    const scope = {};
+    // «세션 정보» 칸이 보이지 않는 조건(조직 단위 · 옛 직책)은 그대로 실어 보낸다 — 통째 교체라 빠지면 지워진다.
+    const base = calibSessions.find((x) => x.id === sessionCommittee?.sessionId)?.scope ?? {};
+    const { departments: _d, jobLevels: _j, ...scope } = base;
     if (createDepts.length > 0) scope.departments = createDepts;
     if (createLevels.length > 0) scope.jobLevels = createLevels;
     return {
@@ -9382,6 +9385,7 @@ export default function EvalCycleSummaryCanvas({
               )}
               {committeeManage &&
                 !committeeLocked &&
+                !hrEdit &&
                 sessionCommittee?.canManage === false && (
                   <div
                     className="evs-cw-exclusion"
@@ -9465,7 +9469,7 @@ export default function EvalCycleSummaryCanvas({
                         className="evs-cw-create-hint"
                         data-testid="evs-cw-direct-transfer-confirm-text"
                       >
-                        {fmt(L.cwDirectTransferConfirm, {
+                        {fmt(hrEdit ? L.cwDirectTransferConfirmHr : L.cwDirectTransferConfirm, {
                           name: chairNameOf(directTransferTo),
                         })}
                       </div>
@@ -9488,8 +9492,17 @@ export default function EvalCycleSummaryCanvas({
                             setCommitteeError('');
                             setCommitteeSaving(true);
                             // 성공했을 때만 닫는다 — 실패하면 고른 사람이 남아 다시 누를 수 있다.
+                            // PW-3743 — 인사 담당자 · 예정: 위원장 넘기기 길(위원장만)이 아니라 세션 통째 고치기로(첫 사람 = 위원장).
                             Promise.resolve(
-                              onTransferChair(directTransferTo),
+                              hrEdit
+                                ? onSaveSessionConfig?.(
+                                    sessionCommittee.sessionId,
+                                    sessionConfigOf([
+                                      directTransferTo,
+                                      ...activeCommittee.map((m) => m.userId).filter((u) => u !== directTransferTo),
+                                    ]),
+                                  )
+                                : onTransferChair(directTransferTo),
                             ).then(
                               () => closeCreateModal(),
                               (err) => {
