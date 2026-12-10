@@ -260,7 +260,9 @@ function ComparePicker({ L, candidates, pickedIds, onPick, onClose, renderRank }
                   )}
                 </span>
                 <span className="evs-cw-cmp-picker-sub">
-                  {[r.team, r.currentGradeLabel].filter(Boolean).join(' · ')} {renderRank(r)}
+                  {[r.team, r.currentGradeLabel].filter(Boolean).join(' · ')}
+                  {(r.team || r.currentGradeLabel) && (r.jobRank || r.jobLevel || r.level) ? ' · ' : null}
+                  <span data-testid="evs-cw-cmp-picker-rank">{renderRank(r)}</span>
                 </span>
               </button>
             );
