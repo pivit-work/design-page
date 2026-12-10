@@ -795,9 +795,9 @@
 .evfb-hr-kpi .evfb-strip-value {
   font-size: var(--font-size-text-sm);
 }
-/* pivit-work PW-3757 — [전체] 창에서 고르는 줄: 맨 앞 체크칸 한 칸을 더한다(나머지 칸 폭은 그대로) */
+/* pivit-work PW-3757 — [전체] 창에서 고르는 줄: 맨 앞 체크칸을 더하고 맨 끝 버튼 칸은 뺀다(§2.6 행 구성) */
 .evfb-atrisk-cols.is-pick {
-  --evfb-cols: 20px minmax(0, 1.2fr) minmax(0, 2fr) 96px minmax(0, 1fr) 96px;
+  --evfb-cols: 20px minmax(0, 1.2fr) minmax(0, 2fr) 96px minmax(0, 1fr);
 }
 /* 24시간 안에 보낸 멤버 — 흐리게, 고를 수 없다(평가 리마인드 창 .evs-remind-row.is-sent 와 같은 0.55) */
 .evfb-row.is-cooldown {

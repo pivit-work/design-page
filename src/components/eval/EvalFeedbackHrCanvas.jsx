@@ -349,7 +349,7 @@ function AtRiskHead({ L, pick = false }) {
       <span>{L.colRoleDept}</span>
       <span>{L.colLastFeedback}</span>
       <span>{L.colManager}</span>
-      <span />
+      {!pick && <span />}
     </div>
   );
 }
@@ -393,8 +393,9 @@ function atRiskRow(m, { L, onNudge, isSent, sentAtOf, pick }) {
       ) : (
         <span className="evfb-ellipsis" title={m.managerName || undefined}>{m.managerName || '-'}</span>
       )}
-      {/* 못 누르는 이유를 말풍선으로 (정책 §3.3·§8-1). 읽기만(pivit-work PW-3286)이면 onNudge 가 없어 그리지 않는다 */}
-      {onNudge ? (
+      {/* 못 누르는 이유를 말풍선으로 (정책 §3.3·§8-1). 읽기만(pivit-work PW-3286)이면 onNudge 가 없어 그리지 않는다.
+          [전체] 고르는 줄은 버튼 칸이 없다 — 보내기는 아래 «매니저에게 보내기» 하나(§2.6 행 구성 · PW-3757) */}
+      {pick ? null : onNudge ? (
         <Tooltip content={!m.managerName ? L.noManagerTooltip : sent ? L.sentTooltip : null}>
           <Button
             type="button"
@@ -541,7 +542,9 @@ function NudgeModal({ target, channels, L, onConfirm, onClose }) {
   const bulk = target.type === 'request_bulk' ? target.plan : null;
   const collabAvail = bulk ? bulk.groups.some((g) => g.collab) : !!channels?.collab;
   const emailAvail = bulk ? bulk.groups.some((g) => g.email) : !!channels?.email;
-  const collabMissing = bulk && collabAvail ? bulk.groups.filter((g) => !g.collab).map((g) => g.managerName) : [];
+  // 협업툴도 이메일도 닿지 않는 매니저는 건너뛰므로(§8 엣지 2) 부제 수와 «이메일로만» 안내에서 뺀다
+  const reachable = bulk ? bulk.groups.filter((g) => g.collab || g.email) : [];
+  const collabMissing = bulk && collabAvail ? reachable.filter((g) => !g.collab).map((g) => g.managerName) : [];
   const [collab, setCollab] = useState(collabAvail);
   const [email, setEmail] = useState(emailAvail);
   const [busy, setBusy] = useState(false);
@@ -565,7 +568,7 @@ function NudgeModal({ target, channels, L, onConfirm, onClose }) {
         <>
           <span style={{ display: 'block', color: 'var(--text-secondary)' }} data-testid="fbhr-nudge-head">
             {bulk
-              ? fmtLabel(L.bulkSubtitle, { m: bulk.groups.length, n: bulk.groups.reduce((n, g) => n + g.members.length, 0) })
+              ? fmtLabel(L.bulkSubtitle, { m: reachable.length, n: reachable.reduce((n, g) => n + g.members.length, 0) })
               : fmtLabel(target.type === 'request' ? L.nudgeHeadRequest : L.nudgeHeadEncourage, { manager: target.targetManagerName })}
           </span>
           {target.memberName && <span style={{ display: 'block' }}>{L.nudgeMember}: {target.memberName}</span>}
@@ -672,7 +675,7 @@ function BulkResultNotice({ L, result, onResend, busy }) {
   const { sent, skipped, failed, chLabel } = result;
   return (
     <div className={`evfb-notice is-stacked ${sent.length ? 'is-success' : 'is-warning'}`} role="status" data-testid="fbhr-bulk-result">
-      {sent.length > 0 && <strong>{fmtLabel(L.bulkSentTitle, { m: sent.length, channels: chLabel })}</strong>}
+      {sent.length > 0 && <span>{fmtLabel(L.bulkSentTitle, { m: sent.length, channels: chLabel })}</span>}
       {sent.map((g) => (
         <span key={g.managerId} className="evfb-bulk-line">
           {fmtLabel(L.bulkSentLine, { manager: g.managerName, members: g.members.map((x) => x.name).join(', ') })}
