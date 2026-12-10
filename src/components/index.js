@@ -238,6 +238,7 @@ export {
   MeetingInProgressModal,
   MeetingEndConfirmModal,
   MeetingRecordContent,
+  MeetingDiscussionFigures,
   MeetingTranscript,
   RecordMaterialsFold,
   MeetingShareContent,

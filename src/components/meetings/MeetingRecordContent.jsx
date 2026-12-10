@@ -6,6 +6,7 @@ import Tooltip from '../shared/Tooltip.jsx';
 import { CheckGlyph, CloseGlyph } from '../shared/lineIcons.jsx';
 import DatePickerPopover from '../timeline/DatePickerPopover.jsx';
 import ActionPersonPopover from './ActionPersonPopover.jsx';
+import MeetingDiscussionFigures from './MeetingDiscussionFigures.jsx';
 
 /**
  * MeetingRecordContent — 회의 종료 후 "생성된 회의록" 본문.
@@ -390,13 +391,7 @@ export default function MeetingRecordContent({
                 {open && (d.body || d.figures?.length > 0) && (
                   <div className="mtg-record-discussion-body">
                     {d.body}
-                    {d.figures?.length > 0 && (
-                      <ul className="mtg-record-bullet-list mtg-record-discussion-figures">
-                        {d.figures.map((f, j) => (
-                          <li key={`${f.value}-${j}`}>{f.value} — {f.meaning}</li>
-                        ))}
-                      </ul>
-                    )}
+                    <MeetingDiscussionFigures figures={d.figures} />
                   </div>
                 )}
               </li>
