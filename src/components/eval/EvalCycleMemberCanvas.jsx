@@ -605,6 +605,9 @@ export default function EvalCycleMemberCanvas({
   // { submitted, items: [{ id, label, score, scaleMax, text, choices }] }
   // 셀프를 아직 안 냈으면 submitted=false 이고 안내 한 줄만 보인다(policy §6 예외 표).
   selfReference = null,
+  // [PW-3739] 동료 리뷰 근거 칸 맨 아래(셀프 리뷰 참조 다음)에 붙이는 블록 — 앱이 «함께한 업무»를 넘긴다.
+  // 있으면 셀프 공개가 꺼져 있어도 2단이고 제목은 «근거 · 리뷰 대상»(member policy §4.11 ② PW-3739 덧붙임).
+  evidenceExtra = null,
   // [PW-586] AI 초안을 만들 수 없는 이유. 있으면 버튼을 끄고 이유를 버튼 옆에 적는다
   // (근거가 0건인데 눌러 보게 한 뒤 실패로 알리지 않는다).
   aiDraftDisabledReason = null,
@@ -1405,15 +1408,17 @@ export default function EvalCycleMemberCanvas({
       })()
       : null;
   // [PW-2064] member policy §4.11 ② — 셀프는 2단, 동료는 셀프 참조(셀프 공개)가 있을 때만 2단, 상향은 1단.
+  // [PW-3739] 동료는 «함께한 업무»(evidenceExtra)가 있으면 셀프 공개와 관계없이 2단.
   const evidenceNode =
-    selfReference || activityNode ? (
+    selfReference || activityNode || evidenceExtra ? (
       <>
         {selfReference && <SelfReferencePanel reference={selfReference} L={L} />}
         {activityNode}
+        {evidenceExtra}
       </>
     ) : null;
-  const twoPane = !!evidenceNode && (selfReview || !!selfReference);
-  const evidenceTitle = selfReference ? L.evidencePeerTitle : L.evidenceSelfTitle;
+  const twoPane = !!evidenceNode && (selfReview || !!selfReference || !!evidenceExtra);
+  const evidenceTitle = selfReference || evidenceExtra ? L.evidencePeerTitle : L.evidenceSelfTitle;
 
   // 섹션(section) 별 그룹핑 — 등장 순서 유지.
   const sections = [];
