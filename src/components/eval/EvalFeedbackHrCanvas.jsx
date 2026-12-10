@@ -151,6 +151,7 @@ const DEFAULT_LABELS = {
   listEmpty: '검색 결과가 없습니다',
   // pivit-work PW-3757 — 피드백 필요 멤버 [전체] 창에서 골라 매니저마다 1건 보내기 (hr.policy §2.6 · §3.1 «여러 명 묶음»)
   atRiskAllTitle: '피드백 필요 멤버 전체',
+  atRiskSearch: '이름 · 조직 · 매니저로 검색',
   pickAll: '전체 선택',
   pickRow: '{name} 선택',
   pickCount: '{n}명 선택',
@@ -468,7 +469,8 @@ function ManagerHead({ L }) {
 }
 /** 한 줄 — `rank` 는 받은 목록(순위) 안의 자리라, 점수 낮은 순으로 줄 세워도 순위 숫자는 그대로다. */
 function managerRow({ r, rank }, { L, onNudge, isSent }) {
-  const sent = isSent('encourage', r.id, null);
+  // 서버가 준 «24시간 안에 보낸 시각»도 «발송됨» — 새로고침해도 남는다(§3.3 · 독려는 매니저 단위)
+  const sent = isSent('encourage', r.id, null) || !!r.encourageSentAt;
   return (
     <div key={r.id} className="evfb-row evfb-mgr-cols">
       <span className="is-num" style={{ textAlign: 'center' }}>{rank}</span>
@@ -575,6 +577,7 @@ function NudgeModal({ target, channels, L, onConfirm, onClose }) {
       closeLabel={L.close}
       canSubmit={canSend}
       busy={busy}
+      submitSpinner
       onClose={onClose}
       onSubmit={confirm}
       zIndex={1000}
@@ -654,7 +657,8 @@ function AtRiskPickFoot({ L, atRisk, picked, busy, onSend }) {
         variant="primary"
         disabled={mgrCount === 0 || busy}
         pending={busy}
-        onClick={() => onSend(rows.filter((m) => m.managerId).map((m) => m.id))}
+        // 매니저 없는 멤버도 함께 넘긴다 — 서버가 건너뛰고 결과 요약에 «담당 매니저 미지정»을 돌려준다(§2.6 · TC-FB-088)
+        onClick={() => onSend(rows.map((m) => m.id))}
         data-testid="fbhr-pick-send"
       >
         {fmtLabel(L.sendBulk, { n: rows.length, m: mgrCount })}
@@ -747,7 +751,7 @@ function FullListModal({ kind, L, atRisk, teams, managers, rowCtx, onClose, pick
       countText={count(L.unitPeople)}
       items={atRisk}
       searchText={(m) => [m.name, m.role, m.department, m.managerName].filter(Boolean).join(' ')}
-      searchPlaceholder={L.searchMembers}
+      searchPlaceholder={L.atRiskSearch}
       sortOptions={[
         { value: 'urgent', label: L.sortUrgent, compare: byUrgency },
         { value: 'name', label: L.sortName, compare: (a, b) => byName(a.name, b.name) },
@@ -884,6 +888,7 @@ export default function EvalFeedbackHrCanvas({
   const startBulk = async (memberIds) => {
     if (!memberIds.length || bulkBusy) return;
     setBulkBusy(true);
+    setBulkResult(null);
     try {
       const plan = await onPlanBulk(memberIds);
       // 목록을 연 사이 다른 HR 이 먼저 보낸 멤버는 흐림으로 바꾸고 고른 것에서 뺀다(§8 엣지 13)
@@ -1055,9 +1060,9 @@ export default function EvalFeedbackHrCanvas({
           managers={managerActivity}
           rowCtx={{ L, onNudge: readOnly ? null : openNudge, isSent, sentAtOf }}
           onClose={() => {
+            // 결과 요약은 남긴다 — 보내는 사이 창을 닫았다 열어도 방금 보낸 결과가 보인다. 다음 보내기 때 바뀐다.
             setListOpen(null);
             setPicked(new Set());
-            setBulkResult(null);
           }}
           pick={listOpen === 'atRisk' ? pick : null}
           notice={listOpen === 'atRisk' && bulkResult ? <BulkResultNotice L={L} result={bulkResult} onResend={startBulk} busy={bulkBusy} /> : null}
