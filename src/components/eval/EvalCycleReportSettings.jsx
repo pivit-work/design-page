@@ -59,6 +59,11 @@ const DEFAULT_LABELS = {
   objectionDeciderNoCalibration:
     '이 사이클은 캘리브레이션이 꺼져 있어 모든 이의를 최종 차수 평가자가 판단합니다',
   objectionGradeChangeNotice: '공개 뒤 등급이 바뀌면 인사 담당자에게 늘 알림이 갑니다(끌 수 없음)',
+  // PW-3742 · hr §8.7-A «회사 설정이 꺼져 있을 때»
+  objectionOffNotice:
+    '이 회사는 구성원 이의를 받지 않습니다. 어드민 «평가 사이클»에서 «구성원 이의 받기»를 켜면 아래 값이 쓰입니다.',
+  objectionOffOpen: '어드민 평가 사이클 열기',
+  objectionOffAskAdmin: '회사 관리자에게 요청하십시오',
   channelsTitle: '발송 채널 기본값',
   channelsHint:
     '발송은 「리포트 검수」에서 하고, 여기서 정한 값이 그 화면의 기본 선택이 됩니다.',
@@ -170,6 +175,12 @@ export default function EvalCycleReportSettings({
   objectionDecider = null,
   onChangeObjectionDecider,
   calibrationEnabled = true,
+  /**
+   * PW-3742 · hr §8.7-A — 회사가 구성원 이의를 받지 않으면 `{ onOpenAdmin? }`. 세 칸을 끄고(값은 보인다)
+   * 카드 머리 아래 안내 한 줄 + `onOpenAdmin` 이 있으면 «어드민 평가 사이클 열기» 링크, 없으면 «회사 관리자에게 요청하십시오».
+   * 안 주면(`null`) 종전대로 쓸 수 있다.
+   */
+  objectionOff = null,
   labels: providedLabels,
   /**
    * 평가 시안 `cycle-manage-report.html` — `'split'` 이면 두 열: 왼쪽 설정 판(구성 · 채널 · 이의 …),
@@ -280,6 +291,23 @@ export default function EvalCycleReportSettings({
             <EvalHintTip text={L.objectionHint} testId="evrs-objection-tip" />
           </h3>
           <Stack gap="lg">
+            {objectionOff ? (
+              <NoteText tone="read" data-testid="evrs-objection-off">
+                {L.objectionOffNotice}{' '}
+                {objectionOff.onOpenAdmin ? (
+                  <button
+                    type="button"
+                    className="evc-link-btn"
+                    onClick={() => objectionOff.onOpenAdmin()}
+                    data-testid="evrs-objection-off-open"
+                  >
+                    {L.objectionOffOpen}
+                  </button>
+                ) : (
+                  <span data-testid="evrs-objection-off-ask">{L.objectionOffAskAdmin}</span>
+                )}
+              </NoteText>
+            ) : null}
             {[
               { key: 'windowDays', label: L.objectionWindowLabel, note: L.objectionWindowNote, min: 7, max: 30, error: L.objectionWindowRange },
               { key: 'replyDays', label: L.objectionReplyLabel, note: L.objectionReplyNote, min: 1, max: 10, error: L.objectionReplyRange },
@@ -301,7 +329,7 @@ export default function EvalCycleReportSettings({
                       max={f.max}
                       className="evc-rm-field evc-rm-offset"
                       value={v ?? ''}
-                      disabled={readOnly}
+                      disabled={readOnly || !!objectionOff}
                       onChange={(e) =>
                         onChangeObjectionDays?.(f.key, e.target.value === '' ? null : Number(e.target.value))
                       }
@@ -331,7 +359,7 @@ export default function EvalCycleReportSettings({
                       name="evrs-objection-decider"
                       value={o.value}
                       checked={objectionDecider === o.value}
-                      disabled={readOnly || !calibrationEnabled}
+                      disabled={readOnly || !calibrationEnabled || !!objectionOff}
                       onChange={() => onChangeObjectionDecider?.(o.value)}
                       label={o.label}
                       data-testid={`evrs-objection-decider-${o.value}`}
