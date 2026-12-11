@@ -2181,6 +2181,10 @@
    "background": "#fef3f2 / 어두운 화면 #220905",
    "color": "#d92d20 / 어두운 화면 #f04438"
   },
+  "eval-cycle.css|.evc-type-badge.evp-unsolicited-badge": {
+    "background": "#fef6ee / 어두운 화면 #511c10",
+    "color": "#e04f16 / 어두운 화면 #f38744"
+  },
   "eval-cycle.css|.evc-mode-badge.is-muted": {
    "background": "#f3f4f6 / 어두운 화면 #48494c",
    "color": "#b1b6be / 어두운 화면 #95979b"
