@@ -6,7 +6,9 @@ import { CheckCircleIcon } from './evalIcons.jsx';
 
 /**
  * EvalCyclePeerTasksCanvas — 내가 작성해야 할 동료 리뷰 대상 목록.
- * tasks[{evaluateeId, evaluateeName, submitted}] + onSelect(evaluateeId).
+ * tasks[{evaluateeId, evaluateeName, submitted, saved?, sub?}] + onSelect(evaluateeId).
+ * [pivit-work PW-3749] sub — 이름 아래 한 줄(소속). saved — 임시저장한 답이 있고 아직 안 냈다 → 딱지 «작성 중»(labels.saved).
+ *   둘 다 안 주면 종전 모양 그대로다(셀프 · 상향 탭도 «쓸 대상 목록»으로 이 부품을 쓴다).
  * waitsForSelf — 셀프 리뷰를 아직 안 냈다(member §3.2 「셀프 완료 후 오픈」). 목록 대신 빈 상태 칸에 안내만 둔다.
  * closed — [PW-2761 · member §3.3.1 v1.57] 동료 리뷰가 닫혔다. 낸 행은 [수정] 대신 [보기](읽기 전용으로 연다),
  *   안 낸 행은 버튼 없이 회색 «기간 종료» — 누를 것이 없다. 쓸 수 없는 것을 할 수 있는 일처럼 보이지 않는다.
@@ -27,6 +29,8 @@ const DEFAULT_LABELS = {
   closed: '기간 종료',
   done: '제출 완료',
   pending: '미작성',
+  // [PW-3749] saved 인 줄의 딱지 글
+  saved: '작성 중',
   // [PW-2685] 목록 위 진행 줄. {{total}}·{{done}} 자리는 굵게 그린다.
   progress: '{{total}}명 중 {{done}}명 제출 완료',
 };
@@ -86,6 +90,8 @@ export default function EvalCyclePeerTasksCanvas({
           </div>
         ) : (
           <section className="evpt-card" data-testid="evpt-list">
+            {/* [pivit-work PW-3749] labels.progress 를 비우면 진행 줄을 그리지 않는다 — 셀프 리뷰 탭처럼 본인 한 줄인 목록 */}
+            {L.progress && (
             <div className="evpt-head">
               <span className="evpt-count" data-testid="evpt-progress">
                 <ProgressText template={L.progress} total={tasks.length} done={doneCount} />
@@ -97,16 +103,24 @@ export default function EvalCyclePeerTasksCanvas({
                 />
               </span>
             </div>
+            )}
             <div className="evpt-rows">
               {tasks.map((t) => (
                 <div className="evpt-row" key={t.evaluateeId} data-testid="evpt-row">
                   <span className="evpt-avatar" aria-hidden>
                     {String(t.evaluateeName || t.evaluateeId || '?').slice(0, 1)}
                   </span>
-                  <span className="evpt-name">{t.evaluateeName || t.evaluateeId}</span>
+                  {t.sub ? (
+                    <span className="evpt-who">
+                      <span className="evpt-name">{t.evaluateeName || t.evaluateeId}</span>
+                      <span className="evpt-sub" data-testid="evpt-sub">{t.sub}</span>
+                    </span>
+                  ) : (
+                    <span className="evpt-name">{t.evaluateeName || t.evaluateeId}</span>
+                  )}
                   <StatusBadge className={`evc-status-badge evpt-badge tone-${t.submitted ? 'success' : 'neutral'}`}>
                     {t.submitted && <CheckCircleIcon size={12} />}
-                    {t.submitted ? L.done : L.pending}
+                    {t.submitted ? L.done : t.saved ? L.saved : L.pending}
                   </StatusBadge>
                   {closed && !t.submitted ? (
                     <span className="evpt-closed" data-testid="evpt-closed">

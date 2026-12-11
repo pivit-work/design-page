@@ -19093,6 +19093,22 @@ button.evm-ai-source {
   font-weight: 700;
   color: var(--fg-primary);
 }
+/* [pivit-work PW-3749] 이름 아래 소속 한 줄 — 이름(.evpt-name)과 한 묶음. 글씨는 큰 창 머리 «누구» 아래 줄(.evm-who-sub)과 같은 크기,
+   색은 꼭 읽을 글이라 보조 글(--text-secondary) */
+.evpt-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.evpt-sub {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-secondary);
+}
 .evpt-badge {
   display: inline-flex;
   align-items: center;

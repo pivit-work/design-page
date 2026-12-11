@@ -34,6 +34,8 @@ import Button from '../shared/Button.jsx';
  *   폼을 쓸 수 없는 상태(시작 전 · 종료 · 리더 없음 등)는 창이 아니라 본문 자리에 그대로 선다.
  * - onSelectSheet(leaderId): [PW-2784] 평가지가 둘 이상(data.sheets — 겸직한 사람의 주 소속 조직장 · 겸직 쪽 조직장)일 때
  *   다른 장의 [평가지 열기]를 눌렀다. 장마다 따로 제출한다. 대상 카드를 장마다 한 장씩 세우고, 지금 쓰는 장만 아래에 폼을 연다.
+ * - rail, onDirtyChange: [pivit-work PW-3749] 작성 폼(EvalCycleMemberCanvas)에 그대로 넘긴다 — 큰 창 왼쪽 대상 목록
+ *   (EvalPeerQueueCard · 리더가 둘 이상일 때)과 «저장하지 않은 편집» 알림. 안 주면 종전 그대로.
  */
 
 const DEFAULT_LABELS = {
@@ -276,6 +278,8 @@ export default function EvalUpwardReviewCanvas({
   progressChips = true,
   // 창 모양 — 'pds' 면 셀프 · 동료 리뷰 작성 창과 같은 시안 모양(EvalCycleMemberCanvas `sheetLook`). 기본은 종전대로.
   sheetLook = 'default',
+  rail = null,
+  onDirtyChange,
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
 
@@ -422,6 +426,8 @@ export default function EvalUpwardReviewCanvas({
       aiDraftAllButton={aiDraftAllButton}
       progressChips={progressChips}
       sheetLook={sheetLook}
+      rail={rail}
+      onDirtyChange={onDirtyChange}
       // 항목별 공개 안내는 앱이 항목 설정으로 조립한 글(visibilityNote)이 있을 때만 그린다 — 없으면 그 줄은
       // 옛 항목 필드(visibleToRoles)를 읽어 「피평가자 본인에게도 공개됩니다」라고 적어 위 익명 안내와 반대로
       // 말한다. [PW-2426] 구성원 정책 §5U.3-A ②-A · 항목 이름 줄(②)도 같은 자리에 붙는다.

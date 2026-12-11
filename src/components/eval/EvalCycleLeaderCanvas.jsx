@@ -1715,8 +1715,9 @@ export default function EvalCycleLeaderCanvas({
       )}
       <div className="evlr-head-titles">
         <h1 className={`evc-title${titleHelp ? ' tvh-title-row' : ''}`} data-testid="evl-title">
-          {/* 큰 창은 왼쪽 칸이 «하향 리뷰 작성» 을 말하므로 머리는 이름만(동료 리뷰 창과 같은 머리) */}
-          {onClose && evaluateeName ? evaluateeName : titleText}
+          {/* 큰 창은 왼쪽 칸이 «하향 리뷰 작성» 을 말하므로 머리는 이름만(동료 리뷰 창과 같은 머리).
+              왼쪽 칸이 없는 창(pivit-work PW-3749 — 하향은 사람을 바꾸는 목록을 두지 않는다)은 «· 하향 리뷰 · 2차» 를 그대로 둔다 */}
+          {onClose && rail && evaluateeName ? evaluateeName : titleText}
           {titleHelp}
           {/* PW-2440 — 1on1 «열람모드»(.ood-mode)·캘리브레이션 «조회 전용»(.evs-cw-mode)과 같은 딱지. */}
           {readOnlyView && (
