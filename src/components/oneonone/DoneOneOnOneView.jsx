@@ -420,7 +420,8 @@ function AnalysisBanner({ state, L, icons, baseUrl, retry, summaryRetry, replay,
             size="sm"
             className="ono-done-banner-btn"
             onClick={binding.onRetry}
-            disabled={binding.retrying}
+            // 읽기 전용 회차(§21.7)는 호스트가 `disabled` 로 흐리게 잠근다 (PW-3780).
+            disabled={binding.retrying || binding.disabled}
             data-testid="ono-done-banner-retry"
           >
             {binding.retrying ? <span className="dp-busy-inline"><Spinner size={12} />{L.bannerRetrying}</span> : L.bannerRetry}
@@ -1642,6 +1643,7 @@ export default function DoneOneOnOneView({
    * 회차만 봐서는 「아직 오는 중」과 「영영 안 온다」를 구분할 수 없다 — 둘 다 요약이
    * 없는 모습이 같기 때문이다. 그 판정은 폴링을 도는 소비처만 할 수 있어서 prop 으로
    * 받는다. `stalled` 면 배너가 「만들지 못했습니다 + 다시 시도」로 바뀐다.
+   * `disabled` 면 [다시 시도]를 흐리게 잠근다(읽기 전용 회차 · `transcription` 도 같다).
    * `skippedNotice`(노드)를 주면 AI 횟수 소진으로 건너뛴 것이다 — 띠를 그리지 않고 요약 카드의
    * 요약 자리에 그 노드(결제 안내 + [다시 시도])를 둔다. 요약이 오면 무시한다 (PW-3780).
    */
