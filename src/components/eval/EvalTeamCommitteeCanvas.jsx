@@ -124,9 +124,15 @@ export default function EvalTeamCommitteeCanvas({
   onOpenWorkspace,
   onRetry,
   onRetryDetail,
+  /**
+   * 다른 화면의 탭 안에 넣을 때(앱 «팀 평가 관리» 탭 판) — 뿌리에 화면 틀 `.evc-root`(고정 위치 · 자체 스크롤)를 두지 않는다.
+   * 감싸는 화면이 이미 `.evc-root` 라, 두 겹이면 이 판이 탭 줄 위로 떠 덮는다(PW-3759). 판 · 줄 모양은 그대로다.
+   */
+  embedded = false,
   labels: providedLabels,
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
+  const rootClass = embedded ? 'evtcx-root' : 'evc-root evtcx-root';
   const labelOf = (key) => grades.find((g) => g.gradeKey === key)?.label ?? '-';
   const tone = (key) => gradeTextTone(key, grades);
   const flow = (from, to, size = 'evtcx-xs', withFirst = true) => (
@@ -140,14 +146,14 @@ export default function EvalTeamCommitteeCanvas({
 
   if (!calibrationEnabled) {
     return (
-      <div className="evc-root evtcx-root">
+      <div className={rootClass}>
         <EvalPageEmpty fill data-testid="evtcm-calib-off" title={invitedWhileOff ? L.calibOffInvited : L.calibOff} />
       </div>
     );
   }
   if (state === 'error') {
     return (
-      <div className="evc-root evtcx-root">
+      <div className={rootClass}>
         <div className="evtcx-empty" data-testid="evtcm-list-error">
           <p className="evtcx-empty-title">{L.listError}</p>
           {onRetry && (
@@ -166,7 +172,7 @@ export default function EvalTeamCommitteeCanvas({
   const subject = subjects.find((s) => s.id === selectedSubjectId) || subjects[0] || null;
 
   return (
-    <div className="evc-root evtcx-root">
+    <div className={rootClass}>
       {autoChair && (
         <p className="evtcx-notice" data-testid="evtcm-auto-chair">
           <AlertIcon size={20} />
