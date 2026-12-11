@@ -36,7 +36,7 @@ import EmptyPaper from '../shared/EmptyPaper.jsx';
 const MIN_REASON = 20;
 
 const DEFAULT_LABELS = {
-  title: '자발적 동료 리뷰 신청',
+  title: '자발적 리뷰 신청',
   subtitle:
     '지정받지 않았지만 리뷰를 써주고 싶은 동료를 신청할 수 있습니다. 신청은 담당 매니저 채택 후 확정됩니다.',
   guideTitle: '자발적 리뷰란?',
@@ -66,21 +66,21 @@ const DEFAULT_LABELS = {
   submit: '신청 제출',
   submitCount: '신청 제출 ({{n}}건)',
   submitting: '제출 중…',
-  submitHint: '{{n}}건을 매니저에게 채택 검토 요청합니다',
+  submitHint: '{{n}}건을 매니저에게 신청합니다',
   submitEmpty: '먼저 신청을 담아주세요',
   submitError: '신청을 보내지 못했습니다. 담은 목록은 그대로 있으니 잠시 후 다시 제출해 주세요.',
   doneTitle: '자발적 리뷰 신청 완료',
-  doneStatus: '매니저 채택 검토 대기',
+  doneStatus: '채택 대기',
   doneBody:
-    "매니저에게 채택 검토 요청이 전달되었습니다. 진행 상태는 아래 '내 신청 내역'에서 확인할 수 있습니다.",
+    "매니저에게 신청이 전달되었습니다. 지금은 채택 대기입니다. 진행 상태는 아래 '내 신청 내역'에서 확인할 수 있습니다.",
   historyTitle: '내 신청 내역',
   historyCount: '{{n}}건',
-  historySub: '이번 사이클에 내가 제출한 자발적 리뷰 신청과 매니저 검토 상태입니다.',
+  historySub: '이번 사이클에 내가 제출한 자발적 리뷰 신청과 채택 상태입니다.',
   historyEmpty: '아직 신청 내역이 없습니다.',
   historyFailed: '신청 내역을 불러오지 못했습니다. 잠시 후 다시 열어 주세요.',
   historyRequestedAt: '{{date}} 신청',
   excludeReason: '제외 사유: {{reason}}',
-  statusPending: '매니저 검토 대기',
+  statusPending: '채택 대기',
   statusApproved: '채택됨 · 리뷰 작성 요청',
   statusDeclined: '제외됨',
   statusUnknown: '상태 확인 중',

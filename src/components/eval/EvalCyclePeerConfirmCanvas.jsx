@@ -96,7 +96,7 @@ const DEFAULT_LABELS = {
   remindSentHint: '24시간이 지나면 다시 보낼 수 있습니다',
   // §6.3.1 자발적 신청 — 출처 배지 · 카드 머리 대기 배지
   modeUnsolicited: '자발적',
-  unsolicitedPending: '자발적 리뷰 {{count}}건 검토 대기',
+  unsolicitedPending: '자발적 리뷰 {{count}}건 채택 대기',
   remove: '제외',
   restore: '복원',
   modeAiRecommend: 'AI 추천',
@@ -115,10 +115,10 @@ const DEFAULT_LABELS = {
   /** PW-1845 — 리뷰어가 퇴사해 빠졌다(인사담당자가 대체 리뷰어를 넣으면 «대체됨»). */
   statusReviewerResigned: '퇴사로 빠짐',
   statusResignedReplaced: '퇴사로 대체됨',
-  // F3 자발적 요청 대기
-  unsolicitedTitle: '자발적 리뷰 신청 대기',
+  // F3 자발적 리뷰 채택 대기
+  unsolicitedTitle: '자발적 리뷰 채택 대기',
   unsolicitedSub: '팀원이 직접 신청한 동료 리뷰입니다. 채택하면 리뷰어에게 작성 요청이 발송됩니다.',
-  unsolicitedBadge: '자발적 요청',
+  unsolicitedBadge: '자발적',
   volunteerArrow: '리뷰 대상',
   reasonLabel: '신청 사유',
   adopt: '채택',
@@ -190,8 +190,8 @@ function PeerGroupCard({
   const requestState = group.requestState ?? 'sent';
   const allSubmitted =
     group.confirmed && requestState === 'sent' && keptCount > 0 && submittedCount === keptCount;
-  // §6.3.1 아직 채택하지 않은 자발적 신청 — 접혀 있어도 머리에서 보이게 센다.
-  const pendingCount = group.confirmed ? 0 : group.nominees.filter((n) => n.status === 'pending_leader_review').length;
+  // §6.3.1 · §6.4-B 아직 채택하지 않은 자발적 신청 — 확정 뒤에도 접혀 있어도 머리에서 보이게 센다.
+  const pendingCount = group.nominees.filter((n) => n.status === 'pending_leader_review').length;
   // §6.4.1 — 확정 뒤에는 확정 명단만 보인다(뺀 후보는 숨긴다).
   const shown = group.confirmed
     ? group.nominees.filter((n) => !REMOVED.has(n.status))
@@ -389,11 +389,14 @@ function PeerGroupCard({
                 >
                   {L[MODE_KEY[n.assignMode]] ?? n.assignMode}
                 </StatusBadge>
-                <StatusBadge className={`evc-status-badge tone-${statusTone}`}>
-                  {statusText}
-                </StatusBadge>
-                {/* §6.3.1 자발적 신청은 「채택」 — 이 리더가 채택할 수 있는 신청(대기열에 있는 것)만 */}
-                {!group.confirmed && pending && adoptableIds?.has(n.id) && (
+                {/* §6.4-B 확정 뒤 채택 대기 행에는 제출 상태 배지를 두지 않는다 */}
+                {!(group.confirmed && pending) && (
+                  <StatusBadge className={`evc-status-badge tone-${statusTone}`}>
+                    {statusText}
+                  </StatusBadge>
+                )}
+                {/* §6.3.1 자발적 신청은 「채택」 — 이 리더가 채택할 수 있는 신청(대기열에 있는 것)만 · §6.4-B 확정 뒤에도 */}
+                {pending && adoptableIds?.has(n.id) && (
                   <>
                     <button type="button" className="evc-btn is-ghost" onClick={() => onReject?.(n.id)} data-testid="evp-row-reject">
                       {L.reject}
@@ -415,7 +418,7 @@ function PeerGroupCard({
                   </button>
                 )}
                 {/* PW-1769 §6.4.1 — 안 낸 동료에게 리마인더. 보낸 뒤 24시간은 같은 자리에 누를 수 없는 「발송됨」. */}
-                {group.confirmed && onRemind && !notRequested && n.status !== 'completed' && (n.reminded || n.remindable) && (
+                {group.confirmed && onRemind && !pending && !notRequested && n.status !== 'completed' && (n.reminded || n.remindable) && (
                   <button
                     type="button"
                     className="evc-btn is-ghost is-sm"

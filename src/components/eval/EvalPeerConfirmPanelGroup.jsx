@@ -122,7 +122,7 @@ export default function EvalPeerConfirmPanelGroup({
             const pending = n.status === 'pending_leader_review';
             const notRequested = n.requestState === 'pending' || n.requestState === 'not_sent';
             // 확정 뒤에만 동료별 진행을 보인다(§6.4.1). 확정 전 줄은 출처와 손잡이만(시안).
-            const status = group.confirmed
+            const status = group.confirmed && !pending
               ? notRequested
                 ? { text: n.requestState === 'pending' ? L.statusNotRequested : L.statusNotSent, tone: 'neutral' }
                 : n.status === 'completed'
@@ -143,7 +143,7 @@ export default function EvalPeerConfirmPanelGroup({
                 </span>
                 <span className="evp-row-actions">
                   {status && <span className={`evts-status evts-status--${status.tone}`}>{status.text}</span>}
-                  {!group.confirmed && pending && adoptableIds?.has(n.id) && (
+                  {pending && adoptableIds?.has(n.id) && (
                     <>
                       {L.pendingIntent && <span className="evts-role">{L.pendingIntent}</span>}
                       <Button variant="secondary" size="sm" onClick={() => onAdopt?.(n.id)} data-testid="evp-row-adopt">
@@ -159,7 +159,7 @@ export default function EvalPeerConfirmPanelGroup({
                       {L.remove}
                     </Button>
                   )}
-                  {group.confirmed && onRemind && !notRequested && n.status !== 'completed' && (n.reminded || n.remindable) && (
+                  {group.confirmed && onRemind && !pending && !notRequested && n.status !== 'completed' && (n.reminded || n.remindable) && (
                     <Button
                       variant="ghost"
                       size="sm"
