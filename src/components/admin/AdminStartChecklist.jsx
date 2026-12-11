@@ -26,8 +26,10 @@ import Skeleton from '../shared/Skeleton.jsx';
  * }>} steps
  * @param {boolean} allDone 세는 단계가 모두 끝남 — 카드가 한 줄로 접힌다
  * @param {{ title: string, pill: string, hide: string, allDone: string, loadFailed: string, retry: string, leaveGroup: string }} labels
+ * @param {import('react').ReactNode} [headAction] 머리 오른쪽, 알약과 [숨기기] 사이에 두는 동작 — 다 불러온 때만 그린다
+ *   (pivit-work PW-3661 «AI와 함께 설정하기» · spec-onboarding §8.9 «여는 곳»). 한 줄로 접힌 카드에는 그리지 않는다.
  */
-export default function AdminStartChecklist({ state, steps = [], allDone = false, labels, onHide, onRetry }) {
+export default function AdminStartChecklist({ state, steps = [], allDone = false, labels, headAction, onHide, onRetry }) {
   const hideButton = (
     <Button variant="ghost" size="sm" onClick={onHide} data-testid="admin-start-checklist-hide">
       {labels.hide}
@@ -59,6 +61,7 @@ export default function AdminStartChecklist({ state, steps = [], allDone = false
                 {labels.pill}
               </StatusBadge>
             )}
+            {state === 'ready' && headAction}
             {hideButton}
           </div>
         </div>
