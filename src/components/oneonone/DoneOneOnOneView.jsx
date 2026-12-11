@@ -541,7 +541,7 @@ function StaleSummaryBanner({ staleSummary, L, icons, baseUrl }) {
           size="sm"
           className="ono-done-banner-btn"
           onClick={staleSummary.onRegenerate}
-          disabled={staleSummary.regenerating}
+          disabled={staleSummary.regenerating || staleSummary.disabled}
           data-testid="ono-done-stale-summary-regenerate"
         >
           {L.staleSummaryRegenerate}
@@ -1103,7 +1103,7 @@ function TranscriptPreview({ session, L, icons, baseUrl, jumpBinding, speakerEdi
                     type="button"
                     className="ono-mem-evidence-speaker ono-done-speaker-toggle"
                     onClick={() => speakerEdit.onToggle(i)}
-                    disabled={speakerEdit.pendingIndex != null || !!speakerEdit.busy}
+                    disabled={speakerEdit.pendingIndex != null || !!speakerEdit.busy || !!speakerEdit.disabled}
                     title={L.speakerToggleHint}
                     aria-label={fill(L.speakerToggleAria, {
                       speaker: line.speaker === 'host' ? L.roleManager : L.roleMember,
