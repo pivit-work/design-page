@@ -10,6 +10,8 @@ import ModalShell from '../shared/ModalShell.jsx';
 import Button from '../shared/Button.jsx';
 import SearchInput from '../shared/SearchInput.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
+import Checkbox from '../shared/Checkbox.jsx';
+import Skeleton from '../shared/Skeleton.jsx';
 import Chip from '../shared/Chip.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
 import { ChevronDownIcon, ChevronRightIcon, LockIcon } from './evalIcons.jsx';
@@ -144,9 +146,7 @@ export function CalibCompareCheck({ L, row, cmp }) {
       title={blocked ? L.cwCmpFullHint : undefined}
       onMouseEnter={blocked ? () => cmp.showFullHint() : undefined}
     >
-      <input
-        type="checkbox"
-        className="dp-control dp-check-input"
+      <Checkbox
         checked={on}
         aria-disabled={blocked || undefined}
         aria-label={fmt(L.cwCmpPick, { name: row.name })}
@@ -358,8 +358,8 @@ export function CalibCompareModal({
           <div key={p.memberId} className="evs-cw-cmp-cell is-colhead" data-testid="evs-cw-cmp-col" aria-busy={loading(p.memberId) || undefined}>
             {loading(p.memberId) ? (
               <div data-testid="evs-cw-cmp-head-skeleton">
-                <div className="evs-cw-cmp-skel" />
-                <div className="evs-cw-cmp-skel" />
+                <Skeleton height={12} className="evs-cw-cmp-wait" />
+                <Skeleton height={12} className="evs-cw-cmp-wait" />
               </div>
             ) : (
               <>
@@ -432,7 +432,7 @@ export function CalibCompareModal({
           ...people.map((p) => (
             <div key={`${line.key}-${p.memberId}`} className="evs-cw-cmp-cell" data-testid={`evs-cw-cmp-${line.key}`}>
               {/* §4.6 «불러오는 중» — 그 열은 요약 자리도 회색 줄, 등급 선택은 받은 뒤에 선다. */}
-              {loading(p.memberId) ? <div className="evs-cw-cmp-skel" data-testid="evs-cw-cmp-summary-skeleton" /> : line.render(p)}
+              {loading(p.memberId) ? <Skeleton height={12} className="evs-cw-cmp-wait" data-testid="evs-cw-cmp-summary-skeleton" /> : line.render(p)}
             </div>
           )),
           pad && <div key={`${line.key}-pad`} className="evs-cw-cmp-cell is-pad" />,
@@ -470,8 +470,8 @@ export function CalibCompareModal({
                     } else if (!detail) {
                       body = (
                         <div aria-busy="true" data-testid="evs-cw-cmp-skeleton">
-                          <div className="evs-cw-cmp-skel" />
-                          <div className="evs-cw-cmp-skel" />
+                          <Skeleton height={12} className="evs-cw-cmp-wait" />
+                          <Skeleton height={12} className="evs-cw-cmp-wait" />
                         </div>
                       );
                     } else {
