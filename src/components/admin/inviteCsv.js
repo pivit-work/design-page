@@ -507,6 +507,8 @@ export const INVITE_CSV_DEFAULT_LABELS = {
   csvErrManagerUnknown: "상급자 '{value}'은(는) 회사에도 이 파일에도 없는 사람이에요",
   csvErrManagerSelf: '자기 자신을 상급자로 둘 수 없어요',
   csvErrLeaderFormat: '조직장은 조직경로와 같은 개수의 Y/N 을 | 로 이어 적어 주세요',
+  csvErrLeaderNoOrg: '조직장은 소속을 지정한 행에만 쓸 수 있어요',
+  csvErrLeaderCount: '조직경로와 조직장 열의 개수가 달라요',
   csvErrTooLong: '{column} 칸은 {max}자까지 적을 수 있어요',
   csvErrTooManyItems: '{column} 칸은 {max}개까지 적을 수 있어요',
   csvErrItemTooLong: '{column} 칸의 값 하나는 {max}자까지 적을 수 있어요',
@@ -1087,8 +1089,13 @@ export function resolveInviteCsvRow(row, ctx) {
   }
 
   const flags = splitList(v.leader).map(leaderFlag);
-  const leaderOk = flags.length === 0
-    || (flags.length === slots.length && flags.every((f) => f !== null));
+  /* 조직장 열이 틀린 까닭을 가른다(정책서 V13 · pivit-work PW-3705) — 소속이 빈 줄 / 개수가 다름 / Y·N 이 아닌 값.
+     한 문구로 내면 소속을 빠뜨린 어드민이 Y/N 개수만 고치다 원인을 못 찾았다. */
+  const leaderIssue = flags.length === 0 ? null
+    : slots.length === 0 ? 'noOrg'
+      : flags.length !== slots.length ? 'count'
+        : flags.some((f) => f === null) ? 'format' : null;
+  const leaderOk = leaderIssue === null;
   const leaderTeamIds = leaderOk
     ? [...new Set(slots.filter((s, i) => s.id && flags[i]).map((s) => s.id))]
     : [];
@@ -1098,6 +1105,7 @@ export function resolveInviteCsvRow(row, ctx) {
     unresolvedPaths,
     primaryTeamId,
     leaderOk,
+    leaderIssue,
     leaderTeamIds,
     // 재입사자는 권한 칸을 무시하고 멤버로 보낸다(V17 · PW-1355)
     role: ctx.rehireEmails?.has(normEmail(v.email)) ? 'member' : resolveRole(v.role, ctx.labels),
@@ -1234,7 +1242,9 @@ export function inviteCsvIssues(row, ctx) {
     add('orgPath', ctx.ambiguousOrgName?.(p) ? l.csvErrOrgNameAmbiguous : fmtCsv(l.csvErrOrgPathNotFound, { path: p }));
   }
   if (r.teamIds.length >= 2 && !r.primaryTeamId) add('primaryPath', l.errPrimaryTeam);
-  if (!r.leaderOk) add('leader', l.csvErrLeaderFormat);
+  if (r.leaderIssue === 'noOrg') add('leader', l.csvErrLeaderNoOrg);
+  else if (r.leaderIssue === 'count') add('leader', l.csvErrLeaderCount);
+  else if (r.leaderIssue) add('leader', l.csvErrLeaderFormat);
 
   // 개인·매니저·HRBP 메일도 초대 메일 칸과 같은 판정(앱이 넘긴 emailValid)으로 본다 (앱 PW-2413). emailOk 는 모양만 봐서
   // 한글이 섞인 개인 메일을 받았고, 서버도 그 칸은 글자만 봐 메일이 안 가는 주소가 저장됐다.
