@@ -403,6 +403,9 @@ function AnalysisBanner({ state, L, icons, baseUrl, retry, summaryRetry, replay,
     );
   }
   // `failed-summarized` — 메모로 만든 요약은 왔지만 대화는 받아쓰지 못했다 (PW-2630). 같은 띠다.
+  // AI 횟수 소진으로 요약을 건너뛴 회차 — 실패가 아니라 결제 안내 몫이다. 띠는 그리지 않고,
+  // 호스트가 준 안내가 요약 카드의 요약 자리에 들어간다 (policy §7.6 · tier-gating §6.6 «오류가 아니다» · PW-3780).
+  if (state === 'summary-skipped') return null;
   if (state === 'failed' || state === 'failed-summarized' || state === 'summary-failed') {
     const summaryStalled = state === 'summary-failed';
     const binding = summaryStalled ? summaryRetry : retry;
@@ -578,7 +581,7 @@ function SummaryBlock({ label, items, testid, render }) {
   );
 }
 
-function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer }) {
+function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer, skippedNotice }) {
   // 「접기」 (16954:15137) — 접힌 동안도 카드 머리는 남아 다시 펼 수 있다.
   const [open, setOpen] = useState(true);
   const summary = session.aiSummary ?? '';
@@ -591,7 +594,8 @@ function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer }) {
     !has(followUps) &&
     !has(patterns) &&
     !pending &&
-    !recordingPlayer
+    !recordingPlayer &&
+    !skippedNotice
   ) {
     return null;
   }
@@ -618,9 +622,16 @@ function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer }) {
       {open && (
         <>
           {recordingPlayer}
-          <div className="ono-done-item ono-done-summary" data-testid="ono-done-summary">
-            {summary ? summary : <span className="ono-mem-hint">{L.summaryPending}</span>}
-          </div>
+          {!summary && skippedNotice ? (
+            // 요약 자리에 호스트의 결제 안내(+ [다시 시도])를 그대로 둔다 (PW-3780).
+            <div className="ono-done-item" data-testid="ono-done-summary-skipped">
+              {skippedNotice}
+            </div>
+          ) : (
+            <div className="ono-done-item ono-done-summary" data-testid="ono-done-summary">
+              {summary ? summary : <span className="ono-mem-hint">{L.summaryPending}</span>}
+            </div>
+          )}
 
           {has(decisions) && (
             <SummaryBlock
@@ -1631,6 +1642,8 @@ export default function DoneOneOnOneView({
    * 회차만 봐서는 「아직 오는 중」과 「영영 안 온다」를 구분할 수 없다 — 둘 다 요약이
    * 없는 모습이 같기 때문이다. 그 판정은 폴링을 도는 소비처만 할 수 있어서 prop 으로
    * 받는다. `stalled` 면 배너가 「만들지 못했습니다 + 다시 시도」로 바뀐다.
+   * `skippedNotice`(노드)를 주면 AI 횟수 소진으로 건너뛴 것이다 — 띠를 그리지 않고 요약 카드의
+   * 요약 자리에 그 노드(결제 안내 + [다시 시도])를 둔다. 요약이 오면 무시한다 (PW-3780).
    */
   summary,
   /**
@@ -1781,8 +1794,13 @@ export default function DoneOneOnOneView({
   // 요약이 이미 있으면 `stalled` 여도 확정 상태다 — 재시도로 받아 온 뒤 배너가
   // 계속 실패를 말하면 이미 나온 산출물이 가려진다.
   const rawBannerState = doneBannerState(session);
-  const bannerState =
-    summary?.stalled && isDonePending(rawBannerState) ? 'summary-failed' : rawBannerState;
+  // 한도로 건너뛴 요약(`summary.skippedNotice`)은 요약이 오기 전까지 띠 대신 요약 자리가 말한다 (PW-3780).
+  const summarySkipped = !!summary?.skippedNotice && isDonePending(rawBannerState);
+  const bannerState = summarySkipped
+    ? 'summary-skipped'
+    : summary?.stalled && isDonePending(rawBannerState)
+      ? 'summary-failed'
+      : rawBannerState;
 
   const date = formatDate ? formatDate(heldAtOf(session)) : null;
   const duration =
@@ -1848,8 +1866,9 @@ export default function DoneOneOnOneView({
         L={L}
         icons={I}
         baseUrl={baseUrl}
-        pending={isDonePending(bannerState)}
+        pending={!summarySkipped && isDonePending(bannerState)}
         recordingPlayer={recordingPlayer}
+        skippedNotice={summarySkipped ? summary.skippedNotice : null}
       />
 
       <OkrSelfCard rows={okrSelf} L={L} icons={I} baseUrl={baseUrl} />
