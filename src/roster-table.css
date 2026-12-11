@@ -209,7 +209,19 @@ html.dp-reorder-dragging * {
 }
 
 .rt-table td.rt-empty {
-  padding: 32px 12px;
+  padding: 0;
   text-align: center;
-  color: var(--text-tertiary);
+  /* 빈 줄 안내는 꼭 읽을 글이라 흐린 회색(tertiary)이 아니라 설명 글 색이다(PW-3723). */
+  color: var(--text-secondary);
+  /* 글을 줄이는 표(is-nowrap)의 칸 잘림을 풀어야 안쪽 칸이 틀에 붙는다 — 잘린 칸 안에서는 sticky 가 듣지 않는다. */
+  overflow: visible;
+}
+/* 안 여백(위아래 32 · 옆 12)은 칸에서 이 안쪽으로 옮겼다 — 값은 그대로다. 표가 틀보다 넓으면 보이는 틀 폭으로
+   왼쪽에 붙어 글이 보이는 자리 가운데에 온다(PW-3723 · 폭은 RosterTable 이 --rt-view-w 로 넘긴다). */
+.rt-empty-pin {
+  position: sticky;
+  left: 0;
+  box-sizing: border-box;
+  width: var(--rt-view-w, auto);
+  padding: var(--spacing-4xl) var(--spacing-lg);
 }

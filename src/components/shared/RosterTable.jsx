@@ -77,6 +77,7 @@
  * @param {string}  [props.scrollTestId]    스크롤 틀 `data-testid`
  * @param {string}  [props.ariaLabel]
  */
+import { useEffect, useRef } from 'react';
 export default function RosterTable({
   columns,
   rows = [],
@@ -123,6 +124,25 @@ export default function RosterTable({
   const stickyProps = (col, extra = {}) =>
     (stickyLeft.has(col.key) ? { ...extra, stickyLeft: stickyLeft.get(col.key) } : extra);
 
+  /* 빈 줄 안내는 표 전체 폭이 아니라 **지금 보이는 틀** 가운데에 둔다(PW-3723). 열이 많아 표가 틀보다
+     넓으면 한 줄 전체(colSpan) 가운데가 틀 오른쪽 밖에 그려져 «빈 표»만 보였다. 틀의 보이는 폭을
+     `--rt-view-w` 로 넘기면 `.rt-empty-pin` 이 그 폭으로 왼쪽에 붙어(sticky) 옆으로 밀어도 따라온다.
+     부르는 쪽이 줄을 직접 그리는 표(`RosterTable.Empty` 를 children 에 둔 것)도 같은 값을 물려받는다. */
+  const scrollRef = useRef(null);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || scroll === 'none' || typeof ResizeObserver === 'undefined') return undefined;
+    const sync = () => el.style.setProperty('--rt-view-w', `${el.clientWidth}px`);
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    // 틀 없는 모양으로 바뀌면 옛 폭이 남아 빈 줄 칸이 표를 넓히지 않게 지운다
+    return () => {
+      ro.disconnect();
+      el.style.removeProperty('--rt-view-w');
+    };
+  }, [scroll]);
+
   const body = columns ? (
     <>
       <RosterHead>
@@ -155,6 +175,7 @@ export default function RosterTable({
     <div className={rootClass} data-testid={testId}>
       {caption != null && <p className="rt-caption">{caption}</p>}
       <div
+        ref={scrollRef}
         className={scrollClass}
         data-testid={scrollTestId}
         style={scroll === 'both' && maxHeight != null ? { maxHeight } : undefined}
@@ -271,7 +292,9 @@ function RosterGroupRow({ colSpan, children, ...rest }) {
 function RosterEmpty({ colSpan, children, ...rest }) {
   return (
     <tr>
-      <td colSpan={colSpan} className="rt-empty" {...rest}>{children}</td>
+      <td colSpan={colSpan} className="rt-empty" {...rest}>
+        <div className="rt-empty-pin">{children}</div>
+      </td>
     </tr>
   );
 }
