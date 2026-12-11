@@ -24,4 +24,6 @@
   font-variant-numeric: tabular-nums;
   font-size: var(--font-size-text-sm, 13px);
   color: var(--text-tertiary);
+  /* 옆 패널이 본문을 좁혀도 «1 / 8»이 세 줄로 꺾이지 않게 (pivit-work PW-3661) */
+  white-space: nowrap;
 }
