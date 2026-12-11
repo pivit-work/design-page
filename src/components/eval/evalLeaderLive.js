@@ -8,8 +8,11 @@
  * 🔴 열림(state)은 서버만 정한다 — 화면이 아래 차수 제출 여부로 다시 재지 않는다(§5.13.6 「서버 판정」).
  */
 
-/** 캘리브레이션이 확정된 뒤의 사이클 단계 — 표는 조회 전용이다(§5.13.6 「캘리브레이션 확정 뒤」). */
-export const LEADER_LIVE_READONLY_STATUSES = ['report_review', 'hr_review', 'done'];
+/**
+ * 캘리브레이션이 확정된 뒤의 사이클 단계와 회수한 사이클 — 표는 조회 전용이다(§5.13.6 「캘리브레이션 확정 뒤」 · §5.7.1 «회수는
+ * 되돌릴 수 없다»). 서버 assertEditableAfterOpen 이 바꾸기를 거절하는 단계와 같다(PW-3772).
+ */
+export const LEADER_LIVE_READONLY_STATUSES = ['report_review', 'hr_review', 'done', 'revoked'];
 
 export function isLeaderLiveReadOnly(status) {
   return LEADER_LIVE_READONLY_STATUSES.includes(String(status ?? ''));
