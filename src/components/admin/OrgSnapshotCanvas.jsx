@@ -1879,9 +1879,11 @@ function AppointmentBulkView({
                             {row.status === 'warn' && (
                               <StatusBadge className="admin-snap-pv-status-warn"><StatusIcon tone="warn" /> {labels.warnCount}</StatusBadge>
                             )}
-                            {row.status === 'error' && (
+                            {row.status === 'error' && (row.statusTone === 'warn' ? (
+                              <StatusBadge className="admin-snap-pv-status-warn"><StatusIcon tone="warn" /> {row.statusLabel || labels.statusError}</StatusBadge>
+                            ) : (
                               <StatusBadge className="admin-snap-pv-status-error"><StatusIcon tone="error" /> {row.statusLabel || labels.statusError}</StatusBadge>
-                            )}
+                            ))}
                             {(row.messages ?? []).map((m, mi) => (
                               <div
                                 key={mi}
