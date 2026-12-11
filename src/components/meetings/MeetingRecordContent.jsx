@@ -244,6 +244,10 @@ export default function MeetingRecordContent({
   summaryEditable = false,
   onSummarySave,
   summaryMaxLength,
+  // 맨 위 안내 줄 자리 (pivit-work PW-3696 · 기획 screen-minutes-review §4.8 «상단 배너 자리에 … 이 안내를 두고,
+  // 그 아래 [다시 시도]») — 보라 안내 줄 노드를 받아 그 자리에 그릴 것을 돌려준다. 줄을 다른 안내로 바꾸거나
+  // 줄 아래 버튼을 붙일 때 쓴다. 돌려준 것은 제목과 같은 묶음(gap 8)에 선다. 주지 않으면 보라 줄 그대로다.
+  renderBanner,
 }) {
   const summaryField = useSummaryDraft({ summary, onSave: onSummarySave, summaryMaxLength });
   const summaryBody = summaryEditable ? (
@@ -287,15 +291,18 @@ export default function MeetingRecordContent({
 
   // 재료(materialsExtra)는 늘 한 칸 — 머리 → 안내 → 재료 → 요약… 순서로 쌓는다 (Figma 16708:33213 650 폭 한 칸).
   // materialsExtra 를 안 주면 종전 그대로다.
+  const aiBanner = (
+    <div className="mtg-record-ai-banner">
+      {/* Figma 16711:37043 — #AD00FE→#3EBAF9 그라디언트 아이콘. Icon(mask)은 한 색만 칠해 그라디언트가 사라져 파일 그대로 그린다 */}
+      <img className="mtg-record-ai-banner-icon" src={assetUrl(baseUrl, 'ai-chat-01.svg')} width={14} height={14} alt="" aria-hidden="true" />
+      <span className="mtg-record-ai-banner-text">{labels.aiBanner}</span>
+    </div>
+  );
   const readBody = (
     <>
       <div className="mtg-record-header-block">
         <h2 id="mtg-progress-title" className="mtg-progress-title">{labels.title}</h2>
-        <div className="mtg-record-ai-banner">
-          {/* Figma 16711:37043 — #AD00FE→#3EBAF9 그라디언트 아이콘. Icon(mask)은 한 색만 칠해 그라디언트가 사라져 파일 그대로 그린다 */}
-          <img className="mtg-record-ai-banner-icon" src={assetUrl(baseUrl, 'ai-chat-01.svg')} width={14} height={14} alt="" aria-hidden="true" />
-          <span className="mtg-record-ai-banner-text">{labels.aiBanner}</span>
-        </div>
+        {renderBanner ? renderBanner(aiBanner) : aiBanner}
       </div>
 
       {/* 메타 3컬럼: 회의 / 일시 / 참석 */}
