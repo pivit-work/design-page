@@ -4718,7 +4718,8 @@ button.evm-ai-source {
   font-size: var(--font-size-text-xs);
   color: var(--text-secondary);
 }
-.evp-unsolicited-badge,
+/* PW-3754 — .evc-type-badge(status-badge.css)와 우선순위가 같아 뒤에 실린 회색에 덮이던 것을 출처 배지 쪽을 한 단계 높여 주황(리더 정책 §6.3.1 정본)으로 */
+.evc-type-badge.evp-unsolicited-badge,
 .evp-unsol-pending {
   background: var(--utility-orange-50);
   color: var(--utility-orange-600);

@@ -96,7 +96,7 @@ const DEFAULT_LABELS = {
   colState: '상태',
   colDate: '신청일',
   colReason: '사유',
-  colReview: '검토 상태',
+  colReview: '채택 상태',
 };
 
 /** 상태 코드값 → 라벨 키 · 딱지 색. 표에 없는 값은 `statusUnknown`(회색)으로 그린다. */

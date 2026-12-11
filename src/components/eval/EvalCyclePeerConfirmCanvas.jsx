@@ -567,6 +567,13 @@ export default function EvalCyclePeerConfirmCanvas({
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
   // §6.3.1 카드 안에서 채택·제외할 수 있는 신청 — 이 리더의 대기열에 든 것만(PW-931: 신청자의 조직장 몫)
   const adoptableIds = useMemo(() => new Set(unsolicited.map((r) => r.id)), [unsolicited]);
+  // PW-3754 — 피평가자 카드에 대기 행으로 이미 보이는 신청은 위 묶음 상자에 다시 싣지 않는다(spec-eval-cycle §4.3.5 [F3]
+  // «종전 대기 목록 섹션 → 카드 배지·대기 행»). 상자에는 이 화면에 카드가 없는 피평가자에 대한 신청만 남는다(신청자의 조직장 몫이라
+  // 피평가자가 다른 리더 팀일 수 있다 · PW-931).
+  const looseUnsolicited = useMemo(() => {
+    const shown = new Set(groups.flatMap((g) => (g.nominees || []).map((n) => n.id)));
+    return unsolicited.filter((r) => !shown.has(r.id));
+  }, [groups, unsolicited]);
   // 접힘 상태는 화면에만 있다 — 서버에 남기지 않고, 다시 들어오면 접혀 있다(§6.3.0).
   const [open, setOpen] = useState(() => Object.fromEntries((initialOpen || []).map((id) => [id, true])));
   const setExpanded = (group, next) => {
@@ -700,9 +707,9 @@ export default function EvalCyclePeerConfirmCanvas({
         </div>
       )}
 
-      {!loading && unsolicited.length > 0 && (
+      {!loading && looseUnsolicited.length > 0 && (
         <div className="evc-list">
-          <UnsolicitedSection items={unsolicited} L={L} onAdopt={onAdopt} onReject={onReject} />
+          <UnsolicitedSection items={looseUnsolicited} L={L} onAdopt={onAdopt} onReject={onReject} />
         </div>
       )}
 
