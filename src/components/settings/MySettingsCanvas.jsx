@@ -353,6 +353,20 @@ const DEFAULT_LABELS = {
     myAssetsLoadError: '회사 자산을 불러오지 못했습니다',
     myAssetsRetry: '다시 시도',
     myAssetsRetrying: '다시 불러오는 중…',
+    /* 근태·휴가 (pivit-work PW-3747 · my-settings §4.3 «PW-3747» · TC-SET-173) */
+    workLeaveSection: '근태·휴가',
+    attTotal: '총 근무 시간(이번 달)',
+    attOvertime: '초과 근무 시간(이번 달)',
+    attNote: '출퇴근 정정은 내 근태에서 정정 신청으로 합니다.',
+    attOpen: '내 근태 열기',
+    attLoadError: '이번 달 근무 시간을 불러오지 못했습니다.',
+    leaveUsed: '휴가 사용',
+    leaveRemaining: '남은 연차',
+    leaveAvailable: '사용 가능 휴가',
+    leaveNote: '휴가 신청·취소는 내 휴가에서 합니다.',
+    leaveOpen: '내 휴가 열기',
+    leaveLoadError: '휴가 잔여를 불러오지 못했습니다.',
+    workLeaveLoading: '불러오는 중',
     benefitsSection: '복리후생·교육',
     trainingsTitle: '수료한 교육 과정',
     trainingsEmpty: '수료한 교육 과정이 없습니다.',
@@ -753,6 +767,84 @@ function MyAssetsCard({ myAssets, labels }) {
           </div>
           <p className="msc-field-note">{L.myAssetsNote}</p>
         </>
+      )}
+    </Card>
+  );
+}
+
+/* ═══ 기본 정보 › 근태·휴가 (읽기 전용 · pivit-work PW-3747 · my-settings §4.3 «PW-2817» · «PW-3747» · TC-SET-173) ═══
+   휴가 애드온 · 출퇴근 상품 가운데 켜진 쪽만 호스트가 넘긴다(둘 다 없으면 카드가 없다). 근태 두 칸이 앞, 휴가 세 칸이 뒤 ·
+   안내 줄은 출퇴근 줄이 위. 두 쪽은 따로 불러오고 서로 막지 않는다 — 늦으면 그 칸 자리에 회색 블록, 못 읽으면 칸 «—» + 카드 아래 한 줄.
+   글자(«N시간 N분» · «없음» · «N일 N시간»)는 호스트가 만든다. 모양은 바로 위 «고용·근무 위치»의 읽기 칸 · 안내 줄,
+   안내 줄 끝 글자 버튼은 이 화면의 `.msc-link-btn`, 추정 배지는 내 근태 «이번 달 요약»과 같은 주의 색 배지. */
+function WorkLeaveCard({ workLeave, labels }) {
+  const L = labels.profile;
+  const att = workLeave.attendance || null;
+  const leave = workLeave.leave || null;
+  if (!att && !leave) return null;
+  const dash = '—';
+  const attReady = att?.status === 'ready';
+  const leaveReady = leave?.status === 'ready';
+  const pairs = [];
+  if (att && att.status !== 'loading') {
+    pairs.push({ key: 'att-total', label: L.attTotal, value: attReady ? att.total : dash,
+      badge: attReady && att.estimatedBadge ? att.estimatedBadge : null });
+    pairs.push({ key: 'att-overtime', label: L.attOvertime, value: attReady ? att.overtime : dash });
+  }
+  if (leave && leave.status !== 'loading') {
+    pairs.push({ key: 'leave-used', label: L.leaveUsed, value: leaveReady ? leave.used : dash });
+    pairs.push({ key: 'leave-remaining', label: L.leaveRemaining, value: leaveReady ? leave.remaining : dash });
+    pairs.push({ key: 'leave-available', label: L.leaveAvailable, value: leaveReady ? leave.available : dash });
+  }
+  return (
+    <Card testId="profile-work-leave-card">
+      <div className="msc-vis-header">
+        <div className="admin-section-label" style={{ flex: 1, marginBottom: 0 }}>{L.workLeaveSection}</div>
+      </div>
+      {att?.status === 'loading' && (
+        <SkeletonList count={1} height={48} aria-label={L.workLeaveLoading} data-testid="profile-work-leave-att-loading" />
+      )}
+      {leave?.status === 'loading' && (
+        <SkeletonList count={2} height={48} aria-label={L.workLeaveLoading} data-testid="profile-work-leave-leave-loading" />
+      )}
+      {pairs.length > 0 && (
+        <div className="msc-pairs" data-testid="profile-work-leave-pairs">
+          {pairs.map((p) => (
+            <div key={p.key} data-testid={`profile-work-leave-${p.key}`}>
+              <div className="msc-pair-label">{p.label}</div>
+              <div className="msc-pair-value">{p.value}</div>
+              {p.badge && (
+                <StatusBadge tone="warning" data-testid={`profile-work-leave-${p.key}-badge`}>{p.badge}</StatusBadge>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      {att?.status === 'error' && (
+        <p className="msc-field-note" role="alert" data-testid="profile-work-leave-att-error">{L.attLoadError}</p>
+      )}
+      {leave?.status === 'error' && (
+        <p className="msc-field-note" role="alert" data-testid="profile-work-leave-leave-error">{L.leaveLoadError}</p>
+      )}
+      {att && (
+        <p className="msc-field-note" data-testid="profile-work-leave-att-note">
+          {L.attNote}{' '}
+          {workLeave.onOpenAttendance && (
+            <Button className="msc-link-btn" onClick={workLeave.onOpenAttendance} data-testid="profile-work-leave-att-open">
+              {L.attOpen}
+            </Button>
+          )}
+        </p>
+      )}
+      {leave && (
+        <p className="msc-field-note" data-testid="profile-work-leave-leave-note">
+          {L.leaveNote}{' '}
+          {workLeave.onOpenLeave && (
+            <Button className="msc-link-btn" onClick={workLeave.onOpenLeave} data-testid="profile-work-leave-leave-open">
+              {L.leaveOpen}
+            </Button>
+          )}
+        </p>
       )}
     </Card>
   );
@@ -1857,6 +1949,9 @@ export default function MySettingsCanvas({
   /* 내가 쓰는 회사 자산 (pivit-work PW-2600) — { status: 'loading'|'error'|'ready', items: [{ id, assetNo, kindName, name, issuedOn }],
      onRetry, retrying }. 미주입이면 카드가 없다 */
   myAssets = null,
+  /* 기본 정보 «근태·휴가» 카드 (pivit-work PW-3747 · TC-SET-173) — `{ attendance?: { status, total, overtime, estimatedBadge } | null,
+     leave?: { status, used, remaining, available } | null, onOpenAttendance?, onOpenLeave? }`. 켜진 쪽만 넘긴다 · null 이면 카드가 없다. */
+  workLeave = null,
   benefits = null,
   /* 변경 이력 (PW-460) */
   history = null,
@@ -2732,6 +2827,7 @@ export default function MySettingsCanvas({
 
               {employment && <EmploymentCard employment={employment} labels={labels} />}
               {myAssets && <MyAssetsCard myAssets={myAssets} labels={labels} />}
+              {workLeave && <WorkLeaveCard workLeave={workLeave} labels={labels} />}
               {benefits && <BenefitsCard benefits={benefits} labels={labels} />}
 
               <button

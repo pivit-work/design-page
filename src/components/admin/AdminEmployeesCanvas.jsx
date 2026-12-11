@@ -365,6 +365,8 @@ const DEFAULT_LABELS = {
       salary: '연봉',
       /* admin-spec §3.1 ⚙ 선택 컬럼 13종 정본표(PW-401) 중 목록에 없던 다섯. */
       workSchedule: '근무 일정',
+      /* 출근 시간(최근) — 출퇴근 상품이 켜진 회사만 ⚙ 후보 (pivit-work PW-3747 · admin-spec §3.1-A) */
+      clockInLast: '출근 시간(최근)',
       squadLead: '스쿼드 리드',
       hrbp: '담당 HRBP',
       nameEn: '영문명',
@@ -500,6 +502,12 @@ const DEFAULT_LABELS = {
       colAmount: '일수',
       colStatus: '승인 상태',
       colApprover: '승인자',
+      /* 근태 두 줄 · [근태 기록 ›] (pivit-work PW-3747 · admin-spec §3.2.10 «PW-3747» · TC-ADM-835) */
+      attendanceTotal: '총 근무 시간 (이번 달)',
+      attendanceOvertime: '초과 근무 시간 (이번 달)',
+      attendanceOpen: '근태 기록',
+      attendanceLocked: '열람 권한 없음',
+      attendanceLoadError: '근태 기록을 불러오지 못했습니다',
     },
     roleSection: '권한',
     role: '권한',
@@ -2113,6 +2121,9 @@ const LIST_OPTIONAL_COLS = [
   { id: 'workBuilding', width: 120 },
   /** 근무 일정 — 고용형태 뒤(13종 정본표). */
   { id: 'workSchedule', width: 110 },
+  /** 출근 시간(최근) — 근무 일정 뒤 · 기본 숨김 · 출퇴근 상품이 켜진 회사만(pivit-work PW-3747 · admin-spec §3.1-A «PW-3747» · TC-ADM-835 5).
+   *  값은 앱이 행에 싣는 `clockInLast`(«YYYY-MM-DD HH:mm») — 내보내기 같은 열과 같은 글자다. */
+  { id: 'clockInLast', width: 150 },
   /** 스쿼드 리드·담당 HRBP·영문명 — 매니저 뒤 차례로(13종 정본표). 스쿼드 리드는 그 사람이 속한 스쿼드의 리드다. */
   { id: 'squadLead', width: 130 },
   { id: 'hrbp', width: 120 },
@@ -3193,6 +3204,8 @@ function EmployeesListView({
   headcount = null, onStatusChange, revealTerminatedId = null,
   members, orgUnits, labels, canEdit, pageSize, renderAvatar, jobAxis, valueLabels,
   canViewSalary, referrerHidden = false, managerCandidates, optCols: providedOptCols, onOptColsChange,
+  /* pivit-work PW-3747 — 출퇴근 상품이 켜진 회사면 ⚙ 에 «출근 시간(최근)»이 생긴다(값은 행의 `clockInLast`) */
+  clockInColumn = false,
   leaderUnitIdsByMember, onToggleOrgLeader, onChangeAffiliations, affiliationApproval, affiliationLockedIds,
   onOpenEdit: onOpenEditWithOrder, onDeactivate, onCancelOffboarding, onAssignManager, onCsvUpload,
   /* 스쿼드 원장(§1-5-b). **배정 값에는 이름이 없다**(`{ squadId, isLead }`) — 원장을
@@ -3918,6 +3931,7 @@ function EmployeesListView({
     if (id === 'salary' && !canViewSalary) return false;
     // 내부 추천인은 어드민(HR)만(pivit-work PW-3618 · §3.2.2 «누가 보나») — 앱이 후보를 null 로 주면 열도 없다
     if (id === 'referrer' && referrerHidden) return false;
+    if (id === 'clockInLast' && !clockInColumn) return false;
     const field = LIST_OPTIONAL_COLS.find((c) => c.id === id)?.optionalField;
     return !field || optionalFields[field] === true;
   };
@@ -3951,6 +3965,7 @@ function EmployeesListView({
        ▾ 가 칸 선 밖으로 나가지 않는다(PW-2917 실측: 근무지 106 · 고용형태 87 · FTE 66px). */
     { id: 'employmentType', label: cl.employmentType, width: 116 },
     ...(optOn('workSchedule') ? [{ id: 'workSchedule', label: cl.workSchedule, width: 110 }] : []),
+    ...(optOn('clockInLast') ? [{ id: 'clockInLast', label: cl.clockInLast, width: 150 }] : []),
     /* 140 — 상태 배지 밑에 「퇴직 예정 D-n」·「Past last day」가 쌓인다(PW-939). 표가 고정 폭이라
        100 이면 「퇴직 예정 D-」 에서 숫자가 잘렸다(브라우저 실측: 칸 76px · 배지 92px, 「퇴직 예정 D-365」 108px). */
     { id: 'employmentStatus', label: cl.employmentStatus, width: 140 },
@@ -4721,6 +4736,7 @@ function EmployeesListView({
     (c) =>
       (c.id !== 'salary' || canViewSalary) &&
       (c.id !== 'referrer' || !referrerHidden) &&
+      (c.id !== 'clockInLast' || clockInColumn) &&
       (!c.optionalField || optionalFields[c.optionalField] === true),
   );
 
@@ -5052,6 +5068,7 @@ function EmployeesListView({
       case 'education': return <TextCell value={m.education} />;
       case 'salary': return <TextCell value={m.salary} />;
       case 'workSchedule': return <TextCell value={m.workSchedule} />;
+      case 'clockInLast': return <TextCell value={m.clockInLast} />;
       case 'squadLead': return <TextCell value={(m.squadLeadNames || []).join(', ')} />;
       case 'hrbp': return <TextCell value={m.hrbpName} />;
       case 'nameEn': return <TextCell value={m.nameEn} />;
@@ -6628,6 +6645,10 @@ function EmployeesEditPanel({
      `{ onLoad(memberId) => Promise<{ used, remaining, available, requests }>, onOpenOverview() }` — 글자(«N일 N시간» · 상태 이름)는 호스트가 만든다.
      미주입이면 묶음이 없다. */
   memberLeave,
+  /* 같은 묶음의 근태 두 줄 (pivit-work PW-3747 · admin-spec §3.2.10 «PW-3747» · TC-ADM-835) — 출퇴근 상품이 켜진 회사만 넘긴다.
+     `{ onLoad(memberId) => Promise<{ locked, total?, overtime? } | null>, onOpenRecords?(memberId) }` — null 이면 줄이 없다(그 사람에게 근태가 닫힘).
+     글자(«N시간 N분»)는 호스트가 만든다. `onOpenRecords` 가 없으면 [근태 기록 ›]이 없다. */
+  memberAttendance,
 }) {
   const [draft, setDraft] = useState(member);
   const appointmentWired = Array.isArray(appointmentTypeOptions);
@@ -6732,6 +6753,9 @@ function EmployeesEditPanel({
   /* «근태·휴가» 묶음 (PW-2817) — 성과 묶음과 같은 불러오기 · [다시 시도]는 이 묶음만 */
   const leaveLoader = memberLeave?.onLoad;
   const [leaveState, setLeaveState] = useState(() => sectionFirst(leaveLoader));
+  /* 같은 묶음의 근태 두 줄 (pivit-work PW-3747) — 휴가와 따로 불러오고 따로 실패한다(admin-spec §3.2.10 «PW-3747» «늦거나 실패할 때») */
+  const attLoader = memberAttendance?.onLoad;
+  const [attState, setAttState] = useState(() => sectionFirst(attLoader));
   /* 저장 쪽 — 아래 markWritten · endPageSave · finishSave 가 쓴다(pivit-work PW-2924) */
   const wroteRef = useRef(false);
   const pageSaveRef = useRef(null);
@@ -6778,6 +6802,7 @@ function EmployeesEditPanel({
     setAssetsState({ status: assetsLoader ? 'loading' : 'idle', view: null });
     setPerfState({ status: perfLoader ? 'loading' : 'idle', view: null });
     setLeaveState({ status: leaveLoader ? 'loading' : 'idle', view: null });
+    setAttState({ status: attLoader ? 'loading' : 'idle', view: null });
   } else if (member && member !== syncedMember) {
     /* 같은 사람의 저장값이 바뀌면(목록을 다시 받음) 사람이 안 건드린 칸만 새 저장값으로 다시 잡는다(pivit-work PW-3153).
        상세 페이지는 [수정]을 눌러도 창을 다시 그리지 않아, 안 잡으면 직급이 옛 값 «선임»으로 열리고 새 저장값 «팀장»을
@@ -6830,6 +6855,16 @@ function EmployeesEditPanel({
     return () => { alive = false; };
   }, [leaveState.status, memberId, leaveLoader]);
   const reloadLeave = useCallback(() => setLeaveState({ status: 'loading', view: null }), []);
+  useEffect(() => {
+    if ((attState.status !== 'loading' && attState.status !== 'refreshing') || !memberId || !attLoader) return undefined;
+    let alive = true;
+    Promise.resolve(attLoader(memberId))
+      .then((view) => { if (alive) setAttState({ status: 'ready', view: view || null }); })
+      // 실패를 «0시간»으로 보이면 «일하지 않았다»로 읽힌다 — 두 줄 «—» + 안내(§3.2.10 «PW-3747» «늦거나 실패할 때»)
+      .catch(() => { if (alive) setAttState({ status: 'error', view: null }); });
+    return () => { alive = false; };
+  }, [attState.status, memberId, attLoader]);
+  const reloadAtt = useCallback(() => setAttState({ status: 'loading', view: null }), []);
   /* 책상 배치에 앉은 사람 — 자리 네 칸은 배치도가 정한다(§13-A-5). 못 불러왔으면 입력 그대로다(서버가 막는다). */
   const seatedAt = assetsState.view?.seat || null;
   useEffect(() => {
@@ -7391,6 +7426,7 @@ function EmployeesEditPanel({
       onLoadHrProfile && canViewSalary ? fetchInto(hrRecordHandlers?.onLoadBenefits, (b) => keepHrBenefits(onLoadHrProfile, id, b)) : null,
       fetchInto(perfLoader, (v) => handOffSection(perfLoader, id, v)),
       fetchInto(leaveLoader, (v) => handOffSection(leaveLoader, id, v)),
+      fetchInto(attLoader, (v) => handOffSection(attLoader, id, v)),
       fetchInto(onLoadArchivedRecords, (v) => handOffSection(onLoadArchivedRecords, id, v)),
     ]);
     // 기다리는 사이 화면을 떠났으면 넘기지 않는다 — 늦게 온 값이 그 뒤 다시 연 화면의 값을 덮지 않게
@@ -7400,7 +7436,7 @@ function EmployeesEditPanel({
     if (onLoadHrProfile) armLoad(onLoadHrProfile, id);
   }
   function dropSavedHandoffs(id) {
-    for (const loader of [assetsLoader, perfLoader, leaveLoader, onLoadArchivedRecords]) dropHandoff(loader, id);
+    for (const loader of [assetsLoader, perfLoader, leaveLoader, attLoader, onLoadArchivedRecords]) dropHandoff(loader, id);
   }
   /** 탭 · 이전/다음 · [목록으로] — 수정 중 바꾼 값이 있으면 먼저 묻는다(§3.2-D «저장 안 한 변경»). */
   const guardMove = (go) => {
@@ -7613,7 +7649,7 @@ function EmployeesEditPanel({
     /* 묶음은 지금 보이는 값을 넘긴다. 이 [수정]에서 무엇이든 쓰였으면 저장이 바꿀 수 있는 묶음(성과 · 근태 · 보관 기록)은 넘기지 않는다 —
        HR 값이 지워졌으면(서버에 쓰인 뒤) 쓰인 것이다. 다시 불러오는 중·실패인 묶음도 넘기지 않는다(자산 지급 뒤 등) */
     const written = wroteRef.current || Boolean(onLoadHrProfile && !hasHrProfileEntry(onLoadHrProfile, id));
-    const live = [[assetsLoader, assetsState], ...(written ? [] : [[perfLoader, perfState], [leaveLoader, leaveState], [onLoadArchivedRecords, archive]])];
+    const live = [[assetsLoader, assetsState], ...(written ? [] : [[perfLoader, perfState], [leaveLoader, leaveState], [attLoader, attState], [onLoadArchivedRecords, archive]])];
     for (const [loader, st] of live) {
       if (st.status === 'ready' || st.status === 'refreshing') handOffSection(loader, id, st.view);
     }
@@ -9042,13 +9078,18 @@ function EmployeesEditPanel({
           )}
           {/* «근태·휴가» 묶음 — «근무·고용» 탭 맨 끝(§3.2-D «탭별 칸») · 휴가 애드온이 켜진 회사에서만 호스트가 넘긴다(pivit-work PW-2817 ·
               admin-spec §3.2.10 «PW-2817»). 읽기 · 수정 모두 같은 모습 · [휴가 현황 열기]는 수정 중 바꾼 값이 있으면 확인 창을 거친다. */}
-          {page && inTab('work') && memberLeave && (
+          {page && inTab('work') && (memberLeave || memberAttendance) && (
             <MemberLeaveSection
-              state={shownSection(leaveState)}
+              state={memberLeave ? shownSection(leaveState) : null}
               labels={labels.panel.leave}
               onRetry={reloadLeave}
-              onOpenOverview={memberLeave.onOpenOverview}
+              onOpenOverview={memberLeave?.onOpenOverview}
               guardMove={guardMove}
+              attendance={memberAttendance ? {
+                state: shownSection(attState),
+                onRetry: reloadAtt,
+                onOpenRecords: memberAttendance.onOpenRecords && memberId ? () => memberAttendance.onOpenRecords(memberId) : undefined,
+              } : null}
             />
           )}
           {/* 인사 정보 — 표 끝 «전문 분야·스킬»은 HR 정보(개인 신원 · 병역·장애) 뒤, 표에 없는 «권한»은 맨 끝 */}
@@ -9326,6 +9367,8 @@ export default function AdminEmployeesCanvas({
   memberPerformance,
   /* 상세 «근무·고용» «근태·휴가» 묶음 (pivit-work PW-2817) — `EmployeesEditPanel` 의 같은 이름 주석 참조 */
   memberLeave,
+  /* 상세 «근태·휴가» 묶음의 근태 두 줄 (pivit-work PW-3747) — `EmployeesEditPanel` 의 같은 이름 주석 참조 */
+  memberAttendance,
   /* 구성원 창을 여는 요청 `{ memberId, token }` (PW-2349 · «임시저장» 묶음 [이어서]) */
   openMemberRequest,
   inferAppointmentType,
@@ -9596,6 +9639,8 @@ export default function AdminEmployeesCanvas({
   referrerOptions,
   referrerOptionsFailed,
   onRetryReferrerOptions,
+  /** 출퇴근 상품이 켜진 회사 — 목록 ⚙ 에 «출근 시간(최근)» 열(기본 숨김 · 값은 행의 `clockInLast` «YYYY-MM-DD HH:mm») (pivit-work PW-3747). */
+  clockInColumn = false,
   /** 구성원 목록을 못 불러왔다(pivit-work PW-3628) — 호스트가 «불러오지 못했습니다 [다시 시도]»를 그린다. 받은 것이 없으니
       탭 숫자를 비우고 구성원 · 미배정 · 초대 탭 안쪽을 그리지 않는다 — 빈 배열을 «0명» · «조건에 맞는 구성원이 없습니다»로 읽지 않게. */
   loadFailed = false,
@@ -9978,6 +10023,7 @@ export default function AdminEmployeesCanvas({
             memberAssets={memberAssets}
             memberPerformance={memberPerformance}
             memberLeave={memberLeave}
+            memberAttendance={memberAttendance}
             /* 재직 상태별 날짜 칸(§3.2.1) — HR 기록 모달과 **같은** 조회·저장 경로다.
                미주입이면(어드민 아님) 그 칸을 아예 그리지 않는다. */
             onLoadHrProfile={onLoadHrProfile}
@@ -10093,6 +10139,7 @@ export default function AdminEmployeesCanvas({
             valueLabels={valueLabels}
             canViewSalary={canViewSalary}
             referrerHidden={referrerOptions === null}
+            clockInColumn={clockInColumn}
             managerCandidates={managerCandidates}
             optCols={listOptCols}
             onOptColsChange={onListOptColsChange}
