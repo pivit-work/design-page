@@ -6503,7 +6503,7 @@ export default function EvalCycleSummaryCanvas({
                       fmt={fmt}
                       fmtDate={fmtDate}
                       onOpen={onSelectCalibSession}
-                      appealCount={sessionPendingAppeals(s.id).length}
+                      appealCount={cwAppealInSession ? sessionPendingAppeals(s.id).length : 0}
                       manageLabel={hrPreStartEdit(s) ? L.cwSessionSelect : L.cwSessionManage}
                       onManage={onOpenCommittee ? openManageModal : null}
                     />
