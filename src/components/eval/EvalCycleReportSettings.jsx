@@ -7,6 +7,7 @@ import Stack from '../shared/Stack.jsx';
 import FormField from '../shared/FormField.jsx';
 import TextInput from '../shared/TextInput.jsx';
 import Radio from '../shared/Radio.jsx';
+import Button from '../shared/Button.jsx';
 import { NoteText } from '../shared/SharedText.jsx';
 import EvalHintTip from './EvalHintTip.jsx';
 import { joinHintSentences } from './joinHintSentences.js';
@@ -61,7 +62,7 @@ const DEFAULT_LABELS = {
   objectionGradeChangeNotice: '공개 뒤 등급이 바뀌면 인사 담당자에게 늘 알림이 갑니다(끌 수 없음)',
   // PW-3742 · hr §8.7-A «회사 설정이 꺼져 있을 때»
   objectionOffNotice:
-    '이 회사는 구성원 이의를 받지 않습니다. 어드민 «평가 사이클»에서 «구성원 이의 받기»를 켜면 아래 값이 쓰입니다.',
+    '이 회사는 구성원 이의를 받지 않습니다. 어드민 ‘평가 사이클’에서 ‘구성원 이의 받기’를 켜면 아래 값이 쓰입니다.',
   objectionOffOpen: '어드민 평가 사이클 열기',
   objectionOffAskAdmin: '회사 관리자에게 요청하십시오',
   channelsTitle: '발송 채널 기본값',
@@ -295,14 +296,13 @@ export default function EvalCycleReportSettings({
               <NoteText tone="read" data-testid="evrs-objection-off">
                 {L.objectionOffNotice}{' '}
                 {objectionOff.onOpenAdmin ? (
-                  <button
-                    type="button"
+                  <Button
                     className="evc-link-btn"
                     onClick={() => objectionOff.onOpenAdmin()}
                     data-testid="evrs-objection-off-open"
                   >
                     {L.objectionOffOpen}
-                  </button>
+                  </Button>
                 ) : (
                   <span data-testid="evrs-objection-off-ask">{L.objectionOffAskAdmin}</span>
                 )}
