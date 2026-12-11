@@ -54,6 +54,9 @@ jobs:
       # 화면 조각을 그려 리포트 검수 화면이 안 뜨는 판(0.1.630)이 이 단계 없이 게시됐다. (PW-906)
       - name: Lint
         run: npm run check:lint
+        # 저장소 전체 eslint 가 기본 힙(약 2GB)을 넘겨 12-11 12:00·13:56 발행이 메모리 부족으로 죽었다 — 러너 16GB 중 6GB 를 준다.
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
 
       # 소비자(pivit-work)가 닿을 수 없는 스타일시트를 담은 채 publish 되는 것을 막는다.
       # 버전 bump 전에 세워서, 실패해도 버전 번호를 태우지 않는다. (PW-294)
