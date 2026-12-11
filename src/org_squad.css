@@ -2165,7 +2165,8 @@
 .dp-btn.sq-pillar-go.is-head span { display: block; font-size: 12px; line-height: 18px; font-weight: 400; color: var(--text-secondary); }
 .sq-pillar-line2 { display: flex; align-items: center; gap: var(--spacing-sm); margin-top: var(--spacing-xxs); font-size: 12px; line-height: 18px; }
 .sq-pillar-notes { display: grid; gap: var(--spacing-xs); }
-.sq-pillar-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-md) var(--spacing-2xl); padding: var(--spacing-lg) var(--spacing-3xl) var(--spacing-xl); font-size: 12px; line-height: 18px; color: var(--text-tertiary); }
+/* 범례 글(«점선 = 시간을 아직 안 적음»)은 기호를 읽는 설명이라 흐린 회색이 아니라 설명 글 색(pivit-work frontend-traps «흐린 회색» 2026-11-26) */
+.sq-pillar-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-md) var(--spacing-2xl); padding: var(--spacing-lg) var(--spacing-3xl) var(--spacing-xl); font-size: 12px; line-height: 18px; color: var(--text-secondary); }
 /* 공용 Button 의 글자 칸은 이 화면 버튼 안에서 자리를 갖지 않는다 — 결과 줄의 이름·설명이 두 줄로 서야 한다 */
 .sq-pillar .dp-btn .dp-btn__label { display: contents; }
 .sq-pillar-legend-item { display: inline-flex; align-items: center; gap: var(--spacing-sm); }
