@@ -1129,8 +1129,9 @@ export default function EvalCycleLeaderCanvas({
       <div className="evlr-sheet-split" data-testid="evl-sheet-split">
         {rail && <aside className="evm-sheet-side">{rail}</aside>}
         <div className="evlr-sheet-main">{page}</div>
-        {/* 오른쪽 열 — 근거 칸. 왼쪽 목록과 같이 위 120 자리에 서고, 넘치면 칸 안에서만 스크롤 */}
-        {aside && <div className="evlr-sheet-ev">{aside}</div>}
+        {/* 오른쪽 열 — 근거 칸. 왼쪽 목록과 같이 위 120 자리에 서고, 넘치면 칸 안에서만 스크롤.
+            왼쪽 목록(rail)이 없는 창은 근거 칸이 왼쪽 열에 선다 — pivit-work PW-3749 · 리더 정책 §5.0-A «2단 유지»(근거 왼쪽 · 작성 오른쪽) */}
+        {aside && <div className={`evlr-sheet-ev${rail ? '' : ' is-left'}`} data-testid="evl-sheet-ev">{aside}</div>}
       </div>
     </ModalShell>
   ) : page);

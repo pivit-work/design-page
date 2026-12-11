@@ -26736,6 +26736,11 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
   min-width: 0;
   padding: var(--evlr-top) var(--evlr-edge) 0 0;
 }
+/* 왼쪽 목록 없는 창 — 근거 칸이 빈 왼쪽 열에 선다(pivit-work PW-3749 · 리더 정책 §5.0-A 근거 왼쪽 · 작성 오른쪽) */
+.evlr-sheet-ev.is-left {
+  grid-column: 1;
+  padding: var(--evlr-top) 0 0 var(--evlr-edge);
+}
 .evm-sheet-shell .evm-sheet-scroll:has(> .evlr-sheet-split) { overflow-x: auto; }
 /* 페이지 틀(.evc-root — 화면에 고정된 스크롤 칸)을 창 안에서는 평범한 칸으로 — 스크롤은 창 몸통이 맡는다 */
 .evlr-sheet-shell .evlr-sheet-main > .evc-root.evlr-root {
