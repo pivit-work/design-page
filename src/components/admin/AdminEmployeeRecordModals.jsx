@@ -183,14 +183,14 @@ export function CeoConfirmModal({ row, mode, otherCeoNames = [], labels, positio
     </div>
   );
 
-  // «A님» · 둘 이상이면 «A님 외 N명» — 뒤에 붙는 조사(과·이)는 둘 다 받침 뒤 꼴이라 문구에 그대로 둔다.
+  // «A님과» · 둘 이상이면 «A님 외 N명과» — 조사는 이름 조각 문구 안에 둔다(이름 자리 바로 뒤에 조사를 박지 않는다 · pivit-work koreanParticle).
   // 이 사람은 캔버스가 id 로 이미 뺐다 — 이름으로 다시 거르면 같은 이름의 공동대표가 빠진다.
   const others = otherCeoNames.filter(Boolean);
-  const othersText = others.length === 0
-    ? ''
-    : others.length === 1
-      ? (L.ceoNameOne || '{name}님').replace('{name}', others[0])
-      : (L.ceoNameMany || '{name}님 외 {count}명').replace('{name}', others[0]).replace('{count}', String(others.length - 1));
+  const namesOf = (one, many) => (others.length === 1
+    ? one.replace('{name}', others[0])
+    : many.replace('{name}', others[0]).replace('{count}', String(others.length - 1)));
+  const othersWith = others.length ? namesOf(L.ceoNameOneWith || '{name}님과', L.ceoNameManyWith || '{name}님 외 {count}명과') : '';
+  const othersSubj = others.length ? namesOf(L.ceoNameOneSubj || '{name}님이', L.ceoNameManySubj || '{name}님 외 {count}명이') : '';
   const coCeo = others.length > 0;
 
   const title = assigning
@@ -241,15 +241,15 @@ export function CeoConfirmModal({ row, mode, otherCeoNames = [], labels, positio
         {assigning ? (
           coCeo && (
             <div className="adm-modal-note" data-testid="ceo-with-note">
-              {(L.ceoAssignWith || '{names}과 함께 대표가 됩니다. 지금 대표의 지정은 그대로입니다.').replace('{names}', othersText)}
+              {(L.ceoAssignWith || '{names} 함께 대표가 됩니다. 지금 대표의 지정은 그대로입니다.').replace('{names}', othersWith)}
             </div>
           )
         ) : (
           <div className="adm-modal-note" data-testid="ceo-release-body">
             {(coCeo
-              ? (L.ceoReleaseBodyCo || '남은 대표 {names}이 조직도 최상위에 그대로 섭니다. {name}님의 매니저는 소속 조직의 조직장으로 다시 계산됩니다. 권한과 직책은 자동으로 되돌리지 않습니다.')
+              ? (L.ceoReleaseBodyCo || '남은 대표 {names} 조직도 최상위에 그대로 섭니다. {name}님의 매니저는 소속 조직의 조직장으로 다시 계산됩니다. 권한과 직책은 자동으로 되돌리지 않습니다.')
               : (L.ceoReleaseBody || '대표 지정을 해제하면 조직도 최상위가 비어 가상 루트 노드로 표시됩니다. {name}님의 매니저는 소속 조직의 조직장으로 다시 계산됩니다. 권한과 직책은 자동으로 되돌리지 않습니다.'))
-              .replace('{names}', othersText).replace('{name}', name)}
+              .replace('{names}', othersSubj).replace('{name}', name)}
           </div>
         )}
 
