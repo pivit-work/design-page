@@ -330,7 +330,7 @@
   border: none;
   border-radius: var(--radius-md);
   font-family: var(--font-family-body);
-  font-size: 16px;
+  font-size: var(--font-size-pds-text-md);
   font-weight: 600;
   line-height: 24px;
   white-space: nowrap;

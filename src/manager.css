@@ -478,7 +478,7 @@
   border-radius: var(--radius-md);
   font-family: var(--font-family-body);
   font-weight: 600;
-  font-size: var(--font-size-text-md);
+  font-size: var(--font-size-pds-text-md);
   line-height: var(--line-height-text-md);
   white-space: nowrap;
   color: var(--text-secondary);

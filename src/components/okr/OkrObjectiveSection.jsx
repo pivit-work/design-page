@@ -14,7 +14,8 @@ import { useOkrLabels } from './okr-labels.jsx';
  * OkrObjectiveSection — 개인 OKR Objective 행 + 펼침 콘텐츠.
  *
  * 모든 행은 공통 4컬럼 그리드를 쓴다: 라벨(206px)·메인(flex)·Weight(105px)·
- * PIC(140px). 하위 행(KR·피드백·코멘트·Initiative)은 블록 자체가 왼쪽으로
+ * PIC(140px). Objective 줄만 라벨 칸이 좁다(160 — 이름 16/28 + 꺾쇠 · Figma 17999:46741).
+ * 하위 행(KR·피드백·코멘트·Initiative)은 블록 자체가 왼쪽으로
  * 32px 들여쓰기되지만 Weight/PIC 컬럼의 화면상 위치는 Objective 행과 같다
  * (컬럼이 오른쪽 끝 기준 고정폭이므로 자동으로 맞는다).
  */
@@ -30,10 +31,10 @@ function Pic({ pic }) {
   );
 }
 
-function ProgressCell({ percent, barVariant, percentLabel, status }) {
+function ProgressCell({ percent, barVariant, percentLabel, status, barWidth = 56 }) {
   return (
     <div className="okr-p-progress">
-      <OkrProgressBar percent={percent} variant={barVariant} width={56} />
+      <OkrProgressBar percent={percent} variant={barVariant} width={barWidth} />
       <span className="okr-p-progress-label">{percentLabel}</span>
       {status && <span className={`okr-status-text is-${status.tone}`}>{status.label}</span>}
     </div>
@@ -146,7 +147,8 @@ export default function OkrObjectiveSection({
         <div className="okr-p-col-main">
           <div className="okr-p-heading">
             <p className="okr-p-obj-title">{objective.title}</p>
-            <ProgressCell {...objective} />
+            {/* Objective 줄 막대는 100(Figma 17999:46750) — KR·상위 연결 줄은 종전 56. */}
+            <ProgressCell {...objective} barWidth={100} />
           </div>
           {objective.teamLink && <p className="okr-p-obj-link">↑ {objective.teamLink}</p>}
           {/* 미정렬 배지 — 하위 KR 이 상위 KR 을 하나도 가리키지 않을 때만.

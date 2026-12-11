@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import OkrLinkedParents from './OkrLinkedParents.jsx';
 import OkrBoard from './OkrBoard.jsx';
 import OkrHistoryList from './OkrHistoryList.jsx';
 import Tabs from '../shared/Tabs.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import OkrTeamPicker, { TEAM_PICKER_MIN } from './OkrTeamPicker.jsx';
+import OkrTeamMemberRail from './OkrTeamMemberRail.jsx';
 import { OkrLabelsContext, makeOkrLabels } from './okr-labels.jsx';
 import OkrOrgPath from './OkrOrgPath.jsx';
 
@@ -35,8 +35,9 @@ import OkrOrgPath from './OkrOrgPath.jsx';
  * teamItems: [{ value, label, mine?, folder? }] — 주면 `teams` 대신 이것으로 서브탭을 세운다.
  *   folder = 폴더 항목(이름 뒤 «/» · 앞에 모은다 · 밑줄을 받지 않는다 — 누르면 onFolderOpen(value)).
  *   mine = 내 소속(굵게 · 진한 글자). 값은 activeTeam 과 같은 열쇠(소비자가 고른다 — 이름이 겹쳐도 된다).
- * members: { label, items: [{ value, label, mine? }], value, onChange } — 서브탭 줄 바로 아래 «구성원» 줄.
- *   같은 공용 Tabs 를 한 번 더 쓴다(새 부품 없음).
+ * members: { label, items: [{ value, label, avatar?, mine? }], value, onChange, allLabel?, allValue? } — 본문 왼쪽 세로 «구성원» 목록
+ *   (`OkrTeamMemberRail` · Figma 17999:47536 · 2026-12-11 개정 — 종전에는 서브탭 아래 가로 Tabs 줄이었다).
+ *   allLabel 을 주면 맨 위에 «전체» 줄이 서고, 누르면 onChange(allValue · 기본 '') 가 불린다. label 은 목록의 화면 읽기용 이름.
  * tabsFallback: 서브탭 줄 자리에 대신 놓는 것 — 조직 목록을 못 불러왔을 때의 실패 안내.
  * body: 주면 기간 칩 줄과 보드 대신 그린다 — 폴더만 있는 폴더의 안내, 구성원 개인 OKR 조회 전용 보기.
  * emptyMessage: 주면 «지금» 탭 보드의 Objective 표 자리에만 그 문구를 점선 칸으로 그린다(`OkrBoard` emptyMessage) — 고른
@@ -118,6 +119,13 @@ export default function OkrTeamCanvas({ data, icons, baseUrl = '', activeTeam, o
     />
   );
 
+  const hasRail = Boolean(members && members.items.length > 0);
+  const main = body ?? (periodTab === 'history' ? (
+    <OkrHistoryList history={history} icons={icons} baseUrl={baseUrl} emptyLabel={historyEmptyLabel} />
+  ) : (
+    <OkrBoard linked={{ links, parents }} board={{ ...board, theme: board.theme.replace('{team}', team) }} icons={icons} baseUrl={baseUrl} onKrUpdate={onKrUpdate} onSubmitFeedback={onSubmitFeedback} onViewAllFeedback={onViewAllFeedback} onWriteFeedback={onWriteFeedback} onRefreshInsights={onRefreshInsights} onInsightAction={onInsightAction} onCloseInsights={onCloseInsights} showInsights={showInsights} onToggleInitiative={onToggleInitiative} canEditInitiative={canEditInitiative} focusKrId={focusKrId} focusObjectiveId={focusObjectiveId} emptyMessage={emptyMessage} />
+  ));
+
   return (
     <OkrLabelsContext.Provider value={L}>
     <div className="okr-personal-area">
@@ -135,42 +143,25 @@ export default function OkrTeamCanvas({ data, icons, baseUrl = '', activeTeam, o
         </div>
       )}
 
-      {/* 구성원 줄 — 서브탭과 같은 Tabs (PW-2763 · okr-policy §3.2-B M3). */}
-      {members && members.items.length > 0 && (
-        <div className="tl-tabs-row okr-s-tabs-row okr-team-members">
-          <span className="okr-team-members-label">{members.label}</span>
-          <div className="okr-team-tabs-scroll">
-            <Tabs
-              items={members.items.map((it) => ({
-                value: it.value,
-                label: <span className={`okr-team-tab-label${it.mine ? ' is-mine' : ''}`}>{it.label}</span>,
-              }))}
-              value={members.value ?? ''}
-              onChange={members.onChange}
-            />
-          </div>
-        </div>
-      )}
-
       {notice}
 
-      {body ?? (<>
-      {periodAside ? (
+      {/* 기간 칩 줄 — 본문을 소비처가 갈아 끼우면(body) 서지 않는다. 구성원 목록이 있으면 칩 높이만큼 자리를 남긴다 —
+          목록이 칩 줄 아래에 서 있어, 구성원을 눌렀을 때 줄이 사라지며 목록이 손 밑에서 튀어 오르지 않게. */}
+      {body && hasRail && <div className="okr-team-period-space" aria-hidden="true" />}
+      {!body && (periodAside ? (
         <div className="okr-p-actions">
           {periodChip}
           {periodAside}
         </div>
-      ) : periodChip}
+      ) : periodChip)}
 
-      {periodTab === 'history' ? (
-        <OkrHistoryList history={history} icons={icons} baseUrl={baseUrl} emptyLabel={historyEmptyLabel} />
-      ) : (
-        <>
-          <OkrLinkedParents links={links} parents={parents} />
-          <OkrBoard board={{ ...board, theme: board.theme.replace('{team}', team) }} icons={icons} baseUrl={baseUrl} onKrUpdate={onKrUpdate} onSubmitFeedback={onSubmitFeedback} onViewAllFeedback={onViewAllFeedback} onWriteFeedback={onWriteFeedback} onRefreshInsights={onRefreshInsights} onInsightAction={onInsightAction} onCloseInsights={onCloseInsights} showInsights={showInsights} onToggleInitiative={onToggleInitiative} canEditInitiative={canEditInitiative} focusKrId={focusKrId} focusObjectiveId={focusObjectiveId} emptyMessage={emptyMessage} />
-        </>
-      )}
-      </>)}
+      {/* 구성원이 있으면 왼쪽에 세로 목록, 오른쪽에 본문(Figma 17329:21307 · 2026-12-11) — 종전 가로 «구성원» 줄 자리. */}
+      {hasRail ? (
+        <div className="okr-team-split">
+          <OkrTeamMemberRail {...members} />
+          <div className="okr-team-main">{main}</div>
+        </div>
+      ) : main}
     </div>
     </OkrLabelsContext.Provider>
   );

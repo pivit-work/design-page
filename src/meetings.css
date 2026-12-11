@@ -478,7 +478,7 @@
   border-radius: 10px;
   color: var(--text-primary);
   font-family: inherit;
-  font-size: 16px;
+  font-size: var(--font-size-pds-text-md);
   line-height: 24px;
   font-weight: 600;
   cursor: pointer;
@@ -522,7 +522,7 @@
   border-radius: 10px;
   color: var(--text-primary-on-brand);
   font-family: inherit;
-  font-size: 16px;
+  font-size: var(--font-size-pds-text-md);
   line-height: 24px;
   font-weight: 600;
   cursor: pointer;
@@ -543,7 +543,7 @@
   border-radius: 10px;
   color: var(--text-primary-on-brand);
   font-family: inherit;
-  font-size: 16px;
+  font-size: var(--font-size-pds-text-md);
   line-height: 24px;
   font-weight: 600;
   cursor: pointer;
@@ -1737,7 +1737,7 @@ input.mtg-record-action-title::placeholder {
 .mtg-rec-widget-wave { display: flex; align-items: flex-end; gap: 6px; height: 14px; }
 .mtg-rec-widget-wave span { width: 4px; border-radius: 6px; background: var(--utility-blue-500); }
 .mtg-rec-widget-wave.is-live span { transition: height 0.06s linear; }
-.mtg-rec-widget-stop { width: 90px; padding: 10px 12px; border: none; border-radius: 10px; background: var(--colors-background-bgErrorSolid); font-family: inherit; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--text-primary-on-brand); cursor: pointer; }
+.mtg-rec-widget-stop { width: 90px; padding: 10px 12px; border: none; border-radius: 10px; background: var(--colors-background-bgErrorSolid); font-family: inherit; font-size: var(--font-size-pds-text-md); font-weight: 600; line-height: 24px; color: var(--text-primary-on-brand); cursor: pointer; }
 
 /* ── 대화 내비게이터 한 줄 (PW-578 · 1on1 이 이 위젯을 함께 쓴다) ──────────────
    policy §5.7.4 (ㄱ) 「한 몸」 — 녹음 줄 «아래 한 줄»로만 붙는다. 스크립트 전문은

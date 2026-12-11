@@ -216,7 +216,7 @@
   /* 글자·아이콘 text-primary_on-brand (16961:28104) — 밝은 화면 흰색, 다크 Gray-dark/50 */
   color: var(--colors-text-textPrimaryOnBrand);
   font-family: inherit;
-  font-size: 16px;
+  font-size: var(--font-size-pds-text-md);
   font-weight: 600;
   line-height: 24px;
   cursor: pointer;

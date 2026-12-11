@@ -306,6 +306,7 @@ export {
   OkrHistoryList,
   OkrBoard,
   OkrTeamCanvas,
+  OkrTeamMemberRail,
   OkrMemberReadonlyView,
   OkrComposeFullModal,
   OkrSetupWizardModal,

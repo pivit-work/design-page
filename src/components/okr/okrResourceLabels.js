@@ -36,6 +36,8 @@ export const OKR_RESOURCE_DEFAULT_LABELS = {
     squadProjects: '스쿼드 프로젝트',
     personalOkr: '개인 OKR',
     loadKrs: '내 KR 불러오기',
+    // 목록을 펼친 뒤의 버튼 글 — 체크 아이콘과 함께 선다(Figma 17478:22466)
+    loadedKrs: '내 KR 불러옴',
     add: '추가',
     krNote: 'KR 정보는 개인 OKR에서 수동으로 불러온 항목입니다 (자동 동기화 없음). 스니핏 추정에는 포함되지 않습니다.',
     customTitle: '목록에 없는 프로젝트',
@@ -53,6 +55,11 @@ export const OKR_RESOURCE_DEFAULT_LABELS = {
     overLimit: (max) => `허용 한도 초과: 한 달 합계는 ${max}%까지 저장할 수 있습니다.`,
     // 합계 100% 초과 경고 — 저장된 값이 아니라 입력 중인 합계로 그린다(리소스 정책서 §3 「100% 초과 경고 배너」 · PW-2214)
     overTotal: (total) => `합계 ${total}%로 100%를 넘었습니다`,
+    // Total 카드 안 진행률 블록(Figma 17997:46304) — 조직도 스쿼드 카드의 팀원 리소스 구성 머리 줄과 같은 말.
+    // gaugeOver · gaugeCapline 을 빈 값('' · false)으로 주면 그 글자를 그리지 않는다.
+    gaugeTitle: '진행률',
+    gaugeOver: (diff) => `초과 ${diff}%`,
+    gaugeCapline: (sum, fte) => `캐파 합 ${sum}% • 약 ${fte}인분`,
     openProject: '프로젝트 상세 보기',
     // 저장 전에 새로 담은 프로젝트 줄 이름의 말풍선 — 리소스 정책서 v1.33 §6 「프로젝트 칩 클릭」 그대로 (PW-2321)
     openAfterSave: '저장한 뒤에 원장을 열 수 있습니다',
@@ -60,9 +67,9 @@ export const OKR_RESOURCE_DEFAULT_LABELS = {
     readOnlyEmpty: '이 달에 입력한 기록이 없습니다.',
     // 이번 달 0건 — 추가 카드는 그대로 두고 안내만 더한다(okr-policy E 표 · 시안 okr-app.jsx · PW-1502).
     emptyNotice: '아직 투입 항목이 없습니다. 아래에서 스쿼드 프로젝트를 추가하거나 내 KR을 불러오세요.',
-    replyPlaceholder: '답글을 입력하세요',
+    replyPlaceholder: '답글을 달아주세요.',
     replyAria: '답글 입력',
-    replySubmit: '답글 남기기',
+    replySubmit: '답글달기',
     reply: '답글 달기',
     me: '나',
   },

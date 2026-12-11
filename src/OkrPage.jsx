@@ -248,8 +248,8 @@ const PERSONAL_OKR = {
   history: PERSONAL_HISTORY,
   links: [
     { label: '회사 OKR', tone: 'blue' },
-    { label: 'Engineering 팀 OKR', tone: 'blue' },
-    { label: '개인 OKR', tone: 'purple' },
+    { label: 'Engineering OKR', tone: 'blue' },
+    { label: '개인 OKR', tone: 'blue' },
   ],
   parents: [
     {
@@ -448,29 +448,39 @@ const COMPOSE_MINIMAP = {
     {
       q: 'Q1', title: 'API 서버 안정화',
       krs: [
-        { id: 'KR 1-1', title: '핵심 API 엔드포인트 20개 완성', percent: 62 },
-        { id: 'KR 1-2', title: 'Whisper STT 파이프라인 구현', percent: 24 },
-        { id: 'KR 1-3', title: 'pgvector 임베딩 검색 200ms 달성', percent: 8 },
+        { id: 'KR 1-1', krId: 'team-kr-1-1', title: '핵심 API 엔드포인트 20개 완성', percent: 62 },
+        { id: 'KR 1-2', krId: 'team-kr-1-2', title: 'Whisper STT 파이프라인 구현', percent: 24 },
+        { id: 'KR 1-3', krId: 'team-kr-1-3', title: 'pgvector 임베딩 검색 200ms 달성', percent: 8 },
       ],
     },
     {
       q: 'Q1', title: '인프라 구축',
       krs: [
-        { id: 'KR 2-1', title: 'CI/CD 파이프라인 구성 완료', percent: 62 },
-        { id: 'KR 2-2', title: '스테이징 환경 구축 완료', percent: 24 },
-        { id: 'KR 2-3', title: '에러율 1% 미만 유지', percent: 8 },
+        { id: 'KR 2-1', krId: 'team-kr-2-1', title: 'CI/CD 파이프라인 구성 완료', percent: 62 },
+        { id: 'KR 2-2', krId: 'team-kr-2-2', title: '스테이징 환경 구축 완료', percent: 24 },
+        { id: 'KR 2-3', krId: 'team-kr-2-3', title: '에러율 1% 미만 유지', percent: 8 },
       ],
     },
     {
       q: 'Q1', title: '프론트엔드 Phase 1',
       krs: [
-        { id: 'KR 3-1', title: '타임라인 피드 뷰 구현', percent: 62 },
-        { id: 'KR 3-2', title: '1on1 화면 3단계 구현', percent: 24 },
-        { id: 'KR 3-3', title: '어드민 화면 구현', percent: 8 },
+        { id: 'KR 3-1', krId: 'team-kr-3-1', title: '타임라인 피드 뷰 구현', percent: 62 },
+        { id: 'KR 3-2', krId: 'team-kr-3-2', title: '1on1 화면 3단계 구현', percent: 24 },
+        { id: 'KR 3-3', krId: 'team-kr-3-3', title: '어드민 화면 구현', percent: 8 },
       ],
     },
   ],
 };
+
+/* 작성 창 데모 — 시안(PDS V1.0 17168:17185)의 «팀 Objective 연결 (선택)» 고르기 칸 후보와 글자 */
+const COMPOSE_PARENT_OPTIONS = COMPOSE_MINIMAP.groups.map((g, i) => ({ id: `team-obj-${i + 1}`, label: g.title }));
+const COMPOSE_LABELS = {
+  parentOkrPlaceholder: '팀 Objective 연결 (선택)',
+  objectiveWeightPlaceholder: '가중치 %',
+};
+/* [개선] 데모 — 잠깐 기다렸다가 다듬은 글을 돌려준다(실제 앱은 AI 응답). */
+const demoRefineKr = ({ title }) =>
+  new Promise((resolve) => { setTimeout(() => resolve({ title: `${title} (측정 가능하게 다듬음)` }), 600); });
 
 const TEAM_OKR = {
   teams: ['Engineering', 'Product', 'People', 'Growth Squad'],
@@ -480,6 +490,46 @@ const TEAM_OKR = {
   board: TEAM_BOARD,
   history: PERSONAL_HISTORY,
 };
+
+/* ── Demo 팀 OKR 왼쪽 구성원 목록 — Figma 17999:47536(«전체» + 26명). 고르면 본문이 그 사람의 개인 OKR 로 바뀐다(시안 = 김시윤을 고른 화면).
+   percent = 그 사람의 전체 달성률(사람마다 다르다). */
+const TEAM_MEMBERS = [
+  { value: 'tm-1', label: '김시윤', avatar: 'https://i.pravatar.cc/200?img=12', percent: 29 },
+  { value: 'tm-2', label: '어니스트', avatar: 'https://i.pravatar.cc/200?img=59', percent: 64 },
+  { value: 'tm-3', label: '윤서율', avatar: 'https://i.pravatar.cc/200?img=68', percent: 82 },
+  { value: 'tm-4', label: '박민준', avatar: 'https://i.pravatar.cc/200?img=11', percent: 47 },
+  { value: 'tm-5', label: '정다은', avatar: 'https://i.pravatar.cc/200?img=47', percent: 91 },
+  { value: 'tm-6', label: '백지민', avatar: 'https://i.pravatar.cc/200?img=44', percent: 35 },
+  { value: 'tm-7', label: '강시우', avatar: 'https://i.pravatar.cc/200?img=53', percent: 58 },
+  { value: 'tm-8', label: '신현우', avatar: 'https://i.pravatar.cc/200?img=13', percent: 73 },
+  { value: 'tm-9', label: '장예은', avatar: 'https://i.pravatar.cc/200?img=31', percent: 12 },
+  { value: 'tm-10', label: '임태현', avatar: 'https://i.pravatar.cc/200?img=61', percent: 66 },
+  { value: 'tm-11', label: '유다희', avatar: 'https://i.pravatar.cc/200?img=36', percent: 88 },
+  { value: 'tm-12', label: '조수빈', avatar: 'https://i.pravatar.cc/200?img=15', percent: 41 },
+  { value: 'tm-13', label: '박하린', avatar: 'https://i.pravatar.cc/200?img=5', percent: 54 },
+  { value: 'tm-14', label: '오지훈', avatar: 'https://i.pravatar.cc/200?img=14', percent: 77 },
+  { value: 'tm-15', label: '송은호', avatar: 'https://i.pravatar.cc/200?img=52', percent: 23 },
+  { value: 'tm-16', label: '김서윤', avatar: 'https://i.pravatar.cc/200?img=9', percent: 95 },
+  { value: 'tm-17', label: '윤민재', avatar: 'https://i.pravatar.cc/200?img=60', percent: 69 },
+  { value: 'tm-18', label: '서나연', avatar: 'https://i.pravatar.cc/200?img=25', percent: 38 },
+  { value: 'tm-19', label: '이지호', avatar: 'https://i.pravatar.cc/200?img=33', percent: 84 },
+  { value: 'tm-20', label: '안유나', avatar: 'https://i.pravatar.cc/200?img=20', percent: 51 },
+  { value: 'tm-21', label: '권채원', avatar: 'https://i.pravatar.cc/200?img=57', percent: 60 },
+  { value: 'tm-22', label: '홍선우', avatar: 'https://i.pravatar.cc/200?img=51', percent: 17 },
+  { value: 'tm-23', label: '한소윤', avatar: 'https://i.pravatar.cc/200?img=16', percent: 72 },
+  { value: 'tm-24', label: '정유진', avatar: 'https://i.pravatar.cc/200?img=23', percent: 45 },
+  { value: 'tm-25', label: '황준서', avatar: 'https://i.pravatar.cc/200?img=17', percent: 89 },
+  { value: 'tm-26', label: '최도윤', avatar: 'https://i.pravatar.cc/200?img=26', percent: 33 },
+];
+/* 구성원별 전체 달성률 카드 — 달성률에 따라 상태(위험 · 주의 · 정상)가 갈린다(데모 기준: 40 미만 위험 · 70 미만 주의). */
+const teamMemberOverall = (percent) => ({
+  percent,
+  status: percent < 40
+    ? { label: '위험', tone: 'error' }
+    : percent < 70
+      ? { label: '주의', tone: 'warning' }
+      : { label: '정상', tone: 'success' },
+});
 
 /* ── Demo 내 리소스(리소스 투입) — Figma 17478:21448 외 6종.
    segments/bullets 의 색은 식별 데이터라 토큰 var() 문자열로 실어 보낸다. */
@@ -499,6 +549,14 @@ const RS_COMMENTS = [
   { author: '김시윤', avatar: RS_AVATARS.김시윤, date: '2026.03.15', text: '어니스트, p1+p2 합이 110%인데 한쪽 우선순위 정리 필요해요. p2 비중을 50% 이하로.' },
   { author: '어니스트', avatar: RS_AVATARS.어니스트, date: '2026.03.15', reply: true, text: '네, 가천대 파일럿 온보딩 끝나는 5월 말부터 p2를 50%로 내리겠습니다.' },
 ];
+const RS_GAUGE_COLORS = [
+  'var(--utility-purple-200)',
+  'var(--utility-yellow-200)',
+  'var(--utility-blue-200)',
+  'var(--utility-success-200)',
+  'var(--utility-pink-200)',
+];
+
 const RESOURCE_DATA = {
   title: '리소스 투입',
   org: '플랫폼 부문',
@@ -521,6 +579,12 @@ const RESOURCE_DATA = {
       { id: 'rs-2', name: '가천대 파일럿', tag: '프로덕트 스쿼드', value: 56, estimate: 30, warn: '스니핏 기록과 차이 큼' },
     ],
     redFlag: '레드플래그 감지 — 헬스 3회 연속 하락 + 감정 톤 부정 비율 상승',
+    // Total 카드 진행률 막대의 항목 색 — 시안(Figma 17997:46210)의 보라 · 노랑부터 차례로.
+    gaugeSegments: (list) => list.filter((e) => e.value > 0).map((e, i) => ({
+      pct: e.value,
+      color: RS_GAUGE_COLORS[i % RS_GAUGE_COLORS.length],
+      label: `${e.name} ${e.value}%`,
+    })),
     suggestions: [{ name: 'IR 덱 준비', pct: 10 }],
     // 추가 항목들도 기본 퍼센트(스니핏 추정값)를 갖는다 — 추가 시 그 값이
     // 슬라이더 초기값·추정치 마커로 반영된다.
@@ -692,6 +756,8 @@ export default function OkrPage({ icons, baseUrl }) {
   const [quarter, setQuarter] = useState('Q1');
   const [objectivesExpanded, setObjectivesExpanded] = useState(true);
   const [composeOpen, setComposeOpen] = useState(false);
+  const [teamMember, setTeamMember] = useState(''); // 팀 OKR 왼쪽 목록에서 고른 구성원('' = 전체)
+  const teamMemberRow = TEAM_MEMBERS.find((m) => m.value === teamMember) ?? null;
   const [setupOpen, setSetupOpen] = useState(false);
   const [ctxOpen, setCtxOpen] = useState(false);
   // [오늘 보지 않기] — 지금 화면에서만 닫는다(저장 안 함). 다른 메뉴로 나갔다
@@ -754,7 +820,21 @@ export default function OkrPage({ icons, baseUrl }) {
             <Icon src={icons.plus} size={20} color="var(--text-primary-on-brand)" baseUrl={baseUrl} />
             <span>작성</span>
           </button>
-          <OkrTeamCanvas data={TEAM_OKR} icons={icons} baseUrl={baseUrl} />
+          <OkrTeamCanvas
+            data={teamMemberRow ? {
+              ...TEAM_OKR,
+              board: {
+                banner: PERSONAL_OKR.banner,
+                insights: PERSONAL_OKR.insights,
+                overall: teamMemberOverall(teamMemberRow.percent),
+                theme: `2026 Theme : ${teamMemberRow.label} — 2026 개인 OKR`,
+                objectives: PERSONAL_OKR.objectives,
+              },
+            } : TEAM_OKR}
+            icons={icons}
+            baseUrl={baseUrl}
+            members={{ label: '구성원', allLabel: '전체', items: TEAM_MEMBERS, value: teamMember, onChange: setTeamMember }}
+          />
         </>
       ) : activeTab === 'personal' ? (
         <>
@@ -777,6 +857,10 @@ export default function OkrPage({ icons, baseUrl }) {
           baseUrl={baseUrl}
           members={COMPOSE_MEMBERS}
           selfId="m-kurt"
+          showObjectiveOwner
+          parentOptions={COMPOSE_PARENT_OPTIONS}
+          onRefineKr={demoRefineKr}
+          labels={COMPOSE_LABELS}
           onClose={() => { setComposeOpen(false); clearModalKnob(); }}
         />
       )}

@@ -58,6 +58,13 @@
   /* PDS V1.0 «Text md» = 14/24 (tokens.css --fontSize-textMd). 위 옛 별칭(16px)과 값이 달라 따로 둔다 —
      페이지 머리 오른쪽 CTA 버튼(Figma 17753:20965 Buttons md)이 쓴다. */
   --font-size-pds-text-md: calc(var(--fontSize-textMd) * 1px);
+  /* PDS V1.0 글자 크기 — 옛 별칭과 값이 다른 것만 따로 둔다(Text sm 13 · Text xl 20/30 · Display lg 48/60).
+     OKR «내 리소스 > 내 입력»(Figma 17478:22296)이 쓴다. */
+  --font-size-pds-text-sm: calc(var(--fontSize-textSm) * 1px);
+  --font-size-pds-text-xl: calc(var(--fontSize-textXl) * 1px);
+  --line-height-pds-text-xl: calc(var(--lineHeight-textXl) * 1px);
+  --font-size-pds-display-lg: calc(var(--fontSize-displayLg) * 1px);
+  --line-height-pds-display-lg: calc(var(--lineHeight-displayLg) * 1px);
   --font-size-text-sm: 14px;
   --font-size-text-xs: 12px;
 
@@ -101,6 +108,7 @@
   --utility-purple-50: var(--componentColors-utility-purple-utilityPurple50);
   --utility-purple-100: var(--componentColors-utility-purple-utilityPurple100);
   --utility-purple-200: var(--componentColors-utility-purple-utilityPurple200);
+  --utility-yellow-200: var(--componentColors-utility-yellow-utilityYellow200);
   --utility-purple-500: var(--componentColors-utility-purple-utilityPurple500);
 
   /* Component Colors — 1on1 (linked to design system tokens) */
@@ -152,6 +160,7 @@
   --utility-blue-300: var(--componentColors-utility-blue-utilityBlue300);
   --utility-blue-400: var(--componentColors-utility-blue-utilityBlue400);
   --utility-success-50: var(--componentColors-utility-success-utilitySuccess50);
+  --utility-success-100: var(--componentColors-utility-success-utilitySuccess100);
   --utility-success-200: var(--componentColors-utility-success-utilitySuccess200);
   --utility-success-400: var(--componentColors-utility-success-utilitySuccess400);
   --utility-success-500: var(--componentColors-utility-success-utilitySuccess500);
@@ -163,6 +172,7 @@
   --utility-gray-100: var(--componentColors-utility-gray-utilityGray100);
   --utility-success-300: var(--componentColors-utility-success-utilitySuccess300);
   --utility-warning-50: var(--componentColors-utility-warning-utilityWarning50);
+  --utility-warning-100: var(--componentColors-utility-warning-utilityWarning100);
   --utility-error-200: var(--componentColors-utility-error-utilityError200);
   --utility-error-300: var(--componentColors-utility-error-utilityError300);
   --utility-purple-400: var(--componentColors-utility-purple-utilityPurple400);
@@ -187,6 +197,8 @@
   --text-warning-primary: var(--colors-text-textWarningPrimary);
   --fg-quaternary: var(--colors-foreground-fgQuaternary);
   --bg-tertiary: var(--colors-background-bgTertiary);
+  --bg-secondary-alt: var(--colors-background-bgSecondaryAlt);
+  --bg-secondary-solid: var(--colors-background-bgSecondarySolid);
   --bg-overlay: var(--colors-background-bgOverlay);
   --border-secondary: var(--colors-border-borderSecondary);
   --border-tertiary: var(--colors-border-borderTertiary);
@@ -203,6 +215,7 @@
   --alpha-black-50: var(--componentColors-alpha-alphaBlack50);
   --alpha-black-60: var(--componentColors-alpha-alphaBlack60);
   --fg-error-secondary: var(--colors-foreground-fgErrorSecondary);
+  --fg-success-primary: var(--colors-foreground-fgSuccessPrimary);
   --alpha-white-80: var(--componentColors-alpha-alphaWhite80);
   --alpha-white-90: var(--componentColors-alpha-alphaWhite90);
   /* 1on1 상세 모달의 녹음 재생기 (Figma 17413:26357) — 회색 진행 바. */

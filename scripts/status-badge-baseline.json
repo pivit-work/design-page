@@ -755,7 +755,7 @@
   },
   "okr_resource.css|.rsx-chip-btn": {
    "border-radius": "8px",
-   "padding": "4px 6px",
+   "padding": "calc(4px - 1px) calc(6px - 1px)",
    "font-size": "12px",
    "font-weight": "600",
    "background": "#fcfcfd / 어두운 화면 #36383a",
@@ -765,7 +765,7 @@
    "gap": "2px",
    "line-height": "18px",
    "font-family": "inherit",
-   "border": "none",
+   "border": "1px solid var(--alpha-black-10)",
    "letter-spacing": "-0.01em"
   },
   "okr_resource.css|.rsx-meta-badge": {
@@ -779,8 +779,8 @@
   },
   "okr_resource.css|.rsx-suggest-chip": {
    "border-radius": "6px",
-   "padding": "6px 8px",
-   "font-size": "14px",
+   "padding": "calc(6px - 1px) calc(8px - 1px)",
+   "font-size": "13px",
    "font-weight": "600",
    "background": "#f4f3ff / 어두운 화면 #2a2849",
    "color": "#7a5af8 / 어두운 화면 #bdb4fe",

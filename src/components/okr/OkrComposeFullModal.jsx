@@ -7,7 +7,7 @@ import ModalShell from '../shared/ModalShell.jsx';
 import SearchSelect from '../shared/SearchSelect.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
-import { ChevronDownGlyph } from '../shared/lineIcons.jsx';
+import { ChevronDownGlyph, PdsCheckCircleSolidGlyph, PlusCircleGlyph } from '../shared/lineIcons.jsx';
 import { isKoreanLocale } from '../shared/uiLocale.js';
 import { isEnterKey } from '../shared/enterKey.js';
 import OkrMemberPicker from './OkrMemberPicker.jsx';
@@ -108,6 +108,8 @@ const DEFAULT_LABELS = {
   addFirst: '직접추가',
   objectiveTitlePlaceholder: 'Objective 내용',
   weightPlaceholder: '가중치',
+  // Objective 가중치 칸의 흐린 글 — 안 주면 `weightPlaceholder` 를 그대로 쓴다(시안 17168:17827 은 «가중치 %»).
+  objectiveWeightPlaceholder: undefined,
   objectiveWeight: 'Objective 가중치',
   parentOkr: '상위 OKR 연결',
   parentOkrPlaceholder: '상위 OKR 연결 (선택)',
@@ -136,6 +138,12 @@ const DEFAULT_LABELS = {
   // 앞의 + 는 아이콘이 그린다 — 글에는 넣지 않는다 (PW-2219).
   initAdd: 'Initiative 추가',
   addKr: 'KR 직접추가',
+  // 미니맵 줄의 ⊕ / ✓ 단추 이름 — 앞에 KR 번호가 붙는다(「KR 1-1 연결해 추가」).
+  linkTeamKr: '연결해 추가',
+  unlinkTeamKr: '연결 해제',
+  // Objective 카드 왼쪽 꺾쇠 버튼(접기 · 펴기)의 이름 — 시안 17168:17820.
+  collapseObjective: 'Objective 접기',
+  expandObjective: 'Objective 펼치기',
   generateKrs: 'AI로 KR 생성',
 };
 /** `{{total}}` 자리표시자를 숫자로 바꾼다 — 소비자가 i18n 문구를 그대로 넘길 수 있게 같은 모양을 쓴다. */
@@ -257,7 +265,7 @@ const PARENT_MENU_WORDS = {
   ko: { search: '검색', noResult: '일치하는 항목이 없습니다' },
   en: { search: 'Search', noResult: 'No matches' },
 };
-function ParentKrAdd({ label, groups, onPick }) {
+function ParentKrAdd({ label, groups, onPick, compact = false }) {
   const words = PARENT_MENU_WORDS[isKoreanLocale() ? 'ko' : 'en'];
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -289,7 +297,7 @@ function ParentKrAdd({ label, groups, onPick }) {
       <button
         type="button"
         ref={triggerRef}
-        className="okr-cf-select okr-cf-select-btn"
+        className={`okr-cf-select okr-cf-select-btn${compact ? ' is-compact' : ''}`}
         aria-label={label}
         aria-haspopup="listbox"
         aria-expanded={open}
@@ -301,7 +309,7 @@ function ParentKrAdd({ label, groups, onPick }) {
           }
         }}
       >
-        {label}
+        <span className="okr-cf-select-label">{label}</span>
         <ChevronDownGlyph className="okr-cf-select-caret" size={14} />
       </button>
       {open && (
@@ -446,7 +454,12 @@ export default function OkrComposeFullModal({
   useEffect(() => {
     objectivesRef.current = objectives;
   }, [objectives]);
+  // 미니맵에서 눌러 만든 KR 줄 — `"묶음-줄"` → 그때 만든 KR 의 key. 같은 줄을 다시 누르면 이 KR 을 지운다.
   const [linkedIds, setLinkedIds] = useState({});
+  // 미니맵 누름이 (Objective 가 하나도 없어) 함께 만든 Objective 의 key — 그 KR 을 되돌릴 때 손대지 않은 빈 카드면 같이 걷는다.
+  const autoObjectiveKeys = useRef(new Set());
+  // 접은 Objective 카드(key → true) — 제목 줄만 남기고 가중치 줄 · KR 을 감춘다. 값은 그대로라 저장 · 합계 검사에는 영향이 없다.
+  const [collapsed, setCollapsed] = useState({});
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(null);
   const [genLoading, setGenLoading] = useState(false);
@@ -618,13 +631,56 @@ export default function OkrComposeFullModal({
     }
   };
 
-  // 미니맵 + → 마지막 Objective(없으면 신규)에 연결 KR 추가.
+  // 미니맵 줄을 누르면 켜고 끈다(2026-12-11 사용자 결정).
+  //  · 안 걸린 줄 → 마지막 Objective(없으면 새로 하나)에 그 KR 에 건 줄을 더한다.
+  //  · 걸린 줄 → 선택 전으로 되돌린다: 그 누름으로 만든 KR 줄을 지우고(함께 만든 Objective 가 손대지 않은 빈 카드면
+  //    같이), 창 안 다른 KR 이 상위 KR 칸으로 건 연결은 **줄은 두고 연결만** 뗀다 — 직접 쓴 줄을 미니맵 한 번 누름으로
+  //    지우지 않는다.
+  //  · 이미 저장된 연결(`kr.linked`)만 있는 줄은 이 창에 되돌릴 것이 없어 종전처럼 줄을 더한다.
+  const unlinkTeamKr = (id, kr) => {
+    const krKey = linkedIds[id];
+    const stillLinked = (k) => !kr.krId || parentIdsOf(k).includes(kr.krId);
+    const host = krKey ? objectives.find((o) => o.krs.some((k) => k.key === krKey && stillLinked(k))) : undefined;
+    const formLinked = Boolean(kr.krId && formLinkedKrIds.has(kr.krId));
+    if (!host && !formLinked) return false;
+    setObjectives((prev) => prev
+      .map((o) => {
+        let changed = false;
+        const krs = [];
+        o.krs.forEach((k) => {
+          if (host && k.key === krKey) { changed = true; return; }
+          if (kr.krId && parentIdsOf(k).includes(kr.krId)) {
+            changed = true;
+            krs.push({ ...k, parentKrIds: parentIdsOf(k).filter((v) => v !== kr.krId) });
+            return;
+          }
+          krs.push(k);
+        });
+        return changed ? { ...o, krs } : o;
+      })
+      .filter((o) => !(
+        host && o.key === host.key && autoObjectiveKeys.current.has(o.key)
+        && o.krs.length === 0 && !o.title.trim() && o.weight === '' && !o.parentId
+      )));
+    setLinkedIds((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    return true;
+  };
   const linkTeamKr = (gi, ki, kr) => {
-    setLinkedIds((prev) => ({ ...prev, [`${gi}-${ki}`]: true }));
+    const id = `${gi}-${ki}`;
+    if (isLinkedKr(gi, ki, kr) && unlinkTeamKr(id, kr)) return;
+    // key 는 갱신 함수 밖에서 만든다 — 안에서 만들면 엄격 모드의 두 번 실행 때 기록해 둔 key 와 어긋난다.
+    const newKr = emptyKr(kr, selfId);
+    const newObjective = { ...emptyObjective(null, selfId), krs: [newKr] };
+    autoObjectiveKeys.current.add(newObjective.key);
+    setLinkedIds((prev) => ({ ...prev, [id]: newKr.key }));
     setObjectives((prev) => {
-      if (prev.length === 0) return [emptyObjective(kr, selfId)];
+      if (prev.length === 0) return [newObjective];
       const last = prev[prev.length - 1];
-      return prev.map((o) => (o.key === last.key ? { ...o, krs: [...o.krs, emptyKr(kr, selfId)] } : o));
+      return prev.map((o) => (o.key === last.key ? { ...o, krs: [...o.krs, newKr] } : o));
     });
   };
 
@@ -654,8 +710,14 @@ export default function OkrComposeFullModal({
   // 미니맵 연결 표시(okr-policy §6.4 · PW-1502) — 이 창에서 + 를 누른 줄만이 아니라, 이미 저장된
   // 연결(소비 측이 kr.linked 로 넘긴다)과 창 안 KR 이 상위 KR 칸으로 건 연결도 칠한다.
   const formLinkedKrIds = new Set(objectives.flatMap((o) => o.krs.flatMap(parentIdsOf)));
-  const isLinkedKr = (gi, ki, kr) =>
-    Boolean(linkedIds[`${gi}-${ki}`] || kr.linked || (kr.krId && formLinkedKrIds.has(kr.krId)));
+  // 실제 id(`krId`)가 있는 줄은 창 안 KR 의 상위 KR 칸이 정본이다 — 줄을 지우거나 연결을 떼면 칠도 꺼진다.
+  // id 가 없는 줄은 이 창에서 눌러 만든 KR 줄이 아직 남아 있는지로 본다.
+  const isLinkedKr = (gi, ki, kr) => {
+    if (kr.linked) return true;
+    if (kr.krId) return formLinkedKrIds.has(kr.krId);
+    const krKey = linkedIds[`${gi}-${ki}`];
+    return Boolean(krKey) && objectives.some((o) => o.krs.some((k) => k.key === krKey));
+  };
 
   const totalW = objectives.reduce((a, o) => a + (Number(o.weight) || 0), 0);
   const krWeightOk = (o) => o.krs.length === 0 || o.krs.reduce((a, k) => a + (Number(k.weight) || 0), 0) === 100;
@@ -848,10 +910,19 @@ export default function OkrComposeFullModal({
                   <span className="okr-cf-group-q">{group.q}</span>
                   <span>{group.title}</span>
                 </div>
+                <div className="okr-cf-kr-list">
                 {group.krs.map((kr, ki) => (
                   <div className={`okr-cf-kr${isLinkedKr(gi, ki, kr) ? ' is-linked' : ''}`} key={rowKey(kr, ki, 'title')}>
-                    <button disabled={readOnly} type="button" className="okr-cf-kr-add" onClick={() => linkTeamKr(gi, ki, kr)}>
-                      <Icon src={icons.plus} size={14} color="var(--text-secondary)" baseUrl={baseUrl} />
+                    <button
+                      disabled={readOnly}
+                      type="button"
+                      className="okr-cf-kr-add"
+                      aria-pressed={isLinkedKr(gi, ki, kr)}
+                      aria-label={`${kr.id} ${isLinkedKr(gi, ki, kr) ? L.unlinkTeamKr : L.linkTeamKr}`}
+                      onClick={() => linkTeamKr(gi, ki, kr)}
+                    >
+                      {/* 건 줄은 ⊕ 대신 초록 체크 원(시안 17168:17251 solid_check-circle) — 다시 누르면 선택 전으로 되돌린다. */}
+                      {isLinkedKr(gi, ki, kr) ? <PdsCheckCircleSolidGlyph size={24} /> : <PlusCircleGlyph size={24} />}
                     </button>
                     <div className="okr-cf-kr-main">
                       <p className="okr-cf-kr-title"><b>{kr.id}</b> {kr.title}</p>
@@ -862,6 +933,7 @@ export default function OkrComposeFullModal({
                     </div>
                   </div>
                 ))}
+                </div>
               </div>
             ))}
           </div>
@@ -877,7 +949,7 @@ export default function OkrComposeFullModal({
                 </button>
               )}
               <button disabled={readOnly} type="button" className="okr-cf-add-btn" onClick={addObjective}>
-                <Icon src={icons.plus} size={18} color="var(--text-primary-on-brand)" baseUrl={baseUrl} />
+                <Icon src={icons.plus} size={20} color="var(--text-primary-on-brand)" baseUrl={baseUrl} />
                 <span>{objectives.length ? L.addObjective : L.addFirst}</span>
               </button>
             </div>
@@ -898,12 +970,22 @@ export default function OkrComposeFullModal({
           ) : (
             objectives.map((objective) => {
               const krSum = objective.krs.reduce((a, k) => a + (Number(k.weight) || 0), 0);
+              const isCollapsed = !!collapsed[objective.key];
               return (
+                // 시안 17168:17819 — [꺾쇠 44] [본문] [닫기 X 44] 세 칸. 본문은 제목 · 가중치 줄 묶음과 KR 묶음.
                 <div className="okr-cf-objective" key={objective.key}>
+                  <button
+                    type="button"
+                    className="okr-cf-obj-toggle"
+                    aria-expanded={!isCollapsed}
+                    aria-label={isCollapsed ? L.expandObjective : L.collapseObjective}
+                    onClick={() => setCollapsed((prev) => ({ ...prev, [objective.key]: !prev[objective.key] }))}
+                  >
+                    <Icon src={icons.chevronDown} size={20} color="var(--fg-secondary)" baseUrl={baseUrl} />
+                  </button>
+                  <div className="okr-cf-obj-main">
+                  <div className="okr-cf-obj-top">
                   <div className="okr-cf-obj-head">
-                    <span className="okr-p-caret is-open">
-                      <Icon src={icons.chevronDown} size={16} color="var(--text-tertiary)" baseUrl={baseUrl} />
-                    </span>
                     <span className="okr-cf-obj-label">Objective</span>
                     <input readOnly={readOnly}
                       className="okr-cf-input"
@@ -913,14 +995,12 @@ export default function OkrComposeFullModal({
                       value={objective.title}
                       onChange={(e) => patchObjective(objective.key, { title: e.target.value })}
                     />
-                    <button disabled={readOnly} type="button" className="okr-cf-x" onClick={() => removeObjective(objective.key)}>
-                      <Icon src={icons.xClose} size={18} color="var(--text-tertiary)" baseUrl={baseUrl} />
-                    </button>
                   </div>
+                  {!isCollapsed && (
                   <div className="okr-cf-obj-meta">
                     <input readOnly={readOnly}
                       className="okr-cf-input is-sm"
-                      placeholder={L.weightPlaceholder}
+                      placeholder={L.objectiveWeightPlaceholder ?? L.weightPlaceholder}
                       aria-label={L.objectiveWeight}
                       type="number"
                       value={objective.weight}
@@ -956,11 +1036,17 @@ export default function OkrComposeFullModal({
                       />
                     )}
                   </div>
+                  )}
+                  </div>
 
+                  {!isCollapsed && (
+                  <div className="okr-cf-obj-krs">
                   {objective.krs.map((kr) => (
+                    // 시안 17168:17832 — [점 24] [본문] [닫기 X 44] 세 칸.
                     <div className={`okr-cf-kr-card${refiningKey === kr.key ? ' is-refining' : ''}`} key={kr.key}>
+                      <span className="okr-cf-bullet" />
+                      <div className="okr-cf-kr-card-main">
                       <div className="okr-cf-kr-card-head">
-                        <span className="okr-cf-bullet" />
                         <input readOnly={readOnly}
                           className="okr-cf-input"
                           placeholder={L.krTitlePlaceholder}
@@ -971,19 +1057,17 @@ export default function OkrComposeFullModal({
                         />
                         {onRefineKr && (
                           <Tooltip content={L.refineKr}>
+                            {/* 시안 17168:17838 — 연한 초록 바탕 · 초록 글자 «개선»(글리프 없음). */}
                             <button
                               type="button"
-                              className="okr-wz-ai-btn"
+                              className="okr-cf-improve"
                               disabled={readOnly || !kr.title.trim() || refiningKey !== null}
                               onClick={() => refineKr(objective.key, kr)}
                             >
-                              {refiningKey === kr.key ? L.refining : `✦ ${L.refine}`}
+                              {refiningKey === kr.key ? L.refining : L.refine}
                             </button>
                           </Tooltip>
                         )}
-                        <button disabled={readOnly} type="button" className="okr-cf-x" onClick={() => removeKr(objective.key, kr.key)}>
-                          <Icon src={icons.xClose} size={16} color="var(--text-tertiary)" baseUrl={baseUrl} />
-                        </button>
                       </div>
                       {refineError?.key === kr.key && (
                         <p className="okr-status-text is-error" role="alert">{refineError.message}</p>
@@ -1009,7 +1093,7 @@ export default function OkrComposeFullModal({
                       <div className="okr-cf-kr-meta">
                         {kr.inputType !== 'binary' && (
                           <input readOnly={readOnly}
-                            className="okr-cf-input is-sm"
+                            className="okr-cf-input is-sm is-target"
                             placeholder={L.targetPlaceholder}
                             aria-label={L.krTarget}
                             type="number"
@@ -1018,14 +1102,14 @@ export default function OkrComposeFullModal({
                           />
                         )}
                         <input readOnly={readOnly}
-                          className="okr-cf-input is-sm"
+                          className="okr-cf-input is-sm is-unit"
                           placeholder={L.unitPlaceholder}
                           aria-label={L.krUnit}
                           value={kr.unit}
                           onChange={(e) => patchKr(objective.key, kr.key, { unit: e.target.value })}
                         />
                         <input readOnly={readOnly}
-                          className="okr-cf-input is-sm"
+                          className="okr-cf-input is-sm is-weight"
                           placeholder={L.weightPlaceholder}
                           aria-label={L.krWeight}
                           type="number"
@@ -1046,8 +1130,9 @@ export default function OkrComposeFullModal({
                             onChange={(id) => patchKr(objective.key, kr.key, { ownerId: id })}
                           />
                         )}
-                      </div>
 
+                      {/* 상위 KR 칸 — 시안 17168:17855 는 가중치 줄 끝의 고르기 칸이다. 여러 개를 걸 수 있어(N:M)
+                          칸 안에 건 KR 이름 + 떼기 × 를 늘어놓고, 끝의 꺾쇠로 더 건다. */}
                       {(parentCandidates.length > 0 || parentIdsOf(kr).length > 0) && (
                         <div className="okr-cf-kr-parents" data-testid="okr-cf-kr-parents">
                           {parentIdsOf(kr).map((id) => {
@@ -1074,6 +1159,7 @@ export default function OkrComposeFullModal({
                           })}
                           {!readOnly && parentCandidates.some((c) => !parentIdsOf(kr).includes(c.krId)) && (
                             <ParentKrAdd
+                              compact={parentIdsOf(kr).length > 0}
                               label={L.parentKrAdd}
                               // 미니맵 묶음(상위 조직)마다 머리를 두고 그 아래 아직 안 건 KR 만 — 종전 optgroup 과 같다.
                               groups={(minimap.groups ?? []).map((group, gi) => ({
@@ -1087,6 +1173,7 @@ export default function OkrComposeFullModal({
                           )}
                         </div>
                       )}
+                      </div>
 
                       {/* 실행 항목(Initiative) — okr-policy §4A · okr-spec §3.7 (PW-501).
                           🔴 **0건이어도 그린다.** 종전에는 이 블록을 「1건 이상일 때만」
@@ -1160,6 +1247,10 @@ export default function OkrComposeFullModal({
                           <span>{L.initAdd}</span>
                         </button>
                       </div>
+                      </div>
+                      <button disabled={readOnly} type="button" className="okr-cf-x is-box" onClick={() => removeKr(objective.key, kr.key)}>
+                        <Icon src={icons.xClose} size={24} color="var(--fg-tertiary)" baseUrl={baseUrl} />
+                      </button>
                     </div>
                   ))}
 
@@ -1175,7 +1266,7 @@ export default function OkrComposeFullModal({
                   {/* KR 을 더하는 두 길 — 직접추가 옆에 AI 생성(기획 JSX 의 「+ KR 직접 추가」·「✦ AI로 KR 생성」 한 줄). */}
                   <div className="okr-cf-kr-actions">
                   <button disabled={readOnly} type="button" className="okr-cf-kr-add-btn" onClick={() => addKr(objective.key)}>
-                    <Icon src={icons.plus} size={16} color="var(--text-secondary)" baseUrl={baseUrl} />
+                    <Icon src={icons.plus} size={20} color="var(--text-secondary)" baseUrl={baseUrl} />
                     <span>{L.addKr}</span>
                   </button>
                   {onGenerateKrs && (
@@ -1195,6 +1286,12 @@ export default function OkrComposeFullModal({
                   )}
                   {aiNoticeAt('krs', objective.key)}
                   {aiNoticeAt('refine', objective.key)}
+                  </div>
+                  )}
+                  </div>
+                  <button disabled={readOnly} type="button" className="okr-cf-x is-box" onClick={() => removeObjective(objective.key)}>
+                    <Icon src={icons.xClose} size={24} color="var(--fg-secondary)" baseUrl={baseUrl} />
+                  </button>
                 </div>
               );
             })

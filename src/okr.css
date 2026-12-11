@@ -212,9 +212,33 @@ body:has(.okr-tab-header.is-actions-below) :is(.okr-header-actions, .okr-write-b
 .okr-p-visibility .okr-select-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* 연결된 상위 OKR */
-.okr-p-linked { border: 2px solid var(--utility-purple-100); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+/* 보드 묶음(Figma 17999:46687 · 2026-12-11 개정) — 맨 위 줄(상위 OKR | AI 인사이트) 20 전체달성률 40 표(제목 줄 20 표).
+   기간 칩에서 40 떨어진다(감싸는 .okr-personal-area 줄 간격 16 + 24). */
+.okr-p-board { display: flex; flex-direction: column; gap: var(--spacing-2xl); margin-top: var(--spacing-3xl); }
+.okr-p-board-main { display: flex; flex-direction: column; gap: var(--spacing-5xl); }
+.okr-p-table { display: flex; flex-direction: column; gap: var(--spacing-2xl); }
+/* 맨 위 줄 — 둘 다 있으면 반반(사이 8), 하나면 그쪽이 다 쓴다. 좁으면 위아래로 쌓는다. */
+.okr-p-top { display: flex; flex-direction: column; gap: var(--spacing-md); }
+.okr-p-top.is-split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+.okr-p-top.is-split .okr-p-ai-chips { flex: 1; flex-direction: column; }
+.okr-p-top.is-split .okr-p-ai-chip { flex: 1 0 auto; }
+@media (max-width: 1100px) {
+  .okr-p-top.is-split { grid-template-columns: minmax(0, 1fr); }
+  .okr-p-top.is-split .okr-p-ai-chips { flex-direction: row; }
+}
+
+.okr-p-linked { display: flex; flex-direction: column; gap: var(--spacing-xl); min-width: 0; }
+/* 아래 «연결된 상위 OKR» 개정 값은 이 상자 안에서만 — .okr-p-linked-head/-card/-name/-sub/-link 는 컨텍스트 설정·위저드·
+   작성 창도 쓰는 공용 클래스다. */
+.okr-p-linked > .okr-p-linked-head { padding: 0 var(--spacing-sm); }
+.okr-p-linked > .okr-p-linked-head > .okr-p-linked-link { padding: calc(var(--spacing-xxs) - 1px) calc(var(--spacing-md) - 1px); border: 1px solid transparent; border-radius: var(--radius-full); font-size: var(--font-size-text-xs); font-weight: 500; line-height: var(--line-height-text-xs); }
+.okr-p-linked > .okr-p-linked-head > .okr-p-linked-link.is-blue { color: var(--utility-blue-700); background: var(--utility-blue-50); border-color: var(--utility-blue-200); }
+.okr-p-linked > .okr-p-linked-head > .okr-p-linked-link.is-purple { color: var(--utility-purple-700); background: var(--utility-purple-50); border-color: var(--utility-purple-200); }
+.okr-p-linked > .okr-p-linked-cards > .okr-p-linked-card { min-height: 116px; background: var(--bg-quaternary); }
+.okr-p-linked > .okr-p-linked-cards .okr-p-linked-label { font-weight: 400; letter-spacing: 0; }
+.okr-p-linked > .okr-p-linked-cards .okr-p-linked-name { font-size: var(--font-size-pds-text-md); font-weight: 700; }
 .okr-p-linked-head { display: flex; align-items: center; gap: 12px; }
-.okr-p-linked-title { font-size: 16px; font-weight: 600; line-height: 24px; color: var(--text-primary); }
+.okr-p-linked-title { font-size: var(--font-size-pds-text-xl); font-weight: 700; line-height: var(--line-height-pds-text-xl); color: var(--text-primary); }
 /* PW-2717: 위 단계 칩이 많아 머리줄이 넘치면 칩을 다음 줄로 내린다(기획 시안 머리줄 flexWrap wrap).
    제목은 줄지 않는다 — 줄면 한글이 한 글자씩 세로로 쌓였다(dev 폭 14px·높이 192px). 줄 사이는 위 gap 그대로. */
 .okr-p-linked-head { flex-wrap: wrap; }
@@ -230,21 +254,30 @@ body:has(.okr-tab-header.is-actions-below) :is(.okr-header-actions, .okr-write-b
 .okr-p-linked-sub { font-size: 12px; font-weight: 400; color: var(--text-primary); line-height: 18px; }
 
 /* AI 인사이트 */
-.okr-p-ai { display: flex; flex-direction: column; gap: 8px; }
-.okr-p-ai-banner { display: flex; align-items: center; justify-content: space-between; padding: 6px 16px; background: var(--utility-purple-100); border-radius: 6px; }
-.okr-p-ai-label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--utility-purple-500); }
+/* AI 인사이트 — 머리(아이콘 + 제목 20/30 + «자동 분석» 칩 · 바탕 없음) 4 신호 칩(Figma 17999:46706) */
+.okr-p-ai { display: flex; flex-direction: column; gap: var(--spacing-xs); min-width: 0; }
+.okr-p-ai-banner { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-lg); padding: var(--spacing-sm); border-radius: var(--radius-xs); }
+.okr-p-ai-label { display: flex; align-items: center; gap: var(--spacing-sm); min-width: 0; font-size: var(--font-size-pds-text-xl); font-weight: 700; line-height: var(--line-height-pds-text-xl); color: var(--utility-purple-500); }
 .okr-p-ai-refresh { display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
 /* 새로고침·닫기 묶음 — 띠의 오른쪽 끝 한 자리를 둘이 나눠 쓴다 (pivit-work PW-1510). */
 .okr-p-ai-tools { display: inline-flex; align-items: center; gap: 8px; }
 .okr-p-ai-chips { display: flex; gap: 8px; }
 .okr-p-ai-chip { flex: 1; padding: 12px; background: var(--utility-purple-100); border-radius: 8px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.okr-p-ai-chip-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.okr-p-ai-chip-main { align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; gap: 2px; min-width: 0; }
 .okr-p-ai-action { flex-shrink: 0; padding: 6px 12px; background: var(--bg-quaternary); border: 1px solid var(--border-secondary-alt); border-radius: 8px; font-family: inherit; font-size: 12px; font-weight: 600; line-height: 18px; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
-.okr-p-ai-chip-title { font-size: 16px; font-weight: 600; color: var(--utility-purple-500); line-height: 24px; }
+.okr-p-ai-chip-title { font-size: var(--font-size-pds-text-md); font-weight: 700; color: var(--utility-purple-500); line-height: var(--line-height-text-md); }
 .okr-p-ai-chip-detail { font-size: 12px; font-weight: 400; color: var(--text-primary); line-height: 18px; }
 
 /* 전체달성률 */
-.okr-p-overall { background: var(--bg-quaternary); border-radius: 16px; padding: 16px 24px; min-height: 169px; display: flex; flex-direction: column; justify-content: space-between; }
+/* 상태가 카드 색을 정한다(Figma 17999:46726) — 위험 = 빨강 · 주의 = 노랑 · 정상 = 초록. 상태가 없으면 흰 카드. 테두리는 안쪽 1. */
+.okr-p-overall { box-sizing: border-box; background: var(--bg-quaternary); border: 1px solid transparent; border-radius: var(--radius-2xl); padding: calc(var(--spacing-xl) - 1px) calc(var(--spacing-3xl) - 1px); min-height: 169px; display: flex; flex-direction: column; justify-content: space-between; }
+.okr-p-overall.is-error { background: var(--utility-error-50); border-color: var(--utility-error-100); }
+.okr-p-overall.is-warning { background: var(--utility-warning-50); border-color: var(--utility-warning-100); }
+.okr-p-overall.is-success { background: var(--utility-success-50); border-color: var(--utility-success-100); }
+.okr-p-overall.is-error .okr-p-overall-percent { color: var(--text-error-primary); }
+.okr-p-overall.is-warning .okr-p-overall-percent { color: var(--text-warning-primary); }
+.okr-p-overall.is-success .okr-p-overall-percent { color: var(--text-success-primary); }
+.okr-p-overall .okr-progress-track { background: var(--alpha-black-5); }
 .okr-p-overall-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
 .okr-p-overall-label { font-size: 12px; font-weight: 600; line-height: 18px; letter-spacing: -0.01em; color: var(--text-secondary); }
 .okr-p-overall-percent { font-size: 48px; font-weight: 600; color: var(--text-primary); line-height: 60px; letter-spacing: -0.02em; margin-bottom: 20px; }
@@ -252,6 +285,8 @@ body:has(.okr-tab-header.is-actions-below) :is(.okr-header-actions, .okr-write-b
 /* 상태 뱃지/텍스트/필 */
 .okr-status-badge { font-size: 12px; font-weight: 600; line-height: 18px; letter-spacing: -0.01em; }
 .okr-status-badge.is-error { color: var(--text-error-primary); }
+.okr-status-badge.is-warning { color: var(--text-warning-primary); }
+.okr-status-badge.is-success { color: var(--text-success-primary); }
 .okr-status-text { font-size: 12px; font-weight: 700; white-space: nowrap; }
 .okr-status-text.is-warning { color: var(--utility-warning-500); }
 .okr-status-text.is-error { color: var(--utility-error-500); }
@@ -259,10 +294,11 @@ body:has(.okr-tab-header.is-actions-below) :is(.okr-header-actions, .okr-write-b
 
 /* 테이블 헤더 */
 /* 칸 이름은 아래 줄의 Weight(105px·가운데)·PIC(140px·왼쪽 32px 띄움) 칸과 같은 자리에 선다 (PW-2061).
-   줄에는 오른쪽 여백이 없으므로 머리줄도 오른쪽 여백 없이 끝까지 간다. 표 제목의 왼쪽 22px 는 그대로. */
-.okr-p-table-head { display: flex; align-items: center; padding: 8px 0 0 22px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
-.okr-p-theme { flex: 1; }
-.okr-p-table-col { flex-shrink: 0; box-sizing: border-box; color: var(--text-tertiary); font-weight: 700; }
+   줄에는 오른쪽 여백이 없으므로 머리줄도 오른쪽 여백 없이 끝까지 간다.
+   표 제목은 20/30 Bold · 왼쪽 여백 없음 · 칸 이름은 13/20 Semibold 로 아래 줄에 맞춘다(Figma 17999:46735 · 2026-12-11 개정). */
+.okr-p-table-head { display: flex; align-items: flex-end; font-size: var(--font-size-pds-text-sm); font-weight: 600; line-height: var(--line-height-text-sm); color: var(--text-primary); }
+.okr-p-theme { flex: 1; min-width: 0; font-size: var(--font-size-pds-text-xl); font-weight: 700; line-height: var(--line-height-pds-text-xl); }
+.okr-p-table-col { flex-shrink: 0; box-sizing: border-box; color: var(--text-tertiary); }
 .okr-p-table-col.is-weight { width: 105px; text-align: center; }
 .okr-p-table-col.is-pic { width: 140px; padding-left: 32px; text-align: left; }
 
@@ -270,14 +306,14 @@ body:has(.okr-tab-header.is-actions-below) :is(.okr-header-actions, .okr-write-b
    [라벨 206px | 메인 flex | Weight 105px | PIC 140px]
    하위 블록은 왼쪽 32px 들여쓰기 — 우측 고정폭 컬럼이라 Weight/PIC 위치는 유지 */
 .okr-p-objectives { display: flex; flex-direction: column; background: var(--bg-quaternary); border-radius: 16px; overflow: hidden; }
-.okr-p-objective + .okr-p-objective { border-top: 1px solid var(--border-secondary); }
+.okr-p-objective + .okr-p-objective { border-top: 1px solid var(--border-primary); }
 
 .okr-p-row { display: flex; align-items: center; }
 .okr-p-col-label { width: 206px; padding-left: 20px; box-sizing: border-box; flex-shrink: 0; display: flex; align-items: center; gap: 6px; }
 .okr-p-col-main { flex: 1; min-width: 0; padding: 0 32px; }
-.okr-p-col-weight { width: 105px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--text-secondary); }
+.okr-p-col-weight { width: 105px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: var(--font-size-pds-text-sm); font-weight: 700; line-height: var(--line-height-text-sm); color: var(--text-secondary); }
 .okr-p-col-weight.is-muted { color: var(--text-tertiary); }
-.okr-p-col-pic { width: 140px; flex-shrink: 0; padding-left: 32px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
+.okr-p-col-pic { width: 140px; flex-shrink: 0; padding-left: 32px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; font-size: var(--font-size-pds-text-sm); font-weight: 700; line-height: var(--line-height-text-sm); color: var(--text-secondary); white-space: nowrap; }
 .okr-p-col-pic img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
 
 .okr-p-heading { display: flex; align-items: center; gap: 16px; }
@@ -286,11 +322,21 @@ body:has(.okr-tab-header.is-actions-below) :is(.okr-header-actions, .okr-write-b
 
 /* Objective 행 */
 .okr-p-obj-row { padding: 32px 0; cursor: pointer; }
-.okr-p-obj-name { font-size: 24px; font-weight: 700; line-height: 32px; color: var(--fg-primary); white-space: nowrap; }
+/* Objective 줄 라벨 칸 — 이름 16/28 + 꺾쇠(사이 10), 좌우 20. 이름이 길면 칸이 늘어난다(Figma 17999:46741). */
+.okr-p-obj-row .okr-p-col-label { width: auto; min-width: 160px; padding-right: var(--spacing-2xl); gap: 10px; }
+.okr-p-obj-name { font-size: var(--font-size-text-md); font-weight: 700; line-height: var(--line-height-text-lg); color: var(--fg-primary); white-space: nowrap; }
 .okr-p-caret { display: inline-flex; transition: transform 0.15s; }
 .okr-p-caret.is-open { transform: rotate(180deg); }
-.okr-p-obj-title { flex: 1; min-width: 0; font-size: 18px; font-weight: 700; color: var(--text-secondary); line-height: 28px; }
-.okr-p-obj-link { margin-top: 2px; font-size: 14px; font-weight: 600; color: var(--text-tertiary); line-height: 20px; }
+.okr-p-obj-title { flex: 1; min-width: 0; font-size: var(--font-size-text-md); font-weight: 700; color: var(--text-secondary); line-height: var(--line-height-text-lg); }
+.okr-p-obj-link { margin-top: 2px; font-size: var(--font-size-pds-text-sm); font-weight: 700; color: var(--text-tertiary); line-height: var(--line-height-text-sm); }
+/* Objective 줄 상태 글자 — 12/18 Semibold, 막대·% 묶음에서 12 떨어진다(Figma 17999:46748) */
+.okr-p-obj-row .okr-p-progress .okr-status-text { margin-left: var(--spacing-sm); font-weight: 600; line-height: var(--line-height-text-xs); letter-spacing: -0.01em; }
+.okr-p-obj-row .okr-p-progress .okr-status-text.is-warning { color: var(--text-warning-primary); }
+.okr-p-obj-row .okr-p-progress .okr-status-text.is-error { color: var(--text-error-primary); }
+/* KR 줄의 상태 글자도 같은 글자 토큰(시안 17329:21307 «정상» = text-success-primary — 다크에서 utility-*-500 과 값이 갈린다) */
+.okr-p-kr-row .okr-p-progress .okr-status-text.is-warning { color: var(--text-warning-primary); }
+.okr-p-kr-row .okr-p-progress .okr-status-text.is-error { color: var(--text-error-primary); }
+.okr-p-objectives .okr-p-progress .okr-status-text.is-success { color: var(--text-success-primary); }
 .okr-unaligned-badge .okr-unaligned-note { font-weight: 400; }
 
 /* Key Result 블록 — 왼쪽 32px 들여쓰기된 패널 */
@@ -298,7 +344,7 @@ body:has(.okr-tab-header.is-actions-below) :is(.okr-header-actions, .okr-write-b
 .okr-p-kr-row { padding: 16px 0; background: var(--bg-secondary); cursor: pointer; }
 /* 달성률 업데이트 창을 열 수 없는 KR 줄 — 눌러도 아무 일이 없으므로 손가락 커서를 주지 않는다. */
 .okr-p-kr-row.is-static { cursor: default; }
-.okr-p-kr-name { font-size: 16px; font-weight: 600; line-height: 24px; color: var(--text-primary); white-space: nowrap; }
+.okr-p-kr-name { font-size: 16px; font-weight: 600; line-height: 24px; color: var(--fg-primary); white-space: nowrap; }
 .okr-p-kr-title { flex: 1; min-width: 0; font-size: 16px; font-weight: 500; color: var(--text-secondary); line-height: 24px; }
 .okr-p-kr-teamlink { margin-top: 10px; display: flex; align-items: center; gap: 16px; padding: 2px 6px; background: var(--utility-blue-50); border-radius: 4px; }
 .okr-p-kr-teamlink-badge { font-size: 14px; font-weight: 700; line-height: 20px; color: var(--utility-blue-600); white-space: nowrap; }
@@ -316,7 +362,7 @@ body:has(.okr-tab-header.is-actions-below) :is(.okr-header-actions, .okr-write-b
 .okr-p-comment-text { font-size: 16px; font-weight: 500; line-height: 24px; color: var(--utility-green-600); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Initiative */
-.okr-p-initiative { padding: 8px 0; background: var(--utility-blue-50); border-top: 1px solid var(--bg-quaternary); }
+.okr-p-initiative { padding: 8px 0; background: var(--utility-blue-50); border-top: 1px solid var(--border-secondary); }
 .okr-p-initiative-label { font-size: 16px; font-weight: 600; line-height: 24px; color: var(--utility-blue-500); }
 .okr-p-initiative-title { font-size: 16px; font-weight: 500; line-height: 24px; color: var(--utility-blue-500); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .okr-p-initiative-title.is-done { text-decoration: underline line-through; }
@@ -374,9 +420,23 @@ body:has(.okr-tab-header.is-actions-below) :is(.okr-header-actions, .okr-write-b
 .okr-team-tab-label { display: inline-flex; align-items: center; gap: var(--spacing-xs); }
 .okr-team-tab-label.is-mine { font-weight: 700; color: var(--text-primary); }
 .okr-team-tab-slash { font-weight: 400; color: var(--text-quaternary); }
-/* 구성원 줄 — 서브탭 줄 바로 아래, 같은 Tabs. 앞 «구성원» 글자는 12/500 보조 회색(시안 §3.2-B M3). */
-.tl-tabs-row.okr-s-tabs-row.okr-team-members { gap: var(--spacing-2xl); }
-.okr-team-members-label { flex: 0 0 auto; font-size: 12px; font-weight: 500; line-height: 18px; color: var(--text-tertiary); }
+/* 구성원 목록 — 본문 왼쪽 세로 줄(Figma 17999:47536 · 2026-12-11 개정 — 종전 서브탭 아래 가로 Tabs 줄을 대신한다).
+   폭 155 · 안쪽 4 · 줄 사이 4 · 줄 높이 28(위아래 4 · 좌우 16) · 사진 16 + 이름 13/20(사이 12). 본문과는 18 떨어진다.
+   고른 줄은 세그먼트 컨트롤의 고른 칸과 같은 흰 알약(.seg-indicator — fg-light · 0.5 테두리 · shadow-md · 다크도 같은 토큰).
+   기간 칩에서 본문까지 24(감싸는 줄 간격 16 + 8), 목록은 안쪽 4 만큼 올려 첫 줄이 본문 윗선에 선다. */
+.okr-team-split { display: flex; align-items: flex-start; gap: calc(var(--spacing-xl) + var(--spacing-xxs)); margin-top: var(--spacing-md); }
+.okr-team-main { flex: 1; min-width: 0; }
+/* 본문을 갈아 끼운 화면(body)에서 기간 칩 줄 자리 — 칩 높이 36 */
+.okr-team-period-space { height: 36px; }
+.okr-team-main > .okr-p-board { margin-top: 0; }
+.okr-team-rail { flex: none; box-sizing: border-box; width: 155px; margin-top: calc(-1 * var(--spacing-xs)); padding: var(--spacing-xs); display: flex; flex-direction: column; gap: var(--spacing-xs); border-radius: var(--radius-sm); }
+.okr-team-rail-item { box-sizing: border-box; width: 100%; display: flex; align-items: center; gap: var(--spacing-lg); padding: var(--spacing-xs) var(--spacing-xl); border: 0; border-radius: var(--radius-xs); background: transparent; font-family: inherit; font-size: var(--font-size-pds-text-sm); font-weight: 500; line-height: var(--line-height-text-sm); color: var(--text-secondary); text-align: left; cursor: pointer; }
+.okr-team-rail-item:hover { background: var(--alpha-black-3); }
+.okr-team-rail-item.is-mine { font-weight: 700; color: var(--text-primary); }
+/* 0.5 테두리는 안쪽 그림자로 — 테두리로 두면 화면 배율 1 에서 1px 로 올라가 줄 높이가 29 가 된다 */
+.okr-team-rail-item.is-active { background: var(--fg-light); box-shadow: inset 0 0 0 0.5px var(--fg-quaternary), var(--shadows-shadow-md); font-weight: 700; color: var(--text-primary); }
+.okr-team-rail-item .dp-avatar { flex: none; box-sizing: border-box; border: 0.5px solid var(--border-secondary-alt); }
+.okr-team-rail-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 구성원 개인 OKR 조회 전용 한 줄 (M4) */
 .okr-member-readonly-note { margin-bottom: var(--spacing-lg); font-size: 12px; font-weight: 500; line-height: 18px; color: var(--text-secondary); }
 
@@ -431,7 +491,7 @@ body:has(.okr-tab-header.is-actions-below) :is(.okr-header-actions, .okr-write-b
 .okr-textarea::placeholder { color: var(--text-placeholder); }
 .okr-textarea.is-compact { height: 48px; }
 
-.okr-btn { flex: 1; display: flex; align-items: center; justify-content: center; padding: 10px 16px; border-radius: 10px; font-family: inherit; font-size: 16px; font-weight: 600; line-height: 24px; cursor: pointer; }
+.okr-btn { flex: 1; display: flex; align-items: center; justify-content: center; padding: 10px 16px; border-radius: 10px; font-family: inherit; font-size: var(--font-size-pds-text-md); font-weight: 600; line-height: 24px; cursor: pointer; }
 .okr-btn.is-outline { background: var(--bg-quaternary); border: 1px solid var(--border-secondary); color: var(--text-secondary); }
 .okr-btn.is-brand { background: var(--bg-brand-solid); border: none; color: var(--text-primary-on-brand); }
 .okr-btn.is-sm { flex: none; padding: 6px 16px; font-size: 14px; line-height: 20px; border-radius: 8px; }
@@ -485,23 +545,33 @@ body:has(.okr-tab-header.is-actions-below) :is(.okr-header-actions, .okr-write-b
 /* ══ 개인 OKR 작성 풀스크린 모달 ══ */
 /* 틀(ModalShell · PW-836) 위의 변형 — 막·닫기 X·아래 버튼 줄은 틀이 그린다. 틀의 본문 칸 여백(0 48)과
    칸 사이 간격(48)을 걷어 내고, 머리·미니맵/편집 두 열이 자기 여백을 갖는다. 가운데 두 열만 스크롤한다. */
-.tl-group-modal.okr-cf-shell { width: calc(100vw - 72px); height: calc(100vh - 72px); max-width: none; background: var(--bg-quaternary); box-shadow: var(--shadows-shadow3xl); overflow: hidden; }
-.tl-group-modal.okr-cf-shell .okr-cf-shell-content { padding: 0; gap: 0; }
-.okr-cf-shell-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+/* 시안 PDS V1.0 17157:20932(빈 상태) · 17168:17185(작성 중) — 화면 가장자리에서 20 띄운 창(1400×1261 / 1440×1301),
+   안쪽 여백 32 · 머리와 본문 사이 28 · 모서리 16. 닫기 X 는 줄을 차지하지 않고 오른쪽 위 20/20 에 뜬다. */
+.tl-modal-overlay:has(> .tl-group-modal.okr-cf-shell) { padding: 20px; }
+.tl-group-modal.okr-cf-shell { width: 100%; height: 100%; max-width: none; background: var(--bg-quaternary); border-radius: var(--radius-2xl); box-shadow: var(--shadows-shadow3xl); overflow: hidden; }
+.tl-group-modal.okr-cf-shell > .tl-group-modal-top { position: absolute; top: 20px; right: 20px; z-index: 1; padding: 0; }
+.tl-group-modal.okr-cf-shell .okr-cf-shell-content { padding: var(--spacing-4xl); gap: 0; }
+.okr-cf-shell-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 28px; }
 /* 발 줄 [취소]·[저장] — 디자이너 원본(3cb1eed0)에는 이 창 발 줄이 없고 개발이 더했다. 왼쪽 안내 + 오른쪽 버튼 모양은
    디자이너 마법사 발 줄(.okr-wz-footer .okr-btn { flex: none })을 따른다. .okr-btn 기본 flex: 1 이 [취소]만 늘려 놓았었다. */
-.tl-group-modal.okr-cf-shell .tl-group-modal-actions { align-items: center; }
+.tl-group-modal.okr-cf-shell .tl-group-modal-actions { align-items: center; padding: var(--spacing-3xl) var(--spacing-4xl); }
 .tl-group-modal.okr-cf-shell .tl-group-modal-actions .okr-btn { flex: none; }
-.okr-cf-header { border-left: 3px solid var(--bg-brand-solid); margin: 0 0 0 48px; border-radius: 2px; padding: 0 0 0 12px; }
+/* 머리(17168:16784) — 왼쪽 3px 둥근 회색 막대(fg-tertiary) + 13 띄우고 두 줄(작은 글 12/18 Regular · 제목 14/24 Semibold), 줄 사이 5.
+   오른쪽 64 는 닫기 X(44 + 20) 자리다. */
+.okr-cf-header { position: relative; display: flex; flex-direction: column; gap: 5px; margin: 0; padding: 0 64px 0 16px; }
+.okr-cf-header::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: var(--radius-full); background: var(--fg-tertiary); }
 .okr-cf-eyebrow { font-size: 12px; font-weight: 500; line-height: 18px; color: var(--text-tertiary); }
-.okr-cf-title { font-size: 14px; font-weight: 700; line-height: 20px; color: var(--text-primary); }
-.okr-cf-body { flex: 1; min-height: 0; display: flex; gap: 24px; padding: 20px 48px 32px; }
+.okr-cf-header > .okr-cf-eyebrow { font-weight: 400; color: var(--text-primary); }
+.okr-cf-title { font-size: var(--font-size-pds-text-md); font-weight: 600; line-height: var(--line-height-text-md); color: var(--text-primary); }
+.okr-cf-body { flex: 1; min-height: 0; display: flex; gap: 11px; }
 
 /* 좌측 미니맵 */
-.okr-cf-minimap { width: 300px; flex-shrink: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-.okr-cf-company { background: var(--bg-secondary); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
-.okr-cf-company-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
-.okr-cf-company-title { font-size: 13px; font-weight: 600; color: var(--text-primary); line-height: 20px; }
+/* 17157:20992 — 폭 389 회색 판(alpha-black-3 · 여백 4 · 모서리 8) 안에 회사 줄 + 흰 카드들(사이 6). 판은 내용 높이만큼만 선다. */
+.okr-cf-minimap { width: 389px; flex-shrink: 0; align-self: flex-start; max-height: 100%; box-sizing: border-box; overflow-y: auto; display: flex; flex-direction: column; gap: var(--spacing-sm); padding: var(--spacing-xs); background: var(--alpha-black-3); border-radius: var(--radius-sm); }
+/* 회사 줄(17168:16778) — 바탕 없이 여백 8/12/16 · 두 줄 13/20(Semibold · Regular) 사이 5 */
+.okr-cf-company { flex-shrink: 0; padding: var(--spacing-md) var(--spacing-lg) var(--spacing-xl); display: flex; flex-direction: column; gap: 5px; }
+.okr-cf-company-label { font-size: 13px; font-weight: 600; line-height: 20px; color: var(--text-primary); }
+.okr-cf-company-title { font-size: 13px; font-weight: 400; line-height: 20px; color: var(--text-primary); }
 /* 전략 캔버스 요약 (PW-2190) — 제목은 .okr-cf-eyebrow, 줄마다 미니맵 회사 카드(.okr-cf-company) 한 장 (PW-2219).
    PW-2219: 카드 사이 간격 — .okr-cf-minimap 의 gap 12px 값. 번호 목록 글자(-list)는 지금 크기 유지(design-review). */
 .okr-cf-strategy { display: flex; flex-direction: column; gap: 12px; }
@@ -509,24 +579,38 @@ body:has(.okr-tab-header.is-actions-below) :is(.okr-header-actions, .okr-write-b
 .okr-cf-group { border: 1px solid var(--border-secondary); border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 1px 3px rgba(10, 13, 18, 0.06); }
 .okr-cf-group-head { display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: var(--bg-secondary); border-radius: 6px; font-size: 13px; font-weight: 700; color: var(--text-primary); }
 .okr-cf-group-q { font-size: 12px; font-weight: 700; color: var(--text-secondary); }
-.okr-cf-kr { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 8px; }
-.okr-cf-kr.is-linked { background: var(--utility-green-50); }
-.okr-cf-kr-add { width: 24px; height: 24px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: var(--bg-quaternary); border: 1px solid var(--border-secondary); border-radius: 50%; cursor: pointer; }
-.okr-cf-kr-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.okr-cf-kr-title { font-size: 12px; font-weight: 500; color: var(--text-primary); line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.okr-cf-kr-title b { color: var(--utility-green-600); font-weight: 700; margin-right: 2px; }
-.okr-cf-kr-progress { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--text-secondary); }
-.okr-cf-kr-progress .okr-progress-track { height: 8px; }
-.okr-cf-kr-progress .okr-progress-fill { height: 8px; }
+/* 미니맵 흰 카드(17157:20993) — 여백 16 · 모서리 6 · 0.5px 테두리(fg-quaternary) · 아래로 번지는 그림자(0 4 3 shadow-lg_01).
+   머리띠는 bg-primary · 여백 8 · 모서리 4 · 13/20 Bold. KR 줄 사이 6. (.okr-cf-group 기본값은 실행 항목 블록과 함께 쓴다.) */
+.okr-cf-minimap .okr-cf-group { flex-shrink: 0; gap: var(--spacing-md); padding: calc(var(--spacing-xl) - 0.5px); background: var(--bg-quaternary); border: 0.5px solid var(--fg-quaternary); border-radius: var(--radius-xs); box-shadow: 0 4px 3px var(--colors-effects-shadows-shadowLg01); }
+.okr-cf-minimap .okr-cf-group-head { padding: var(--spacing-md); background: var(--bg-primary); border-radius: var(--radius-xxs); line-height: 20px; }
+.okr-cf-minimap .okr-cf-group-q { font-size: 13px; color: var(--text-primary); }
+.okr-cf-kr-list { display: flex; flex-direction: column; gap: var(--spacing-sm); }
+/* KR 줄(17168:16738) — [⊕ 24] 12 [이름 줄 + 진행 막대 줄]. 건 줄은 줄 전체가 bg-brand-secondary · 모서리 8. */
+.okr-cf-kr { display: flex; align-items: center; gap: var(--spacing-lg); border-radius: var(--radius-sm); }
+.okr-cf-kr.is-linked { background: var(--bg-brand-secondary); }
+.okr-cf-kr-add { width: 24px; height: 24px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; padding: 0; background: none; border: none; color: var(--fg-secondary); cursor: pointer; }
+.okr-cf-kr-add:disabled { opacity: 0.5; cursor: not-allowed; }
+/* 건 줄(17168:17251) — 초록(fg-brand-primary) 칠한 체크 원. 체크 자리는 뚫려 있어 줄 바탕(bg-brand-secondary)이 비친다. */
+.okr-cf-kr.is-linked .okr-cf-kr-add { color: var(--fg-brand-primary); }
+.okr-cf-kr-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-xxs); }
+/* 이름 줄 13/20 Bold — 번호는 text-brand-secondary, 이름은 text-secondary(길면 줄바꿈) */
+.okr-cf-kr-title { font-size: 13px; font-weight: 700; line-height: 20px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.okr-cf-kr-title b { color: var(--text-brand-secondary); font-weight: 700; margin-right: 5px; }
+/* 진행 막대 줄 — 위아래 6 · 막대(높이 10 · 모서리 4, .okr-progress-* 기본값)와 % 글자(13/20 Semibold) 사이 12 */
+.okr-cf-kr-progress { display: flex; align-items: center; gap: var(--spacing-lg); padding: var(--spacing-sm) 0; font-size: 13px; font-weight: 600; line-height: 20px; color: var(--text-secondary); }
 
 /* 우측 편집 영역 */
-.okr-cf-editor { flex: 1; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
-.okr-cf-editor-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.okr-cf-hint { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
-.okr-cf-add-btn { flex-shrink: 0; display: flex; align-items: center; gap: 4px; padding: 10px 16px; background: var(--bg-brand-solid); border: none; border-radius: 10px; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--text-primary-on-brand); cursor: pointer; }
-.okr-cf-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
-.okr-cf-empty-title { font-size: 15px; font-weight: 700; color: var(--text-primary); }
-.okr-cf-empty-desc { font-size: 13px; font-weight: 500; color: var(--text-secondary); text-align: center; line-height: 20px; }
+/* 오른쪽 편집 칸(17157:21243) — 미니맵에서 11 + 안쪽 왼 여백 32, 줄 사이 24 */
+.okr-cf-editor { flex: 1; min-width: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--spacing-3xl); padding-left: var(--spacing-4xl); }
+.okr-cf-editor-head { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-3xl); }
+.okr-cf-hint { font-size: 12px; font-weight: 500; line-height: 18px; color: var(--text-secondary); }
+/* [직접추가]·[Objective 추가](17168:16811 Buttons md) — 아이콘 20 · 글자 14/24 Semibold(좌우 2) · 여백 10/12 · 사이 6 · 높이 44 */
+.okr-cf-add-btn { flex-shrink: 0; display: flex; align-items: center; gap: var(--spacing-sm); padding: 10px var(--spacing-lg); background: var(--bg-brand-solid); border: none; border-radius: var(--radius-md); font-family: inherit; font-size: var(--font-size-pds-text-md); font-weight: 600; line-height: var(--line-height-text-md); color: var(--text-primary-on-brand); cursor: pointer; }
+.okr-cf-add-btn > span { padding: 0 var(--spacing-xxs); }
+/* 빈 상태(17157:21258) — 제목 14/24 Semibold · 설명 13/20 Regular, 둘 다 text-secondary, 사이 12 */
+.okr-cf-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--spacing-lg); }
+.okr-cf-empty-title { font-size: var(--font-size-pds-text-md); font-weight: 600; line-height: var(--line-height-text-md); color: var(--text-secondary); }
+.okr-cf-empty-desc { font-size: 13px; font-weight: 400; color: var(--text-secondary); text-align: center; line-height: 20px; }
 
 .okr-cf-objective { border: 1px solid var(--border-secondary); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 1px 3px rgba(10, 13, 18, 0.06); }
 .okr-cf-obj-head { display: flex; align-items: center; gap: 10px; }
@@ -546,14 +630,20 @@ body:has(.okr-tab-header.is-actions-below) :is(.okr-header-actions, .okr-write-b
    border 대신 inset shadow 라 폭이 바뀌지 않는다(행이 1px 씩 흔들리지 않는다). */
 .okr-cf-kr-card.is-refining { box-shadow: inset 0 0 0 1px var(--border-brand); }
 .okr-cf-kr-card-head { display: flex; align-items: center; gap: 10px; }
-.okr-cf-bullet { width: 8px; height: 8px; border-radius: 50%; background: var(--fg-tertiary); flex-shrink: 0; }
-.okr-cf-improve { padding: 2px 10px; border-radius: 6px; background: var(--utility-green-100); font-size: 12px; font-weight: 600; color: var(--utility-green-600); white-space: nowrap; cursor: pointer; }
-.okr-cf-methods { display: flex; gap: 10px; }
-.okr-cf-method { flex: 1; padding: 10px 14px; background: var(--bg-quaternary); border: 1px solid var(--border-secondary); border-radius: 10px; cursor: pointer; font-family: inherit; text-align: left; }
-.okr-cf-method.is-active { background: var(--utility-gray-700); border-color: var(--utility-gray-700); }
-.okr-cf-method-label { font-size: 14px; font-weight: 700; line-height: 20px; color: var(--text-primary); }
-.okr-cf-method-desc { font-size: 11px; font-weight: 500; line-height: 16px; color: var(--text-tertiary); }
-.okr-cf-method.is-active .okr-cf-method-label, .okr-cf-method.is-active .okr-cf-method-desc { color: var(--text-white); }
+/* KR 카드 왼쪽 점(17168:17833) — 24 칸 가운데 지름 10 · fg-tertiary */
+.okr-cf-bullet { width: 24px; height: 24px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.okr-cf-bullet::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--fg-tertiary); }
+/* [개선](17168:17838) — bg-brand-secondary · 여백 8/14(+글자 좌우 2) · 모서리 8 · 13/20 Semibold text-brand-tertiary */
+.okr-cf-improve { flex: none; padding: var(--spacing-md) var(--spacing-xl); border: none; border-radius: var(--radius-sm); background: var(--bg-brand-secondary); font-family: inherit; font-size: 13px; font-weight: 600; line-height: 20px; color: var(--text-brand-tertiary); white-space: nowrap; cursor: pointer; }
+.okr-cf-improve:disabled { opacity: 0.5; cursor: not-allowed; }
+/* 측정 방식 세 칸(17168:17839) — 같은 폭 · 사이 8. 칸: 흰 바탕 · border-primary · 모서리 8 · 여백 12 · 두 줄(14/24 Semibold · 12/18 Medium) 사이 2.
+   고른 칸은 bg-secondary-solid 바탕에 흰 글자(테두리는 그대로). */
+.okr-cf-methods { display: flex; gap: var(--spacing-md); }
+.okr-cf-method { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-xxs); padding: calc(var(--spacing-lg) - 1px); background: var(--bg-quaternary); border: 1px solid var(--border-primary); border-radius: var(--radius-sm); cursor: pointer; font-family: inherit; text-align: left; }
+.okr-cf-method.is-active { background: var(--bg-secondary-solid); }
+.okr-cf-method-label { font-size: var(--font-size-pds-text-md); font-weight: 600; line-height: var(--line-height-text-md); color: var(--text-primary); }
+.okr-cf-method-desc { font-size: 12px; font-weight: 500; line-height: 18px; color: var(--text-primary); }
+.okr-cf-method.is-active .okr-cf-method-label, .okr-cf-method.is-active .okr-cf-method-desc { color: var(--text-primary-on-brand); }
 /* 실행 항목(Initiative) 편집 블록 — okr-policy §4A.3. 모양은 미니맵 묶음 카드(.okr-cf-group + -head),
    줄은 KR 줄(.okr-cf-kr-card-head) 안에 .okr-cf-select · .okr-cf-input · 담당자 · .okr-cf-x (PW-2219).
    완료 줄 취소선은 디자이너 부품이 없어 지금 모양 유지(design-review). */
@@ -564,6 +654,9 @@ body:has(.okr-tab-header.is-actions-below) :is(.okr-header-actions, .okr-write-b
 /* 직접추가 + ✦ AI로 KR 생성 한 줄, 오른쪽 정렬(PW-1503). 버튼 모양은 각자 그대로. */
 .okr-cf-kr-actions { align-self: flex-end; display: flex; align-items: center; gap: 8px; }
 .okr-cf-kr-add-btn { align-self: flex-end; display: flex; align-items: center; gap: 4px; padding: 8px 14px; background: var(--bg-quaternary); border: 1px solid var(--border-secondary); border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 600; color: var(--text-secondary); cursor: pointer; }
+/* [KR 직접추가](17168:17882 Buttons md) — 테두리 border-secondary · 여백 10/16 · 아이콘 20 · 글자 14/24 Semibold(좌우 2) · 사이 6 · 높이 44 */
+.okr-cf-kr-actions > .okr-cf-kr-add-btn { gap: var(--spacing-sm); padding: 9px calc(var(--spacing-xl) - 1px); background: none; border-radius: var(--radius-md); font-size: var(--font-size-pds-text-md); line-height: var(--line-height-text-md); }
+.okr-cf-kr-actions > .okr-cf-kr-add-btn > span { padding: 0 var(--spacing-xxs); }
 /* 작성 폼 KR 가중치 합계 — 글자는 디자이너 .okr-status-text, 여기는 오른쪽 자리만(PW-2219). */
 .okr-cf-krsum { align-self: flex-end; }
 /* 담당자·상위연결 실 select — 정본 .okr-cf-select pill 룩에 맞춘다. */
@@ -573,6 +666,15 @@ body:has(.okr-tab-header.is-actions-below) :is(.okr-header-actions, .okr-write-b
 /* ── KR 줄 상위 KR 칸 — 연결 태그 + 추가 드롭다운 (okr-policy v4.0 §1.2.4 · PW-1383) ──
    태그는 .okr-p-linked-link.is-purple + 떼기 .okr-cf-x, 추가는 .okr-cf-select pill → .okr-select-menu (PW-2219). */
 .okr-cf-kr-parents { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+/* 상위 KR 칸(17168:17855) — 가중치 줄 끝의 남는 폭을 채우는 고르기 칸(alpha-black-3 · 높이 36 · 여백 6/12 · 모서리 10 · 14/24 Medium).
+   건 KR 이름은 딱지 없이 글자로, 옆에 떼기 ×. 끝의 꺾쇠가 «더 걸기» — 아직 안 걸었으면 안내 글 + 꺾쇠가 칸을 채운다. */
+.okr-cf-kr-meta > .okr-cf-kr-parents { flex: 1 1 200px; min-width: 0; min-height: 36px; box-sizing: border-box; gap: 0 var(--spacing-xs); padding: var(--spacing-sm) var(--spacing-lg); background: var(--alpha-black-3); border-radius: var(--radius-md); }
+.okr-cf-kr-meta > .okr-cf-kr-parents .okr-p-linked-link { flex: 0 1 auto; min-width: 0; max-width: calc(100% - 56px); padding: 0; background: none; border: none; border-radius: 0; font-size: var(--font-size-pds-text-md); font-weight: 500; line-height: var(--line-height-text-md); color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.okr-cf-kr-meta > .okr-cf-kr-parents .okr-cf-x { flex: none; padding: var(--spacing-xxs); margin-right: var(--spacing-xs); }
+.okr-cf-kr-meta > .okr-cf-kr-parents .okr-cf-select-btn { flex: 1 1 auto; min-width: 0; justify-content: space-between; padding: 0; background: none; border-radius: 0; }
+.okr-cf-kr-meta > .okr-cf-kr-parents .okr-cf-select-btn.is-compact { flex: 0 0 auto; margin-left: auto; }
+.okr-cf-select-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.okr-cf-select-btn.is-compact > .okr-cf-select-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* PW-2219: 긴 상위 KR 이름도 태그가 칸을 넘지 않게 말줄임 — 떼는 × 가 밀려나지 않는다. 전체 이름은 마우스를 올리면 보인다 */
 .okr-cf-kr-parents .okr-p-linked-link { max-width: calc(100% - 40px); overflow: hidden; text-overflow: ellipsis; }
 /* PW-2219: 상위 KR 펼침 — 묶음 머리띠(.okr-cf-group-head)를 줄 폭으로, 긴 KR 이름은 말줄임(전체는 title). 값은 배치뿐 */
@@ -608,6 +710,52 @@ body:has(.okr-tab-header.is-actions-below) :is(.okr-header-actions, .okr-write-b
 .okr-cf-pick-opt-role { font-size: 11px; font-weight: 400; line-height: 15px; color: var(--text-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .okr-cf-pick-check { flex-shrink: 0; color: var(--text-brand-tertiary); }
 .okr-cf-pick-empty { padding: var(--spacing-lg) var(--spacing-md); font-size: 12px; color: var(--text-secondary); text-align: center; }
+
+/* ── OKR 작성 풀 모달 안에서만 — 마법사(OkrSetupWizardModal) · 기여도 칸과 함께 쓰는 클래스는 창 안으로 좁혀 바꾼다
+   (시안 PDS V1.0 17168:17185 · 2026-12-11). ── */
+/* Objective 카드(17168:17819) — [꺾쇠 44] 19 [본문] 19 [닫기 X 44] · 여백 16/6 · 모서리 16 · border-secondary · 그림자 없음.
+   시안의 테두리는 안쪽에 그려져 있어, 이 창의 카드 여백은 테두리 두께만큼 뺀다. */
+.okr-cf-shell .okr-cf-objective { flex: none; flex-direction: row; align-items: flex-start; gap: 19px; padding: calc(var(--spacing-xl) - 1px) calc(var(--spacing-sm) - 1px); background: var(--bg-quaternary); border-radius: var(--radius-2xl); box-shadow: none; }
+.okr-cf-obj-toggle { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: var(--spacing-lg); background: none; border: none; border-radius: var(--radius-md); cursor: pointer; }
+.okr-cf-obj-toggle > * { transition: transform 0.15s; }
+.okr-cf-obj-toggle[aria-expanded="false"] > * { transform: rotate(-90deg); }
+.okr-cf-obj-toggle:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--utility-brand-200); }
+/* 본문 — 제목 · 가중치 줄 묶음(줄 사이 8)과 KR 묶음(카드 사이 8 · 오른쪽 맞춤) 사이 24 */
+.okr-cf-obj-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-3xl); }
+.okr-cf-obj-top { display: flex; flex-direction: column; gap: var(--spacing-md); }
+.okr-cf-shell .okr-cf-obj-head { gap: var(--spacing-md); }
+.okr-cf-obj-krs { display: flex; flex-direction: column; align-items: flex-end; gap: var(--spacing-md); }
+.okr-cf-obj-krs > :not(.okr-cf-kr-actions):not(.okr-cf-krsum) { align-self: stretch; }
+.okr-cf-shell .okr-cf-obj-label { font-size: var(--font-size-pds-text-md); line-height: var(--line-height-text-md); }
+/* 입력 칸(Input field 3531:403019) — 높이 36 · 여백 8/12 · 모서리 10 · 13/20 Regular */
+.okr-cf-shell .okr-cf-input { border-radius: var(--radius-md); font-size: 13px; }
+.okr-cf-shell .okr-cf-obj-meta .okr-cf-input.is-sm { width: 96px; }
+/* KR 가중치 줄(17168:17849) — 목표 56 · 단위 56 · 가중치 74. 목표 · 단위는 글이 길면 그만큼 늘어난다(field-sizing 을 아는 브라우저). */
+.okr-cf-shell .okr-cf-input.is-target,
+.okr-cf-shell .okr-cf-input.is-unit { width: 56px; }
+@supports (field-sizing: content) {
+  .okr-cf-shell .okr-cf-input.is-target,
+  .okr-cf-shell .okr-cf-input.is-unit { width: auto; min-width: 56px; max-width: 120px; field-sizing: content; }
+}
+/* 목표 칸(56)은 좁아 숫자 올림 · 내림 단추 자리가 글자를 가린다 — 단추만 감춘다(화살표 키는 그대로 듣는다). */
+.okr-cf-shell .okr-cf-input.is-target { appearance: textfield; -moz-appearance: textfield; }
+.okr-cf-shell .okr-cf-input.is-target::-webkit-inner-spin-button,
+.okr-cf-shell .okr-cf-input.is-target::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.okr-cf-shell .okr-cf-input.is-weight { width: 74px; }
+.okr-cf-shell .okr-cf-unit { font-size: var(--font-size-pds-text-md); line-height: var(--line-height-text-md); color: var(--text-primary); }
+/* 고르기 칸(Select 7953:158008) — 높이 36 · 여백 6/12 · 모서리 10 · 14/24 Medium text-primary · 꺾쇠 16 */
+.okr-cf-shell .okr-cf-select { gap: var(--spacing-md); padding: var(--spacing-sm) var(--spacing-lg); border-radius: var(--radius-md); font-size: var(--font-size-pds-text-md); line-height: var(--line-height-text-md); color: var(--text-primary); }
+.okr-cf-shell .okr-cf-select-caret { flex: none; width: 16px; height: 16px; color: var(--fg-tertiary); }
+.okr-cf-shell .okr-cf-pick-trigger { min-width: 119px; justify-content: space-between; }
+.okr-cf-shell .okr-cf-select-real { flex: 1 1 200px; min-width: 0; max-width: none; padding: var(--spacing-sm) 36px var(--spacing-sm) var(--spacing-lg); border-radius: var(--radius-md); background-size: 16px; background-position: right var(--spacing-lg) center; font-size: var(--font-size-pds-text-md); line-height: var(--line-height-text-md); color: var(--text-primary); text-align: left; }
+/* KR 카드(17168:17832) — [점 24] 13 [본문] 13 [닫기 X 44] · 여백 12 · 모서리 16 · bg-secondary_alt · border-secondary. 본문 줄 사이 8 */
+.okr-cf-shell .okr-cf-kr-card { flex-direction: row; align-items: flex-start; gap: 13px; padding: calc(var(--spacing-lg) - 1px); background: var(--bg-secondary-alt); border: 1px solid var(--border-secondary); border-radius: var(--radius-2xl); }
+.okr-cf-kr-card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-md); }
+.okr-cf-shell .okr-cf-kr-card-head { gap: var(--spacing-md); }
+/* 카드의 닫기 X(Buttons/close X 17168:17856) — 44 · 여백 8 · 모서리 14 · bg-tertiary · 아이콘 24 */
+.okr-cf-x.is-box { flex: none; width: 44px; height: 44px; padding: var(--spacing-md); border-radius: var(--radius-xl); background: var(--bg-tertiary); }
+.okr-cf-x.is-box:hover:not(:disabled) { background: var(--colors-background-bgPrimaryHover); }
+.okr-cf-x.is-box:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ── OKR 컨텍스트 설정 배너 — Figma 17260:22116 (블루-400 풀폭 바, 최상단·오버레이 위) ── */
 /* 높이 62px = 패딩 8×2 + 타이틀 28 + 설명 18. 아래 배너-공존 규칙들이 이 값을 공유한다. */

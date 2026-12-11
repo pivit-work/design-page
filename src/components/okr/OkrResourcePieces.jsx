@@ -3,7 +3,7 @@ import StatusBadge from '../shared/StatusBadge.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import rowKey from './rowKey.js';
 import { OKR_RESOURCE_DEFAULT_LABELS, statusLabel } from './okrResourceLabels.js';
-import { RS_BAR_CAP, RS_OVER_HATCH, rsBarPct, rsBarSegs, rsFillWidth, rsSegLeft, rsSegWidth } from './okrResourceBar.js';
+import { RS_BAR_CAP, RS_OVER_HATCH, RS_OVER_STRIPES, rsBarPct, rsBarScale, rsBarSegs, rsFillWidth, rsSegLeft, rsSegWidth } from './okrResourceBar.js';
 
 /**
  * OkrResourcePieces — 내 리소스(리소스 투입) 탭의 작은 공용 조각들.
@@ -65,8 +65,12 @@ export function RsStatCard({ label, value, tone = '', sub, bar, barScaled = fals
    없으면 브랜드 그린.
    total 을 주면 125 고정 눈금(pivit-work PW-3068 · §5-9): 100 = 트랙 80% 자리 · 100 ~ 125 여유 칸은 흰 바탕 ·
    누적 100 을 넘은 몫은 항목 색 대신 빨간 빗금 · total 이 100 을 넘으면 100 자리에 빨간 눈금 · 125 에서 멈춘다.
-   seg.pct 는 그 항목의 값(%p) 그대로 받는다. total 이 없으면 종전대로 seg.pct 를 트랙 폭 % 로 그린다. */
-export function RsStackBar({ segments, total }) {
+   seg.pct 는 그 항목의 값(%p) 그대로 받는다. total 이 없으면 종전대로 seg.pct 를 트랙 폭 % 로 그린다.
+   gap: 조각 사이 간격(px 문자열 · 기본 10px) — 내 입력 Total 카드의 진행률 막대는 2px(Figma 17997:46210).
+   mark: 'over'(기본 · 100 을 넘을 때만 100 자리에 눈금) | 'always'(합계 자리에 늘 눈금 · 100 에서 멈춘다 · 합계 0 이면 없음).
+   fit: 합계가 125 를 넘으면 눈금을 합계까지 늘린다 — 넘은 몫이 125 에서 잘리지 않고 전부 쌓여 보인다.
+   overTint: 100 을 넘은 몫을 빨간 빗금만으로 덮지 않고 그 항목 색 위에 빗금을 얹는다 — 넘은 항목도 제 색으로 구분된다. */
+export function RsStackBar({ segments, total, gap, mark = 'over', fit = false, overTint = false }) {
   if (total == null) {
     return (
       <div className="rsx-stackbar">
@@ -83,7 +87,8 @@ export function RsStackBar({ segments, total }) {
       </div>
     );
   }
-  const segs = rsBarSegs(segments, total);
+  const scale = rsBarScale(total, fit);
+  const segs = rsBarSegs(segments, total, scale);
   return (
     <div className="rsx-stackbar is-scaled" data-testid="rsx-stackbar">
       {segs.map((seg, i) => (
@@ -93,15 +98,19 @@ export function RsStackBar({ segments, total }) {
           color={seg.tipColor || undefined}
           tone={seg.tipColor ? undefined : 'brand'}
         >
-          <span className="rsx-stackbar-seg is-split" style={{ left: rsSegLeft(seg.s), width: rsSegWidth(seg.w, i < segs.length - 1) }}>
+          <span className="rsx-stackbar-seg is-split" style={{ left: rsSegLeft(seg.s, scale), width: rsSegWidth(seg.w, i < segs.length - 1, gap, scale) }}>
             {seg.fill > 0 && (
-              <i className="rsx-stackbar-fill" style={{ width: rsFillWidth(seg.fill, seg.w, i < segs.length - 1), background: seg.color }} />
+              <i className="rsx-stackbar-fill" style={{ width: rsFillWidth(seg.fill, seg.w, i < segs.length - 1, gap), background: seg.color }} />
             )}
-            {seg.over > 0 && <i className="rsx-stackbar-over" style={{ background: RS_OVER_HATCH }} />}
+            {seg.over > 0 && (
+              <i className="rsx-stackbar-over" style={{ background: overTint ? `${RS_OVER_STRIPES}, ${seg.color}` : RS_OVER_HATCH }} />
+            )}
           </span>
         </Tooltip>
       ))}
-      {total > RS_BAR_CAP && <span className="rsx-stackbar-mark" style={{ left: `${rsBarPct(RS_BAR_CAP)}%` }} aria-hidden="true" />}
+      {(total > RS_BAR_CAP || (mark === 'always' && total > 0)) && (
+        <span className="rsx-stackbar-mark" style={{ left: `${rsBarPct(Math.min(total, RS_BAR_CAP), scale)}%` }} aria-hidden="true" />
+      )}
     </div>
   );
 }

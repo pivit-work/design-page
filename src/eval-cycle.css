@@ -13416,7 +13416,7 @@ button.evm-ai-source {
   border: 1px solid var(--colors-border-borderSecondary);
   color: var(--text-secondary);
   font-weight: 600;
-  font-size: var(--font-size-text-md);
+  font-size: var(--font-size-pds-text-md);
   line-height: var(--line-height-text-md);
 }
 .evc-tpl-settings .evc-btn.is-ghost:hover { background: var(--bg-secondary); }
@@ -16037,7 +16037,7 @@ button.evm-ai-source {
   padding: 10px 16px;
   min-height: 44px;
   font-family: inherit;
-  font-size: 16px;
+  font-size: var(--font-size-pds-text-md);
   font-weight: 600;
   line-height: 24px;
   border-radius: 10px;
@@ -21552,7 +21552,7 @@ button.evm-ai-source {
   border-radius: var(--radius-md);
   background: transparent;
   font-family: inherit;
-  font-size: var(--font-size-text-md);
+  font-size: var(--font-size-pds-text-md);
   line-height: var(--line-height-text-md);
   font-weight: 400;
   color: var(--text-quaternary);
@@ -21918,7 +21918,7 @@ button.evmh-step:hover .evmh-step-action {
   justify-content: center;
   min-height: 44px;
   border-radius: var(--radius-md);
-  font-size: var(--font-size-text-md);
+  font-size: var(--font-size-pds-text-md);
 }
 /* 본문 자리에 설 때(창이 아닐 때) — 내 평가 홈과 같은 면 */
 .evc-root.evm-sheet-root {
@@ -25017,7 +25017,7 @@ button.evtcx-row:hover {
   border-color: var(--border-primary);
   border-radius: var(--radius-md);
   background: var(--bg-primary);
-  font-size: var(--font-size-text-md);
+  font-size: var(--font-size-pds-text-md);
 }
 .evc-wiz-page-tools .evc-wiz-draft-state {
   display: inline-flex;
@@ -26217,7 +26217,7 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
   min-height: 44px;
   padding: var(--spacing-md) var(--spacing-xl);
   border-radius: var(--radius-md);
-  font-size: var(--font-size-text-md);
+  font-size: var(--font-size-pds-text-md);
 }
 /* 머리 CTA — 시안 PDS V1.0 17753:20965(Buttons md): 안쪽 10×12 · 아이콘 20 ↔ 글자 6 · 글자 14/24 · 글자 좌우 2.
    스니핏 · 원온원 머리 버튼과 같은 치수다. */
@@ -26503,7 +26503,7 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
   min-height: 44px;
   padding: var(--spacing-md) var(--spacing-xl);
   border-radius: var(--radius-md);
-  font-size: var(--font-size-text-md);
+  font-size: var(--font-size-pds-text-md);
 }
 /* 오래된 초안 접기 줄 — 원본 `.row.cyl-fold.line-top`(표 아래 한 줄, 오른쪽 ▾ 는 접혀 있으면 ‹ 방향) */
 .evcb-fold {
@@ -26909,7 +26909,7 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
   min-height: 0;
   padding: 10px var(--spacing-xl);
   border-radius: var(--radius-md);
-  font-size: var(--font-size-text-md);
+  font-size: var(--font-size-pds-text-md);
   line-height: var(--line-height-text-md);
   font-weight: 600;
 }

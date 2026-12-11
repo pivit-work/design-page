@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import OkrAiInsights from './OkrAiInsights.jsx';
+import OkrLinkedParents from './OkrLinkedParents.jsx';
 import OkrOverallCard from './OkrOverallCard.jsx';
 import OkrObjectiveSection from './OkrObjectiveSection.jsx';
 import OkrFeedbackComposeModal from './OkrFeedbackComposeModal.jsx';
@@ -13,6 +14,12 @@ import EmptyState from '../shared/EmptyState.jsx';
  * 모달 배선까지 포함한 공용 OKR 보드. 개인/팀/Company OKR 탭이 공유한다.
  *
  * board: { banner?, insights, overall, theme, objectives }
+ *
+ * linked: { links, parents } — 주면 «연결된 상위 OKR» 을 보드 맨 위 줄 왼쪽에, AI 인사이트를 오른쪽에 나란히 둔다
+ * (Figma 17999:46647 · 2026-12-11 개정). 한쪽만 있으면 그쪽이 줄을 다 쓴다(전사 = 인사이트만 · 인사이트를 닫으면 상위 OKR 만).
+ * 안 주면 종전대로 인사이트부터 그린다 — 소비처가 `OkrLinkedParents` 를 보드 위에 따로 그려도 된다.
+ *
+ * 세로 간격(시안): 맨 위 줄 ↔ 전체달성률 20 · 전체달성률 ↔ 표 40 · 표 제목 줄 ↔ 표 20.
  *
  * ⚠️ 모달은 반드시 document.body 에 붙어야 한다. 이 보드를 감싸는 캔버스 루트
  * (.okr-personal-area)가 position:fixed 라 스태킹 컨텍스트를 만들고, 그 안에 렌더된
@@ -37,6 +44,7 @@ import EmptyState from '../shared/EmptyState.jsx';
  */
 export default function OkrBoard({
   board,
+  linked = null,
   icons,
   baseUrl = '',
   onKrUpdate,
@@ -61,22 +69,29 @@ export default function OkrBoard({
 
   return (
     <>
-      {showInsights && (
-        <OkrAiInsights
-          banner={banner}
-          insights={insights}
-          icons={icons}
-          baseUrl={baseUrl}
-          onRefresh={onRefreshInsights}
-          onAction={onInsightAction}
-          onClose={onCloseInsights}
-        />
+      <div className="okr-p-board">
+      {(linked || showInsights) && (
+        <div className={`okr-p-top${linked && showInsights ? ' is-split' : ''}`}>
+          {linked && <OkrLinkedParents links={linked.links ?? []} parents={linked.parents ?? []} />}
+          {showInsights && (
+            <OkrAiInsights
+              banner={banner}
+              insights={insights}
+              icons={icons}
+              baseUrl={baseUrl}
+              onRefresh={onRefreshInsights}
+              onAction={onInsightAction}
+              onClose={onCloseInsights}
+            />
+          )}
+        </div>
       )}
+      <div className="okr-p-board-main">
       <OkrOverallCard percent={overall.percent} status={overall.status} />
 
       {emptyMessage ? (
         <EmptyState title={emptyMessage} data-testid="okr-board-empty" />
-      ) : (<>
+      ) : (<div className="okr-p-table">
       <div className="okr-p-table-head">
         <span className="okr-p-theme">{theme}</span>
         <span className="okr-p-table-col is-weight">Weight</span>
@@ -103,7 +118,9 @@ export default function OkrBoard({
           />
         ))}
       </div>
-      </>)}
+      </div>)}
+      </div>
+      </div>
 
       {composeKr && (
         <OkrFeedbackComposeModal

@@ -2,18 +2,18 @@ import { useState } from 'react';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Icon from '../shared/Icon.jsx';
 import { RsStatCard, RsAiLabel, RsCommentThread, RsStackBar } from './OkrResourcePieces.jsx';
-import { RS_BAR_TICKS, rsBarPct } from './okrResourceBar.js';
 import rowKey from './rowKey.js';
 import { OKR_RESOURCE_DEFAULT_LABELS, statusLabel } from './okrResourceLabels.js';
 import { entryProjectId } from './okrResourceEntries.js';
 import { isEnterKey } from '../shared/enterKey.js';
+import { CheckGlyph } from '../shared/lineIcons.jsx';
 
 /**
  * OkrResourceMyInput — 내 리소스 '내 입력' 뷰.
- * Figma 17478:21448 (기본) / 17478:22296 (내 KR 불러오기 펼침).
+ * Figma 17478:22296 (2026-12-11 개정 · 내 KR 불러오기 펼침) / 17478:21448 (접힘 — 불러오기 버튼의 개수 배지).
  *
- * 스탯 4 → AI 스니핏 기반 추정 배너 → 프로젝트 슬라이더 카드들 → Total →
- * 투입 항목 추가(스쿼드 칩·내 KR 불러오기·직접 입력) → [저장] → 매니저 코멘트.
+ * 스탯 4 → AI 스니핏 기반 추정 배너 → [왼쪽: 프로젝트 슬라이더 카드들 | 오른쪽: Total 카드(합계 · 진행률 블록 · 3색 17997:46304)] →
+ * 투입 항목 추가(스쿼드 칩·내 KR 불러오기·직접 입력) → [저장] → 매니저 코멘트(답글 입력 줄은 늘 열려 있다).
  *
  * 슬라이더 값은 UI 상태(데모) — 저장은 onSave(entries) 로 위임한다.
  * 추정치 마커는 entry.estimate 위치 위에 다크 툴팁으로 뜬다.
@@ -97,8 +97,7 @@ export default function OkrResourceMyInput({
   const [krOpen, setKrOpen] = useState(false);
   const [customName, setCustomName] = useState('');
   const [customError, setCustomError] = useState(null);
-  // [답글 달기] — 누르면 입력바가 열리고, 등록하면 답글(들여쓰기)로 스레드에 달린다.
-  const [replyOpen, setReplyOpen] = useState(false);
+  // 답글 입력 줄은 늘 열려 있다(Figma 17486:22282) — 등록하면 답글(들여쓰기)로 스레드에 달린다.
   const [replyText, setReplyText] = useState('');
   const [extraComments, setExtraComments] = useState([]);
   // 서버 목록이 늘면(저장 뒤 재조회) 방금 단 답글이 그 안에 들어 있다 — 화면에만 들던 것을 비운다.
@@ -138,7 +137,6 @@ export default function OkrResourceMyInput({
       text,
     }]);
     setReplyText('');
-    setReplyOpen(false);
   };
 
   const patch = (id, value) => {
@@ -181,6 +179,7 @@ export default function OkrResourceMyInput({
   // 100% 초과 경고는 입력 중인 합계로 정한다 — 저장한 값으로 정하면 160% 로 바꿔도 저장 전엔 안 뜬다(PW-2214).
   // 문구를 안 준 앱은 예전처럼 data.redFlag 를 쓴다.
   const overTotal = M.overTotal ? (total > 100 ? M.overTotal(total) : null) : data.redFlag;
+  const totalTone = total > 100 ? 'bad' : total >= 70 ? 'good' : total > 0 ? 'calm' : 'none';
   // 이미 투입 목록에 있는 항목의 추가 버튼은 숨긴다 — 눌러도 무시되는 버튼을
   // 남겨두면 고장으로 읽힌다. 항목을 삭제(X)하면 버튼이 다시 나타난다.
   // 'PIVIT v2.0'(KR 연결명) vs 'PIVIT V2.0'(항목명)처럼 표기만 다른 같은
@@ -256,6 +255,9 @@ export default function OkrResourceMyInput({
         </div>
       )}
 
+      {/* 왼쪽 = 투입 항목 카드, 오른쪽 = Total 카드 — Figma 17996:46157. */}
+      <div className="rsx-entries-row">
+      <div className="rsx-entries">
       {entries.map((entry) => (
         <div className="rsx-entry" key={entry.id}>
           <div className="rsx-entry-main">
@@ -328,7 +330,7 @@ export default function OkrResourceMyInput({
           </div>
           {!readOnly && (
             <button type="button" className="rsx-close-btn" onClick={() => remove(entry.id)} aria-label={M.removeAria(entry.name)}>
-              <Icon src={icons.xClose} size={24} color="var(--text-secondary)" baseUrl={baseUrl} />
+              <Icon src={icons.xClose} size={20} color="var(--text-secondary)" baseUrl={baseUrl} />
             </button>
           )}
         </div>
@@ -336,32 +338,44 @@ export default function OkrResourceMyInput({
 
       {entries.length === 0 && <p className="rsx-add-note">{readOnly ? M.readOnlyEmpty : M.emptyNotice}</p>}
 
-      {/* 합산 누적 게이지 — 투입 항목 아래 · Total 위, 합계 0 이어도 · 끝난 달에도 늘 그린다(pivit-work PW-3068 ·
-          기획 screen-resource-allocation.policy.md v1.35 §3-1 · §4-1 · §5-9). 입력 중인 값으로 그려 Total 숫자와 같다.
-          막대는 팀 현황 팀원 행과 같은 `RsStackBar`(125 눈금 · 100 넘은 몫 빗금), 아래 글자는 0 · 50 · 100 을 그 값 자리
-          (트랙 0 · 40% · 80%)에 — 트랙 끝(125)에는 글자가 없다(§5-9 «눈금 글자»). */}
-      <div className="rsx-gauge" data-testid="rsx-my-gauge">
-        <RsStackBar segments={gaugeSegments(entries)} total={total} />
-        <div className="rsx-gauge-ticks" aria-hidden="true">
-          {RS_BAR_TICKS.map((v) => (
-            <span key={v} className={v === 0 ? 'is-start' : undefined} style={{ left: `${rsBarPct(v)}%` }}>{v}%</span>
-          ))}
-        </div>
       </div>
 
-      <div className="rsx-total">
-        <p className="rsx-total-label">Total</p>
-        <p className={`rsx-total-value${total > 100 || overTotal ? ' is-bad' : ''}`}>{total}%</p>
-        {!readOnly && overTotal && (
-          <div className="rsx-total-warn">
-            <Icon src={icons.alertTriangle} size={12} color="var(--text-error-primary)" baseUrl={baseUrl} />
-            <span>{overTotal}</span>
+      {/* Total 카드 — 합계 숫자 · 경고 · 진행률 블록(Figma 17997:46304).
+          카드 색은 입력 중인 합계로 고른다: 100 초과 = 빨강 · 70 이상 = 초록 · 0 초과 = 파랑 · 0 = 흰 카드
+          (조직도 캐파 상태 `capacityState` 와 같은 경계).
+          진행률 블록 = 합산 누적 게이지(pivit-work PW-3068 · 기획 screen-resource-allocation.policy.md §3-1 · §5-9) —
+          합계 0 이어도 · 끝난 달에도 늘 그린다. 입력 중인 값으로 그려 Total 숫자와 같다. 막대는 팀 현황 팀원 행과 같은
+          `RsStackBar`(125 눈금 · 100 넘은 몫 빗금), 빨간 눈금은 합계 자리(100 에서 멈춘다).
+          항목이 쌓인 것이 끝까지 보이게 — 합계가 125 를 넘으면 눈금을 합계까지 늘리고(`fit`), 100 을 넘은 몫도 그 항목 색
+          위에 빗금을 얹는다(`overTint`).
+          위 묶음(Total · 숫자 · 경고)과 진행률 블록 사이는 32(Figma 17998:46635). */}
+      <div className={`rsx-total is-${totalTone}`}>
+        <div className="rsx-total-top">
+          <p className="rsx-total-label">Total</p>
+          <p className="rsx-total-value">{total}%</p>
+          {!readOnly && overTotal && (
+            <div className="rsx-total-warn">
+              <Icon src={icons.alertTriangle} size={12} color="currentColor" baseUrl={baseUrl} />
+              <span>{overTotal}</span>
+            </div>
+          )}
+        </div>
+        <div className="rsx-gauge" data-testid="rsx-my-gauge">
+          <div className="rsx-gauge-head">
+            <span className="rsx-gauge-title">{M.gaugeTitle}</span>
+            <b className={`rsx-gauge-value${total > 100 ? ' is-over' : ''}`}>
+              {total > 100 && M.gaugeOver ? M.gaugeOver(total - 100) : `${total}%`}
+            </b>
+            {M.gaugeCapline && <span className="rsx-gauge-capline">{M.gaugeCapline(total, (total / 100).toFixed(1))}</span>}
           </div>
-        )}
+          <RsStackBar segments={gaugeSegments(entries)} total={total} gap="2px" mark="always" fit overTint />
+        </div>
+      </div>
       </div>
 
       {!readOnly && (
         <div className="rsx-add">
+          <div className="rsx-add-top">
           <div className="rsx-add-head">
             <span className="rsx-add-title">{M.addTitle}</span>
             <StatusBadge className="rsx-badge is-brand">{M.confirmed}</StatusBadge>
@@ -379,8 +393,9 @@ export default function OkrResourceMyInput({
               </button>
             ))}
           </div>
+          </div>
           <div className="rsx-add-group">
-            <p className="rsx-add-eyebrow">{M.squadProjects}</p>
+            <p className="rsx-add-heading">{M.squadProjects}</p>
             <div className="rsx-squads">
               {data.squads
                 .map((squad) => ({ ...squad, items: squad.items.filter((item) => !taken(item.name, item.ref)) }))
@@ -406,17 +421,16 @@ export default function OkrResourceMyInput({
             </div>
           </div>
           <div className="rsx-add-group">
-            <p className="rsx-add-eyebrow">{M.personalOkr}</p>
-            <button type="button" className="rsx-kr-btn" onClick={() => setKrOpen((v) => !v)}>
-              <span>{M.loadKrs}</span>
-              {krOpen ? (
-                <span className="rsx-kr-caret">
-                  <Icon src={icons.chevronDown} size={16} color="var(--utility-blue-500)" baseUrl={baseUrl} />
-                </span>
-              ) : (
-                <b>{data.krs.length}</b>
-              )}
-            </button>
+            {/* 제목 왼쪽 · [내 KR 불러오기] 오른쪽(Figma 17996:26427). 접혀 있으면 «내 KR 불러오기» + KR 개수 배지,
+                펼치면 체크 + «내 KR 불러옴». 다시 누르면 접힌다. */}
+            <div className="rsx-add-group-head">
+              <p className="rsx-add-heading">{M.personalOkr}</p>
+              <button type="button" className="rsx-kr-btn" aria-expanded={krOpen} onClick={() => setKrOpen((v) => !v)}>
+                {krOpen && <CheckGlyph size={14} />}
+                <span>{krOpen ? (M.loadedKrs || M.loadKrs) : M.loadKrs}</span>
+                {!krOpen && <b>{data.krs.length}</b>}
+              </button>
+            </div>
             {krOpen && (
               <div className="rsx-kr-list">
                 {data.krs.length === 0 && (
@@ -495,28 +509,22 @@ export default function OkrResourceMyInput({
 
       <div className="rsx-comments-section">
         <p className="rsx-section-title">{L.managerComments}</p>
-        <RsCommentThread comments={comments} />
-        {replyOpen ? (
+        <div className="rsx-comments-body">
+          <RsCommentThread comments={comments} />
           <div className="rsx-comment-input-row">
             <input
-              autoFocus
               placeholder={M.replyPlaceholder}
               aria-label={M.replyAria}
               value={replyText}
               onChange={(e) => setReplyText(e.target.value)}
               onKeyDown={(e) => {
                 if (isEnterKey(e)) submitReply();
-                if (e.key === 'Escape') { setReplyOpen(false); setReplyText(''); }
+                if (e.key === 'Escape') setReplyText('');
               }}
             />
             <button type="button" className="rsx-gray-btn is-md" disabled={replying} onClick={submitReply}>{M.replySubmit}</button>
           </div>
-        ) : (
-          <button type="button" className="rsx-reply-btn" onClick={() => setReplyOpen(true)}>
-            <Icon src={icons.messageText} size={14} color="var(--text-secondary)" baseUrl={baseUrl} />
-            <span>{M.reply}</span>
-          </button>
-        )}
+        </div>
       </div>
     </div>
   );
