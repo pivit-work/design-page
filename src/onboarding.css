@@ -444,7 +444,8 @@
 .onb-check-title { display: block; font-size: 13px; color: var(--onb-text); }
 .onb-check-title small { font-size: 11px; color: var(--onb-muted); margin-left: 6px; }
 .onb-check-sub { display: block; font-size: 11px; color: var(--onb-muted); overflow-wrap: anywhere; }
-.onb-check-note { font-size: 11px; color: var(--onb-warn); flex-shrink: 0; }
+/* 고를 수 없는 사유(«이미 가입됨»·«이미 초대함»)는 경고가 아니라 회색 안내 — 초대 기획 §5-3 «회색 «이미 가입됨» 표시» (pivit-work PW-3774) */
+.onb-check-note { font-size: 11px; color: var(--onb-sub); flex-shrink: 0; }
 
 /* ── 연동 카드 (시안 StepIntegrations) ── */
 .onb-integ {

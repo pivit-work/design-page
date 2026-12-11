@@ -454,10 +454,13 @@ export function OnbCheckList({ children, testId }) {
 }
 
 /**
- * 고르는 목록 한 줄 — 체크 · 이름(+작은 곁글씨) · 아랫줄 · 오른쪽 사유.
- * Props: checked · disabled · onChange(checked) · title · titleNote · subtitle · note · testId
+ * 고르는 목록 한 줄 — 체크 · (사진) · 이름(+작은 곁글씨) · 아랫줄 · 오른쪽 사유.
+ * Props: checked · disabled · onChange(checked) · avatar · title · titleNote · subtitle · note · testId
+ *
+ * `avatar` — 사람 목록이면 체크와 이름 사이에 놓을 사진 노드(공용 `Avatar`). 없으면 예전 줄 그대로다
+ * (pivit-work PW-3774 · 초대 Slack 구성원 «프로필 사진»).
  */
-export function OnbCheckRow({ checked = false, disabled = false, onChange, title, titleNote, subtitle, note, testId }) {
+export function OnbCheckRow({ checked = false, disabled = false, onChange, avatar, title, titleNote, subtitle, note, testId }) {
   const id = useId();
   return (
     // 네모만 공용 `Checkbox`(제품색 16px · PW-1936). 줄(`testId` 가 붙는 자리)은 그대로 두고
@@ -469,6 +472,7 @@ export function OnbCheckRow({ checked = false, disabled = false, onChange, title
         disabled={disabled}
         onChange={(e) => onChange?.(e.target.checked)}
       />
+      {avatar}
       <label className="onb-check-main" htmlFor={id}>
         <span className="onb-check-title">
           {title}
