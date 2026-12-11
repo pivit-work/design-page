@@ -9560,6 +9560,8 @@ export default function AdminEmployeesCanvas({
   inviteBlockedReason = null,
   /** 딥링크 `?invite=new` 로 모달이 열린 상태로 진입(§1 URL). */
   initialInviteOpen = false,
+  /** pivit-work PW-3661 «AI와 함께 설정하기» — 초대 창 직접 입력에 채울 사람(AdminInviteModal `ai`). 줄이 오면 창을 연다. */
+  inviteAi = null,
   onResendInvite,
   onCancelInvite,
   onCopyInviteLink,
@@ -9834,6 +9836,9 @@ export default function AdminEmployeesCanvas({
   const canInvite = canEdit && typeof onSendInvites === 'function';
   const [inviteOpen, setInviteOpen] = useState(initialInviteOpen && canInvite);
   const openInvite = () => setInviteOpen(true);
+  /* PW-3661 — 채울 사람이 왔는데 창이 닫혀 있으면 연다(창이 받아 채우고 바깥 줄을 걷는다) */
+  const inviteAiWaiting = Boolean(inviteAi?.rows?.length) && canInvite;
+  if (inviteAiWaiting && !inviteOpen) setInviteOpen(true);
   /* 재입사 초대 (PW-1355 · admin-spec §3.1 `⋯` 행 · 초대 §9 E8) — 그 퇴사자로 미리 채운 한 명으로 초대 창을 연다. */
   const [rehireOf, setRehireOf] = useState(null);
   const openRehire = (m) => {
@@ -10324,6 +10329,7 @@ export default function AdminEmployeesCanvas({
           billingNotice={inviteBillingNotice}
           onSeatNeedChange={onInviteSeatNeedChange}
           labels={inviteLabels}
+          ai={inviteAi}
         />
       )}
       {bulkStatusReason && onBulkStatusReasonApply && (

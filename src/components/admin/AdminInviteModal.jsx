@@ -26,6 +26,8 @@ import { readCsvFileText } from '../shared/csvFileText.js';
 import Select from '../shared/Select.jsx';
 import { pickOrder } from '../shared/hierarchyPickOrder.js';
 import Button from '../shared/Button.jsx';
+import { CheckGlyph } from '../shared/lineIcons.jsx';
+import { AdminButton } from './kit/CsvImportParts.jsx';
 
 /**
  * AdminInviteModal — 구성원 초대 발송 모달.
@@ -299,6 +301,55 @@ function blankRow(bulk) {
 const ROW_TEXT_KEYS = ['email', 'name', 'jobPosition', 'hireDate', 'jobRank', 'nickname', 'employeeCode', 'managerEmail'];
 function isFilledRow(r) {
   return ROW_TEXT_KEYS.some((k) => String(r[k] ?? '').trim() !== '') || r.teamIds.length > 0;
+}
+
+/**
+ * pivit-work PW-3661 «AI와 함께 설정하기» — 바깥이 넣은 사람(`{ key, name, email, teamId }`)을 직접 입력 사람 카드로 더한다.
+ * 빈 카드는 대신하고, 이미 같은 이메일 카드가 있으면 건너뛰고, 상한(maxRows)을 넘는 사람은 넣지 않는다.
+ * 권한은 처음 값 그대로(EMPTY_BULK). 더한 카드는 `ai: 'pending'`(미확인)이다 — 확인하기 전에는 보내지 않는다.
+ */
+function mergeAiRows(rows, aiRows, maxRows) {
+  const next = rows.filter(isFilledRow);
+  const seen = new Set(next.map((r) => normEmail(r.email)).filter(Boolean));
+  let added = 0;
+  for (const a of aiRows) {
+    const email = normEmail(a.email ?? '');
+    if (next.length >= maxRows) break;
+    if (email && seen.has(email)) continue;
+    if (email) seen.add(email);
+    const teamIds = a.teamId ? [a.teamId] : [];
+    next.push({
+      ...blankRow(EMPTY_BULK),
+      name: String(a.name ?? ''),
+      email: String(a.email ?? ''),
+      teamIds,
+      primaryTeamId: reconcilePrimary(teamIds, ''),
+      ai: 'pending',
+    });
+    added += 1;
+  }
+  return added > 0 ? next : rows;
+}
+
+/** AI 가 채운 사람 카드 표시 — «AI 추천» 배지(늘) + 미확인일 때만 ✓ (pivit-work 앱 AiFillMark 와 같은 꼴) */
+function AiRowMark({ state, label, disabled, onConfirm }) {
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-xs)' }} data-testid="admin-invite-ai-mark" data-state={state}>
+      <StatusBadge tone="ai" className="admin-pill">{label.badge}</StatusBadge>
+      {state === 'pending' && (
+        <AdminButton
+          tone="primary"
+          size="sm"
+          disabled={disabled}
+          onClick={onConfirm}
+          aria-label={label.confirm}
+          title={label.confirm}
+          icon={<CheckGlyph size={12} />}
+          data-testid="admin-invite-ai-confirm"
+        />
+      )}
+    </span>
+  );
 }
 
 const EMPTY_BULK = {
@@ -805,6 +856,14 @@ export default function AdminInviteModal({
    * `notices` 는 표 위에 안내로 보인다. 안 넘기면 `fieldOptions` 그대로.
    */
   prepareCsvOptions = null,
+  /**
+   * pivit-work PW-3661 «AI와 함께 설정하기» 4 단계 — 바깥이 채워 넣는 사람.
+   * `{ rows: [{ key, name, email, teamId }], onTaken(keys), labels: { badge, confirm, pending, skipped, confirmAll } }`.
+   * 창이 열려 있으면 처음 보는 `key` 의 사람을 직접 입력 카드로 더하고 `onTaken` 으로 알린다(바깥은 그 줄을 걷는다).
+   * 더한 카드는 노랑 + «AI 추천» + ✓ — ✓ 하거나 값을 고치면 초록(확인). 🔴 보내기는 확인한 카드만 보낸다 —
+   * 미확인 카드는 창에 노란 채 남고 `labels.skipped`(«확인하지 않은 {n}칸은 …»)를 보인다. 안 주면 종전 그대로.
+   */
+  ai = null,
   labels: providedLabels,
 }) {
   const roleIds = canInviteAdmin ? ROLE_IDS : ROLE_IDS.filter((id) => id !== 'admin');
@@ -855,6 +914,9 @@ export default function AdminInviteModal({
   const [undoRows, setUndoRows] = useState(null);
   const [applyToast, setApplyToast] = useState('');
   const undoTimer = useRef(null);
+  /* PW-3661 — 더한 AI 사람의 key · 방금 보내기에서 빠진 미확인 카드 수 */
+  const [aiSeen, setAiSeen] = useState(() => new Set());
+  const [aiSkipped, setAiSkipped] = useState(0);
 
   /* 모달을 다시 열면 깨끗한 상태로 시작한다 — 지난 발송의 실패 행이 남아 있으면
      어드민이 "또 보내야 하는 사람" 으로 오해한다.
@@ -878,8 +940,24 @@ export default function AdminInviteModal({
       setConfirmDiscard(false);
       setUndoRows(null);
       setApplyToast('');
+      setAiSkipped(0);
     }
   }
+
+  /* PW-3661 — 바깥(AI)이 넣은 사람을 직접 입력 카드로 더한다. 열려 있을 때만 — 위 «다시 열기» 정리 뒤에 더해진다.
+     본 key 는 기억해 두어 바깥이 걷기 전 다시 그려져도 두 번 더하지 않는다. */
+  const aiFresh = open && ai?.rows ? ai.rows.filter((a) => !aiSeen.has(a.key)) : [];
+  if (aiFresh.length > 0) {
+    setAiSeen(new Set([...aiSeen, ...aiFresh.map((a) => a.key)]));
+    setRows((rs) => mergeAiRows(rs, aiFresh, maxRows));
+    if (modes.includes('direct')) setMode('direct');
+  }
+  const aiOnTaken = ai?.onTaken;
+  useEffect(() => {
+    if (aiSeen.size > 0) aiOnTaken?.([...aiSeen]);
+  }, [aiSeen, aiOnTaken]);
+  const aiConfirm = (key) => setRows((rs) => rs.map((r) => (r.key === key && r.ai === 'pending' ? { ...r, ai: 'done' } : r)));
+  const aiConfirmAll = () => setRows((rs) => rs.map((r) => (r.ai === 'pending' ? { ...r, ai: 'done' } : r)));
 
   useEffect(() => () => { if (undoTimer.current) clearTimeout(undoTimer.current); }, []);
 
@@ -929,6 +1007,8 @@ export default function AdminInviteModal({
     setActiveRows((rs) => rs.map((r) => {
       if (r.key !== key) return r;
       const next = cleanAxis({ ...r, ...p, failReason: null }, p, laddersByFamily, dutiesByLadder);
+      // PW-3661 — AI 가 채운 카드의 값을 손으로 고치면 확인한 것이다(펼치기는 값이 아니다)
+      if (r.ai === 'pending' && Object.keys(p).some((k) => k !== 'extraOpen' && k !== 'primaryNote')) next.ai = 'done';
       // 퇴사자 이메일을 넣으면 그 자리에서 재입사 모드 — 비어 있는 칸만 이전 값으로 채운다(E8 ②)
       const seed = !isCsv && 'email' in p ? rehireOfEmail(p.email) : null;
       return seed ? withRehirePrefill(next, seed) : next;
@@ -1029,7 +1109,10 @@ export default function AdminInviteModal({
   const csvValidRows = csvRows.filter((r) => csvIssuesByKey[r.key].length === 0 && !r.failReason);
   const csvErrorCount = csvRows.length - csvValidRows.length;
 
-  const validRows = isCsv ? csvValidRows : rows.filter((r) => errorsByKey[r.key].length === 0);
+  /* PW-3661 — 직접 입력은 확인하지 않은 AI 카드를 보내지 않는다(검사·좌석 셈에서도 뺀다) */
+  const aiPendingCount = rows.filter((r) => r.ai === 'pending').length;
+  const directRows = aiPendingCount > 0 ? rows.filter((r) => r.ai !== 'pending') : rows;
+  const validRows = isCsv ? csvValidRows : directRows.filter((r) => errorsByKey[r.key].length === 0);
   const validCount = validRows.length;
   const seatsLeft = seats && seats.limit !== null ? seats.remaining : null;
   const seatExempt = new Set(seatExemptEmails.map(normEmail));
@@ -1062,7 +1145,7 @@ export default function AdminInviteModal({
     : null;
   const canSend = !sending && !seatShort && !(renderSeatBlock && seatRejected) && (isCsv
     ? validCount > 0
-    : activeRows.length > 0 && validCount === activeRows.length);
+    : directRows.length > 0 && validCount === directRows.length);
 
   /* 닫으면 사라지는 사람 수(§6-2 · PW-2678) — **두 탭을 합쳐** 센다. 탭을 옮겨도 반대 탭의
      입력은 남아 있다가 닫을 때 함께 사라지므로, 보고 있는 탭만 세면 직접 입력 3명을 둔 채 빈 CSV
@@ -1258,8 +1341,12 @@ export default function AdminInviteModal({
     }
     setSending(true);
     setBanner('');
+    // PW-3661 — 미확인 AI 카드는 싣지 않고 창에 남긴다
+    const sendRows = directRows;
+    const held = aiPendingCount;
+    setAiSkipped(held);
     try {
-      const payload = activeRows.map((r) => ({
+      const payload = sendRows.map((r) => ({
         email: r.email.trim(),
         name: r.name.trim(),
         // 재입사자는 멤버로 시작한다(E8 ③) — 서버도 멤버로 바꾸지만 보내는 값부터 맞춘다
@@ -1291,7 +1378,8 @@ export default function AdminInviteModal({
       const res = await onSend?.(payload);
       const failed = res?.failed ?? [];
       if (failed.length === 0) {
-        onClose?.();
+        if (held > 0) setRows((rs) => rs.filter((r) => r.ai === 'pending'));
+        else onClose?.();
         return;
       }
       /* 부분 성공 — 모달을 유지하고 **실패 행만** 남긴다(§3).
@@ -1299,10 +1387,11 @@ export default function AdminInviteModal({
          처음부터 다시 입력해야 한다. */
       if (renderSeatBlock && allSeatFailures(failed)) { setSeatRejected(); setBanner(''); }
       else setBanner(partialFailBanner(failed, labels));
-      setActiveRows((rs) =>
-        failed
+      setActiveRows((rs) => [
+        ...failed
           .map((f) => {
-            const row = rs[f.index] ?? rs.find((r) => normEmail(r.email) === normEmail(f.email));
+            // 실패 번호는 보낸 목록의 자리다 — 미확인 AI 카드를 빼고 보냈으므로 보낸 목록에서 찾는다(PW-3661)
+            const row = sendRows[f.index] ?? sendRows.find((r) => normEmail(r.email) === normEmail(f.email));
             if (!row) return null;
             const key = FAIL_LABEL_KEY[f.reason];
             return {
@@ -1311,7 +1400,8 @@ export default function AdminInviteModal({
             };
           })
           .filter(Boolean),
-      );
+        ...rs.filter((r) => r.ai === 'pending'),
+      ]);
     } catch (e) {
       // 전건 실패 — 입력을 보존한 채 모달에 사유를 남긴다(§3).
       if (sendFailureClosesModal(e)) { onClose?.(); return; }
@@ -1647,6 +1737,22 @@ export default function AdminInviteModal({
         {/* is-direct — 직접 입력 탭의 칸 모양(PW-1883)을 이 탭에만 건다. CSV 탭·온보딩 가져오기도
             같은 칸 클래스를 쓰므로 클래스 자체를 바꾸지 않는다. */}
         <div className={`admin-inv-body${isCsv ? '' : ' is-direct'}`}>
+          {/* PW-3661 — «AI가 채운 {n}칸을 확인해 주세요» + [모두 확인] · 보낸 뒤 «확인하지 않은 {n}칸은 …» */}
+          {!isCsv && ai?.labels && (aiPendingCount > 0 || aiSkipped > 0) && (
+            <div className="admin-inv-banner is-warn" role="status" data-testid="admin-invite-ai-bar">
+              <span>
+                {[
+                  aiSkipped > 0 ? fmt(ai.labels.skipped, { n: aiSkipped }) : '',
+                  aiPendingCount > 0 ? fmt(ai.labels.pending, { n: aiPendingCount }) : '',
+                ].filter(Boolean).join(' · ')}
+              </span>
+              {aiPendingCount > 0 && (
+                <Button className="admin-kit-link" disabled={sending} onClick={aiConfirmAll} data-testid="admin-invite-ai-confirm-all">
+                  {ai.labels.confirmAll}
+                </Button>
+              )}
+            </div>
+          )}
           {/* 안내 줄(§2-3) — 어드민이 넣는 값과 가입 후 본인이 채우는 값을 가른다 */}
           {!isCsv && (
             <p className="admin-inv-guide">
@@ -1786,10 +1892,27 @@ export default function AdminInviteModal({
               </label>
             );
             return (
-              <div key={r.key} className={`admin-inv-row admin-inv-card${bad ? ' is-error' : ''}`} data-testid="admin-invite-person">
-                {rows.length > 1 && (
+              <div
+                key={r.key}
+                className={`admin-inv-row admin-inv-card${bad ? ' is-error' : ''}`}
+                data-testid="admin-invite-person"
+                data-ai={r.ai || undefined}
+                // PW-3661 — AI 가 채운 카드: 노랑(미확인) · 초록(확인). 앱 AI 칸과 같은 토큰
+                style={r.ai ? { background: r.ai === 'pending' ? 'var(--bg-warning-primary)' : 'var(--bg-success-primary)' } : undefined}
+              >
+                {(rows.length > 1 || (r.ai && ai?.labels)) && (
                   <div className="admin-inv-card-head">
-                    <span className="admin-inv-bulk-title">{fmt(labels.personN, { n: idx + 1 })}</span>
+                    <span className="admin-inv-bulk-title">{rows.length > 1 ? fmt(labels.personN, { n: idx + 1 }) : null}</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-sm)' }}>
+                    {r.ai && ai?.labels && (
+                      <AiRowMark
+                        state={r.ai}
+                        label={{ badge: ai.labels.badge, confirm: fmt(ai.labels.confirm, { field: r.name || r.email }) }}
+                        disabled={sending}
+                        onConfirm={() => aiConfirm(r.key)}
+                      />
+                    )}
+                    {rows.length > 1 && (
                     <button
                       type="button"
                       className="admin-emp-btn is-ghost is-sm admin-emp-danger"
@@ -1800,6 +1923,8 @@ export default function AdminInviteModal({
                     >
                       <IconTrash size={14} />
                     </button>
+                    )}
+                    </span>
                   </div>
                 )}
                 <div className="admin-inv-row-main">
