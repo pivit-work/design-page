@@ -556,7 +556,10 @@
   font-family: var(--font-family-body);
   font-size: 10px;
   color: var(--text-secondary);
-  width: 56px;
+  /* PW-3801 — 지난 7일 줄은 «MM-DD HH:mm» 이 붙는다. Pretendard 10px 로 가장 넓은 날짜·시각이 약 59px 라
+     56px 에선 날짜와 시각 사이에서 두 줄로 꺾였다. 줄마다 폭이 같아야 배지가 한 줄로 선다(폭 고정 · 꺾지 않음) */
+  width: 64px;
+  white-space: nowrap;
   flex-shrink: 0;
   margin-top: 1px;
 }
