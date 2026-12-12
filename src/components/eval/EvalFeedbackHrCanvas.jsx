@@ -593,13 +593,13 @@ function NudgeModal({ target, channels, L, onConfirm, onClose }) {
         <div style={{ padding: '8px 0', opacity: collabAvail ? 1 : 0.5 }}>
           <Checkbox checked={collab && collabAvail} disabled={!collabAvail} onChange={(e) => setCollab(e.target.checked)} data-testid="fbhr-ch-collab">
             {L.channelCollab}
-            {!collabAvail && !unreachable && <span style={{ fontSize: 12, color: C.sub }}> ({L.notIntegrated})</span>}
+            {!collabAvail && <span style={{ fontSize: 12, color: C.sub }}> ({L.notIntegrated})</span>}
           </Checkbox>
         </div>
         <div style={{ padding: '8px 0', opacity: emailAvail ? 1 : 0.5 }}>
           <Checkbox checked={email && emailAvail} disabled={!emailAvail} onChange={(e) => setEmail(e.target.checked)} data-testid="fbhr-ch-email">
             {L.channelEmail}
-            {!emailAvail && !unreachable && <span style={{ fontSize: 12, color: C.sub }}> ({L.notIntegrated})</span>}
+            {!emailAvail && <span style={{ fontSize: 12, color: C.sub }}> ({L.notIntegrated})</span>}
           </Checkbox>
         </div>
         <p style={{ fontSize: 12, margin: '8px 0 0', color: !collabAvail && !emailAvail ? C.red : !collabAvail ? C.amber : C.sub }}>
