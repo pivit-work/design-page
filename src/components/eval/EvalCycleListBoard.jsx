@@ -3,6 +3,7 @@ import EvalPageEmpty from './EvalPageEmpty.jsx';
 import Button from '../shared/Button.jsx';
 import RosterTable from '../shared/RosterTable.jsx';
 import { ChevronRightGlyph, ChevronDownGlyph, AlertTriangleSolidGlyph } from '../shared/lineIcons.jsx';
+import { PHASE_NAME_KEYS, cyclePhaseName } from './evalLeaderRounds.js';
 
 /**
  * EvalCycleListBoard — 사이클 목록의 «표 + 단계 패널» 모양 (평가 시안 design-agent `screens/eval/cycle-list.html`).
@@ -19,16 +20,6 @@ import { ChevronRightGlyph, ChevronDownGlyph, AlertTriangleSolidGlyph } from '..
 
 /** 위자드 단계 id 의 기본 순서 — 위자드 PHASES 와 같다. */
 const PHASE_ORDER = ['self', 'peer_confirm', 'peer', 'upward', 'leader', 'calibration', 'report_review', 'share'];
-const PHASE_NAME_KEYS = {
-  self: 'phaseSelf',
-  peer_confirm: 'phasePeerConfirm',
-  peer: 'phasePeer',
-  upward: 'phaseUpward',
-  leader: 'phaseLeader',
-  calibration: 'phaseCalibration',
-  report_review: 'phaseReportReview',
-  share: 'phaseShare',
-};
 /** 사이클 상태 → 지금 열린 단계 id. 리뷰 작성(peer_review)은 서버가 준 `reviewPhase` 를 따른다. */
 const STATUS_PHASE = {
   self_review: 'self',
@@ -49,9 +40,6 @@ const fill = (s, vars) => {
 const dotDate = (v) => (typeof v === 'string' ? v.slice(0, 10).replace(/-/g, '.') : v ?? '');
 const mmdd = (v) => (typeof v === 'string' && v.length >= 10 ? `${v.slice(5, 7)}/${v.slice(8, 10)}` : '');
 
-function phaseName(id, L) {
-  return L[PHASE_NAME_KEYS[id]] ?? id;
-}
 /** 평가 유형 이름 — 단계 이름(«셀프 리뷰»)이 있으면 그것, 없으면 짧은 이름(«셀프»). */
 function typeName(t, L) {
   return L[PHASE_NAME_KEYS[TYPE_PHASE[t]]] ?? L[TYPE_SHORT_KEYS[t]] ?? t;
@@ -68,7 +56,7 @@ export function cycleStageRows(cycle, L) {
   const at = status === 'done' ? order.length : Math.max(0, order.indexOf(currentId));
   return order.map((id, i) => ({
     id,
-    name: phaseName(id, L),
+    name: cyclePhaseName(id, order, L),
     state: i < at ? 'done' : i === at ? 'current' : 'future',
     start: rs.schedule?.[id]?.start ?? '',
     end: rs.schedule?.[id]?.end ?? '',

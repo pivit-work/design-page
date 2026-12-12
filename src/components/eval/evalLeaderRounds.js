@@ -33,6 +33,33 @@ export function phaseBaseId(id) {
   return isLeaderPhaseId(id) ? LEADER_BASE_ID : id;
 }
 
+/** 단계 id → 이름 라벨 키(마법사 PHASES 와 같다). 하향 차수 단계는 `phaseBaseId` 로 `leader` 키를 읽는다. */
+export const PHASE_NAME_KEYS = {
+  self: 'phaseSelf',
+  peer_confirm: 'phasePeerConfirm',
+  peer: 'phasePeer',
+  upward: 'phaseUpward',
+  leader: 'phaseLeader',
+  calibration: 'phaseCalibration',
+  report_review: 'phaseReportReview',
+  share: 'phaseShare',
+};
+
+/**
+ * [pivit-work PW-3794] 사이클 단계 이름. 하향 차수가 2 이상인 사이클(`ids` 에 `leader_2`… 가 있다)이면
+ * `하향 리뷰 · k차`(1차 포함 · 정책 §5.13.3 · 마법사 3단계 `phaseName` 과 같은 글자), 1차만 쓰면 `하향 리뷰` 그대로.
+ * 이 표 밖의 id 는 그대로 돌려준다 — 그 전에는 `leader_2` 가 여기로 떨어져 화면에 코드가 찍혔다.
+ */
+export function cyclePhaseName(id, ids, L) {
+  const base = L?.[PHASE_NAME_KEYS[phaseBaseId(id)]];
+  if (base == null) return id;
+  const round = leaderRoundOf(id);
+  const multi = round > 1 || (ids ?? []).some((x) => leaderRoundOf(x) > 1);
+  return round > 0 && multi
+    ? fill(L.leaderRoundPhaseName ?? '{{name}} · {{round}}차', { name: base, round })
+    : base;
+}
+
 /** 1~n차 단계 id. */
 export function leaderPhaseIds(n) {
   const rounds = Math.max(1, Math.trunc(Number(n) || 1));

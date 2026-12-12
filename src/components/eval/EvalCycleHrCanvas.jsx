@@ -26,6 +26,7 @@ import {
 } from './evalSchedulePast.js';
 import { freshOverlapPairs, getOverlapPairs, overlapIdsOf } from './evalScheduleOverlap.js';
 import EvalScheduleOverlapAlert from './EvalScheduleOverlapAlert.jsx';
+import { cyclePhaseName } from './evalLeaderRounds.js';
 import ScheduleChangeConfirm from './ScheduleChangeConfirm.jsx';
 import DateInput from '../shared/DateInput.jsx';
 import TimeInput from '../shared/TimeInput.jsx';
@@ -673,17 +674,6 @@ const REVIEW_TYPE_KEYS = {
   leader: 'reviewLeader',
   manager: 'reviewLeader',
 };
-// 단계 id → 라벨 키(마법사 PHASES 와 정합). ScheduleEditModal 에서 단계명 표시.
-const PHASE_NAME_KEYS = {
-  self: 'phaseSelf',
-  peer_confirm: 'phasePeerConfirm',
-  peer: 'phasePeer',
-  upward: 'phaseUpward',
-  leader: 'phaseLeader',
-  calibration: 'phaseCalibration',
-  report_review: 'phaseReportReview',
-  share: 'phaseShare',
-};
 
 function isObj(v) {
   return v && typeof v === 'object' && !Array.isArray(v);
@@ -1015,7 +1005,7 @@ function ScheduleEditModal({
 
   /** [PW-1461 · 정책 §4.5] 겹침 판정은 마법사 3단계와 같은 모듈을 쓴다. */
   const rowList = (r) =>
-    phases.map((id) => ({ id, name: L[PHASE_NAME_KEYS[id]] ?? id, ...r[id] }));
+    phases.map((id) => ({ id, name: cyclePhaseName(id, phases, L), ...r[id] }));
   const overlapIds = overlapIdsOf(getOverlapPairs(rowList(rows)));
   const [overlapAlert, setOverlapAlert] = useState(null);
 
@@ -1206,7 +1196,7 @@ function ScheduleEditModal({
                 <div className="evc-sched-modal-phase">
                   <span className="evc-sched-modal-num">{i + 1}</span>
                   <span className="evc-sched-modal-name">
-                    {L[PHASE_NAME_KEYS[id]] ?? id}
+                    {cyclePhaseName(id, phases, L)}
                   </span>
                   {/* [PW-614] 마법사 3단계와 같은 배지. 알리기만 하고 저장은 막지 않는다. */}
                   {past && !done && (
@@ -1316,7 +1306,7 @@ function ScheduleEditModal({
       <ScheduleChangeConfirm
         rows={changed.map((id) => ({
           id,
-          name: L[PHASE_NAME_KEYS[id]] ?? id,
+          name: cyclePhaseName(id, phases, L),
           before: initialRows[id],
           after: rows[id],
         }))}
