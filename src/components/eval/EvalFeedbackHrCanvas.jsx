@@ -402,7 +402,7 @@ function atRiskRow(m, { L, onNudge, isSent, sentAtOf, pick }) {
             variant="secondary"
             size="sm"
             disabled={!m.managerName || sent}
-            onClick={() => onNudge({ type: 'request', targetManagerId: m.managerId, targetManagerName: m.managerName, memberId: m.id, memberName: m.name })}
+            onClick={() => onNudge({ type: 'request', targetManagerId: m.managerId, targetManagerName: m.managerName, memberId: m.id, memberName: m.name, reachable: m.managerReachable !== false })}
             data-testid={`fbhr-nudge-atrisk-${m.id}`}
           >
             {!m.managerName ? L.noManager : sent ? L.sent : L.nudgeManager}
@@ -489,7 +489,7 @@ function managerRow({ r, rank }, { L, onNudge, isSent }) {
               variant="secondary"
               size="sm"
               disabled={sent}
-              onClick={() => onNudge({ type: 'encourage', targetManagerId: r.id, targetManagerName: r.name, memberId: null, memberName: null })}
+              onClick={() => onNudge({ type: 'encourage', targetManagerId: r.id, targetManagerName: r.name, memberId: null, memberName: null, reachable: r.reachable !== false })}
               data-testid={`fbhr-nudge-encourage-${r.id}`}
             >
               {sent ? L.sent : L.encourage}
@@ -540,8 +540,10 @@ function ManagerActivity({ rows, L, onNudge, isSent, notice, limit, onViewAll })
 function NudgeModal({ target, channels, L, onConfirm, onClose }) {
   // pivit-work PW-3757 — 묶음(type=request_bulk): 받는 매니저 가운데 한 명이라도 닿으면 그 채널을 고를 수 있다(§3.1 «묶음일 때의 팝업»).
   const bulk = target.type === 'request_bulk' ? target.plan : null;
-  const collabAvail = bulk ? bulk.groups.some((g) => g.collab) : !!channels?.collab;
-  const emailAvail = bulk ? bulk.groups.some((g) => g.email) : !!channels?.email;
+  // pivit-work PW-3757 — 한 명짜리: 가입 전 · 퇴사 매니저(서버 managerReachable · reachable=false)는 어느 채널도 닿지 않는다 → «발송 가능한 채널이 없습니다»
+  const unreachable = !bulk && target.reachable === false;
+  const collabAvail = bulk ? bulk.groups.some((g) => g.collab) : !unreachable && !!channels?.collab;
+  const emailAvail = bulk ? bulk.groups.some((g) => g.email) : !unreachable && !!channels?.email;
   // 협업툴도 이메일도 닿지 않는 매니저는 건너뛰므로(§8 엣지 2) 부제 수와 «이메일로만» 안내에서 뺀다
   const reachable = bulk ? bulk.groups.filter((g) => g.collab || g.email) : [];
   const collabMissing = bulk && collabAvail ? reachable.filter((g) => !g.collab).map((g) => g.managerName) : [];
@@ -591,13 +593,13 @@ function NudgeModal({ target, channels, L, onConfirm, onClose }) {
         <div style={{ padding: '8px 0', opacity: collabAvail ? 1 : 0.5 }}>
           <Checkbox checked={collab && collabAvail} disabled={!collabAvail} onChange={(e) => setCollab(e.target.checked)} data-testid="fbhr-ch-collab">
             {L.channelCollab}
-            {!collabAvail && <span style={{ fontSize: 12, color: C.sub }}> ({L.notIntegrated})</span>}
+            {!collabAvail && !unreachable && <span style={{ fontSize: 12, color: C.sub }}> ({L.notIntegrated})</span>}
           </Checkbox>
         </div>
         <div style={{ padding: '8px 0', opacity: emailAvail ? 1 : 0.5 }}>
           <Checkbox checked={email && emailAvail} disabled={!emailAvail} onChange={(e) => setEmail(e.target.checked)} data-testid="fbhr-ch-email">
             {L.channelEmail}
-            {!emailAvail && <span style={{ fontSize: 12, color: C.sub }}> ({L.notIntegrated})</span>}
+            {!emailAvail && !unreachable && <span style={{ fontSize: 12, color: C.sub }}> ({L.notIntegrated})</span>}
           </Checkbox>
         </div>
         <p style={{ fontSize: 12, margin: '8px 0 0', color: !collabAvail && !emailAvail ? C.red : !collabAvail ? C.amber : C.sub }}>
