@@ -566,6 +566,7 @@ const DEFAULT_LABELS = {
   // PW-1928 표 위 정리 — 제목 옆 상태·권한, 버튼 줄, 오른쪽 아래 알림, 등급 분포 한 줄 범례.
   cwStateClosed: '확정 완료',
   cwModeReadOnly: '조회 전용',
+  cwManageHeadTargets: '대상자 {n}명',
   cwModeReadOnlyHint: '등급 조정·확정은 위원장만 할 수 있습니다.',
   cwModeClosedHint: '확정 완료된 위원회는 등급 조정·위원 변경을 할 수 없습니다.',
   cwConflictBtn: '이해상충 제외',
@@ -611,7 +612,7 @@ const DEFAULT_LABELS = {
   cwReviewFailed: '재검토 결과를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.',
   cwManageDesc: '체크하면 위원으로 추가되고, 체크를 해제하면 제외됩니다.',
   cwManageSubmit: '저장',
-  cwManageLocked: '확정이 완료된 위원회는 위원을 변경할 수 없습니다.',
+  cwManageLocked: '확정 완료된 위원회는 구성을 변경할 수 없습니다.',
   // spec-calibration §3.4③ · summary policy §10.G.2-D — 위원 구성은 위원장만 바꾼다(HR 은 조회 전용).
   cwManageNoPermission: '위원장만 위원 구성을 변경할 수 있습니다.',
   // §3.4③ 위원장 이양(제외 없이 교체) — 위원장이 이 창에서 이어받을 위원을 고른다.
@@ -1384,6 +1385,9 @@ function isoToDateKey(iso) {
   const dd = String(d.getDate()).padStart(2, '0');
   return `${d.getFullYear()}-${mm}-${dd}`;
 }
+/** 창 머리 딱지 — 제목 줄 line-height(38px)를 물려받아 42px 로 늘지 않게 디자이너 딱지 높이(약 22px)로. */
+const MANAGE_BADGE_STYLE = { lineHeight: 1.5, alignSelf: 'center' };
+
 export function fmtDate(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return String(iso);
@@ -3877,9 +3881,28 @@ export default function EvalCycleSummaryCanvas({
     committeeManage &&
     !hrEdit &&
     (committeeLocked || sessionCommittee?.canManage === false);
+  // PW-3743 — 조회 전용은 위원회 명단(서버 순서 = 위원장 → 합류일) 그대로, 고칠 수 있으면 후보 전체(검색 반영).
+  // 후보 목록에서 거르지 않는다 — 서버가 퇴사 예정자를 후보에서 빼고, 위원에게는 후보를 주지 않는다.
+  // 후보에 있으면 직무 구분 · 퇴사 예정 표시만 덧붙인다.
+  const listedCommitteeCandidates = committeeReadOnly
+    ? [...committeeMemberOf.values()].map((m) => {
+        const c = committeeCandidates.find((x) => x.id === m.userId);
+        return { ...c, id: m.userId, name: m.name, dept: m.dept ?? c?.dept ?? null, kind: c?.kind ?? m.kind };
+      })
+    : visibleCommitteeCandidates;
   const manageSession = committeeManage && sessionCommittee
     ? calibSessions.find((x) => x.id === sessionCommittee.sessionId) ?? null
     : null;
+  // §10.G.2-D PW-3743 — 조회 전용 창 머리 줄: 제목 · 개최일 · 대상자 N명(없는 칸은 뺀다).
+  const manageHeadLine = manageSession
+    ? [
+        manageSession.name,
+        createDate ? fmtDate(createDate) : null,
+        typeof manageSession.memberCount === 'number'
+          ? fmt(L.cwManageHeadTargets, { n: manageSession.memberCount })
+          : null,
+      ].filter(Boolean).join(' · ')
+    : '';
   /** PW-3743 — 카드 버튼 «위원 선정/수정»: 인사 담당자(만들 수 있는 사람) · 세션 «예정». */
   // 세션은 첫 조정 때에야 draft 를 벗는다 — 사이클의 캘리브레이션 시작도 본다(서버 committee-config 와 같은 판정).
   const hrPreStartEdit = (sess) => canCreateSession && !calibrationStarted && sess.status === 'draft';
@@ -8777,14 +8800,21 @@ export default function EvalCycleSummaryCanvas({
           titleAside={committeeManage ? (
             /* PW-3743 · summary §10.G.2-D — 창 머리 배지: 인사 담당자 · 예정은 «시작 전 편집», 그 밖의 인사 담당자는 «조회 전용» */
             hrEdit ? (
-              <StatusBadge className="evc-status-badge tone-info" data-testid="evs-cw-manage-badge">{L.cwManageBadgeHrEdit}</StatusBadge>
+              <StatusBadge className="evc-status-badge tone-info" data-testid="evs-cw-manage-badge" style={MANAGE_BADGE_STYLE}>{L.cwManageBadgeHrEdit}</StatusBadge>
             ) : manageSession && manageSession.myRole == null ? (
-              <StatusBadge className="evc-status-badge tone-neutral" data-testid="evs-cw-manage-badge">{L.cwManageBadgeHrView}</StatusBadge>
+              <StatusBadge className="evc-status-badge tone-neutral" data-testid="evs-cw-manage-badge" style={MANAGE_BADGE_STYLE}>{L.cwManageBadgeHrView}</StatusBadge>
             ) : null
           ) : (
             <span data-testid="evs-cw-create-desc-info"><FieldInfo description={L.cwCreateDesc} /></span>
           )}
-          description={committeeManage ? L.cwManageDesc : undefined}
+          description={
+            committeeManage
+              ? committeeReadOnly
+                ? /* PW-3743 · §10.G.2-D — 조회 전용은 칸 없이 창 머리 줄(제목 · 개최일 · 대상자 N명)만 */
+                  manageHeadLine || undefined
+                : L.cwManageDesc
+              : undefined
+          }
           titleId="evs-cw-create-title"
           closeLabel={L.cwClose}
           onClose={closeCreateModal}
@@ -8807,10 +8837,12 @@ export default function EvalCycleSummaryCanvas({
                 type="button"
                 className="tl-group-modal-btn tl-group-modal-btn-secondary"
                 onClick={closeCreateModal}
+                data-testid="evs-cw-committee-cancel"
               >
-                {L.cwCreateCancel}
+                {/* PW-3743 — 조회 전용(위원 · 시작 뒤 인사 담당자)은 고칠 것이 없어 «닫기» 하나만(summary §10.G.2-D «편집 컨트롤 비노출») */}
+                {committeeReadOnly ? L.cwClose : L.cwCreateCancel}
               </button>
-              {committeeManage ? (
+              {committeeReadOnly ? null : committeeManage ? (
                 <button
                   type="button"
                   className="tl-group-modal-btn tl-group-modal-btn-primary"
@@ -8927,18 +8959,22 @@ export default function EvalCycleSummaryCanvas({
               </>
             )}
 
-            <label className="evs-cw-create-lbl" htmlFor="evs-cw-create-date">
-              {L.cwCreateDateLabel}
-              <span data-testid="evs-cw-create-date-info"><FieldInfo description={L.cwCreateDateHint} /></span>
-            </label>
-            <DateInput
-              id="evs-cw-create-date"
-              className="evs-cw-create-input"
-              value={createDate}
-              onChange={setCreateDate}
-              disabled={committeeReadOnly}
-              data-testid="evs-cw-create-date"
-            />
+            {/* PW-3743 — 조회 전용은 개최일을 칸이 아니라 창 머리 줄에 싣는다 */}
+            {!committeeReadOnly && (
+              <>
+                <label className="evs-cw-create-lbl" htmlFor="evs-cw-create-date">
+                  {L.cwCreateDateLabel}
+                  <span data-testid="evs-cw-create-date-info"><FieldInfo description={L.cwCreateDateHint} /></span>
+                </label>
+                <DateInput
+                  id="evs-cw-create-date"
+                  className="evs-cw-create-input"
+                  value={createDate}
+                  onChange={setCreateDate}
+                  data-testid="evs-cw-create-date"
+                />
+              </>
+            )}
 
             {(!committeeManage || hrEdit) && (
             <div className="evs-cw-create-section">
@@ -9221,7 +9257,7 @@ export default function EvalCycleSummaryCanvas({
                   <span data-testid="evs-cw-create-committee-info"><FieldInfo description={L.cwCreateCommitteeHint} /></span>
                 )}
               </div>
-              {committeeCandidates.length === 0 ? (
+              {committeeCandidates.length === 0 && !committeeReadOnly ? (
                 <div className="evs-cw-create-muted">{L.cwCreateNoCommittee}</div>
               ) : (
                 <>
@@ -9251,6 +9287,8 @@ export default function EvalCycleSummaryCanvas({
                     </span>
                   </div>
                 )}
+                {/* PW-3743 — 조회 전용은 지금 위원 명단만 보인다(후보 검색 · 체크 줄 없음, summary §10.G.2-D) */}
+                {!committeeReadOnly && (
                 <input
                   className="evs-cw-create-input evs-cw-create-search"
                   value={committeeSearch}
@@ -9259,7 +9297,8 @@ export default function EvalCycleSummaryCanvas({
                   aria-label={L.cwCreateCommitteeSearch}
                   data-testid="evs-cw-committee-search"
                 />
-                {committeeOutsideSearchCount > 0 && (
+                )}
+                {!committeeReadOnly && committeeOutsideSearchCount > 0 && (
                   <div
                     className="evs-cw-create-muted"
                     data-testid="evs-cw-committee-outside-search"
@@ -9267,7 +9306,7 @@ export default function EvalCycleSummaryCanvas({
                     {fmt(L.cwCommitteeOutsideSearch, { count: committeeOutsideSearchCount })}
                   </div>
                 )}
-                {visibleCommitteeCandidates.length === 0 ? (
+                {listedCommitteeCandidates.length === 0 ? (
                   <div
                     className="evs-cw-create-muted"
                     data-testid="evs-cw-committee-search-empty"
@@ -9276,40 +9315,51 @@ export default function EvalCycleSummaryCanvas({
                   </div>
                 ) : (
                 <div className="evs-cw-create-candidates">
-                  {visibleCommitteeCandidates.map((c) => {
+                  {listedCommitteeCandidates.map((c) => {
                     const idx = createCommittee.indexOf(c.id);
                     const on = idx >= 0;
                     const member = committeeManage ? committeeMemberOf.get(c.id) : null;
                     /* §10.G.2-D 마지막 1인 — 체크를 풀 수 없다. 툴팁이 뜨도록 disabled 대신 aria-disabled. */
                     const lastOne = committeeManage && on && createCommittee.length === 1;
+                    // 조회 전용 줄은 누를 것이 아니라 글이다 — 버튼 · 체크 표시 없이 같은 줄 모양.
+                    const RowTag = committeeReadOnly ? 'div' : 'button';
+                    // 글 줄은 손가락 커서를 쓰지 않는다(.evs-cw-candidate 는 버튼 줄 기준 cursor: pointer).
+                    const rowAct = committeeReadOnly ? { style: { cursor: 'default' } } : {
+                      type: 'button',
+                      // disabled 칸이 있어야 Tooltip 이 줄을 감싼다(마지막 1인 말풍선 · is-block 폭).
+                      disabled: false,
+                      'aria-disabled': lastOne || undefined,
+                      onClick: () => {
+                        if (lastOne) return;
+                        setRemoveConfirming(false);
+                        setCreateCommittee((prev) =>
+                          prev.includes(c.id)
+                            ? prev.filter((x) => x !== c.id)
+                            : [...prev, c.id],
+                        );
+                      },
+                    };
                     const row = (
-                      <button
-                        type="button"
+                      <RowTag
                         key={c.id}
-                        className={`evs-cw-candidate${on ? ' is-on' : ''}`}
+                        className={`evs-cw-candidate${on && !committeeReadOnly ? ' is-on' : ''}`}
                         data-testid="evs-cw-candidate"
-                        disabled={committeeReadOnly}
-                        aria-disabled={lastOne || undefined}
-                        onClick={() => {
-                          if (lastOne) return;
-                          setRemoveConfirming(false);
-                          setCreateCommittee((prev) =>
-                            prev.includes(c.id)
-                              ? prev.filter((x) => x !== c.id)
-                              : [...prev, c.id],
-                          );
-                        }}
+                        {...rowAct}
                       >
+                        {!committeeReadOnly && (
                         <span
                           className={`evc-member-check${on ? ' is-on' : ''}`}
                           data-testid={`evs-cw-candidate-check-${c.id}`}
                         />
+                        )}
                         <span className="evs-cw-candidate-name">{c.name}</span>
                         {/* PW-2029 — 캘리브레이션 마감 전에 떠나는 사람은 서버가 후보에서 뺐다. 남은 사람에 «퇴사 예정 D-N». */}
                         <RetiringTag label={c.retiringLabel} testId={`evs-cw-candidate-retiring-${c.id}`} />
-                        <span className="evs-cw-candidate-kind">
-                          {c.kind === 'lead' ? L.cwKindLead : L.cwKindSeniorIc}
-                        </span>
+                        {c.kind ? (
+                          <span className="evs-cw-candidate-kind">
+                            {c.kind === 'lead' ? L.cwKindLead : L.cwKindSeniorIc}
+                          </span>
+                        ) : null}
                         {c.dept ? (
                           <span className="evs-cw-candidate-dept">{c.dept}</span>
                         ) : null}
@@ -9344,9 +9394,9 @@ export default function EvalCycleSummaryCanvas({
                             <AlertIcon size={12} /> {L.cwConflict}
                           </span>
                         ) : null}
-                      </button>
+                      </RowTag>
                     );
-                    return lastOne ? (
+                    return lastOne && !committeeReadOnly ? (
                       /* is-block — 두른 쪽이 줄 폭을 다 채워 다른 후보 줄과 폭이 같다. */
                       <Tooltip key={c.id} content={L.cwManageLastMember} className="is-block">
                         {row}
@@ -9359,7 +9409,7 @@ export default function EvalCycleSummaryCanvas({
                 )}
                 </>
               )}
-              {committeeManage && <div className="evs-cw-create-hint">{L.cwManageHint}</div>}
+              {committeeManage && !committeeReadOnly && <div className="evs-cw-create-hint">{L.cwManageHint}</div>}
               {committeeManage && pastCommittee.length > 0 && (
                 <div
                   className="evs-cw-create-hint"
