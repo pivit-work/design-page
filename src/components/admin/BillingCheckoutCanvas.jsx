@@ -225,6 +225,7 @@ const DEFAULT_LABELS = {
   termsAmount: '매 결제 금액은 결제일의 활성 구성원 수 × 좌석 단가입니다. 구성원이 늘면 금액이 늘어납니다.',
   termsAmountNegotiated: (min) =>
     `매 결제 금액은 결제일의 활성 구성원 수 × 좌석 단가입니다. 약정 최소 좌석(${min}명) 아래로는 내려가지 않습니다.`,
+  termsAmountHeyPv: (monthly) => `Hey, PV 월 ${won(monthly)}(부가세 별도)은 좌석 수와 상관없이 매 결제에 더해집니다(연간은 12개월분).`,
   termsAmountPickAnnual: (n, min) => `오늘 금액은 고른 좌석 ${n}석 × 좌석 단가 × 12개월이고, 갱신 금액은 갱신일의 활성 구성원 수 × 좌석 단가입니다.${min == null ? '' : ` 약정 최소 좌석(${min}명) 아래로는 내려가지 않습니다.`}`,
   termsAmountPickMonthly: (n, min) => `오늘 금액은 고른 좌석 ${n}석 × 좌석 단가이고, 다음 결제부터는 결제일의 활성 구성원 수 × 좌석 단가입니다.${min == null ? '' : ` 약정 최소 좌석(${min}명) 아래로는 내려가지 않습니다.`}`,
   termsFirstCyclePick: (n) => `첫 결제 주기 안에는 구성원 ${n}명까지 추가 결제가 없고, 넘는 인원만 남은 기간만큼 바로 추가 결제됩니다.`,
@@ -953,7 +954,9 @@ export default function BillingCheckoutCanvas({
                 )}
                 <li>{wirePicked ? labels.termsAmountWire
                   : seatPick ? (annual ? labels.termsAmountPickAnnual : labels.termsAmountPickMonthly)(seatPick.value, pickMinSeats)
-                  : quoteOk ? labels.termsAmountNegotiated(minSeats) : labels.termsAmount}</li>
+                  : quoteOk ? labels.termsAmountNegotiated(minSeats) : labels.termsAmount}
+                  {/* 견적에 Hey, PV 가 있으면 ② 끝에 한 문장 (pivit-work PW-3786 · checkout policy §2 결제 조건 요약 ② · David 2026-12-12) */}
+                  {heyPvMonthly > 0 && ` ${labels.termsAmountHeyPv(heyPvMonthly)}`}</li>
                 {/* ③ 연간(요금제 변경 모드 밖)은 구매한 좌석 · [좌석 추가] 문장(pivit-work PW-3506 · checkout policy §2 요약 블록 ③ 2026-11-30) */}
                 <li>{annual && !planChange ? labels.termsFirstCycleAnnual : wirePicked ? labels.termsFirstCycleWire
                   : seatPick ? labels.termsFirstCyclePick(seatPick.value)
