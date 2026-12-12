@@ -36,6 +36,7 @@ import assetUrl from '../shared/assetUrl.js';
  *   fluid       true 면 휴대폰 폭에서도 화면에 맞춘다(LoginShell fluid 그대로 — 1280 이상 · 480 이상은 같다).
  *               안드로이드 앱이 처음 여는 로그인 화면에서 칸·[로그인]이 화면 밖으로 밀렸다(pivit-work PW-3428)
  *   hideSignup  true 면 위 전환과 「계정이 없으신가요? 회원가입」 줄을 그리지 않는다 — Hey, PV 앱(pivit-work PW-4087)
+ *   signupNote  주면 「계정이 없으신가요? 회원가입」 줄 대신 이 안내 한 줄(회원가입이 없는 휴대폰 근태 앱 · pivit-work PW-3814)
  */
 const DEFAULT_LABELS = {
   modeLogin: '로그인',
@@ -84,6 +85,7 @@ export default function LoginCanvas({
    * (pivit-work PW-682 · 로그인 정책 §2 «카드 내용이 바뀐다»). 주면 1단계 아래 링크 줄도 감춘다(§2 «1단계일 때»).
    */
   stepBody = null,
+  signupNote,
 }) {
   const l = { ...DEFAULT_LABELS, ...labelsProp };
 
@@ -101,7 +103,7 @@ export default function LoginCanvas({
       foot={
         stepBody ? null : <>
           <Button className="login-link" onClick={onForgotPassword}>{l.forgot}</Button>
-          {!hideSignup && (
+          {signupNote ? <p className="login-foot-note">{signupNote}</p> : !hideSignup && (
             <p className="login-foot-row">
               <span className="login-foot-text">{l.noAccount}</span>
               <Button className="login-link" onClick={onSignup}>{l.signup}</Button>
