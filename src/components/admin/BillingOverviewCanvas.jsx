@@ -207,6 +207,7 @@ const DEFAULT_LABELS = {
   addonLapsed: '꺼짐 · 결재 문서·휴가 기록은 읽기 전용',
   addonLocked: '결제 실패로 잠김',
   addonManage: '관리',
+  heyPvNextLine: (monthly, months = 1) => `+ Hey, PV 월 ${won(monthly)}${months > 1 ? ` × ${months}개월` : ''}`,
   addonNextLine: (seats, price, months = 1) =>
     `+ 전자결재 · 휴가 패키지 ${seats}좌석 × ${won(price)}${months > 1 ? ` × ${months}개월` : ''}`,
   methodLabel: '기본 결제수단',
@@ -717,6 +718,8 @@ export default function BillingOverviewCanvas({
    */
   addon = null,
   addonNextCharge = null,
+  /** 계약에 넣은 Hey, PV `{ monthly, months }` (pivit-work PW-3786) — 있으면 「다음 청구」 금액에 이미 더해져 있고 계산 줄 아래 따로 한 줄. */
+  heyPvNextCharge = null,
   onManageAddon = () => {},
   /**
    * 판 맨 아래 버튼 줄의 [결제수단 관리 →] (pivit-work PW-3132). 안 넘기면 버튼을 그리지 않는다.
@@ -1319,6 +1322,12 @@ export default function BillingOverviewCanvas({
                   {/* 연간 «이용 중» — 위 금액은 지금 쓰는 중 인원 예상액이라 퇴사하면 줄어 보인다. 갱신 때 다시 센다는 단서 (overview §2 «다음 청구일·예상 청구액» · pivit-work PW-3506 · David 2026-12-02 B). 해지 예약 · 청구 주기 변경 예약 · 결제 실패면 그리지 않는다. 즉시 해지·환불 처리 중 · 업그레이드 철회 보류(holding)는 갱신이 없고, 협의 약정 최소 좌석 밑이면 인원으로 다시 세지 않으므로 그리지 않는다 */}
                   {annualSeats && sub.status === 'active' && !sub.cancelAtPeriodEnd && !scheduled && !holding && !contractUnderMin && (
                     <p data-testid="billing-annual-next-note" style={TEXT_XS}>{labels.annualSeatsNextNote}</p>
+                  )}
+                  {/* 계약에 넣은 Hey, PV — 좌석 줄과 따로 (위 금액에 이미 더해져 있다 · pivit-work PW-3786 · spec-billing §2.6.3) */}
+                  {heyPvNextCharge && (
+                    <p data-testid="billing-hey-pv-next-line" style={TEXT_SM}>
+                      {labels.heyPvNextLine(heyPvNextCharge.monthly, heyPvNextCharge.months)}
+                    </p>
                   )}
                   {/* 산 패키지 라인 — 같은 청구서에 붙어 함께 결제된다 (위 금액에 이미 더해져 있다 · PW-2782) */}
                   {addonNextCharge && (
