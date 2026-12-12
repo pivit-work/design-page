@@ -227,6 +227,11 @@ const DEFAULT_LABELS = {
   quoteRecording: '녹음',
   quoteRecordingValue: (hours) => `좌석당 월 ${hours}시간`,
   quoteRecordingExtendedNote: '계약으로 늘린 시간',
+  // PW-3428 — 견적의 «Hey, PV 포함» · «월 금액»(결제 spec §2.6.3 · plans.policy «갱신 견적» 카드 · §2.6.4 «Hey, PV 예외»).
+  quoteHeyPv: 'Hey, PV',
+  quoteHeyPvValue: (price) => `월 ${won(price)}(부가세 별도)`,
+  quoteHeyPvOpensNote: '동의하신 날부터 대표 앱 Hey, PV 가 열립니다. 월 금액은 다음 계약 기간부터 청구됩니다.',
+  quoteHeyPvClosesNote: (date) => `Hey, PV 는 다음 계약 기간 시작일(${date})에 닫힙니다.`,
   quoteOverMaxNotice: (max, price) =>
     `계약 좌석 범위(${max}명)를 초과했습니다. 구성원 추가는 차단되지 않으며, 초과분은 ${won(price)} 단가로 청구되고 영업팀에 통지됩니다.`,
   quoteRenewalNote:
@@ -476,6 +481,22 @@ function QuoteCard({ quote, canEdit, onPay, billedSeats, seatsOverMax, labels, r
             <div style={{ fontWeight: 700 }}>{labels.quoteRecordingValue(quote.recordHoursPerSeat)}</div>
             {quote.planRecordHoursPerSeat != null && quote.recordHoursPerSeat > quote.planRecordHoursPerSeat && (
               <div style={QUOTE_NOTE_STYLE}>{labels.quoteRecordingExtendedNote}</div>
+            )}
+          </div>
+        )}
+        {/* PW-3428 — Hey, PV 를 넣은 견적은 «월 ₩{금액}(부가세 별도)» 칸. 갱신 견적이 Hey, PV 를 새로 넣으면 «열립니다»,
+            빼면 금액 없이 «닫힙니다({계약 시작일})». 이 항목 전 견적 · Hey, PV 없는 견적은 칸을 그리지 않는다. 옆 녹음 칸과 같은 모양. */}
+        {(quote.heyPvMonthlyPrice != null || quote.heyPvChange === 'closes') && (
+          <div data-testid="billing-quote-hey-pv">
+            <div style={{ color: T.sub, marginBottom: 'var(--spacing-xxs)' }}>{labels.quoteHeyPv}</div>
+            {quote.heyPvMonthlyPrice != null && (
+              <div style={{ fontWeight: 700 }}>{labels.quoteHeyPvValue(quote.heyPvMonthlyPrice)}</div>
+            )}
+            {quote.heyPvChange === 'opens' && (
+              <div style={QUOTE_NOTE_STYLE}>{labels.quoteHeyPvOpensNote}</div>
+            )}
+            {quote.heyPvChange === 'closes' && (
+              <div style={QUOTE_NOTE_STYLE}>{labels.quoteHeyPvClosesNote(quote.contractStart)}</div>
             )}
           </div>
         )}

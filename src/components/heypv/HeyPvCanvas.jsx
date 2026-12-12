@@ -1,0 +1,294 @@
+import Button from '../shared/Button.jsx';
+
+/**
+ * 대표 앱 Hey, PV 웹앱(pivit-work PW-3428 · 기획 `V. CEO-비서/` · 시연판 `ceo-assistant-prototype.html`).
+ *
+ * 피빗 웹과 다른 **어두운 단일 테마의 별도 휴대폰 앱**이다(spec §0). 디자이너 원본이 아직 없어
+ * 기획 시연판 첫 화면의 배치 · 크기를 따랐고(.wm · .greet · .bigmic · .pull · .pvby), 색은 어두운 테마 토큰만 쓴다
+ * — 앱이 문서에 `data-theme="dark"` 를 건 동안 피빗 토큰(`--bg-primary` 등)이 어두운 값이 된다.
+ * design-review 대상(개발이 먼저 만든 화면).
+ *
+ * 화면 갈래(`view`):
+ *   loading · failed(불러오기 실패 → [다시 시도]) · notCeo(대표가 아님) · notContracted(계약에 없음 · 끝남 · 동의 전)
+ *   · home(첫 화면) · settings(설정)
+ */
+export const HEY_PV_DEFAULT_LABELS = {
+  loading: 'Hey, PV 를 여는 중입니다',
+  backToPivit: '피빗으로 돌아가기',
+  failedTitle: 'Hey, PV 를 열지 못했습니다',
+  failedSub: '잠시 뒤 다시 시도해 주세요.',
+  retry: '다시 시도',
+  notCeoTitle: 'Hey, PV는 대표만 쓸 수 있습니다',
+  notCeoSub: '이 계정은 대표로 지정되어 있지 않습니다',
+  notContractedTitle: 'Hey, PV를 쓰지 않는 회사입니다',
+  settings: '설정',
+  wordHey: 'Hey,',
+  wordPv: 'PV',
+  askAnything: '무엇이든 말씀하십시오.',
+  speak: '말하기',
+  hint: '누르고 말씀하십시오',
+  typeInstead: '글자로',
+  modeShort: '짧게 말하기',
+  comingSoon: '곧 열립니다 — 지금은 첫 화면과 설정만 쓸 수 있습니다.',
+  swipeToShortcuts: '옆으로 밀면 단축 화면 ›',
+  poweredBy: 'Powered by',
+  pivit: 'pivit',
+  settingsTitle: '설정',
+  settingsBack: '첫 화면으로',
+  userSection: '이 앱을 쓰는 사람',
+  priceSection: '요금',
+};
+
+const FRAME = {
+  minHeight: '100dvh',
+  maxWidth: 480,
+  margin: '0 auto',
+  display: 'flex',
+  flexDirection: 'column',
+  background: 'var(--bg-primary)',
+  color: 'var(--text-primary)',
+  position: 'relative',
+  overflowX: 'hidden',
+};
+
+const CENTER = {
+  margin: 'auto',
+  padding: '0 var(--spacing-4xl)',
+  display: 'flex',
+  flexDirection: 'column',
+  alignItems: 'center',
+  textAlign: 'center',
+};
+
+const SUB_TEXT = {
+  margin: 0,
+  fontSize: 'var(--font-size-text-sm)',
+  lineHeight: 1.55,
+  color: 'var(--text-secondary)',
+  wordBreak: 'keep-all',
+};
+
+function LockIcon() {
+  return (
+    <svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      <rect x="6" y="13" width="18" height="13" rx="3" />
+      <path d="M10 13V9a5 5 0 0 1 10 0v4" />
+    </svg>
+  );
+}
+
+function MicIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 30 30" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+      <rect x="10.5" y="3" width="9" height="15" rx="4.5" />
+      <path d="M5.5 14.5a9.5 9.5 0 0 0 19 0M15 24v4" />
+    </svg>
+  );
+}
+
+function KeyboardIcon() {
+  return (
+    <svg width="20" height="16" viewBox="0 0 26 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <rect x="1" y="1" width="24" height="18" rx="4" />
+      <path d="M6 6.5h.1M11 6.5h.1M16 6.5h.1M20.5 6.5h.1M6 10.5h.1M11 10.5h.1M16 10.5h.1M20.5 10.5h.1M9 14.5h8" />
+    </svg>
+  );
+}
+
+function GearIcon() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+    </svg>
+  );
+}
+
+/** 열 수 없을 때의 한 화면 — 자물쇠 · 제목 · 설명 · 버튼 하나(home.policy §6). */
+function Locked({ testId, title, sub, actionLabel, onAction }) {
+  return (
+    <div data-testid={testId} style={CENTER}>
+      <div
+        style={{
+          width: 80,
+          height: 80,
+          borderRadius: 18,
+          border: '1px solid var(--border-secondary)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: 'var(--text-secondary)',
+          marginBottom: 'var(--spacing-3xl)',
+        }}
+      >
+        <LockIcon />
+      </div>
+      <h1 style={{ margin: 0, fontSize: 'var(--font-size-text-lg)', fontWeight: 700, lineHeight: 1.45, wordBreak: 'keep-all' }}>
+        {title}
+      </h1>
+      {sub && <p style={{ ...SUB_TEXT, marginTop: 'var(--spacing-md)' }}>{sub}</p>}
+      <div style={{ marginTop: 'var(--spacing-4xl)' }}>
+        <Button variant="primary" onClick={onAction}>{actionLabel}</Button>
+      </div>
+    </div>
+  );
+}
+
+function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon, onOpenSettings }) {
+  return (
+    <>
+      <header
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '44px 1fr 44px',
+          alignItems: 'center',
+          padding: 'var(--spacing-lg) var(--spacing-lg) 0',
+          minHeight: 56,
+        }}
+      >
+        <span />
+        <div data-testid="heypv-logo" style={{ display: 'flex', justifyContent: 'center', minWidth: 0 }}>
+          {logoSrc ? (
+            // 회사 로고를 흰 단색으로(home.policy §2) · 높이 24 · 최대 너비 132(E1)
+            <img src={logoSrc} alt={companyName} style={{ display: 'block', height: 24, maxWidth: 132, objectFit: 'contain', filter: 'brightness(0) invert(1)' }} />
+          ) : (
+            <span style={{ fontSize: 'var(--font-size-text-md)', fontWeight: 700, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {companyName}
+            </span>
+          )}
+        </div>
+        <Button variant="ghost" aria-label={labels.settings} onClick={onOpenSettings}>
+          <GearIcon />
+        </Button>
+      </header>
+
+      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '0 var(--spacing-3xl)' }}>
+        <h1 style={{ margin: '0 0 var(--spacing-lg)', fontSize: 'clamp(38px, 12vw, 53px)', lineHeight: 1.04, letterSpacing: '-0.04em', whiteSpace: 'nowrap' }}>
+          <span style={{ fontWeight: 300 }}>{labels.wordHey}</span> <span style={{ fontWeight: 800 }}>{labels.wordPv}</span>
+        </h1>
+        <p style={{ ...SUB_TEXT, fontSize: 'var(--font-size-text-md)', fontWeight: 500 }}>
+          {greeting}
+          <span style={{ display: 'block', fontSize: 'var(--font-size-text-sm)', fontWeight: 400 }}>{labels.askAnything}</span>
+        </p>
+        <div style={{ marginTop: 'var(--spacing-3xl)' }}>
+          <Button variant="primary" onClick={onComingSoon}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-md)' }}>
+              <MicIcon />
+              {labels.speak}
+            </span>
+          </Button>
+        </div>
+        <p style={{ ...SUB_TEXT, marginTop: 'var(--spacing-lg)' }}>{labels.hint}</p>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)', marginTop: 'var(--spacing-md)' }}>
+          <Button variant="ghost" onClick={onComingSoon}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-sm)' }}>
+              <KeyboardIcon />
+              {labels.typeInstead}
+            </span>
+          </Button>
+          <span aria-hidden="true" style={{ width: 1, height: 14, background: 'var(--border-secondary)' }} />
+          <Button variant="ghost" onClick={onComingSoon}>{labels.modeShort}</Button>
+        </div>
+        {comingSoon && (
+          <p role="status" data-testid="heypv-coming-soon" style={{ ...SUB_TEXT, marginTop: 'var(--spacing-xl)' }}>
+            {labels.comingSoon}
+          </p>
+        )}
+      </main>
+
+      <footer style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--spacing-sm)', padding: 'var(--spacing-lg) 0 var(--spacing-xl)' }}>
+        <span aria-hidden="true" style={{ display: 'flex', gap: 'var(--spacing-sm)' }}>
+          <i style={{ width: 6, height: 6, borderRadius: 3, background: 'var(--text-primary)' }} />
+          <i style={{ width: 6, height: 6, borderRadius: 3, background: 'var(--border-secondary)' }} />
+        </span>
+        <Button variant="ghost" onClick={onComingSoon}>{labels.swipeToShortcuts}</Button>
+        <span data-testid="heypv-powered-by" style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-sm)', fontSize: 'var(--font-size-text-xs)', color: 'var(--text-secondary)' }}>
+          {labels.poweredBy}
+          <img src="/logo.svg" alt={labels.pivit} style={{ display: 'block', height: 15, width: 'auto', filter: 'brightness(0) invert(1)', opacity: 0.62 }} />
+        </span>
+      </footer>
+    </>
+  );
+}
+
+function Settings({ labels, userRow, priceRow, priceSub, onCloseSettings }) {
+  const rows = [
+    { section: labels.userSection, title: userRow, testId: 'heypv-settings-user' },
+    { section: labels.priceSection, title: priceRow, sub: priceSub, testId: 'heypv-settings-price' },
+  ];
+  return (
+    <>
+      <header style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)', padding: 'var(--spacing-lg) var(--spacing-md) 0', minHeight: 56 }}>
+        <Button variant="ghost" aria-label={labels.settingsBack} onClick={onCloseSettings}>
+          <span aria-hidden="true">‹</span>
+        </Button>
+        <h1 style={{ margin: 0, fontSize: 'var(--font-size-text-md)', fontWeight: 700 }}>{labels.settingsTitle}</h1>
+      </header>
+      <main style={{ padding: 'var(--spacing-md) var(--spacing-2xl) var(--spacing-4xl)' }}>
+        {rows.map((row) => (
+          <section key={row.testId} style={{ marginTop: 'var(--spacing-2xl)' }}>
+            <h2 style={{ margin: '0 0 var(--spacing-md)', fontSize: 'var(--font-size-text-sm)', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              {row.section}
+            </h2>
+            <div
+              data-testid={row.testId}
+              style={{ padding: 'var(--spacing-lg) var(--spacing-xl)', borderRadius: 12, border: '1px solid var(--border-secondary)', background: 'var(--bg-secondary)' }}
+            >
+              <div style={{ fontSize: 'var(--font-size-text-md)', fontWeight: 600, lineHeight: 1.5, wordBreak: 'keep-all' }}>{row.title}</div>
+              {row.sub && <div style={{ ...SUB_TEXT, marginTop: 'var(--spacing-xxs)' }}>{row.sub}</div>}
+            </div>
+          </section>
+        ))}
+      </main>
+    </>
+  );
+}
+
+export default function HeyPvCanvas({
+  view = 'home',
+  labels: labelsIn = {},
+  companyName = '(주)NOVAREN',
+  logoSrc = null,
+  greeting = '정하윤 대표님, 좋은 아침입니다.',
+  userRow = '정하윤 · 대표 한 명 · 다른 사람은 추가할 수 없습니다',
+  priceRow = 'Hey, PV · Pro 계약에 포함',
+  priceSub = '값과 기간은 계약서를 따릅니다',
+  comingSoon = false,
+  onComingSoon = () => {},
+  onOpenSettings = () => {},
+  onCloseSettings = () => {},
+  onRetry = () => {},
+  onBackToPivit = () => {},
+}) {
+  const labels = { ...HEY_PV_DEFAULT_LABELS, ...labelsIn };
+  return (
+    <div data-testid="heypv-app" style={FRAME}>
+      {view === 'loading' && (
+        <div role="status" style={{ ...CENTER, ...SUB_TEXT }}>{labels.loading}</div>
+      )}
+      {view === 'failed' && (
+        <Locked testId="heypv-failed" title={labels.failedTitle} sub={labels.failedSub} actionLabel={labels.retry} onAction={onRetry} />
+      )}
+      {view === 'notCeo' && (
+        <Locked testId="heypv-not-ceo" title={labels.notCeoTitle} sub={labels.notCeoSub} actionLabel={labels.backToPivit} onAction={onBackToPivit} />
+      )}
+      {view === 'notContracted' && (
+        <Locked testId="heypv-not-contracted" title={labels.notContractedTitle} actionLabel={labels.backToPivit} onAction={onBackToPivit} />
+      )}
+      {view === 'home' && (
+        <Home
+          labels={labels}
+          companyName={companyName}
+          logoSrc={logoSrc}
+          greeting={greeting}
+          comingSoon={comingSoon}
+          onComingSoon={onComingSoon}
+          onOpenSettings={onOpenSettings}
+        />
+      )}
+      {view === 'settings' && (
+        <Settings labels={labels} userRow={userRow} priceRow={priceRow} priceSub={priceSub} onCloseSettings={onCloseSettings} />
+      )}
+    </div>
+  );
+}
