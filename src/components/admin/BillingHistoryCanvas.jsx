@@ -568,6 +568,11 @@ export default function BillingHistoryCanvas({
                   style={{ ...NOTE_STYLE, cursor: 'help' }}>{inv.plan_diff_line}</span>
               </Tooltip>
             )}
+            {/* «Hey, PV 월 ₩금액» 줄 (pivit-work PW-3786 · spec-billing §2.6.3) — 계약에 넣은 Hey, PV, 좌석 라인과 합치지 않는 별도 줄.
+                문구는 서버 청구서 줄 그대로 · 모양은 아래 애드온 줄과 같다 */}
+            {inv.hey_pv_line && (
+              <span data-testid="billing-history-hey-pv-line" style={NOTE_STYLE}>{inv.hey_pv_line}</span>
+            )}
             {/* «전자결재 · 휴가 패키지» 라인 (pivit-work PW-2782 · history «애드온 라인 상세») — 좌석 라인과 합치지 않는 별도 줄 */}
             {(inv.addon_lines ?? []).map((line, idx) => (
               <span key={idx} data-testid="billing-history-addon-line" style={NOTE_STYLE}>{line}</span>

@@ -146,6 +146,9 @@ const DEFAULT_LABELS = {
     `${seats}좌석 × ${won(unit)} / 좌석 / 월${months > 1 ? ` × ${months}개월` : ''} · 협의 단가`,
   estimateOverageLineItem: (seats, unit, months = 1) =>
     `계약 범위 초과 ${seats}좌석 × ${won(unit)} / 좌석 / 월${months > 1 ? ` × ${months}개월` : ''}`,
+  // 계약에 넣은 Hey, PV (pivit-work PW-3786) — 좌석 줄과 따로 한 줄
+  estimateHeyPvLineItem: (monthly, months = 1) =>
+    `Hey, PV 월 ${won(monthly)}${months > 1 ? ` × ${months}개월` : ''}`,
   estimateMinSeatsNote: (min) => `약정 최소 좌석 ${min}명 기준으로 청구됩니다.`,
   estimateQuoteLoading: '협의 단가로 계산하는 중입니다…',
   estimateQuoteFailed: '예상 청구액을 불러오지 못했습니다.',
@@ -2035,6 +2038,13 @@ export default function BillingPlansCanvas({
                   )}
                   {readyQuoteEstimate.billedSeats > seats && (
                     <NoticeLines lines={[labels.estimateMinSeatsNote(readyQuoteEstimate.minSeats)]} />
+                  )}
+                  {/* 계약에 넣은 Hey, PV — 좌석 수와 상관없이 회사당 하나 (pivit-work PW-3786 · spec-billing §2.6.3) */}
+                  {readyQuoteEstimate.heyPvMonthlyPrice > 0 && (
+                    <AmountRow
+                      label={labels.estimateHeyPvLineItem(readyQuoteEstimate.heyPvMonthlyPrice, readyQuoteEstimate.months)}
+                      value={won(readyQuoteEstimate.heyPvAmount)}
+                    />
                   )}
                   <AmountRow label={labels.vatLabel} value={won(readyQuoteEstimate.vat)} />
                   <Divider />

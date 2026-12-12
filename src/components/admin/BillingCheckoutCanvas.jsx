@@ -172,6 +172,9 @@ const DEFAULT_LABELS = {
   negotiatedRecording: (hours, extended) =>
     `녹음 좌석당 월 ${hours}시간${extended ? ' · 계약으로 늘린 시간' : ''}`,
   negotiatedOverageLine: (seats, unit) => `계약 범위 초과 ${seats}좌석 × ${won(unit)}`,
+  // 계약에 넣은 Hey, PV (pivit-work PW-3786) — 계약 요약 한 줄 · 결제 금액의 좌석과 따로 한 줄
+  negotiatedHeyPv: (monthly) => `Hey, PV 포함 · 월 ${won(monthly)}(부가세 별도)`,
+  heyPvLine: (monthly, months) => `Hey, PV 월 ${won(monthly)}${months > 1 ? ` × ${months}개월` : ''}`,
   negotiatedSeatBasisNote: (min) =>
     `금액은 결제일 기준 활성 좌석 수로 산정하되, 약정 최소 좌석(${min}명) 아래로는 내려가지 않습니다.`,
   negotiatedSuccessNote: ' · 협의 단가 적용',
@@ -475,9 +478,12 @@ export default function BillingCheckoutCanvas({
 
   // 🔴 금액: **서버 재계산값(`amounts`) 이 언제나 우선**이다. 아래 계산은 서버 응답이
   // 아직 없을 때의 미리보기일 뿐이며, 협의 단가에서도 그 규약은 같다.
+  // 계약에 넣은 Hey, PV — 좌석 수와 상관없이 회사당 하나 · 좌석과 같은 청구주기(연간이면 × 12) (pivit-work PW-3786)
+  const heyPvMonthly = quoteOk && quote.heyPvMonthlyPrice > 0 ? quote.heyPvMonthlyPrice : 0;
+  const heyPvMonths = quoteOk && quote.billingInterval === 'annual' ? 12 : 1;
   const subtotal = amounts
     ? amounts.subtotal
-    : baseSeats * unitPrice + overSeats * overageUnit;
+    : baseSeats * unitPrice + overSeats * overageUnit + heyPvMonthly * heyPvMonths;
   const vat = amounts ? amounts.vat : Math.round(subtotal * vatRate);
   const total = amounts ? amounts.total : subtotal + vat;
 
@@ -692,6 +698,7 @@ export default function BillingCheckoutCanvas({
                       quote.planRecordHoursPerSeat != null
                         && quote.recordHoursPerSeat > quote.planRecordHoursPerSeat,
                     ),
+                    heyPvMonthly > 0 && labels.negotiatedHeyPv(heyPvMonthly),
                     quote.minSeats > 1 && labels.negotiatedMinSeatsNote(quote.minSeats),
                   ]}
                 />
@@ -782,6 +789,15 @@ export default function BillingCheckoutCanvas({
                   label={labels.negotiatedOverageLine(overSeats, overageUnit)}
                   value={won(overSeats * overageUnit)}
                 />
+              )}
+              {/* 계약에 넣은 Hey, PV — 좌석 줄과 따로 한 줄 (pivit-work PW-3786 · spec-billing §2.6.3) */}
+              {heyPvMonthly > 0 && (
+                <div data-testid="checkout-hey-pv-line">
+                  <Row
+                    label={labels.heyPvLine(heyPvMonthly, heyPvMonths)}
+                    value={won(heyPvMonthly * heyPvMonths)}
+                  />
+                </div>
               )}
               <Row label={labels.subtotal} value={won(subtotal)} />
               <Row label={labels.vat(vatRate)} value={won(vat)} />
