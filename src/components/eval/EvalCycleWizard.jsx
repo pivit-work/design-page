@@ -6027,6 +6027,22 @@ export default function EvalCycleWizard({
   // [PW-3755] 칸 순서와 상관없이 — 초안에 남긴 지문을 서버가 칸 순서를 바꿔 돌려준 버퍼와 견줘도 같아야 한다.
   const bufferFingerprint = (questions, grades) =>
     stableStringify({ q: normalizeQuestions(questions), g: grades ?? DEFAULT_GRADES });
+  /**
+   * [PW-3755 · 12-11 기획 확인 «빠진 것 2-나»] 확정 «수정 중» 지문 — 항목 · 등급 체계에 «직급별 구분»(켬/끔과 직급마다 고른 버전)을 더한다.
+   * 직급별 버전은 템플릿이 아니라 사이클 설정에 저장되지만 2단계 왼쪽 편집 구역의 한 칸이라(§5.10 PW-3755 «배치»),
+   * 확정한 뒤 바꾸면 «확정 · 수정 중»이다(§5.10-D). 기본 버전(중간형)은 고르지 않은 것과 같게 센다.
+   * 불러온 저장본과 견주는 `bufferFingerprint`(«저장본에서 수정함»)에는 넣지 않는다 — 저장본에는 직급별 버전이 없다.
+   */
+  const roleStamp = () =>
+    roleMode === 'by_role'
+      ? stableStringify(Object.fromEntries(Object.entries(roleVersions).filter(([, v]) => v && v !== 'standard')))
+      : 'uniform';
+  const confirmFingerprint = (questions, grades) => `${bufferFingerprint(questions, grades)}|role:${roleStamp()}`;
+  /** 지문이 확정 때와 같은가. 이 변경 전에 초안에 남긴 지문(직급 부분 없음)은 항목 · 등급만 견준다 — 모르는 것을 «수정 중»으로 말하지 않는다. */
+  const sameConfirmed = (snapshot, questions, grades) =>
+    snapshot.includes('|role:')
+      ? snapshot === confirmFingerprint(questions, grades)
+      : snapshot === bufferFingerprint(questions, grades);
   /** [PW-2076 §5.1-D W1] 불러온 저장본의 지문 — 항목과 등급 체계 둘 다. */
   const loadedSnapshotOf = (tpl) => bufferFingerprint(tpl.questions ?? [], tpl.grades);
   // 불러온 뒤 고쳤는가 — 📎 칩의 «저장본 그대로 / 저장본에서 수정함» 판정 (policy §5.1-D W1).
@@ -6099,8 +6115,8 @@ export default function EvalCycleWizard({
       confirmed &&
       snapshot !== undefined &&
       (editing
-        ? snapshot !== bufferFingerprint(tplQuestions, tplGrades)
-        : !!parked && snapshot !== bufferFingerprint(parked.questions, parked.grades));
+        ? !sameConfirmed(snapshot, tplQuestions, tplGrades)
+        : !!parked && !sameConfirmed(snapshot, parked.questions, parked.grades));
     return {
       type: key,
       baseType: rt.id,
@@ -6182,7 +6198,7 @@ export default function EvalCycleWizard({
   const confirmTemplateFor = (type, tpl, apply, bufferQuestions, bufferGrades) => {
     if (!tpl?.id) return;
     const prevId = phaseTemplateMap[type];
-    const snapshot = bufferFingerprint(bufferQuestions ?? tpl.questions, bufferGrades ?? tpl.grades);
+    const snapshot = confirmFingerprint(bufferQuestions ?? tpl.questions, bufferGrades ?? tpl.grades);
     const run = () => {
       apply?.();
       setPhaseTemplateMap((m) => ({ ...m, [type]: tpl.id }));
@@ -6330,7 +6346,7 @@ export default function EvalCycleWizard({
       typeBufs[tplType] = { ...base, confirmedId: phaseTemplateMap[tplType] || null };
       const slot = typeFirstSlot(typeBufs, type);
       first = slot.buffer;
-      if (slot.fromConfirmed) stamps[type] = bufferFingerprint(first.questions, first.grades);
+      if (slot.fromConfirmed) stamps[type] = confirmFingerprint(first.questions, first.grades);
       delete typeBufs[type];
     }
     // ③ 가려는 칸을 올린다.
@@ -6339,7 +6355,7 @@ export default function EvalCycleWizard({
       let roundBuf = buffers[k];
       if (!roundBuf) {
         roundBuf = confirmedRoundBuffer(k);
-        if (roundBuf) stamps[leaderPhaseId(k)] = bufferFingerprint(roundBuf.questions, roundBuf.grades);
+        if (roundBuf) stamps[leaderPhaseId(k)] = confirmFingerprint(roundBuf.questions, roundBuf.grades);
       }
       applyTplBuffer(roundBuf ?? emptyRoundBuffer());
       delete buffers[k];
@@ -6441,7 +6457,7 @@ export default function EvalCycleWizard({
     for (const type of [...new Set(gradeShareRows.map((r) => r.baseType))]) {
       const slot = typeFirstSlot(typeBufs, type);
       if (slot.fromConfirmed) {
-        stamps[type] = bufferFingerprint(slot.buffer.questions, slot.buffer.grades);
+        stamps[type] = confirmFingerprint(slot.buffer.questions, slot.buffer.grades);
       }
       typeBufs[type] = { ...withGrades(slot.buffer), confirmedId: phaseTemplateMap[type] || null };
     }
@@ -6450,7 +6466,7 @@ export default function EvalCycleWizard({
       let b = buffers[r.round];
       if (!b) {
         b = confirmedRoundBuffer(r.round);
-        if (b) stamps[r.type] = bufferFingerprint(b.questions, b.grades);
+        if (b) stamps[r.type] = confirmFingerprint(b.questions, b.grades);
       }
       buffers[r.round] = withGrades(b ?? emptyRoundBuffer());
     }
