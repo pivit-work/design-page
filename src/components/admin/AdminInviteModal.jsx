@@ -209,8 +209,8 @@ const DEFAULT_LABELS = {
   failSendFailed: '발송에 실패했어요',
   failInvalidJobPair: '직군에 없는 직렬입니다',
   failInvalidField: '회사에 등록되지 않았거나 형식이 맞지 않는 값이 있어요',
-  failEmployeeCodeTaken: '이미 다른 구성원이 쓰는 사번이에요',
-  failEmployeeCodeUsedBefore: '전에 다른 구성원이 쓰던 사번이라 다시 쓸 수 없어요',
+  failEmployeeCodeTaken: "사번 '{value}'는 이미 다른 구성원이 쓰고 있어요",
+  failEmployeeCodeUsedBefore: "사번 '{value}'는 전에 다른 구성원이 쓰던 사번이라 다시 쓸 수 없어요",
   failUnknown: '발송에 실패했어요',
   // 어드민 확인 모달(§6-1)
   adminConfirmTitle: '어드민 권한으로 초대합니다',
@@ -1316,7 +1316,8 @@ export default function AdminInviteModal({
           const key = FAIL_LABEL_KEY[f.reason];
           return {
             ...r,
-            failReason: (key && labels[key]) || labels.failUnknown,
+            // 사번 사유는 어느 사번인지 함께(admin-spec §3.2.2 employeeNumber ③ · pivit-work PW-3701)
+            failReason: fmt((key && labels[key]) || labels.failUnknown, { value: String(r.values?.employeeCode ?? '').trim() }),
             failField: CSV_FAIL_FIELD[f.detail] ?? f.detail ?? null,
           };
         });
@@ -1401,7 +1402,7 @@ export default function AdminInviteModal({
             const key = FAIL_LABEL_KEY[f.reason];
             return {
               ...row,
-              failReason: (key && labels[key]) || labels.failUnknown,
+              failReason: fmt((key && labels[key]) || labels.failUnknown, { value: String(row.employeeCode ?? '').trim() }),
             };
           })
           .filter(Boolean),

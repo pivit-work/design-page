@@ -513,7 +513,7 @@ export const INVITE_CSV_DEFAULT_LABELS = {
   csvErrTooManyItems: '{column} 칸은 {max}개까지 적을 수 있어요',
   csvErrItemTooLong: '{column} 칸의 값 하나는 {max}자까지 적을 수 있어요',
   csvErrSquadUnknown: "스쿼드 '{value}'을(를) 찾을 수 없어요",
-  csvErrEmployeeCodeTaken: "사번 '{value}'은(는) 이미 다른 구성원이 쓰고 있어요",
+  csvErrEmployeeCodeTaken: "사번 '{value}'는 이미 다른 구성원이 쓰고 있어요",
   csvErrEmployeeCodeUsedBefore: "사번 '{value}'는 전에 다른 구성원이 쓰던 사번이라 다시 쓸 수 없어요",
   csvNoteManagerIgnored: '조직장이 상급자가 됩니다 — 적은 상급자는 쓰지 않습니다',
   csvNoteLeaderReplace: '교체 예정 · ‘{name}’님',
