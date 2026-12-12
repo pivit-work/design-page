@@ -6039,10 +6039,22 @@ export default function EvalCycleWizard({
       : 'uniform';
   const confirmFingerprint = (questions, grades) => `${bufferFingerprint(questions, grades)}|role:${roleStamp()}`;
   /** 지문이 확정 때와 같은가. 이 변경 전에 초안에 남긴 지문(직급 부분 없음)은 항목 · 등급만 견준다 — 모르는 것을 «수정 중»으로 말하지 않는다. */
+  const ROLE_PART = /\|role:[^|]*$/;
   const sameConfirmed = (snapshot, questions, grades) =>
-    snapshot.includes('|role:')
+    ROLE_PART.test(snapshot)
       ? snapshot === confirmFingerprint(questions, grades)
       : snapshot === bufferFingerprint(questions, grades);
+  /**
+   * 확정본을 버퍼에 다시 올리며 지문을 새로 찍을 때, 앞 지문의 직급 부분은 그대로 둔다 — 지금 직급 설정으로 찍으면
+   * 확정 뒤 바꾼 직급 설정이 «고친 것»에서 빠진다(정거장을 연 순서에 따라 «확정»/«수정 중»이 갈렸다 · 적대적 리뷰 2회차).
+   * 앞 지문이 직급 부분 없는 옛 지문이면 직급 부분 없이 둔다(그때 직급 설정을 모른다).
+   */
+  const keepRolePart = (prev, stamp) => {
+    if (prev === undefined) return stamp;
+    const base = stamp.replace(ROLE_PART, '');
+    const prevRole = prev.match(ROLE_PART);
+    return prevRole ? `${base}${prevRole[0]}` : base;
+  };
   /** [PW-2076 §5.1-D W1] 불러온 저장본의 지문 — 항목과 등급 체계 둘 다. */
   const loadedSnapshotOf = (tpl) => bufferFingerprint(tpl.questions ?? [], tpl.grades);
   // 불러온 뒤 고쳤는가 — 📎 칩의 «저장본 그대로 / 저장본에서 수정함» 판정 (policy §5.1-D W1).
@@ -6288,7 +6300,11 @@ export default function EvalCycleWizard({
     return { buffer: presetBufferFor(type), fromConfirmed: false };
   };
   const stampConfirmed = (stamps) => {
-    if (Object.keys(stamps).length > 0) setConfirmSnapshot((m) => ({ ...m, ...stamps }));
+    if (Object.keys(stamps).length > 0)
+      setConfirmSnapshot((m) => ({
+        ...m,
+        ...Object.fromEntries(Object.entries(stamps).map(([k, v]) => [k, keepRolePart(m[k], v)])),
+      }));
   };
   /** 빈 차수 — 시작 방식을 고르기 전에는 항목이 없다(§5.13.2 「빈 차수에서 시작하기」). */
   const emptyRoundBuffer = () => ({
