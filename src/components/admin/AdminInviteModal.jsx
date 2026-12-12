@@ -209,8 +209,8 @@ const DEFAULT_LABELS = {
   failSendFailed: '발송에 실패했어요',
   failInvalidJobPair: '직군에 없는 직렬입니다',
   failInvalidField: '회사에 등록되지 않았거나 형식이 맞지 않는 값이 있어요',
-  failEmployeeCodeTaken: "사번 '{value}'는 이미 다른 구성원이 쓰고 있어요",
-  failEmployeeCodeUsedBefore: "사번 '{value}'는 전에 다른 구성원이 쓰던 사번이라 다시 쓸 수 없어요",
+  failEmployeeCodeTaken: "사번 '{value}'은(는) 이미 다른 구성원이 쓰고 있어요",
+  failEmployeeCodeUsedBefore: "사번 '{value}'은(는) 전에 다른 구성원이 쓰던 사번이라 다시 쓸 수 없어요",
   failUnknown: '발송에 실패했어요',
   // 어드민 확인 모달(§6-1)
   adminConfirmTitle: '어드민 권한으로 초대합니다',
