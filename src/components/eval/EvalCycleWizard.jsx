@@ -6128,7 +6128,11 @@ export default function EvalCycleWizard({
       snapshot !== undefined &&
       (editing
         ? !sameConfirmed(snapshot, tplQuestions, tplGrades)
-        : !!parked && !sameConfirmed(snapshot, parked.questions, parked.grades));
+        : parked
+          ? !sameConfirmed(snapshot, parked.questions, parked.grades)
+          : // [PW-3755] 아직 열지 않은 종류(버퍼 없음) — 항목은 확정본 그대로지만 직급 설정은 모든 종류에 걸린다.
+            // 확정 때 직급 부분과 지금이 다르면 «수정 중» — 열기 전과 연 뒤가 갈리지 않게(기획 · 디자이너 리뷰 애매 1).
+            (snapshot.match(ROLE_PART)?.[0] ?? `|role:${roleStamp()}`) !== `|role:${roleStamp()}`);
     return {
       type: key,
       baseType: rt.id,
