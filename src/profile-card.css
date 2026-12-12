@@ -1298,6 +1298,12 @@
     max-height: none;
     overflow: visible;
   }
+  /* 통계·버튼 칸 옆 65 는 넓은 창 머리 칸(410) 안 자리다. 쌓은 창은 창 여백 20 이 둘레를 맡으니 옆을 비운다 —
+     남기면 폭 400 에서 버튼 칸 198 · 버튼 하나 95px 라 [피드백주기] 글자가 안쪽 여백을 넘어 테두리에 붙었다(pivit-work PW-3273 7회차). */
+  .profile-card.is-split .profile-head-body {
+    padding-right: 0;
+    padding-left: 0;
+  }
 }
 
 /* 하위 탭 밑줄 — 밑줄 막대(.tl-tabs-indicator)는 탭 줄 아래 0 에 붙어 둘째 줄이 생기면 엉뚱한 줄 밑에 선다.
