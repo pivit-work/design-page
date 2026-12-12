@@ -51,10 +51,13 @@ export const PHASE_NAME_KEYS = {
  * 이 표 밖의 id 는 그대로 돌려준다 — 그 전에는 `leader_2` 가 여기로 떨어져 화면에 코드가 찍혔다.
  */
 export function cyclePhaseName(id, ids, L) {
-  const base = L?.[PHASE_NAME_KEYS[phaseBaseId(id)]];
+  // `manager`·`manager_N` 은 하향의 옛 id — 일부 사이클 순서에 남아 있다(pivit-work PW-3000 · 서버·감사 문구도 하향으로 읽는다).
+  const asLeader = (x) => String(x ?? '').replace(/^manager(?=$|_\d+$)/, LEADER_BASE_ID);
+  const key = asLeader(id);
+  const base = L?.[PHASE_NAME_KEYS[phaseBaseId(key)]];
   if (base == null) return id;
-  const round = leaderRoundOf(id);
-  const multi = round > 1 || (ids ?? []).some((x) => leaderRoundOf(x) > 1);
+  const round = leaderRoundOf(key);
+  const multi = round > 1 || (ids ?? []).some((x) => leaderRoundOf(asLeader(x)) > 1);
   return round > 0 && multi
     ? fill(L.leaderRoundPhaseName ?? '{{name}} · {{round}}차', { name: base, round })
     : base;
