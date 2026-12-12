@@ -27,6 +27,7 @@ function ReadField({ label, value, testId, empty = value === '—', full = false
  * 틀은 같은 페이지 «보상 이력» 창(`adm-shell` + `RosterTable framed`)과 같고 폭만 880 이다(`admin-emp-leave-shell`) —
  * 720 에서는 긴 유형 이름 · 승인자 줄에 밀려 «기간»이 세 줄 · «일수»가 두 줄로 꺾였다(pivit-work PW-2817 11-16 되돌림 · 커트 ② 안).
  * 열 폭을 고정하고 기간 날짜 · 일수는 줄바꿈 없이, 반차 · 시간 단위 표시(`periodUnit`)만 날짜 아래 작은 글로 둔다.
+ * 일수 아래 `amountNote` 는 낸 때의 1일이 지금 1일과 다를 때의 «1일 8시간 기준»(pivit-work PW-3796 · 기획 S179 ⑤ — 내 휴가 신청 내역과 같은 글).
  * 아래 줄은 안내 문장 «아래»에 [휴가 현황 열기](admin-spec §3.2.10 · 기획 시안 marginTop 8 = Stack md).
  */
 function LeaveHistoryModal({ requests, labels, onClose, onOpenOverview }) {
@@ -80,9 +81,14 @@ function LeaveHistoryModal({ requests, labels, onClose, onOpenOverview }) {
               key: 'amount',
               header: L.colAmount,
               align: 'right',
-              width: 84,
+              width: 104,
               cellProps: { className: 'admin-emp-leave-amount' },
-              render: (r) => r.amount,
+              render: (r) => (
+                <>
+                  {r.amount}
+                  {r.amountNote && <span className="admin-emp-leave-amount-note">{r.amountNote}</span>}
+                </>
+              ),
             },
             {
               key: 'status',
@@ -110,7 +116,7 @@ function LeaveHistoryModal({ requests, labels, onClose, onOpenOverview }) {
  * 모양 — «HR 기록» 탭 «성과» 묶음(MemberPerformanceSection)과 같은 머리 · 읽기 칸 · 실패 줄 · 회색 줄.
  *
  * @param {{ status: 'idle'|'loading'|'ready'|'error', view: { used: string, remaining: string, available: string,
- *   requests: Array<{ id: string, typeName: string, period: string, periodUnit?: string|null, amount: string, statusLabel: string,
+ *   requests: Array<{ id: string, typeName: string, period: string, periodUnit?: string|null, amount: string, amountNote?: string|null, statusLabel: string,
  *   statusTone?: 'warning'|'success'|'neutral', approver: string|null }> } | null }} props.state
  * @param {(go: () => void) => void} [props.guardMove] 수정 중 바꾼 값이 있으면 확인 창을 거쳐 이동한다
  */

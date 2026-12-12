@@ -2449,6 +2449,14 @@
   color: var(--text-tertiary);
   white-space: nowrap;
 }
+/* 일수 아래 «1일 8시간 기준» — 꼭 읽을 글이라 secondary(pivit-work PW-3796 · 내 휴가 신청 내역의 기준 글과 같은 12px) */
+.admin-emp-leave-amount-note {
+  display: block;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
 /* 아래 줄 — 안내 문장 아래 [휴가 현황 열기](Stack md 8). 발 줄 틀을 가로로 다 쓰고 버튼은 왼쪽 */
 .admin-emp-leave-foot { flex: 1 1 auto; align-items: flex-start; }
 
