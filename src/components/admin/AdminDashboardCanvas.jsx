@@ -92,6 +92,9 @@ export default function AdminDashboardCanvas({
   evalCard = null,
   integrations = [],
   activityLog = [],
+  /* pivit-work PW-3801 — 활동 기록을 못 불러왔을 때 칸 맨 위에 그릴 호스트 안내(«불러오지 못했습니다.» + [다시 시도]).
+     주면 빈 문구 대신 이것을 그린다 — 실패를 «기록 없음»으로 보이지 않게(arch-nav-routing-policy §3-4 (3)). 없으면 지금 모양 그대로. */
+  activityNotice = null,
   labels: providedLabels,
   baseUrl = '',
   onInvite,
@@ -282,7 +285,8 @@ export default function AdminDashboardCanvas({
           <SectionLabel>{labels.activitySectionTitle}</SectionLabel>
           <span className="admin-activity-count">{labels.activityCount}</span>
         </div>
-        {activityLog.length === 0 ? (
+        {activityNotice}
+        {activityNotice ? null : activityLog.length === 0 ? (
           <div className="admin-activity-empty">{labels.emptyActivity}</div>
         ) : (
           <div className="admin-activity-list">
