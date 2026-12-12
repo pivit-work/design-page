@@ -2978,15 +2978,20 @@ export default function EvalCycleHrCanvas({
                 {fill(L.openBlockTemplate, {
                   type: openBlock.types
                     // [PW-1594] 서버가 하향 차수 단계(`leader_2`)를 돌려주면 `하향 2차` 로 적는다.
-                    .map((t) =>
+                    .map((t) => {
                       // [PW-3794] 옛 하향 id `manager_2` 도 같은 이름으로(PW-3000 — 일부 사이클 순서에 남아 있다).
-                      /^(?:leader|manager)_\d+$/.test(t)
-                        ? fill(L.leaderRoundTypeName, {
-                            type: L[REVIEW_TYPE_KEYS.leader],
-                            round: t.slice(t.indexOf('_') + 1),
-                          })
-                        : (L[REVIEW_TYPE_KEYS[t]] ?? t),
-                    )
+                      // 차수가 2 이상인 사이클이면 1차도 `하향 1차`(정책 §5.13.2 차수 칩 이름).
+                      const round = /^(?:leader|manager)_(\d+)$/.exec(t)?.[1]
+                        ?? ((t === 'leader' || t === 'manager') &&
+                          [...(openBlock.cycle?.reviewSequence?.order ?? []), ...openBlock.types].some((x) =>
+                            /^(?:leader|manager)_\d+$/.test(x),
+                          )
+                          ? '1'
+                          : null);
+                      return round
+                        ? fill(L.leaderRoundTypeName, { type: L[REVIEW_TYPE_KEYS.leader], round })
+                        : (L[REVIEW_TYPE_KEYS[t]] ?? t);
+                    })
                     .join(', '),
                 })}
             </span>
