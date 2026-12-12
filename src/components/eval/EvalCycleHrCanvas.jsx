@@ -2974,10 +2974,11 @@ export default function EvalCycleHrCanvas({
                   type: openBlock.types
                     // [PW-1594] 서버가 하향 차수 단계(`leader_2`)를 돌려주면 `하향 2차` 로 적는다.
                     .map((t) =>
-                      /^leader_\d+$/.test(t)
+                      // [PW-3794] 옛 하향 id `manager_2` 도 같은 이름으로(PW-3000 — 일부 사이클 순서에 남아 있다).
+                      /^(?:leader|manager)_\d+$/.test(t)
                         ? fill(L.leaderRoundTypeName, {
                             type: L[REVIEW_TYPE_KEYS.leader],
-                            round: t.slice('leader_'.length),
+                            round: t.slice(t.indexOf('_') + 1),
                           })
                         : (L[REVIEW_TYPE_KEYS[t]] ?? t),
                     )
