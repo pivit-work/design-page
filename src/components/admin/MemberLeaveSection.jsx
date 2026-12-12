@@ -81,7 +81,7 @@ function LeaveHistoryModal({ requests, labels, onClose, onOpenOverview }) {
               key: 'amount',
               header: L.colAmount,
               align: 'right',
-              width: 104,
+              width: 116,
               cellProps: { className: 'admin-emp-leave-amount' },
               render: (r) => (
                 <>

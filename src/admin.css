@@ -2455,7 +2455,9 @@
   font-size: 12px;
   line-height: 18px;
   color: var(--text-secondary);
-  white-space: nowrap;
+  /* 1일 7시간 30분처럼 긴 기준 글은 칸 안에서 «기준» 앞에서 꺾는다(앱 DayBasisNote 와 같음) — 옆 칸으로 넘치지 않게 */
+  white-space: normal;
+  word-break: keep-all;
 }
 /* 아래 줄 — 안내 문장 아래 [휴가 현황 열기](Stack md 8). 발 줄 틀을 가로로 다 쓰고 버튼은 왼쪽 */
 .admin-emp-leave-foot { flex: 1 1 auto; align-items: flex-start; }
