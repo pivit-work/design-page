@@ -1436,7 +1436,12 @@ function stepScheduleOf(cycle, status) {
   const schedule = rs?.schedule ?? {};
   // 리뷰 작성 칸은 그 칸이 부르는 단계의 일정만 — 이름은 «상향 리뷰»인데 하향 일정까지 합치면 틀린다.
   const phaseIds = status === 'peer_review' ? REVIEW_PHASE_SCHEDULE[cycle?.reviewPhase] : null;
-  const ids = (phaseIds ?? STEP_SCHEDULE_PHASES[status] ?? []).filter((id) => rs?.enabled?.[id] !== false);
+  const base = phaseIds ?? STEP_SCHEDULE_PHASES[status] ?? [];
+  // [PW-3794] 하향 칸은 2차 이후(`leader_2`·옛 `manager_2`)까지 — 1차 일정만 합치면 하향 기간이 1차에서 끝난 것처럼 보인다.
+  const rounds = base.includes('leader')
+    ? Object.keys(schedule).filter((id) => /^(?:leader|manager)_\d+$/.test(id))
+    : [];
+  const ids = [...base, ...rounds].filter((id) => rs?.enabled?.[id] !== false);
   const day = (v) => (typeof v === 'string' && v.length >= 10 ? v.slice(0, 10) : '');
   let start = '';
   let end = '';
