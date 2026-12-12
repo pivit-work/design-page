@@ -16,7 +16,7 @@ import {
 } from './inviteRules.js';
 import {
   INVITE_CSV_DEFAULT_LABELS, INVITE_CSV_MAX_ROWS,
-  buildInviteCsvContext, buildInviteTemplateCsv, employeeCodeKey, employeeCodeOwnerMap, inviteCsvColumns, inviteCsvIssues, inviteStagingColumns,
+  buildInviteCsvContext, buildInviteTemplateCsv, employeeCodeKey, employeeCodeOwnerMap, employeeCodeUsedByMap, usedByOtherBefore, inviteCsvColumns, inviteCsvIssues, inviteStagingColumns,
   inviteCsvNotes, inviteCsvPayload, parseInviteCsv, resolveInviteCsvRow,
 } from './inviteCsv.js';
 import InviteCsvStagingTable from './InviteCsvStagingTable.jsx';
@@ -210,6 +210,7 @@ const DEFAULT_LABELS = {
   failInvalidJobPair: '직군에 없는 직렬입니다',
   failInvalidField: '회사에 등록되지 않았거나 형식이 맞지 않는 값이 있어요',
   failEmployeeCodeTaken: '이미 다른 구성원이 쓰는 사번이에요',
+  failEmployeeCodeUsedBefore: '전에 다른 구성원이 쓰던 사번이라 다시 쓸 수 없어요',
   failUnknown: '발송에 실패했어요',
   // 어드민 확인 모달(§6-1)
   adminConfirmTitle: '어드민 권한으로 초대합니다',
@@ -1040,6 +1041,7 @@ export default function AdminInviteModal({
   });
 
   const codeOwner = useMemo(() => employeeCodeOwnerMap(csvEmployeeCodeOwners), [csvEmployeeCodeOwners]);
+  const codeUsedBy = useMemo(() => employeeCodeUsedByMap(csvEmployeeCodeOwners), [csvEmployeeCodeOwners]);
   const headTeams = useMemo(() => new Set(headTeamIds.map(String)), [headTeamIds]);
   const reservedLeaders = new Set(rows.flatMap((r) => r.leaderTeamIds));
 
@@ -1080,6 +1082,9 @@ export default function AdminInviteModal({
       const owner = codeOwner?.get(code);
       if (owner !== undefined && owner !== key) {
         e.push(fmt(labels.csvErrEmployeeCodeTaken, { value: r.employeeCode.trim() }));
+      } else if (usedByOtherBefore(codeUsedBy, code, key)) {
+        // 전에 다른 구성원이 쓰던 사번 — 다시 쓸 수 없다(pivit-work PW-3701 · 초대 정책서 V16)
+        e.push(fmt(labels.csvErrEmployeeCodeUsedBefore, { value: r.employeeCode.trim() }));
       } else if (rows.filter((x) => employeeCodeKey(x.employeeCode) === code).length > 1) {
         e.push(labels.errEmployeeCodeDuplicate);
       }

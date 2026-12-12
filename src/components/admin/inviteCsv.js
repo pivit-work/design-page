@@ -514,6 +514,7 @@ export const INVITE_CSV_DEFAULT_LABELS = {
   csvErrItemTooLong: '{column} 칸의 값 하나는 {max}자까지 적을 수 있어요',
   csvErrSquadUnknown: "스쿼드 '{value}'을(를) 찾을 수 없어요",
   csvErrEmployeeCodeTaken: "사번 '{value}'은(는) 이미 다른 구성원이 쓰고 있어요",
+  csvErrEmployeeCodeUsedBefore: "사번 '{value}'는 전에 다른 구성원이 쓰던 사번이라 다시 쓸 수 없어요",
   csvNoteManagerIgnored: '조직장이 상급자가 됩니다 — 적은 상급자는 쓰지 않습니다',
   csvNoteLeaderReplace: '교체 예정 · ‘{name}’님',
 };
@@ -892,9 +893,30 @@ export const employeeCodeKey = (v) => fold(v);
 export function employeeCodeOwnerMap(owners) {
   if (!owners) return null;
   return new Map(owners
-    .filter((o) => normalize(o?.code))
+    .filter((o) => normalize(o?.code) && !o.usedBefore)
     .map((o) => [employeeCodeKey(o.code), normEmail(o.email)]));
 }
+
+/**
+ * `{ code, email, usedBefore: true }[]` → 사번 키 → 전에 그 사번을 쓰다 놓은 사람들의 이메일(pivit-work PW-3701).
+ * 전에 다른 구성원이 쓰던 사번은 다시 쓸 수 없다 — 같은 사람(같은 이메일)이 자기 예전 사번을 넣는 것만 받는다.
+ * 이메일을 모르는 사람(회사에서 지워짐)은 `email: null` 로 오고, 늘 다른 사람으로 본다.
+ */
+export function employeeCodeUsedByMap(owners) {
+  if (!owners) return null;
+  const map = new Map();
+  for (const o of owners) {
+    if (!o?.usedBefore || !normalize(o.code)) continue;
+    const key = employeeCodeKey(o.code);
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(o.email ? normEmail(o.email) : null);
+  }
+  return map;
+}
+
+/** 이 이메일이 넣으면 «전에 다른 구성원이 쓰던 사번»인가 */
+export const usedByOtherBefore = (usedBy, key, email) =>
+  !!usedBy?.get(key)?.some((e) => e === null || e !== email);
 
 export const INVITE_CSV_ORG_LEVEL_HEADERS = ['본부', '부서', '파트'];
 
@@ -1056,6 +1078,7 @@ export function buildInviteCsvContext(rows, {
     blockedEmploymentStatuses: new Set(blockedEmploymentStatuses || []),
     // 사번 → 그 사번을 가진 사람의 이메일. 못 받았으면 `null`(서버가 판정한다).
     employeeCodeOwner: employeeCodeOwnerMap(employeeCodeOwners),
+    employeeCodeUsedBy: employeeCodeUsedByMap(employeeCodeOwners),
     lookupPath: resolveOrgPath || ((raw) => lookupOrgPath(index, raw)),
     // `>` 없이 적은 이름을 가진 조직이 둘 이상인가 — 못 찾은 칸의 사유를 «여럿이에요»로 가른다(초대 정책서 V8 · pivit-work PW-3675).
     ambiguousOrgName: (raw) => !/[>›]/.test(raw || '') && (index.nameCount.get(foldPath(raw)) || 0) >= 2,
@@ -1307,6 +1330,9 @@ export function inviteCsvIssues(row, ctx) {
   if (code && ctx.employeeCodeOwner) {
     const owner = ctx.employeeCodeOwner.get(employeeCodeKey(code));
     if (owner !== undefined && owner !== email) add('employeeCode', fmtCsv(l.csvErrEmployeeCodeTaken, { value: code }));
+    else if (usedByOtherBefore(ctx.employeeCodeUsedBy, employeeCodeKey(code), email)) {
+      add('employeeCode', fmtCsv(l.csvErrEmployeeCodeUsedBefore, { value: code }));
+    }
   }
   return issues;
 }
