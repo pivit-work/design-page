@@ -12,7 +12,7 @@ import Button from '../shared/Button.jsx';
  *   loading · failed(불러오기 실패 → [다시 시도]) · notCeo(대표가 아님) · notContracted(계약에 없음 · 끝남 · 동의 전)
  *   · home(첫 화면) · settings(설정)
  */
-export const HEY_PV_DEFAULT_LABELS = {
+const HEY_PV_DEFAULT_LABELS = {
   loading: 'Hey, PV 를 여는 중입니다',
   backToPivit: '피빗으로 돌아가기',
   failedTitle: 'Hey, PV 를 열지 못했습니다',
