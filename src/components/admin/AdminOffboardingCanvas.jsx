@@ -141,6 +141,8 @@ function SplitBlock({ block, className, testId }) {
             <div className="admin-offb-split-row" key={it.id} data-testid={`offboarding-leave-item-${it.id}`}>
               <span className="admin-offb-split-cell is-name">
                 {it.label}
+                {/* 앞 공백 — 복사·화면 낭독기에서 «이름 (지금 …)» 로 띄어 읽힌다(보이는 간격은 칸의 gap) */}
+                {it.labelSuffix && ' '}
                 {it.labelSuffix && (
                   <NoteText as="span" tone="read" data-testid={`offboarding-leave-item-suffix-${it.id}`}>{it.labelSuffix}</NoteText>
                 )}
