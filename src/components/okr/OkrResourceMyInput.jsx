@@ -146,8 +146,8 @@ export default function OkrResourceMyInput({
     setEntries((p) => p.map((e) => (e.id === id ? { ...e, value: v } : e)));
   };
   const remove = (id) => setEntries((p) => p.filter((e) => e.id !== id));
-  // 추가되는 항목도 기본 퍼센트를 갖고 시작한다 — 0% 로 들어오면 "반영 안 된 항목"
-  // 으로 읽혀서, 스니핏 추정값(없으면 10%)을 초기값으로 쓴다.
+  // 새로 담는 항목은 0% 로 시작하고, 추정 제안 칩만 그 추정 % 로 시작한다 — 리소스 정책서 §5-4.2·§5-5.2·§6
+  // «pct=0 append» · «추정 %로 추가» (PW-3830 — 전에는 추정이 없으면 10% 로 시작해 합계가 말없이 늘었다).
   //
   // 🔴 추정치 **마커**는 추정값이 실제로 있을 때만 단다. 없는데 10% 자리에 세우면
   // 근거 없는 위치에 "추정 10%" 가 서서, 사람이 그 눈금에 맞춰 값을 정하게 된다.
@@ -161,7 +161,8 @@ export default function OkrResourceMyInput({
       id: `rs-${extra.source ?? 'x'}-${extra.ref ?? name}`,
       name,
       tag: extra.tag ?? null,
-      value: extra.value ?? estimate ?? 10,
+      // 추정 마커는 칩마다 달되, 시작 값으로 쓰는 것은 추정 제안 칩뿐이다(§6 «추정 %로 추가»).
+      value: extra.value ?? (extra.source === 'suggestion' ? estimate : null) ?? 0,
       estimate,
       source: extra.source ?? null,
       ref: extra.ref ?? null,
