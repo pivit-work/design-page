@@ -169,7 +169,7 @@ export default function TimelineWeeklyView({
               <span className="tl-weekly-meta-sep">·</span>
               <span className="tl-weekly-meta-item">
                 <Icon src="/icons/activity-heart.svg" size={14} color="var(--text-tertiary)" baseUrl={baseUrl} />
-                {report.meta?.weekAvgHealth ?? '-'}
+                {report.meta?.weekAvgHealth ?? ''}
               </span>
             </div>
           </header>
@@ -230,7 +230,7 @@ export default function TimelineWeeklyView({
               <div className="tl-weekly-chart-head">
                 <div className="tl-weekly-section-title">헬스체크</div>
                 <div className="tl-weekly-chart-avg">
-                  <strong>{report.meta?.weekAvgHealth ?? '-'}</strong> 주 평균
+                  <strong>{report.meta?.weekAvgHealth ?? ''}</strong> 주 평균
                 </div>
               </div>
               <div className="tl-weekly-chart-area" aria-label="헬스체크 차트">
