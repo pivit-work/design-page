@@ -139,7 +139,12 @@ function SplitBlock({ block, className, testId }) {
         <div className="admin-offb-split-table">
           {block.items.map((it) => (
             <div className="admin-offb-split-row" key={it.id} data-testid={`offboarding-leave-item-${it.id}`}>
-              <span className="admin-offb-split-cell is-name">{it.label}</span>
+              <span className="admin-offb-split-cell is-name">
+                {it.label}
+                {it.labelSuffix && (
+                  <NoteText as="span" tone="read" data-testid={`offboarding-leave-item-suffix-${it.id}`}>{it.labelSuffix}</NoteText>
+                )}
+              </span>
               <span className="admin-offb-split-cell is-range">{it.range}</span>
               <span className="admin-offb-split-cell is-days">{it.days}</span>
               <span className="admin-offb-split-cell is-state">
@@ -267,7 +272,8 @@ function RetentionBox({ text, vars }) {
  * @property {{ title: string, desc?: string, retryLabel: string, onRetry: () => void }} [error]
  * @property {LeaveSettlementRow[]} [rows]
  * @property {{ id: string, tone: 'warn'|'neutral', title?: string, blocks: { lead?: string, text?: string[], muted?: string[],
- *   items?: { id: string, label: string, range: string, days: string, badges: { tone: string, text: string }[] }[] }[] }[]} [notices]
+ *   items?: { id: string, label: string, labelSuffix?: string, range: string, days: string, badges: { tone: string, text: string }[] }[] }[] }[]} [notices]
+ *   `labelSuffix` 는 종류 이름 뒤 회색 꼬리 — 이름을 바꾼 휴가 종류의 «(지금 ‹새 이름›)»(휴가 기획 S184 ② · pivit-work PW-3829). 색은 달력 칩과 같은 `NoteText tone="read"`
  *   앰버는 하나씩, 이어 나오는 회색은 한 상자에 가는 선으로(PW-2998). 옛 모양 `lines: string[]` 도 받는다.
  *   `anchor: <줄 id>` 인 안내는 상자 대신 그 줄 값 아래 주황 글(`lines` 를 이어서)로 그린다
  */

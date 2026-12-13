@@ -828,6 +828,9 @@
 }
 .admin-offb-split-cell:not(.is-state) { padding-right: var(--spacing-xl); }
 .admin-offb-split-cell.is-name { font-weight: 600; color: var(--colors-foreground-fgPrimary); white-space: normal; overflow-wrap: anywhere; }
+/* 종류 이름 뒤 회색 꼬리 «(지금 ‹새 이름›)»(pivit-work PW-3829) — 이름의 굵기를 물려받지 않고, 길면 다음 줄로 넘어간다 */
+.admin-offb-split-cell.is-name { flex-wrap: wrap; }
+.admin-offb-split-cell.is-name .dp-note-text { font-weight: 400; }
 .admin-offb-split-cell.is-range { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 .admin-offb-split-cell.is-days { justify-content: flex-end; color: var(--colors-foreground-fgPrimary); font-variant-numeric: tabular-nums; }
 /* 딱지는 둘레 글의 줄 높이를 물려받지 않고 한 높이(22 — 디자이너 팀 관리 «활성» 딱지와 같음)로 (PW-2998 리뷰) */
