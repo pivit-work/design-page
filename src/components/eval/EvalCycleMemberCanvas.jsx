@@ -14,7 +14,6 @@ import { FieldVisibility, FieldAuthorNote } from './evalFieldMeta.jsx';
 import EvalHintTip from './EvalHintTip.jsx';
 import EvalNoteBlock, { EvalMarkdownLite } from './EvalNoteBlock.jsx';
 import { isNoteItem, categoryKind, sectionDisplayName } from './evalTemplateItemModel.js';
-import { resolveUiLocale } from '../shared/uiLocale.js';
 import {
   TrendIcon,
   TargetIcon,
@@ -1979,11 +1978,9 @@ export default function EvalCycleMemberCanvas({
                 {autoSaving
                   ? L.autoSaving
                   : fill(L.autoSaved, {
-                      // 로케일을 안 주면 브라우저 언어를 따라 「03:12 PM」 이 된다 (PW-793)
-                      time: autoSavedAt.toLocaleTimeString(resolveUiLocale(), {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      }),
+                      // [pivit-work PW-3749] member §4.7 · §3.1.1-A «저장됨 HH:MM» — 24시간 두 자리(하향 큰 창 hhmm 과 같은 모양).
+                      // 브라우저 언어 시각(「오후 03:12」·「03:12 PM」)을 쓰지 않는다 (PW-793)
+                      time: `${String(autoSavedAt.getHours()).padStart(2, '0')}:${String(autoSavedAt.getMinutes()).padStart(2, '0')}`,
                     })}
               </span>
             )}
