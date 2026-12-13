@@ -36,6 +36,8 @@ const DEFAULT_LABELS = {
     awaiting: '입금 대기',
     awaitingRenewal: '입금 대기 · 갱신',
     awaitingSeatAdd: '입금 대기 · 구성원 추가',
+    // 갱신 조건 변경 차액 청구서 (pivit-work PW-3850)
+    awaitingRenewalDiff: '입금 대기 · 갱신 조건 변경 차액',
     partial: '일부 받음',
     reviewing: '입금 살펴보는 중',
     checking: '입금 확인 중',
@@ -116,6 +118,7 @@ const DEFAULT_LABELS = {
   reissuing: '청구서를 만드는 중...',
   pastDueTitleRenewal: '갱신 요금이 입금되지 않았습니다',
   pastDueTitleSeatAdd: '구성원 추가 요금이 입금되지 않았습니다',
+  pastDueTitleRenewalDiff: '갱신 조건 변경 차액이 입금되지 않았습니다',
   pastDueBodyRenewal: (lockDate) => `${lockDate}까지 입금하지 않으면 유료 기능이 잠깁니다(데이터는 보존됩니다). 입금 안내의 같은 통장으로 같은 금액을 보내 주세요.`,
   pastDueBodySeatAdd: (lockDate) => `${lockDate}까지 입금하지 않으면 유료 기능이 잠깁니다(데이터는 보존됩니다). 늘어난 구성원은 그대로 이용하실 수 있습니다. 입금 안내의 같은 통장으로 같은 금액을 보내 주세요.`,
   payByCard: '카드로 결제',
@@ -252,6 +255,7 @@ function badgeFor(deposit, view, L) {
     default:
       if (deposit.kind === 'renewal') return { tone: 'warning', text: L.badge.awaitingRenewal };
       if (deposit.kind === 'seat_add') return { tone: 'warning', text: L.badge.awaitingSeatAdd };
+      if (deposit.kind === 'renewal_diff') return { tone: 'warning', text: L.badge.awaitingRenewalDiff };
       return { tone: 'warning', text: L.badge.awaiting };
   }
 }
@@ -551,7 +555,9 @@ export default function BillingDepositCanvas({
         <Panel>
           <Stack gap="md">
             <div>{badgeEl}</div>
-            <div style={TITLE_STYLE}>{seatAdd ? L.pastDueTitleSeatAdd : L.pastDueTitleRenewal}</div>
+            <div style={TITLE_STYLE}>
+              {seatAdd ? L.pastDueTitleSeatAdd : deposit.kind === 'renewal_diff' ? L.pastDueTitleRenewalDiff : L.pastDueTitleRenewal}
+            </div>
             <NoticeLines lines={[seatAdd ? L.pastDueBodySeatAdd(deposit.lockDateLabel) : L.pastDueBodyRenewal(deposit.lockDateLabel)]} />
             <div style={ACTIONS_STYLE}>
               <Button variant="primary" size="sm" onClick={onViewDeposit} data-testid="deposit-view-same">{L.viewDeposit}</Button>
@@ -569,12 +575,14 @@ export default function BillingDepositCanvas({
   const seatAdd = deposit.kind === 'seat_add';
   // 연간 좌석 추가 청구서 (pivit-work PW-3506) — 요금제가 «시작»하지 않고 좌석이 «열린다»
   const annualSeats = deposit.kind === 'annual_seats';
-  const firstLike = !renewal && !seatAdd && !annualSeats;
+  // 갱신 조건 변경 차액 청구서 (pivit-work PW-3850) — 요금제가 «시작»하지 않는다. 안내 줄은 구성원 추가 청구서와 같은 모양(만료 없음 · 입금 확인 뒤 세금계산서)
+  const renewalDiff = deposit.kind === 'renewal_diff';
+  const firstLike = !renewal && !seatAdd && !annualSeats && !renewalDiff;
   const issuedTax = (deposit.taxInvoices ?? []).find((t) => t.status === 'issued');
   const issuingTax = (deposit.taxInvoices ?? []).some((t) => t.status === 'issuing');
   const amountLabel = partial
     ? L.amountLabelPartial(deposit.receivedAmount)
-    : renewal || seatAdd ? L.amountLabelRenewal : L.amountLabel;
+    : renewal || seatAdd || renewalDiff ? L.amountLabelRenewal : L.amountLabel;
   const notes = partial
     ? [annualSeats ? L.notes.annualSeatsPartial(deposit.seatsAdded) : L.notes.partialStarts(deposit.planName), L.notes.partialExpires]
     : annualSeats
@@ -584,6 +592,8 @@ export default function BillingDepositCanvas({
       ? [L.notes.renewalSeats, L.notes.renewalEarly, L.notes.renewalTax(deposit.recipientEmail)]
       : seatAdd
         ? [L.notes.seatAddTax, L.notes.seatAddCard]
+      : renewalDiff
+        ? [L.notes.autoMatch, L.notes.seatAddTax]
         : deposit.prepay
           ? [L.notes.autoMatch, L.notes.split, L.notes.starts(deposit.planName), L.notes.expiresPrepay]
           : [L.notes.autoMatch, L.notes.split, L.notes.starts(deposit.planName), L.notes.noCashReceipt, L.notes.expiresNoDebt];
@@ -596,6 +606,11 @@ export default function BillingDepositCanvas({
           title={L.feedDelayedTitle} lines={[L.feedDelayedBody]} />
       )}
       {/* 이미 결제 실패인 구독(잠기는 날이 있음)에는 «갱신일에 결제 실패로 바뀝니다» 경고를 그리지 않는다 (pivit-work PW-3272) */}
+      {/* 갱신 조건 변경으로 다시 낸 청구서 — 옛 금액으로 보내지 말라는 한 줄 (pivit-work PW-3850 · deposit.policy §7). 같은 화면 «갱신일에 결제 실패» 띠와 같은 주의 띠 */}
+      {deposit.reissuedNote && (
+        <BillingNotice tone="warn" icon={<AlertTriangleGlyph size={16} />} testId="deposit-reissued-note"
+          title={deposit.reissuedNote} />
+      )}
       {renewal && !partial && !deposit.lockDateLabel && (
         <BillingNotice tone="warn" icon={<AlertTriangleGlyph size={16} />} testId="deposit-renewal-warn"
           title={L.renewalWarnTitle(deposit.renewalDateLabel)} lines={[L.renewalWarnBody]} />

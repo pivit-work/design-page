@@ -580,6 +580,10 @@ export default function BillingHistoryCanvas({
             {inv.cycle_change_line && (
               <span data-testid="billing-history-cycle-change-line" style={NOTE_STYLE}>{inv.cycle_change_line}</span>
             )}
+            {/* «갱신 조건 변경 차액 ({시작} ~ {끝})» 품목 줄 (pivit-work PW-3850) — 서버 청구서 줄 그대로, 모양은 위 줄들과 같다 */}
+            {inv.adjustment_line && (
+              <span data-testid="billing-history-adjustment-line" style={NOTE_STYLE}>{inv.adjustment_line}</span>
+            )}
           </div>
         );
       },
@@ -682,6 +686,10 @@ export default function BillingHistoryCanvas({
         return (
           <div style={CELL_STACK_STYLE}>
             <BadgeCap items={items} moreLabel={labels.moreBadges} testId="billing-history-status-badges" />
+            {/* 거둔 갱신 청구서의 사유 «갱신 조건 변경» · «청구 주기 변경 취소» (pivit-work PW-3850 · PW-3851 · history.policy §7) — 같은 칸 보조 줄 모양 */}
+            {inv.close_note && (
+              <span data-testid="billing-history-close-note" style={NOTE_STYLE}>{inv.close_note}</span>
+            )}
             {partialReceived && (
               <span data-testid="billing-history-deposit-partial" style={NOTE_STYLE}>
                 {labels.depositPartialLine(inv.deposit.received_amount, inv.deposit.remaining_amount)}
