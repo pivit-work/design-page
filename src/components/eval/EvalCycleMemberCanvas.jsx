@@ -824,11 +824,12 @@ export default function EvalCycleMemberCanvas({
   }, [readOnly, onSave, fields, trackAiDraft]);
 
   // [PW-1464] §4.7 「저장됨 HH:MM」은 3초 뒤, §4.2.1 「입력 완료 — …」는 2.5초 뒤 사라진다.
+  // [pivit-work PW-3749] §4.7 은 셀프 · 동료 · 상향 공통 — 큰 창(§3.1.1-A 저장 상태)도 같은 글을 쓰니 3초 뒤 사라지는 것도 같이.
   useEffect(() => {
-    if (!selfReview || !autoSavedAt) return undefined;
+    if (!autoSavedAt) return undefined;
     const timer = setTimeout(() => setAutoSavedAt(null), 3000);
     return () => clearTimeout(timer);
-  }, [selfReview, autoSavedAt]);
+  }, [autoSavedAt]);
   useEffect(() => {
     if (!selfReview || !krSaved) return undefined;
     const timer = setTimeout(() => setKrSaved(false), 2500);

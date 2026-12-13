@@ -27001,13 +27001,13 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
 .tl-group-modal.evlr-sheet-shell:not(:has(.evlr-sheet-split > .evm-sheet-side)) > .tl-group-modal-actions > .evm-submit-bar {
   transform: translateX(max(0px, var(--evm-shift-lmin) - (100vw - 56px - var(--evm-shift-c)) / 2));
 }
-@media (max-width: 1432px) {
+@media (max-width: 1433px) {
   .tl-group-modal.evm-sheet-shell:has(.evm-sheet-split.is-2pane) {
     --evm-shift-c: 720px;
   }
 }
-/* 창 안 폭 = 100vw − 56 · 세로 스크롤 막대 16 을 남긴다 → 281 + 1080 + 56 + 16 = 1433 */
-@media (max-width: 1432px) {
+/* 창 안 폭 = 100vw − 56 · 세로 스크롤 막대(맥 16 · 윈도우 17)를 남긴다 → 281 + 1080 + 56 + 17 = 1434 */
+@media (max-width: 1433px) {
   .evm-root .evm-sheet-split.is-2pane {
     grid-template-columns: minmax(var(--evm-side-col-tight), 1fr) 720px minmax(0, 1fr);
     min-width: calc(var(--evm-side-col-tight) + 720px);
