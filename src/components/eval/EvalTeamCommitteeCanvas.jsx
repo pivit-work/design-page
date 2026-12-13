@@ -213,7 +213,7 @@ export default function EvalTeamCommitteeCanvas({
                   </span>
                   <span className="evtcx-row-end">
                     {c.done && <span className="evtcx-status evtcx-xs is-success">{L.done}</span>}
-                    <span className="evtcx-dim evtcx-xs">{c.role === 'chair' ? L.accessChair : L.accessMember}</span>
+                    <span className="evtcx-dim evtcx-xs">{c.role === 'chair' && !c.done ? L.accessChair : L.accessMember}</span>
                     <span className={`evtcx-status evtcx-sm evtcm-role${c.role === 'chair' ? ' is-progress' : ''}`}>
                       {c.role === 'chair' ? L.roleChair : L.roleMember}
                     </span>
