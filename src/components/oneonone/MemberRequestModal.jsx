@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import ModalShell from '../shared/ModalShell.jsx';
 import Button from '../shared/Button.jsx';
 import FormField, { FieldError } from '../shared/FormField.jsx';
@@ -42,6 +42,8 @@ export const DEFAULT_LABELS = {
   durationCustom: '직접 입력',
   durationCustomPlaceholder: '분을 입력하세요 (비우면 55분)',
   pastTime: '지난 시간은 선택할 수 없습니다',
+  // 근무 시간으로 자른 시각 목록 맨 아래 한 줄 — 누르면 00:00 ~ 23:30 48개(pivit-work PW-3856 · policy §6.8)
+  showOffHours: '업무 시간 밖 시각 보기',
   cancel: '취소',
   submit: '신청 보내기',
   submitting: '보내는 중…',
@@ -51,6 +53,29 @@ export const DEFAULT_LABELS = {
 };
 
 export const REQUEST_TEXT_MAX = 300;
+
+const toMin = (hhmm) => {
+  const m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm ?? ''));
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+
+/**
+ * 근무 시간으로 자른 시각 목록 (pivit-work PW-3856 · spec §13-10 «신청 창» 2026-12-14).
+ * 근무 시작(30분 경계가 아니면 다음 30분)부터 근무 종료 전 마지막 30분 칸까지 — 09:00 · 18:00 → 09:00 ~ 17:30 18개.
+ * 근무 시간이 없거나 읽을 수 없거나, 근무 시작이 근무 종료와 같거나 늦으면 `null`(자르지 않고 48개).
+ * @param {{start: string, end: string}|null|undefined} hours
+ * @returns {string[]|null}
+ */
+export function workHourSlots(hours) {
+  const start = toMin(hours?.start);
+  const end = toMin(hours?.end);
+  if (start == null || end == null || start >= end) return null;
+  const slots = TIME_SLOTS.filter((slot) => {
+    const m = toMin(slot);
+    return m >= start && m + 30 <= end;
+  });
+  return slots.length ? slots : null;
+}
 
 function tomorrow() {
   const n = new Date();
@@ -93,14 +118,25 @@ export default function MemberRequestModal({
   icons,
   baseUrl = '',
   isPastStart = isPastLocal,
+  workHoursFor,
 }) {
   const L = { ...DEFAULT_LABELS, ...(labels || {}) };
   const [text, setText] = useState('');
   const [wish, setWish] = useState('manager');
   const [date, setDate] = useState(tomorrow);
   const [dateOpen, setDateOpen] = useState(false);
-  const [time, setTime] = useState('10:00');
+  // 처음 시각 10:00 이 처음 날짜(내일)의 근무 시간 목록에 없으면 목록의 첫 시각으로 연다(spec §13-10).
+  const [time, setTime] = useState(() => {
+    const first = workHourSlots(workHoursFor?.(tomorrow()));
+    return first && !first.includes('10:00') ? first[0] : '10:00';
+  });
   const [timeOpen, setTimeOpen] = useState(false);
+  // «업무 시간 밖 시각 보기»를 누르면 창을 닫을 때까지 48개 (spec §13-10)
+  const [offHours, setOffHours] = useState(false);
+  const selectedTimeRef = useRef(null);
+  useEffect(() => {
+    if (timeOpen) selectedTimeRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [timeOpen, offHours]);
   const [duration, setDuration] = useState('55');
   const [custom, setCustom] = useState('');
   const [saving, setSaving] = useState(false);
@@ -114,6 +150,9 @@ export default function MemberRequestModal({
   const empty = !text.trim();
   const noRecipient = Array.isArray(recipients) && !recipientId;
   const isPast = wish === 'pick' && !!isPastStart(date, time);
+  // 골라 둔 시각이 그날 근무 시간 밖이면(날짜를 바꾼 경우 포함) 48개로 펼쳐 열고 시각은 그대로 둔다(EC-MR22).
+  const workSlots = workHourSlots(workHoursFor?.(date));
+  const timeSlots = workSlots && !offHours && workSlots.includes(time) ? workSlots : TIME_SLOTS;
   const atMax = text.length >= REQUEST_TEXT_MAX;
   const dateLabel = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
 
@@ -281,9 +320,10 @@ export default function MemberRequestModal({
                   </button>
                   {timeOpen && (
                     <div className="ono-add-modal-menu ono-add-modal-menu-time">
-                      {TIME_SLOTS.map((slot) => (
+                      {timeSlots.map((slot) => (
                         <button
                           key={slot}
+                          ref={slot === time ? selectedTimeRef : undefined}
                           type="button"
                           className={`ono-add-modal-menu-item ${slot === time ? 'is-selected' : ''}`}
                           onClick={() => { setTime(slot); setTimeOpen(false); }}
@@ -291,6 +331,19 @@ export default function MemberRequestModal({
                           {slot}
                         </button>
                       ))}
+                      {timeSlots !== TIME_SLOTS && (
+                        <>
+                          <div className="ono-add-modal-menu-divider" role="separator" />
+                          <button
+                            type="button"
+                            className="ono-add-modal-menu-item"
+                            data-testid="ono-request-modal-off-hours"
+                            onClick={() => setOffHours(true)}
+                          >
+                            {L.showOffHours}
+                          </button>
+                        </>
+                      )}
                     </div>
                   )}
                 </div>
