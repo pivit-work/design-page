@@ -11,6 +11,7 @@ import TeamSnippets from './TeamSnippets.jsx';
 import ManagerTeamEmpty from './ManagerTeamEmpty.jsx';
 import CustomSelect from '../timeline/CustomSelect.jsx';
 import Icon from '../shared/Icon.jsx';
+import Button from '../shared/Button.jsx';
 import { ArrowRightGlyph } from '../shared/lineIcons.jsx';
 
 /**
@@ -213,15 +214,14 @@ export default function ManagerCanvas({
               </span>
             )}
             {teamMetaLink && (
-              <button
-                type="button"
+              <Button
                 className="manager-team-meta-link"
                 onClick={teamMetaLink.onClick}
                 data-testid={teamMetaLink.testId}
               >
                 {teamMetaLink.label}
                 <ArrowRightGlyph size={16} aria-hidden="true" />
-              </button>
+              </Button>
             )}
           </div>
         )}

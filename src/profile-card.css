@@ -500,7 +500,7 @@
 .profile-row-locked {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--spacing-xs);
   color: var(--text-secondary);
 }
 /* 줄 옆 작은 버튼 (PW-1094 — 직함 줄의 [고치기]). 디자이너가 그린 1on1 준비 화면의 [수정]

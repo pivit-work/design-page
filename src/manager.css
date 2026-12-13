@@ -78,7 +78,7 @@
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--spacing-xxs);
   padding: 0;
   border: 0;
   background: none;
