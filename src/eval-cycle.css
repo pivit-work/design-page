@@ -26974,6 +26974,7 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
       (좌측 패널을 작성 영역 상단으로 · 근거 접근 유지). 문항 칸 폭(624)은 어느 폭에서도 그대로다. */
 .evm-root {
   --evm-side-col-tight: 281px; /* TODO: token 없음 — 왼쪽 목록 칸 240 + 창 왼쪽 여백 41(시안) */
+  --evm-side-col-min: 246px; /* TODO: token 없음 — 왼쪽 목록 칸 240 + 양옆 3(앱 최소 폭 1400 에서 2단을 지키는 값) */
 }
 .evm-root .evm-sheet-split {
   grid-template-columns: minmax(var(--evm-side-col-tight), 1fr) 720px minmax(0, 1fr);
@@ -27001,13 +27002,25 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
 .tl-group-modal.evlr-sheet-shell:not(:has(.evlr-sheet-split > .evm-sheet-side)) > .tl-group-modal-actions > .evm-submit-bar {
   transform: translateX(max(0px, var(--evm-shift-lmin) - (100vw - 56px - var(--evm-shift-c)) / 2));
 }
-@media (max-width: 1433px) {
+@media (max-width: 1399px) {
   .tl-group-modal.evm-sheet-shell:has(.evm-sheet-split.is-2pane) {
     --evm-shift-c: 720px;
   }
 }
-/* 창 안 폭 = 100vw − 56 · 세로 스크롤 막대(맥 16 · 윈도우 17)를 남긴다 → 281 + 1080 + 56 + 17 = 1434 */
-@media (max-width: 1433px) {
+/* 1400~1433: 앱 최소 폭(1400 · arch §9-E-2) 안이라 동료는 늘 2단(member §4.11 ② PW-3739 덧붙임 «팝업 안에서도»).
+   왼쪽 열을 목록 240 + 양옆 3 까지 더 줄여 2단 그대로 넣는다 — 창 안 1344 − 스크롤 막대 17 = 1327 ≥ 246 + 1080.
+   근거 칸을 문항 위로 접는 것은 앱 최소 폭 밑(1399 이하 · leader §5.0 «좁은 화면»)에서만. */
+@media (min-width: 1400px) and (max-width: 1433px) {
+  .evm-root .evm-sheet-split.is-2pane {
+    grid-template-columns: minmax(var(--evm-side-col-min), 1fr) calc(720px + var(--evm-evidence-col)) minmax(0, 1fr);
+    min-width: calc(var(--evm-side-col-min) + 720px + var(--evm-evidence-col));
+  }
+  .tl-group-modal.evm-sheet-shell:has(.evm-sheet-split.is-2pane) {
+    --evm-shift-lmin: 246px; /* TODO: token 없음 — 아래 --evm-side-col-min 과 같은 값 */
+  }
+}
+
+@media (max-width: 1399px) {
   .evm-root .evm-sheet-split.is-2pane {
     grid-template-columns: minmax(var(--evm-side-col-tight), 1fr) 720px minmax(0, 1fr);
     min-width: calc(var(--evm-side-col-tight) + 720px);
