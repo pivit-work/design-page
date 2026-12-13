@@ -70,7 +70,8 @@ const quarterOf = (period) => {
 
 // 저장한 뒤 서버가 돌려준 행은 id 가 다르고(추정 제안으로 담은 행은 출처도 'project' 로 바뀐다) —
 // 무엇에 몇 % 인지로만 비교한다.
-const entryKey = (e) => `${entryProjectId(e) ? `p:${entryProjectId(e)}` : `n:${e.name}`}=${e.value}`;
+// KR 줄과 직접 줄은 이름이 같을 수 있어(정책서 §9 «KR 제목과 동일한 이름의 커스텀 — 허용») 종류를 함께 본다(PW-3830).
+const entryKey = (e) => `${entryProjectId(e) ? `p:${entryProjectId(e)}` : `${e.source === 'kr' ? 'k' : 'n'}:${e.name}`}=${e.value}`;
 const sameEntries = (a, b) => {
   if (a.length !== b.length) return false;
   const rest = b.map(entryKey);
