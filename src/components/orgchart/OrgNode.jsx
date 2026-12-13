@@ -101,8 +101,9 @@ export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, 
   );
 
   const members = node.members ? splitByDensity(node.members, density, L, node.membersSummary) : null;
-  // 공동대표(pivit-work PW-3698 · org-chart-public-card-spec §3-0) — 맨 위 회사 카드에 대표가 둘 이상이면 나란히 한 줄로 서고,
-  // 대표끼리는 선을 긋지 않는다(BezierConnectors 가 `is-ceo-row` 를 본다). 여러 명 카드 모양은 디자이너 시안 전이다.
+  // 공동대표(pivit-work PW-3698 · org-chart-public-card-spec §3-0) — 대표가 둘 이상이면 카드 «한 장»에 지정한 차례대로 함께 선다.
+  // 줄(`is-ceo-row`) 자체가 사람 카드와 같은 바탕·모서리·그림자의 카드 한 장이 되고 대표 사이는 구분선으로 가른다 — 대표마다 카드를 나누지 않는다.
+  // 회사 카드에서 그 카드로 선 하나, 대표끼리는 선이 없다(BezierConnectors 가 `is-ceo-row` 를 본다). 여러 명 카드 모양은 디자이너 시안 전이다.
   // 대표만 선 카드일 때만 — 회사 단위 없는 옛 조직처럼 구성원이 함께 실린 카드는 세로 줄을 그대로 둔다.
   const ceoRow = (node.members || []).length > 1 && node.members.every((m) => m.isCeo);
   const directs = splitByDensity(directReports, density, L, node.directReportsSummary);
@@ -123,7 +124,7 @@ export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, 
         onToggle={() => collapse?.toggleCollapse(node.id)}
       />
       {members && !isCollapsed && (members.shown.length > 0 || members.summary || isDropTarget) && (
-        <div className={`members-list ${isDropTarget ? 'drop-target' : ''}${ceoRow ? ' is-ceo-row' : ''}`}>
+        <div className={`members-list ${isDropTarget ? 'drop-target' : ''}${ceoRow ? ' is-ceo-row' : ''}`} data-testid={ceoRow ? 'org-ceo-card' : undefined}>
           {members.shown.map(({ m, i }) => (
             <React.Fragment key={`${node.id}_${m.name}_${i}`}>
               {isDropTarget && dropTarget.insertIndex === i && (

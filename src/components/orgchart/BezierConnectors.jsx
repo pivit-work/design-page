@@ -183,8 +183,16 @@ export default function BezierConnectors({ containerRef, scale, lineStyle = 'ort
         let memberHi = isOn(node) && (hasSelf || childOnPath(node));
         let lastX = dx;
         let lastY = dy;
-        // 공동대표 줄 — 회사 카드에서 대표마다 선을 잇고 대표끼리는 잇지 않는다(서로의 상급자가 아니다 · §3-0).
+        // 공동대표 카드 한 장 — 회사 카드에서 그 카드 가운데로 선 하나만 긋고, 안의 대표끼리는 잇지 않는다(서로의 상급자가 아니다 · §3-0).
         const ceoRow = membersList.classList.contains('is-ceo-row');
+        if (ceoRow) {
+          const rowRect = membersList.getBoundingClientRect();
+          const seg = connectorPath(dx, dy, (rowRect.left + rowRect.width / 2 - containerRect.left) / s, (rowRect.top - containerRect.top) / s, lineStyle);
+          if (isFaded(node)) fadedPathData += seg;
+          else pathData += seg;
+          if (memberHi) hiPathData += seg;
+          return;
+        }
         // 회사 단위 없는 옛 조직처럼 대표와 구성원이 한 카드에 세로로 서면, 대표 다음 대표로는 선을 긋지 않는다(같은 까닭).
         let prevCeo = false;
         members.forEach((memberEl) => {
@@ -203,7 +211,6 @@ export default function BezierConnectors({ containerRef, scale, lineStyle = 'ort
           if (memberHi) hiPathData += seg;
           if (memberEl.dataset.self === 'true') memberHi = false;
 
-          if (ceoRow) return;
           lastX = targetX;
           lastY = (mRect.bottom - containerRect.top) / s;
         });
