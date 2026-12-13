@@ -213,7 +213,7 @@ export default function OkrResourceMyInput({
     const error = customNameError(name);
     setCustomError(error);
     if (error) return;
-    addEntry(name, { source: 'custom' });
+    addEntry(name, { source: 'custom', tag: M.customTag ?? null });
     setCustomName('');
   };
   const krQuarter = quarterOf(data.period);

@@ -35,6 +35,8 @@ export const OKR_RESOURCE_DEFAULT_LABELS = {
     suggestChip: (name, pct) => `+ ${name} 추정 ${pct}%`,
     squadProjects: '스쿼드 프로젝트',
     personalOkr: '개인 OKR',
+    // 저장 전 직접 추가 줄의 꼬리표 — 저장 뒤 호스트가 주는 직접 줄 꼬리표와 같은 글(PW-3830)
+    customTag: '직접 입력',
     loadKrs: '내 KR 불러오기',
     // 목록을 펼친 뒤의 버튼 글 — 체크 아이콘과 함께 선다(Figma 17478:22466)
     loadedKrs: '내 KR 불러옴',
