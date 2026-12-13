@@ -1,4 +1,5 @@
 import StatusBadge from '../shared/StatusBadge.jsx';
+import ListText from './ListText.jsx';
 /**
  * SnippetListRow — 스니핏 히스토리 리스트의 한 행.
  * Figma node 16960:20345 (active/recent) / 16960:20362 (regular).
@@ -59,7 +60,12 @@ export default function SnippetListRow({
     >
       <div className="snippet-row-date">{dateLabel}</div>
       <div className="snippet-row-body">
-        <p className="snippet-row-summary">{renderSummary(summary, highlight)}</p>
+        {/* «- »·«1. » 줄은 목록으로 (PW-3855) — 2줄 자르기는 .snippet-row-summary 그대로 */}
+        <ListText
+          className="snippet-row-summary"
+          text={summary}
+          renderText={(s) => renderSummary(s, highlight)}
+        />
         <span className="snippet-row-stamp">
           {stampText ?? (recent ? `${timestamp} 수정` : `${timestamp} 작성`)}
         </span>

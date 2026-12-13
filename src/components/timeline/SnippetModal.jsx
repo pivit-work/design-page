@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import ModalLayer from '../shared/ModalLayer.jsx';
 import Button from '../shared/Button.jsx';
 import { isNotifiedFailure } from '../shared/notifiedFailure.js';
@@ -13,6 +13,8 @@ import { LockBadge } from '../admin/BillingTierGate.jsx';
 import assetUrl from '../shared/assetUrl.js';
 import { healthTier, healthLabel } from './snippetHealth.js';
 import { isEnterKey } from '../shared/enterKey.js';
+import ListText from '../snippet/ListText.jsx';
+import { continueListText } from '../snippet/listText.js';
 
 /**
  * SnippetModal — "스니펫 작성" 모달.
@@ -47,6 +49,7 @@ const SECTIONS = [
   {
     key: 'what',
     label: 'What',
+    title: '오늘 한 일',
     hint: '오늘 무엇을 하셨나요?',
     placeholder:
       '오늘 작업하신 일들을 구체적으로 기록해주세요.\n(예: CMS 기능 보강 인력구조 개선 및 영향 분석, 이슈 확인 등)',
@@ -54,13 +57,16 @@ const SECTIONS = [
   {
     key: 'why',
     label: 'Why',
+    title: '이유 / 컨텍스트',
     hint: '왜 그 일을 하셨나요?',
     placeholder:
       '이 일을 진행한 배경이나 이유를 적어주세요.\n(예: 신규 기능 요청사항 반영, 고객 피드백 기반 개선 등)',
   },
   {
     key: 'value',
-    label: 'Value I added',
+    // 기획서 작성 화면 정책 §2-1 — 앱 표기 «Values I added» 그대로 (PW-3855)
+    label: 'Values I added',
+    title: '내가 만든 가치',
     progressLabel: 'Value',
     hint: '어떤 가치를 만들었나요?',
     placeholder:
@@ -69,12 +75,14 @@ const SECTIONS = [
   {
     key: 'highlights',
     label: 'Highlights',
+    title: '잘 된 점',
     hint: '오늘의 하이라이트는 무엇이었나요?',
     placeholder: '오늘의 가장 좋았던 순간, 성취, 배운 점을 기록해주세요.',
   },
   {
     key: 'lowlights',
     label: 'Lowlights',
+    title: '아쉬운 점',
     hint: '오늘의 아쉬웠던 점은 무엇이었나요?',
     placeholder: '막히거나 아쉬웠던 점, 내일 개선할 부분을 기록해주세요.',
   },
@@ -133,10 +141,18 @@ const DEFAULT_SUGGESTED_TAGS = [
 /**
  * 화면 문구 — 기본값은 한국어(디자인 프리뷰·한국어 화면이 지금 그대로 보이게).
  * 앱은 `labels` 로 화면 언어 문구를 넘기고, 넘긴 키만 덮어쓴다 (pivit-work PW-2329).
- * 칸 이름(What·Why·Summary·Tags·Health Check)은 원래 영어라 문구 칸이 아니다.
+ * 칸 영문 이름(What·Why·Summary·Tags·Health Check)은 문구 칸이 아니다. 한국어 칸 제목은
+ * sections[칸].title · summaryTitle · tagsTitle · healthTitle 로 바꾼다 (PW-3855).
  */
 const DEFAULT_SNIPPET_MODAL_LABELS = {
-  sections: Object.fromEntries(SECTIONS.map((sec) => [sec.key, { hint: sec.hint, placeholder: sec.placeholder }])),
+  sections: Object.fromEntries(
+    SECTIONS.map((sec) => [sec.key, { title: sec.title, hint: sec.hint, placeholder: sec.placeholder }]),
+  ),
+  // 칸 제목 — 한국어 제목 뒤에 영문 이름(What·Summary…)을 작게 붙인다 (기획서 작성 화면 정책 §2-1 · PW-3855).
+  // 영문 이름은 문구 칸이 아니다(타임라인·매니저 뷰·진행 바가 같은 이름으로 부른다).
+  summaryTitle: '오늘 업무 요약',
+  tagsTitle: '태그',
+  healthTitle: '컨디션',
   headerTitle: '데일리 스니펫',
   close: '닫기',
   prevDate: '이전 날짜',
@@ -163,6 +179,98 @@ const DEFAULT_SNIPPET_MODAL_LABELS = {
   // `suggestedTags` 가 비었을 때 보이는 추천 칩
   defaultSuggestedTags: DEFAULT_SUGGESTED_TAGS,
 };
+
+/**
+ * 칸 제목 줄 — 한국어 제목 · 영문 이름 · (보조 문구·딱지) 순서 (기획서 작성 화면 정책 §2-1 · PW-3855).
+ * 영문 이름은 같은 줄 보조 문구(.tl-snippet-label-hint)와 같은 글씨다. 세 덩이 사이는 .tl-snippet-field-label 의 gap.
+ */
+function FieldLabel({ title, en, children }) {
+  return (
+    <div className="tl-snippet-field-label">
+      {title}
+      <span className="tl-snippet-label-hint tl-snippet-label-en">{en}</span>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * 스니핏 글 칸 (PW-3855 · 정책서 §2-1 «칸 높이»·«목록 쓰기»).
+ *   쓰는 창 — 글 길이만큼 늘어나는 textarea(칸 안 스크롤 없음 · 최소 높이는 .tl-snippet-textarea 그대로).
+ *     디자이너 회의록 요약 칸(MeetingRecordContent SummaryInput)과 같은 방식으로 높이를 잰다. 글이 밖에서 바뀌어도
+ *     (AI 초안·불러오기) 값이 바뀔 때마다 다시 재고, 칸 너비가 바뀌어도 다시 잰다.
+ *     listContinue 면 «- »·«• »·«숫자. » 줄 끝 Enter 에 다음 기호를 잇는다(Shift+Enter·한글 조합 중 Enter 는 그냥 줄바꿈).
+ *   읽기 전용 — 같은 모양의 글 요소에 ListText 로 목록을 그린다.
+ */
+function SnippetTextField({ readOnly, value, className, ariaLabel, listContinue = false, onValueChange, maxLength, ...rest }) {
+  const ref = useRef(null);
+  const caretRef = useRef(null);
+  const fit = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    // 칸은 테두리까지 높이에 넣는 상자다 — scrollHeight 에 위아래 테두리를 더해야 칸 안에 스크롤이 안 남는다.
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+  }, []);
+  useLayoutEffect(() => {
+    if (readOnly) return;
+    fit();
+    const el = ref.current;
+    if (el && caretRef.current != null) {
+      el.selectionStart = caretRef.current;
+      el.selectionEnd = caretRef.current;
+      caretRef.current = null;
+    }
+  }, [value, readOnly, fit]);
+  useEffect(() => {
+    const el = ref.current;
+    if (readOnly || !el || typeof ResizeObserver === 'undefined') return undefined;
+    let lastWidth = null;
+    const ro = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect?.width;
+      if (width === lastWidth) return;
+      lastWidth = width;
+      fit();
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [readOnly, fit]);
+
+  if (readOnly) {
+    return (
+      <ListText
+        text={value}
+        className={`${className} tl-snippet-readtext`}
+        role="textbox"
+        aria-readonly="true"
+        aria-multiline="true"
+        aria-label={ariaLabel}
+      />
+    );
+  }
+  const handleKeyDown = (e) => {
+    if (!listContinue || e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || !isEnterKey(e)) return;
+    const el = e.currentTarget;
+    const next = continueListText(value, el.selectionStart, el.selectionEnd);
+    if (!next || (maxLength != null && next.value.length > maxLength)) return;
+    e.preventDefault();
+    caretRef.current = next.caret;
+    onValueChange(next.value);
+  };
+  return (
+    <textarea
+      ref={ref}
+      className={`${className} is-autogrow`}
+      rows={1}
+      aria-label={ariaLabel}
+      value={value}
+      maxLength={maxLength}
+      onChange={(e) => onValueChange(e.target.value)}
+      onKeyDown={handleKeyDown}
+      {...rest}
+    />
+  );
+}
 
 // 기존 스니핏을 수정할 때 prefill 하려면 initial 에 { summary, tags,
 // sections:{what,why,value,highlights,lowlights} } 모양으로 넘긴다.
@@ -1025,18 +1133,19 @@ export default function SnippetModal({
                 }}
               >
                 <div className="tl-snippet-field-head">
-                  <div className="tl-snippet-field-label">
-                    {s.label}
+                  <FieldLabel title={sectionText(s.key).title} en={s.label}>
                     <span className="tl-snippet-label-hint">{sectionText(s.key).hint}</span>
-                  </div>
+                  </FieldLabel>
                   {renderMark(s.key)}
                 </div>
-                <textarea
+                <SnippetTextField
                   className={`tl-snippet-textarea${markClass(s.key)}`}
+                  ariaLabel={sectionText(s.key).title}
                   placeholder={readOnly ? undefined : sectionText(s.key).placeholder}
                   readOnly={readOnly}
+                  listContinue
                   value={sectionTexts[s.key]}
-                  onChange={(e) => setSectionText(s.key, e.target.value)}
+                  onValueChange={(v) => setSectionText(s.key, v)}
                   onCompositionStart={handleCompositionStart}
                   onCompositionEnd={handleCompositionEnd}
                   onBlur={handleFieldBlur}
@@ -1066,8 +1175,7 @@ export default function SnippetModal({
               }}
             >
               <div className="tl-snippet-field-head tl-snippet-health-head">
-                <div className="tl-snippet-field-label">
-                  Health Check
+                <FieldLabel title={T.healthTitle} en="Health Check">
                   {healthScore != null && (
                     // PW-1388 — 이름표도 선택된 칸(반올림)과 같은 값으로 읽는다. 6.7 이면 칸은 7 인데 이름표만 «힘듦»이 된다.
                     <span
@@ -1076,7 +1184,7 @@ export default function SnippetModal({
                       {healthLabel(Math.round(healthScore), T.healthWords)}
                     </span>
                   )}
-                </div>
+                </FieldLabel>
                 <div
                   className="tl-snippet-health-scores"
                   role="radiogroup"
@@ -1107,12 +1215,13 @@ export default function SnippetModal({
                 </div>
               </div>
               {(!compactRead || healthNote.trim() !== '') && (
-              <textarea
+              <SnippetTextField
                 className="tl-snippet-textarea"
+                ariaLabel={T.healthTitle}
                 placeholder={readOnly ? undefined : T.healthReasonPlaceholder}
                 readOnly={readOnly}
                 value={healthNote}
-                onChange={(e) => setHealthNote(e.target.value)}
+                onValueChange={setHealthNote}
                 onCompositionStart={handleCompositionStart}
                 onCompositionEnd={handleCompositionEnd}
                 onBlur={handleFieldBlur}
@@ -1130,10 +1239,9 @@ export default function SnippetModal({
               }}
             >
               <div className="tl-snippet-field-head">
-                <div className="tl-snippet-field-label">
-                  Summary
+                <FieldLabel title={T.summaryTitle} en="Summary">
                   {!readOnly && <span className="tl-snippet-label-hint">{T.summaryHint}</span>}
-                </div>
+                </FieldLabel>
                 {renderMark('summary')}
                 {!readOnly && (
                 <button
@@ -1163,14 +1271,15 @@ export default function SnippetModal({
                 </div>
               )}
               {noticeAt('summary')}
-              <textarea
+              <SnippetTextField
                 className={`tl-snippet-textarea${markClass('summary')}`}
+                ariaLabel={T.summaryTitle}
                 placeholder={readOnly ? undefined : summaryReady ? T.summaryReadyPlaceholder : T.summaryPlaceholder}
                 readOnly={readOnly}
                 value={summary}
-                onChange={(e) => {
-                  setSummary(e.target.value);
-                  clearMarkIfEmptied('summary', !e.target.value.trim());
+                onValueChange={(v) => {
+                  setSummary(v);
+                  clearMarkIfEmptied('summary', !v.trim());
                 }}
                 onCompositionStart={handleCompositionStart}
                 onCompositionEnd={handleCompositionEnd}
@@ -1205,10 +1314,9 @@ export default function SnippetModal({
               }}
             >
               <div className="tl-snippet-field-head">
-                <div className="tl-snippet-field-label">
-                  Tags
+                <FieldLabel title={T.tagsTitle} en="Tags">
                   {!readOnly && <span className="tl-snippet-label-hint">{T.tagsHint}</span>}
-                </div>
+                </FieldLabel>
                 {renderMark('tags')}
                 {!readOnly && (
                 <button

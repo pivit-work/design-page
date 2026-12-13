@@ -1,3 +1,4 @@
+import ListText from '../snippet/ListText.jsx';
 import { useLayoutEffect, useRef, useState } from 'react';
 import ModalLayer from '../shared/ModalLayer.jsx';
 import { CloseGlyph } from '../shared/lineIcons.jsx';
@@ -127,7 +128,7 @@ export default function SnippetDetailModal({ snippet, anchorRect, onClose, onOpe
 
           {/* 본문 — 권한에 따라 요약만 올 수도 있다 */}
           {snippet.text ? (
-            <p className="tl-snippet-detail-text">{snippet.text}</p>
+            <ListText className="tl-snippet-detail-text" text={snippet.text} />
           ) : (
             <p className="tl-snippet-detail-empty">
               {snippet.emptyText || '내용이 비어 있습니다.'}

@@ -1,3 +1,4 @@
+import ListText from '../snippet/ListText.jsx';
 import { useState } from 'react';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Icon from '../shared/Icon.jsx';
@@ -145,7 +146,7 @@ export default function TeamSnippetFeed({ teamEmpty, byDate, byKr, memberFilter,
                 </div>
                 {item.warning && <div className="mgr-ts-warning">⚠ {item.warning}</div>}
                 <div className="mgr-ts-card-body">
-                  <p className="mgr-ts-card-text">{item.text}</p>
+                  <ListText className="mgr-ts-card-text" text={item.text} />
                   <div className="mgr-ts-tags">
                     {item.tags.map((tag) => <StatusBadge key={tag} className="mgr-ts-tag">#{tag}</StatusBadge>)}
                   </div>
@@ -210,7 +211,7 @@ export default function TeamSnippetFeed({ teamEmpty, byDate, byKr, memberFilter,
                       <span className="mgr-ts-krsnippet-date">{item.date}</span>
                       <ScoreChip score={item.score} tone={item.tone} />
                     </div>
-                    <p className="mgr-ts-krsnippet-text">{item.text}</p>
+                    <ListText className="mgr-ts-krsnippet-text" text={item.text} />
                   </div>
                 </div>
               ))}

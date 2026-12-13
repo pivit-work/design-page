@@ -1,3 +1,4 @@
+import ListText from '../snippet/ListText.jsx';
 import { memberTokenPalette } from './constants.js';
 import { useTimelineLabels } from './timelineLabels.js';
 
@@ -73,7 +74,8 @@ export default function SnippetBlock({ snippet, member, left, top, width, height
             </span>
           )}
         </span>
-        <span className="tl-snippet-text">{snippet.text}</span>
+        {/* 버튼 안이라 span 으로만 목록을 그린다 (PW-3855) — 줄 자르기는 .tl-snippet-text 그대로 */}
+        <ListText as="span" inline className="tl-snippet-text" text={snippet.text} />
       </span>
     </button>
   );
