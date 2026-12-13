@@ -824,6 +824,11 @@ export default function OneOnOneMemberMeetingsCanvas({
   recordEdit,
   /** 액션아이템 마감 배지 `(item) => ({ label, tone })` — 액션 아이템 화면과 같은 배지 (PW-2471). 없으면 마감 칸을 그리지 않는다. */
   deadlineOf,
+  /**
+   * 회차 화면(회의록·대화 분석) 맨 위 안내 한 줄 노드 — 읽기 전용 회차의 «이 1on1 은 읽기 전용입니다…» 처럼
+   * 끝난 1on1 화면 맨 위와 같은 줄을 호스트가 넘긴다(pivit-work PW-3780 · policy §21.7). 목록·불러오는 중·실패에는 그리지 않는다.
+   */
+  notice = null,
 }) {
   const L = mergeLabels(DEFAULT_LABELS, labels);
   const I = { ...DEFAULT_ICONS, ...(icons || {}) };
@@ -836,6 +841,7 @@ export default function OneOnOneMemberMeetingsCanvas({
     <main className="ono-mem">
       {/* 복귀 버튼은 하나다 — 회의록·대화 분석에서는 같은 자리가 「지난 회의 리스트」로 바뀐다
           (policy §10.8.2 컨텍스트 바). 불러오는 중·실패에는 하위 화면이 없으므로 대시보드다. */}
+      {notice && screen !== 'list' && !loading && !error ? notice : null}
       {screen !== 'list' && !loading && !error ? (
         <button type="button" className="ono-mem-back ono-past-top-back" onClick={onBackToList}>
           <Icon src={I.back} size={14} color="currentColor" baseUrl={baseUrl} />
