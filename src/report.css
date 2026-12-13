@@ -312,6 +312,8 @@
   font-size: 15px;
   font-weight: 700;
   line-height: 22px;
+  /* 값이 없으면 공란(pivit-work PW-3482) — 빈 칸도 한 줄 높이를 지켜 옆 칸과 이름 줄이 맞게 */
+  min-height: 22px;
   color: var(--text-primary);
 }
 .report-mrow-stat-note {
