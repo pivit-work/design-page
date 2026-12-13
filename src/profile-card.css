@@ -496,6 +496,13 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* 직급 역전으로 막힌 값 — 자물쇠 + «열람 권한 없음» (pivit-work PW-3804 · 근태 현황 표의 잠긴 값과 같은 모양) */
+.profile-row-locked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-secondary);
+}
 /* 줄 옆 작은 버튼 (PW-1094 — 직함 줄의 [고치기]). 디자이너가 그린 1on1 준비 화면의 [수정]
    (one_on_one.css .ono-start-edit-btn, stesslee fc27cec8) 값 그대로. */
 .profile-row-action {

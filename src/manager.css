@@ -64,6 +64,7 @@
 }
 
 .manager-team-meta {
+  align-self: stretch;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -72,11 +73,31 @@
   white-space: nowrap;
 }
 
-/* «팀원 ∙ N명» 줄의 오른쪽 끝 칸 (pivit-work PW-3804 · 매니저 뷰 §2-1-A) */
-.manager-team-meta-end {
+/* «팀원 ∙ N명» 줄 오른쪽 끝 글자 링크 — 14/600 · 배경 · 테두리 없음 (pivit-work PW-3804 · 매니저 뷰 §2-1-A) */
+.manager-team-meta-link {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-text-sm);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.manager-team-meta-link:hover {
+  color: var(--text-primary);
+}
+
+.manager-team-meta-link:focus-visible {
+  outline: 2px solid var(--border-brand, currentColor);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .manager-team-meta-label {

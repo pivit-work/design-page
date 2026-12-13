@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import Icon from '../shared/Icon.jsx';
+import { LockGlyph } from '../shared/lineIcons.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import ProfileCardFrame from '../profile/ProfileCardFrame.jsx';
 import ProfileCardHeader from '../profile/ProfileCardHeader.jsx';
@@ -97,7 +98,20 @@ export default function ProfileModal({
   const hrSections = (hr?.sections ?? []).map((s) => ({
     key: s.key,
     label: s.title,
-    rows: (s.rows ?? []).map((r) => ({ key: r.key, label: r.label, content: r.value, action: r.action })),
+    // `locked` — 직급 역전으로 값이 막힌 줄은 값 앞에 자물쇠(pivit-work PW-3804 · spec-access-control §4-2)
+    rows: (s.rows ?? []).map((r) => ({
+      key: r.key,
+      label: r.label,
+      content: r.locked ? (
+        <span className="profile-row-locked">
+          <LockGlyph size={14} aria-hidden="true" />
+          {r.value}
+        </span>
+      ) : (
+        r.value
+      ),
+      action: r.action,
+    })),
   }));
 
   return (
