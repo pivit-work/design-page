@@ -204,7 +204,7 @@ function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon
         <Button variant="ghost" onClick={onComingSoon}>{labels.swipeToShortcuts}</Button>
         <span data-testid="heypv-powered-by" style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-sm)', fontSize: 'var(--font-size-text-xs)', color: 'var(--text-secondary)' }}>
           {labels.poweredBy}
-          <img src="/logo.svg" alt={labels.pivit} style={{ display: 'block', height: 15, width: 'auto', filter: 'brightness(0) invert(1)', opacity: 0.62 }} />
+          <img src="/brand/palbit/logo-white.png" alt={labels.pivit} style={{ display: 'block', height: 15, width: 'auto', opacity: 0.62 }} />
         </span>
       </footer>
     </>

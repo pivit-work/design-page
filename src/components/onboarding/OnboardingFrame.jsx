@@ -20,15 +20,15 @@ import assetUrl from '../shared/assetUrl.js';
  */
 
 /**
- * 정식 로고(logo.svg · 아이콘+글자 · 원래 색) — 위쪽 머리 왼쪽 끝 자리.
- * 높이 24(진행 표시 원과 같음) · 폭 약 68(기획서 entry §1 «폭 100 이하»).
+ * 확정 PALBIT 로고(brand/palbit/logo-black.png · 심볼+글자) — 위쪽 머리 왼쪽 끝 자리.
+ * 높이 27 · 폭 약 87(기획서 entry §1 «폭 100 이하» · §3 로고 행 «logo-black 높이 27» · PW-3859).
  * `ghost` 는 가운데 정렬용 보이지 않는 짝이다.
  */
 function OnbLogo({ baseUrl, ghost = false }) {
   return ghost ? (
     <span className="onb-logo is-ghost" aria-hidden />
   ) : (
-    <img className="onb-logo" src={assetUrl(baseUrl, 'logo.svg')} alt="Pivit" data-testid="onboarding-logo" />
+    <img className="onb-logo" src={assetUrl(baseUrl, 'brand/palbit/logo-black.png')} alt="PALBIT" data-testid="onboarding-logo" />
   );
 }
 
@@ -73,9 +73,9 @@ export function OnboardingBrandPanel({ eyebrow, title, subtitle, pills = [], tes
       <div className="onb-panel-grid" aria-hidden />
       <div className="onb-panel-glow" aria-hidden />
       <div className="onb-panel-body">
-        {/* 정식 로고를 흰색으로 — 로그인 화면 왼쪽 패널 로고와 같은 처리(PW-2222) */}
+        {/* 어두운 패널이라 확정 로고의 흰 판(logo-white · PW-3859) */}
         <div className="onb-panel-logo">
-          <img src={assetUrl(baseUrl, 'logo.svg')} alt="Pivit" data-testid="onboarding-panel-logo" />
+          <img src={assetUrl(baseUrl, 'brand/palbit/logo-white.png')} alt="PALBIT" data-testid="onboarding-panel-logo" />
         </div>
         <div className="onb-panel-copy">
           {eyebrow && <p className="onb-panel-eyebrow">{eyebrow}</p>}

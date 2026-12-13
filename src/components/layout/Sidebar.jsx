@@ -98,7 +98,7 @@ export default function Sidebar({
   } else {
     logoImg = (
       <>
-        <span className="logo-mark logo-pivit" role="img" aria-label="Pivit" style={maskOf('logo.svg')} />
+        <span className="logo-mark logo-pivit" role="img" aria-label="PALBIT" style={maskOf('brand/palbit/logo-black.png')} />
         {betaMark}
       </>
     );
@@ -174,7 +174,7 @@ export default function Sidebar({
           {hasCompanyLogo && (
             <div className="sidebar-powered" data-testid="sidebar-powered-by">
               <span className="sidebar-powered-label">{poweredByLabel}</span>
-              <span className="logo-mark sidebar-powered-logo" role="img" aria-label="Pivit" style={maskOf('logo.svg')} />
+              <span className="logo-mark sidebar-powered-logo" role="img" aria-label="PALBIT" style={maskOf('brand/palbit/logo-black.png')} />
               {betaMark}
             </div>
           )}
