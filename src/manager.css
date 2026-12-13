@@ -72,6 +72,13 @@
   white-space: nowrap;
 }
 
+/* «팀원 ∙ N명» 줄의 오른쪽 끝 칸 (pivit-work PW-3804 · 매니저 뷰 §2-1-A) */
+.manager-team-meta-end {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+}
+
 .manager-team-meta-label {
   font-weight: 700;
   color: var(--text-secondary);

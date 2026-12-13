@@ -24,6 +24,8 @@ import Icon from '../shared/Icon.jsx';
 export default function ManagerCanvas({
   /** 제목 바로 오른쪽 «?» 튜토리얼 도움말 버튼 (pivit-work PW-2430). 안 주면 지금과 같다. */
   titleHelp,
+  /** «팀원 ∙ N명» 줄의 오른쪽 끝 — 세 탭이 함께 쓰는 줄의 이동 링크 자리(pivit-work PW-3804 · 매니저 뷰 §2-1-A «근태 현황 →»). 안 주면 지금과 같다. */
+  teamMetaEnd,
   tabs = [],
   activeTab,
   onTabChange,
@@ -180,7 +182,7 @@ export default function ManagerCanvas({
           ))}
           {titleHelp}
         </div>
-        {(teamMemberCount != null || scopeFilter) && (
+        {(teamMemberCount != null || scopeFilter || teamMetaEnd) && (
           <div className="manager-team-meta">
             {teamMemberCount != null && (
               <>
@@ -206,6 +208,7 @@ export default function ManagerCanvas({
                 <span>{scopeNotice}</span>
               </span>
             )}
+            {teamMetaEnd && <span className="manager-team-meta-end">{teamMetaEnd}</span>}
           </div>
         )}
       </header>
