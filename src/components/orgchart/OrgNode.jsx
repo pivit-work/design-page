@@ -106,6 +106,22 @@ export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, 
   // 회사 카드에서 그 카드로 선 하나, 대표끼리는 선이 없다(BezierConnectors 가 `is-ceo-row` 를 본다). 여러 명 카드 모양은 디자이너 시안 전이다.
   // 대표만 선 카드일 때만 — 회사 단위 없는 옛 조직처럼 구성원이 함께 실린 카드는 세로 줄을 그대로 둔다.
   const ceoRow = (node.members || []).length > 1 && node.members.every((m) => m.isCeo);
+  // 대표와 구성원이 한 카드에 실린 경우(회사 단위 없는 옛 조직 · As Of 오늘 회사 칸) — 맨 앞 대표들만 카드 한 장으로 묶고
+  // 나머지 구성원은 그 아래 세로 줄 그대로. 대표가 한 명이면 묶지 않는다.
+  let leadingCeos = 0;
+  if (members && !ceoRow) {
+    while (leadingCeos < members.shown.length && members.shown[leadingCeos].m.isCeo) leadingCeos++;
+  }
+  const ceoGroup = leadingCeos >= 2 ? members.shown.slice(0, leadingCeos) : null;
+  const restShown = ceoGroup ? members.shown.slice(leadingCeos) : members ? members.shown : [];
+  const renderMember = ({ m, i }) => (
+    <React.Fragment key={`${node.id}_${m.name}_${i}`}>
+      {isDropTarget && dropTarget.insertIndex === i && (
+        <div className="drop-indicator" />
+      )}
+      <MemberCard member={m} parentId={node.id} index={i} showWorkHours={showWorkHours} showVacation={showVacation} showGrade={showGrade} editMode={editMode} adminMode={adminMode} baseUrl={baseUrl} onMemberClick={onMemberClick} />
+    </React.Fragment>
+  );
   const directs = splitByDensity(directReports, density, L, node.directReportsSummary);
 
   return (
@@ -125,14 +141,12 @@ export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, 
       />
       {members && !isCollapsed && (members.shown.length > 0 || members.summary || isDropTarget) && (
         <div className={`members-list ${isDropTarget ? 'drop-target' : ''}${ceoRow ? ' is-ceo-row' : ''}`} data-testid={ceoRow ? 'org-ceo-card' : undefined}>
-          {members.shown.map(({ m, i }) => (
-            <React.Fragment key={`${node.id}_${m.name}_${i}`}>
-              {isDropTarget && dropTarget.insertIndex === i && (
-                <div className="drop-indicator" />
-              )}
-              <MemberCard member={m} parentId={node.id} index={i} showWorkHours={showWorkHours} showVacation={showVacation} showGrade={showGrade} editMode={editMode} adminMode={adminMode} baseUrl={baseUrl} onMemberClick={onMemberClick} />
-            </React.Fragment>
-          ))}
+          {ceoGroup && (
+            <div className="is-ceo-group" data-testid="org-ceo-card">
+              {ceoGroup.map(renderMember)}
+            </div>
+          )}
+          {restShown.map(renderMember)}
           {isDropTarget && dropTarget.insertIndex >= node.members.length && (
             <div className="drop-indicator" />
           )}
