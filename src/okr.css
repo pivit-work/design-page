@@ -291,6 +291,8 @@ body:has(.okr-tab-header.is-actions-below) :is(.okr-header-actions, .okr-write-b
 .okr-status-text.is-warning { color: var(--utility-warning-500); }
 .okr-status-text.is-error { color: var(--utility-error-500); }
 .okr-status-text.is-success { color: var(--utility-success-500); }
+/* 작성 창 KR 카드 안의 상태 줄([✦ 개선] 실패·«현재» 비움 안내)은 좁은 폭에서 카드 밖으로 넘치지 않게 줄을 바꾼다 (pivit-work PW-3045). */
+.okr-cf-kr-card .okr-status-text { white-space: normal; }
 
 /* 테이블 헤더 */
 /* 칸 이름은 아래 줄의 Weight(105px·가운데)·PIC(140px·왼쪽 32px 띄움) 칸과 같은 자리에 선다 (PW-2061).

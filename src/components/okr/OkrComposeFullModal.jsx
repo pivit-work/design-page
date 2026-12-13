@@ -29,7 +29,9 @@ import Spinner from '../shared/Spinner.jsx';
  * KR 마다 실행 항목(Initiative) 편집 블록을 둔다 — okr-policy §4A · okr-spec §3.7 (PW-501).
  *
  * onSubmit(objectives): objectives = [{ id?, title, weight, ownerId?(showObjectiveOwner 일 때), comOkr?, krs: [{ id?,
- *   title, target, unit, inputType('percent'|'binary'|'count'), weight, parentKrIds? }] }]
+ *   title, target, unit, inputType('percent'|'binary'|'count'), weight, parentKrIds?, currentReset? }] }]
+ *   currentReset: true 는 [✦ 개선]·[달성 방식]이 단위를 저장돼 있던 것과 다르게 바꿔 «현재»를 0 으로 비운 행에만 싣는다(okr-policy §5.3 · pivit-work PW-3045) —
+ *   소비 측은 그 행의 «현재»를 0 으로 저장하고, 없으면 «현재»를 건드리지 않는다. 편집 진입 KR 의 «현재»는 initialObjectives krs[].current 로 받는다.
  *
  * 상위 KR 참조는 **`parentKrIds: string[]`** 다 (0~다, N:M). 한 KR 이 상위 성과
  * 여러 곳에 기여하는 것이 정상이라 단일값으로 두면 그중 하나를 임의로 버린다.
@@ -70,6 +72,7 @@ const DEFAULT_LABELS = {
   krGenStale: '제목이 바뀌어 AI KR 을 넣지 않았습니다. 다시 눌러 주세요.',
   // ✦ 개선을 기다리는 사이 그 KR 내용을 고쳤다 — 고친 글을 옛 글 기준 결과로 덮지 않는다(PW-2215).
   krRefineStale: 'KR 내용이 바뀌어 AI 개선을 넣지 않았습니다. 다시 눌러 주세요.',
+  krCurrentCleared: '측정 기준이 바뀌어 현재 값을 비웠습니다. 새 기준으로 다시 적어 주세요.',
   // ── 아래는 창 안 나머지 문구 전부 (pivit-work PW-2216) — 영어 화면에서도 이 창이 한국어로 남아
   // 소비자가 전부 덮을 수 있게 열었다. 미주입 시 시안 그대로.
   initStatusTodo: '예정',
@@ -239,6 +242,13 @@ function seedObjective(o) {
       inputType: k.inputType ?? 'percent',
       weight: k.weight == null ? '' : String(k.weight),
       ownerId: k.ownerId ?? '',
+      // «현재»는 이 창에서 고치지 않는다 — [✦ 개선]이 단위를 바꿀 때 비웠다고 알릴지만 본다(PW-3045).
+      current: k.current == null ? 0 : Number(k.current) || 0,
+      // 저장돼 있던 단위·«현재» — 비울지는 이 값과 대 본다(지금 행의 단위가 아니라).
+      savedUnit: String(k.unit ?? '').trim(),
+      savedCurrent: k.current == null ? 0 : Number(k.current) || 0,
+      savedTarget: k.target,
+      savedInputType: k.inputType,
       // 하위호환 읽기 — 구 단일 필드는 원소 1개짜리 배열로 승격한다.
       parentKrIds: k.parentKrIds ?? (k.teamKrId ? [k.teamKrId] : []),
       initiatives: (k.initiatives ?? []).map((i) => ({
@@ -587,6 +597,16 @@ export default function OkrComposeFullModal({
    * 확인 단계를 두지 않는다 — 응답이 오면 바로 그 줄에 들어간다(§5.3 R-E6 ·
    * 2026-09-01 확정). 되돌림 비용이 「한 줄 다시 쓰기」라 확인 단계가 더 비싸다.
    */
+  // 단위가 저장돼 있던 단위와 달라지면 측정 기준이 바뀐 것 — «현재»를 0 으로 비운다(저장 때 currentReset).
+  // 저장돼 있던 단위로 돌아오면 «현재»도 되살린다. 단위가 같으면 그대로다(okr-policy §5.3 · pivit-work PW-3045).
+  // [✦ 개선]과 [달성 방식] 버튼이 함께 쓴다 — 방식 버튼도 단위를 «% · 개 · 완료»로 바꿔 옛 «현재»가 새 기준으로 읽힌다.
+  // 새로 더한 행은 저장된 «현재»가 없어 대 볼 것이 없다.
+  const currentForUnit = (row, nextUnit) => {
+    if (!row.id || nextUnit === undefined) return {};
+    const changed = String(nextUnit).trim() !== row.savedUnit;
+    return changed ? { current: 0, currentReset: true } : { current: row.savedCurrent, currentReset: false };
+  };
+
   const refineKr = async (objKey, kr) => {
     if (!onRefineKr || refiningKey || !kr.title.trim()) return;
     if (askAiClick && (await askAiClick('refine', objKey))) { setRefineError(null); return; }
@@ -618,6 +638,7 @@ export default function OkrComposeFullModal({
         setRefineError({ key: kr.key, message: L.krRefineStale });
         return;
       }
+      Object.assign(patch, currentForUnit(currentKr ?? kr, patch.unit));
       // 기다리는 사이 그 행을 지웠으면 key 가 없어 아무 행도 안 바뀐다(§5.3 R-E4).
       patchKr(objKey, kr.key, patch);
     } catch (error) {
@@ -773,6 +794,8 @@ export default function OkrComposeFullModal({
         // 빈 배열도 그대로 보낸다 — 「마지막 상위를 끊었다」는 의미 있는 값이라
         // undefined 로 접으면 소비 측이 "안 바뀜" 으로 읽어 연결이 살아남는다.
         parentKrIds: k.parentKrIds ?? [],
+        // [✦ 개선]이 «현재»를 비운 행만 싣는다 — 안 실으면 소비 측은 «현재»를 그대로 둔다(PW-3045).
+        ...(k.currentReset ? { currentReset: true } : {}),
         // 실행 항목은 **빈 행까지 그대로** 싣는다. 「내용이 빈 행은 저장하지 않는다」는
         // 규정(okr-policy §4A I-E1)은 소비 측이 판정한다 — 여기서 걸러 버리면 이미
         // 저장돼 있던 항목의 내용을 지운 것이 payload 에서 «사라진 것»과 구별되지 않아
@@ -1072,6 +1095,10 @@ export default function OkrComposeFullModal({
                       {refineError?.key === kr.key && (
                         <p className="okr-status-text is-error" role="alert">{refineError.message}</p>
                       )}
+                      {/* 저장돼 있던 «현재»가 0 이 아니던 행만 — 새 값은 진척 업데이트 창에서 적는다(이 창엔 «현재» 칸이 없다). */}
+                      {kr.currentReset && Number(kr.savedCurrent) !== 0 && (
+                        <p className="okr-status-text is-warning" role="status">{L.krCurrentCleared}</p>
+                      )}
                       <div className="okr-cf-methods">
                         {METHODS.map((method) => (
                           <button disabled={readOnly}
@@ -1079,11 +1106,21 @@ export default function OkrComposeFullModal({
                             className={`okr-cf-method${kr.inputType === method.key ? ' is-active' : ''}`}
                             key={method.key}
                             // «완료 여부»는 목표 1 고정이라 목표값 칸을 감춘다(okr-spec §3.1B).
-                            onClick={() => patchKr(objective.key, kr.key, {
-                              inputType: method.key,
-                              unit: method.unitKey ? L[method.unitKey] : '%',
-                              ...(method.key === 'binary' ? { target: 1 } : {}),
-                            })}
+                            onClick={() => {
+                              // 이미 고른 방식을 다시 누르면 아무것도 바꾸지 않는다 — 직접 적은 단위·«현재»를 지키려고(PW-3045).
+                              if (kr.inputType === method.key) return;
+                              const unit = method.unitKey ? L[method.unitKey] : '%';
+                              patchKr(objective.key, kr.key, {
+                                inputType: method.key,
+                                unit,
+                                ...(method.key === 'binary' ? { target: 1 } : {}),
+                                ...currentForUnit(kr, unit),
+                                // 잘못 «완료 여부»를 눌렀다 저장된 방식으로 돌아오면 목표도 되살린다(완료 여부가 목표를 1 로 바꿨으므로).
+                                ...(kr.id && method.key === kr.savedInputType && kr.inputType === 'binary'
+                                  ? { target: kr.savedTarget }
+                                  : {}),
+                              });
+                            }}
                           >
                             <p className="okr-cf-method-label">{L[method.labelKey]}</p>
                             <p className="okr-cf-method-desc">{L[method.descKey]}</p>
