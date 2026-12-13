@@ -153,7 +153,9 @@ export default function OkrResourceMyInput({
   // 근거 없는 위치에 "추정 10%" 가 서서, 사람이 그 눈금에 맞춰 값을 정하게 된다.
   // (KR·직접 입력 항목은 스니핏 태그 대상이 아니라 추정 자체가 없다.)
   const addEntry = (name, extra = {}) => {
-    if (!name || taken(name, extra.ref)) return;
+    // 직접 항목은 «이미 담김»을 이름으로 보지 않는다 — 중복은 customNameError 가 KR 행을 빼고 이미 봤다.
+    // 이름으로 보면 담긴 KR 행과 같은 이름이 안내 없이 무시된다(정책서 엣지 «KR 제목과 동일한 이름의 커스텀 항목 — 허용» · PW-3830).
+    if (!name || (extra.source !== 'custom' && taken(name, extra.ref))) return;
     const estimate = extra.estimate ?? null;
     setEntries((p) => [...p, {
       id: `rs-${extra.source ?? 'x'}-${extra.ref ?? name}`,
