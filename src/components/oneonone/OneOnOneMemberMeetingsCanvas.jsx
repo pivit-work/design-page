@@ -396,7 +396,7 @@ function ListScreen({
  * (녹음 없음) 구분할 수 없다. 표시 형태는 같은 캔버스의 근거 발췌 상태 표시
  * (`ono-mem-evidence-*`)를 그대로 쓴다 — 새 시각 요소를 만들지 않는다.
  */
-function TranscriptStatus({ status, retrying, error, onRetry, L }) {
+function TranscriptStatus({ status, retrying, error, onRetry, disabled = false, L }) {
   if (status === 'processing' || retrying) {
     return (
       <p className="ono-mem-evidence-status ono-mem-center" role="status" data-testid="ono-past-stt-processing">
@@ -414,6 +414,8 @@ function TranscriptStatus({ status, retrying, error, onRetry, L }) {
             type="button"
             className="ono-mem-evidence-retry"
             onClick={onRetry}
+            // 읽기 전용 회차(1on1 policy §21.7)는 호스트가 `transcription.disabled` 로 흐리게 잠근다 (pivit-work PW-3780).
+            disabled={disabled}
             data-testid="ono-past-stt-retry"
           >
             {L.transcriptRetry}
@@ -482,7 +484,7 @@ function TranscriptOffsetNotice({ session, L }) {
  */
 function PastTranscript({ session, L, icons, baseUrl, transcription, hit, containerRef }) {
   const lines = session.sttTranscript ?? [];
-  const { retrying = false, error = false, onRetry } = transcription || {};
+  const { retrying = false, error = false, onRetry, disabled = false } = transcription || {};
   return (
     <Section title={L.transcriptTitle} icon={icons.transcript} icons={icons} baseUrl={baseUrl}>
       {lines.length === 0 ? (
@@ -491,6 +493,7 @@ function PastTranscript({ session, L, icons, baseUrl, transcription, hit, contai
           retrying={retrying}
           error={error}
           onRetry={onRetry}
+          disabled={disabled}
           L={L}
         />
       ) : (

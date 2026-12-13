@@ -3144,6 +3144,11 @@ button.ono-add-modal-input { cursor: pointer; }
   color: var(--utility-blue-500);
   cursor: pointer;
 }
+/* 읽기 전용 회차(§21.7) — 같은 파일 `.ono-member-schedule-change:disabled` 와 같은 꺼진 모양 (pivit-work PW-3780) */
+.ono-mem-evidence-retry:disabled {
+  cursor: not-allowed;
+  color: var(--text-disabled);
+}
 
 /* ── 주제 입력 ── */
 .ono-mem-topics { display: flex; flex-wrap: wrap; gap: 6px; }
