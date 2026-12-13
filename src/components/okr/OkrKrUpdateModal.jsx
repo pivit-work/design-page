@@ -4,12 +4,14 @@ import ModalShell from '../shared/ModalShell.jsx';
 import FormField from '../shared/FormField.jsx';
 import TextArea from '../shared/TextArea.jsx';
 import Button from '../shared/Button.jsx';
+import SegmentedControl from '../shared/SegmentedControl.jsx';
 import LoadingState from '../shared/LoadingState.jsx';
 import { ModalDescription, NoteText, NoticeCard } from '../shared/SharedText.jsx';
 import { BellIcon, ChevronIcon } from './okrIcons.jsx';
 import { KR_UPDATE_DEFAULT_LABELS } from './okrKrUpdateLabels.js';
 import OkrKrContribution from './OkrKrContribution.jsx';
 import { contribValid, sameAllocation } from './okrKrContribution.js';
+import { CheckGlyph } from '../shared/lineIcons.jsx';
 
 
 /** 기획서의 코멘트 상한(okr-policy §4.1.2). 앱은 서버와 같은 값을 `detail.commentMaxLength` 로 넘긴다. */
@@ -19,7 +21,8 @@ const DEFAULT_COMMENT_MAX = 500;
  * OkrKrUpdateModal — Key Result 달성률 업데이트 모달.
  *
  * detail: { title, krLabel('KR #1-1'), method('개수 달성'), unit('개'),
- *   total, currentValue, aiValue?, aiMeta?('신뢰도 88% · 오늘 9:12') }
+ *   total, currentValue, aiValue?, aiMeta?('신뢰도 88% · 오늘 9:12'), binary? }
+ * binary(«완료 여부» KR)면 숫자 칸 대신 [미완]/[✓ 완료] 고르기를 두고 0·1 만 넘긴다(okr-policy §4.2 · pivit-work PW-3791).
  * AI 초안 카드는 aiValue 가 있을 때만 렌더한다(집계 데이터가 없으면 숨김).
  * 입력값 초기치는 currentValue → aiValue 순으로 채우고, 달성률(%)은
  * 입력값/목표로 자동 계산된다. 호스트가 detail.progressFor(값) 를 넘기면 그 값을
@@ -84,7 +87,9 @@ export default function OkrKrUpdateModal({ detail, icons, baseUrl = '', onClose,
     };
   }, [loadHistory]);
 
-  const numeric = Number(value) || 0;
+  // «완료 여부» KR 은 0(미완)·1(완료)만 넘긴다 — 숫자 칸 대신 고르기(okr-policy §4.2 · pivit-work PW-3791).
+  const binary = detail.binary === true;
+  const numeric = binary ? (Number(value) >= 1 ? 1 : 0) : Number(value) || 0;
   const percent = typeof detail.progressFor === 'function'
     ? detail.progressFor(numeric)
     : Math.min(Math.round((numeric / detail.total) * 100), 100);
@@ -145,6 +150,19 @@ export default function OkrKrUpdateModal({ detail, icons, baseUrl = '', onClose,
         </div>
       )}
 
+      {binary ? (
+        <SegmentedControl
+          block
+          equal
+          ariaLabel={L.binaryAria}
+          value={String(numeric)}
+          onChange={(v) => setValue(v)}
+          items={[
+            { value: '0', label: L.binaryNotDone, disabled: saving, testId: 'okr-kru-binary-0' },
+            { value: '1', label: <><CheckGlyph size={12} aria-hidden="true" /> {L.binaryDone}</>, disabled: saving, testId: 'okr-kru-binary-1' },
+          ]}
+        />
+      ) : (
       <div className="okr-kru-input-row">
         <input
           className="okr-kru-input"
@@ -155,6 +173,7 @@ export default function OkrKrUpdateModal({ detail, icons, baseUrl = '', onClose,
         <span className="okr-kru-total">/ {detail.total}</span>
         <span className="okr-kru-percent">{percent}%</span>
       </div>
+      )}
 
       <FormField
         label={L.comment}

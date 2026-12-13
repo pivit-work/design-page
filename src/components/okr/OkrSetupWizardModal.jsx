@@ -4,12 +4,13 @@ import { useAiClickGate } from './useAiClickGate.js';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Icon from '../shared/Icon.jsx';
 import AiMark from '../shared/AiMark.jsx';
-import { AlertTriangleGlyph } from '../shared/lineIcons.jsx';
+import { AlertTriangleGlyph, CheckGlyph } from '../shared/lineIcons.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
 import SearchSelect from '../shared/SearchSelect.jsx';
 import Button from '../shared/Button.jsx';
 import { isNotifiedFailure } from '../shared/notifiedFailure.js';
 import TextInput from '../shared/TextInput.jsx';
+import SegmentedControl from '../shared/SegmentedControl.jsx';
 import OkrMemberPicker from './OkrMemberPicker.jsx';
 
 /**
@@ -149,6 +150,9 @@ const DEFAULT_LABELS = {
   krRemove: 'KR 삭제',
   current: '현재',
   currentAria: '현재값',
+  // «완료 여부» KR 의 «현재» 고르기 (okr-policy §4.2 · pivit-work PW-3791)
+  binaryNotDone: '미완',
+  binaryDone: '완료',
   target: '목표',
   targetAria: '목표값',
   unit: '단위',
@@ -398,7 +402,10 @@ export default function OkrSetupWizardModal({
         objective: objective.trim(),
         krs: krs.map((k) => ({
           title: k.title.trim(), type: k.type,
-          target: Number(k.target) || 0, current: Number(k.current) || 0, unit: k.unit,
+          target: Number(k.target) || 0,
+          // «완료 여부»는 0·1 만 저장된다 — 서버가 다른 값을 거절한다(pivit-work PW-3791).
+          current: k.type === 'boolean' ? (Number(k.current) >= 1 ? 1 : 0) : Number(k.current) || 0,
+          unit: k.unit,
           ownerId: k.ownerId ?? '',
         })),
       });
@@ -720,8 +727,22 @@ export default function OkrSetupWizardModal({
                   </div>
                   <div className="okr-cf-kr-meta">
                     <span className="okr-cf-unit">{L.current}</span>
-                    <TextInput readOnly={readOnly} className="okr-cf-input is-sm" type="number" value={k.current} placeholder={L.current} aria-label={L.currentAria}
-                      onChange={(e) => patchKr(k.id, { current: e.target.value })} />
+                    {/* «완료 여부»는 숫자 대신 [미완]/[✓ 완료] 고르기(okr-policy §4.2 · pivit-work PW-3791) —
+                        숫자 칸이면 «이탈률 3% 이하 달성»에 이탈률 5 가 들어가 완료로 저장됐다. */}
+                    {k.type === 'boolean' ? (
+                      <SegmentedControl
+                        ariaLabel={L.currentAria}
+                        value={Number(k.current) >= 1 ? '1' : '0'}
+                        onChange={(v) => patchKr(k.id, { current: Number(v) })}
+                        items={[
+                          { value: '0', label: L.binaryNotDone, disabled: readOnly, testId: 'okr-wz-kr-binary-0' },
+                          { value: '1', label: <><CheckGlyph size={12} aria-hidden="true" /> {L.binaryDone}</>, disabled: readOnly, testId: 'okr-wz-kr-binary-1' },
+                        ]}
+                      />
+                    ) : (
+                      <TextInput readOnly={readOnly} className="okr-cf-input is-sm" type="number" value={k.current} placeholder={L.current} aria-label={L.currentAria}
+                        onChange={(e) => patchKr(k.id, { current: e.target.value })} />
+                    )}
                     {/* «완료 여부»는 목표 1 고정이라 칸을 감춘다(okr-spec §3.1B). */}
                     {k.type !== 'boolean' && (
                       <>
