@@ -3614,6 +3614,48 @@
   box-sizing: border-box;
 }
 
+/* 글 길이만큼 늘어나는 칸 (pivit-work PW-3855 · 기획서 작성 화면 정책 §2-1 «칸 높이») — 높이는 컴포넌트가 잰다.
+   최소 높이(144)·모양은 위 .tl-snippet-textarea 그대로, 끌어 바꾸는 손잡이와 칸 안 스크롤만 없앤다
+   (디자이너 회의록 요약 칸 .mtg-record-summary-input 과 같은 방식). */
+.tl-snippet-textarea.is-autogrow {
+  resize: none;
+  overflow: hidden;
+}
+
+/* 읽기 전용 창의 칸 글 (PW-3855) — 고칠 수 없는 칸은 글 요소로 그려 목록을 보인다. 모양은 .tl-snippet-textarea 그대로 */
+.tl-snippet-readtext {
+  overflow-wrap: anywhere;
+}
+
+/* 칸 제목 뒤 영문 이름 (PW-3855) — 글씨는 같이 붙는 .tl-snippet-label-hint 그대로, 이름이 두 줄로 갈라지지 않게만 */
+.tl-snippet-label-en {
+  white-space: nowrap;
+}
+
+/* 스니핏 본문 목록 — ListText (PW-3855 · 정책서 §2-1 «목록 쓰기» ②).
+   글씨·줄 간격·색은 놓인 자리 값을 물려받고, 목록은 디자이너 주간 회고 목록(.tl-weekly-note-list ·
+   .tl-weekly-recommend-list)처럼 들여쓰기 20 · 바깥 여백 0 만 더한다. 쓴 줄바꿈은 그대로 보인다. */
+.dp-list-text {
+  white-space: pre-wrap;
+}
+.dp-list-text-block {
+  display: block;
+}
+.dp-list-text-list {
+  display: block;
+  margin: 0;
+  padding-left: var(--spacing-2xl);
+}
+.dp-list-text-list.is-ul {
+  list-style: disc;
+}
+.dp-list-text-list.is-ol {
+  list-style: decimal;
+}
+.dp-list-text-item {
+  display: list-item;
+}
+
 .tl-snippet-textarea::placeholder {
   color: var(--text-placeholder);
   white-space: pre-line;
@@ -5104,6 +5146,10 @@
   line-height: 24px;
   font-weight: 600;
   color: var(--text-primary);
+  /* 회사가 정한 긴 제목(40자 · pivit-work PW-3857)이 닫기 X(오른쪽 12 + 44) 밑으로 들어가지 않게 —
+     기본 제목(15자)은 이 폭 안에 한 줄로 들어가 모양이 그대로다 */
+  padding-right: var(--spacing-4xl);
+  overflow-wrap: anywhere;
 }
 
 .tl-snippet-prompt-desc {
@@ -5112,6 +5158,9 @@
   line-height: 20px;
   font-weight: 400;
   color: var(--text-secondary);
+  /* 회사 문구의 줄바꿈을 그대로 보인다(pivit-work PW-3857 · 작성 정책서 §2-2 A) — 한 줄 문구는 모양이 그대로다 */
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .tl-snippet-prompt-actions {

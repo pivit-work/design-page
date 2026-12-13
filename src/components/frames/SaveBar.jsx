@@ -14,13 +14,21 @@ import { FRAME_NO_SHRINK, FRAME_TEXT_WRAP } from './frameValues.js';
  * @param {object} props
  * @param {import('react').ReactNode} [props.hint] 안내 한 줄(바뀐 칸 수 · 저장 전 알림 등)
  * @param {import('react').ReactNode} props.actions [저장] · [되돌리기] 자리
+ * @param {'faint'|'read'|'error'} [props.hintTone='faint'] 안내 색. 기본은 디자이너 창 발 줄 안내색(흐림).
+ *   꼭 읽을 안내는 'read'(--text-secondary), 저장 실패 같은 경고는 'error'(오류 글씨색 · 화면 읽기에 바로 알림) — pivit-work PW-3857
+ * @param {string} [props.hintTestId]
  * @param {string} [props.testId]
  */
-export function SaveBar({ hint, actions, testId }) {
+export function SaveBar({ hint, hintTone = 'faint', hintTestId, actions, testId }) {
   return (
     <div style={BAR_STYLE} data-testid={testId}>
       {hint ? (
-        <p className="okr-wz-footer-hint" style={HINT_STYLE}>
+        <p
+          className="okr-wz-footer-hint"
+          style={HINT_TONE_STYLE[hintTone] ?? HINT_STYLE}
+          role={hintTone === 'error' ? 'alert' : undefined}
+          data-testid={hintTestId}
+        >
           {hint}
         </p>
       ) : (
@@ -31,7 +39,13 @@ export function SaveBar({ hint, actions, testId }) {
   );
 }
 
-const BAR_STYLE = { display: 'flex', alignItems: 'center', gap: 'var(--spacing-lg)', minWidth: 0 };
+// 폭 100% — 창 발 줄(.tl-group-modal-actions 가로 줄) 안에 놓여도 왼쪽 안내가 남은 폭을 채운다(세로로 쌓인 자리에서는 모양 그대로 · PW-3857)
+const BAR_STYLE = { display: 'flex', alignItems: 'center', gap: 'var(--spacing-lg)', minWidth: 0, width: '100%' };
 const HINT_STYLE = { ...FRAME_TEXT_WRAP, margin: 0 };
+const HINT_TONE_STYLE = {
+  faint: HINT_STYLE,
+  read: { ...HINT_STYLE, color: 'var(--text-secondary)' },
+  error: { ...HINT_STYLE, color: 'var(--colors-text-textErrorPrimary, #d92d20)' },
+};
 const SPACER_STYLE = { flex: 1 };
 const ACTIONS_STYLE = { ...FRAME_NO_SHRINK, display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)' };

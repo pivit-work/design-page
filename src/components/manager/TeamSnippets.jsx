@@ -63,6 +63,11 @@ export default function TeamSnippets({
   teamEmpty,
   labels: labelsProp,
   testIds = {},
+  /**
+   * 필터 줄 오른쪽 끝 버튼 하나 `{ label, onClick, testId }` (pivit-work PW-3857 «# 팀 공통 태그»).
+   * 모양은 같은 줄 레드플래그 버튼(.mgr-ts-chip)과 같고 개수 딱지는 없다. 안 주면 줄이 지금 그대로다.
+   */
+  filterEndAction = null,
 }) {
   const labels = { ...DEFAULT_LABELS, ...labelsProp };
   const [periodState, setPeriodState] = useState('전체');
@@ -95,6 +100,16 @@ export default function TeamSnippets({
         >
           {labels.redFlag} <b>{data.redFlagCount}</b>
         </button>
+        {filterEndAction && (
+          <button
+            type="button"
+            data-testid={filterEndAction.testId}
+            className="mgr-ts-chip is-redflag is-end"
+            onClick={filterEndAction.onClick}
+          >
+            {filterEndAction.label}
+          </button>
+        )}
       </div>
 
       <div className="mgr-ts-submit" data-testid={testIds.submitted}>

@@ -667,6 +667,8 @@
 .mgr-ts-chip.is-redflag { display: flex; align-items: center; gap: 4px; padding: 8px 14px; background: var(--alpha-black-3); border: none; border-radius: 8px; font-family: inherit; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--text-secondary); cursor: pointer; }
 .mgr-ts-chip.is-redflag b { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--utility-error-50); border: 1px solid var(--utility-error-200); font-size: 12px; font-weight: 500; line-height: 18px; color: var(--utility-error-700); }
 .mgr-ts-chip.is-redflag.is-active { background: var(--bg-tertiary); }
+/* 필터 줄 오른쪽 끝 버튼(pivit-work PW-3857 «# 팀 공통 태그») — 레드플래그 버튼 모양(.is-redflag) 그대로, 줄 끝으로 민다 */
+.mgr-ts-chip.is-end { margin-left: auto; white-space: nowrap; }
 
 /* 제출 현황 */
 .mgr-ts-submit { display: flex; flex-direction: column; gap: 7px; }

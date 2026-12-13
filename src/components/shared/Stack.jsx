@@ -21,14 +21,16 @@ import { STACK_GAPS } from './stackGaps.js';
  * @param {'xxs'|'xs'|'sm'|'md'|'lg'|'xl'|'2xl'|'3xl'|'4xl'|'5xl'} [gap] 줄 사이 — 디자인 간격 값 이름
  *   (`--spacing-*`, sm 6px · md 8px · lg 12px · xl 16px). 기본 md
  * @param {string} [as]         그릴 태그 (기본 div)
+ * @param {'column'|'row'} [direction] 쌓는 방향 (기본 column). row 면 가로로 놓고 세로 가운데 맞춤 — 칩 줄 · 입력칸 + 버튼 줄 (pivit-work PW-3857)
+ * @param {boolean} [wrap]      row 에서 넘치면 다음 줄로 (칩 줄). 줄 사이도 같은 gap
  * @param {string} [className]  칸 모양(바탕·테두리·안쪽 여백)용 클래스를 덧붙인다
  * @param {string} [testId]
  */
-export default function Stack({ gap = 'md', as: Tag = 'div', className, testId, children, ...rest }) {
+export default function Stack({ gap = 'md', as: Tag = 'div', direction = 'column', wrap = false, className, testId, children, ...rest }) {
   const size = STACK_GAPS.includes(gap) ? gap : 'md';
   return (
     <Tag
-      className={['dp-stack', `dp-stack--gap-${size}`, className].filter(Boolean).join(' ')}
+      className={['dp-stack', `dp-stack--gap-${size}`, direction === 'row' && 'dp-stack--row', wrap && 'dp-stack--wrap', className].filter(Boolean).join(' ')}
       data-testid={testId}
       {...rest}
     >
