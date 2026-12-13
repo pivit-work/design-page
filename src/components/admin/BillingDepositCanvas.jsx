@@ -85,6 +85,9 @@ const DEFAULT_LABELS = {
     expiresPrepay: '기한이 지나면 청구서가 만료되고 수정 세금계산서를 보내 드립니다.',
     partialStarts: (plan) => `남은 금액을 보내 주시면 자동으로 확인되어 바로 ${plan}가 시작됩니다.`,
     partialExpires: '기한까지 남은 금액이 들어오지 않으면 청구서가 만료되고 받은 금액은 돌려 드립니다.',
+    // 갱신 조건 변경 차액 청구서는 만료되지 않는다 — 기한이 지나면 결제 실패 · 7일 유예 (pivit-work PW-3850 · payment-methods §5-3 ②)
+    renewalDiffPartial: '남은 금액을 보내 주시면 자동으로 확인됩니다.',
+    renewalDiffDue: '기한까지 입금되지 않으면 결제 실패로 바뀌고, 7일 뒤 유료 기능이 잠깁니다.',
     renewalSeats: '좌석은 청구서를 낸 날 기준입니다. 그 뒤 늘어난 구성원은 다음 청구에 반영됩니다.',
     renewalEarly: '먼저 입금하셔도 새 기간은 갱신일부터 시작됩니다.',
     renewalTax: (email) => kp(`송금하시면 보통 30분 안에 자동으로 확인되고, ${email}(으)로 전자세금계산서를 보내 드립니다.`),
@@ -584,7 +587,9 @@ export default function BillingDepositCanvas({
     ? L.amountLabelPartial(deposit.receivedAmount)
     : renewal || seatAdd || renewalDiff ? L.amountLabelRenewal : L.amountLabel;
   const notes = partial
-    ? [annualSeats ? L.notes.annualSeatsPartial(deposit.seatsAdded) : L.notes.partialStarts(deposit.planName), L.notes.partialExpires]
+    ? renewalDiff
+      ? [L.notes.renewalDiffPartial, L.notes.renewalDiffDue]
+      : [annualSeats ? L.notes.annualSeatsPartial(deposit.seatsAdded) : L.notes.partialStarts(deposit.planName), L.notes.partialExpires]
     : annualSeats
       ? [L.notes.autoMatch, L.notes.annualSeatsSplit, L.notes.annualSeatsOpens(deposit.seatsAdded),
         deposit.prepay ? L.notes.expiresPrepay : L.notes.annualSeatsExpires]
@@ -593,7 +598,7 @@ export default function BillingDepositCanvas({
       : seatAdd
         ? [L.notes.seatAddTax, L.notes.seatAddCard]
       : renewalDiff
-        ? [L.notes.autoMatch, L.notes.seatAddTax]
+        ? [L.notes.autoMatch, L.notes.seatAddTax, L.notes.renewalDiffDue]
         : deposit.prepay
           ? [L.notes.autoMatch, L.notes.split, L.notes.starts(deposit.planName), L.notes.expiresPrepay]
           : [L.notes.autoMatch, L.notes.split, L.notes.starts(deposit.planName), L.notes.noCashReceipt, L.notes.expiresNoDebt];
