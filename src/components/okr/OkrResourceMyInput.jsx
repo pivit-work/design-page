@@ -85,6 +85,8 @@ const sameEntries = (a, b) => {
 export default function OkrResourceMyInput({
   data, icons, baseUrl = '', onSave, onApplyEstimates, onReply, labels: L = OKR_RESOURCE_DEFAULT_LABELS,
   readOnly = false, monthLabel = '', onOpenProject, maxTotal,
+  // 호스트가 저장 응답을 기다리는 중 — [저장] 이 «저장하는 중…»으로 잠긴다. 흐리게 하지 않는다(상한 초과 꺼짐과 구별 · PW-3830).
+  saving = false,
   // 스탯 카드 행 바로 아래에 끼울 호스트 자리 — 「내 스쿼드 캐파」 카드(PW-2623 · 리소스 정책 §5-10). 서버를 부르는 카드라 호스트가 그린다.
   afterStats = null,
 }) {
@@ -499,10 +501,11 @@ export default function OkrResourceMyInput({
           <button
             type="button"
             className="rsx-save-btn"
-            disabled={overLimit}
+            disabled={overLimit || saving}
+            aria-busy={saving || undefined}
             onClick={() => onSave?.(entries)}
           >
-            {M.save}
+            {saving ? M.saving : M.save}
           </button>
         </div>
       )}

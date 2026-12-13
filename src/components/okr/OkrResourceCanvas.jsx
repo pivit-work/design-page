@@ -44,6 +44,8 @@ import { mergeOkrResourceLabels } from './okrResourceLabels.js';
  *
  * `maxTotal` 은 내 입력의 한 달 합계 상한 — 넘는 동안 [저장] 이 눌리지 않는다(PW-1587).
  *
+ * `saving` 은 호스트가 저장 응답을 기다리는 중 — 내 입력 [저장] 이 «저장하는 중…»으로 잠긴다(리소스 정책서 §7-2 · PW-3830).
+ *
  * `data.month` 는 글자 대신 요소를 받아도 된다 — 호스트가 달 옆에 이동 버튼을 붙일 자리다.
  * 그때는 문장에 넣을 달 글자를 `data.monthLabel` 로 따로 준다(끝난 달 안내 문장).
  * `data.periodKey` 가 바뀌면 세 뷰를 새로 그린다 — 뷰가 슬라이더 값 등을 자기 상태로 들고 있어,
@@ -66,6 +68,7 @@ export default function OkrResourceCanvas({
   view: requestedView,
   onViewChange,
   onSave,
+  saving = false,
   onComment,
   onApplyEstimates,
   onReply,
@@ -138,6 +141,7 @@ export default function OkrResourceCanvas({
           icons={icons}
           baseUrl={baseUrl}
           onSave={onSave}
+          saving={saving}
           onApplyEstimates={onApplyEstimates}
           onReply={onReply}
           onOpenProject={onOpenProject}
