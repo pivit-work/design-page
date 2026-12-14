@@ -282,11 +282,14 @@ export function CeoConfirmModal({ row, mode, otherCeoNames = [], labels, positio
             <li className="adm-modal-note">{L.ceoNoteRole || '권한은 바뀌지 않습니다 — 권한 관리 화면에서 따로 조정하세요.'}</li>
             <li className="adm-modal-note is-hint">{L.ceoNoteHistory || '이 변경은 발령 이력에 기록됩니다.'}</li>
             {/* 대표는 핵심인재 «관리 · 전사»를 갖는다 — 대표가 이미 있으면 그 권한은 그대로이고 이 사람에게도 생긴다(정책 §4-A). */}
-            <li className="adm-modal-note" data-testid="ceo-talent-note">
-              {(coCeo
-                ? (L.ceoNoteTalentCo || '핵심인재 관리 권한이 {name}님에게도 생깁니다')
-                : (L.ceoNoteTalent || '핵심인재 관리 권한도 {name}님에게 옮겨 갑니다')).replace('{name}', name)}
-            </li>
+            {/* 앱이 이 줄 문구를 빈 글자('')로 넘기면 줄을 그리지 않는다 — 핵심인재를 쓸 수 없는 회사(TC-ADM-821 · PW-3580). 넘기지 않으면(undefined) 예시 문구. */}
+            {(coCeo ? L.ceoNoteTalentCo : L.ceoNoteTalent) !== '' && (
+              <li className="adm-modal-note" data-testid="ceo-talent-note">
+                {(coCeo
+                  ? (L.ceoNoteTalentCo || '핵심인재 관리 권한이 {name}님에게도 생깁니다')
+                  : (L.ceoNoteTalent || '핵심인재 관리 권한도 {name}님에게 옮겨 갑니다')).replace('{name}', name)}
+              </li>
+            )}
           </ul>
         )}
 
