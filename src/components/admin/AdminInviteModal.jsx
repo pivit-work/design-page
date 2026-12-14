@@ -458,6 +458,25 @@ function OptionSelect({
 }
 
 /**
+ * 검색어와 맞는 첫 부분만 굵게 — 어느 글자가 맞았는지 바로 보이게(PW-3865).
+ * `query` 는 이미 소문자·앞뒤 공백을 뗀 값이다. 대소문자만 다른 원문 글자는 그대로 보인다.
+ */
+function markQuery(name, query) {
+  const lower = name.toLowerCase();
+  // 소문자로 바꾸면 길이가 달라지는 글자(İ 등)가 있으면 자리가 어긋나니 굵게 하지 않는다.
+  if (!query || lower.length !== name.length) return name;
+  const at = lower.indexOf(query);
+  if (at < 0) return name;
+  return (
+    <>
+      {name.slice(0, at)}
+      <strong className="admin-inv-team-hit">{name.slice(at, at + query.length)}</strong>
+      {name.slice(at + query.length)}
+    </>
+  );
+}
+
+/**
  * 소속 칸 — 검색해서 고른다 (§2-3 「소속 칸」 · PW-1310).
  *
  * 검색어가 있을 때만 결과를 연다 — 종전처럼 빈 검색어로 전체 트리를 늘어놓으면 조직이 많을 때
@@ -595,13 +614,16 @@ function TeamSearchField({
                     aria-disabled={!selectable}
                     disabled={!selectable || disabled}
                     className={`admin-inv-team-row${e.isHit ? '' : ' is-ancestor'}${already ? ' is-on' : ''}`}
-                    // 들여쓰기는 depth 별 시각 표현이다(P1 · depth 당 12px).
-                    style={{ paddingLeft: 8 + e.depth * 12 }}
+                    // 들여쓰기는 depth 별 시각 표현이다(P1 · depth 당 12px). 첫 칸 12 는 원온원 «원온원 추가» 고르기 목록 줄 여백(PW-3865).
+                    style={{ paddingLeft: `calc(var(--spacing-lg) + ${e.depth} * var(--spacing-lg))` }}
                     title={e.pathLabel}
+                    // 맞는 글자를 굵게 감싸도 줄 이름은 조직 이름 그대로 읽히게(굵은 조각 사이에 띄어쓰기가 끼지 않게).
+                    // 고른 소속은 aria-selected 가 알린다.
+                    aria-label={e.name}
                     onClick={() => pick(e.id)}
                   >
-                    <span className="admin-inv-team-name">{e.name}</span>
-                    {already && <span className="admin-inv-hint">{labels.teamPicked}</span>}
+                    <span className="admin-inv-team-name">{e.isHit ? markQuery(e.name, q) : e.name}</span>
+                    {already && <span className="admin-inv-hint admin-inv-team-tag">{labels.teamPicked}</span>}
                   </button>
                 );
               })}

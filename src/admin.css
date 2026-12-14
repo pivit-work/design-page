@@ -4269,34 +4269,81 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
 /* ── 겸직 소속 선택 ── */
 .admin-inv-teams-block { display: flex; flex-direction: column; gap: 6px; }
 .admin-inv-teams { display: flex; flex-direction: column; gap: 6px; }
+/* 소속 검색 결과 목록 — 디자이너 원온원 «원온원 추가» 창의 고르기 목록(one_on_one.css .ono-add-modal-menu ·
+   Figma 17963:81670) 값을 따른다(PW-3865). 종전 `--bg-primary` 는 이 디자인에서 페이지 바탕 회색(#f3f4f6)이라
+   목록이 바닥에 깔린 회색 판처럼 보였다. 창 안 흐름에 놓여 넘치면 목록 안에서만 스크롤한다. */
 .admin-inv-team-list {
-  max-height: 160px;
+  max-height: 256px;
   overflow-y: auto;
-  border: 1px solid var(--border-secondary, #e4e7ec);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  padding: var(--spacing-xs);
+  background: var(--bg-secondary);
+  border: 1px solid var(--colors-border-borderSecondary);
   border-radius: var(--radius-md);
-  padding: 4px 0;
-  background: var(--bg-primary, #fff);
+  /* 원온원 고르기 목록 그림자와 같은 값 — rgba(10,13,18,.12) · (.06) 을 토큰으로 */
+  box-shadow: 0 12px 24px -6px var(--colors-effects-portfolioMockups-shadowOverlayLg),
+    0 4px 8px -2px var(--colors-effects-shadows-shadowMd02);
 }
+[data-theme="dark"] .admin-inv-team-list { box-shadow: var(--popover-shadow-dark); }
 .admin-inv-team-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--spacing-md);
+  flex-shrink: 0;
   width: 100%;
+  min-height: 36px;
+  box-sizing: border-box;
   border: 0;
-  background: none;
+  border-radius: var(--radius-xs);
+  background: transparent;
   text-align: left;
-  font: inherit;
+  font-family: var(--font-family-body);
+  font-weight: 500;
+  font-size: var(--font-size-text-sm);
+  line-height: 20px;
+  color: var(--text-secondary);
   cursor: pointer;
-  padding-top: 4px;
-  padding-bottom: 4px;
-  padding-right: 8px;
+  padding-top: var(--spacing-md);
+  padding-bottom: var(--spacing-md);
+  padding-right: var(--spacing-lg);
   /* padding-left 는 depth 들여쓰기라 인라인 스타일이 준다(P1: depth당 12px). */
 }
-.admin-inv-team-row:not(:disabled):hover { background: var(--bg-secondary); }
+.admin-inv-team-row:not(:disabled):hover { background: var(--alpha-black-3); }
 .admin-inv-team-row:disabled { cursor: default; }
-/* 조상 경로(P5) — 어느 «개발팀»인지 알려 주되 고를 수는 없다 */
-.admin-inv-team-row.is-ancestor .admin-inv-team-name { color: var(--text-secondary); }
-.admin-inv-team-none { padding: 6px 10px; }
+/* 조상 경로(P5) — 어느 «개발팀»인지 알려 주되 고를 수는 없다. 꺼진 줄이라 옅은 글 · 오버 없음 */
+.admin-inv-team-row.is-ancestor {
+  min-height: 0;
+  padding-top: var(--spacing-sm);
+  padding-bottom: var(--spacing-sm);
+  font-size: 13px;
+  color: var(--text-tertiary);
+}
+/* 🔴 선택 표시는 **행 자신**이 들고 있어야 한다. 부모(.is-on) 스코프로 쓰면
+   이 목록을 다른 화면에 재사용할 때 상태 표시가 통째로 사라진다.
+   이미 고른 소속 — 디자이너 .ono-add-modal-menu-item.is-selected */
+.admin-inv-team-row.is-on {
+  background: var(--bg-brand-secondary);
+  color: var(--text-brand-tertiary);
+  font-weight: 600;
+}
+.admin-inv-team-row.is-on .admin-inv-team-tag {
+  font-size: var(--font-size-text-xs);
+  font-weight: 500;
+  color: inherit;
+  white-space: nowrap;
+}
+/* 검색어와 맞는 글자 — 시안 «text-strong»(#2c3744) */
+.admin-inv-team-hit { font-weight: 700; color: var(--colors-foreground-fgPrimary); }
+/* 결과 없음 — 꼭 읽을 안내라 흐린 회색 대신 안내 글 색(CLAUDE.md «흐린 회색 금지») */
+.admin-inv-team-list .admin-inv-team-none {
+  padding: var(--spacing-lg);
+  font-size: var(--font-size-text-sm);
+  line-height: 20px;
+  color: var(--text-secondary);
+  text-align: center;
+}
 .admin-inv-team-searchbox { display: flex; flex-direction: column; gap: 6px; }
 .admin-inv-team-add { align-self: flex-start; }
 /* 고른 소속 줄 — 경로는 상위를 흐리게, 최하위 팀명만 본문 색(P4) */
@@ -4316,15 +4363,9 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
 .admin-inv-picked-name { color: var(--text-primary); font-weight: 600; }
 .admin-inv-picked-opt { display: inline-flex; align-items: center; gap: 4px; color: var(--text-secondary); cursor: pointer; }
 .admin-inv-picked-opt input { accent-color: var(--bg-brand-solid); }
-/* 🔴 선택 표시는 **행 자신**이 들고 있어야 한다. 부모(.is-on) 스코프로 쓰면
-   이 목록을 다른 화면에 재사용할 때 상태 표시가 통째로 사라진다. */
-.admin-inv-team-row.is-on .admin-inv-team-name { font-weight: 700; color: var(--text-brand-secondary); }
 .admin-inv-team-name {
   flex: 1;
   min-width: 0;
-  font-size: var(--font-size-text-xs);
-  color: var(--text-primary);
-  cursor: pointer;
   overflow-wrap: anywhere;
 }
 .admin-inv-primary { max-width: 320px; }
