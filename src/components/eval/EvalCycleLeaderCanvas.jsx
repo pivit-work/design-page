@@ -753,6 +753,11 @@ export default function EvalCycleLeaderCanvas({
   /** 위 차수가 배정됐으면 등급 카드 아래 `labels.gradeRoundNote`(`{next}`). */
   higherRoundAssigned = false,
   /**
+   * 쓰는 사람에게 보이는 안내 한 줄 — «회사 대표는 이 평가의 내용을 볼 수 있습니다.»(pivit-work PW-3583). 안내 줄 맨 위
+   * (이의 블록 아래)에 셀프 · 동료 작성 화면과 같은 회색 줄(`evx-notice`)로. 읽기 전용 화면엔 두지 않는다. 기본 없음.
+   */
+  writerNotice = null,
+  /**
    * 앞 차수 리뷰 — `{ status: 'loading' | 'failed' | 'ready', rounds }`. `round` 가 2 이상이고 값이
    * 있을 때만 근거 칸 맨 위(셀프 리뷰보다 위)에 그린다. 실패해도 작성은 막지 않는다.
    */
@@ -2080,6 +2085,9 @@ export default function EvalCycleLeaderCanvas({
           PW-2636 — «구성원 이의» 블록도 이 줄 맨 위에 둔다(머리 바로 아래 · 2단 패널 위). 밖에 두면 아래 안내 줄과 0px 로 붙었다. */}
       <Stack gap="lg" testId="evl-notices">
       <EvalLeaderObjectionBlock objection={objection} />
+      {writerNotice && !readOnlyView && (
+        <p className="evx-notice" data-testid="evl-ceo-writer-notice">{writerNotice}</p>
+      )}
       {/* PW-2440 — 위원의 읽기 전용 화면은 «잠긴 이유»가 없다(처음부터 쓰는 화면이 아니다) — 딱지가 말한다. */}
       {formLocked && locked && !readOnlyView && L.lockedNotice && (
         /* PW-2685 — 시안 manager_leader-review: «더 이상 수정할 수 없습니다»는 자물쇠 붙은 회색 안내 줄. */

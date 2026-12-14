@@ -215,7 +215,7 @@ function TargetCard({ target, sheet = null, L }) {
  * 접을 수 없는 익명 안내 + 최소 응답 인원 표시 (§5U.3). 닫기·접기 버튼을 두지 않는다.
  * [PW-2685] 안내는 흰 카드, 최소 인원에 못 미친다는 경고는 카드 밑 주황 띠(모양 시안 member_upward).
  */
-function AnonymityNotice({ target, reviewerCount, minResponses, L }) {
+function AnonymityNotice({ target, reviewerCount, minResponses, L, extraLines = null }) {
   const hasMin = typeof minResponses === 'number' && minResponses > 0;
   const below = hasMin && reviewerCount < minResponses;
   const counter = !hasMin
@@ -236,6 +236,7 @@ function AnonymityNotice({ target, reviewerCount, minResponses, L }) {
           <li>{L.noticeAnonymous}</li>
           {hasMin && <li>{fill(L.noticeMinimum, { min: minResponses })}</li>}
           <li>{L.noticeHrOnly}</li>
+          {(extraLines ?? []).map((line) => <li key={line}>{line}</li>)}
         </ul>
         {target && !below && (
           <p className="evu-counter" data-testid="evu-counter">
@@ -280,6 +281,8 @@ export default function EvalUpwardReviewCanvas({
   sheetLook = 'default',
   rail = null,
   onDirtyChange,
+  // 익명 안내 목록 끝에 더할 줄(글자 배열) — «회사 대표는 이 평가의 내용을 볼 수 있습니다. …»(pivit-work PW-3583). 기본은 없음.
+  noticeLines = null,
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
 
@@ -305,6 +308,7 @@ export default function EvalUpwardReviewCanvas({
             reviewerCount={data?.reviewerCount ?? 0}
             minResponses={data?.minResponses ?? null}
             L={L}
+            extraLines={noticeLines}
           />
         </div>
       )}
@@ -440,6 +444,7 @@ export default function EvalUpwardReviewCanvas({
             reviewerCount={data.reviewerCount}
             minResponses={data.minResponses}
             L={L}
+            extraLines={noticeLines}
           />
         </div>
       }
