@@ -993,7 +993,11 @@ export default function SquadCanvas({
     const ok = f.mode === 'edit'
       ? await onUpdateSquad?.(f.id, payload)
       : await onCreateSquad?.({ ...payload, leadUserId: f.leadUserId || undefined });
-    if (ok !== false) setSquadForm((cur) => (cur && cur.openKey === f.openKey ? null : cur));
+    if (ok === false) return;
+    // 보낸 폼만 닫는다. 같은 카드를 다시 연 수정 폼은 저장 전 값으로 채워져 있어 함께 닫는다 — 남기면 방금 저장한 값을 되돌린다
+    setSquadForm((cur) => (
+      cur && (cur.openKey === f.openKey || (f.mode === 'edit' && cur.id === f.id)) ? null : cur
+    ));
   };
 
   // ── 상태 전이 ──
