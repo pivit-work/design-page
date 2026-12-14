@@ -1,4 +1,5 @@
 import Button from '../shared/Button.jsx';
+import HeyPvChat from './HeyPvChat.jsx';
 
 /**
  * 대표 앱 Hey, PV 웹앱(pivit-work PW-3428 · 기획 `V. CEO-비서/` · 시연판 `ceo-assistant-prototype.html`).
@@ -10,7 +11,7 @@ import Button from '../shared/Button.jsx';
  *
  * 화면 갈래(`view`):
  *   loading · failed(불러오기 실패 → [다시 시도]) · notCeo(대표가 아님) · notContracted(계약에 없음 · 끝남 · 동의 전)
- *   · home(첫 화면) · settings(설정)
+ *   · impersonated(운영자 «대신 로그인» — 대표 한 명만 · CA2) · home(첫 화면) · chat(대화 · HeyPvChat) · settings(설정)
  */
 const HEY_PV_DEFAULT_LABELS = {
   loading: 'Hey, PV 를 여는 중입니다',
@@ -29,10 +30,11 @@ const HEY_PV_DEFAULT_LABELS = {
   hint: '누르고 말씀하십시오',
   typeInstead: '글자로',
   modeShort: '짧게 말하기',
-  comingSoon: '곧 열립니다 — 지금은 첫 화면과 설정만 쓸 수 있습니다.',
+  comingSoon: '곧 열립니다 — 지금은 묻고 답하기와 설정만 쓸 수 있습니다.',
   swipeToShortcuts: '옆으로 밀면 단축 화면 ›',
   poweredBy: 'Powered by',
-  pivit: 'pivit',
+  palbit: 'PALBIT',
+  impersonatedSub: '운영자 «대신 로그인»으로는 열 수 없습니다',
   settingsTitle: '설정',
   settingsBack: '첫 화면으로',
   userSection: '이 앱을 쓰는 사람',
@@ -134,7 +136,7 @@ function Locked({ testId, title, sub, actionLabel, onAction }) {
   );
 }
 
-function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon, onOpenSettings }) {
+function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon, onOpenSettings, onSpeak, onOpenType }) {
   return (
     <>
       <header
@@ -171,7 +173,7 @@ function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon
           <span style={{ display: 'block', fontSize: 'var(--font-size-text-sm)', fontWeight: 400 }}>{labels.askAnything}</span>
         </p>
         <div style={{ marginTop: 'var(--spacing-3xl)' }}>
-          <Button variant="primary" onClick={onComingSoon}>
+          <Button variant="primary" onClick={onSpeak}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-md)' }}>
               <MicIcon />
               {labels.speak}
@@ -180,7 +182,7 @@ function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon
         </div>
         <p style={{ ...SUB_TEXT, marginTop: 'var(--spacing-lg)' }}>{labels.hint}</p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)', marginTop: 'var(--spacing-md)' }}>
-          <Button variant="ghost" onClick={onComingSoon}>
+          <Button variant="ghost" onClick={onOpenType}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-sm)' }}>
               <KeyboardIcon />
               {labels.typeInstead}
@@ -204,7 +206,8 @@ function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon
         <Button variant="ghost" onClick={onComingSoon}>{labels.swipeToShortcuts}</Button>
         <span data-testid="heypv-powered-by" style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-sm)', fontSize: 'var(--font-size-text-xs)', color: 'var(--text-secondary)' }}>
           {labels.poweredBy}
-          <img src="/brand/palbit/logo-white.png" alt={labels.pivit} style={{ display: 'block', height: 15, width: 'auto', opacity: 0.62 }} />
+          {/* 확정 PALBIT 로고 흰색(PW-3859 brand/palbit · David 2026-12-14) */}
+          <img src="/brand/palbit/logo-white.png" alt={labels.palbit} style={{ display: 'block', height: 15, width: 'auto', opacity: 0.62 }} />
         </span>
       </footer>
     </>
@@ -259,10 +262,13 @@ export default function HeyPvCanvas({
   onCloseSettings = () => {},
   onRetry = () => {},
   onBackToPivit = () => {},
+  onSpeak = () => {},
+  onOpenType = () => {},
+  chat = {},
 }) {
   const labels = { ...HEY_PV_DEFAULT_LABELS, ...labelsIn };
   return (
-    <div data-testid="heypv-app" style={FRAME}>
+    <div data-testid="heypv-app" style={view === 'chat' ? { ...FRAME, height: '100dvh' } : FRAME}>
       {view === 'loading' && (
         <div role="status" style={{ ...CENTER, ...SUB_TEXT }}>{labels.loading}</div>
       )}
@@ -271,6 +277,9 @@ export default function HeyPvCanvas({
       )}
       {view === 'notCeo' && (
         <Locked testId="heypv-not-ceo" title={labels.notCeoTitle} sub={labels.notCeoSub} actionLabel={labels.backToPivit} onAction={onBackToPivit} />
+      )}
+      {view === 'impersonated' && (
+        <Locked testId="heypv-impersonated" title={labels.notCeoTitle} sub={labels.impersonatedSub} actionLabel={labels.backToPivit} onAction={onBackToPivit} />
       )}
       {view === 'notContracted' && (
         <Locked testId="heypv-not-contracted" title={labels.notContractedTitle} actionLabel={labels.backToPivit} onAction={onBackToPivit} />
@@ -284,7 +293,19 @@ export default function HeyPvCanvas({
           comingSoon={comingSoon}
           onComingSoon={onComingSoon}
           onOpenSettings={onOpenSettings}
+          onSpeak={onSpeak}
+          onOpenType={onOpenType}
         />
+      )}
+      {view === 'chat' && (
+        <>
+          <HeyPvChat {...chat} />
+          {comingSoon && (
+            <p role="status" data-testid="heypv-coming-soon" style={{ ...SUB_TEXT, padding: '0 var(--spacing-xl) var(--spacing-lg)', textAlign: 'center' }}>
+              {labels.comingSoon}
+            </p>
+          )}
+        </>
       )}
       {view === 'settings' && (
         <Settings labels={labels} userRow={userRow} priceRow={priceRow} priceSub={priceSub} onCloseSettings={onCloseSettings} />
