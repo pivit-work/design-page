@@ -229,7 +229,7 @@ export default function OkrKrUpdateModal({ detail, icons, baseUrl = '', onClose,
             <div className="mgr-krd-list" data-testid="okr-kru-history">
               {history.items.map((h) => (
                 <div key={h.id} className="mgr-krd-snippet">
-                  <p className="mgr-krd-date">{h.head}</p>
+                  <NoteText tone="read">{h.head}</NoteText>
                   {h.comment ? <p className="mgr-krd-text">{h.comment}</p> : null}
                 </div>
               ))}
