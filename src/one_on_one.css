@@ -1470,12 +1470,12 @@ button.ono-add-modal-input { cursor: pointer; }
 }
 
 /* 신청 창 시각 목록의 «업무 시간 밖 시각 보기» 줄 위 구분선 (pivit-work PW-3856).
-   디자이너 메뉴 끝 구분선(timeline.css .is-slot-menu .tl-cell-picker-divider · stesslee dcf4306b)처럼 여백 0 —
-   줄 사이는 메뉴의 gap 이 띄운다. 선 색은 메뉴 테두리와 같은 경계 색. */
+   위아래 4px(메뉴 gap 2 + 여백 2) — 디자이너 메뉴 구분선이 줄과 4px 이상 떨어지는 것과 같게(타임라인 칸 메뉴
+   .is-slot-menu 는 위 12 · 아래 4). 선 색은 메뉴 테두리와 같은 경계 색. */
 .ono-add-modal-menu-divider {
   flex: none;
   height: 0;
-  margin: 0;
+  margin: var(--spacing-xxs) 0;
   border-top: 1px solid var(--colors-border-borderSecondary);
 }
 

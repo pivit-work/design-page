@@ -140,6 +140,10 @@ export default function MemberRequestModal({
   useEffect(() => {
     if (timeOpen) selectedTimeRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [timeOpen, offHours]);
+  // «업무 시간 밖 시각 보기»를 누르면 그 줄이 사라진다 — 키보드 초점을 골라 둔 시각 줄로 옮겨 목록 안에 둔다.
+  useEffect(() => {
+    if (offHours) selectedTimeRef.current?.focus?.();
+  }, [offHours]);
   const [duration, setDuration] = useState('55');
   const [custom, setCustom] = useState('');
   const [saving, setSaving] = useState(false);
