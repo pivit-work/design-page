@@ -76,6 +76,7 @@ import { useDismissLayer } from './hooks.js';
 import { orderSquadsByGroups } from './squadStructureLayout.js';
 import AnchoredLayer from '../shared/AnchoredLayer.jsx';
 import PhotoOr from './PhotoOr.jsx';
+import SquadLeaderPicker from './SquadLeaderPicker.jsx';
 import { MEMBER_STATUSES } from './constants.js';
 import { OrgLabelsContext, makeOrgLabels, rich, squadStatusText } from './orgchart-labels.jsx';
 
@@ -84,6 +85,11 @@ import { clampToToday } from './squadEffectiveDate.js';
 import LoadingState from '../shared/LoadingState.jsx';
 import Skeleton from '../shared/Skeleton.jsx';
 import { ORG_VIEW_ATTR, forgetOrgChromePageScroll, useOrgChrome, usePinPageX } from './orgChrome.js';
+
+/** 나간 사람 — 새 리드로 세울 수 없다(서버 `rejectResignedAssignees` 와 같다). */
+const LEFT = new Set(['terminated']);
+/** 묶음 헤드로 고를 수 없는 재직 상태(엣지 89). */
+const NOT_HEADABLE = new Set(['terminated', 'on_leave']);
 
 /**
  * 셀 툴팁의 마지막 줄 — 이 셀을 눌렀을 때 무엇을 할 수 있는지.
@@ -477,43 +483,20 @@ export default function SquadCanvas({
       const g = key === 'none' ? null : squadGroups.find((gr) => gr.level === 0 && gr.id === key);
       const parent = g && levels === 2 ? squadGroups.find((gr) => gr.level === 1 && gr.id === g.parentId) || null : null;
       const headPerson = g && g.headUserId && g.headActive ? personOf(g.headUserId) : null;
-      const people = new Set(list.flatMap((sq) => (sq.members || []).map((mb) => mb.userId))).size;
+      const memberIds = new Set(list.flatMap((sq) => (sq.members || []).map((mb) => mb.userId)));
       const headTag = L('squad.cards.headTag', { level });
       const name = g ? g.name : L('squad.cards.ungroupedName', { level });
       const line = g
         ? L('squad.cards.groupHeadTitle', { level, name: g.name, head: L('squad.cards.headTitle', { tag: headTag, name: headPerson ? headPerson.name : L('squad.cards.headUnset') }) })
         : name;
       out.set(key, {
-        key, group: g, parent, headPerson, headTag, name,
-        count: L('squad.cards.groupCount', { squads: list.length, people }),
+        key, group: g, parent, headPerson, headTag, name, memberIds,
+        count: L('squad.cards.groupCount', { squads: list.length, people: memberIds.size }),
         title: parent ? L('squad.cards.groupHeadParent', { parent: parent.name, line }) : line,
       });
     });
     return out;
   }, [cardSquads, cardGroupKeyOf, groupLevelNames, squadGroups, personOf, L]);
-  const renderCardGroupHead = (h, first) => (
-    <div key={`gh:${h.key}`} className={`sq-cards-group-head${first ? ' is-first' : ''}`} title={h.title} data-testid={`squad-card-group-head-${h.key}`}>
-      <span className={`sq-cards-group-bar${h.group ? '' : ' is-none'}`} style={h.group?.color ? { background: h.group.color } : undefined} aria-hidden />
-      <span className="sq-cards-group-text">
-        {h.parent && <span className="sq-cards-group-parent">{`${h.parent.name} ›`}</span>}
-        <span className="sq-cards-group-name">{h.name}</span>
-        <span className="sq-cards-group-count">{h.count}</span>
-      </span>
-      {h.group && (h.headPerson ? (
-        <StatusBadge className="sq-cards-group-chip">
-          {personAvatar(h.headPerson, 24)}
-          <span className="sq-cards-group-chip-name">{h.headPerson.name}</span>
-          <LeadTag label={h.headTag} />
-        </StatusBadge>
-      ) : (
-        <StatusBadge className="sq-cards-group-chip is-unset">
-          <LeadTag label={h.headTag} />
-          <span className="sq-cards-group-chip-unset">{L('squad.cards.headUnset')}</span>
-        </StatusBadge>
-      ))}
-    </div>
-  );
-
   /** 팀원 추가 목록의 사람 아바타 — 검색 후보 행과 추천 행이 같은 모양을 쓴다(§5-5 · 새 부품 없음). */
   const addItemAvatar = (n, size = 24) => {
     const fit = avatarLabelLayout(n.avatar || n.name.slice(0, 2), size);
@@ -837,6 +820,47 @@ export default function SquadCanvas({
     (squadId, userId) =>
       canEditShareOf(squadId, userId) || canEditCapacityOf(userId),
     [canEditShareOf, canEditCapacityOf],
+  );
+
+  /** 리드 칩을 누를 수 있나 — 지금 리드가 있으면 그 사람이 ④ 범위 안이어야 한다(엣지 150). 없으면 지정할 팀원이 있거나 팀원이 0명(안내를 보인다). */
+  const canPickLeadOf = (sq, lead) => {
+    if (!isEditing || !onSetLead) return false;
+    if (lead) return canSetLeadOf(sq.id, lead.userId);
+    const members = sq.members || [];
+    return members.length ? members.some((mb) => canSetLeadOf(sq.id, mb.userId)) : hasOrgAxis || isOrganizerOf(sq.id);
+  };
+  const leadCandidatesOf = (sq) => (sq.members || [])
+    .filter((mb) => mb.role === 'lead' || (canSetLeadOf(sq.id, mb.userId) && !LEFT.has(personOf(mb.userId)?.employmentStatus)))
+    .sort((a, b) => Number(b.role === 'lead') - Number(a.role === 'lead'))
+    .map((mb) => ({ person: { ...personOf(mb.userId), id: mb.userId, name: nameOf(mb.userId) }, sub: L(mb.role === 'lead' ? 'squad.leader.currentLead' : 'squad.leader.member') }));
+  /** 묶음 헤드 후보 — 재직자 전체(퇴사 · 휴직 제외) · 이 묶음 스쿼드 구성원 먼저 · 호칭 가나다 (pivit-work PW-3887 · §5-6-A «카드 보기에서 장 고르기»). */
+  const headCandidatesOf = (h) => people
+    .filter((p) => p.assignable !== false && !NOT_HEADABLE.has(p.employmentStatus))
+    .map((p) => ({ person: p, mine: h.memberIds.has(p.id), sub: h.memberIds.has(p.id) ? L('squad.leader.inGroup', { level: groupLevelNames[0] }) : p.team }))
+    .sort((a, b) => Number(b.mine) - Number(a.mine) || a.person.name.localeCompare(b.person.name, 'ko'));
+  /** 계층 관리 패널의 «{층} 헤드» 칸과 같은 저장(§7-17) — 이름 · 색 · 위 묶음은 지금 값 그대로 보낸다. */
+  const setGroupHead = (g, headUserId) => onUpdateGroup(g.id, {
+    name: g.name, color: g.color, headUserId,
+    parentId: groupLevelNames.length === 2 ? (g.parentId || null) : null,
+    effectiveDate: isEditing ? effectiveDate : todayIsoInZone(timeZone),
+  });
+  const renderCardGroupHead = (h, first) => (
+    <div key={`gh:${h.key}`} className={`sq-cards-group-head${first ? ' is-first' : ''}`} title={h.title} data-testid={`squad-card-group-head-${h.key}`}>
+      <span className={`sq-cards-group-bar${h.group ? '' : ' is-none'}`} style={h.group?.color ? { background: h.group.color } : undefined} aria-hidden />
+      <span className="sq-cards-group-text">
+        {h.parent && <span className="sq-cards-group-parent">{`${h.parent.name} ›`}</span>}
+        <span className="sq-cards-group-name">{h.name}</span>
+        <span className="sq-cards-group-count">{h.count}</span>
+      </span>
+      {h.group && (
+        <SquadLeaderPicker
+          testId={`squad-group-head-chip-${h.key}`} person={h.headPerson} tag={h.headTag}
+          canPick={canManageLedger && !!onUpdateGroup} renderAvatar={personAvatar}
+          candidates={() => headCandidatesOf(h)} emptyText={L('squad.leader.empty')}
+          note={L('squad.leader.headNote', { tag: h.headTag })} onPick={(userId) => setGroupHead(h.group, userId)}
+        />
+      )}
+    </div>
   );
 
   /**
@@ -1702,21 +1726,23 @@ export default function SquadCanvas({
                             )}
                           </p>
                           <p className="pj-card-desc">{sq.mission}</p>
+                          {/* 리드 칩(pivit-work PW-3887 · 기획 §4 «스쿼드 카드 리드 칩») — 종전 기간 줄의 LEAD 표시를 이 자리로 옮겼다 */}
+                          <div className="sq-card-lead" data-testid={`squad-lead-${sq.id}`}>
+                            <SquadLeaderPicker
+                              testId={`squad-lead-chip-${sq.id}`} tag="LEAD" canPick={canPickLeadOf(sq, lead)} renderAvatar={personAvatar}
+                              person={lead ? { ...personOf(lead.userId), id: lead.userId, name: nameOf(lead.userId) } : null}
+                              candidates={() => leadCandidatesOf(sq)} emptyText={L('squad.leader.noMembers')}
+                              note={L('squad.leader.leadNote')}
+                              /* 호스트가 먼저 반영하고 실패하면 되돌리며 알린다 — 응답을 기다리지 않고 닫는다 */
+                              onPick={(userId) => { onSetLead(sq.id, userId, { effectiveDate }); }}
+                            />
+                          </div>
                         </div>
 
-                        {/* 기간(한시 조직) · 리드 (Figma 17757:32471) — 리드는 LEAD 태그 + 사진 + 이름 */}
+                        {/* 기간(한시 조직) (Figma 17757:32471) — 리드는 위 카드 이름 아래 칩 */}
                         <div className="sq-meta">
                           <span className="sq-period">
                             <CalendarIcon size={16} /> {fmtYmd(sq.startDate, L('squad.dateUndecided'))} ~ {fmtYmd(sq.endDate, L('squad.dateUndecided'))}
-                          </span>
-                          <span className="sq-lead" data-testid={`squad-lead-${sq.id}`}>
-                            <LeadTag />
-                            {lead ? (
-                              <span className="sq-lead-person">
-                                {personAvatar(personOf(lead.userId) || { name: nameOf(lead.userId) }, 24)}
-                                <span>{nameOf(lead.userId)}</span>
-                              </span>
-                            ) : <em className="sq-unset">{L('squad.card.leadUnset')}</em>}
                           </span>
                         </div>
 
@@ -1726,7 +1752,7 @@ export default function SquadCanvas({
                         {!isEditing ? withEmptyAdd(sq, members.length === 0,
                           <div className="pj-card-members sq-members">
                             {/* 사진 32px 을 겹치지 않고 나란히(이름 글자 동그라미가 섞인다) · 오른쪽은 인원수.
-                                리드는 위 기간 줄에 이름으로 서므로 여기서 다시 표시하지 않는다(Figma 16606:25737). */}
+                                리드는 위 칩에 이름으로 서므로 여기서 다시 표시하지 않는다(Figma 16606:25737). */}
                             <div className="sq-avatar-group">
                               {members.map((mm) => {
                                 const p = personOf(mm.userId);

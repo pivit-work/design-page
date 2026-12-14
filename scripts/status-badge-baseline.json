@@ -2835,6 +2835,19 @@
   },
   "status-badge.css|.sq-cards-group-chip .sq-lead-tag": {
    "color": "#687079 / 어두운 화면 #ececed"
+  },
+  "status-badge.css|.sq-cards-group-chip.is-pickable": {
+   "color": "#687079 / 어두운 화면 #ececed",
+   "font-family": "inherit",
+   "border": "0",
+   "box-shadow": "inset 0 0 0 1px var(--border-secondary)"
+  },
+  "status-badge.css|.sq-cards-group-chip.is-pickable:hover": {
+   "background": "#f3f4f6 / 어두운 화면 #343537"
+  },
+  "status-badge.css|.sq-cards-group-chip.is-pickable.is-unset .sq-cards-group-chip-unset": {
+   "font-weight": "700",
+   "color": "#21a67a / 어두운 화면 #e1fef2"
   }
  }
 }

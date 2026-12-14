@@ -1489,6 +1489,12 @@
 .sq-cards-group-chip:not(.is-unset) .sq-lead-tag { border-color: var(--text-secondary); }
 .sq-cards-group-chip-name { max-width: 160px; overflow: hidden; text-overflow: ellipsis; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-primary); }
 .sq-cards-group-chip-unset { font-size: 13px; line-height: 20px; font-weight: 500; color: var(--text-secondary); }
+/* 누를 수 있는 장 칩(pivit-work PW-3887) — 공용 Button 에 같은 칩 클래스를 얹는다. 테두리는 안쪽 그림자라 편집을 켜고 꺼도 크기가 같다 */
+.sq-cards-group-chip.is-pickable { border: 0; font-family: inherit; color: var(--text-secondary); cursor: pointer; box-shadow: inset 0 0 0 1px var(--border-secondary); }
+.sq-cards-group-chip.is-pickable:hover { background: var(--bg-secondary-hover); }
+.sq-cards-group-chip.is-pickable.is-unset { border: 1px dashed var(--border-brand); box-shadow: none; }
+.sq-cards-group-chip.is-pickable.is-unset .sq-cards-group-chip-unset { font-weight: 700; color: var(--text-brand-tertiary); }
+.sq-cards-group-chip.is-pickable > .dp-btn__label { gap: var(--spacing-md); }
 
 /* 2026-10-26 시안(Figma 17764:37895) — 흰 알약: 사진 32 · 이름 sm/600 · x 14, 안쪽 8, 테두리 alpha-black-10.
    리드도 같은 모양이다 — 리드는 카드 기간 줄에 이름으로 선다. */
