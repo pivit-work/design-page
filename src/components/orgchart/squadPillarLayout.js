@@ -200,7 +200,7 @@ function fitScore(tops) {
   tops.forEach((n) => [[n.x, n.y], [n.x + n.w, n.y], [n.x, n.y + n.d + PILLAR.lane], [n.x + n.w, n.y + n.d + PILLAR.lane]].forEach(([x, y]) => {
     const [a, b] = pillarIso(x, y); X.push(a); Y.push(b);
   }));
-  // pillarViewBox 와 같은 둘레(가로 48 · 세로 112)
+  // 둘레 가로 48 · 세로 112 — pillarViewBox 의 세로는 128 이지만, 맞추면 판 배치가 바뀔 수 있어 그대로 둔다
   return Math.min(STAGE_RATIO / (Math.max(...X) - Math.min(...X) + 48), 1 / (Math.max(...Y) - Math.min(...Y) + 112));
 }
 

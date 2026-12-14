@@ -585,7 +585,8 @@ export default function SquadPillarStage({
   // 카메라가 그림 끝까지 다가가도록 그림 둘레에 붙이는 빈 여백(px) — 없으면 null(가운데 맞춤 그대로)
   const [slack, setSlack] = useState(null);
   // «맞춤»이 비워 둘 위쪽 — 무대 위에 떠 있는 살펴보기 칩 · 확대 단추 줄의 아래 끝. 안 비우면 맨 위 판의 LEAD 이름표와 기둥이 그 줄에 덮여
-  // 안 보이고 마우스도 안 닿았다(pivit-work PW-3864 dev). 휠 · 확대 단추 · 다가가기는 스크롤 자리를 이 여백 없이 셈하므로 그때 걷는다(barsClear)
+  // 안 보이고 마우스도 안 닿았다(pivit-work PW-3864 dev). 휠 · 확대 단추 · 다가가기는 스크롤 자리를 이 여백 없이 셈하므로 그때 걷고(barsClear),
+  // 대신 둘레 여백(slack)의 위쪽을 줄 높이 이상으로 둔다 — 없으면 확대한 뒤 끝까지 끌어내려도 맨 위 이름표가 단추 줄 밑에서 안 나왔다
   const chipsRef = useRef(null);
   const zoomBarRef = useRef(null);
   const barsHRef = useRef(0); // 재생 루프가 읽는다
@@ -661,7 +662,8 @@ export default function SquadPillarStage({
     // 이동이 걷히면(펼침 · [맞춤] · 확대 단추) 다시 맞춘다
     if (!el || !recenter.current) return;
     el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
-    if (!holdY.current) el.scrollTop = (el.scrollHeight - el.clientHeight) / 2;
+    // 최저 배율에 걸려 그림이 판을 넘치는 큰 조직은 위부터 보인다 — 가운데로 두면 떠 있는 줄 몫으로 비운 위 여백이 밀려 나가 이름표가 다시 덮인다(PW-3864)
+    if (!holdY.current) el.scrollTop = barsClear && barsH ? 0 : (el.scrollHeight - el.clientHeight) / 2;
   });
   const setZoomCentered = (v) => { flyRef.current++; recenter.current = true; setSlack(null); setBarsClear(true); resetHold(); setZoom(v); };
 
@@ -717,7 +719,7 @@ export default function SquadPillarStage({
       // 그 자리가 화면 가운데에 남게 — 스크롤이 음수거나 끝을 넘으면 그만큼 둘레에 빈 여백을 붙인다(휠 확대와 같다)
       const sx = wx * zz - px; const sy = wy * zz - py;
       const W = Math.round(vb.width * zz); const H = Math.round(vb.height * zz);
-      const sl = { l: Math.ceil(Math.max(0, -sx)), t: Math.ceil(Math.max(0, -sy)), r: Math.ceil(Math.max(0, sx + el.clientWidth - W)), b: Math.ceil(Math.max(0, sy + el.clientHeight - H)) };
+      const sl = { l: Math.ceil(Math.max(0, -sx)), t: Math.ceil(Math.max(barsHRef.current, -sy)), r: Math.ceil(Math.max(0, sx + el.clientWidth - W)), b: Math.ceil(Math.max(0, sy + el.clientHeight - H)) };
       setSlack(sl.l || sl.t || sl.r || sl.b ? sl : null);
       setBarsClear(false);
       flyScroll.current = { id, z: zz, x: sl.l + sx, y: sl.t + sy, then: null };
@@ -895,7 +897,7 @@ export default function SquadPillarStage({
     };
     // 배율이 맞춤 가까이에 머물면 그림이 무대와 거의 같은 크기라 스크롤이 그림 끝에 걸려, 끝에 선 기둥이
     // 오른쪽 위 확대 단추 밑으로 밀렸다(PW-2764 dev 힘펠 이재관). 가는 길 내내 모자란 만큼 빈 여백을 둘레에 붙인다
-    const sl = { l: 0, t: 0, r: 0, b: 0 };
+    const sl = { l: 0, t: barsHRef.current, r: 0, b: 0 };
     for (let i = 0; i <= 10; i++) {
       const [sx, sy, zz] = want(i / 10);
       sl.l = Math.max(sl.l, -sx); sl.t = Math.max(sl.t, -sy);
@@ -1134,7 +1136,7 @@ export default function SquadPillarStage({
     // 여백이 없을 때 그 자리가 마우스 밑에 오려면 필요한 스크롤 — 음수거나 끝을 넘으면 그만큼 여백을 붙인다
     const sx = ((p.mx - a.left) / zDom) * next - px; const sy = ((p.my - a.top) / zDom) * next - py;
     const W = Math.round(vb.width * next); const H = Math.round(vb.height * next);
-    const sl = { l: Math.ceil(Math.max(0, -sx)), t: Math.ceil(Math.max(0, -sy)), r: Math.ceil(Math.max(0, sx + el.clientWidth - W)), b: Math.ceil(Math.max(0, sy + el.clientHeight - H)) };
+    const sl = { l: Math.ceil(Math.max(0, -sx)), t: Math.ceil(Math.max(barsHRef.current, -sy)), r: Math.ceil(Math.max(0, sx + el.clientWidth - W)), b: Math.ceil(Math.max(0, sy + el.clientHeight - H)) };
     wheelFix.current = { x: sl.l + sx, y: sl.t + sy };
     setSlack(sl.l || sl.t || sl.r || sl.b ? sl : null);
     setBarsClear(false);
