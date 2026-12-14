@@ -74,9 +74,9 @@
 .onb-center.has-logo { position: relative; padding-top: calc(var(--spacing-3xl) + var(--spacing-5xl) * 2); }
 .onb-center-logo { position: absolute; top: var(--spacing-3xl); left: var(--spacing-4xl); }
 
-/* 정식 로고 — 높이는 진행 표시 원(24)과 같게 둔다(폭 약 68 · 기획서 entry §1 «폭 100 이하»).
-   사이드바 크기(27)로 두면 머리가 3px 높아져 1440×900 첫 화면에 세로 스크롤바가 생기고
-   가입 카드가 옆으로 밀린다. */
+/* 확정 PALBIT 로고 — 높이 27 · 폭 약 87(기획서 entry §3 로고 행 «logo-black 높이 27» · «폭 100 이하» · PW-3859).
+   앱의 가입·온보딩 화면은 로그인 틀(.login-logo 27)을 쓰고 이 머리(OnboardingTopBar·OnboardingCenter logo)는 미리보기에서만 그린다.
+   옛 판(높이 24)은 «27 이면 1440×900 첫 화면에 세로 스크롤바»를 적어 두었다 — 앱에서 이 머리를 다시 쓰면 그 화면에서 재 본다. */
 .onb-logo { display: block; flex-shrink: 0; width: auto; height: 27px; aspect-ratio: 1048 / 324; }
 .onb-logo.is-ghost { visibility: hidden; }
 

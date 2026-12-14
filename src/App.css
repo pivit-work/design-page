@@ -37,7 +37,7 @@
 /* 회사 로고 (pivit-work PW-2634 · arch-nav-routing-policy §1-로고) — Pivit 로고 자리(76×27)와 같은 높이 27 에 맞추고, 아주 긴 로고는 너비 168(판 200 − 안쪽 12×2 − 로고 칸 4×2)에 맞춘다. 비율 유지 · 왼쪽 정렬 · 자르지 않는다. */
 .logo-wrap img.logo-company { width: auto; height: auto; max-height: 27px; max-width: 168px; object-fit: contain; }
 /* 회사 로고를 불러오는 동안의 빈 자리 — Pivit 로고와 같은 높이라 다 불러와도 메뉴가 밀리지 않는다. */
-.logo-pending { display: flex; align-items: center; height: 27px; min-width: 76px; font-size: 12px; color: var(--text-tertiary); white-space: nowrap; }
+.logo-pending { display: flex; align-items: center; height: 27px; min-width: calc(27px * 1048 / 324); font-size: 12px; color: var(--text-tertiary); white-space: nowrap; }
 /* «Powered by pivit Beta» — 회사 로고가 있을 때만 「설정」 밑 한 줄 (PW-2634). 누르는 곳이 아니다. 글자는 메뉴 소제목(.menu-heading 11/700 tertiary), 좌우는 메뉴 항목과 같은 8. */
 .sidebar-powered { display: flex; align-items: center; gap: var(--spacing-sm); padding: var(--spacing-md) var(--spacing-md) 0; cursor: default; user-select: none; }
 .sidebar-powered-label { font-size: 11px; font-weight: 700; color: var(--text-tertiary); letter-spacing: -0.04em; }
