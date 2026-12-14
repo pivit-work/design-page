@@ -15,7 +15,7 @@ import Tabs from '../shared/Tabs.jsx';
 import SearchInput from '../shared/SearchInput.jsx';
 import AnchoredLayer from '../shared/AnchoredLayer.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
-import { AlertIcon, ArrowRightIcon, InfoIcon, MoreIcon, svgProps } from './evalIcons.jsx';
+import { AlertIcon, ArrowRightIcon, InfoIcon, LockIcon, MoreIcon, svgProps } from './evalIcons.jsx';
 import useLeaderCommentPolish from './useLeaderCommentPolish.js';
 import {
   LeaderCommentPolishButton,
@@ -784,7 +784,7 @@ function RefinementPanel({ memberId, L, load, onDecide, onRetry, readOnly = fals
               <div className="evrr-refine-compare">
                 <div className="evrr-refine-col">
                   <span className="evrr-refine-col-label">{L.refineOriginal}</span>
-                  <p className="ono-my-readbox evrr-refine-text is-original">{item.originalText}</p>
+                  <p className="ono-my-readbox evrr-refine-text is-original">{item.ceoHiddenOriginal ? <span data-testid="evrr-ceo-lock" style={{ marginRight: 4 }}><LockIcon size={12} /></span> : null}{item.originalText}</p>
                 </div>
                 <div className="evrr-refine-col">
                   <span className="evrr-refine-col-label">

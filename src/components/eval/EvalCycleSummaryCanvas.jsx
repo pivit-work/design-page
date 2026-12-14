@@ -23,7 +23,7 @@ import SegmentedControl from '../shared/SegmentedControl.jsx';
 import Tabs from '../shared/Tabs.jsx';
 import RosterTable from '../shared/RosterTable.jsx';
 import { AlertIcon, ArrowDownIcon, ArrowRightIcon, ArrowUpIcon, ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, DownloadIcon, EyeIcon, InfoIcon, LockIcon, RefreshIcon, ZapIcon } from './evalIcons.jsx';
-import { CheckGlyph, ChevronDownGlyph, ChevronLeftGlyph, ClockGlyph, CloseGlyph, SearchGlyph, SettingsGlyph } from '../shared/lineIcons.jsx';
+import { CheckGlyph, ChevronDownGlyph, ChevronLeftGlyph, ClockGlyph, CloseGlyph, LockGlyph, SearchGlyph, SettingsGlyph } from '../shared/lineIcons.jsx';
 import { autoCommitteeIdsOf } from './calibrationAutoCommittee.js';
 import AvatarPhoto from './AvatarPhoto';
 import Avatar from '../shared/Avatar.jsx';
@@ -1923,7 +1923,7 @@ function QuestionAnswerList({ answers, empty, testId, L = DEFAULT_LABELS, author
                       {r.score ? (
                         <span className="evs-qa-score" data-testid="evs-qa-score">{r.score}</span>
                       ) : null}
-                      {r.text ? <span className="evs-qa-text">{r.text}</span> : null}
+                      {r.text ? <span className="evs-qa-text">{r.a.ceoHiddenOriginal ? <LockGlyph size={12} aria-hidden style={{ verticalAlign: '-1px', marginRight: 4 }} data-testid="evs-ceo-lock" /> : null}{r.text}</span> : null}
                     </li>
                   );
                 })}
@@ -6343,7 +6343,7 @@ export default function EvalCycleSummaryCanvas({
                             {peerAuthorLabel(a, L) && <span className="evc-field-label" data-testid="evs-re-peer-author">{peerAuthorLabel(a, L)}</span>}
                             {answerScoreText(a) && <span className="evs-re-score">{L.reScore} <b className="evs-re-score-v">{answerScoreText(a)}</b></span>}
                             {checkedAnswerText(a, L.reNoneChecked) && <span className="evs-re-atext" data-testid="evs-re-checked">{checkedAnswerText(a, L.reNoneChecked)}</span>}
-                            {a.textAnswer && <span className="evs-re-atext">{a.textAnswer}</span>}
+                            {a.textAnswer && <span className="evs-re-atext">{a.ceoHiddenOriginal ? <LockGlyph size={12} aria-hidden style={{ verticalAlign: '-1px', marginRight: 4 }} data-testid="evs-ceo-lock" /> : null}{a.textAnswer}</span>}
                           </div>
                         ))}
                       </div>

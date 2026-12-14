@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
+import { createContext, useContext, useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import EvalPageEmpty from './EvalPageEmpty.jsx';
 import Toast from '../shared/Toast.jsx';
 import { isNotifiedFailure } from '../shared/notifiedFailure.js';
@@ -60,6 +60,16 @@ const C = {
   pastBg: 'var(--bg-secondary)',
   amber: 'var(--utility-warning-700)',
 };
+
+// 글을 쓰는 칸 아래 «대표 열람 안내 줄»(pivit-work PW-3583 · screen-feedback-member §1) — 입력 칸 아래 보조 글씨 한 줄.
+// 앱이 `ceoNoticeFor(받는 사람 id)` 로 글을 준다(대표 미지정 · 받는 사람이 대표 본인이면 null). 안 주면 줄이 없다.
+const CeoNoticeContext = createContext(null);
+function CeoNoticeLine({ to, testId }) {
+  const noticeFor = useContext(CeoNoticeContext);
+  const text = noticeFor ? noticeFor(to ?? null) : null;
+  if (!text) return null;
+  return <p data-testid={testId} style={{ margin: '4px 0 0', fontSize: 12, color: C.sub, lineHeight: 1.6 }}>{text}</p>;
+}
 const FONT = 'var(--font-family-body)';
 
 const DEFAULT_LABELS = {
@@ -512,6 +522,7 @@ function FeedbackBubble({ item, L, linkedLabel: targetLabel, isPastPeriod, onRep
                   data-testid={`fbm-reply-text-${item.id}`}
                   className="evf-textarea"
                 />
+                <CeoNoticeLine to={item.person?.id} testId={`fbm-reply-ceo-notice-${item.id}`} />
                 <FeedbackLengthNote text={draft} label={L.textLimitNote} color={C.rose} testId={`fbm-reply-limit-${item.id}`} />
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6, marginTop: 4 }}>
                   <Button
@@ -645,6 +656,7 @@ function RequestBubble({ item, L, onEdit, onDelete }) {
               data-testid="fbm-request-edit-input"
               className="evf-textarea" style={{ marginBottom: 10 }}
             />
+            <CeoNoticeLine to={item.person?.id} testId="fbm-request-edit-ceo-notice" />
             <FeedbackLengthNote text={editText} label={L.textLimitNote} color={C.rose} testId="fbm-request-edit-limit" />
             <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
               <Button
@@ -855,6 +867,7 @@ function RequestCompose({ block, L, recipients, recipientsFailed = false, onRequ
         data-testid="fbm-request-text"
         className="evf-textarea"
       />
+      <CeoNoticeLine to={recipient?.id} testId="fbm-request-ceo-notice" />
       <FeedbackLengthNote text={text} label={L.textLimitNote} color={C.rose} testId="fbm-request-limit" />
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
         {cancelButton}
@@ -951,6 +964,7 @@ function IncomingRequestSection({ requests, L, isPastPeriod, onSend }) {
                   data-testid={`fbm-incoming-text-${req.id}`}
                   className="evf-textarea evf-incoming-textarea"
                 />
+                <CeoNoticeLine to={req.person?.id} testId={`fbm-incoming-ceo-notice-${req.id}`} />
                 <FeedbackLengthNote text={text} label={L.textLimitNote} color={C.rose} testId={`fbm-incoming-limit-${req.id}`} />
                 <div className="evfb-req-actions">
                   <Button
@@ -1127,6 +1141,8 @@ export default function EvalFeedbackCanvas({
   onRetryBlocks,
   // 피드백 본문 최대 길이(PW-1799) — 입력칸 넷이 같이 쓴다. 안 넘기면 제한 없음.
   textMaxLength,
+  // [pivit-work PW-3583] 쓰는 칸 아래 «회사 대표는 이 피드백의 내용을 볼 수 있습니다.» — `(받는 사람 id) => 글 | null`. 안 주면 줄이 없다.
+  ceoNoticeFor = null,
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
   const [openBlock, setOpenBlock] = useState(null);
@@ -1294,6 +1310,7 @@ export default function EvalFeedbackCanvas({
   const showLists = !blocksFailed && (krBlocks.length > 0 || initBlocks.length > 0);
 
   return (
+    <CeoNoticeContext.Provider value={ceoNoticeFor}>
     <FeedbackTextLimitContext.Provider value={textMaxLength}>
     <div className="evc-root evfb-root" style={{ fontFamily: FONT }} data-testid="fbm-root">
       {/* PW-983 — 공용 Toast 로 그린다(<body> 바로 아래). `.evc-root` 가 position: fixed 라 그 안에
@@ -1449,5 +1466,6 @@ export default function EvalFeedbackCanvas({
       )}
     </div>
     </FeedbackTextLimitContext.Provider>
+    </CeoNoticeContext.Provider>
   );
 }

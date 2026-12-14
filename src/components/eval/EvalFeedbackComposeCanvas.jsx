@@ -634,8 +634,6 @@ function ModalComposeBox({ block, memberName, L, onSend, onAiDraft, aiDraftDisab
   const shown = aiState === 'loading' ? beforeAi : aiState;
   return (
     <div className="evfb-req-compose">
-      {/* 쓰는 사람에게 «회사 대표는 이 피드백의 내용을 볼 수 있습니다.» — 평가서 쓰는 화면의 같은 안내 줄(pivit-work PW-3583) */}
-      {ceoNotice && <p className="evx-notice" data-testid="fbmgr-ceo-notice">{ceoNotice}</p>}
       <TextArea
         rows={4}
         value={text}
@@ -651,6 +649,8 @@ function ModalComposeBox({ block, memberName, L, onSend, onAiDraft, aiDraftDisab
         data-testid="fbmgr-compose-text"
         className={['evf-textarea', 'is-team', shown === 'done' && 'is-ai-unconfirmed', shown === 'confirmed' && 'is-ai-confirmed'].filter(Boolean).join(' ')}
       />
+      {/* 쓰는 사람에게 «회사 대표는 이 피드백의 내용을 볼 수 있습니다.» — 입력 칸 아래 보조 글씨 한 줄(pivit-work PW-3583 · screen-feedback-member §1) */}
+      {ceoNotice && <p data-testid="fbmgr-ceo-notice" style={{ margin: 0, fontSize: 12, color: C.sub, lineHeight: 1.6 }}>{ceoNotice}</p>}
       <FeedbackLengthNote text={text} label={L.textLimitNote} color={C.red} testId="fbmgr-compose-limit" />
       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         {shown === 'done' || shown === 'confirmed' ? (
@@ -1317,7 +1317,7 @@ export default function EvalFeedbackComposeCanvas({
    * 볼 때(pivit-work PW-3583). 팀원 목록 줄의 «피드백 작성»은 사람마다 `team.members[].canWrite: false` 로 끈다. 안 주면 지금과 같다.
    */
   canWrite = true,
-  // 작성 칸 바로 위 안내 한 줄(«회사 대표는 이 피드백의 내용을 볼 수 있습니다.» · PW-3583). 안 주면 줄이 없다.
+  // 작성 칸 바로 아래 안내 한 줄(«회사 대표는 이 피드백의 내용을 볼 수 있습니다.» · PW-3583). 안 주면 줄이 없다.
   composeNotice = null,
   /**
    * 그 팀원의 OKR(KR)을 불러오지 못했거나 KR 이 없으면 참 — [✦ AI 추천 받기] 를 끄고 «OKR 컨텍스트가 필요합니다»
