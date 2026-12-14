@@ -67,7 +67,7 @@ export default function SquadGroupPanel({
   const [names, setNames] = useState(levelNames);
   const [nameErr, setNameErr] = useState({});
   const [nameErrPair, setNameErrPair] = useState([]); // 한 실패로 함께 틀린 층 이름 칸들 — 한 칸을 고치면 함께 지운다
-  const [edit, setEdit] = useState(null); // { mode, id?, level, name, color, headUserId, parentId }
+  const [edit, setEdit] = useState(null); // { mode, id?, level, name, color, headUserId?, parentId }
   const [editErr, setEditErr] = useState({});
   const [delAsk, setDelAsk] = useState(null);
   // 적용일 칸 아래 문구(pivit-work PW-2697) — 그날 아직 없던 계층·트라이브를 가리키는 등 적용일이 틀린 저장은 어느 자리에서 눌렀든 여기 단다
@@ -122,9 +122,18 @@ export default function SquadGroupPanel({
     setDelAsk(null);
   };
   const openEdit = (g) => {
-    setEdit({ mode: 'edit', id: g.id, level: g.level, name: g.name, color: g.color, headUserId: g.headActive ? g.headUserId : null, parentId: g.parentId });
+    setEdit({ mode: 'edit', id: g.id, level: g.level, name: g.name, color: g.color, parentId: g.parentId });
     setEditErr({});
     setDelAsk(null);
+  };
+  /**
+   * 폼의 헤드 — 이 폼에서 고르기 전에는 지금 헤드를 따라간다(`headUserId` 가 undefined).
+   * 폼을 연 채 카드 머리 칩으로 헤드를 바꿀 수 있어, 연 순간의 값을 들고 있으면 이름만 고친 저장이 헤드를 되돌린다 (pivit-work PW-3887).
+   */
+  const headOf = (f) => {
+    if (f.headUserId !== undefined) return f.headUserId;
+    const g = groupById(f.id);
+    return g?.headActive ? g.headUserId : null;
   };
   const submit = async () => {
     const f = edit;
@@ -137,7 +146,7 @@ export default function SquadGroupPanel({
     const payload = {
       name,
       color: f.color,
-      headUserId: f.headUserId || null,
+      headUserId: headOf(f) || null,
       parentId: levels === 2 && f.level === 0 ? (f.parentId || null) : null,
     };
     const res = await run('edit', () => (f.mode === 'create'
@@ -199,7 +208,7 @@ export default function SquadGroupPanel({
         <div className="sq-form-field">
           <div className="sq-field-label">{L('squad.groups.head', { level: lv(edit.level) })}</div>
           <PersonPickField
-            value={edit.headUserId}
+            value={headOf(edit)}
             candidates={people.filter((p) => p.assignable !== false)}
             onPick={(id) => setEdit((x) => ({ ...x, headUserId: id }))}
             labels={{

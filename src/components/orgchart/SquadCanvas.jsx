@@ -306,7 +306,7 @@ export default function SquadCanvas({
   onLinkProjects,
   /** 새 프로젝트 만들기 — `(squadId, { name, description }) => Promise`. 거절되면 `error.message` 를 폼에 띄우고 열어 둔다. */
   onCreateProject,
-  /** 붙이기·만들기가 실패했는데 그사이 추가 창이 닫혀 창 안에 쓸 수 없을 때 — `(message) => void`. */
+  /** 프로젝트 붙이기·만들기나 묶음 헤드 저장이 실패했는데 그사이 창 · 목록이 사라져 그 안에 쓸 수 없을 때 — `(message) => void`. */
   onProjectDetachedError,
   /** 主 지정 — `(projectId, squadId) => Promise`. 실패는 호스트가 `actionError` 로 알린다. */
   onSetPrimarySquad,
@@ -341,6 +341,13 @@ export default function SquadCanvas({
   onCreateGroup,
   onUpdateGroup,
   onDeleteGroup,
+  /**
+   * 카드 보기 구역 머리에서 묶음 헤드만 바꾼다 — `(groupId, headUserId | null, { effectiveDate }) => { ok, message? }`. 없으면 헤드 칩은 글자다.
+   * 이름 · 색 · 위 묶음은 넘기지 않는다 — 화면이 들고 있던 옛 값이 다른 사람이 방금 고친 값을 덮지 않게 (pivit-work PW-3887).
+   */
+  onSetGroupHead,
+  /** 회사 설정 «스쿼드 장에게 매니저 일 맡기기» `{ lead, head }` — 켠 쪽의 바꾸기 확인 글이 달라진다 (기획 §5-8-A · 엣지 161). */
+  managerDuty,
   /** 그림 보기 구조 갈래의 기능 조직 쪽 — 조직도 순서(깊이 우선)의 조직 단위 `{ id, name, depth }` · 회사 이름 */
   orgUnits = [],
   companyName = '',
@@ -838,12 +845,6 @@ export default function SquadCanvas({
     .filter((p) => p.assignable !== false && !NOT_HEADABLE.has(p.employmentStatus))
     .map((p) => ({ person: p, mine: h.memberIds.has(p.id), sub: h.memberIds.has(p.id) ? L('squad.leader.inGroup', { level: groupLevelNames[0] }) : p.team }))
     .sort((a, b) => Number(b.mine) - Number(a.mine) || a.person.name.localeCompare(b.person.name, 'ko'));
-  /** 계층 관리 패널의 «{층} 헤드» 칸과 같은 저장(§7-17) — 이름 · 색 · 위 묶음은 지금 값 그대로 보낸다. */
-  const setGroupHead = (g, headUserId) => onUpdateGroup(g.id, {
-    name: g.name, color: g.color, headUserId,
-    parentId: groupLevelNames.length === 2 ? (g.parentId || null) : null,
-    effectiveDate: isEditing ? effectiveDate : todayIsoInZone(timeZone),
-  });
   const renderCardGroupHead = (h, first) => (
     <div key={`gh:${h.key}`} className={`sq-cards-group-head${first ? ' is-first' : ''}`} title={h.title} data-testid={`squad-card-group-head-${h.key}`}>
       <span className={`sq-cards-group-bar${h.group ? '' : ' is-none'}`} style={h.group?.color ? { background: h.group.color } : undefined} aria-hidden />
@@ -855,9 +856,11 @@ export default function SquadCanvas({
       {h.group && (
         <SquadLeaderPicker
           testId={`squad-group-head-chip-${h.key}`} person={h.headPerson} tag={h.headTag}
-          canPick={canManageLedger && !!onUpdateGroup} renderAvatar={personAvatar}
+          canPick={canManageLedger && !!onSetGroupHead} renderAvatar={personAvatar}
           candidates={() => headCandidatesOf(h)} emptyText={L('squad.leader.empty')}
-          note={L('squad.leader.headNote', { tag: h.headTag })} onPick={(userId) => setGroupHead(h.group, userId)}
+          notes={[managerDuty?.head ? L('squad.leader.dutyNote') : L('squad.leader.headNote', { tag: h.headTag })]}
+          onPick={(userId) => onSetGroupHead(h.group.id, userId, { effectiveDate: isEditing ? effectiveDate : todayIsoInZone(timeZone) })}
+          onDetachedError={onProjectDetachedError}
         />
       )}
     </div>
@@ -1732,7 +1735,7 @@ export default function SquadCanvas({
                               testId={`squad-lead-chip-${sq.id}`} tag="LEAD" canPick={canPickLeadOf(sq, lead)} renderAvatar={personAvatar}
                               person={lead ? { ...personOf(lead.userId), id: lead.userId, name: nameOf(lead.userId) } : null}
                               candidates={() => leadCandidatesOf(sq)} emptyText={L('squad.leader.noMembers')}
-                              note={L('squad.leader.leadNote')}
+                              notes={[L('squad.leader.leadNote'), ...(managerDuty?.lead ? [L('squad.leader.dutyNote')] : [])]}
                               /* 호스트가 먼저 반영하고 실패하면 되돌리며 알린다 — 응답을 기다리지 않고 닫는다 */
                               onPick={(userId) => { onSetLead(sq.id, userId, { effectiveDate }); }}
                             />

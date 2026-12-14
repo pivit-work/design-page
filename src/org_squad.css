@@ -359,6 +359,8 @@
 .sq-card-lead { display: flex; margin-top: var(--spacing-md); }
 /* 장 고르기 목록 — 상자는 카드 메뉴(.sq-menu), 검색 칸은 «팀원 추가»(.sq-add-search) */
 .sq-leader-panel { display: flex; flex-direction: column; }
+.sq-leader-panel:focus { outline: none; }
+.sq-leader-item:focus-visible, .sq-leader-clear:focus-visible { outline: 2px solid var(--border-brand); outline-offset: -2px; }
 .sq-leader-search { flex-shrink: 0; margin: var(--spacing-md); margin-bottom: var(--spacing-xs); }
 .sq-leader-error { margin: var(--spacing-xs) var(--spacing-lg); }
 .sq-leader-list { max-height: 256px; overflow-y: auto; padding: var(--spacing-xs) 0; }

@@ -564,6 +564,7 @@ export const ORGCHART_LABELS = {
   'squad.leader.replace': '{{tag}}을(를) {{from}} → {{to}}(으)로 바꿉니다.',
   'squad.leader.leadNote': '리드가 바뀌면 이 스쿼드의 비중 · 프로젝트 편집 자격도 새 리드에게 옮겨 갑니다. 옛 리드는 팀원으로 남습니다.',
   'squad.leader.headNote': '{{tag}}은(는) 표기만입니다 — 권한은 바뀌지 않습니다.',
+  'squad.leader.dutyNote': '1on1 · 팀 피드백 · 팀 평가 관리도 새 사람이 맡습니다. 옛 장이 잡은 시작 전 반복 1on1은 없어집니다.',
   'squad.leader.noMembers': '팀원이 없습니다 — 먼저 [+ 팀원 추가] 로 넣어 주세요',
   'squad.leader.empty': '고를 수 있는 사람이 없습니다',
   'squad.leader.cancel': '취소',
