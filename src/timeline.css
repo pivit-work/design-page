@@ -3944,7 +3944,7 @@
    - 「연결하기 →」·「확인」 버튼   → AI 버튼 .tl-snippet-ai-btn (보라 50 바탕 · 보라 500 글씨 · 14/20 600 · 6 · 모서리 6)
    - 안내·빈 결과 글             → 칸 이름 옆 안내 .tl-snippet-label-hint (13/20 500 tertiary)
    - 남은 칸 줄                   → 추천 태그 줄 .tl-snippet-suggest-tags (칩 .tl-snippet-tag, 사이 8)
-   - 확인 전 칸                   → AI 가 채운 칸 .tl-snippet-textarea.is-ai-filled (보라 50 · alpha-black-5 테두리)
+   - 확인 전 칸                   → .is-draft-unconfirmed (보라 50 · alpha-black-5 테두리 — .is-ai-filled 와 같은 값). 글이 있다는 이유로 .is-ai-filled 를 붙이지 않는다 — 확인한 칸까지 보라가 된다(pivit-work PW-3868)
    - 확인한 칸                    → 보통 칸 그대로 (머리의 「확인함」 표시만 남는다)
    - 닫기 막힘 문구               → 아래 줄 상태 글씨 .tl-snippet-autosave (14/20) · 오류 색
    =========================== */
