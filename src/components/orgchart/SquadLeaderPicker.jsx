@@ -136,7 +136,7 @@ export default function SquadLeaderPicker({ person, tag, canPick = false, candid
     <>
       <Button
         className={`${chipClass} is-pickable`} data-testid={testId}
-        aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? listId : undefined}
+        aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined}
         aria-label={L(person ? 'squad.leader.changeAria' : 'squad.leader.assignAria', { tag, name: person?.name })}
         onClick={() => { if (open) close(); else setOpen(true); }}
       >
@@ -147,7 +147,7 @@ export default function SquadLeaderPicker({ person, tag, canPick = false, candid
         <AnchoredLayer
           anchorSelector={anchor} align="left" panelRef={panelRef} width={280}
           className="sq-menu sq-leader-panel" style={{ zIndex: SQUAD_MENU_Z }}
-          id={listId} role="dialog" aria-label={tag} data-testid={`${testId}-panel`}
+          id={listId} role="group" aria-label={tag} data-testid={`${testId}-panel`}
           tabIndex={-1} onKeyDown={onPanelKey}
         >
           {ask ? (
