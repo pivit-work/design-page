@@ -790,6 +790,18 @@ export function parseBoolCell(value) {
 }
 
 /**
+ * 초대 CSV 의 예/아니오 칸(장애 여부·보훈 대상 여부·재입사 여부)을 읽는다 — `예`·`아니오` 두 글자만 받는다.
+ * 초대 정책 탭 4 «고정 값 칸»이 «예·아니오, 그 밖의 값이면 오류 행»으로 정했다(pivit-work PW-3876). `Y`·`1` 같은
+ * 별칭은 받지 않는다(별칭은 조직장 칸에만 있다). 서버 `parseYesNoCell` 과 같은 표다.
+ */
+export function parseYesNoCell(value) {
+  const v = String(value ?? '').trim();
+  if (v === '예') return true;
+  if (v === '아니오') return false;
+  return null;
+}
+
+/**
  * 성별 칸이 받는 글자 (PW-1332 · PW-1983 · 초대 정책서 §2-4) — 라벨 넷·코드·줄임 남/여/M/F·남자/여자·
  * 영어 화면 라벨·옛 라벨 「비공개」(이미 내려받은 파일).
  * 서버 `parseGenderCell` 과 같은 표다. 그 밖의 글자는 `null` — 저장 때 서버도 같은 칸을 막는다.
@@ -1234,7 +1246,7 @@ export function inviteCsvIssues(row, ctx) {
     if (col.kind === 'seatType' && normalize(v[col.key]) && !parseSeatTypeCell(v[col.key])) {
       add(col.key, l.csvErrSeatType);
     }
-    if (col.kind === 'bool' && normalize(v[col.key]) && parseBoolCell(v[col.key]) === null) {
+    if (col.kind === 'bool' && normalize(v[col.key]) && parseYesNoCell(v[col.key]) === null) {
       add(col.key, fmtCsv(l.csvErrBool, { column: labelOf(col.key), value: v[col.key] }));
     }
     // 금액 칸(타겟 보너스·퇴직연금·초과근무 수당) — 정수·쉼표만. 연봉은 아래에서 따로 본다.
@@ -1291,13 +1303,13 @@ export function inviteCsvIssues(row, ctx) {
     }
   }
 
-  // 담당 HRBP — 이 회사의 재직 구성원만(편집 패널·CSV 업로드와 같다 · PW-2163). 같은 파일로 초대하는 사람은
-  // 아직 계정이 없어 가입 때 붙일 수 없다.
+  // 담당 HRBP — 이 회사의 재직 구성원이거나 같은 파일의 다른 줄 사람(초대 정책 탭 4 «정책» · pivit-work PW-3876 —
+  // 그 사람도 함께 초대되고, 가입하는 순간 서버가 잇는다). 그 줄 자신은 «다른 줄»이 아니라 짚는다.
   const hrbp = normEmail(v.hrbpEmail);
   if (hrbp) {
     if (!mailOk(hrbp)) {
       add('hrbpEmail', fmtCsv(l.csvErrEmailFormat, { column: labelOf('hrbpEmail'), value: v.hrbpEmail }));
-    } else if (!ctx.supervisorEmails.has(hrbp)) {
+    } else if (!ctx.supervisorEmails.has(hrbp) && !(hrbp !== email && ctx.fileEmailCount.has(hrbp))) {
       add('hrbpEmail', fmtCsv(l.csvErrHrbpUnknown, { value: v.hrbpEmail }));
     }
   }
