@@ -22,7 +22,7 @@ export default function useSquadDrop({
   const [overId, setOverId] = useState(null); // 커서 아래 판 id
   const [list, setList] = useState(null); // { nodeId, x, y }
   const [row, setRow] = useState(null); // 목록에서 커서 아래 줄 — 'squad' 또는 프로젝트 id
-  const [ask, setAsk] = useState(null); // { squadId, projectId, x, y }
+  const [ask, setAsk] = useState(null); // { squad, project, x, y } — 놓은 순간의 것. 다시 불러온 목록에서 빠져도 창과 사유가 남는다
   const labelRef = useRef(null);
   const listRef = useRef(null);
   const g = useRef({ press: null, on: false, x: 0, y: 0, over: null, dwell: 0, raf: 0, back: 0, dropped: false, off: null, list: null, row: null });
@@ -38,7 +38,10 @@ export default function useSquadDrop({
   };
   /** 누른 자리의 사람 — 그림을 맞히지 못해도 화면에서 12px 안이면 집는다(멀리 줄인 2D) */
   const tokenNear = (x, y, target) => {
-    const hit = tokenOf(target);
+    // 글자뿐인 이름표는 옆 사람 윗면을 덮는다 — 그 밑에 기둥이 있으면 기둥 주인을 집는다(§5-7-A «누른 윗면의 그 사람»)
+    const under = target?.closest?.('.sq-pillar-tag.is-name')
+      && (document.elementsFromPoint?.(x, y) ?? []).find((e) => e.closest?.('[data-pillar-key]'));
+    const hit = tokenOf(under || target);
     if (hit || !svgRef.current?.contains(target)) return hit;
     const r = svgRef.current.getBoundingClientRect();
     if (!r.width) return null; // 아직 안 그려졌다
@@ -115,7 +118,13 @@ export default function useSquadDrop({
   const roll = () => {
     const s = g.current; const el = scrollRef.current;
     if (!s.on) return;
-    if (el && !s.row) {
+    // 놓기 목록이 길면 위아래 끝에서 목록이 움직인다 — 손가락으로 집은 채로는 스크롤할 길이 없다
+    if (listRef.current?.contains(under())) {
+      const dy = edgeScroll(s.x, s.y, listRef.current.getBoundingClientRect(), 28, 6)[1];
+      const was = listRef.current.scrollTop;
+      if (dy) listRef.current.scrollTop += dy;
+      if (listRef.current.scrollTop !== was) live.current.track(under());
+    } else if (el) {
       const [dx, dy] = edgeScroll(s.x, s.y, el.getBoundingClientRect());
       if (dx || dy) {
         const was = [el.scrollLeft, el.scrollTop];
@@ -132,7 +141,7 @@ export default function useSquadDrop({
     s.on = true; s.key = s.press.tk.key;
     // 앞 끌기의 이름표가 돌아가는 중이면 그 움직임을 걷는다
     if (labelRef.current) { labelRef.current.style.transition = ''; labelRef.current.style.opacity = ''; }
-    onPick();
+    onPick(s.x, s.y);
     setAsk(null);
     setCarry({ pid: s.press.tk.x.id, key: s.press.tk.key, phase: 'drag' });
     s.raf = requestAnimationFrame(() => live.current.roll());
@@ -158,9 +167,9 @@ export default function useSquadDrop({
     let next = null;
     if (squad && inList && rowId && rowId !== 'squad') {
       const project = squad.projects?.find((p) => p.id === rowId);
-      if (project && judgeProjectDrop({ project, squad, userId: s.press.tk.x.id, squads, canAssignSquad }).ok) next = { squadId: squad.id, projectId: rowId, ...at };
+      if (project && judgeProjectDrop({ project, squad, userId: s.press.tk.x.id, squads, canAssignSquad }).ok) next = { squad, project, ...at };
     } else if (squad && (!inList || rowId === 'squad') && judgeSquadDrop(squad, s.press.tk.x.id, canAssignSquad).ok) {
-      next = { squadId: squad.id, projectId: null, ...at };
+      next = { squad, project: null, ...at };
     }
     if (!next) { cancel(); return; }
     settle();
@@ -172,7 +181,7 @@ export default function useSquadDrop({
   useLayoutEffect(() => { live.current = { move, drop, cancel, pick, track, roll }; });
 
   const press = (e) => {
-    if (!enabled) return false;
+    if (!enabled || g.current.saving) return false; // 저장을 기다리는 창을 다른 끌기가 밀어내지 않는다
     const tk = tokenNear(e.clientX, e.clientY, e.target);
     if (!tk) return false;
     const s = g.current;
@@ -216,6 +225,7 @@ export default function useSquadDrop({
     const abort = () => { stop(); if (mine && s.on) live.current.cancel(); else if (mine) pressRef.current.settle(); mine = false; };
     const start = (e) => {
       if (e.touches.length !== 1) { abort(); return; }
+      if (s.saving) return;
       const t = e.touches[0];
       const tk = pressRef.current.tokenNear(t.clientX, t.clientY, e.target);
       if (!tk) return;
@@ -256,6 +266,7 @@ export default function useSquadDrop({
   }, [enabled, scrollRef]);
 
   // 보는 방식(2D · 3D)을 바꾸거나 끌 수 없게 되면 창을 닫고 저장하지 않는다
+  const setSaving = useCallback((on) => { g.current.saving = on; }, []);
   const dismiss = useCallback(() => { setAsk(null); setCarry(null); }, []);
   const shown = useRef(dim);
   useEffect(() => {
@@ -271,6 +282,7 @@ export default function useSquadDrop({
 
   return {
     carry, overId, list, row, ask, labelRef, listRef, squadOf, squadById, press, back, dismiss,
+    setSaving,
     /** 방금 놓은 끌기에 이어 온 클릭인가 */
     justDropped: () => g.current.dropped,
     active: () => g.current.on,

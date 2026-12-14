@@ -1212,7 +1212,7 @@ export default function SquadPillarStage({
   const drop = useSquadDrop({
     enabled: dropOn, dim, scrollRef, svgRef, model, squads, proj, vb: VB, canAssignSquad: assign?.canAssignSquad,
     onHold: () => { flyRef.current++; },
-    onPick: () => { recenter.current = false; hideCard(); setHov(null); setSel(null); armLift(null); },
+    onPick: (x, y) => { releaseHold(x, y); recenter.current = false; hideCard(); setHov(null); setSel(null); armLift(null); },
     onMoveStage: () => { recenter.current = false; },
   });
   const carry = dropOn ? drop.carry : null;
@@ -1222,7 +1222,7 @@ export default function SquadPillarStage({
   const dropMarks = useMemo(() => {
     if (!carry || carry.phase === 'back') return { ok: [], plates: new Set(), tokens: new Map() };
     const self = tokens.filter((t) => t.x.id === carry.pid).map((t) => [t.key, DROP_SELF_FADE]);
-    if (carry.phase === 'ask') return { ok: nodes.filter((n) => n.squad?.id === drop.ask?.squadId), plates: new Set(), tokens: new Map(self) };
+    if (carry.phase === 'ask') return { ok: nodes.filter((n) => n.squad?.id === drop.ask?.squad.id), plates: new Set(), tokens: new Map(self) };
     const ok = nodes.filter((n) => n.squad && judgeSquadDrop(drop.squadById.get(n.squad.id) ?? n.squad, carry.pid, assign.canAssignSquad).ok);
     const okIds = new Set(ok.map((n) => n.id));
     const plates = new Set(nodes.filter((n) => !okIds.has(n.id)).map((n) => n.id));
@@ -1231,9 +1231,18 @@ export default function SquadPillarStage({
   const fades = [...[...dropMarks.plates].map((id) => `n\t${id}\t${DROP_PLATE_FADE}`), ...[...dropMarks.tokens].map(([key, o]) => `t\t${key}\t${o}`)].join('\n');
 
   // ── 끌기 — 끌어서 옮긴 것은 누른 것으로 치지 않는다 ──
+  // 창이 펴지며 그림을 «제자리» 이동으로 올려 둔 채면 스크롤이 0 이어도 그림 위쪽이 판 밖이라 끌어내려도 안 나왔다(PW-3864 리뷰) —
+  // 무대를 옮기기 전에 그 이동을 둘레 여백 · 스크롤로 바꿔 둔다(화면 자리는 그대로 · 휠 확대가 멎을 때와 같은 셈)
+  const releaseHold = (x, y) => {
+    if (!holdY.current || playing) return;
+    recenter.current = false;
+    pinch.current = { mx: x, my: y, timer: 0 };
+    flushPinch();
+  };
   const onDown = (e) => {
     const el = scrollRef.current;
     if (!el) return;
+    if (drop.active()) return; // 사람을 집은 채로는 각도가 안 바뀐다(§5-7-A)
     // 오른쪽 끌기 = 카메라 기울기(3D 일 때만) — 위아래로 끌어 내려다보는 각을 바꾼다. 화면 가운데가 가리키는 바닥 자리가 그대로 남는다
     if (e.button === 2 && solid && !playing && dim === '3d') {
       const svg = svgRef.current; if (!svg) return;
@@ -1252,13 +1261,7 @@ export default function SquadPillarStage({
     if (e.button !== 0) return;
     if (drop.press(e)) return; // 사람을 누르고 끌면 무대가 아니라 사람이 움직인다
     flyRef.current++;
-    // 창이 펴지며 그림을 «제자리» 이동으로 올려 둔 채면 스크롤이 0 이어도 그림 위쪽이 판 밖이라 끌어내려도 안 나왔다(PW-3864 리뷰) —
-    // 끌기 전에 그 이동을 둘레 여백 · 스크롤로 바꿔 둔다(화면 자리는 그대로 · 휠 확대가 멎을 때와 같은 셈)
-    if (holdY.current && !playing) {
-      recenter.current = false;
-      pinch.current = { mx: e.clientX, my: e.clientY, timer: 0 };
-      flushPinch();
-    }
+    releaseHold(e.clientX, e.clientY);
     drag.current = { x: e.clientX, y: e.clientY, sl: el.scrollLeft, st: el.scrollTop, moved: false };
   };
   // 기울기 버튼 — 오른쪽 끌기 20px 만큼(위 화살표 = 위로 끌기). 각도는 PILLAR_TILT_MS 동안 부드럽게 넘어간다.

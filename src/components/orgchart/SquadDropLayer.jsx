@@ -57,7 +57,7 @@ function DropList({ listRef, at, squad, pid, squads, canAssignSquad, row }) {
   );
 }
 
-function DropConfirm({ ask, pid, name, squad, project, squads, canAssignSquad, onAssign, onNotice, onOpenProject, onCancel, onDone }) {
+function DropConfirm({ ask, pid, name, squad, project, squads, canAssignSquad, onAssign, onNotice, onOpenProject, onCancel: close, onDone, onStale, setSaving }) {
   const L = useOrgLabels();
   const boxRef = useRef(null);
   useBesidePoint(boxRef, ask.x, ask.y);
@@ -69,26 +69,29 @@ function DropConfirm({ ask, pid, name, squad, project, squads, canAssignSquad, o
   const [fail, setFail] = useState(null); // { message, retry, stop }
   const squadSaved = useRef(false);
   const alive = useRef(true);
-  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; setSaving(false); }; }, [setSaving]);
+  const onCancel = () => { close(); if (fail?.denied) onStale?.(); };
   useDismissLayer(() => { if (!busy) onCancel(); }, boxRef, '.dp-search-select-list');
   const squadNameOf = (id) => squads.find((s) => s.id === id)?.name || project?.linkedSquads?.find((l) => l.squadId === id)?.name || '';
 
   const save = async () => {
-    setBusy(true); setFail(null);
+    setBusy(true); setSaving(true); setFail(null);
     const res = await onAssign({
       userId: pid, name, squadId: squad.id, projectId: project?.id ?? null, viaSquadId: project ? via : null,
       withSquad: !project || (judge.withSquad && !squadSaved.current),
     });
+    setSaving(false);
     if (res.squadSaved) squadSaved.current = true;
     if (res.status === 'ok' || res.status === 'gone') { if (alive.current) onDone(); return; }
     const partial = squadSaved.current && !!project;
     const next = {
       message: partial ? L('squad.drop.partial', { squad: squad.name, project: project.name })
-        : res.status === 'forbidden' ? (res.message || L(`squad.drop.forbidden.${kindOf(squad)}`))
+        : res.status === 'forbidden' ? L(`squad.drop.forbidden.${kindOf(squads.find((s) => s.id === via) ?? squad)}`)
           : res.message || L('squad.drop.failed'),
       // 다시 눌러도 안 되는 거절(계획 초과가 남은 원장 등)은 까닭까지 — 부분 저장 문구만으로는 할 일을 모른다
       detail: partial ? res.message : null,
       partial,
+      denied: res.status === 'forbidden',
       retry: partial || res.status === 'failed',
       stop: !partial && res.status !== 'failed',
     };
@@ -141,8 +144,7 @@ export default function SquadDropLayer({ drop, squads, personById, nameOf, unitO
   const overSquad = carry.phase === 'drag' && !row && overId ? squadOf(overId) : null;
   const why = overSquad ? judgeSquadDrop(overSquad, carry.pid, assign.canAssignSquad).reason : null;
   const listSquad = list ? squadOf(list.nodeId) : null;
-  const askSquad = ask ? squadById.get(ask.squadId) : null;
-  const askProject = ask?.projectId ? askSquad?.projects?.find((p) => p.id === ask.projectId) : null;
+  const askSquad = ask ? squadById.get(ask.squad.id) ?? ask.squad : null;
   return (
     <>
       <div ref={labelRef} className="sq-drop-person" data-testid="squad-drop-tag" aria-hidden>
@@ -151,14 +153,14 @@ export default function SquadDropLayer({ drop, squads, personById, nameOf, unitO
         {why && <span data-testid="squad-drop-why">{why === 'already' ? L('squad.drop.already', { name, squad: overSquad.name }) : L(`squad.drop.forbidden.${kindOf(overSquad)}`)}</span>}
       </div>
       {listSquad && <DropList listRef={listRef} at={list} squad={listSquad} pid={carry.pid} squads={squads} canAssignSquad={assign.canAssignSquad} row={row} />}
-      {askSquad && (!ask.projectId || askProject) && (
+      {askSquad && (
         <DropConfirm
-          key={`${carry.pid}:${ask.squadId}:${ask.projectId}`}
-          ask={ask} pid={carry.pid} name={name} squad={askSquad} project={askProject} squads={squads}
+          key={`${carry.pid}:${ask.squad.id}:${ask.project?.id}`}
+          ask={ask} pid={carry.pid} name={name} squad={askSquad} project={ask.project} squads={squads}
           canAssignSquad={assign.canAssignSquad}
           onAssign={(v) => { if (v.withSquad) onGrow(`${v.userId}::${v.squadId}`); return assign.onAssign(v); }}
           onNotice={assign.onNotice} onOpenProject={assign.onOpenProject}
-          onCancel={drop.back} onDone={drop.dismiss}
+          onCancel={drop.back} onDone={drop.dismiss} onStale={assign.onStale} setSaving={drop.setSaving}
         />
       )}
     </>

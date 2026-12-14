@@ -171,6 +171,8 @@ export default function SquadCanvas({
   onStageAssign,
   /** 저장을 기다리다 창이 사라진 뒤의 실패 글 — `(message) => void` */
   onStageAssignNotice,
+  /** 권한 거절로 멈춘 확인 창을 닫았다 — 호스트가 권한 · 목록을 다시 읽는다 */
+  onStageAssignStale,
   /** 확인 창의 «원장에서 계획 정하기» — `(projectId) => void` */
   onOpenProjectResource,
   /**
@@ -947,10 +949,10 @@ export default function SquadCanvas({
   // «한눈에» 끌어 놓기(§5-7-A) — 카드 편집 모드와 상관없이 ③ 배정 권한으로만 가른다. 놓을 곳이 하나도 없는 사람에게는 무대가 종전 그대로다
   const canAssignSquad = useCallback((squadId, userId) => squadAxisOf(squadId) || inScope(userId), [squadAxisOf, inScope]);
   const canDropSomewhere = !!onStageAssign && squads.some((sq) => ['planned', 'active'].includes(sq.status)
-    && (squadAxisOf(sq.id) || hasOrgAxis || (sq.projects || []).some((p) => p.status !== 'done' && (p.linkedSquads || []).some((l) => l.canAssign))));
+    && (squadAxisOf(sq.id) || hasOrgAxis || (sq.projects || []).some((p) => p.status !== 'done' && p.canOpen !== false && (p.linkedSquads || []).some((l) => l.canAssign))));
   const stageAssign = useMemo(
-    () => (canDropSomewhere ? { canAssignSquad, onAssign: onStageAssign, onNotice: onStageAssignNotice, onOpenProject: onOpenProjectResource } : null),
-    [canDropSomewhere, canAssignSquad, onStageAssign, onStageAssignNotice, onOpenProjectResource],
+    () => (canDropSomewhere ? { canAssignSquad, onAssign: onStageAssign, onNotice: onStageAssignNotice, onStale: onStageAssignStale, onOpenProject: onOpenProjectResource } : null),
+    [canDropSomewhere, canAssignSquad, onStageAssign, onStageAssignNotice, onStageAssignStale, onOpenProjectResource],
   );
   const showStage = view === 'stage' && squads.length > 0 && !error;
   const viewOnly = showGraph || showStage;

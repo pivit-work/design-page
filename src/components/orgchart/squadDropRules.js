@@ -30,6 +30,8 @@ export function judgeSquadDrop(squad, userId, canAssignSquad) {
  */
 export function judgeProjectDrop({ project, squad, userId, squads, canAssignSquad }) {
   const no = (reason) => ({ ok: false, reason, options: [], withSquad: false });
+  // 원장을 열 수 없는 프로젝트는 저장도 안 된다 — 누가 배정돼 있는지도 안 온다
+  if (project.canOpen === false) return no('forbidden');
   if ((project.assignedMemberIds || []).includes(userId)) return no('assigned');
   const linked = project.linkedSquads || [];
   const canAssignVia = (id) => !!linked.find((l) => l.squadId === id)?.canAssign;
