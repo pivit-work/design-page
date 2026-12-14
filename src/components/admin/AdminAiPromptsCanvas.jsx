@@ -266,6 +266,8 @@ export default function AdminAiPromptsCanvas({
   baseUrl = '/',
   // 제목 줄 오른쪽에 둘 짧은 안내(예: 저장 방식 안내).
   headerAside = null,
+  // 제목 바로 아래 · 설명 위 안내 한 줄(예: «대표 보기 — 읽기 전용입니다.» · pivit-work PW-3583). 안 주면 지금과 같다.
+  headNotice = null,
 }) {
   const labels = merge(DEFAULT_LABELS, providedLabels);
   const textareaRef = useRef(null);
@@ -416,7 +418,7 @@ export default function AdminAiPromptsCanvas({
 
   if (!selected) {
     return (
-      <Shell labels={labels} headerAside={headerAside} toast={toast} toastTone={toastTone}>
+      <Shell labels={labels} headerAside={headerAside} headNotice={headNotice} toast={toast} toastTone={toastTone}>
         {list}
         <div className="aip-pick-wrap">
         <Panel testId="aip-editor-empty">
@@ -455,7 +457,7 @@ export default function AdminAiPromptsCanvas({
   );
 
   return (
-    <Shell labels={labels} headerAside={headerAside} toast={toast} toastTone={toastTone}>
+    <Shell labels={labels} headerAside={headerAside} headNotice={headNotice} toast={toast} toastTone={toastTone}>
       {list}
       <Panel eyebrow={selected.category} title={selected.label} actions={head} testId="aip-editor">
         {selected.description && <NoticeLines lines={[selected.description]} tone="muted" testId="aip-description" />}
@@ -728,11 +730,11 @@ export default function AdminAiPromptsCanvas({
 }
 
 /** 화면 틀 — 왼쪽 메뉴 자리를 비우고, 안쪽이 스크롤된다(다른 어드민 화면과 같은 콘텐츠 영역). */
-function Shell({ labels, headerAside, toast, toastTone, children }) {
+function Shell({ labels, headerAside, headNotice, toast, toastTone, children }) {
   return (
     <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', background: 'var(--bg-primary)', fontFamily: FONT, paddingLeft: 240 /* design-page 고정 사이드바(240px) 영역 회피 */ }}>
       <div className="admin-canvas aip-page">
-        <PageHead title={labels.title} description={[labels.subtitle]} actions={headerAside} testId="aip-header" />
+        <PageHead title={labels.title} description={headNotice ? [headNotice, labels.subtitle] : [labels.subtitle]} actions={headerAside} testId="aip-header" />
         <div className="aip-split">{children}</div>
       </div>
       {/* 알림 문구는 공용 Toast 한 벌 (PW-1010). 실패 문구는 toastTone="error" 로 빨강 */}
