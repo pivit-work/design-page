@@ -67,6 +67,19 @@ export const OKR_LABELS = {
   'strategy.missingFirst': '{{fields}}을(를) 먼저 입력해주세요.',
   'strategy.aiFailed': 'AI 자동완성에 실패했습니다. 잠시 후 다시 시도해주세요.',
   'strategy.missionVisionFirst': 'Mission 또는 Vision을 먼저 입력해주세요.',
+  // 설정 상태 (pivit-specs okr-policy §2I.2 · pivit-work PW-3881)
+  'strategy.setupStep': 'OKR 설정 2 / 3 · 전략 캔버스',
+  'strategy.setupGuideSources': '등록한 지식 소스 {{count}}건을 바탕으로 [전략 전체 AI 자동완성]을 누르면 빈 칸을 채웁니다. 일곱 칸을 모두 채우고 확인하면 Objective · KR 설정으로 넘어갑니다.',
+  'strategy.setupGuideNoSources': '지식 소스가 없어 AI 는 지금 적힌 칸만 참고합니다. 일곱 칸을 모두 채우고 확인하면 Objective · KR 설정으로 넘어갑니다.',
+  'strategy.setupContinue': '저장하고 OKR 설정 →',
+  'strategy.setupBlocked': '빈 칸 {{empty}}개 · 확인하지 않은 AI 초안 {{pending}}개가 남았습니다',
+  'strategy.draftAi': 'AI 초안 (미확인)',
+  'strategy.draftConfirmed': '확인됨',
+  'strategy.draftConfirm': '확인',
+  'strategy.leaveTitle': '저장하지 않은 전략 캔버스 내용이 있습니다',
+  'strategy.leaveSave': '저장',
+  'strategy.leaveDiscard': '버리기',
+  'strategy.leaveStay': '머무르기',
 
   // ── OKR 컨텍스트 설정 창 ──
   'context.title': 'OKR 컨텍스트 설정',

@@ -71,6 +71,12 @@ import OkrMemberPicker from './OkrMemberPicker.jsx';
  *  - onAiClick(at) — AI 버튼을 누르면 가장 먼저 부른다(at 은 onAiError 와 같다). `true` 를 돌려주면 소비자가 그 누름을
  *      안내로 대신한 것이라 기다리는 표시·AI 콜백을 모두 건너뛴다(TC-OKR-145 «로딩 스피너 없음» · pivit-work PW-3343).
  *  버튼은 숨기지도 잠그지도 않는다 — 직접 입력·저장은 그대로다.
+ *
+ * 미래 구술 AI 초안 (선택 · pivit-specs okr-policy §2I.3 · 마법사 정책서 §3-1 · §6-3A — pivit-work PW-3881):
+ *  - onDraftNarrative(scope, targetId) → Promise<{ narrative }>. 주면 1단계 구술 칸 위에 [AI로 구술 초안]을 그린다.
+ *      결과는 구술 칸에 노란 초안(미확인) + [확인]으로 들어가고, 확인 전에는 [다음]이 막힌다. 고쳐도 확인 전까지 초안이다.
+ *      칸에 이미 글이 있으면 바로 덮지 않고 «바꾸기 / 취소»를 먼저 묻는다. AI 안내·실패는 위 onAiClick·onAiError(at = 'narrative').
+ *  - narrativeAiDisabledReason — 문자열이면 버튼을 끄고 그 글을 툴팁으로(재료가 없을 때).
  */
 const DEFAULT_SCOPE_CARD = {
   individual: { label: '개인 OKR', desc: '내 OKR을 직접 설계', badge: '단위 고정' },
@@ -100,6 +106,13 @@ const DEFAULT_LABELS = {
   visionFailed: '비전 이미지 생성에 실패했습니다. 잠시 후 다시 시도해주세요.',
   // 발 줄 — `{{remaining}}` 남은 글자 수, `{{check}}` 확인 표시(✓), `{{step}}`·`{{total}}` 단계
   hintNarrativeMore: '미래 모습을 {{remaining}}자 더 입력하세요 (최소 30자)',
+  hintNarrativeConfirm: 'AI 구술 초안을 확인({{check}})해야 다음으로 진행됩니다',
+  // [AI로 구술 초안] (pivit-specs okr-policy §2I.3 · 마법사 정책서 §6-3A — pivit-work PW-3881)
+  narrativeAi: 'AI로 구술 초안',
+  narrativeReplaceAsk: '지금 쓴 구술을 AI 초안으로 바꿉니다',
+  narrativeReplace: '바꾸기',
+  narrativeReplaceCancel: '취소',
+  narrativeFailed: 'AI 생성 실패. 다시 시도해주세요.',
   hintObjectiveGenerate: 'AI로 Objective 초안을 생성하세요',
   hintObjectiveConfirm: 'Objective 초안을 확인({{check}})해야 다음으로 진행됩니다',
   hintKrsGenerate: 'AI로 KR 초안을 생성하세요',
@@ -232,6 +245,8 @@ export default function OkrSetupWizardModal({
   onAiError,
   aiNotice = null,
   onAiClick,
+  onDraftNarrative,
+  narrativeAiDisabledReason = null,
   // 제목 칸 길이 한도 — 서버 INPUT_LIMITS 와 같은 값을 앱이 넘긴다(저장 컬럼 255 · PW-1505). 안 주면 안 막는다(데모).
   objectiveTitleMaxLength,
   krTitleMaxLength,
@@ -249,6 +264,10 @@ export default function OkrSetupWizardModal({
   const [step, setStep] = useState(init.step ?? 1);
   const card = scopeCard ?? DEFAULT_SCOPE_CARD[scope] ?? DEFAULT_SCOPE_CARD.team;
   const [narrative, setNarrative] = useState(init.narrative ?? '');
+  // 구술 칸이 AI 초안인가 — null(직접 씀) | 'draft'(미확인 · 노랑) | 'confirmed'(초록) (§2I.3)
+  const [narrativeAi, setNarrativeAi] = useState(init.narrativeAi ?? null);
+  const [narrativeLoading, setNarrativeLoading] = useState(false);
+  const [askReplace, setAskReplace] = useState(false);
   const [krs, setKrs] = useState(() => {
     const restored = init.krs ?? [];
     // 되살린 KR 의 id 와 새로 더할 KR 의 id 가 겹치지 않게 번호를 그 뒤로 민다.
@@ -292,8 +311,8 @@ export default function OkrSetupWizardModal({
   const onStateChangeRef = useRef(onStateChange);
   useEffect(() => { onStateChangeRef.current = onStateChange; }, [onStateChange]);
   useEffect(() => {
-    onStateChangeRef.current?.({ step, narrative, objective, objConfirmed, krs, krsConfirmed, krsContextApplied, visionImage, aiObjective, aiKrs, aiObjectiveRevision, aiKrsRevision });
-  }, [step, narrative, objective, objConfirmed, krs, krsConfirmed, krsContextApplied, visionImage, aiObjective, aiKrs, aiObjectiveRevision, aiKrsRevision]);
+    onStateChangeRef.current?.({ step, narrative, narrativeAi, objective, objConfirmed, krs, krsConfirmed, krsContextApplied, visionImage, aiObjective, aiKrs, aiObjectiveRevision, aiKrsRevision });
+  }, [step, narrative, narrativeAi, objective, objConfirmed, krs, krsConfirmed, krsContextApplied, visionImage, aiObjective, aiKrs, aiObjectiveRevision, aiKrsRevision]);
 
   // 정합성 단계 진입 시 팀 정렬도 조회 (동기 setState 회피 — 콜백에서만 갱신).
   useEffect(() => {
@@ -371,7 +390,7 @@ export default function OkrSetupWizardModal({
   const addKr = () => { setKrs((p) => [...p, { id: nextId(), title: '', type: 'number', target: 0, current: 0, unit: '', ownerId: selfId }]); setKrsConfirmed(false); };
 
   const stepDone = (key) =>
-    key === 'narrative' ? narrative.trim().length >= 30
+    key === 'narrative' ? narrative.trim().length >= 30 && narrativeAi !== 'draft'
       : key === 'krs' ? krs.length > 0 && krs.every((k) => k.title.trim()) && krsConfirmed
         : key === 'objective' ? !!objective.trim() && objConfirmed
           : true;
@@ -382,7 +401,8 @@ export default function OkrSetupWizardModal({
 
   const nextHint =
     canNext ? ''
-      : stepKey === 'narrative' ? fill(L.hintNarrativeMore, { remaining: Math.max(0, 30 - narrative.trim().length) })
+      : stepKey === 'narrative'
+        ? (narrative.trim().length >= 30 ? fill(L.hintNarrativeConfirm, { check: '✓' }) : fill(L.hintNarrativeMore, { remaining: Math.max(0, 30 - narrative.trim().length) }))
         : stepKey === 'objective' ? (!objective.trim() ? L.hintObjectiveGenerate : fill(L.hintObjectiveConfirm, { check: '✓' }))
           : (krs.length === 0 ? L.hintKrsGenerate : fill(L.hintKrsConfirm, { check: '✓' }));
 
@@ -442,6 +462,32 @@ export default function OkrSetupWizardModal({
     aiNotice && aiNotice.at === at ? (
       <div className="okr-wz-ai-notice" data-testid={`okr-wz-ai-notice-${at}`}>{aiNotice.content}</div>
     ) : null;
+
+  // [AI로 구술 초안] — 누를 때만 부른다(절대 규칙 5). 쓴 글이 있으면 먼저 «바꾸기 / 취소»를 묻는다(§2I.3).
+  const runNarrativeAi = async () => {
+    setAskReplace(false);
+    if (!onDraftNarrative || narrativeLoading) return;
+    if (askAiClick && (await askAiClick('narrative'))) { setError(null); return; }
+    setNarrativeLoading(true); setError(null);
+    try {
+      const res = await onDraftNarrative(scope, targetId);
+      const text = (res?.narrative ?? '').slice(0, NARRATIVE_MAX);
+      if (text.trim()) {
+        setNarrative(text);
+        setNarrativeAi('draft');
+      }
+    } catch (err) {
+      // 칸은 그대로 둔다 — 직접 써서 진행할 수 있다. 앱이 토스트로 알리면 창 안 글을 겹치지 않는다.
+      if (!isNotifiedFailure(err) && !onAiError?.('narrative', err)) setError(L.narrativeFailed);
+    } finally { setNarrativeLoading(false); }
+  };
+  const askNarrativeAi = () => {
+    if (narrativeLoading || narrativeAiDisabledReason) return;
+    if (narrative.trim()) { setAskReplace(true); return; }
+    runNarrativeAi();
+  };
+  const narrativeDraftClass =
+    narrativeAi === 'draft' ? ' is-ai-unconfirmed' : narrativeAi === 'confirmed' ? ' is-ai-confirmed' : '';
 
   const genVision = async () => {
     if (!onGenerateVision || visionLoading) return;
@@ -583,11 +629,44 @@ export default function OkrSetupWizardModal({
                 <span className="okr-wz-step-eyebrow okr-wz-target-name">{targets[0].name}</span>
               ) : null}
             </div>
+            {onDraftNarrative && (
+              // [AI로 구술 초안] — 구술 칸 위(§2I.3). 상태 딱지·[확인]은 2단계 Objective 초안과 같은 부품이다.
+              <div className="okr-wz-vision-head okr-wz-narrative-ai" data-testid="okr-wz-narrative-ai">
+                {narrativeAi ? draftLabel(
+                  narrativeAi === 'confirmed' ? 'confirmed' : 'ai',
+                  narrativeAi === 'confirmed' ? `✓ ${L.draftConfirmed}` : L.draftAi,
+                ) : <span />}
+                <div className="okr-wz-narrative-ai-actions">
+                  {narrativeAi === 'draft' && (
+                    <Button disabled={readOnly} type="button" className="okr-btn is-brand is-sm" onClick={() => setNarrativeAi('confirmed')}>{L.confirm}</Button>
+                  )}
+                  <button
+                    type="button"
+                    className="okr-wz-ai-btn"
+                    onClick={askNarrativeAi}
+                    disabled={readOnly || narrativeLoading || !!narrativeAiDisabledReason}
+                    aria-busy={narrativeLoading || undefined}
+                    title={narrativeAiDisabledReason || undefined}
+                  >
+                    {narrativeLoading ? L.generating : `✦ ${L.narrativeAi}`}
+                  </button>
+                </div>
+              </div>
+            )}
+            {aiNoticeAt('narrative')}
+            {askReplace && (
+              // 쓴 구술을 바로 덮지 않는다 — 버튼 아래 묻는 줄(§2I.3). 상자는 «막지 않는 안내»와 같은 연회색 카드.
+              <div className="okr-wz-vision-card okr-wz-ctx-notice" role="group" data-testid="okr-wz-narrative-replace">
+                <p className="okr-wz-narrative-replace-text">{L.narrativeReplaceAsk}</p>
+                <Button type="button" className="okr-btn is-brand is-sm" onClick={runNarrativeAi}>{L.narrativeReplace}</Button>
+                <button type="button" className="okr-ghost-btn" onClick={() => setAskReplace(false)}>{L.narrativeReplaceCancel}</button>
+              </div>
+            )}
             <textarea readOnly={readOnly}
-              className="okr-textarea okr-wz-textarea"
+              className={`okr-textarea okr-wz-textarea${narrativeDraftClass}`}
               value={narrative}
               maxLength={NARRATIVE_MAX}
-              onChange={(e) => setNarrative(e.target.value)}
+              onChange={(e) => { setNarrative(e.target.value); if (narrativeAi) setNarrativeAi('draft'); }}
               placeholder={L[NARRATIVE_PLACEHOLDER_KEY[scope] ?? NARRATIVE_PLACEHOLDER_KEY.team]}
               aria-label={L.narrativeAria}
             />

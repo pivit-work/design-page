@@ -5,6 +5,7 @@ import { CloseGlyph } from '../shared/lineIcons.jsx';
 import Tabs from '../shared/Tabs.jsx';
 import Button from '../shared/Button.jsx';
 import Spinner from '../shared/Spinner.jsx';
+import ConfirmModal from '../shared/ConfirmModal.jsx';
 import { isNotifiedFailure } from '../shared/notifiedFailure.js';
 import OkrBoard from './OkrBoard.jsx';
 import OkrHistoryList from './OkrHistoryList.jsx';
@@ -42,6 +43,14 @@ import { OkrLabelsContext, makeOkrLabels } from './okr-labels.jsx';
  *      모두 건너뛴다. 한도를 이미 다 쓴 것을 아는 소비자가 AI 를 부르지 않고(로딩 없이) 바로 안내를 띄우는 자리다
  *      (TC-OKR-145 «로딩 스피너 없음» · pivit-work PW-3343).
  *  버튼은 숨기지도 잠그지도 않는다 — 직접 입력·저장은 그대로다. OkrComposeFullModal·OkrSetupWizardModal 과 같은 약속이다.
+ * 설정 상태 (선택 · pivit-specs okr-policy §2I.2 · §2I.5 F1 — pivit-work PW-3881):
+ *  - setup — true 가 되면 «전략 캔버스» 판을 고르고 편집 상태로 연다. 위에 단계 줄과 안내.
+ *      AI 가 채운 칸은 노란 초안(미확인) + [확인] — 고쳐도 확인 전까지 노랑, 확인하면 초록. 직접 쓴 칸은 확인된 것.
+ *      [저장하고 OKR 설정 →] 은 빈 칸 0 · 미확인 초안 0 일 때만 눌리고, 저장이 끝나면 onSetupContinue() 를 부른다.
+ *      [저장] · [취소] 와 다른 판으로 옮기기는 설정 상태를 끝내며 onSetupExit() 를 부른다. 저장하지 않은 글이 있으면
+ *      판을 옮기기 전에 [저장] [버리기] [머무르기] 를 묻는다. 저장이 실패하면 설정 상태·적은 글을 그대로 둔다.
+ *  - setupSourceCount — 안내 문장의 «지식 소스 N건»(ready 건수). 0 이면 «지식 소스가 없어 …».
+ *  - onSetupContinue() · onSetupExit() — 위.
  * historyEmptyLabel: 히스토리 0건 문구. 앱이 ko/en 을 넘긴다.
  * toolbarAside: 서브탭 아래 도구 줄 오른쪽 끝에 놓는 것 — 전사 OKR 을 쓸 수 있는지(「작성 가능」·「읽기 전용」).
  *   기획 시안 전사 화면의 «권한 배지 줄» 자리다. 권한은 서브탭과 상관없이 전사 탭 전체라, 도구 줄이 없는
@@ -56,7 +65,7 @@ import { OkrLabelsContext, makeOkrLabels } from './okr-labels.jsx';
  *   화면이 바뀌는** 가짜 성공을 본다(PW-106 에서 실제로 그랬다). 새로고침하면
  *   되돌아간다. 데모 모드와 권한은 별개 축이라 prop 을 나눈다.
  */
-export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, history, icons, baseUrl = '', onKrUpdate, onSubmitFeedback, onViewAllFeedback, onWriteFeedback, onSave, onAiAutocomplete, canEdit = true, onRefreshInsights, onInsightAction, onCloseInsights, showInsights = true, onToggleInitiative, canEditInitiative = false , focusKrId = null, focusObjectiveId = null, historyEmptyLabel, toolbarAside = null, labels, checkPrerequisites = true, onAiError, aiNotice = null, onAiClick }) {
+export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, history, icons, baseUrl = '', onKrUpdate, onSubmitFeedback, onViewAllFeedback, onWriteFeedback, onSave, onAiAutocomplete, canEdit = true, onRefreshInsights, onInsightAction, onCloseInsights, showInsights = true, onToggleInitiative, canEditInitiative = false , focusKrId = null, focusObjectiveId = null, historyEmptyLabel, toolbarAside = null, labels, checkPrerequisites = true, onAiError, aiNotice = null, onAiClick, setup = false, setupSourceCount = 0, onSetupContinue, onSetupExit }) {
   // 화면 문구 — 소비자가 번역을 넘긴다(PW-2415). 안 넘기면 종전 한국어.
   const L = useMemo(() => makeOkrLabels(labels), [labels]);
   const [subTab, setSubTab] = useState(focusKrId || focusObjectiveId ? 'company' : 'canvas');
@@ -75,7 +84,17 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
     editingRef.current = editing;
   }, [editing]);
   const [draft, setDraft] = useState(null);
+  // AI 응답이 올 «때»의 초안 — 어느 칸을 AI 가 바꿨는지 가른다(설정 상태의 노란 초안 · PW-3881).
+  const draftRef = useRef(draft);
+  useEffect(() => {
+    draftRef.current = draft;
+  }, [draft]);
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  // 설정 상태의 칸별 AI 초안 — { [rowId]: 'draft' | 'confirmed' }. 없는 칸은 직접 쓴(확인된) 칸이다.
+  const [aiDrafts, setAiDrafts] = useState({});
+  // 설정 상태에서 판을 옮기려 할 때 묻는 창 — 옮겨 갈 판 id (§2I.5 F1).
+  const [leaveTo, setLeaveTo] = useState(null);
   // { rowId: string | null, message } — rowId 가 있으면 그 행 안에, 없으면 도구 줄 아래에 뜬다. ×로 닫는다(okr-policy §5).
   const [error, setError] = useState(null);
   const [aiLoading, setAiLoading] = useState(false);
@@ -99,25 +118,46 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
     setError(null);
     setEditing(true);
   };
+  // 설정 상태로 들어오면(꺼졌다 켜질 때마다 한 번) 전략 캔버스 판을 고르고 편집 상태로 연다 — AI 는 돌리지 않는다(§2I.2 «AI 는 누를 때만»).
+  const [seenSetup, setSeenSetup] = useState(false);
+  if (setup !== seenSetup) {
+    setSeenSetup(setup);
+    if (setup) {
+      setSubTab('canvas');
+      setDraft(toDraft(rows));
+      setError(null);
+      setEditing(true);
+      setAiDrafts({});
+    }
+  }
+  const inSetup = setup && editing;
+  const endSetup = () => {
+    setAiDrafts({});
+    if (setup) onSetupExit?.();
+  };
   const cancelEdit = () => {
     setEditing(false);
     setError(null);
+    endSetup();
   };
+  /** 저장. 성공하면 true — 실패하면 편집 상태와 적은 글을 그대로 둔다. */
   const save = async () => {
     // 편집 중에 권한이 거둬졌으면(canEdit 이 꺼짐) 저장하지 않는다 — 소비자가 onSave 를 거둬도
     // 아래 미리보기 저장으로 흘러 화면에만 반영된 척하면 안 된다 (pivit-work PW-1508).
-    if (!canEdit) return;
+    if (!canEdit || savingRef.current) return false;
     const next = fromDraft(rows, draft);
     if (!onSave) {
       setDemoRows(next);
       setEditing(false);
-      return;
+      return true;
     }
+    savingRef.current = true;
     setSaving(true);
     setError(null);
     try {
       await onSave(next);
       setEditing(false);
+      return true;
     } catch (err) {
       // 편집 모드를 유지해 입력한 내용을 보존한다. 권한 거절(403)은 소비자가 토스트로 알리고
       // canEdit 을 내린다 — «잠시 후 다시 시도» 를 겹치지 않는다 (pivit-work PW-1508).
@@ -125,8 +165,55 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
       if (!isNotifiedFailure(err) && err?.response?.status !== 403) {
         setError({ rowId: null, message: L('strategy.saveFailed') });
       }
+      return false;
     } finally {
+      savingRef.current = false;
       setSaving(false);
+    }
+  };
+  // [저장] — 설정 상태면 저장 뒤 설정을 끝낸다(마법사는 열지 않는다 · §2I.2).
+  const saveAndMaybeEndSetup = async () => {
+    if (await save()) endSetup();
+  };
+  // 설정 상태의 남은 일 — 빈 칸과 확인하지 않은 AI 초안(§2I.2 [저장하고 OKR 설정 →]).
+  const setupEmpty = inSetup ? rows.filter((row, i) => !(draft?.[i] ?? '').trim()).length : 0;
+  const setupPending = inSetup ? rows.filter((row) => aiDrafts[row.id] === 'draft').length : 0;
+  const setupReady = inSetup && setupEmpty === 0 && setupPending === 0;
+  const continueSetup = async () => {
+    if (!setupReady || aiLoading !== false) return;
+    if (await save()) {
+      setAiDrafts({});
+      onSetupContinue?.();
+    }
+  };
+  // 판 옮기기 — 설정 상태에서 저장하지 않은 글이 있으면 먼저 묻는다(§2I.5 F1). 옮기면 설정 상태가 끝난다.
+  const dirty = editing && draft != null && toDraft(rows).some((v, i) => (v ?? '') !== (draft[i] ?? ''));
+  const changeSubTab = (next) => {
+    if (next === subTab) return;
+    if (inSetup && next !== 'canvas') {
+      if (dirty) {
+        setLeaveTo(next);
+        return;
+      }
+      setEditing(false);
+      endSetup();
+    }
+    setSubTab(next);
+  };
+  const leaveDiscard = () => {
+    const to = leaveTo;
+    setLeaveTo(null);
+    cancelEdit();
+    setSubTab(to);
+  };
+  const leaveSave = async () => {
+    const to = leaveTo;
+    if (await save()) {
+      setLeaveTo(null);
+      endSetup();
+      setSubTab(to);
+    } else {
+      setLeaveTo(null);
     }
   };
 
@@ -182,7 +269,20 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
       // 응답이 온 때 편집 중이면 AI 가 도는 동안 칸에 쓴 글은 덮지 않는다 — 보낸 글(base)과 달라진 칸은 지금 글을 둔다.
       // 갱신 함수 밖에서 읽는다 — 안에서 읽으면 다른 상태 변경이 먼저 반영된 렌더에서 돈다 (PW-3055).
       if (editingRef.current) {
-        setDraft((prev) => fill(prev ?? base));
+        const now = draftRef.current ?? base;
+        const next = fill(now);
+        setDraft(next);
+        // 설정 상태에서 AI 가 바꾼 칸은 노란 초안(미확인)이다 — 확인한 칸도 다시 미확인으로(§2I.2 · 절대 규칙 3).
+        if (setup) {
+          const changed = rows.filter((row, i) => (next[i] ?? '') !== (now[i] ?? '')).map((row) => row.id);
+          if (changed.length > 0) {
+            setAiDrafts((prev) => {
+              const marks = { ...prev };
+              changed.forEach((id) => { marks[id] = 'draft'; });
+              return marks;
+            });
+          }
+        }
         return;
       }
       // 읽기 모드에서 눌렀으면 바로 반영한다(기획 okr-app.jsx aiGenerateField·aiGenerateAll «onChange» · TC-OKR-003A 4 · PW-3055).
@@ -244,9 +344,21 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
         <Tabs
           items={SUB_TABS.map((tab) => ({ value: tab.id, label: tab.label }))}
           value={subTab}
-          onChange={setSubTab}
+          onChange={changeSubTab}
         />
       </div>
+
+      {setup && subTab === 'canvas' && editing && (
+        // 단계 줄 + 안내 — 디자이너 연회색 안내 상자(.okr-wz-vision-card, 마법사 «막지 않는 안내»와 같은 상자) (§2I.2 «도착 모습»)
+        <div className="okr-wz-vision-card okr-s-setup" role="note" data-testid="okr-s-setup">
+          <p className="okr-s-setup-step">{L('strategy.setupStep')}</p>
+          <p className="okr-s-setup-guide">
+            {setupSourceCount > 0
+              ? L('strategy.setupGuideSources', { count: setupSourceCount })
+              : L('strategy.setupGuideNoSources')}
+          </p>
+        </div>
+      )}
 
       {subTab !== 'canvas' && toolbarAside && (
         <div className="okr-s-toolbar">
@@ -281,9 +393,22 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
                 <>
                   {/* AI 가 도는 동안 [취소]·[저장]을 막는다 — 누르면 응답이 와서 편집 모드가 다시 열린다 (PW-3055). */}
                   <button className="okr-s-edit-btn" onClick={cancelEdit} disabled={saving || aiLoading !== false}>{L('strategy.cancel')}</button>
-                  <button className="okr-s-save-btn" onClick={save} disabled={saving || !canEdit || aiLoading !== false}>
-                    {saving ? L('strategy.saving') : L('strategy.save')}
+                  {/* 설정 상태면 [저장]은 보조 버튼이고 주 버튼은 [저장하고 OKR 설정 →] 하나다(§2I.2). */}
+                  <button className={inSetup ? 'okr-s-edit-btn' : 'okr-s-save-btn'} onClick={saveAndMaybeEndSetup} disabled={saving || !canEdit || aiLoading !== false}>
+                    {saving && !inSetup ? L('strategy.saving') : L('strategy.save')}
                   </button>
+                  {inSetup && (
+                    <button
+                      className="okr-s-save-btn"
+                      data-testid="okr-s-setup-continue"
+                      onClick={continueSetup}
+                      disabled={!setupReady || saving || !canEdit || aiLoading !== false}
+                      aria-busy={saving || undefined}
+                      title={setupReady ? undefined : L('strategy.setupBlocked', { empty: setupEmpty, pending: setupPending })}
+                    >
+                      {saving ? L('strategy.saving') : L('strategy.setupContinue')}
+                    </button>
+                  )}
                 </>
               ) : canEdit ? (
                 <button className="okr-s-edit-btn" onClick={startEdit}>{L('strategy.edit')}</button>
@@ -303,13 +428,35 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
                 </div>
                 <div className="okr-s-content">
                   {editing ? (
+                    <>
                     <textarea
                       readOnly={!canEdit}
-                      className="okr-s-input"
+                      className={`okr-s-input${inSetup && aiDrafts[row.id] === 'draft' ? ' is-ai-unconfirmed' : inSetup && aiDrafts[row.id] === 'confirmed' ? ' is-ai-confirmed' : ''}`}
                       rows={Array.isArray(row.content) ? row.content.length + 1 : 2}
                       value={draft[i]}
+                      aria-label={row.label}
                       onChange={(e) => setDraft(draft.map((d, di) => (di === i ? e.target.value : d)))}
                     />
+                    {/* AI 초안 줄 — 평가 AI 초안 칸과 같은 줄(.evm-ai-draft-bar · 노랑/초록 글자) (§2I.2 · 절대 규칙 3) */}
+                    {inSetup && aiDrafts[row.id] && (
+                      <div className={`evm-ai-draft-bar okr-s-draft-bar ${aiDrafts[row.id] === 'draft' ? 'is-unconfirmed' : 'is-confirmed'}`} data-testid={`okr-s-draft-${row.id}`}>
+                        <span className="evm-ai-draft-badge">
+                          {aiDrafts[row.id] === 'draft' ? L('strategy.draftAi') : `✓ ${L('strategy.draftConfirmed')}`}
+                        </span>
+                        {aiDrafts[row.id] === 'draft' && (
+                          // [확인] — 마법사 Objective 초안의 [확인]과 같은 공용 Button(okr-btn is-brand is-sm)
+                          <Button
+                            type="button"
+                            className="okr-btn is-brand is-sm"
+                            aria-label={`${row.label} ${L('strategy.draftConfirm')}`}
+                            onClick={() => setAiDrafts((prev) => ({ ...prev, [row.id]: 'confirmed' }))}
+                          >
+                            {L('strategy.draftConfirm')}
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                    </>
                   ) : Array.isArray(row.content) ? (
                     <ol className="okr-s-list">
                       {row.content.map(stripListMarker).filter((line) => line.trim()).map((line, li) => <li key={rowKey(line, li)}>{line}</li>)}
@@ -343,6 +490,20 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
         <OkrHistoryList history={history} icons={icons} baseUrl={baseUrl} emptyLabel={historyEmptyLabel} />
       ) : (
         <div className="okr-s-placeholder">{L('strategy.placeholder')}</div>
+      )}
+      {leaveTo && (
+        <ConfirmModal
+          testId="okr-s-leave-confirm"
+          title={L('strategy.leaveTitle')}
+          body={null}
+          cancelLabel={L('strategy.leaveStay')}
+          extraLabel={L('strategy.leaveDiscard')}
+          confirmLabel={L('strategy.leaveSave')}
+          busy={saving}
+          onCancel={() => { if (!saving) setLeaveTo(null); }}
+          onExtra={leaveDiscard}
+          onConfirm={leaveSave}
+        />
       )}
     </div>
     </OkrLabelsContext.Provider>
