@@ -487,14 +487,22 @@ export function tagBox(tk, side, name, mine) {
   return { w: nameTagW(Math.min(len, PILLAR_NAME_MAX)), top: 15, h: 13, lead: false };
 }
 
+/** 일반 이름표를 이 칸 수(제 높이)보다 더 올려야 자리가 나면 접는다 — 기둥에 마우스를 올리면 보인다(pivit-work PW-3864) */
+export const PILLAR_TAG_FOLD_ROWS = 3;
+
 /**
- * 이름표 자리 — 겹치면 겹친 상자 위로 올린다. 리드·조직장·내 이름표가 먼저, 그다음 앞쪽 사람부터 자리를 잡는다.
- * 올리는 거리에 상한을 두지 않는다 — 상한에서 멈추면 그 자리에서 겹친 채 남는다
+ * 이름표 자리 — 겹치면 겹친 상자 위로 올린다. 리드·조직장·내 이름표가 먼저, 그다음 찾기 일치(opts.isFirst), 그다음 앞쪽 사람부터 자리를 잡는다.
+ * 리드·조직장·나·찾기 일치는 올리는 거리에 상한을 두지 않는다 — 상한에서 멈추면 그 자리에서 겹친 채 남는다
  * (11-10 dev: 높이 34 인 내 이름표 바로 뒤 이름이 세 줄 상한에 걸려 통째로 덮였다).
- * @returns [{ key, x, top, w, h, dy }] (화면 단위 · 배율 k · 올린 뒤 자리 · dy = 위로 올린 거리)
+ * 일반 이름표는 제 높이의 PILLAR_TAG_FOLD_ROWS 칸보다 더 올려야 하면 접는다(fold) — 접힌 이름표는 자리를 차지하지 않는다(PW-3864).
+ * 판 밑 이름 상자(opts.labels · 화면 단위)도 피한다 — 이름표가 판 이름 위에 겹치지 않게(PW-3864 · 3D · 평면 모두).
+ * @param {{ labels?: Array<{ key: string, x: number, top: number, w: number, h: number }>, isFirst?: (t) => boolean }} [opts]
+ * @returns [{ key, x, top, w, h, dy, fold }] (화면 단위 · 배율 k · 올린 뒤 자리 · dy = 위로 올린 거리 · fold = 접힘)
  */
-export function placeTagBoxes(list, side, k, nameOf, isMine, proj = PILLAR_PROJ0, obstacles = []) {
+export function placeTagBoxes(list, side, k, nameOf, isMine, proj = PILLAR_PROJ0, obstacles = [], opts = {}) {
   const flat = isFlatProj(proj);
+  const isFirst = opts.isFirst || (() => false);
+  const labels = opts.labels || [];
   const items = list.map((t) => {
     const q = side === 'squad' ? t.S : t.O;
     const [x, y] = pillarTagAnchor(t, side, proj);
@@ -505,10 +513,11 @@ export function placeTagBoxes(list, side, k, nameOf, isMine, proj = PILLAR_PROJ0
     // 평면 그림의 아래 자리 — 윗면 가운데를 사이에 두고 위 자리와 마주 본다(윗면과 이름표 사이 틈이 같다)
     const cy = proj.iso(q.x, q.y, q.z)[1];
     const below = cy + (cy - (top + b.h * k));
-    return { key: t.key, x, top, below, w: b.w * k, h: b.h * k, lead: b.lead, order: proj.depth(q.x, q.y) };
+    return { key: t.key, x, top, below, w: b.w * k, h: b.h * k, lead: b.lead, first: !b.lead && !!isFirst(t), order: proj.depth(q.x, q.y) };
   });
-  items.sort((a, b) => (b.lead - a.lead) || (b.order - a.order));
+  items.sort((a, b) => (b.lead - a.lead) || (b.first - a.first) || (b.order - a.order));
   const placed = [];
+  const out = [];
   items.forEach((it) => {
     let top = it.top;
     // 평면 그림 — 이름표가 다른 사람의 윗면(캐파 숫자)·판 이름을 덮지 않게, 위 자리가 막히면 아래 자리와 견줘 덜 덮는 쪽에 둔다.
@@ -524,14 +533,143 @@ export function placeTagBoxes(list, side, k, nameOf, isMine, proj = PILLAR_PROJ0
       if (up > 0 && cost(it.below) < up) top = it.below;
     }
     // 한 번 올릴 때마다 겹친 상자 하나의 위로 넘어가므로, 놓인 상자 수만큼이면 반드시 빈 자리에 닿는다
-    for (let i = 0; i <= placed.length; i++) {
-      const c = placed.find((p) => Math.abs(p.x - it.x) < (p.w + it.w) / 2 && top < p.top + p.h && top + it.h > p.top);
+    const blocks = labels.length ? [...placed, ...labels] : placed;
+    for (let i = 0; i <= blocks.length; i++) {
+      const c = blocks.find((p) => boxHits(p, it.x, it.w, top, it.h));
       if (!c) break;
-      top = c.top - it.h - 1;
+      // 판 이름은 비스듬한 네모 — 이름표 가로 자리 안에서 그 네모의 위 끝 바로 위로 올린다(감싼 사각형 위 끝까지 올리지 않는다)
+      top = (c.poly ? quadTopIn(c.poly, it.x - it.w / 2, it.x + it.w / 2) : c.top) - it.h - 1;
     }
-    placed.push({ key: it.key, x: it.x, top, w: it.w, h: it.h, dy: it.top - top });
+    const dy = it.top - top;
+    const fold = !it.lead && !it.first && dy > it.h * PILLAR_TAG_FOLD_ROWS;
+    const box = { key: it.key, x: it.x, top, w: it.w, h: it.h, dy, fold };
+    if (!fold) placed.push(box);
+    out.push(box);
   });
-  return placed;
+  return out;
+}
+
+export const PLATE_LABEL_MARGIN = 4;
+/** 이름표 상자(가운데 x · 폭 w · 위 top · 높이 h)가 막는 것과 겹치나 — 판 이름(poly 가 있는 것)은 비스듬한 네모 그대로 견준다 */
+function boxHits(p, x, w, top, h) {
+  if (!(Math.abs(p.x - x) < (p.w + w) / 2 && top < p.top + p.h && top + h > p.top)) return false;
+  if (!p.poly) return true;
+  const rect = [[x - w / 2, top], [x + w / 2, top], [x + w / 2, top + h], [x - w / 2, top + h]];
+  const axes = [[1, 0], [0, 1]];
+  for (let i = 0; i < p.poly.length; i++) {
+    const a = p.poly[i]; const b = p.poly[(i + 1) % p.poly.length];
+    axes.push([a[1] - b[1], b[0] - a[0]]);
+  }
+  return axes.every(([ax, ay]) => {
+    const pr = (pts) => { const v = pts.map(([px, py]) => px * ax + py * ay); return [Math.min(...v), Math.max(...v)]; };
+    const [r0, r1] = pr(rect); const [q0, q1] = pr(p.poly);
+    return r0 < q1 && q0 < r1;
+  });
+}
+
+/** 볼록 네모 poly 의 가로 x0~x1 안쪽 부분에서 가장 위(작은 y) */
+function quadTopIn(poly, x0, x1) {
+  let best = Infinity;
+  const take = (y) => { if (y < best) best = y; };
+  poly.forEach(([px, py]) => { if (px >= x0 && px <= x1) take(py); });
+  for (let i = 0; i < poly.length; i++) {
+    const [ax, ay] = poly[i]; const [bx, by] = poly[(i + 1) % poly.length];
+    [x0, x1].forEach((X) => {
+      if ((X - ax) * (X - bx) <= 0 && ax !== bx) take(ay + ((X - ax) / (bx - ax)) * (by - ay));
+    });
+  }
+  return best === Infinity ? Math.min(...poly.map((q) => q[1])) : best;
+}
+
+/**
+ * 판 밑 이름 맞추기(pivit-work PW-3864) — 이름이 판 앞변(판 폭 − 여백)보다 길면 ① 층 접두(«트라이브 »)를 먼저 빼고
+ * ② 그래도 길면 이름 끝을 «…»로 줄인다. 글자 자리·크기는 SquadPillarStage «PlateLabel» 과 같다(바닥 단위).
+ * @param measure (text, size, weight) => 폭
+ * @returns {{ text: string, layer: boolean, cut: boolean, w: number, h: number, size: number, k: number }}
+ *   w = 그리는 글자 전체 폭(색 상자 포함 · 왼쪽 2 부터), h = 글자 줄 높이(판 앞변에서 바닥 쪽으로)
+ */
+export function fitPlateLabel(n, name, measure, room = Infinity) {
+  const text = String(name ?? '');
+  const avail = Math.max(0, n.w - PLATE_LABEL_MARGIN);
+  const ellipsize = (start, size, weight) => {
+    const room = avail - start;
+    if (measure(text, size, weight) <= room) return { text, cut: false };
+    const ch = [...text];
+    let lo = 1; let hi = ch.length - 1;
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (measure(`${ch.slice(0, mid).join('')}…`, size, weight) <= room) lo = mid; else hi = mid - 1;
+    }
+    const short = `${ch.slice(0, Math.max(1, lo)).join('')}…`;
+    // 한 글자 + «…» 도 안 들어가는 아주 좁은 판 — 원래 글자보다 넓어지지 않게 «…» 만(그것도 안 되면 비운다)
+    if (measure(short, size, weight) <= room) return { text: short, cut: true };
+    return { text: measure('…', size, weight) <= room ? '…' : '', cut: true };
+  };
+  if (n.squad) {
+    const r = ellipsize(16, 15, 700);
+    return { ...r, layer: false, w: r.text ? 16 + measure(r.text, 15, 700) : 0, h: 24, size: 15, k: 1, v0: 6, v1: 22 };
+  }
+  if (n.kind === 'plate') {
+    const r = ellipsize(2, 14, 700);
+    return { ...r, layer: false, w: r.text ? 2 + measure(r.text, 14, 700) : 0, h: 22, size: 14, k: 1, v0: 5, v1: 21 };
+  }
+  // 받침 이름은 2.2배 — 다만 그 아래(감싼 받침의 이름 · 아래 줄 받침)까지 자리(room)가 모자라면 그만큼 줄인다(1배 아래로는 안 줄인다).
+  // 그룹 받침 맨 아래 줄 트라이브 이름이 그룹 이름과 위아래로 붙어 겹쳤다(PW-3864 로컬 확인 1)
+  const k = n.layer ? Math.max(1, Math.min(2.2, (room - 6) / 20)) : 1;
+  const size = (n.kind === 'group' ? 17 : n.kind === 'div' ? 16 : 15) * k;
+  const h = 20 * k + 6;
+  // 글자가 실제로 차지하는 세로(바닥 단위) — 글자 줄 20k 에서 위로 글자 크기의 0.8, 아래로 0.25
+  const band = { v0: Math.max(0, 20 * k - size * 0.8), v1: 20 * k + size * 0.25 };
+  if (n.layer) {
+    const pre = measure(`${n.layer} `, 12 * k, 600);
+    const full = 2 + pre + measure(text, size, 700);
+    if (full <= avail) return { text, cut: false, layer: true, w: full, h, size, k, ...band };
+  }
+  const r = ellipsize(2, size, 700);
+  return { ...r, layer: false, w: r.text ? 2 + measure(r.text, size, 700) : 0, h, size, k, ...band };
+}
+
+/**
+ * 판 밑 이름이 아래로 쓸 수 있는 자리(바닥 단위) — 이름은 판 앞변 5 아래에서 시작한다. 감싼 판의 이름이 시작하는 줄,
+ * 같은 판 안 바로 아래 줄에서 가로로 겹치는 판의 윗변 중 가까운 것까지. 막는 것이 없으면 Infinity.
+ * @returns Map<노드 id, number>
+ */
+export function plateLabelRooms(root) {
+  const out = new Map();
+  const walk = (p) => {
+    const kids = p.children || [];
+    kids.forEach((c) => {
+      const start = c.ay + c.d + 5;
+      let room = p.kind === 'root' || p.ay == null ? Infinity : p.ay + p.d + 5 - start;
+      kids.forEach((sb) => {
+        if (sb === c || sb.ay < c.ay + c.d) return;
+        if (sb.ax >= c.ax + c.w || sb.ax + sb.w <= c.ax) return;
+        room = Math.min(room, sb.ay - start);
+      });
+      out.set(c.id, room - 2);
+      walk(c);
+    });
+  };
+  walk(root);
+  return out;
+}
+
+/**
+ * 판 밑 이름이 화면에서 차지하는 자리 — 바닥에 비스듬히 누운 글자 띠(글자 폭 × 글자 높이)를 화면 네모(poly)로 낸다.
+ * 감싼 사각형(x = 가운데 · top · w · h)은 빠른 거름용이고, 겹침은 poly 로 정확히 본다 — 사각형으로 막으면 빈 모서리까지 막혀
+ * 앞줄 기둥 이름표가 괜히 접혔다(적대적 리뷰 1회차 · 70스쿼드에서 1/3). 자리 잡는 법은 «PlateLabel» 과 같다(flip 포함).
+ */
+export function plateLabelBoxes(n, fit, proj = PILLAR_PROJ0) {
+  if (!fit.w) return [];
+  const flip = proj.ux[0] < 0;
+  const sg = flip ? -1 : 1;
+  const [lx, ly] = flip ? proj.iso(n.ax + n.w - 2, n.ay - 5, n.z) : proj.iso(n.ax + 2, n.ay + n.d + 5, n.z);
+  const at = (u, v) => [lx + sg * (proj.ux[0] * u + proj.uy[0] * v), ly + sg * (proj.ux[1] * u + proj.uy[1] * v)];
+  const v0 = fit.v0 ?? 0; const v1 = fit.v1 ?? fit.h;
+  const poly = [at(0, v0), at(fit.w, v0), at(fit.w, v1), at(0, v1)];
+  const xs = poly.map((q) => q[0]); const ys = poly.map((q) => q[1]);
+  const x0 = Math.min(...xs); const x1 = Math.max(...xs); const y0 = Math.min(...ys); const y1 = Math.max(...ys);
+  return [{ key: `label:${n.id}`, x: (x0 + x1) / 2, top: y0, w: x1 - x0, h: y1 - y0, poly }];
 }
 
 /** @returns Map<key, dy> (화면 단위 · 위로 올린 거리, 배율 k 를 곱한 값) */
@@ -539,8 +677,8 @@ export function placeTagBoxes(list, side, k, nameOf, isMine, proj = PILLAR_PROJ0
  * @param {Array<{ key: string, x: number, top: number, w: number, h: number }>} [obstacles]  평면 그림에서 이름표가 피할 자리
  *   (사람 윗면 · 판 이름 — 화면 단위, x 는 가운데 · soft = 조금 덮어도 되는 판 이름). key 가 같은 이름표는 제 윗면을 피하지 않는다
  */
-export function layoutTags(list, side, k, nameOf, isMine, proj = PILLAR_PROJ0, obstacles = []) {
-  return new Map(placeTagBoxes(list, side, k, nameOf, isMine, proj, obstacles).map((p) => [p.key, p.dy]));
+export function layoutTags(list, side, k, nameOf, isMine, proj = PILLAR_PROJ0, obstacles = [], opts = {}) {
+  return new Map(placeTagBoxes(list, side, k, nameOf, isMine, proj, obstacles, opts).map((p) => [p.key, p.dy]));
 }
 
 // ── 찾기 (초성 포함) ──

@@ -37,7 +37,10 @@ import {
   PILLAR_ZOOM_MAX,
   PILLAR_ZOOM_MIN,
   flattenNodes,
-  layoutTags,
+  placeTagBoxes,
+  fitPlateLabel,
+  plateLabelBoxes,
+  plateLabelRooms,
   mixWhite,
   normQuery,
   pillarHit,
@@ -181,7 +184,7 @@ const PILLAR_LINK_MID = 1.5;
 const PILLAR_LINK_END = 0.3;
 
 /** 판 앞 글자 — 이름만(스쿼드는 색 상자 + 이름 · 받침은 층 이름 + 이름). 판이 놓인 바닥에 판과 같은 방향으로 눕는다 */
-const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ0, part = 'all' }) {
+const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ0, part = 'all', room = Infinity }) {
   const barId = `pl-bar-${useId().replace(/:/g, '')}`;
   // 글자의 가로는 바닥 x 축, 세로는 바닥 y 축 — 세워진 옆면이 아니라 바닥에 누운 글자다.
   // 카메라를 돌려 x 축이 화면 왼쪽을 향하면 글자가 뒤집히므로, 맞은편 가장자리로 옮겨 반 바퀴 돌려 놓는다
@@ -220,29 +223,31 @@ const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ
   // part — 'bar' 는 달성률 막대만(무대가 기둥 뒤로 가리는 묶음에 따로 모은다), 'text' 는 막대를 뺀 이름만
   if (part === 'bar') return bar ? <g transform={tf} pointerEvents="none">{bar}</g> : null;
   if (part === 'text') bar = null;
+  // 판 앞변 폭 안으로 맞춘 이름(PW-3864) — 판 이름끼리 · 옆 판 자리로 넘어가지 않는다
+  const fit = fitPlateLabel(n, name, textW, room);
   let body;
   if (n.squad) {
     body = (
       <>
         <rect x={2} y={7} width={9} height={9} rx={2} style={{ fill: n.squad.color }} />
-        <text x={16} y={18} fontSize={15} fontWeight={700} style={{ ...halo, fill: C.ink }}>{name}</text>
+        <text x={16} y={18} fontSize={15} fontWeight={700} style={{ ...halo, fill: C.ink }}>{fit.text}</text>
         {bar}
       </>
     );
   } else if (n.kind === 'plate') {
-    body = <text x={2} y={17} fontSize={14} fontWeight={700} style={{ ...halo, fill: n.team ? C.ink : C.sub }}>{name}</text>;
+    body = <text x={2} y={17} fontSize={14} fontWeight={700} style={{ ...halo, fill: n.team ? C.ink : C.sub }}>{fit.text}</text>;
   } else {
-    // 묶음 층(사업장 등) 받침의 이름은 2.2배로 키운다 — 넓은 받침에서 멀리서도 읽힌다
-    const k = n.layer ? 2.2 : 1;
-    const big = (n.kind === 'group' ? 17 : n.kind === 'div' ? 16 : 15) * k;
+    // 묶음 층(사업장 등) 받침의 이름은 2.2배로 키운다 — 넓은 받침에서 멀리서도 읽힌다.
+    // 받침 앞변보다 길면 층 접두를 먼저 빼고, 그래도 길면 이름 끝을 줄인다(fitPlateLabel · PW-3864) — 온전한 이름은 마우스 올림 카드에 있다
+    const k = fit.k;
     body = (
-      <text x={2} y={20 * k} fontSize={big} fontWeight={700} style={{ ...halo, fill: C.ink }}>
-        {n.layer && <tspan fontSize={12 * k} fontWeight={600} style={{ fill: shadeDark(n.color, 75) }}>{`${n.layer} `}</tspan>}
-        {name}
+      <text x={2} y={20 * k} fontSize={fit.size} fontWeight={700} style={{ ...halo, fill: C.ink }}>
+        {fit.layer && <tspan fontSize={12 * k} fontWeight={600} style={{ fill: shadeDark(n.color, 75) }}>{`${n.layer} `}</tspan>}
+        {fit.text}
       </text>
     );
   }
-  return <g transform={tf} pointerEvents="none" data-pillar-label={n.id}>{body}</g>;
+  return <g transform={tf} pointerEvents="none" data-pillar-label={n.id} data-pillar-label-cut={fit.cut || (n.layer && !fit.layer) ? '' : undefined}>{body}</g>;
 });
 
 /** 기둥 하나(조각 하나). side = 그 기둥이 그려지는 쪽의 모양 */
@@ -597,6 +602,8 @@ export default function SquadPillarStage({
   const { tokens, personById } = model;
   const tree = view === 'squad' ? model.sTree : model.oTree;
   const nodes = useMemo(() => flattenNodes(tree), [tree]);
+  // 판 밑 이름이 아래로 쓸 수 있는 자리 — 받침 이름이 감싼 받침 이름과 겹치지 않게 크기를 맞춘다(PW-3864)
+  const labelRooms = useMemo(() => new Map([...plateLabelRooms(model.sTree), ...plateLabelRooms(model.oTree)]), [model]);
   // 카메라 각도 — 3D 로 그릴 때만 오른쪽 끌기로 바꾼다(재생 중에는 기본 각). null = 기본 각
   const proj = useMemo(
     () => (solid && !playing && angle ? pillarProjector(angle.yaw, angle.pitch) : PILLAR_PROJ0),
@@ -1381,6 +1388,7 @@ export default function SquadPillarStage({
   const tagNameOf = useCallback((t) => nameOf(t.x), [nameOf]);
   // 평면 그림에서 이름표가 피할 자리 — 사람 윗면(캐파 숫자 · 리드는 고리 두른 원)과 판 이름(아래 달성률 막대까지)
   const nodeNameKey = nodes.map((n) => (n.kind === 'plate' ? nodeName(n) : '')).join('\n');
+  const nodeNameAllKey = nodes.map((n) => nodeName(n)).join('\n');
   const tagObstacles = useMemo(() => {
     if (!flat) return [];
     const out = [];
@@ -1396,12 +1404,28 @@ export default function SquadPillarStage({
     nodes.forEach((n, i) => {
       if (n.kind !== 'plate') return;
       const [lx, ly] = proj.iso(n.ax + 2, n.ay + n.d + 5, n.z);
-      const w = (textW(names[i], 15, 700) + 18) * sc;
+      // 줄여 그린 이름의 폭으로 잰다(PW-3864) — 줄이기 전 폭이면 빈 자리 때문에 이름표가 괜히 밀린다
+      const w = (fitPlateLabel(n, names[i], textW, labelRooms.get(n.id)).w + 2) * sc;
       out.push({ key: `plate:${n.id}`, x: lx + w / 2, top: ly, w, h: 34 * sc, soft: true });
     });
     return out;
-  }, [flat, tokens, view, proj, nodes, nodeNameKey]);
-  const lifts = useMemo(() => layoutTags(tagList, view, k, tagNameOf, (t) => view === 'squad' && isMine(t), proj, tagObstacles), [tagList, view, k, tagNameOf, isMine, proj, tagObstacles]);
+  }, [flat, tokens, view, proj, nodes, nodeNameKey, labelRooms]);
+  // 이름표가 피할 판 밑 이름 자리(PW-3864) — 그리는 이름(fitPlateLabel)과 같은 폭 · 크기로 잰다(3D · 평면 모두)
+  const labelBoxes = useMemo(() => {
+    const names = nodeNameAllKey.split('\n');
+    return nodes.flatMap((n, i) => plateLabelBoxes(n, fitPlateLabel(n, names[i], textW, labelRooms.get(n.id)), proj));
+  }, [nodes, nodeNameAllKey, proj, labelRooms]);
+  // 찾기 · 칩 · 직군 거르기에 걸린 사람 — 일반 이름표보다 먼저 자리를 잡고 접히지 않는다(PW-3864 «검색 일치는 늘 보인다»)
+  const firstKeys = (nq || chip || fam) ? tokens.filter((t) => passFilters(t.x)).map((t) => t.key).join('\n') : '';
+  const tagPlaces = useMemo(() => {
+    const first = new Set(firstKeys ? firstKeys.split('\n') : []);
+    // 조직 쪽에서는 내 이름표가 일반 이름 모양이라 isMine 으로 넘기지 않는다 — 대신 먼저 자리를 잡고 접히지 않게(«나는 늘 보인다»)
+    const me = (t) => !!currentUserId && t.x.id === currentUserId;
+    return placeTagBoxes(tagList, view, k, tagNameOf, (t) => view === 'squad' && isMine(t), proj, tagObstacles, { labels: labelBoxes, isFirst: (t) => first.has(t.key) || me(t) });
+  }, [tagList, view, k, tagNameOf, isMine, proj, tagObstacles, labelBoxes, firstKeys, currentUserId]);
+  const lifts = useMemo(() => new Map(tagPlaces.map((p) => [p.key, p.dy])), [tagPlaces]);
+  // 자리가 없어 접은 일반 이름표 — 그 기둥에 마우스를 올리거나 고르면(is-lit) 보인다
+  const folded = useMemo(() => new Set(tagPlaces.filter((p) => p.fold).map((p) => p.key)), [tagPlaces]);
   const tagsSorted = useMemo(() => [...tagList].sort((a, b) => (at(a, view).x + at(a, view).y) - (at(b, view).x + at(b, view).y)), [tagList, view]);
 
   // 잇는 선의 두께(무대 단위) — 화면 두께 2.2/√배율 px 을 PILLAR_LINK_PX_MIN~MAX 로 묶어 배율로 나눈다
@@ -1664,7 +1688,7 @@ export default function SquadPillarStage({
             </g>
             {['org', 'squad'].map((s) => (
               <g key={s} className="sq-pillar-labels" style={{ opacity: platesUp === s ? 1 : 0 }}>
-                {flattenNodes(s === 'squad' ? model.sTree : model.oTree).map((n) => <PlateLabel key={n.id} n={n} name={nodeName(n)} ghost={solid} proj={proj} part={solid ? 'text' : 'all'} />)}
+                {flattenNodes(s === 'squad' ? model.sTree : model.oTree).map((n) => <PlateLabel key={n.id} n={n} name={nodeName(n)} ghost={solid} proj={proj} part={solid ? 'text' : 'all'} room={labelRooms.get(n.id)} />)}
               </g>
             ))}
             {/* 3D 무대의 달성률 막대 — 바닥에 누운 것이라 앞 판에 선 기둥이 가린다(막대가 기둥을 덮지 않는다) */}
@@ -1697,7 +1721,7 @@ export default function SquadPillarStage({
                   <g key={t.key} transform={`translate(${sx.toFixed(1)} ${sy.toFixed(1)})`}>
                     <g className="sq-pillar-lift" style={liftKeys.has(t.key) ? liftStyle : undefined}>
                     <g
-                      className={`sq-pillar-tag${lead || mine ? '' : ' is-name'}${on ? ' is-lit' : ''}`}
+                      className={`sq-pillar-tag${lead || mine ? '' : ' is-name'}${on ? ' is-lit' : ''}${folded.has(t.key) ? ' is-folded' : ''}${!mine && currentUserId && t.x.id === currentUserId ? ' is-me' : ''}`}
                       data-pillar-tag={t.key}
                       transform={`translate(0 ${(-(lifts.get(t.key) || 0)).toFixed(1)}) scale(${tagK.toFixed(3)})`}
                       style={{ opacity: matcher ? (on ? 1 : 0.1) : 1, pointerEvents: 'auto', cursor: 'pointer' }}

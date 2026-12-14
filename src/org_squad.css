@@ -2149,7 +2149,11 @@
 .sq-pillar-token { cursor: pointer; transition: opacity 150ms; }
 .sq-pillar-token:focus-visible { outline: none; }
 .sq-pillar-token:focus-visible > :first-child { stroke: var(--border-brand); }
-.sq-pillar.is-far .sq-pillar-tag.is-name:not(.is-lit) { display: none; }
+/* 조직 쪽 내 이름표(.is-me — 일반 이름 모양)는 접지 않는다 — «나는 늘 보인다»(pivit-work PW-3864) */
+.sq-pillar.is-far .sq-pillar-tag.is-name:not(.is-lit):not(.is-me) { display: none; }
+/* 올려도 자리가 없어 접은 일반 이름표(pivit-work PW-3864) — 판 이름 · 다른 이름표와 겹치지 않게 그리지 않는다.
+   그 기둥에 마우스를 올리거나 고르면(is-lit) 보인다 — 위 «멀리서 접기»와 같은 방식 */
+.sq-pillar .sq-pillar-tag.is-folded:not(.is-lit) { display: none; }
 /* 고른 사람 이름표 알약 — Shadows/shadow-2xl (Figma 17945:81130) */
 .sq-pillar-pick-pill { filter: var(--shadows-tooltip-lg); }
 /* 기둥 잇는 선의 빛 번짐 — 가까운 겹(또렷) + 먼 겹(은은) */
