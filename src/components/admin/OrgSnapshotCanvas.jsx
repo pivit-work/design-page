@@ -28,6 +28,7 @@ import { isEnterKey } from '../shared/enterKey.js';
 import { rowOpenProps, useRowFocusReturn } from '../shared/rowOpen.js';
 import { BadgeCap } from '../shared/RowBadgeCap.jsx';
 import { failureText } from '../shared/notifiedFailure.js';
+import OrgSnapshotTurnoverView, { TURNOVER_DEFAULT_LABELS } from './OrgSnapshotTurnoverView.jsx';
 
 /**
  * OrgSnapshotCanvas — 어드민 "조직 스냅샷" 화면 Pure 컴포넌트.
@@ -155,7 +156,9 @@ const DEFAULT_LABELS = {
   drilldownAll: '전체 재직 구성원',
   drilldownHint: '구성원 보기',
   // 탭 이름은 기획서 그대로 (org-snapshot-spec §1 레이아웃 — 인원 현황 | 고용 유형 | 직군/직렬 | 연령).
-  tabs: { summary: '인원 현황', employment: '고용 유형', jobgroup: '직군/직렬', age: '연령' },
+  tabs: { summary: '인원 현황', employment: '고용 유형', jobgroup: '직군/직렬', age: '연령', turnover: '입사 · 퇴직' },
+  /** 다섯째 탭 «입사 · 퇴직»(pivit-work PW-3575) — `OrgSnapshotTurnoverView` */
+  turnover: TURNOVER_DEFAULT_LABELS,
   orgTreeHeading: '조직 구성',
   noOrgStructure: '조직 구조 데이터가 없습니다',
   /** 조직 현황 탭 조회일 아래 상시 캡션 `기록 시작 {날짜}` — 비어 있으면 안 그린다(§1 · As Of 와 같은 하한). */
@@ -547,7 +550,8 @@ function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, 
 }
 
 /** 내보내기 — 기본은 원본 명단, 집계는 보조(org-snapshot-spec §1 "내보내기"). */
-function ExportMenu({ labels, onExportRoster, onExportSummary }) {
+/** `summaryDisabledHint` — 집계를 낼 수 없을 때(입사 · 퇴직 탭이 기록 시작 전) 그 항목을 끄고 설명 자리에 이유를 보인다(PW-3575 · 정책 T6) */
+function ExportMenu({ labels, onExportRoster, onExportSummary, summaryDisabledHint = null }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="admin-snap-export-wrap">
@@ -570,9 +574,17 @@ function ExportMenu({ labels, onExportRoster, onExportSummary }) {
               <span className="admin-snap-export-item-title">{labels.exportRoster}</span>
               <span className="admin-snap-export-item-hint">{labels.exportRosterHint}</span>
             </button>
-            <button type="button" role="menuitem" onClick={() => { setOpen(false); onExportSummary?.(); }}>
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!!summaryDisabledHint}
+              aria-disabled={!!summaryDisabledHint || undefined}
+              title={summaryDisabledHint || undefined}
+              data-testid="snap-export-summary"
+              onClick={() => { setOpen(false); onExportSummary?.(); }}
+            >
               <span className="admin-snap-export-item-title">{labels.exportSummary}</span>
-              <span className="admin-snap-export-item-hint">{labels.exportSummaryHint}</span>
+              <span className="admin-snap-export-item-hint">{summaryDisabledHint || labels.exportSummaryHint}</span>
             </button>
           </div>
         </>
@@ -584,6 +596,16 @@ function ExportMenu({ labels, onExportRoster, onExportSummary }) {
 /* ════════════════════════════════════════════════════════════
  * 1. 조직 현황 스냅샷
  * ════════════════════════════════════════════════════════════ */
+
+/** 입사 · 퇴직 탭의 집계 CSV 를 끌 이유 — 기록 시작 전(C1) · 아직 못 받음(정책 T6 — 0행 집계를 밖으로 내보내지 않는다) */
+function turnoverExportBlock(turnover, labels) {
+  if (!turnover) return null;
+  const L = labels.turnover;
+  if (turnover.status === 'ready' && turnover.data?.state === 'out_of_range')
+    return fill(L.c1Title, { date: turnover.data.coverageFrom });
+  if (turnover.status !== 'ready') return turnover.status === 'error' ? L.loadError : labels.loading;
+  return null;
+}
 
 /** 칸 안 글자 단추 — 모양 없이 글만 누르게(이름 · 펼침). 색 · 글꼴은 놓인 칸을 따른다. */
 const PLAIN_BUTTON = {
@@ -753,8 +775,10 @@ function OrgSnapshotStatusView({
   rosterState = null, onRosterRetry,
   /** 판 머리 «재직 N명» — 명단을 아직 안 받았을 때도 요약 카드 «재직 인원»과 같은 수를 바로 보인다. 미주입이면 명단 줄 수 */
   rosterCount = null,
+  /** 다섯째 탭 «입사 · 퇴직»(pivit-work PW-3575) — `OrgSnapshotTurnoverView` 의 `turnover`. 미주입이면 탭이 넷이다 */
+  turnover = null,
 }) {
-  const tabKeys = ['summary', 'employment', 'jobgroup', 'age'];
+  const tabKeys = turnover ? ['summary', 'employment', 'jobgroup', 'age', 'turnover'] : ['summary', 'employment', 'jobgroup', 'age'];
   const {
     summaryCards = [], orgTree = [], totalCount = 0,
     employment = [], jobFamilies = [], ageDist = [], ageSummary = [],
@@ -815,6 +839,7 @@ function OrgSnapshotStatusView({
           labels={labels}
           onExportRoster={() => onExportRoster?.()}
           onExportSummary={() => onExport?.(activeTab)}
+          summaryDisabledHint={activeTab === 'turnover' ? turnoverExportBlock(turnover, labels) : null}
         />
       </div>
 
@@ -983,6 +1008,9 @@ function OrgSnapshotStatusView({
                 )}
               </div>
             )
+        )}
+        {activeTab === 'turnover' && turnover && (
+          <OrgSnapshotTurnoverView turnover={turnover} labels={labels} />
         )}
       </Panel>
 
@@ -3021,6 +3049,8 @@ export default function OrgSnapshotCanvas({
   rosterState = null,
   onRosterRetry,
   rosterCount = null,
+  /** 조직 현황 다섯째 탭 «입사 · 퇴직»(pivit-work PW-3575) — `OrgSnapshotTurnoverView` 의 `turnover` 그대로. 안 주면 탭이 넷이다 */
+  turnover = null,
   // As Of (시점별 조직 스냅샷)
   asOf = {},
   asOfDate = '',
@@ -3167,6 +3197,7 @@ export default function OrgSnapshotCanvas({
               rosterState={rosterState}
               onRosterRetry={onRosterRetry}
               rosterCount={rosterCount}
+              turnover={turnover}
             />
           )}
           {view === 'asof' && (

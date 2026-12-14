@@ -420,7 +420,7 @@ export {
 export { AdminRbacCanvas, AdminOkrGrantPanel, AdminSquadGrantPanel } from './admin/index.js';
 export { AdminTeamCanvas } from './admin/index.js';
 export { TeamIcon } from './admin/index.js';
-export { OrgSnapshotCanvas, AppointmentHistoryPanel, AppointmentBulkPanel } from './admin/index.js';
+export { OrgSnapshotCanvas, AppointmentHistoryPanel, AppointmentBulkPanel, turnoverTable } from './admin/index.js';
 export { AdminNotificationsCanvas } from './admin/index.js';
 export { AdminIntegrationsCanvas } from './admin/index.js';
 export { AdminAiPromptsCanvas } from './admin/index.js';

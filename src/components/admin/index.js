@@ -32,6 +32,7 @@ export {
 } from './orgTree.js';
 export { TeamIcon, TEAM_ICON_NAMES, resolveTeamIconName } from './teamIcons.jsx';
 export { default as OrgSnapshotCanvas, AppointmentHistoryPanel, AppointmentBulkPanel } from './OrgSnapshotCanvas.jsx';
+export { turnoverTable } from './OrgSnapshotTurnoverView.jsx';
 export { default as AdminNotificationsCanvas } from './AdminNotificationsCanvas.jsx';
 export { default as AdminIntegrationsCanvas } from './AdminIntegrationsCanvas.jsx';
 export { default as AdminAiPromptsCanvas } from './AdminAiPromptsCanvas.jsx';
