@@ -523,6 +523,8 @@ export default function SnippetModal({
   };
   const blockedShown = blocked && unconfirmedKeys.length > 0;
 
+  // 연보라 바탕(is-draft-unconfirmed)은 확인 전 AI 초안 칸에만 — 확인한 칸·사람이 쓴 칸은 Summary·Tags 도 바탕 없음
+  // (pivit-work PW-3868 · 정책서 §5-A.1. 종전엔 Summary·Tags 가 글만 들면 is-ai-filled 로 늘 연보라였다).
   const markClass = (key) =>
     aiMarks[key] === 'unconfirmed'
       ? ' is-draft-unconfirmed'
@@ -1162,7 +1164,7 @@ export default function SnippetModal({
               )}
               {noticeAt('summary')}
               <textarea
-                className={`tl-snippet-textarea ${summary.trim() ? 'is-ai-filled' : ''}${markClass('summary')}`}
+                className={`tl-snippet-textarea${markClass('summary')}`}
                 placeholder={readOnly ? undefined : summaryReady ? T.summaryReadyPlaceholder : T.summaryPlaceholder}
                 readOnly={readOnly}
                 value={summary}
@@ -1230,7 +1232,7 @@ export default function SnippetModal({
               </div>
               {noticeAt('tags')}
               {/* 필드 안에 선택된 태그 chip + 신규 입력 */}
-              <div className={`tl-snippet-tag-field ${tags.length ? 'is-ai-filled' : ''}${markClass('tags')}`}>
+              <div className={`tl-snippet-tag-field${markClass('tags')}`}>
                 {tags.map((t) => (
                   <span key={t} className="tl-snippet-tag tl-snippet-tag-selected">
                     {t}
