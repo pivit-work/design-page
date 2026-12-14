@@ -22,7 +22,7 @@ import { StatStrip, NoticeLines, FrameTable } from '../frames/index.js';
  *
  * @param {object} props
  * @param {object} props.turnover
- *   `{ status: 'loading'|'error'|'ready', refreshing?, data?, period, periods?, view, depth, depthOptions: [{value,label}],
+ *   `{ status: 'loading'|'error'|'ready', refreshing?, data?, period, periods?, requestedRange?: {from,to,n}, view, depth, depthOptions: [{value,label}],
  *      onPeriodChange, onViewChange, onDepthChange, onRetry, onShowFromCoverage }`
  *   `data` 는 pivit-work `GET /admin/organizations/:id/org-turnover` 응답 모양 그대로
  * @param {object} props.labels  OrgSnapshotCanvas 의 합친 문구(`labels.turnover`)
@@ -50,7 +50,12 @@ export default function OrgSnapshotTurnoverView({ turnover, labels }) {
         data-testid="turnover-period"
       />
       <span className="admin-snap-coverage-caption" data-testid="turnover-range">
-        {ok ? fill(L.range, { from: data.from, to: data.to, n: data.monthCount }) : '—'}
+        {/* 늘 보인다(정책 §2) — 받기 전 · 실패 · 기록 시작 전에는 고른 기간, 받은 뒤엔 실제로 센 기간 */}
+        {ok
+          ? fill(L.range, { from: data.from, to: data.to, n: data.monthCount })
+          : turnover.requestedRange
+            ? fill(L.range, turnover.requestedRange)
+            : '—'}
       </span>
       {view === 'dept' && depthOptions.length > 0 && (<>
         <span className="admin-snap-querybar-label">{L.depth}</span>
@@ -204,7 +209,7 @@ function NumCell({ row, col, labels: L }) {
       {text}
       {col.key === 'rate' && row.small && (
         <Tooltip content={L.smallHint}>
-          <StatusBadge className="admin-snap-type-badge is-amber" data-testid="turnover-small">{L.small}</StatusBadge>
+          <StatusBadge className="admin-snap-type-badge is-amber" style={BADGE_STYLE} data-testid="turnover-small">{L.small}</StatusBadge>
         </Tooltip>
       )}
     </span>
@@ -212,6 +217,8 @@ function NumCell({ row, col, labels: L }) {
 }
 
 const HEAD_STYLE = { marginBottom: 0 };
+/** 표 칸 줄 높이(24)를 물려받아 딱지가 30 이 되던 것 — 같은 판 연령 탭 딱지(높이 20 = 글 14 + 위아래 3)와 같게(spec-design-review) */
+const BADGE_STYLE = { lineHeight: '14px' };
 /** 열 폭(칸 여백 포함) — 두 글자 머리(기초 · 입사 …)는 68 */
 const COL_WIDTH = {
   name: 140, bucket: 200, month: 120,
