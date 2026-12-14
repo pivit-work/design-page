@@ -4334,6 +4334,14 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
   color: inherit;
   white-space: nowrap;
 }
+/* 고른 상위 조직이 다른 팀의 조상 줄로 나와도 «고른 소속» 줄 모양은 하나 — 흐린 13px 대신 고른 줄 크기·높이 */
+.admin-inv-team-row.is-ancestor.is-on {
+  min-height: 36px;
+  padding-top: var(--spacing-md);
+  padding-bottom: var(--spacing-md);
+  font-size: var(--font-size-text-sm);
+  color: var(--text-brand-tertiary);
+}
 /* 검색어와 맞는 글자 — 시안 «text-strong»(#2c3744) */
 .admin-inv-team-hit { font-weight: 700; color: var(--colors-foreground-fgPrimary); }
 /* 결과 없음 — 꼭 읽을 안내라 흐린 회색 대신 안내 글 색(CLAUDE.md «흐린 회색 금지») */

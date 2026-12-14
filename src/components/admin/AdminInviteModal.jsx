@@ -619,8 +619,8 @@ function TeamSearchField({
                     style={{ paddingLeft: `calc(var(--spacing-lg) + ${e.depth} * var(--spacing-lg))` }}
                     title={e.pathLabel}
                     // 맞는 글자를 굵게 감싸도 줄 이름은 조직 이름 그대로 읽히게(굵은 조각 사이에 띄어쓰기가 끼지 않게).
-                    // 고른 소속은 aria-selected 가 알린다.
-                    aria-label={e.name}
+                    // 고른 소속 줄은 «고른 소속» 꼬리표까지 이름에 담는다(aria-label 이 줄 안 글을 덮으므로).
+                    aria-label={already ? `${e.name} ${labels.teamPicked}` : e.name}
                     onClick={() => pick(e.id)}
                   >
                     <span className="admin-inv-team-name">{selectable ? markQuery(e.name, q) : e.name}</span>
