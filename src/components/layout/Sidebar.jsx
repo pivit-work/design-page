@@ -18,7 +18,7 @@ import assetUrl from '../shared/assetUrl.js';
  *  - bottomItems: 같은 자리에 여러 항목 [{ icon, label, onClick, active?, testId? }] (PW-1129).
  *    둘 다 오면 bottomItem 먼저, 그 뒤 bottomItems 순서. `active` 면 위쪽 메뉴의 활성 항목과
  *    같은 모양(`menu-item active`), `testId` 면 `data-testid`.
- *  - onLogoClick: 좌상단 Pivit 로고(아이콘+워드마크) 클릭 핸들러. 넘기면 로고가
+ *  - onLogoClick: 좌상단 PALBIT 로고(아이콘+워드마크) 클릭 핸들러. 넘기면 로고가
  *    버튼처럼 동작(홈 이동 등)하며 키보드 접근 가능. 없으면 기존처럼 비클릭 이미지.
  *  - feedbackLabel / settingsLabel: 하단 고정 두 항목의 글자. 상단 항목은 menu 데이터로
  *    들어와 호스트가 번역할 수 있지만 이 둘은 여기에 박혀 있어, 영어 사용자에게도
@@ -29,9 +29,9 @@ import assetUrl from '../shared/assetUrl.js';
  *    베타인 동안). 0.5px fg-tertiary 테두리 · r2 · 안쪽 4 상자에 글자 그림(beta-mark.svg). 기본 false.
  *    `betaLabel` 은 그 마크의 화면 읽기용 이름(기본 'Beta').
  *  - companyLogo: 회사가 올린 로고 (pivit-work PW-2634 · 기획 arch-nav-routing-policy §1-로고).
- *    `{ src, alt }` 면 맨 위 로고 자리에 Pivit 로고 대신 그 그림을 높이 27 · 너비 168 이하로 비율을
- *    지켜 그리고(자르지 않는다 · Beta 마크 없음), 맨 아래 「설정」 밑에 «Powered by + Pivit 로고 + Beta»
- *    한 줄을 단다(누르는 곳이 아니다). `'loading'` 이면 같은 크기의 빈 자리 — Pivit 로고를 먼저
+ *    `{ src, alt }` 면 맨 위 로고 자리에 PALBIT 로고 대신 그 그림을 높이 27 · 너비 168 이하로 비율을
+ *    지켜 그리고(자르지 않는다 · Beta 마크 없음), 맨 아래 「설정」 밑에 «Powered by + PALBIT 로고 + Beta»
+ *    한 줄을 단다(누르는 곳이 아니다). `'loading'` 이면 같은 크기의 빈 자리 — PALBIT 로고를 먼저
  *    그렸다가 바꾸면 깜빡인다. 그림을 못 그리면(깨진 파일) 없는 것과 같다. 기본 null — 종전 그대로.
  *    `poweredByLabel` 은 그 줄 앞 글자(기본 'Powered by'). `logoPendingLabel` 을 넘기면 빈 자리에 그 글자를 쓴다
  *    (회사 설정 미리보기의 「올리는 중…」).

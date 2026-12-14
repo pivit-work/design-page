@@ -28,7 +28,7 @@
 .sidebar-top { display: flex; flex-direction: column; gap: 20px; flex: 1 1 auto; min-height: 0; }
 .logo-wrap { padding: 4px; display: flex; align-items: center; gap: var(--spacing-md); } /* 로고 · (베타 마크) 사이 8 (Figma 17816:27362) */
 .logo-wrap img { width: 76px; height: 27px; display: block; }
-/* Pivit 로고 · Beta 마크 — SVG 는 모양(mask)만, 색은 토큰. 라이트 #2C3744 · 다크 #ECECED(시안 16596:48857) = fg-primary */
+/* PALBIT 로고 · Beta 마크 — SVG 는 모양(mask)만, 색은 토큰. 라이트 #2C3744 · 다크 #ECECED(시안 16596:48857) = fg-primary */
 .logo-mark { display: block; flex-shrink: 0; background: var(--fg-primary); -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; }
 .logo-pivit { width: calc(27px * 1048 / 324); height: 27px; } /* 확정 PALBIT 로고(brand/palbit/logo-black.png 1048×324) — 높이 27 · 너비는 그림 비율(PW-3859) */
 /* 「Beta」 마크 — 로고 오른쪽, 0.5px fg-tertiary 테두리 · r2 · 안쪽 4 · 글자 그림 17.68×6.66 (Figma 17816:27362). 서비스가 베타인 동안 Sidebar `beta` 로 켠다. */
