@@ -1022,6 +1022,8 @@ const ROW_MENU_Z = 1000;
 function RowActionMenu({
   onEdit, onChangeManager, onChangeRole, onDeactivate, onCancelOffboarding, onCancelRegistration, onInviteSend, onRehire, onCeo, ceoMode, ceoBlocked, onClose,
   labels, canEdit, anchorSelector, member = {},
+  /* «수정 · 조직 배정»을 세우지 않는다 — 읽기만 하는 사람(pivit-work PW-3583 대표). 기본은 지금 그대로 */
+  editHidden = false,
 }) {
   const ref = useRef(null);
   useDismissLayer(onClose, ref, anchorSelector);
@@ -1113,12 +1115,16 @@ function RowActionMenu({
       // 기본값 border-box 를 따르면 항목 폭이 12px 줄어든다.
       style={{ zIndex: ROW_MENU_Z, boxSizing: 'content-box' }}
     >
-      <button type="button" className="admin-emp-row-menu-item" onClick={() => { onEdit(); onClose(); }}>
-        {labels.menu.edit}
-      </button>
-      <button type="button" className="admin-emp-row-menu-item" onClick={() => { onChangeManager(); onClose(); }}>
-        {labels.menu.changeManager}
-      </button>
+      {!editHidden && (
+        <>
+          <button type="button" className="admin-emp-row-menu-item" onClick={() => { onEdit(); onClose(); }}>
+            {labels.menu.edit}
+          </button>
+          <button type="button" className="admin-emp-row-menu-item" onClick={() => { onChangeManager(); onClose(); }}>
+            {labels.menu.changeManager}
+          </button>
+        </>
+      )}
       {/* 권한 변경(admin-spec §3.1 `⋯` 행) — 퇴사자 행에는 두지 않는다(퇴사자의 권한 칸은 잠겨 있다). */}
       {onChangeRole && canEdit && member.employmentStatus !== 'terminated' && (member.adminGuard?.role ? (
         <Tooltip content={member.adminGuard.role}>
@@ -3213,6 +3219,8 @@ function EmployeesListView({
      optionRows = 깔때기 선택지를 모을 줄(회사 전원이 가진 값). 줄은 `members` 에서 id 로 찾는다 — 아직 덜 받은 줄
      (`partialRow`)은 `onNeedRows` 로 달라고 한다(지금 쪽 · 고른 사람 · 실패한 사람). */
   serverList = null,
+  /* pivit-work PW-3583 — 행 ⋯ «수정 · 조직 배정»을 빼고, 고칠 수 없어(`canEdit` 거짓) 남는 항목이 없으면 ⋯ 를 그리지 않는다 */
+  rowEditHidden = false,
   members, orgUnits, labels, canEdit, pageSize, renderAvatar, jobAxis, valueLabels,
   canViewSalary, referrerHidden = false, managerCandidates, optCols: providedOptCols, onOptColsChange,
   /* pivit-work PW-3747 — 출퇴근 상품이 켜진 회사면 ⚙ 에 «출근 시간(최근)»이 생긴다(값은 행의 `clockInLast`) */
@@ -5121,6 +5129,8 @@ function EmployeesListView({
       case 'referrer': return <ReferrerCell m={m} labels={labels.panel} />;
       case 'finalGrade': return <TextCell value={m.finalGrade} />;
       case 'actions':
+        /* 고칠 수 없는 사람의 행 메뉴는 «수정 · 조직 배정»뿐이다(나머지 항목은 모두 canEdit 일 때만) — 그 둘을 빼면 ⋯ 도 없다 */
+        if (rowEditHidden && !canEdit) return <div className="admin-emp-actions-cell" />;
         return (
           <div className="admin-emp-actions-cell">
             <div className="admin-emp-actions">
@@ -5139,6 +5149,7 @@ function EmployeesListView({
                 labels={labels}
                 anchorSelector={`[data-testid="employees-list-rowmenu-${m.id}"]`}
                 canEdit={canEdit && !!onDeactivate}
+                editHidden={rowEditHidden}
                 onEdit={() => onOpenEdit(m)}
                 onChangeManager={() => onOpenEdit(m)}
                 onChangeRole={() => onOpenEdit(m)}
@@ -9399,6 +9410,8 @@ function EmployeesEditPanel({
 }
 
 export default function AdminEmployeesCanvas({
+  /** 목록 행 ⋯ 메뉴의 «수정 · 조직 배정»을 세우지 않는다 — 읽기만 하는 사람(pivit-work PW-3583 대표). 고칠 수 없으면(`canEdit` 거짓) ⋯ 도 없다. 기본은 지금 그대로 */
+  rowEditHidden = false,
   /** 구성원 상세 페이지(pivit-work PW-2797 · admin-spec §3.2-D) — 주어지면 이름 · [수정] · 행 ⋯ 메뉴가 오른쪽 창 대신 페이지를 연다.
       주소는 부르는 쪽이 든다: `{ memberId, tab, editToken?, onNavigate({ memberId, tab, replace }), onBack(), onNotFound(),
       onSkipped(), onDraftSaved(), confirmLeave() => Promise<boolean>, onDirtyChange(bool) }`. 미주입이면 종전 오른쪽 창이다. */
@@ -10208,6 +10221,7 @@ export default function AdminEmployeesCanvas({
             <EmployeesListView
             serverList={serverList}
             headcount={headcount}
+            rowEditHidden={rowEditHidden}
             onStatusChange={setListStatus}
             onVisibleCountChange={setListVisibleCount}
             revealTerminatedId={revealTerminatedId}

@@ -390,6 +390,14 @@ function HrArchivedPair({ k, text, testId = 'hr-archived-note', restricted = fal
 function restrictedFieldsOf(data) {
   return new Set(Array.isArray(data?.restrictedFields) ? data.restrictedFields : []);
 }
+/**
+ * 보는 사람에게 칸째 닫혀 서버가 응답에서 뺀 칸 이름(`closedFields` — 대표(👑)에게도 열지 않는 주민등록번호 · 병역 · 장애 · 보훈 ·
+ * 부양가족 · 증빙서류, pivit-work PW-3583 · spec-access-control §6-1). 빈 값으로 그리면 «미입력» · «아니오» · «0명»으로 읽힌다 —
+ * 주민등록번호는 잠금 사유 한 줄, 나머지는 칸째 그리지 않는다. 없으면 종전 그대로.
+ */
+function closedFieldsOf(data) {
+  return new Set(Array.isArray(data?.closedFields) ? data.closedFields : []);
+}
 function HrList({ items, render, empty }) {
   if (items.length === 0) {
     return <p className="adm-hr-empty">{empty}</p>;
@@ -1759,6 +1767,7 @@ export function HrProfileInline({
   // 읽기로 붙을 때만 방금 불러온 값으로 먼저 그린다 — 칸에 채우는 것(seed)은 새로 불러온 값으로만
   const [data, setData] = useState(() => (editable ? null : recentLoad(onLoad, 'profile', memberId)));
   const restricted = restrictedFieldsOf(data);
+  const closed = closedFieldsOf(data);
   const [fresh, setFresh] = useState(false);
   const [loading, setLoading] = useState(() => data === null);
   const [error, setError] = useState(false);
@@ -2098,12 +2107,20 @@ export function HrProfileInline({
         <HrPair k={L.hrMarital || '혼인 여부'} v={codeLabel(L.hrMaritalOptions, family.maritalStatus)} />
         <HrPair k={L.hrEmergency || '비상연락처'} v={[ec.name, ec.relation, ec.phone].filter(Boolean).join(' · ')} />
         <HrPair k={L.hrTshirtSize || '티셔츠 사이즈'} v={identity.tshirtSize} />
-        {nationalIdEnabled && kept(L.hrNationalId || '주민등록번호', (
+        {nationalIdEnabled && (closed.has('nationalId') ? (
+          <HrArchivedPair
+            k={L.hrNationalId || '주민등록번호'}
+            text={<><IconLock size={12} /> {L.hrNationalIdLocked || '가장 민감한 정보(T3)라 본인과 어드민만 봅니다'}</>}
+            testId="hr-closed-national-id"
+            restricted
+          />
+        ) : kept(L.hrNationalId || '주민등록번호', (
           <HrNationalIdRow memberId={memberId} present={!!identity.nationalId?.present} onReveal={onRevealNationalId} labels={L} />
-        ))}
+        )))}
       </HrSection>
-      {/* 병역·장애 정보 — 개인 신원과 다른 묶음(§3.2-D «탭별 칸» «개인 신원 정보 / 병역·장애 정보(🔒)» · §3.2.2 표) */}
-      <HrSection title={L.hrMilitarySection || '병역·장애 정보'}>
+      {/* 병역·장애 정보 — 개인 신원과 다른 묶음(§3.2-D «탭별 칸» «개인 신원 정보 / 병역·장애 정보(🔒)» · §3.2.2 표).
+          보는 사람에게 닫혔으면(closedFields · 대표) 묶음째 그리지 않는다 */}
+      {!closed.has('militaryService') && <HrSection title={L.hrMilitarySection || '병역·장애 정보'}>
         {archived ? (
           <>
             <HrArchivedPair k={L.hrMilitaryService || '병역'} text={archivedText} />
@@ -2130,7 +2147,7 @@ export function HrProfileInline({
             {yesNoField('isVeteranFamily', L.hrIsVeteranFamily || '보훈 대상 여부')}
           </>
         )}
-      </HrSection>
+      </HrSection>}
     </>
   );
 
@@ -2300,8 +2317,10 @@ export function HrProfileInline({
           onPendingChange={editable ? setTrPending : undefined}
         />
       )}
-      <HrRecordListSection {...recordDefs.dependents} items={shownRows('dependents', family.dependents ?? [])} {...recordProps('dependents')} />
-      <HrDocumentsSection
+      {!closed.has('dependents') && (
+        <HrRecordListSection {...recordDefs.dependents} items={shownRows('dependents', family.dependents ?? [])} {...recordProps('dependents')} />
+      )}
+      {!closed.has('documents') && <HrDocumentsSection
         title={L.hrDocuments || '증빙서류'}
         items={editable ? shownRows('documents', docs).map((d) => (d.__pending ? { ...d, fileName: d.file?.name ?? '' } : d)) : docs}
         docTypeOptions={optionsOf(L.hrDocTypeOptions)}
@@ -2313,14 +2332,15 @@ export function HrProfileInline({
         onDownload={onDownloadDocument ? (doc) => onDownloadDocument(memberId, doc) : undefined}
         onDelete={recordProps('documents').onDelete}
         confirmDelete={recordProps('documents').confirmDelete}
-      />
+      />}
     </>
   );
 
   const body = { person: renderPerson, work: renderWork, comp: renderComp, records: renderRecords }[part];
   return (
     <HrRowLook.Provider value={!editable}>
-    <HrReadHint.Provider value={part === 'records' && !editable ? (L.recordsEditHint || '추가 · 삭제는 [수정]에서 할 수 있어요') : null}>
+    {/* 기록을 고칠 길이 없으면(읽기만 하는 사람 · 대표) [수정]이 없으니 안내도 없다(pivit-work PW-3583) */}
+    <HrReadHint.Provider value={part === 'records' && !editable && (onSaveRecord || onDeleteRecord || onUploadDocument) ? (L.recordsEditHint || '추가 · 삭제는 [수정]에서 할 수 있어요') : null}>
     <div className="adm-hr-body" data-testid={`hr-inline-${part}`}>
       {/* 구성원 상세 «인사 정보» 이름 칸 — 성 · 영어 닉네임을 부르는 쪽 이름 묶음 안에 끼운다(§3.2-D «탭별 칸» · PW-2797).
           이름 칸은 HR 정보를 불러오는 동안 · 못 불러와도 보여야 해서 아래 불러오기 갈래 밖에 둔다. */}
