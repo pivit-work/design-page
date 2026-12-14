@@ -1219,6 +1219,13 @@ export default function SquadPillarStage({
     }
     if (e.button !== 0) return;
     flyRef.current++;
+    // 창이 펴지며 그림을 «제자리» 이동으로 올려 둔 채면 스크롤이 0 이어도 그림 위쪽이 판 밖이라 끌어내려도 안 나왔다(PW-3864 리뷰) —
+    // 끌기 전에 그 이동을 둘레 여백 · 스크롤로 바꿔 둔다(화면 자리는 그대로 · 휠 확대가 멎을 때와 같은 셈)
+    if (holdY.current && !playing) {
+      recenter.current = false;
+      pinch.current = { mx: e.clientX, my: e.clientY, timer: 0 };
+      flushPinch();
+    }
     drag.current = { x: e.clientX, y: e.clientY, sl: el.scrollLeft, st: el.scrollTop, moved: false };
   };
   // 기울기 버튼 — 오른쪽 끌기 20px 만큼(위 화살표 = 위로 끌기). 각도는 PILLAR_TILT_MS 동안 부드럽게 넘어간다.
