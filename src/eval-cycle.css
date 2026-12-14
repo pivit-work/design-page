@@ -20522,6 +20522,7 @@ button.evm-ai-source {
   top: var(--spacing-md);
   z-index: 1;
   background: var(--bg-quaternary);
+  border-radius: 0;
   font-size: 13px;
   color: var(--text-secondary);
 }
