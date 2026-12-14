@@ -765,7 +765,13 @@ export const optionKnown = (value, list) =>
 const canonicalOption = (value, list) =>
   (Array.isArray(list) && list.find((o) => fold(o) === fold(value))) || normalize(value);
 
-/** 병역 칸이 받는 글자 — 서버 `military-service.ts` 의 표 + 코드 (PW-2163). */
+/**
+ * 초대 CSV 병역 칸이 받는 글자 — 화면 선택지 5종만(초대 정책 탭 4 «고정 값 칸» · pivit-work PW-3876). «만기전역»·«비대상»·
+ * 코드 같은 별칭은 받지 않는다. 서버 `parseInviteMilitaryCell` 과 같은 표다.
+ */
+export const INVITE_MILITARY_CHOICES = ['군필', '미필', '면제', '복무중', '해당없음'];
+
+/** 병역 칸 글자 → 코드 — 서버 `military-service.ts` 의 표 + 코드 (PW-2163). */
 const MILITARY_BY_TEXT = Object.fromEntries(
   [
     ['군필', 'completed'], ['필', 'completed'], ['만기전역', 'completed'], ['미필', 'unfulfilled'], ['면제', 'exempted'],
@@ -1227,15 +1233,14 @@ export function inviteCsvIssues(row, ctx) {
       // 틀려도 적은 값을 지우지 않는다(기획서 탭 4) — 칸에는 원문이 그대로 남는다.
       add(col.key, fmtCsv(l.csvErrDate, { column: labelOf(col.key), value: v[col.key] }));
     }
-    // 예/아니오 칸 (PW-920). 「Y」·「true」·「1」도 받는다 — 파일을 만든 도구마다 다르다.
     if (col.kind === 'gender' && normalize(v[col.key]) && parseGenderCell(v[col.key]) === null) {
       add(col.key, l.csvErrGender);
     }
     if (col.kind === 'marital' && normalize(v[col.key]) && parseMaritalCell(v[col.key]) === null) {
       add(col.key, l.csvErrMarital);
     }
-    // 병역 — 고정 값(PW-2163). 받는 글자는 서버 `parseMilitaryServiceCell` 과 같다.
-    if (col.kind === 'military' && normalize(v[col.key]) && !MILITARY_BY_TEXT[normalize(v[col.key]).replace(/\s+/g, '').toLowerCase()]) {
+    // 병역 — 고정 값 5종(PW-2163 · pivit-work PW-3876). 받는 글자는 서버 `parseInviteMilitaryCell` 과 같다.
+    if (col.kind === 'military' && normalize(v[col.key]) && !INVITE_MILITARY_CHOICES.includes(normalize(v[col.key]).replace(/\s+/g, ''))) {
       add(col.key, l.csvErrMilitary);
     }
     // 층 — 자유 입력 20자(서버 `WORK_FLOOR_MAX_LENGTH`). 앱이 상한을 넘기면 그 값을 쓴다.
