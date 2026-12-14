@@ -39,7 +39,7 @@ import assetUrl from '../shared/assetUrl.js';
  */
 export default function Sidebar({
   // 로고 버튼의 화면 읽기용 이름 — 앱이 화면 언어로 넘긴다(pivit-work PW-2415). 안 넘기면 종전 한국어.
-  logoAriaLabel = 'Pivit 홈으로',
+  logoAriaLabel = 'PALBIT 홈으로',
   menu,
   currentPage,
   onNavigate,
