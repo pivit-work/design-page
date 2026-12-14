@@ -9098,9 +9098,11 @@ button.evm-ai-source {
   border-color: var(--utility-purple-500);
   background: var(--utility-purple-50);
 }
-/* PW-3886 — 만들기 창의 선택 요약: 자동 지정 줄(아래 8) 바로 밑, 검색칸 위 */
+/* PW-3886 — 만들기 창의 선택 요약: 자동 지정 줄(아래 8) 바로 밑, 검색칸 위.
+   이 창에서 --bg-primary 는 칩 바탕과 같은 회색이라 칩 경계가 묻힌다 — 상자는 테두리만 둔다. */
 .evs-cw-create-section .evc-committee-pick-summary {
   margin: 0 0 var(--spacing-md);
+  background: none;
 }
 .evs-cw-candidate-name {
   font-size: var(--font-size-text-xs);
