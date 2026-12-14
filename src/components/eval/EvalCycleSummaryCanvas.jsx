@@ -236,6 +236,21 @@ const DEFAULT_LABELS = {
   cwCompAccessCancel: '취소',
   cwCompAccessSaveFailed: '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.',
   cwCompColumnOff: '회사 설정에서 보상 조정 항목이 꺼져 있습니다',
+  // PW-3576 · spec-calibration §4.5-A-8 — 회사 보상 기준표와 견준 두 값(금액은 그 사람 연봉이 아니라 구간)
+  cwCompBandLabel: '연봉 구간 위치',
+  cwCompRaiseLabel: '기준 인상률',
+  cwCompBandPos: {
+    below: '구간 아래',
+    in_low: '구간 안 · 하위',
+    in_mid: '구간 안 · 중위',
+    in_high: '구간 안 · 상위',
+    above: '구간 위',
+    none: '기준 없음',
+    no_salary: '연봉 없음',
+  },
+  cwCompBandAmount: '({min} ~ {max} 원)',
+  cwCompRaiseRange: '{min} ~ {max}%',
+  cwCompRaiseNone: '기준 없음',
   // PW-520 표시 항목 설정
   cwDisplayBtn: '표시 항목',
   cwDisplayBtnHintEdit: '회사가 띄울 열·칸을 고릅니다',
@@ -1525,6 +1540,45 @@ function ManagerNoteLines({ note, L }) {
           <LockIcon size={12} /> {L.cwCompOpinionLocked}
         </div>
       )}
+    </>
+  );
+}
+
+/** 원 금액 → «5,000만»(만 원 단위로 떨어질 때) · 아니면 «50,005,000» */
+function compManWon(n) {
+  if (typeof n !== 'number' || !Number.isFinite(n)) return '';
+  return n % 10000 === 0
+    ? `${(n / 10000).toLocaleString('ko-KR')}만`
+    : n.toLocaleString('ko-KR');
+}
+
+/**
+ * [PW-3576] 보상 부분의 «연봉 구간 위치» · «기준 인상률»(spec-calibration §4.5-A-8).
+ * 서버가 보상을 보이는 사람에게만 `compBandPosition` · `compRaiseByGrade` 를 싣는다 — 없으면 그리지 않는다.
+ * 기준 인상률은 지금 등급(조정했으면 조정 등급)을 따라 그 자리에서 바뀐다. 그 사람의 연봉 금액은 어디에도 없다.
+ */
+export function CompGuidelineLines({ row, raiseByGrade, L }) {
+  if (!row?.compBandPosition || !raiseByGrade) return null;
+  const gradeKey = row.calibratedGradeKey ?? row.currentGradeKey;
+  const range = gradeKey ? raiseByGrade[gradeKey] : null;
+  const hasAmounts =
+    typeof row.compBandMin === 'number' && typeof row.compBandMax === 'number';
+  const fill = (tpl, a, b) => tpl.replace('{min}', a).replace('{max}', b);
+  return (
+    <>
+      <div className="evs-cw-detail-body" data-testid="evs-cw-comp-band">
+        <span className="evs-cw-committee-k">{L.cwCompBandLabel}</span>
+        {L.cwCompBandPos[row.compBandPosition] ?? L.cwCompBandPos.none}
+        {hasAmounts
+          ? ` ${fill(L.cwCompBandAmount, compManWon(row.compBandMin), compManWon(row.compBandMax))}`
+          : ''}
+      </div>
+      <div className="evs-cw-detail-body" data-testid="evs-cw-comp-raise">
+        <span className="evs-cw-committee-k">{L.cwCompRaiseLabel}</span>
+        {range
+          ? fill(L.cwCompRaiseRange, range.min.toFixed(1), range.max.toFixed(1))
+          : L.cwCompRaiseNone}
+      </div>
     </>
   );
 }
@@ -7031,6 +7085,11 @@ export default function EvalCycleSummaryCanvas({
                               </div>
                               <ManagerNoteLines
                                 note={{ compensationNote: row.compensationNote }}
+                                L={L}
+                              />
+                              <CompGuidelineLines
+                                row={row}
+                                raiseByGrade={calibTable?.compRaiseByGrade}
                                 L={L}
                               />
                               </>
