@@ -77,7 +77,7 @@ export default function CommitteePickSummary({
             return (
               <StatusBadge
                 key={it.id}
-                className={`evc-wiz-committee-chip${chair ? ' is-chair' : ''}`}
+                className="evc-wiz-committee-chip"
                 data-testid={`${chipTestId}-${it.id}`}
               >
                 {it.name}

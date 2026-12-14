@@ -499,7 +499,7 @@ const DEFAULT_LABELS = {
   cwCreateExcludedLess: '접기',
   cwCreateSearchReset: '검색 초기화',
   cwCreateCommitteeLabel: '② 참여 위원',
-  cwCreateCommitteeHint: '먼저 선택한 위원이 위원장이 됩니다. 위원장을 해제하면 다음 선택 순서의 위원이 위원장이 됩니다. 검색·정렬은 표시 순서만 바꾸며 위원장 지정에 영향을 주지 않습니다.',
+  cwCreateCommitteeHint: '조직 구성원 중에서 고릅니다. 먼저 선택한 위원이 위원장이 됩니다. 위원장을 해제하면 다음 선택 순서의 위원이 위원장이 됩니다. 검색·정렬은 표시 순서만 바꾸며 위원장 지정에 영향을 주지 않습니다.',
   cwAutoAssign: '상위 조직장 자동 지정 ({n}명)',
   cwAutoAssignHint: '대상자보다 위에 있는 조직장을 위원으로 더합니다.',
   cwAutoAssignNone: '대상자 위에 조직장이 없어 자동으로 고를 사람이 없습니다. 직접 골라 주세요.',

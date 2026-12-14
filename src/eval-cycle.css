@@ -11401,9 +11401,8 @@ button.evm-ai-source {
   cursor: pointer;
 }
 .evc-wiz-committee-item.is-on {
-  /* PW-3886 — 위원회 만들기 창과 같은 고른 줄 색(purple) */
-  border-color: var(--utility-purple-500);
-  background: var(--utility-purple-50);
+  border-color: var(--utility-brand-500);
+  background: var(--utility-brand-50);
 }
 .evc-wiz-committee-text {
   display: flex;
@@ -20513,9 +20512,34 @@ button.evm-ai-source {
   margin: 0;
   padding: 0;
   border: 0;
-  background: none;
+  /* PW-3886 — 기획 §7.A-2 ② «선택 요약 바를 그리드 상단에 고정(sticky)» — 아래로 내려도 고른 위원이 보인다.
+     지나가는 후보 카드가 비치지 않게 감싸는 카드(.evc-wiz-calibcard)와 같은 바탕을 깐다. */
+  position: sticky;
+  top: var(--spacing-md);
+  z-index: 1;
+  background: var(--bg-quaternary);
   font-size: 13px;
   color: var(--text-secondary);
+}
+/* 요약 위아래 8 도 같은 색으로 덮는다 — 그림자가 아니라 요소라, 가려진 후보 카드가 눌리지도 않는다 */
+.evc-wiz-calibstep .evc-wiz-committee-summary::before,
+.evc-wiz-calibstep .evc-wiz-committee-summary::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--spacing-md);
+  background: var(--bg-quaternary);
+}
+.evc-wiz-calibstep .evc-wiz-committee-summary::before {
+  bottom: 100%;
+}
+.evc-wiz-calibstep .evc-wiz-committee-summary::after {
+  top: 100%;
+}
+/* 창 모양 위자드는 본문 위 여백(2xl)만큼 고정 자리가 내려온다 — 그만큼 올려 틈으로 카드가 지나가지 않게 한다 */
+.tl-group-modal.evc-shell.evc-wiz-shell .evc-wiz-calibstep .evc-wiz-committee-summary {
+  top: calc(var(--spacing-md) - var(--spacing-2xl));
 }
 .evc-wiz-calibstep .evc-wiz-committee-summary.is-empty {
   padding: var(--spacing-md) var(--spacing-lg);
@@ -20575,8 +20599,8 @@ button.evm-ai-source {
   background: var(--bg-secondary);
 }
 .evc-wiz-calibstep .evc-wiz-committee-item.is-on {
-  border-color: var(--utility-purple-500);
-  background: var(--utility-purple-50);
+  border-color: transparent;
+  background: var(--bg-brand-secondary);
 }
 .evc-wiz-calibstep .evc-wiz-committee-name {
   gap: var(--spacing-xs);
@@ -25769,8 +25793,7 @@ button.evtcx-row:hover {
   background: none;
 }
 .evc-wiz-calibcard.is-page .evc-wiz-committee-item.is-on {
-  background: var(--utility-purple-50);
-  box-shadow: inset 0 0 0 1px var(--utility-purple-500);
+  background: var(--utility-brand-50);
 }
 
 /* 4단계 화면 본문 — 원본 cycle-wizard-step4.html 순서: «리뷰 & 조정»(요약 수치 · 왼쪽 부서 트리+제외 명단 | 오른쪽 대상 명단) → 제외 조건 → 하향 평가자 */
