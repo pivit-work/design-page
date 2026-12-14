@@ -832,6 +832,12 @@ export default function AdminInviteModal({
    */
   csvEmployeeCodeOwners = null,
   /**
+   * 넣은 사번이 바뀔 때 `(pairs: { code, email }[]) => void` — 지금 탭(직접 입력·CSV)에서 사번을 넣은 줄의 사번과 이메일.
+   * 회사 사번 명부를 받을 수 없는 사람(초대만 맡음)에게 앱이 그 사번만 서버에 묻고, 막힐 사번을
+   * `csvEmployeeCodeOwners` 로 돌려준다(pivit-work PW-3701 · 초대 정책서 V16). 같은 짝이면 다시 부르지 않는다.
+   */
+  onEmployeeCodesChange,
+  /**
    * `.xlsx` 파일 → CSV 글자. 넘기면 CSV 탭이 `.xlsx` 도 받는다(엑셀 읽기는 앱이 맡는다).
    * 안 넘기면 `.csv` 만 받는다.
    */
@@ -1134,6 +1140,16 @@ export default function AdminInviteModal({
   useEffect(() => {
     if (open) onSeatNeedChange?.(seatNeed);
   }, [open, seatNeed, onSeatNeedChange]);
+  // 사번 미리 검사 짝 — 글자로 묶어 같은 짝이면 다시 부르지 않는다(pivit-work PW-3701)
+  const employeeCodePairs = JSON.stringify(
+    (isCsv
+      ? csvRows.map((r) => ({ code: String(r.values?.employeeCode ?? '').trim(), email: String(r.values?.email ?? '').trim() }))
+      : rows.map((r) => ({ code: String(r.employeeCode ?? '').trim(), email: String(r.email ?? '').trim() })))
+      .filter((p) => p.code),
+  );
+  useEffect(() => {
+    if (open) onEmployeeCodesChange?.(JSON.parse(employeeCodePairs));
+  }, [open, employeeCodePairs, onEmployeeCodesChange]);
   const adminRows = isCsv
     ? csvValidRows
       .filter((r) => resolveInviteCsvRow(r, csvCtx).role === 'admin')
