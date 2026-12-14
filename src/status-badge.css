@@ -1468,6 +1468,28 @@
   color: var(--text-white);
 }
 
+/* 카드 보기 묶음 구역 머리의 헤드 칩(pivit-work PW-3863) — 딱지 생김새는 이 파일 한 곳에 둔다(PW-840). */
+/* 헤드 칩 — 구성원 칩(.sq-chip · Figma 17764:37895)의 알약 모양을 작게: 사진 24 · 호칭 14/20 · 600 · «{층}장» 딱지는 LEAD 딱지(.sq-lead-tag) 그대로.
+   미지정은 점선 테두리 · 바탕 없음. 표기만 — 누르는 동작이 없다(cursor 기본). */
+.sq-cards-group-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  flex-shrink: 0;
+  padding: var(--spacing-xs) var(--spacing-lg) var(--spacing-xs) var(--spacing-xs);
+  border-radius: 32px;
+  background: var(--bg-quaternary);
+  white-space: nowrap;
+}
+/* 미지정 = 점선 · 바탕 없음(시안 dashed disabled) · 딱지 테두리만 흐리게(글자는 무엇이 미지정인지 알리는 칸 이름이라 --text-secondary · 시안 muted) */
+.sq-cards-group-chip.is-unset { box-sizing: border-box; min-height: 32px; gap: var(--spacing-sm); padding: var(--spacing-xs) var(--spacing-lg); background: none; border: 1px dashed var(--border-primary); }
+/* «{층}장» 딱지 — LEAD 딱지 모양(테두리 · r4 · 700)에 시안 크기 10 · 색 sub(--text-secondary · 꼭 읽을 역할 이름이라 흐린 회색을 쓰지 않는다) */
+.sq-cards-group-chip .sq-lead-tag { font-size: 10px; letter-spacing: 0; }
+.sq-cards-group-chip .sq-lead-tag { color: var(--text-secondary); }
+.sq-cards-group-chip:not(.is-unset) .sq-lead-tag { border-color: var(--text-secondary); }
+.sq-cards-group-chip-name { max-width: 160px; overflow: hidden; text-overflow: ellipsis; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-primary); }
+.sq-cards-group-chip-unset { font-size: 13px; line-height: 20px; font-weight: 500; color: var(--text-secondary); }
+
 /* 2026-10-26 시안(Figma 17764:37895) — 흰 알약: 사진 32 · 이름 sm/600 · x 14, 안쪽 8, 테두리 alpha-black-10.
    리드도 같은 모양이다 — 리드는 카드 기간 줄에 이름으로 선다. */
 .sq-chip {

@@ -544,10 +544,14 @@ export const ORGCHART_LABELS = {
   'squad.struct.placeType': '근무지',
   'squad.struct.placeUnset': '근무지 미지정',
   'squad.struct.ungrouped': '미분류',
-  // 카드 보기 묶음 머리 줄(pivit-work PW-3687 · 기획 §5-6-A «카드 보기 묶음 머리 줄»)
-  'squad.cards.groupHead': '{{level}} · {{name}} · {{head}}',
-  'squad.cards.groupHeadUngrouped': '{{level}} · {{name}}',
+  // 카드 보기 묶음 구역 머리(pivit-work PW-3687 · PW-3863 · 기획 §5-6-A «카드 보기 묶음 머리 줄» v3.86)
+  'squad.cards.groupHeadTitle': '{{level}} · {{name}} · {{head}}',
   'squad.cards.groupHeadParent': '{{parent}} › {{line}}',
+  'squad.cards.ungroupedName': '{{level}} 미분류',
+  'squad.cards.groupCount': '스쿼드 {{squads}} · {{people}}명',
+  'squad.cards.headTag': '{{level}}장',
+  'squad.cards.headTitle': '{{tag}} {{name}}',
+  'squad.cards.headUnset': '미지정',
   'squad.struct.ungroupedTip': '미분류: {{level}}에 속하지 않은 것',
   'squad.struct.groupCount': '스쿼드 {{squads}}개 · {{people}}명',
   'squad.struct.groupNoneOn': '켜진 스쿼드 없음',

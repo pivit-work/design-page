@@ -451,25 +451,68 @@ export default function SquadCanvas({
   }, [groupLevelNames, squadGroups, L]);
 
   // 카드 보기 묶음(pivit-work PW-3687 · 기획 §5-6-A «카드 보기 묶음 머리 줄») — 층이 있으면 카드를 맨 아래 층 묶음 순서로 놓고
-  // (그림 보기와 같은 순서 · 묶음 안은 받은 순서) 묶음이 바뀌는 자리에 머리 줄 한 줄. 층이 없으면 순서·화면 그대로.
-  // 헤드는 글자만(누르는 동작·권한 없음) · 휴직·퇴사·없음이면 «헤드 미지정» · 미분류 묶음은 헤드 자리 없음.
+  // (그림 보기와 같은 순서 · 묶음 안은 받은 순서) 묶음이 바뀌는 자리에 묶음 구역 머리. 층이 없으면 순서·화면 그대로.
+  // v3.86(pivit-work PW-3863) — 머리는 «묶음 구역 머리»: 색 띠 · {위 묶음 ›} · 이름 · «스쿼드 N · M명»(구성원 중복 없이) ·
+  // 헤드 칩(아바타 · 호칭 · «{층}장» 딱지 · 표기만). 헤드 없음·휴직·퇴사면 점선 «{층}장 미지정» · 미분류 묶음은 칩 없음.
   const cardSquads = useMemo(
     () => orderSquadsByGroups(squads, groupLevelNames, squadGroups),
     [squads, groupLevelNames, squadGroups],
   );
-  const cardGroupHeadOf = useCallback((sq) => {
+  const cardGroupKeyOf = useCallback((sq) => {
+    if (!groupLevelNames.length) return null;
+    return squadGroups.some((gr) => gr.level === 0 && gr.id === sq.groupId) ? sq.groupId : 'none';
+  }, [groupLevelNames, squadGroups]);
+  const cardGroupHeads = useMemo(() => {
     const levels = groupLevelNames.length;
-    if (!levels) return null;
-    const g = squadGroups.find((gr) => gr.level === 0 && gr.id === sq.groupId) || null;
+    if (!levels) return new Map();
     const level = groupLevelNames[0];
-    if (!g) return { key: 'none', text: L('squad.cards.groupHeadUngrouped', { level, name: L('squad.struct.ungrouped') }) };
-    const headName = g.headUserId && g.headActive ? personOf(g.headUserId)?.name : null;
-    const line = L('squad.cards.groupHead', {
-      level, name: g.name, head: headName ? L('squad.pillar.head', { name: headName }) : L('squad.pillar.noHead'),
+    const byKey = new Map();
+    cardSquads.forEach((sq) => {
+      const key = cardGroupKeyOf(sq);
+      if (!byKey.has(key)) byKey.set(key, []);
+      byKey.get(key).push(sq);
     });
-    const parent = levels === 2 ? squadGroups.find((gr) => gr.level === 1 && gr.id === g.parentId) : null;
-    return { key: g.id, text: parent ? L('squad.cards.groupHeadParent', { parent: parent.name, line }) : line };
-  }, [groupLevelNames, squadGroups, personOf, L]);
+    const out = new Map();
+    byKey.forEach((list, key) => {
+      const g = key === 'none' ? null : squadGroups.find((gr) => gr.level === 0 && gr.id === key);
+      const parent = g && levels === 2 ? squadGroups.find((gr) => gr.level === 1 && gr.id === g.parentId) || null : null;
+      const headPerson = g && g.headUserId && g.headActive ? personOf(g.headUserId) : null;
+      const people = new Set(list.flatMap((sq) => (sq.members || []).map((mb) => mb.userId))).size;
+      const headTag = L('squad.cards.headTag', { level });
+      const name = g ? g.name : L('squad.cards.ungroupedName', { level });
+      const line = g
+        ? L('squad.cards.groupHeadTitle', { level, name: g.name, head: L('squad.cards.headTitle', { tag: headTag, name: headPerson ? headPerson.name : L('squad.cards.headUnset') }) })
+        : name;
+      out.set(key, {
+        key, group: g, parent, headPerson, headTag, name,
+        count: L('squad.cards.groupCount', { squads: list.length, people }),
+        title: parent ? L('squad.cards.groupHeadParent', { parent: parent.name, line }) : line,
+      });
+    });
+    return out;
+  }, [cardSquads, cardGroupKeyOf, groupLevelNames, squadGroups, personOf, L]);
+  const renderCardGroupHead = (h, first) => (
+    <div key={`gh:${h.key}`} className={`sq-cards-group-head${first ? ' is-first' : ''}`} title={h.title} data-testid={`squad-card-group-head-${h.key}`}>
+      <span className={`sq-cards-group-bar${h.group ? '' : ' is-none'}`} style={h.group?.color ? { background: h.group.color } : undefined} aria-hidden />
+      <span className="sq-cards-group-text">
+        {h.parent && <span className="sq-cards-group-parent">{`${h.parent.name} ›`}</span>}
+        <span className="sq-cards-group-name">{h.name}</span>
+        <span className="sq-cards-group-count">{h.count}</span>
+      </span>
+      {h.group && (h.headPerson ? (
+        <StatusBadge className="sq-cards-group-chip">
+          {personAvatar(h.headPerson, 24)}
+          <span className="sq-cards-group-chip-name">{h.headPerson.name}</span>
+          <LeadTag label={h.headTag} />
+        </StatusBadge>
+      ) : (
+        <StatusBadge className="sq-cards-group-chip is-unset">
+          <LeadTag label={h.headTag} />
+          <span className="sq-cards-group-chip-unset">{L('squad.cards.headUnset')}</span>
+        </StatusBadge>
+      ))}
+    </div>
+  );
 
   /** 팀원 추가 목록의 사람 아바타 — 검색 후보 행과 추천 행이 같은 모양을 쓴다(§5-5 · 새 부품 없음). */
   const addItemAvatar = (n, size = 24) => {
@@ -1490,13 +1533,10 @@ export default function SquadCanvas({
                 )}
 
                 {cardSquads.flatMap((sq, idx) => {
-                  const head = cardGroupHeadOf(sq);
-                  const prevHead = idx > 0 ? cardGroupHeadOf(cardSquads[idx - 1]) : null;
-                  const headRow = head && (!prevHead || prevHead.key !== head.key) ? (
-                    <div key={`gh:${head.key}`} className="sq-cards-group-head" title={head.text} data-testid={`squad-card-group-head-${head.key}`}>
-                      {head.text}
-                    </div>
-                  ) : null;
+                  const headKey = cardGroupKeyOf(sq);
+                  const prevKey = idx > 0 ? cardGroupKeyOf(cardSquads[idx - 1]) : null;
+                  const headRow = headKey && (idx === 0 || prevKey !== headKey)
+                    ? renderCardGroupHead(cardGroupHeads.get(headKey), idx === 0) : null;
                   const card = (() => {
                     if (squadForm && squadForm.mode === 'edit' && squadForm.id === sq.id) {
                       return (

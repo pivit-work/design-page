@@ -1898,6 +1898,16 @@
    "background": "#f9fafb / 어두운 화면 #343537",
    "border": "0",
    "box-shadow": "inset 0 0 0 1px var(--border-secondary)"
+  },
+  "status-badge.css|.sq-cards-group-chip": {
+   "border-radius": "32px",
+   "padding": "4px 12px 4px 4px",
+   "background": "#ffffff / 어두운 화면 #2d2d2f",
+   "display": "inline-flex",
+   "align-items": "center",
+   "gap": "8px",
+   "white-space": "nowrap",
+   "flex-shrink": "0"
   }
  },
  "variants": {
@@ -2182,8 +2192,8 @@
    "color": "#d92d20 / 어두운 화면 #f04438"
   },
   "eval-cycle.css|.evc-type-badge.evp-unsolicited-badge": {
-    "background": "#fef6ee / 어두운 화면 #511c10",
-    "color": "#e04f16 / 어두운 화면 #f38744"
+   "background": "#fef6ee / 어두운 화면 #511c10",
+   "color": "#e04f16 / 어두운 화면 #f38744"
   },
   "eval-cycle.css|.evc-mode-badge.is-muted": {
    "background": "#f3f4f6 / 어두운 화면 #48494c",
@@ -2814,6 +2824,17 @@
   "status-badge.css|.evs-cw-appeal-badge.is-source": {
    "background": "#f9fafb / 어두운 화면 #343537",
    "color": "#b1b6be / 어두운 화면 #95979b"
+  },
+  "status-badge.css|.sq-cards-group-chip.is-unset": {
+   "padding": "4px 12px",
+   "background": "none",
+   "gap": "6px",
+   "border": "1px dashed var(--border-primary)",
+   "min-height": "32px",
+   "box-sizing": "border-box"
+  },
+  "status-badge.css|.sq-cards-group-chip .sq-lead-tag": {
+   "color": "#687079 / 어두운 화면 #ececed"
   }
  }
 }

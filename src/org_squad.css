@@ -262,22 +262,46 @@
 }
 /* 열 수는 440 하한으로 세고(auto-fill 은 상한이 정해져 있으면 그 값으로 세어 열이 모자란다), 폭 상한은 카드가 쥔다 */
 .sq-cards-grid .pj-card { width: 100%; min-width: 0; max-width: 640px; }
-/* 카드 보기 묶음 머리 줄(pivit-work PW-3687 · 기획 §5-6-A «카드 보기 묶음 머리 줄») — 격자 한 줄을 다 쓰는 글자 한 줄.
-   글씨는 기획 시안 squadCardGroupHead(14/20 · 600 · 본문 글자색) · 넘치면 말줄임(마우스를 올리면 title 로 전체 글자).
-   두 번째 머리 줄부터 위에 한 칸 더 띄워 앞 묶음 카드와 가른다(첫 머리 줄은 만들기 폼 뒤여도 격자 gap 만 · 시안 marginTop: prev ? 12 : 0). */
+/* 카드 보기 묶음 구역 머리(pivit-work PW-3687 · PW-3863 · 기획 §5-6-A «카드 보기 묶음 머리 줄» v3.86 · 시안 squadCardGroupHead) —
+   격자 한 줄을 다 쓰는 머리: 색 띠(4 × 24 · 스쿼드 카드 색 상자와 같은 묶음 색) · {위 묶음 ›} · 이름(18/26 · 700) · «스쿼드 N · M명» ·
+   헤드 칩. 두 번째 구역부터 위에 구분선을 긋고 띄운다(카드를 상자로 감싸지 않는다). 칩은 이름 · 인원 바로 뒤에 붙는다 —
+   오른쪽 끝으로 밀지 않는다. 좁으면 이름만 말줄임(위 묶음 · 숫자 · 칩은 줄이지 않는다) · 마우스를 올리면 title 로 전체 글자. */
 .sq-cards-grid .sq-cards-group-head {
   grid-column: 1 / -1;
   justify-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-lg);
   min-width: 0;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-  color: var(--text-primary);
+}
+.sq-cards-grid .sq-cards-group-head:not(.is-first) {
+  margin-top: var(--spacing-3xl);
+  padding-top: var(--spacing-2xl);
+  border-top: 1px solid var(--border-secondary);
+}
+/* 미분류(묶음 색 없음)는 회색 — 시안 P.color.disabled. 바탕 토큰(--bg-quaternary)은 흰색이라 회색 페이지에서 안 보였다 */
+.sq-cards-group-bar { flex-shrink: 0; width: 4px; height: 24px; border-radius: 2px; background: var(--border-primary); }
+.sq-cards-group-text {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-md);
+  min-width: 0;
+  flex: 0 1 auto;
   white-space: nowrap;
+}
+.sq-cards-group-parent,
+.sq-cards-group-count { flex-shrink: 0; font-size: 13px; line-height: 20px; font-weight: 500; color: var(--text-secondary); }
+/* 좁은 폭(900)에서 30자 위 묶음 · 긴 호칭 칩이 머리를 밀어 칩이 잘렸다 — 위 묶음도 이름처럼 말줄임(숫자 «스쿼드 N · M명»은 줄이지 않는다) */
+.sq-cards-group-parent { flex-shrink: 1; min-width: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
+.sq-cards-group-name {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-size: 18px;
+  line-height: 26px;
+  font-weight: 700;
+  color: var(--text-primary);
 }
-.sq-cards-grid .sq-cards-group-head ~ .sq-cards-group-head { margin-top: var(--spacing-lg); }
 .pj-card.sq-card.is-open { overflow: visible; }
 /* 팀원 추가 겹창이 열린 카드는 겹창이 다 들어갈 높이까지 늘린다(pivit-work PW-3526). 겹창은 카드를 덮는 막이라 카드 높이에
    갇힌다 — 막 만든 0명 카드(356)에서는 후보 목록이 152 로 눌려 한 명만 보이고, 잘린 자리를 누르면 아래 카드가 눌렸다.
