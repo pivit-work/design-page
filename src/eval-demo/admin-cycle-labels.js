@@ -250,7 +250,7 @@ export const ADMIN_CYCLE_WIZARD_LABELS = {
   wizardCommitteeSearch: '이름 · 부서 · 직책 검색',
   wizardCommitteeEmpty: '위원 후보가 없습니다',
   wizardCommitteeNone: '구성하지 않음',
-  wizardCommitteeSummary: '위원 {{count}}명',
+  wizardCommitteeSummary: '선택 {{count}}명',
   wizardValueSearch: '검색',
   wizardValueSearchEmpty: '«{{query}}» 에 맞는 값이 없습니다',
   wizardValueSelected: '선택됨',

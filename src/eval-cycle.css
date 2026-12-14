@@ -9093,8 +9093,12 @@ button.evm-ai-source {
   font-family: inherit;
 }
 .evs-cw-candidate.is-on {
-  /* PW-3886 — 고른 줄은 체크에 더해 바탕 purple 연한 색 · 테두리 purple(기획 «② 참여 위원 공간 (purple)» · §10.G.2-C).
-     (PW-1932 의 브랜드 테두리는 1on1 매니저 지정 창 참조였다.) */
+  /* PW-1932 — 고른 줄은 디자이너의 1on1 매니저 지정 창(.ons-candidate.is-selected)처럼 브랜드 테두리 */
+  border-color: var(--border-brand);
+}
+/* PW-3886 — 위원회 만들기 창만 고른 줄이 purple 이다(기획 «② 참여 위원 공간 (purple)» · §10.G.2-C «선택 요약»).
+   같은 줄을 쓰는 위원 관리 창 · 보상 열람 권한 창은 위 브랜드 테두리 그대로. */
+.evs-cw-create-candidates.is-create .evs-cw-candidate.is-on {
   border-color: var(--utility-purple-500);
   background: var(--utility-purple-50);
 }
@@ -20559,6 +20563,9 @@ button.evm-ai-source {
 .evc-wiz-calibstep .evc-wiz-committee-chips {
   align-items: center;
   width: auto;
+  /* PW-3886 — 요약이 위에 고정되니, 많은 칩을 펼쳐도 후보 목록을 다 덮지 않게 안에서 스크롤한다 */
+  max-height: 30vh;
+  overflow-y: auto;
 }
 .evc-wiz-names-more {
   font-weight: 600;

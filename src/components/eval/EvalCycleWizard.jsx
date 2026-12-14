@@ -2359,7 +2359,10 @@ function CommitteeCard({
   // 선택은 검색 결과가 아니라 카드 상태(members)가 소유한다. 검색 결과 밖으로 밀려난
   // 선택 위원은 카드로는 안 보이지만 요약 바에서 확인·해제할 수 있어야 한다.
   const visibleCommitteeIds = new Set(visibleCommitteeCandidates.map((c) => c.id));
-  const hiddenSelectedCount = committee.filter((id) => !visibleCommitteeIds.has(id)).length;
+  // 검색어가 있을 때만 센다 — 마감 전 퇴사로 후보에서 빠진 위원은 검색 때문에 안 보이는 것이 아니다(PW-3886).
+  const hiddenSelectedCount = committeeQuery
+    ? committee.filter((id) => !visibleCommitteeIds.has(id)).length
+    : 0;
   const committeeById = new Map(allCommitteeCandidates.map((c) => [c.id, c]));
   const toggleCommittee = (id) =>
     setCommittee((prev) =>

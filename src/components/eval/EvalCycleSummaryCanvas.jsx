@@ -9348,7 +9348,7 @@ export default function EvalCycleSummaryCanvas({
                     {L.cwCreateCommitteeSearchEmpty}
                   </div>
                 ) : (
-                <div className="evs-cw-create-candidates">
+                <div className={`evs-cw-create-candidates${committeeManage ? '' : ' is-create'}`}>
                   {listedCommitteeCandidates.map((c) => {
                     const idx = createCommittee.indexOf(c.id);
                     const on = idx >= 0;
