@@ -3394,7 +3394,8 @@ export function SalaryHistoryModal({ row, labels, onLoad, onAdd, onUpdate, onDel
         </div>
       )}
 
-      {readOnly && (
+      {/* 고칠 길이 없는 사람(추가 · 고치기 · 지우기를 안 넘김 — pivit-work PW-3583 대표 보기)에게는 «[수정]에서» 안내를 세우지 않는다 */}
+      {readOnly && Boolean(deferred || onAdd || onUpdate || onDelete) && (
         <div className="admin-emp-sal-note" data-testid="salary-history-readonly-hint">
           {L.recordsEditHint || '추가 · 삭제는 [수정]에서 할 수 있어요'}
         </div>

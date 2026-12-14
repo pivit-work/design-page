@@ -26,6 +26,8 @@ const OFFBOARDING_REASON_DEFAULT_LABELS = {
   edit: '고치기',
   notePlaceholder: '세부 사유 (선택) — 예: 다른 회사로 이직 · 계약 기간 종료 · 처우',
   noteHint: '어드민(직원 정보 수정 권한)만 봅니다. 건강·가족 사정처럼 민감한 내용은 적지 마세요.',
+  /** 읽는 칸(고치는 중이 아닐 때)의 «누가 보나» 한 줄 — 앱이 주면 선다. 안 주면 종전대로 없다(pivit-work PW-3583) */
+  readHint: null,
   noteCount: '{count}/{max}',
   cancel: '취소',
   save: '저장',
@@ -195,6 +197,10 @@ export default function OffboardingReasonSection({ state, typeOnly = false, onRe
               <span className="admin-emp-status-date-note is-error" role="alert" data-testid="offboarding-reason-reveal-failed">
                 {L.revealFailed}
               </span>
+            )}
+            {/* «누가 보나» — [고치기] 아래 입력 칸에만 있던 안내를 읽는 사람(대표 · 고치기 없음)도 보게 한 줄(pivit-work PW-3583) */}
+            {L.readHint && (
+              <NoteText tone="read" data-testid="offboarding-reason-read-hint">{L.readHint}</NoteText>
             )}
             {summary.editable && (
               <div>

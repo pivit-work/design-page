@@ -836,7 +836,8 @@ function AddonCard({ addon, interval, canEdit, highlight, labels, onTrial, onBuy
   if (addon.purchaseBlock === 'free_plan') {
     action = <Btn kind="secondary" onClick={onViewPlans}>{labels.addonViewPlansCta}</Btn>;
   } else if (addon.purchaseBlock === 'past_due') {
-    action = <LinkButton onClick={onManageMethods}>{labels.addonManageMethodsCta}</LinkButton>;
+    // 결제수단을 고칠 수 없는 사람에게 숨길 때는 앱이 null 을 준다(editHidden · pivit-work PW-3583)
+    action = onManageMethods === null ? null : <LinkButton onClick={onManageMethods}>{labels.addonManageMethodsCta}</LinkButton>;
   } else if (addon.phase === 'active') {
     action = <Btn kind="danger" onClick={onCancel} disabled={disabled}>{labels.addonCancelCta}</Btn>;
   } else if (addon.phase === 'cancel_scheduled' && addon.cancelScheduledByAddon) {
@@ -1236,6 +1237,8 @@ export default function BillingPlansCanvas({
   activeSeats = 0,
   vatRate = 0.1,
   canEdit = false,
+  /** 고칠 수 없는 사람에게 부가 기능 카드의 [결제수단 관리]를 숨긴다 — 읽기만 하는 사람(pivit-work PW-3583 «대표 보기»)용. 기본은 지금 그대로 */
+  editHidden = false,
   labels: providedLabels,
   interval: intervalProp,
   seats: seatsProp,
@@ -1888,7 +1891,7 @@ export default function BillingPlansCanvas({
             onCancel={() => setAddonModal('cancel')}
             onUndoCancel={onAddonUndoCancel}
             onViewPlans={() => plansTopRef.current?.scrollIntoView?.({ block: 'start' })}
-            onManageMethods={onNavigateMethods}
+            onManageMethods={editHidden && !canEdit ? null : onNavigateMethods}
           />
         ) : null}
 

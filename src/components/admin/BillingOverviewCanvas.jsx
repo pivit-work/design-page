@@ -390,6 +390,8 @@ function Btn({ children, onClick, kind = 'primary', size, disabled }) {
     </Button>
   );
 }
+/** `editHidden` 이고 고칠 수 없으면 실행 버튼 자리에 아무것도 그리지 않는다 */
+const NoBtn = () => null;
 
 /** 띠 아이콘 16 — 색은 `BillingNotice` 가 뜻(tone)으로 칠한다. */
 const ICON = 16;
@@ -398,7 +400,7 @@ const ICON = 16;
  * 이번 달 사용량 배너 한 장 — 녹음 풀(PW-1023)과 유료 AI 실행(PW-2191)이 같은 모양을 쓴다.
  * `banner` 가 없으면 그리지 않는다. 모양은 상태 띠(`BillingNotice` warn).
  */
-function UsageBanner({ banner, canEdit, testId }) {
+function UsageBanner({ banner, canEdit, testId, editHidden = false }) {
   if (!banner) return null;
   return (
     <BillingNotice
@@ -409,7 +411,7 @@ function UsageBanner({ banner, canEdit, testId }) {
       title={banner.title}
       lines={sentences(banner.body)}
       fix={[!canEdit && banner.noPermText]}
-      actions={banner.actionLabel && (
+      actions={banner.actionLabel && !(editHidden && !canEdit) && (
         <Btn kind={banner.actionKind === 'secondary' ? 'secondary' : 'primary'}
           onClick={banner.onAction} disabled={!canEdit}>
           {banner.actionLabel}
@@ -553,6 +555,11 @@ export default function BillingOverviewCanvas({
   upgradeTargetLabel = null,
   refundQuote = { eligible: false, reason: 'none' },
   canEdit = false,
+  /**
+   * 고칠 수 없는 사람(`canEdit` 거짓)에게 실행 버튼을 꺼진 채 세우지 않고 숨긴다 — 읽기만 하는 사람(pivit-work PW-3583 «대표 보기»)용.
+   * [좌석·플랜 변경] · [업그레이드] · [구독 해지] · [결제수단 갱신] · 띠의 실행 버튼. 기본은 지금 그대로(꺼진 채 보임).
+   */
+  editHidden = false,
   /** 미납이 남은 해지 회사 (pivit-work PW-2526) — `{ billedOn, amount }`. 있으면 미납 띠 + [업그레이드] 자리에 [미납 결제]. */
   arrears = null,
   labels: providedLabels,
@@ -735,6 +742,8 @@ export default function BillingOverviewCanvas({
   usage = null,
 }) {
   const labels = mergeLabels(providedLabels);
+  const hideEdit = editHidden && !canEdit;
+  const EditBtn = hideEdit ? NoBtn : Btn;
   const [cancelOpen, setCancelOpen] = useState(false); // 해지 방식 선택 모달
   const [withdrawBusy, setWithdrawBusy] = useState(false);
   const [refundBusy, setRefundBusy] = useState(false);
@@ -894,13 +903,13 @@ export default function BillingOverviewCanvas({
           actions={<>
             <Btn kind="secondary" onClick={onContactSupport}>{labels.suspendedContactSupport}</Btn>
             {!cancelReqPending && (
-              <Btn kind="secondary" disabled={!canEdit || !cancelReqKnown}
+              <EditBtn kind="secondary" disabled={!canEdit || !cancelReqKnown}
                 onClick={() => { setCancelReqReason(''); setCancelReqModal('request'); }}>
                 {labels.suspendedRequestCancel}
-              </Btn>
+              </EditBtn>
             )}
             {/* 정지를 푸는 주 동작이라 초록(시안 A5) */}
-            <Btn kind="primary" onClick={onNavigatePlans} disabled={!canEdit}>{labels.suspendedPay}</Btn>
+            <EditBtn kind="primary" onClick={onNavigatePlans} disabled={!canEdit}>{labels.suspendedPay}</EditBtn>
           </>}
         />
       )}
@@ -914,11 +923,11 @@ export default function BillingOverviewCanvas({
           role="status"
           title={labels.cancelRequestPendingTitle(cancellationRequest.requestedAt)}
           lines={sentences(labels.cancelRequestPendingDesc)}
-          actions={
+          actions={!hideEdit && (
             <Btn kind="secondary" onClick={() => setCancelReqModal('withdraw')} disabled={!canEdit}>
               {labels.cancelRequestWithdraw}
             </Btn>
-          }
+          )}
         />
       )}
 
@@ -946,7 +955,7 @@ export default function BillingOverviewCanvas({
           title={b.title}
           lines={sentences(b.body)}
           fix={[!canEdit && b.noPermText]}
-          actions={b.actionLabel && (
+          actions={b.actionLabel && !hideEdit && (
             <Btn kind="secondary" onClick={b.onAction} disabled={!canEdit}>{b.actionLabel}</Btn>
           )}
         />
@@ -968,10 +977,10 @@ export default function BillingOverviewCanvas({
             ),
           ]}
           fix={[!canEdit && labels.dunningNoPerm]}
-          actions={dunningDeposit
+          actions={!hideEdit && (dunningDeposit
             // 계좌로 내는 회사 — [지금 갱신] 대신 [입금 안내 보기](같은 통장 · 같은 금액 · overview policy 166행 · PW-3272)
             ? <Btn kind="danger-ghost" onClick={dunningDeposit.onAction} disabled={!canEdit}>{dunningDeposit.actionLabel}</Btn>
-            : <Btn kind="danger-ghost" onClick={onNavigateMethods} disabled={!canEdit}>{labels.dunningAction}</Btn>}
+            : <Btn kind="danger-ghost" onClick={onNavigateMethods} disabled={!canEdit}>{labels.dunningAction}</Btn>)}
         />
       )}
 
@@ -984,7 +993,7 @@ export default function BillingOverviewCanvas({
           title={labels.arrearsTitle}
           lines={sentences(labels.arrearsDesc(arrears.billedOn, arrears.amount))}
           fix={[!canEdit && labels.arrearsNoPerm]}
-          actions={<Btn kind="danger-ghost" onClick={onNavigateMethods} disabled={!canEdit}>{labels.arrearsAction}</Btn>}
+          actions={!hideEdit && <Btn kind="danger-ghost" onClick={onNavigateMethods} disabled={!canEdit}>{labels.arrearsAction}</Btn>}
         />
       )}
 
@@ -1016,13 +1025,13 @@ export default function BillingOverviewCanvas({
             ...sentences(labels.cancelReservedDesc(sub.nextBillingAt)),
             ...(midtermOpen && labels.midtermBannerLine ? [labels.midtermBannerLine] : []),
           ]}
-          actions={(!withdrawal || midtermOpen) && (
+          actions={!hideEdit && (!withdrawal || midtermOpen) && (
             <>
-              {!withdrawal && <Btn kind="secondary" onClick={onUndoCancel} disabled={!canEdit}>{labels.undoCancel}</Btn>}
+              {!withdrawal && <EditBtn kind="secondary" onClick={onUndoCancel} disabled={!canEdit}>{labels.undoCancel}</EditBtn>}
               {midtermOpen && (
-                <Btn kind="danger" onClick={openCancel} disabled={!canEdit}>
+                <EditBtn kind="danger" onClick={openCancel} disabled={!canEdit}>
                   {labels.midtermBannerAction}
-                </Btn>
+                </EditBtn>
               )}
             </>
           )}
@@ -1062,10 +1071,10 @@ export default function BillingOverviewCanvas({
           title={<span data-testid="billing-cancel-refund-processing">{labels.cancelRefundProcessingTitle}</span>}
           lines={sentences(labels.cancelRefundProcessingDesc(refundOpen.amount))}
           // 회사 통장 송금 결제의 환불인데 계좌가 아직 없다 — [계좌 고치기] (pivit-work PW-3272 · 정본 §4-5)
-          actions={refundOpen.editAccount?.actionLabel && (
-            <Btn kind="secondary" onClick={refundOpen.editAccount.onAction} disabled={!canEdit}>
+          actions={refundOpen.editAccount?.actionLabel && !hideEdit && (
+            <EditBtn kind="secondary" onClick={refundOpen.editAccount.onAction} disabled={!canEdit}>
               <span data-testid="billing-cancel-refund-edit-account">{refundOpen.editAccount.actionLabel}</span>
-            </Btn>
+            </EditBtn>
           )}
         />
       ))}
@@ -1085,7 +1094,7 @@ export default function BillingOverviewCanvas({
             trialOverCap && <span style={{ color: TONE_COLOR.warn }}>{labels.trialOverCap(trial.seatCap)}</span>,
           ]}
           fix={[!canEdit && labels.trialNoPerm]}
-          actions={<Btn onClick={onNavigatePlans} disabled={!canEdit}>{labels.trialAction}</Btn>}
+          actions={!hideEdit && <Btn onClick={onNavigatePlans} disabled={!canEdit}>{labels.trialAction}</Btn>}
         />
       )}
 
@@ -1116,9 +1125,9 @@ export default function BillingOverviewCanvas({
       )}
 
       {/* 녹음 풀 배너 (PW-1023) — 80%·소진. 다음 달 풀이 다시 차면 사라진다 */}
-      <UsageBanner banner={recordingBanner} canEdit={canEdit} testId="billing-recording-banner" />
+      <UsageBanner banner={recordingBanner} canEdit={canEdit} editHidden={editHidden} testId="billing-recording-banner" />
       {/* 유료 AI 실행 배너 (PW-2191) — 녹음 배너 바로 아래, 같은 모양 */}
-      <UsageBanner banner={aiRunsBanner} canEdit={canEdit} testId="billing-ai-runs-banner" />
+      <UsageBanner banner={aiRunsBanner} canEdit={canEdit} editHidden={editHidden} testId="billing-ai-runs-banner" />
 
       {/* 요금제 판 — 흰 판 하나, 안은 가는 선 구역: 요금제 → 좌석 → 애드온 → 다음 청구·결제수단 → 녹음 → 버튼 줄 */}
       <Panel testId="billing-plan-panel">
@@ -1162,12 +1171,12 @@ export default function BillingOverviewCanvas({
               {/* 업그레이드 CTA: 다음 티어로 (동적 플랜명) */}
               {/* 체험 중에는 체험 배너의 [결제하고 계속 쓰기]가 대신한다 (PW-1025) */}
               {upgradeTargetLabel && !holding && !suspended && !arrears && !sub.cancelAtPeriodEnd && sub.status !== 'past_due' && sub.status !== 'trial' && (
-                <Btn onClick={onNavigatePlans} disabled={!canEdit}>
+                <EditBtn onClick={onNavigatePlans} disabled={!canEdit}>
                   {labels.upgradeCta(upgradeTargetLabel)}
-                </Btn>
+                </EditBtn>
               )}
               {sub.status === 'active' && !isFree && !sub.cancelAtPeriodEnd && !holding && (
-                <Btn kind="secondary" onClick={onNavigatePlans} disabled={!canEdit}>{labels.changePlan}</Btn>
+                <EditBtn kind="secondary" onClick={onNavigatePlans} disabled={!canEdit}>{labels.changePlan}</EditBtn>
               )}
               {/* [좌석 추가] — 연간 «이용 중» · 결제 권한자에게만(그 밖에는 버튼 없음 · overview policy §2 «연간 좌석 줄») */}
               {annualSeats && canEdit && onAddSeats && !sub.cancelAtPeriodEnd && !holding && (
@@ -1175,11 +1184,11 @@ export default function BillingOverviewCanvas({
               )}
               {sub.status === 'past_due' && (dunningDeposit
                 // 계좌로 내는 회사 — 결제 실패 띠와 같게 [결제수단 갱신] 대신 [입금 안내 보기] (PW-3272)
-                ? <Btn onClick={dunningDeposit.onAction} disabled={!canEdit}>{dunningDeposit.actionLabel}</Btn>
-                : <Btn onClick={onNavigateMethods} disabled={!canEdit}>{labels.updateMethod}</Btn>
+                ? <EditBtn onClick={dunningDeposit.onAction} disabled={!canEdit}>{dunningDeposit.actionLabel}</EditBtn>
+                : <EditBtn onClick={onNavigateMethods} disabled={!canEdit}>{labels.updateMethod}</EditBtn>
               )}
               {arrears && (
-                <Btn onClick={onNavigateMethods} disabled={!canEdit}>{labels.arrearsAction}</Btn>
+                <EditBtn onClick={onNavigateMethods} disabled={!canEdit}>{labels.arrearsAction}</EditBtn>
               )}
             </div>
           </div>
@@ -1423,9 +1432,9 @@ export default function BillingOverviewCanvas({
                       <p data-testid="billing-no-method-next-fail" style={TEXT_XS}>{labels.noMethodNextFail}</p>
                     )}
                     <div style={{ marginTop: 'var(--spacing-md)' }}>
-                      <Btn kind="secondary" size="sm" onClick={onNavigateMethods} disabled={!canEdit}>
+                      <EditBtn kind="secondary" size="sm" onClick={onNavigateMethods} disabled={!canEdit}>
                         {labels.registerMethod}
-                      </Btn>
+                      </EditBtn>
                     </div>
                   </>
                 )}
@@ -1446,7 +1455,7 @@ export default function BillingOverviewCanvas({
             )}
             {showCancel && (
               <span style={PUSH_RIGHT}>
-                <Btn kind="danger-ghost" size="sm" onClick={openCancel} disabled={!canEdit}>{labels.cancelSubscription}</Btn>
+                <EditBtn kind="danger-ghost" size="sm" onClick={openCancel} disabled={!canEdit}>{labels.cancelSubscription}</EditBtn>
               </span>
             )}
           </div>
