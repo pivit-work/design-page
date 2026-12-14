@@ -3436,6 +3436,12 @@ export default function EvalCycleWizard({
   phaseOrderLocked = false,
   phaseOrderLockedHint = null,
   /**
+   * pivit-work PW-3583 — 단계별 일정의 리마인더를 보기만 한다(회사 대표 «보기»). 참이면 리마인더 [+ 추가] ·
+   * [수정] · 삭제(×) · 기본값으로 되돌리기 버튼을 그리지 않는다(«리마인더 없음» 줄은 글만 남는다).
+   * ⛔ 넘기지 않으면(`false`) 종전 그대로다.
+   */
+  remindersReadOnly = false,
+  /**
    * PW-1461 — 「저장하면 평가지가 잠깁니다」 판정(일정 수정 창과 같은 소품). `(start) => boolean`.
    * 오픈한 사이클의 단계별 일정 탭에서, 연 순간엔 시작 전이던 단계가 고친 날짜로 시작되게 되면
    * 그 줄에 경고를 띄운다(정책 §5.10.3). 안 넘기면 날짜로 본다.
@@ -11333,15 +11339,19 @@ export default function EvalCycleWizard({
                             {remindersOf(ph.id).length === 0 ? (
                               <span className="evc-rm-none" data-testid={`evc-rm-none-${ph.id}`}>
                                 {L.reminderNone}
-                                <span aria-hidden="true">·</span>
-                                <button
-                                  type="button"
-                                  className="evc-rm-add-inline"
-                                  onClick={() => addReminder(ph.id)}
-                                  data-testid={`evc-rm-add-${ph.id}`}
-                                >
-                                  + {L.reminderAddShort}
-                                </button>
+                                {!remindersReadOnly && (
+                                  <>
+                                    <span aria-hidden="true">·</span>
+                                    <button
+                                      type="button"
+                                      className="evc-rm-add-inline"
+                                      onClick={() => addReminder(ph.id)}
+                                      data-testid={`evc-rm-add-${ph.id}`}
+                                    >
+                                      + {L.reminderAddShort}
+                                    </button>
+                                  </>
+                                )}
                               </span>
                             ) : (
                               <span className="evc-rm-count">
@@ -11445,7 +11455,7 @@ export default function EvalCycleWizard({
                                           >
                                             {axisLabel} · {follows ? L.reminderInheritDefault : L.reminderInheritCustom}
                                           </StatusBadge>
-                                          {!follows && (
+                                          {!follows && !remindersReadOnly && (
                                             <Button
                                               type="button"
                                               variant="secondary"
@@ -11492,28 +11502,32 @@ export default function EvalCycleWizard({
                                           {L.reminderDispatchLink}
                                         </Button>
                                       )}
-                                      <Button
-                                        type="button"
-                                        variant="secondary"
-                                        size="sm"
-                                        className="evc-rm-edit-btn"
-                                        aria-haspopup="dialog"
-                                        onClick={() => setRmEdit({ pid: ph.id, rid: rm.id, from: rm.channels })}
-                                        data-testid={`evc-rm-edit-${ph.id}-${i}`}
-                                      >
-                                        {L.reminderEdit}
-                                      </Button>
-                                      <button
-                                        type="button"
-                                        className="evc-rm-del"
-                                        onClick={() => removeReminder(ph.id, rm.id)}
-                                        title={L.reminderDelete}
-                                        aria-label={L.reminderDelete}
-                                        data-testid={`evc-rm-del-${ph.id}-${i}`}
-                                      >
-                                        {/* PW-2646 — 글자 «×» 대신 공용 선 아이콘(RULES 6). */}
-                                        <CloseIcon size={12} />
-                                      </button>
+                                      {!remindersReadOnly && (
+                                        <>
+                                          <Button
+                                            type="button"
+                                            variant="secondary"
+                                            size="sm"
+                                            className="evc-rm-edit-btn"
+                                            aria-haspopup="dialog"
+                                            onClick={() => setRmEdit({ pid: ph.id, rid: rm.id, from: rm.channels })}
+                                            data-testid={`evc-rm-edit-${ph.id}-${i}`}
+                                          >
+                                            {L.reminderEdit}
+                                          </Button>
+                                          <button
+                                            type="button"
+                                            className="evc-rm-del"
+                                            onClick={() => removeReminder(ph.id, rm.id)}
+                                            title={L.reminderDelete}
+                                            aria-label={L.reminderDelete}
+                                            data-testid={`evc-rm-del-${ph.id}-${i}`}
+                                          >
+                                            {/* PW-2646 — 글자 «×» 대신 공용 선 아이콘(RULES 6). */}
+                                            <CloseIcon size={12} />
+                                          </button>
+                                        </>
+                                      )}
                                     </span>
                                   </div>
                                   {/* [pivit-work PW-2569] 날짜(D-) 오류도 패널을 닫으면 안 보인다 — 목록 줄에도 띄운다. */}
@@ -11550,7 +11564,7 @@ export default function EvalCycleWizard({
                               })}
                             </div>
                           )}
-                          {remindersOf(ph.id).length > 0 && (
+                          {remindersOf(ph.id).length > 0 && !remindersReadOnly && (
                             <button
                               type="button"
                               className="evc-rm-add"
