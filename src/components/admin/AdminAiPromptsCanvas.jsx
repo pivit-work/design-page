@@ -261,6 +261,8 @@ export default function AdminAiPromptsCanvas({
   onDelete,
   onToggleVersions,
   onRestoreVersion,
+  // false 면 버전 창에 [이 버전으로 복구]를 그리지 않는다 — 보기만 하는 회사 대표(pivit-work PW-3583). 기본 true.
+  canRestore = true,
   baseUrl = '/',
   // 제목 줄 오른쪽에 둘 짧은 안내(예: 저장 방식 안내).
   headerAside = null,
@@ -699,7 +701,7 @@ export default function AdminAiPromptsCanvas({
             onClose={close}
             labels={labels.drawer}
             testId="version-drawer"
-            foot={v && (
+            foot={v && canRestore && (
               <Button variant="primary" size="sm" disabled={saving} onClick={() => { onRestoreVersion?.(v.id); }} data-testid={`restore-${v.id}`}>
                 {labels.restore}
               </Button>

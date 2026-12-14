@@ -124,7 +124,8 @@ export function GrantList({ rows, countLabel, testId, children }) {
  * 시험 이름을 바꾸고, 만료일 칸 없이(`onExpiryChange` 없음) 리드·휴직·만든 사람 딱지를 `chips` 로 넣는다.
  * 딱지 뜻 → 색: 위임됨·만든 사람 = 초록(success) · 조직장 (기본)·리드·휴직 = 회색(neutral).
  */
-export function GrantRow({ row, scope, L, today, onToggle, onExpiryChange, testIdPrefix = 'okr-grant', chips = null }) {
+// `readOnly` — 스위치 · 만료일을 꺼진 채 보인다(상태는 읽힌다 · 회사 대표 «보기» · pivit-work PW-3583). 기본 false.
+export function GrantRow({ row, scope, L, today, onToggle, onExpiryChange, testIdPrefix = 'okr-grant', chips = null, readOnly = false }) {
   return (
     <div className="rbac-row" data-testid={`${testIdPrefix}-row-${scope}-${row.userId}`}>
       <Avatar name={row.name} size={28} />
@@ -148,6 +149,7 @@ export function GrantRow({ row, scope, L, today, onToggle, onExpiryChange, testI
               placeholder={L.expiresPlaceholder}
               aria-label={L.expiresPlaceholder}
               data-testid={`okr-grant-expiry-${scope}-${row.userId}`}
+              disabled={readOnly}
               onChange={(v) => onExpiryChange?.(scope, row.userId, v || null)}
             />
           ) : null}
@@ -155,6 +157,7 @@ export function GrantRow({ row, scope, L, today, onToggle, onExpiryChange, testI
             checked={row.on}
             label={fill(L.toggle, { name: row.name })}
             data-testid={`${testIdPrefix}-toggle-${scope}-${row.userId}`}
+            disabled={readOnly}
             onChange={(next) => onToggle?.(scope, row.userId, next)}
           />
         </>
@@ -183,11 +186,16 @@ export default function AdminOkrGrantPanel({
   onSave,
   onReset,
   today,
+  /**
+   * 보기만 하는 사람(어드민이 아닌 회사 대표 · pivit-work PW-3583) — [되돌리기] · [저장] · «다른 사람 더하기» 칸을 그리지 않고
+   * 줄 스위치 · 만료일은 꺼진 채 상태만 보인다. 검색 · 조직 고르기는 그대로. 기본 false — 지금 그대로.
+   */
+  readOnly = false,
 }) {
   const L = mergeLabels(DEFAULT_LABELS, labels);
   const loading = status === 'loading';
   const failed = status === 'failed';
-  const rowProps = { L, today, onToggle, onExpiryChange };
+  const rowProps = { L, today, onToggle, onExpiryChange, readOnly };
   const skeleton = <SkeletonList count={3} height={40} />;
   const countOf = (rows) => fill(L.countDelegated, { count: rows.length, delegated: rows.filter((r) => r.delegated).length });
 
@@ -199,7 +207,7 @@ export default function AdminOkrGrantPanel({
           <p>{L.description}</p>
         </div>
         {/* 목록을 받기 전·못 받았을 때는 저장할 것이 없다 — 버튼도 그리지 않는다(§2F.6 fail-closed). */}
-        {loading || failed ? null : (
+        {loading || failed || readOnly ? null : (
           <>
             <Button variant="secondary" size="sm" disabled={!dirty || saving} onClick={onReset}>
               {L.reset}
@@ -279,6 +287,7 @@ export default function AdminOkrGrantPanel({
                     ))}
                   </GrantList>
                 )}
+                {readOnly ? null : (
                 <SearchSelect
                   value=""
                   options={outsideOptions}
@@ -289,6 +298,7 @@ export default function AdminOkrGrantPanel({
                   aria-label={L.unit.outside}
                   data-testid="okr-grant-outside"
                 />
+                )}
               </>
             ) : null}
             <CardNote foot>{L.unit.footer}</CardNote>

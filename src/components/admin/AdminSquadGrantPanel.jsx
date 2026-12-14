@@ -87,7 +87,7 @@ function Chips({ row, L }) {
   );
 }
 
-function Row({ row, scope, L, onToggle }) {
+function Row({ row, scope, L, onToggle, readOnly = false }) {
   return (
     <GrantRow
       row={{ ...row, delegated: !!row.on && !!row.delegated && !row.isCreator, isHead: false }}
@@ -96,6 +96,7 @@ function Row({ row, scope, L, onToggle }) {
       onToggle={onToggle}
       testIdPrefix="squad-grant"
       chips={<Chips row={row} L={L} />}
+      readOnly={readOnly}
     />
   );
 }
@@ -104,7 +105,7 @@ function Row({ row, scope, L, onToggle }) {
  * «스쿼드 장에게 매니저 일 맡기기» 설정 한 줄 (pivit-work PW-2778 · 스쿼드 정책 v3.55 §5-8-A).
  * 사람 줄이 아니라 «자리» 설정이라 아바타 대신 같은 크기의 옅은 초록 네모 아이콘을 둔다. 설명은 길어 줄을 바꾼다.
  */
-function ManagerSettingRow({ row, onToggle }) {
+function ManagerSettingRow({ row, onToggle, readOnly = false }) {
   return (
     <div className="rbac-row" data-testid={`squad-grant-manager-row-${row.key}`}>
       <span className="rbac-row-icon" aria-hidden>
@@ -118,13 +119,14 @@ function ManagerSettingRow({ row, onToggle }) {
         checked={!!row.on}
         label={row.name}
         data-testid={`squad-grant-manager-toggle-${row.key}`}
+        disabled={readOnly}
         onChange={(next) => onToggle?.(row.key, next)}
       />
     </div>
   );
 }
 
-function ManagerCard({ card, L, retryLabel }) {
+function ManagerCard({ card, L, retryLabel, readOnly = false }) {
   const M = L.manager;
   return (
     <Panel title={M.title} testId="squad-grant-manager">
@@ -141,7 +143,7 @@ function ManagerCard({ card, L, retryLabel }) {
       ) : (
         <div className="rbac-list">
           {(card.rows ?? []).map((row) => (
-            <ManagerSettingRow key={row.key} row={row} onToggle={card.onToggle} />
+            <ManagerSettingRow key={row.key} row={row} onToggle={card.onToggle} readOnly={readOnly} />
           ))}
         </div>
       )}
@@ -181,6 +183,11 @@ export default function AdminSquadGrantPanel({
   saving = false,
   onSave,
   managerCard = null,
+  /**
+   * 보기만 하는 사람(어드민이 아닌 회사 대표 · pivit-work PW-3583) — 변경 건수 · [저장] · «사람 찾기» 칸을 그리지 않고 스위치는
+   * 꺼진 채 상태만 보인다. 스쿼드 고르기는 그대로. 기본 false — 지금 그대로.
+   */
+  readOnly = false,
 }) {
   const L = mergeLabels(DEFAULT_LABELS, labels);
   const loading = status === 'loading';
@@ -189,7 +196,7 @@ export default function AdminSquadGrantPanel({
     <CardFailed message={L.loadFailed} retryLabel={L.retry} onRetry={onRetry} testId="squad-grant-load-failed" />
   );
   const skeleton = <SkeletonList count={3} height={40} />;
-  const rowProps = { L, onToggle };
+  const rowProps = { L, onToggle, readOnly };
   const countOf = (rows) => fill(L.count, { count: rows.length });
 
   return (
@@ -200,7 +207,7 @@ export default function AdminSquadGrantPanel({
           <p>{L.description}</p>
         </div>
         {/* 목록을 받기 전·못 받았을 때는 바꿀 수 있는 것이 없다 — 버튼도 그리지 않는다(§5-8-A «상태»). */}
-        {loading || failed ? null : (
+        {loading || failed || readOnly ? null : (
           <>
             <span className="rbac-grant-changes" data-testid="squad-grant-changes">
               {fill(L.changes, { count: changeCount })}
@@ -220,7 +227,7 @@ export default function AdminSquadGrantPanel({
         )}
       </div>
 
-      {managerCard ? <ManagerCard card={managerCard} L={L} retryLabel={L.retry} /> : null}
+      {managerCard ? <ManagerCard card={managerCard} L={L} retryLabel={L.retry} readOnly={readOnly} /> : null}
 
       <div className="rbac-grant-cols">
         <Panel title={L.create.title} testId="squad-grant-create">
@@ -240,6 +247,7 @@ export default function AdminSquadGrantPanel({
                   ))}
                 </GrantList>
               )}
+              {readOnly ? null : (
               <SearchSelect
                 value=""
                 options={createOptions}
@@ -250,6 +258,7 @@ export default function AdminSquadGrantPanel({
                 aria-label={L.create.find}
                 data-testid="squad-grant-create-find"
               />
+              )}
             </>
           )}
           <CardNote foot>{L.create.footer}</CardNote>
@@ -285,6 +294,7 @@ export default function AdminSquadGrantPanel({
                   ))}
                 </GrantList>
               ) : null}
+              {readOnly ? null : (
               <SearchSelect
                 value=""
                 options={squadOutsideOptions}
@@ -295,6 +305,7 @@ export default function AdminSquadGrantPanel({
                 aria-label={L.squad.find}
                 data-testid="squad-grant-squad-find"
               />
+              )}
             </>
           )}
           <CardNote foot>{L.squad.footer}</CardNote>
