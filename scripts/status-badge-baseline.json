@@ -2683,6 +2683,9 @@
    "background": "rgba(20, 24, 31, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
    "color": "#858b95"
   },
+  "status-badge.css|.mtg-tag.mtg-readonly-tag.dp-badge--tone-neutral": {
+   "color": "#687079 / 어두운 화면 #ececed"
+  },
   "status-badge.css|.ono-done-badge.bill-hist-badge.dp-badge--tone-neutral": {
    "color": "#687079 / 어두운 화면 #ececed"
   },
