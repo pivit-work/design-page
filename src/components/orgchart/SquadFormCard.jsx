@@ -117,7 +117,7 @@ export default function SquadFormCard({
       <div className="sq-form-fields">
         <div className="sq-form-field">
           <label className="sq-field-label" htmlFor={`squad-kind-${form.id || 'new'}`}>{L('squad.form.kind')}</label>
-          <Select disabled={readOnly} aria-label={L('squad.form.kind')} id={`squad-kind-${form.id || 'new'}`} className="sq-field" value={form.kind || 'squad'} onChange={(e) => setForm((f) => ({ ...f, kind: e.target.value }))}>
+          <Select disabled={readOnly || submitting} aria-label={L('squad.form.kind')} id={`squad-kind-${form.id || 'new'}`} className="sq-field" value={form.kind || 'squad'} onChange={(e) => setForm((f) => ({ ...f, kind: e.target.value }))}>
             <option value="squad">{L('squad.form.squad')}</option>
             <option value="tf">{L('squad.form.tf')}</option>
           </Select>

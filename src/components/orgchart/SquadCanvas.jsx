@@ -868,8 +868,10 @@ export default function SquadCanvas({
    * 새 에러가 오면(객체 신원이 바뀌면) 다시 보인다.
    */
   const [dismissedErrors, setDismissedErrors] = useState(null);
+  // 저장을 기다리다 닫은 폼의 늦은 응답은 그 뒤에 연 폼의 것이 아니다 — 오류를 붙이지도, 그 폼을 닫지도 않는다 (pivit-work PW-3889)
+  const [openedWhileSaving, setOpenedWhileSaving] = useState(false);
   const activeServerErrors =
-    serverFormErrors && dismissedErrors !== serverFormErrors ? serverFormErrors : null;
+    serverFormErrors && !openedWhileSaving && dismissedErrors !== serverFormErrors ? serverFormErrors : null;
   const errors = { ...localErr, ...(activeServerErrors || {}) };
 
   const editForm = useCallback(
@@ -882,12 +884,16 @@ export default function SquadCanvas({
   );
 
   // ── 생성·수정 폼 ──
-  const openSquadForm = () => {
+  const startFreshForm = () => {
     setDismissedErrors(serverFormErrors ?? null); // 앞서 닫은 폼이 받은 서버 오류를 새 폼에 잇지 않는다
+    setOpenedWhileSaving(!!submitting);
+  };
+  const openSquadForm = () => {
+    startFreshForm();
     setView('card'); // 첫 스쿼드를 만들면 카드 화면에 남는다 — 만든 카드가 안 보이면 저장이 안 된 것으로 읽힌다
     const used = new Set(squads.map((s) => s.color));
     setSquadForm({
-      mode: 'create', kind: 'squad',
+      mode: 'create', kind: 'squad', openKey: {},
       name: '', mission: '', startDate: todayIsoInZone(timeZone), endDate: '',
       color: SQUAD_PALETTE.find((c) => !used.has(c)) || SQUAD_PALETTE[0],
       leadUserId: null,
@@ -898,9 +904,9 @@ export default function SquadCanvas({
   };
 
   const openSquadEdit = (sq) => {
-    setDismissedErrors(serverFormErrors ?? null);
+    startFreshForm();
     setSquadForm({
-      mode: 'edit', id: sq.id, kind: sq.kind || 'squad',
+      mode: 'edit', id: sq.id, kind: sq.kind || 'squad', openKey: {},
       name: sq.name, mission: sq.mission || '',
       startDate: sq.startDate, endDate: sq.endDate || '', color: sq.color,
       groupId: sq.groupId || null,
@@ -982,11 +988,12 @@ export default function SquadCanvas({
         : {}),
     };
 
+    setOpenedWhileSaving(false);
     // status 는 어느 경로로도 보내지 않는다 — 전이 규칙 우회 차단(§7)
     const ok = f.mode === 'edit'
       ? await onUpdateSquad?.(f.id, payload)
       : await onCreateSquad?.({ ...payload, leadUserId: f.leadUserId || undefined });
-    if (ok !== false) closeSquadForm();
+    if (ok !== false) setSquadForm((cur) => (cur && cur.openKey === f.openKey ? null : cur));
   };
 
   // ── 상태 전이 ──
