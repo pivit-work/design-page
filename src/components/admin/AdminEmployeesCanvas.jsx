@@ -9421,6 +9421,11 @@ export default function AdminEmployeesCanvas({
   canEdit = true,
   /** pivit-work PW-3286 — 거짓이면 초대 창의 권한 고르기에 «어드민»이 없다(역할로 초대하는 사람). 기본 참(지금 그대로). */
   canInviteAdmin = true,
+  /**
+   * 초대를 보낼 수 있나 — 안 주면 `canEdit` 를 따른다. 구성원 편집 권한 없이 «구성원 초대 · 추가»만 가진 역할은
+   * 앱이 `true` 를 넘겨 초대 창 입구를 연다(pivit-work PW-3701 · spec-access-control §4-1 p004 «초대하고 추가합니다»).
+   */
+  canSendInvites,
   renderAvatar,
   onAssignOrgUnit,
   /**
@@ -9885,7 +9890,7 @@ export default function AdminEmployeesCanvas({
   const guardMember = (m, run) => (tableEdit?.guard ? tableEdit.guard(m, run) : run());
   /* [PW-114] 초대 발송 모달 — 탭 A `+ 구성원 초대` 와 탭 C `+ 새 초대 발송` 이
      **같은 모달**을 연다. 권한이 없거나 발송 콜백이 없으면 진입점 자체가 없다(§7). */
-  const canInvite = canEdit && typeof onSendInvites === 'function';
+  const canInvite = (canSendInvites ?? canEdit) && typeof onSendInvites === 'function';
   const [inviteOpen, setInviteOpen] = useState(initialInviteOpen && canInvite);
   const openInvite = () => setInviteOpen(true);
   /* PW-3661 — 채울 사람이 왔는데 창이 닫혀 있으면 연다(창이 받아 채우고 바깥 줄을 걷는다) */
