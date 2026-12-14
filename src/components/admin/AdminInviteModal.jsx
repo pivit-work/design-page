@@ -459,6 +459,7 @@ function OptionSelect({
 
 /**
  * 검색어와 맞는 첫 부분만 굵게 — 어느 글자가 맞았는지 바로 보이게(PW-3865).
+ * 고를 수 있는 줄에만 쓴다 — 고른 소속 줄은 디자이너 .is-selected 처럼 한 색(초록)이어야 한다.
  * `query` 는 이미 소문자·앞뒤 공백을 뗀 값이다. 대소문자만 다른 원문 글자는 그대로 보인다.
  */
 function markQuery(name, query) {
@@ -622,7 +623,7 @@ function TeamSearchField({
                     aria-label={e.name}
                     onClick={() => pick(e.id)}
                   >
-                    <span className="admin-inv-team-name">{e.isHit ? markQuery(e.name, q) : e.name}</span>
+                    <span className="admin-inv-team-name">{selectable ? markQuery(e.name, q) : e.name}</span>
                     {already && <span className="admin-inv-hint admin-inv-team-tag">{labels.teamPicked}</span>}
                   </button>
                 );
