@@ -660,8 +660,10 @@ export default function OkrSetupWizardModal({
               // 쓴 구술을 바로 덮지 않는다 — 버튼 아래 묻는 줄(§2I.3). 상자는 «막지 않는 안내»와 같은 연회색 카드.
               <div className="okr-wz-vision-card okr-wz-ctx-notice" role="group" data-testid="okr-wz-narrative-replace">
                 <p className="okr-wz-narrative-replace-text">{L.narrativeReplaceAsk}</p>
-                <Button type="button" className="okr-btn is-brand is-sm" onClick={runNarrativeAi}>{L.narrativeReplace}</Button>
-                <Button type="button" className="okr-btn is-outline is-sm" onClick={() => setAskReplace(false)}>{L.narrativeReplaceCancel}</Button>
+                <div className="okr-wz-narrative-replace-actions">
+                  <Button type="button" className="okr-btn is-brand is-sm" onClick={runNarrativeAi}>{L.narrativeReplace}</Button>
+                  <Button type="button" className="okr-btn is-outline is-sm" onClick={() => setAskReplace(false)}>{L.narrativeReplaceCancel}</Button>
+                </div>
               </div>
             )}
             <textarea readOnly={readOnly || narrativeLoading}
