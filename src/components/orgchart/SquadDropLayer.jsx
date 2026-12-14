@@ -91,7 +91,7 @@ function DropConfirm({ ask, pid, name, squad, project, squads, canAssignSquad, o
       // 다시 눌러도 안 되는 거절(계획 초과가 남은 원장 등)은 까닭까지 — 부분 저장 문구만으로는 할 일을 모른다
       detail: partial ? res.message : null,
       partial,
-      denied: res.status === 'forbidden',
+      denied: res.status !== 'failed', // 화면이 낡아 생긴 거절 — 닫을 때 다시 읽는다
       retry: partial || res.status === 'failed',
       stop: !partial && res.status !== 'failed',
     };
