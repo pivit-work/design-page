@@ -192,8 +192,13 @@ function NameCell({ row, labels: L }) {
       <span style={STACK_STYLE}>
         <span className="admin-snap-tree-name" title={row.cells[0]}>{row.cells[0]}</span>
         {former && <span className="admin-snap-heading-note" data-testid="turnover-former-name">{former}</span>}
+        {/* 상태 곁 글도 이름 아래 줄 — 이름 옆에 두면 긴 조직 이름이 «…»로 잘린다(로컬 확인 11 «데이터엔…») */}
+        {notes.length > 0 && (
+          <span>
+            {notes.map((n) => <span key={n} className="admin-snap-num-aside" data-testid="turnover-row-note">{n}</span>)}
+          </span>
+        )}
       </span>
-      {notes.map((n) => <span key={n} className="admin-snap-num-aside" data-testid="turnover-row-note">{n}</span>)}
       {partialMonth}
     </span>
   );
