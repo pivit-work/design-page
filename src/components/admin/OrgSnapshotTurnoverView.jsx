@@ -156,6 +156,9 @@ function TurnoverTable({ view, data, labels }) {
         key: c.key,
         header: c.header,
         align: i === 0 ? 'left' : 'right',
+        // 폭을 안 주면 표 틀이 열마다 160 을 잡아 11열이 1,760px — 판(1440 화면에서 1,072px)을 넘어 가로로 굴렀다.
+        // 머리 글 길이에 맞춘 폭(칸 여백 20×2 포함)으로 1,066px 안에 든다
+        width: c.width ?? COL_WIDTH[c.key] ?? 68,
         render: (r) => (i === 0 ? <NameCell row={r} labels={L} /> : <NumCell row={r} col={c} labels={L} />),
       }))}
     />
@@ -208,6 +211,12 @@ function NumCell({ row, col, labels: L }) {
 }
 
 const HEAD_STYLE = { marginBottom: 0 };
+/** 열 폭(칸 여백 포함) — 두 글자 머리(기초 · 입사 …)는 68 */
+const COL_WIDTH = {
+  name: 140, bucket: 200, month: 120,
+  net: 150, avg: 96, rate: 148, involuntary: 80, unclassified: 112,
+  monthEnd: 120, delta: 120, share: 180,
+};
 const STACK_STYLE = { display: 'inline-flex', flexDirection: 'column', minWidth: 0 };
 const HINT_STYLE = { textDecoration: 'underline dotted', textUnderlineOffset: 3, cursor: 'help' };
 const NUM_STYLE = { display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-sm)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
@@ -259,7 +268,7 @@ export function turnoverTable(view, data, labels) {
   const cols = (list) => list.map(([key, header, width], index) => ({ key, header, index, width }));
   if (view === 'monthly') {
     return {
-      columns: cols([['month', C.month], ['end', C.monthEnd], ['delta', C.delta], ['hires', C.hires], ['exits', C.exits]]),
+      columns: cols([['month', C.month], ['monthEnd', C.monthEnd], ['delta', C.delta], ['hires', C.hires], ['exits', C.exits]]),
       rows: data.monthly.map((m) => ({
         key: m.month,
         partial: m.partial,
