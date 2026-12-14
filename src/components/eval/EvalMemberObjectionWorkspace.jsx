@@ -495,7 +495,10 @@ function Panel({
             ) : item.assignJudgeBlocked ? (
               <AssignJudgeBlocked reason={item.assignJudgeBlocked} L={L} />
             ) : null}
-            <InterimBox item={item} onSendInterim={onSendInterim} maxLength={interimMaxLength} L={L} />
+            {/* `canSendInterim: false` — 중간 답변 칸을 그리지 않는다(회사 대표 «보기» · pivit-work PW-3583). 안 주면 지금처럼 늘 있다. */}
+            {item.canSendInterim !== false ? (
+              <InterimBox item={item} onSendInterim={onSendInterim} maxLength={interimMaxLength} L={L} />
+            ) : null}
             {item.canDecide ? (
               <Stack gap="xs">
                 <ObjectionDecisionForm

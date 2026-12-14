@@ -377,7 +377,8 @@ const REFINE_META = {
  * 생김새는 톤 정제 칸(`RefinementPanel`)과 같은 판·카드이고, 요약 글은 원온원 AI 읽기 상자다.
  * [요약 만들기]는 디자이너 1on1 AI 버튼(`MemberAiButton`)을 «AI» 글자 없이 쓴다 — 버튼 글은 기획서 그대로.
  */
-function AiSummaryPanel({ memberId, L, load, onGenerate, onConfirm }) {
+// `readOnly` — 만들기 · 다시 만들기 · 확인 버튼 없이 읽기만(회사 대표 «보기» · pivit-work PW-3583). 기본 false.
+function AiSummaryPanel({ memberId, L, load, onGenerate, onConfirm, readOnly = false }) {
   const [review, setReview] = useState(null);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -461,6 +462,7 @@ function AiSummaryPanel({ memberId, L, load, onGenerate, onConfirm }) {
     <div className="evrr-refine" data-testid={`evrr-ais-${memberId}`}>
       <div className="evrr-ais-head">
         <span className="evrr-refine-who">{L.aisTitle}</span>
+        {!readOnly && (
         <span title={toMake.length === 0 || locked ? L.aisNothingToMake : undefined}>
           <MemberAiButton
             label={L.aisMake}
@@ -471,6 +473,7 @@ function AiSummaryPanel({ memberId, L, load, onGenerate, onConfirm }) {
             testId={`evrr-ais-make-${memberId}`}
           />
         </span>
+        )}
       </div>
       {locked && (
         <p className="evrr-refine-note" data-testid={`evrr-ais-sent-${memberId}`}>
@@ -551,7 +554,7 @@ function AiSummaryPanel({ memberId, L, load, onGenerate, onConfirm }) {
               </>
             )}
 
-            {(st === 'draft' || st === 'confirmed' || st === 'failed' || st === 'changed') && (
+            {!readOnly && (st === 'draft' || st === 'confirmed' || st === 'failed' || st === 'changed') && (
               <div className="evl-lcp-foot">
                 <div className="evl-lcp-actions">
                   <Button
@@ -673,7 +676,8 @@ function SectionPanel({ row, L, sectionOrder, requiredSections, canEdit, onToggl
  * 무엇보다 창을 띄우면 뒤쪽 막이 왼쪽 메뉴를 덮는지까지 매번 재야 한다 — 이 화면에는
  * 창이 필요한 이유가 없다(리뷰를 읽고 셋 중 하나를 고르는 일이다).
  */
-function RefinementPanel({ memberId, L, load, onDecide, onRetry }) {
+// `readOnly` — 고치기 · 원문 유지 · 승인 · 다시 시도 · 보류 버튼 없이 읽기만(회사 대표 «보기» · pivit-work PW-3583). 기본 false.
+function RefinementPanel({ memberId, L, load, onDecide, onRetry, readOnly = false }) {
   const [review, setReview] = useState(null);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -860,7 +864,7 @@ function RefinementPanel({ memberId, L, load, onDecide, onRetry }) {
                 <span className="evrr-muted" data-testid={`evrr-refine-done-${item.answerId}`}>
                   {L.refineDecided}
                 </span>
-              ) : item.status === 'pending' && item.trialSkipped ? (
+              ) : readOnly ? null : item.status === 'pending' && item.trialSkipped ? (
                 <div className="evl-lcp-foot">
                   <div className="evl-lcp-actions">
                     <Button
@@ -1722,6 +1726,7 @@ function ReviewRow({
         load={aiSummaries.load}
         onGenerate={aiSummaries.generate}
         onConfirm={aiSummaries.confirm}
+        readOnly={aiSummaries.readOnly === true}
       />
     )}
     {refineOpen && refinement && (
@@ -1731,6 +1736,7 @@ function ReviewRow({
         load={refinement.load}
         onDecide={refinement.decide}
         onRetry={refinement.retry}
+        readOnly={refinement.readOnly === true}
       />
     )}
     </>
@@ -1789,12 +1795,14 @@ export default function EvalReportReviewCanvas({
    * `load(memberId)` 는 그 사람의 리뷰 목록을, `decide`·`retry` 는 **바뀐 목록을 다시**
    * 돌려줘야 한다(캔버스가 그것으로 다시 그린다). 실패하면 throw 해야 칸 안에서 알린다.
    * 안 주면 검수 칸을 그리지 않으므로 기존 시각은 그대로다.
+   * `readOnly: true` 를 함께 주면 칸은 열되 결정 · 다시 시도 버튼을 그리지 않는다(회사 대표 «보기» · pivit-work PW-3583).
    */
   refinement = null,
   /**
    * PW-2686 — «AI 요약으로만 공개» 항목 요약 `{ load(memberId), generate(memberId, itemIds?), confirm(memberId, itemId) }`.
    * 인사담당자만 넘긴다(hr §9.2-A-1 — 조직장 리포트 검수에는 이 칸이 없다). 안 넘기면 칸·메뉴·막힘 링크를 그리지 않는다.
    * `generate` 가 `{ notice }` 를 돌려주면 AI 를 부르지 않은 까닭(체험·유료 AI 소진) 안내를 칸 안에 띄운다.
+   * `readOnly: true` 면 만들기 · 다시 만들기 · 확인 버튼 없이 읽기만 한다(회사 대표 «보기» · pivit-work PW-3583).
    */
   aiSummaries = null,
   /**
@@ -2322,8 +2330,8 @@ export default function EvalReportReviewCanvas({
                 onApprove={onApprove ? (r) => handleApprove(r.memberId, undefined, r.status) : null}
                 onReject={canReject && onReject ? (r) => askReject(r) : null}
                 onSendOne={(r) => send([r.memberId])}
-                onAiConfirm={aiSummaries?.confirm ?? null}
-                onAiGenerate={aiSummaries?.generate ?? null}
+                onAiConfirm={aiSummaries?.readOnly ? null : (aiSummaries?.confirm ?? null)}
+                onAiGenerate={aiSummaries?.readOnly ? null : (aiSummaries?.generate ?? null)}
               />
             </div>
           )}
