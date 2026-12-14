@@ -436,7 +436,8 @@ function TeamListScreen({ team, L, titleHelp, onSelect, loading = false, failed 
           ) : (
             <span className="evfb-status is-muted">-</span>
           )}
-          <span className="is-end evfb-strong" data-testid={`fbmgr-member-cta-${m.id}`}>{L.writeFeedback}</span>
+          {/* `canWrite: false` — 회사 대표가 맡지 않은 사람은 읽기만 한다(pivit-work PW-3583). 칸 자리는 남긴다. */}
+          <span className="is-end evfb-strong" data-testid={`fbmgr-member-cta-${m.id}`}>{m.canWrite === false ? null : L.writeFeedback}</span>
         </span>
       </button>
     );
@@ -562,7 +563,7 @@ function BlockCard({ block, member, L, onOpen }) {
   );
 }
 // ── AI 초안 작성 박스 ──
-function ModalComposeBox({ block, memberName, L, onSend, onAiDraft, aiDraftDisabled = false }) {
+function ModalComposeBox({ block, memberName, L, onSend, onAiDraft, aiDraftDisabled = false, ceoNotice = null }) {
   const [text, setText] = useState('');
   // done = AI 초안 미확인(노랑) · confirmed = 한 글자라도 고친 초안(초록). 정책 §4.2·§4.3 (PW-2481)
   const [aiState, setAiState] = useState('idle'); // idle | loading | done | confirmed
@@ -633,6 +634,8 @@ function ModalComposeBox({ block, memberName, L, onSend, onAiDraft, aiDraftDisab
   const shown = aiState === 'loading' ? beforeAi : aiState;
   return (
     <div className="evfb-req-compose">
+      {/* 쓰는 사람에게 «회사 대표는 이 피드백의 내용을 볼 수 있습니다.» — 평가서 쓰는 화면의 같은 안내 줄(pivit-work PW-3583) */}
+      {ceoNotice && <p className="evx-notice" data-testid="fbmgr-ceo-notice">{ceoNotice}</p>}
       <TextArea
         rows={4}
         value={text}
@@ -849,7 +852,7 @@ function RequestBubble({ item, L, targetLabel = null }) {
   );
 }
 
-function ThreadModal({ block, member, memberName, L, isPastPeriod, readOnly = false, onSend, onAiDraft, aiDraftDisabled, onSummarize, onEditFeedback, onDeleteFeedback, onClose }) {
+function ThreadModal({ block, member, memberName, L, isPastPeriod, readOnly = false, onSend, onAiDraft, aiDraftDisabled, onSummarize, onEditFeedback, onDeleteFeedback, onClose, canWrite = true, composeNotice = null }) {
   const isOrphan = !!block.orphan;
   const isKr = block.type === 'kr' && !isOrphan;
   const isEtc = block.type === 'etc';
@@ -927,8 +930,8 @@ function ThreadModal({ block, member, memberName, L, isPastPeriod, readOnly = fa
           <div data-testid="fbmgr-readonly-footer" style={{ padding: 'var(--spacing-xl)', background: C.pastBg, color: C.sub, fontSize: 'var(--font-size-text-xs)', textAlign: 'center' }}>{L.threadReadOnly}</div>
         ) : isPastPeriod ? (
           <div style={{ padding: 16, background: C.pastBg, color: C.sub, fontSize: 'var(--font-size-text-xs)', textAlign: 'center' }}><ClockIcon size={12} /> {L.pastReadonly}</div>
-        ) : (
-          <ModalComposeBox block={block} memberName={memberName} L={L} onSend={onSend} onAiDraft={onAiDraft} aiDraftDisabled={aiDraftDisabled} />
+        ) : !canWrite ? null : (
+          <ModalComposeBox block={block} memberName={memberName} L={L} onSend={onSend} onAiDraft={onAiDraft} aiDraftDisabled={aiDraftDisabled} ceoNotice={composeNotice} />
         )
       }
     >
@@ -1131,7 +1134,7 @@ function IncomingRequestsSection({ requests, krBlocks, initBlocks, orphans = [],
     </section>
   );
 }
-function ThreadScreen({ member, thread, krs, initiatives, okrGroups, snippets, okrPanelOpen, L, readOnly = false, onBack, onChangePeriod, onSend, onAiDraft, aiDraftDisabled, onSummarize, onEditFeedback, onDeleteFeedback, openTarget, onOpenTargetHandled, openBlockKey, onOpenBlockChange }) {
+function ThreadScreen({ member, thread, krs, initiatives, okrGroups, snippets, okrPanelOpen, L, readOnly = false, onBack, onChangePeriod, onSend, onAiDraft, aiDraftDisabled, onSummarize, onEditFeedback, onDeleteFeedback, openTarget, onOpenTargetHandled, openBlockKey, onOpenBlockChange, canWrite = true, composeNotice = null }) {
   // 연 창은 소비 측이 쥘 수도 있다(`openBlockKey` 를 넘기면) — 브라우저 뒤로가기로 창만 닫으려면
   // 창이 열린 것을 주소 기록에 남겨야 해서다(manager §8-10). 안 넘기면 종전처럼 캔버스가 쥔다.
   const controlled = openBlockKey !== undefined;
@@ -1228,7 +1231,7 @@ function ThreadScreen({ member, thread, krs, initiatives, okrGroups, snippets, o
           {thread?.isPastPeriod && (
             <div data-testid="fbmgr-past-banner" className="evfb-notice is-warning"><ClockIcon size={20} /> <span>{L.pastBanner}</span></div>
           )}
-          <IncomingRequestsSection requests={openRequests} krBlocks={krBlocks} initBlocks={initBlocks} orphans={answerable} L={L} onAnswer={readOnly ? undefined : setOpenBlock} />
+          <IncomingRequestsSection requests={openRequests} krBlocks={krBlocks} initBlocks={initBlocks} orphans={answerable} L={L} onAnswer={readOnly || !canWrite ? undefined : setOpenBlock} />
           {krBlocks.length > 0 && <div className="evfb-thread-group">{L.sectionKr}</div>}
           {krBlocks.length > 0 && (
             <div className="evfb-rows evfb-thread-rows">
@@ -1282,7 +1285,7 @@ function ThreadScreen({ member, thread, krs, initiatives, okrGroups, snippets, o
       </div>
 
       {liveBlock && (
-        <ThreadModal block={liveBlock} member={member} memberName={member.name} L={L} isPastPeriod={thread?.isPastPeriod} readOnly={readOnly} onSend={onSend} onAiDraft={onAiDraft} aiDraftDisabled={aiDraftDisabled} onSummarize={onSummarize} onEditFeedback={readOnly ? undefined : onEditFeedback} onDeleteFeedback={readOnly ? undefined : onDeleteFeedback} onClose={() => { setOpenBlock(null); setLinkDismissed(true); }} />
+        <ThreadModal block={liveBlock} member={member} memberName={member.name} L={L} isPastPeriod={thread?.isPastPeriod} readOnly={readOnly} canWrite={canWrite} composeNotice={composeNotice} onSend={onSend} onAiDraft={onAiDraft} aiDraftDisabled={aiDraftDisabled} onSummarize={onSummarize} onEditFeedback={readOnly ? undefined : onEditFeedback} onDeleteFeedback={readOnly ? undefined : onDeleteFeedback} onClose={() => { setOpenBlock(null); setLinkDismissed(true); }} />
       )}
     </section>
   );
@@ -1309,6 +1312,13 @@ export default function EvalFeedbackComposeCanvas({
   onChangePeriod,
   onSendFeedback,
   onAiDraft,
+  /**
+   * 거짓이면 연 팀원의 스레드 창에 작성 칸 · [전달] · [이 요청에 답변 작성]을 그리지 않는다 — 회사 대표가 맡지 않은 사람을
+   * 볼 때(pivit-work PW-3583). 팀원 목록 줄의 «피드백 작성»은 사람마다 `team.members[].canWrite: false` 로 끈다. 안 주면 지금과 같다.
+   */
+  canWrite = true,
+  // 작성 칸 바로 위 안내 한 줄(«회사 대표는 이 피드백의 내용을 볼 수 있습니다.» · PW-3583). 안 주면 줄이 없다.
+  composeNotice = null,
   /**
    * 그 팀원의 OKR(KR)을 불러오지 못했거나 KR 이 없으면 참 — [✦ AI 추천 받기] 를 끄고 «OKR 컨텍스트가 필요합니다»
    * 말풍선을 단다(screen-feedback-manager.policy §4.3 · §5 · EC-3, pivit-work PW-2481). 안 주면 지금처럼 켜져 있다.
@@ -1462,6 +1472,8 @@ export default function EvalFeedbackComposeCanvas({
             onOpenTargetHandled={onOpenTargetHandled}
             openBlockKey={openBlockKey}
             onOpenBlockChange={onOpenBlockChange}
+            canWrite={canWrite}
+            composeNotice={composeNotice}
           />
         ) : tab === 'requests' ? (
           // 셸의 탭(「받은 요청」)이 고른 경우도 있어 `onChangeTab` 없이 `tab` 만으로도 그린다.
