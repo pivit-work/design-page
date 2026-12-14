@@ -4,6 +4,7 @@ import Icon from '../shared/Icon.jsx';
 import { CloseGlyph } from '../shared/lineIcons.jsx';
 import Tabs from '../shared/Tabs.jsx';
 import Button from '../shared/Button.jsx';
+import Tooltip from '../shared/Tooltip.jsx';
 import Spinner from '../shared/Spinner.jsx';
 import ConfirmModal from '../shared/ConfirmModal.jsx';
 import { isNotifiedFailure } from '../shared/notifiedFailure.js';
@@ -398,16 +399,17 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
                     {saving && !inSetup ? L('strategy.saving') : L('strategy.save')}
                   </button>
                   {inSetup && (
-                    <button
-                      className="okr-s-save-btn"
-                      data-testid="okr-s-setup-continue"
-                      onClick={continueSetup}
-                      disabled={!setupReady || saving || !canEdit || aiLoading !== false}
-                      aria-busy={saving || undefined}
-                      title={setupReady ? undefined : L('strategy.setupBlocked', { empty: setupEmpty, pending: setupPending })}
-                    >
-                      {saving ? L('strategy.saving') : L('strategy.setupContinue')}
-                    </button>
+                    <Tooltip content={setupReady ? undefined : L('strategy.setupBlocked', { empty: setupEmpty, pending: setupPending })}>
+                      <button
+                        className="okr-s-save-btn"
+                        data-testid="okr-s-setup-continue"
+                        onClick={continueSetup}
+                        disabled={!setupReady || saving || !canEdit || aiLoading !== false}
+                        aria-busy={saving || undefined}
+                      >
+                        {saving ? L('strategy.saving') : L('strategy.setupContinue')}
+                      </button>
+                    </Tooltip>
                   )}
                 </>
               ) : canEdit ? (
@@ -447,7 +449,7 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
                           // [확인] — 마법사 Objective 초안의 [확인]과 같은 공용 Button(okr-btn is-brand is-sm)
                           <Button
                             type="button"
-                            className="okr-btn is-brand is-sm"
+                            className="evm-ai-draft-confirm"
                             aria-label={`${row.label} ${L('strategy.draftConfirm')}`}
                             onClick={() => setAiDrafts((prev) => ({ ...prev, [row.id]: 'confirmed' }))}
                           >

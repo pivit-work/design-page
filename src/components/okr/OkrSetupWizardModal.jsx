@@ -8,6 +8,7 @@ import { AlertTriangleGlyph, CheckGlyph } from '../shared/lineIcons.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
 import SearchSelect from '../shared/SearchSelect.jsx';
 import Button from '../shared/Button.jsx';
+import Tooltip from '../shared/Tooltip.jsx';
 import { isNotifiedFailure } from '../shared/notifiedFailure.js';
 import TextInput from '../shared/TextInput.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
@@ -640,16 +641,17 @@ export default function OkrSetupWizardModal({
                   {narrativeAi === 'draft' && (
                     <Button disabled={readOnly} type="button" className="okr-btn is-brand is-sm" onClick={() => setNarrativeAi('confirmed')}>{L.confirm}</Button>
                   )}
-                  <button
-                    type="button"
-                    className="okr-wz-ai-btn"
-                    onClick={askNarrativeAi}
-                    disabled={readOnly || narrativeLoading || !!narrativeAiDisabledReason}
-                    aria-busy={narrativeLoading || undefined}
-                    title={narrativeAiDisabledReason || undefined}
-                  >
-                    {narrativeLoading ? L.generating : `✦ ${L.narrativeAi}`}
-                  </button>
+                  <Tooltip content={narrativeAiDisabledReason || undefined}>
+                    <button
+                      type="button"
+                      className="okr-wz-ai-btn"
+                      onClick={askNarrativeAi}
+                      disabled={readOnly || narrativeLoading || !!narrativeAiDisabledReason}
+                      aria-busy={narrativeLoading || undefined}
+                    >
+                      {narrativeLoading ? L.generating : `✦ ${L.narrativeAi}`}
+                    </button>
+                  </Tooltip>
                 </div>
               </div>
             )}
@@ -659,7 +661,7 @@ export default function OkrSetupWizardModal({
               <div className="okr-wz-vision-card okr-wz-ctx-notice" role="group" data-testid="okr-wz-narrative-replace">
                 <p className="okr-wz-narrative-replace-text">{L.narrativeReplaceAsk}</p>
                 <Button type="button" className="okr-btn is-brand is-sm" onClick={runNarrativeAi}>{L.narrativeReplace}</Button>
-                <button type="button" className="okr-ghost-btn" onClick={() => setAskReplace(false)}>{L.narrativeReplaceCancel}</button>
+                <Button type="button" className="okr-btn is-outline is-sm" onClick={() => setAskReplace(false)}>{L.narrativeReplaceCancel}</Button>
               </div>
             )}
             <textarea readOnly={readOnly || narrativeLoading}
