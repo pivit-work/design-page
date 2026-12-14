@@ -742,6 +742,8 @@ export const ORGCHART_LABELS = {
   'squad.form.titleCreate': '새 스쿼드',
   'squad.form.name': '스쿼드명',
   'squad.form.namePlaceholder': '스쿼드명 (필수)',
+  'squad.form.nameTf': 'TF명',
+  'squad.form.namePlaceholderTf': 'TF명 (필수)',
   'squad.form.mission': '미션',
   'squad.form.missionPlaceholder': '미션 한 줄 (선택)',
   'squad.form.startDate': '시작일',
@@ -763,6 +765,8 @@ export const ORGCHART_LABELS = {
   'squad.form.cancel': '취소',
   'squad.form.errNameRequired': '스쿼드명을 입력해주세요',
   'squad.form.errNameDuplicate': '같은 이름의 스쿼드가 이미 있습니다',
+  'squad.form.errNameRequiredTf': 'TF명을 입력해주세요',
+  'squad.form.errNameDuplicateTf': '같은 이름의 TF가 이미 있습니다',
   'squad.form.errEndBeforeStart': '종료일은 시작일 이후여야 합니다',
 
   // ── 스쿼드: 삭제 · 상태 전환 확인 창 ──

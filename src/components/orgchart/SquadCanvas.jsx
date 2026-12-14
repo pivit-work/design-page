@@ -883,6 +883,7 @@ export default function SquadCanvas({
 
   // ── 생성·수정 폼 ──
   const openSquadForm = () => {
+    setDismissedErrors(serverFormErrors ?? null); // 앞서 닫은 폼이 받은 서버 오류를 새 폼에 잇지 않는다
     setView('card'); // 첫 스쿼드를 만들면 카드 화면에 남는다 — 만든 카드가 안 보이면 저장이 안 된 것으로 읽힌다
     const used = new Set(squads.map((s) => s.color));
     setSquadForm({
@@ -897,6 +898,7 @@ export default function SquadCanvas({
   };
 
   const openSquadEdit = (sq) => {
+    setDismissedErrors(serverFormErrors ?? null);
     setSquadForm({
       mode: 'edit', id: sq.id, kind: sq.kind || 'squad',
       name: sq.name, mission: sq.mission || '',
@@ -957,10 +959,11 @@ export default function SquadCanvas({
     const f = squadForm;
     const name = f.name.trim();
     const errs = {};
-    if (!name) errs.name = L('squad.form.errNameRequired');
+    const isTf = f.kind === 'tf';
+    if (!name) errs.name = L(isTf ? 'squad.form.errNameRequiredTf' : 'squad.form.errNameRequired');
     // 동명 검사 — 수정 시에는 자기 자신을 비교에서 제외한다(서버 409 를 앞당겨 잡는다)
     else if (squads.some((s) => s.id !== f.id && s.name.trim().toLowerCase() === name.toLowerCase())) {
-      errs.name = L('squad.form.errNameDuplicate');
+      errs.name = L(isTf ? 'squad.form.errNameDuplicateTf' : 'squad.form.errNameDuplicate');
     }
     if (f.endDate && f.endDate < f.startDate) errs.endDate = L('squad.form.errEndBeforeStart');
     if (Object.keys(errs).length) { setLocalErr(errs); return; }

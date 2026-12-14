@@ -96,9 +96,13 @@ export default function SquadFormCard({
   today,
 }) {
   const setForm = readOnly ? () => {} : setFormRaw;
-  const onSubmit = readOnly ? () => {} : submitRaw;
+  // 저장을 기다리는 동안엔 버튼뿐 아니라 이름 칸 Enter 도 다시 보내지 않는다 (pivit-work PW-3889)
+  const onSubmit = readOnly || submitting ? () => {} : submitRaw;
   const L = useOrgLabels();
   const editing = form.mode === 'edit';
+  // 이름 칸의 이름표·안내는 고른 종류를 따른다 (pivit-work PW-3889)
+  const isTf = form.kind === 'tf';
+  const nameLabel = L(isTf ? 'squad.form.nameTf' : 'squad.form.name');
 
   return (
     <div
@@ -119,14 +123,14 @@ export default function SquadFormCard({
           </Select>
         </div>
         <div className="sq-form-field">
-          <div className="sq-field-label">{L('squad.form.name')}</div>
+          <div className="sq-field-label">{nameLabel}</div>
           <input
             autoFocus value={form.name} maxLength={30} readOnly={readOnly}
-            aria-label={L('squad.form.name')}
+            aria-label={nameLabel}
             className={`sq-field${errors.name ? ' is-invalid' : ''}`}
             onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
             onKeyDown={(e) => { if (isEnterKey(e)) onSubmit(); if (e.key === 'Escape') onCancel(); }}
-            placeholder={L('squad.form.namePlaceholder')}
+            placeholder={L(isTf ? 'squad.form.namePlaceholderTf' : 'squad.form.namePlaceholder')}
           />
           {errors.name && <div className="sq-field-error">{errors.name}</div>}
         </div>
