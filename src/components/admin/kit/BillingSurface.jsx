@@ -1,3 +1,4 @@
+import { createContext, useContext } from 'react';
 import StatusBadge from '../../shared/StatusBadge.jsx';
 import Stack from '../../shared/Stack.jsx';
 import Skeleton from '../../shared/Skeleton.jsx';
@@ -138,8 +139,45 @@ export function BillingPage({ width, testId, children }) {
   );
 }
 
-/** 페이지 머리 — 공용 틀 그대로(제목 24/32 · 설명 · 오른쪽 버튼). 결제 화면이 같은 이름으로 부르게 다시 내보낸다. */
-export const BillingPageHead = PageHead;
+const BillingHeadNoteContext = createContext(null);
+
+/**
+ * 결제 화면 머리 제목 바로 아래 안내 한 줄(pivit-work PW-3583 — «대표 보기 — 읽기 전용입니다.») — 호스트가 결제 화면 전체를 감싸 준다.
+ * 주지 않으면(기본 `null`) 지금과 같다. 줄 모양은 머리 설명 줄과 같은 안내 줄 «흐림»이고, 설명보다 위에 선다.
+ * 이 줄이 있으면 머리의 «조회 전용» 딱지는 세우지 않는다(같은 말 두 번 — 개요 · 요금제 · 청구 정보 · 청구 내역).
+ * @param {object} props
+ * @param {import('react').ReactNode} [props.note]
+ */
+export function BillingHeadNoteProvider({ note = null, children }) {
+  return <BillingHeadNoteContext.Provider value={note || null}>{children}</BillingHeadNoteContext.Provider>;
+}
+
+/** 감싼 호스트가 준 머리 안내 한 줄(없으면 `null`). */
+export function useBillingHeadNote() {
+  return useContext(BillingHeadNoteContext);
+}
+
+/**
+ * 페이지 머리 — 공용 틀 그대로(제목 24/32 · 설명 · 오른쪽 버튼). 결제 화면이 같은 이름으로 부른다.
+ * 호스트가 머리 안내(`BillingHeadNoteProvider`)를 주면 설명 첫 줄로 끼운다 — 제목 바로 아래.
+ */
+export function BillingPageHead({ description, titleAside, actions, ...props }) {
+  const note = useBillingHeadNote();
+  if (!note) return <PageHead {...props} titleAside={titleAside} actions={actions} description={description} />;
+  return (
+    <PageHead
+      {...props}
+      titleAside={withoutViewOnlyBadge(titleAside)}
+      actions={withoutViewOnlyBadge(actions)}
+      description={[note, ...(description ?? [])]}
+    />
+  );
+}
+
+/** 결제 머리의 상태 딱지(`StatusBadge`)는 모두 «조회 전용» 류다 — 머리 안내 줄이 같은 말을 하면 뺀다. 도움말 · 버튼은 둔다. */
+function withoutViewOnlyBadge(node) {
+  return node && node.type === StatusBadge ? undefined : node;
+}
 
 /**
  * 상태 띠 (체험 · 결제 실패 · 해지 예약 · 이용 정지 · 미납 …) — 원온원 «끝난 1on1» 띠(`.ono-done-banner`, one_on_one.css)

@@ -275,6 +275,7 @@ function ListScreen({
   totalCount,
   more,
   onMore,
+  footer,
   talkRatioOf,
   L,
   icons,
@@ -383,6 +384,7 @@ function ListScreen({
           onClick={onMore}
         />
       )}
+      {footer}
     </>
   );
 }
@@ -783,6 +785,11 @@ export default function OneOnOneMemberMeetingsCanvas({
   /** 리스트 맨 아래 [더 보기] `{ label, loadingLabel?, loading? }` — 없으면 버튼이 없다. 누르면 `onMore` (PW-1941) */
   more,
   onMore,
+  /**
+   * 리스트 맨 아래 한 줄 노드(pivit-work PW-3583 — 대표의 [다른 매니저와의 1on1 요약 N건]) — 회차가 없어도 빈 안내 아래에 선다.
+   * 모양은 호스트가 디자이너 목록 끝 [더 보기](`LoadMoreButton`)로 넘긴다. 없으면 지금과 같다.
+   */
+  listFooter = null,
   /** record/analysis 대상 회차. 없으면 리스트로 떨어뜨린다. */
   session = null,
   /** (session) => { managerPct, memberPct, managerMinutes, memberMinutes } | null */
@@ -905,6 +912,7 @@ export default function OneOnOneMemberMeetingsCanvas({
           totalCount={totalCount}
           more={more}
           onMore={onMore}
+          footer={listFooter}
           talkRatioOf={talkRatioOf}
           L={L}
           icons={I}

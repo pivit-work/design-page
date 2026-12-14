@@ -1425,8 +1425,8 @@ function TabSwitcher({ active, labels, onChange, showAdminTab }) {
 /* ── 메인 캔버스 ────────────────────────────────────────────────────── */
 
 export default function AdminIntegrationsCanvas({
-  /** 제목 바로 오른쪽 «?» 튜토리얼 도움말 버튼 (pivit-work PW-2430). 안 주면 지금과 같다. */
-  titleHelp,
+  /** 제목 바로 오른쪽 «?» 튜토리얼 도움말 버튼 (pivit-work PW-2430) · titleNotice 는 제목 바로 아래 · 설명 위 안내 한 줄(PW-3583 대표 보기). 안 주면 지금과 같다. */
+  titleHelp, titleNotice = null,
   activeTab,
   cards = [],
   stats = [],
@@ -1593,7 +1593,7 @@ export default function AdminIntegrationsCanvas({
       <div className="admin-canvas" data-testid="intg-error">
         <header className="admin-header">
           <div className="admin-header-titles">
-            <h1 className="admin-page-title">{labels.summary.title}{titleHelp}</h1>
+            <h1 className="admin-page-title">{labels.summary.title}{titleHelp}</h1>{titleNotice}
             <p className="admin-page-subtitle">{labels.summary.description}</p>
           </div>
         </header>
@@ -1647,7 +1647,7 @@ export default function AdminIntegrationsCanvas({
 
       <header className="admin-header">
         <div className="admin-header-titles">
-          <h1 className="admin-page-title">{labels.summary.title}{titleHelp}</h1>
+          <h1 className="admin-page-title">{labels.summary.title}{titleHelp}</h1>{titleNotice}
           <p className="admin-page-subtitle">{labels.summary.description}</p>
         </div>
       </header>
