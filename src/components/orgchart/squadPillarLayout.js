@@ -471,7 +471,15 @@ export function pillarViewBox(tree, iso = pillarIso) {
   });
   if (X.length === 0) return { x: -200, y: -100, w: 400, h: 200 };
   const x0 = Math.min(...X); const x1 = Math.max(...X); const y0 = Math.min(...Y); const y1 = Math.max(...Y);
-  return { x: x0 - 24, y: y0 - 96, w: x1 - x0 + 48, h: y1 - y0 + 112 };
+  // 위 96 = 기둥 · 이름표 자리, 아래 32 = 맨 아래 받침 이름 자리(16 이면 위에서 본 평면에서 글자 밑이 4px 잘렸다 · pivit-work PW-3864)
+  return { x: x0 - 24, y: y0 - 96, w: x1 - x0 + 48, h: y1 - y0 + 128 };
+}
+
+/**
+ * «맞춤» 배율 — 그림 범위(vb) 전체가 무대(w×h)에서 위에 떠 있는 줄(barsH)을 뺀 자리에 들어오는 배율(pivit-work PW-3864).
+ */
+export function pillarFitZoom(w, h, vb, barsH = 0) {
+  return Math.min(1.5, Math.max(PILLAR_ZOOM_MIN, Math.min((w - 8) / vb.w, (h - barsH - 8) / vb.h)));
 }
 
 /**

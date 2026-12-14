@@ -56,6 +56,7 @@ import {
   pillarTagAnchor,
   pillarModel,
   pillarPts,
+  pillarFitZoom,
   pillarViewBox,
   shadeDark,
   squadPeriod,
@@ -583,6 +584,13 @@ export default function SquadPillarStage({
   const recenter = useRef(true);
   // 카메라가 그림 끝까지 다가가도록 그림 둘레에 붙이는 빈 여백(px) — 없으면 null(가운데 맞춤 그대로)
   const [slack, setSlack] = useState(null);
+  // «맞춤»이 비워 둘 위쪽 — 무대 위에 떠 있는 살펴보기 칩 · 확대 단추 줄의 아래 끝. 안 비우면 맨 위 판의 LEAD 이름표와 기둥이 그 줄에 덮여
+  // 안 보이고 마우스도 안 닿았다(pivit-work PW-3864 dev). 휠 · 확대 단추 · 다가가기는 스크롤 자리를 이 여백 없이 셈하므로 그때 걷는다(barsClear)
+  const chipsRef = useRef(null);
+  const zoomBarRef = useRef(null);
+  const barsHRef = useRef(0); // 재생 루프가 읽는다
+  const [barsH, setBarsH] = useState(0);
+  const [barsClear, setBarsClear] = useState(true);
   const runRef = useRef({ raf: 0, timers: [] });
   const onDoneRef = useRef(onDone);
   useLayoutEffect(() => { onDoneRef.current = onDone; });
@@ -614,7 +622,7 @@ export default function SquadPillarStage({
   // 위에서 내려다본 평면 — 높이가 화면에서 사라져 기둥 대신 윗면 + 캐파 숫자로 그린다
   const flat = isFlatProj(proj);
   const VB = useMemo(() => pillarViewBox(tree, proj.iso), [tree, proj]);
-  const fitZoom = Math.min(1.5, Math.max(PILLAR_ZOOM_MIN, Math.min((box.w - 8) / VB.w, (box.h - 8) / VB.h)));
+  const fitZoom = pillarFitZoom(box.w, box.h, VB, barsH);
   const z = zoom == null ? fitZoom : zoom;
   const k = Math.min(PILLAR_TAG_SCALE_MAX, Math.max(1, 0.95 / z));
   const far = z * k * 10 < PILLAR_MIN_NAME_PX;
@@ -632,11 +640,17 @@ export default function SquadPillarStage({
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return undefined;
-    const measure = () => setBox((b) => (b.w === el.clientWidth && b.h === el.clientHeight ? b : { w: el.clientWidth || 1000, h: el.clientHeight || 640 }));
+    const bars = [chipsRef.current, zoomBarRef.current].filter(Boolean);
+    const measure = () => {
+      setBox((b) => (b.w === el.clientWidth && b.h === el.clientHeight ? b : { w: el.clientWidth || 1000, h: el.clientHeight || 640 }));
+      const h = Math.max(0, ...bars.map((b) => b.offsetTop + b.offsetHeight));
+      barsHRef.current = h;
+      setBarsH(h);
+    };
     measure();
     if (typeof ResizeObserver === 'undefined') return undefined;
     const ro = new ResizeObserver(measure);
-    ro.observe(el);
+    [el, ...bars].forEach((x) => ro.observe(x));
     return () => ro.disconnect();
   }, []);
   // 배율을 단추·키·맞춤으로 바꾸면 가운데로 — 휠·다가가기는 스스로 자리를 잡는다
@@ -649,7 +663,7 @@ export default function SquadPillarStage({
     el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
     if (!holdY.current) el.scrollTop = (el.scrollHeight - el.clientHeight) / 2;
   });
-  const setZoomCentered = (v) => { flyRef.current++; recenter.current = true; setSlack(null); resetHold(); setZoom(v); };
+  const setZoomCentered = (v) => { flyRef.current++; recenter.current = true; setSlack(null); setBarsClear(true); resetHold(); setZoom(v); };
 
   // ── 창(머리 · 탭 줄)이 접히고 펴져도 무대 그림은 화면 제자리 · 배율 그대로 (pivit-work PW-3314 · 기획 §5.1) ──
   // 판 높이가 바뀌면 «맞춤» 배율이 따라 바뀌므로, 창이 움직이기 직전 지금 배율로 묶는다(멈춘 뒤에도 다시 맞추지 않는다).
@@ -705,6 +719,7 @@ export default function SquadPillarStage({
       const W = Math.round(vb.width * zz); const H = Math.round(vb.height * zz);
       const sl = { l: Math.ceil(Math.max(0, -sx)), t: Math.ceil(Math.max(0, -sy)), r: Math.ceil(Math.max(0, sx + el.clientWidth - W)), b: Math.ceil(Math.max(0, sy + el.clientHeight - H)) };
       setSlack(sl.l || sl.t || sl.r || sl.b ? sl : null);
+      setBarsClear(false);
       flyScroll.current = { id, z: zz, x: sl.l + sx, y: sl.t + sy, then: null };
       if (zz === zoomNowRef.current) applyFlyScroll(); else setZoom(zz);
       if (u < 1) requestAnimationFrame(frame);
@@ -743,7 +758,8 @@ export default function SquadPillarStage({
     s.style.transform = holdY.current ? `translateY(${holdY.current}px)` : '';
   }, {
     // 판보다 작으면 가운데에 놓여 높이 변화의 절반만큼도 움직인다 — 휠 확대 · 축소가 둘레 여백(slack)을 붙인 뒤엔 가운데가 아니다
-    center: () => isAutoCentered(svgRef.current, scrollRef.current),
+    // 떠 있는 줄 몫의 위 여백까지 더해 판보다 크면 가운데가 아니라 위에 붙는다
+    center: () => isAutoCentered(svgRef.current, scrollRef.current) && pinchBox.current.getBoundingClientRect().height <= scrollRef.current.clientHeight,
   });
 
   // ── 재생: 기둥이 떠올라 포물선으로 날아 도착 판에 내려앉는다 ──
@@ -761,6 +777,7 @@ export default function SquadPillarStage({
     flight.current = null;
     recenter.current = true;
     setSlack(null);
+    setBarsClear(true);
     setView(side); setPlatesUp(side); setPlaying(false);
     onDoneRef.current?.();
   }, [side]);
@@ -777,7 +794,7 @@ export default function SquadPillarStage({
     const scroller = scrollRef.current;
     const fitOf = (vb) => {
       const bw = scroller?.clientWidth || 1000; const bh = scroller?.clientHeight || 640;
-      return Math.min(1.5, Math.max(PILLAR_ZOOM_MIN, Math.min((bw - 8) / vb.w, (bh - 8) / vb.h)));
+      return pillarFitZoom(bw, bh, vb, barsHRef.current);
     };
     let seen = null; let byKey = null;
     const lift = 26;
@@ -890,11 +907,13 @@ export default function SquadPillarStage({
     // 여백을 지금 바로 붙이고 같은 만큼 스크롤해 첫 그림에서 무대가 튀지 않게 한다(다음 그림은 state 가 같은 값을 그린다)
     const offX = a.left - b.left + el.scrollLeft; const offY = a.top - b.top + el.scrollTop;
     svg.style.margin = useSl ? `${sl.t}px ${sl.r}px ${sl.b}px ${sl.l}px` : '';
+    if (pinchBox.current) pinchBox.current.style.paddingTop = '';
     // offX · offY 는 보이는 그림(«제자리» 이동 translateY 포함)으로 잰 자리다 — 이동을 같은 때 걷어야 첫 그림이 제자리에 남고,
     // 이후 스크롤(이동 없이 셈한 값)과도 맞는다. 남겨 두면 다가간 뒤 그 이동만큼 어긋난 자리에 멈췄다
     resetHold();
     el.scrollLeft += ox - offX; el.scrollTop += oy - offY;
     setSlack(useSl);
+    setBarsClear(false);
     // «맞춤»(배율 없음)에서 떠날 때 지금 배율로 묶는다 — 여백이 붙어 스크롤 줄이 생기면 맞춤 배율이 줄어, 다가가기 전에 한 번 물러났다
     setZoom(z0);
     const frame = (now) => {
@@ -1118,6 +1137,7 @@ export default function SquadPillarStage({
     const sl = { l: Math.ceil(Math.max(0, -sx)), t: Math.ceil(Math.max(0, -sy)), r: Math.ceil(Math.max(0, sx + el.clientWidth - W)), b: Math.ceil(Math.max(0, sy + el.clientHeight - H)) };
     wheelFix.current = { x: sl.l + sx, y: sl.t + sy };
     setSlack(sl.l || sl.t || sl.r || sl.b ? sl : null);
+    setBarsClear(false);
     setZoom(next);
     setPinchEpoch((n) => n + 1); // 배율이 제자리로 돌아와 같아도 덧건 것은 걷어야 한다
   }, []);
@@ -1545,7 +1565,7 @@ export default function SquadPillarStage({
       <div className="sq-pillar-wrap">
         {/* 살펴보기 칩 + 알림 — 캔버스 왼쪽 위에 얹는다 (Figma 17946:81144) */}
         {/* 왼쪽 카드가 뜨면 그 자리의 칩 줄은 물러난다(겹치지 않게) — 카드를 닫으면 돌아온다 */}
-        <div className={`sq-pillar-tools${dock ? ' is-away' : ''}`} inert={dock ? true : undefined} data-testid="squad-pillar-chips" role="group" aria-label={L('squad.pillar.chipsLabel')}>
+        <div ref={chipsRef} className={`sq-pillar-tools${dock ? ' is-away' : ''}`} inert={dock ? true : undefined} data-testid="squad-pillar-chips" role="group" aria-label={L('squad.pillar.chipsLabel')}>
           {PILLAR_CHIPS.map(([key, fn]) => (
             <Button
               key={key} type="button" className="sq-pillar-chip" aria-pressed={chip === key} disabled={playing}
@@ -1557,7 +1577,7 @@ export default function SquadPillarStage({
           ))}
           {notice}
         </div>
-        <div className="org-toolbar org-toolbar-right sq-pillar-zoom" data-testid="squad-iso-tools">
+        <div ref={zoomBarRef} className="org-toolbar org-toolbar-right sq-pillar-zoom" data-testid="squad-iso-tools">
           <div className="org-toolbar-group">
             {/* 보는 방식 — 3D(기둥) · 2D(위에서 내려다본 평면). 3D 캔버스가 떠야 카메라를 옮길 수 있다 */}
             {solid && (
@@ -1602,7 +1622,7 @@ export default function SquadPillarStage({
           onMouseLeave={onUp}
           onContextMenu={(e) => { if (solid) e.preventDefault(); }}
         >
-          <div ref={pinchBox} className="sq-pillar-live">
+          <div ref={pinchBox} className="sq-pillar-live" style={barsClear && barsH ? { paddingTop: barsH } : undefined}>
           <svg
             ref={svgRef}
             className="sq-pillar-svg"
