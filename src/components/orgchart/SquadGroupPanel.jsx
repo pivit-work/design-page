@@ -5,6 +5,7 @@
  * 스쿼드 툴바 아래 인라인 패널이다(모달·별도 화면 아님 · 한판 UX). `p013` 보유자에게만 연다 — 여는 쪽(SquadCanvas)이 가른다.
  * 저장은 행마다 따로 한다. 패널을 닫아도 저장한 값은 남는다.
  *
+ * `onUpdateGroup(id, 바꾼 칸만)` — 안 보낸 칸은 호스트가 지금 값으로 채운다.
  * 콜백은 저장 결과를 돌려준다 — `{ ok: true }` 또는 `{ ok: false, field?, message? }`.
  * `field` 가 있으면 그 칸 아래에 문구를 단다(입력은 그대로 둔다). 토스트·다시 불러오기는 호스트 몫이다.
  *   field: 'levels'(층 수) · 'levelNames.{0|1}'(층 이름) · 'name' · 'color' · 'headUserId' · 'parentId' · 'effectiveDate'(적용일 칸 아래 — 어느 저장이든)
@@ -67,7 +68,7 @@ export default function SquadGroupPanel({
   const [names, setNames] = useState(levelNames);
   const [nameErr, setNameErr] = useState({});
   const [nameErrPair, setNameErrPair] = useState([]); // 한 실패로 함께 틀린 층 이름 칸들 — 한 칸을 고치면 함께 지운다
-  const [edit, setEdit] = useState(null); // { mode, id?, level, name, color, headUserId?, parentId }
+  const [edit, setEdit] = useState(null); // { mode, id?, level, name, color, headUserId?, parentId, from? }
   const [editErr, setEditErr] = useState({});
   const [delAsk, setDelAsk] = useState(null);
   // 적용일 칸 아래 문구(pivit-work PW-2697) — 그날 아직 없던 계층·트라이브를 가리키는 등 적용일이 틀린 저장은 어느 자리에서 눌렀든 여기 단다
@@ -122,7 +123,7 @@ export default function SquadGroupPanel({
     setDelAsk(null);
   };
   const openEdit = (g) => {
-    setEdit({ mode: 'edit', id: g.id, level: g.level, name: g.name, color: g.color, parentId: g.parentId });
+    setEdit({ mode: 'edit', id: g.id, level: g.level, name: g.name, color: g.color, parentId: g.parentId, from: g });
     setEditErr({});
     setDelAsk(null);
   };
@@ -143,15 +144,17 @@ export default function SquadGroupPanel({
       setEditErr({ name: L('squad.groups.errNameDuplicate', { level: lv(f.level) }) });
       return;
     }
-    const payload = {
-      name,
-      color: f.color,
-      headUserId: headOf(f) || null,
-      parentId: levels === 2 && f.level === 0 ? (f.parentId || null) : null,
+    const parentId = levels === 2 && f.level === 0 ? (f.parentId || null) : null;
+    // 수정은 이 폼에서 바꾼 칸만 보낸다 — 폼을 연 순간의 값을 통째로 보내면 그 사이 다른 어드민이 고친 칸을 되돌린다 (pivit-work PW-3887)
+    const changes = f.mode === 'edit' && {
+      ...(name !== f.from.name && { name }),
+      ...(f.color !== f.from.color && { color: f.color }),
+      ...(f.headUserId !== undefined && { headUserId: f.headUserId }),
+      ...(parentId !== (f.from.parentId || null) && { parentId }),
     };
     const res = await run('edit', () => (f.mode === 'create'
-      ? onCreateGroup({ level: f.level, ...payload, ...dated })
-      : onUpdateGroup(f.id, { ...payload, ...dated })), (r) => setEditErr({ [r.field || 'name']: r.message || '' }));
+      ? onCreateGroup({ level: f.level, name, color: f.color, headUserId: f.headUserId || null, parentId, ...dated })
+      : onUpdateGroup(f.id, { ...changes, ...dated })), (r) => setEditErr({ [r.field || 'name']: r.message || '' }));
     if (res.ok) {
       setEdit(null);
       // 묶음 수가 바뀌면 층 줄이기 막힘 안내의 «N개»가 틀려진다 — 걷고, 다시 누르면 새 수로 뜬다

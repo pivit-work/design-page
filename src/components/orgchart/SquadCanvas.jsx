@@ -341,11 +341,6 @@ export default function SquadCanvas({
   onCreateGroup,
   onUpdateGroup,
   onDeleteGroup,
-  /**
-   * 카드 보기 구역 머리에서 묶음 헤드만 바꾼다 — `(groupId, headUserId | null, { effectiveDate }) => { ok, message? }`. 없으면 헤드 칩은 글자다.
-   * 이름 · 색 · 위 묶음은 넘기지 않는다 — 화면이 들고 있던 옛 값이 다른 사람이 방금 고친 값을 덮지 않게 (pivit-work PW-3887).
-   */
-  onSetGroupHead,
   /** 회사 설정 «스쿼드 장에게 매니저 일 맡기기» `{ lead, head }` — 켠 쪽의 바꾸기 확인 글이 달라진다 (기획 §5-8-A · 엣지 161). */
   managerDuty,
   /** 그림 보기 구조 갈래의 기능 조직 쪽 — 조직도 순서(깊이 우선)의 조직 단위 `{ id, name, depth }` · 회사 이름 */
@@ -856,10 +851,10 @@ export default function SquadCanvas({
       {h.group && (
         <SquadLeaderPicker
           testId={`squad-group-head-chip-${h.key}`} person={h.headPerson} tag={h.headTag}
-          canPick={canManageLedger && !!onSetGroupHead} renderAvatar={personAvatar}
+          canPick={canManageLedger && !!onUpdateGroup} renderAvatar={personAvatar}
           candidates={() => headCandidatesOf(h)} emptyText={L('squad.leader.empty')}
           notes={[managerDuty?.head ? L('squad.leader.dutyNote') : L('squad.leader.headNote', { tag: h.headTag })]}
-          onPick={(userId) => onSetGroupHead(h.group.id, userId, { effectiveDate: isEditing ? effectiveDate : todayIsoInZone(timeZone) })}
+          onPick={(userId) => onUpdateGroup(h.group.id, { headUserId: userId, effectiveDate: isEditing ? effectiveDate : todayIsoInZone(timeZone) })}
           onDetachedError={onProjectDetachedError}
         />
       )}

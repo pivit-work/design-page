@@ -3,6 +3,7 @@ import AnchoredLayer from '../shared/AnchoredLayer.jsx';
 import Button from '../shared/Button.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import { ChevronDownIcon, LeadTag, SearchIcon } from './squadIcons.jsx';
+import { isEnterKey } from '../shared/enterKey.js';
 import { useDismissLayer } from './hooks.js';
 import { useOrgLabels } from './orgchart-labels.jsx';
 import { SQUAD_MENU_Z } from './squad-constants.js';
@@ -115,6 +116,8 @@ export default function SquadLeaderPicker({ person, tag, canPick = false, candid
 
   /** ↑↓ 로 줄 사이를 옮긴다. 검색 칸에서 ↓ 는 첫 줄, 첫 줄에서 ↑ 는 검색 칸이다. Home · End 는 검색 칸에서 글자 사이를 옮기는 키라 줄에서만 받는다. */
   const onPanelKey = (e) => {
+    // 칩에서 누른 Enter 를 떼지 않으면 되풀이 입력이 방금 초점이 온 첫 후보 · [바꾸기] 를 눌러 버린다
+    if (e.repeat && (isEnterKey(e) || e.key === ' ') && e.target.tagName === 'BUTTON') { e.preventDefault(); return; }
     if (asking || e.nativeEvent.isComposing || !['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
     const input = panelRef.current?.querySelector('input');
     const inInput = !!input && document.activeElement === input;
