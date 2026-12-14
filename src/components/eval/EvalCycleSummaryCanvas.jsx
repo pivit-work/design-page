@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect, useLayoutEffect, useRef, Fragment } from 'react';
 import RetiringTag from './RetiringTag.jsx';
 import ChipFold from '../shared/ChipFold.jsx';
+import CommitteePickSummary from './CommitteePickSummary.jsx';
 import Chip from '../shared/Chip.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import {
@@ -498,13 +499,17 @@ const DEFAULT_LABELS = {
   cwCreateExcludedLess: '접기',
   cwCreateSearchReset: '검색 초기화',
   cwCreateCommitteeLabel: '② 참여 위원',
-  cwCreateCommitteeHint: '조직 구성원 중에서 고릅니다. 먼저 선택한 위원이 위원장이 됩니다.',
+  cwCreateCommitteeHint: '먼저 선택한 위원이 위원장이 됩니다. 위원장을 해제하면 다음 선택 순서의 위원이 위원장이 됩니다. 검색·정렬은 표시 순서만 바꾸며 위원장 지정에 영향을 주지 않습니다.',
   cwAutoAssign: '상위 조직장 자동 지정 ({n}명)',
   cwAutoAssignHint: '대상자보다 위에 있는 조직장을 위원으로 더합니다.',
   cwAutoAssignNone: '대상자 위에 조직장이 없어 자동으로 고를 사람이 없습니다. 직접 골라 주세요.',
   cwAutoAssignDone: '대상자 위의 조직장을 모두 위원으로 넣었습니다.',
   cwCreateCommitteeSearch: '이름·부서·직책으로 검색',
   cwCommitteeOutsideSearch: '검색 결과 밖 {count}명 포함',
+  cwCommitteePickCount: '선택 {count}명',
+  cwCommitteePickEmpty: '위원을 1명 이상 선택하세요.',
+  cwCommitteePickHidden: '· 검색 결과 밖 {count}명 포함',
+  cwCommitteePickRemove: '{name} 선택 해제',
   cwCreateCommitteeSearchEmpty: '검색 결과가 없습니다.',
   // PW-1874 — 값이 많은 칸(팀·부서·대상자…) 위에 붙는 이름 검색
   cwChipSearch: '이름으로 찾기',
@@ -3703,6 +3708,11 @@ export default function EvalCycleSummaryCanvas({
   }, [committeeCandidates, committeeMemberOf, committeeManage]);
   const visibleCommitteeCandidates = useMemo(() => {
     if (!committeeSearchQuery) return orderedCommitteeCandidates;
+    // PW-3886 — 만들기 창은 고른 위원이 선택 요약 칩으로 늘 보이니 검색은 «표시만» 바꾼다(TC-EVAL-523 5 ·
+    // 위자드 §7.A-2 ②). 요약이 없는 위원 관리 창만 고른 위원을 위에 붙여 둔다.
+    if (!committeeManage) {
+      return committeeCandidates.filter((c) => committeeCandidateMatches(c, committeeSearchQuery));
+    }
     const pinned = createCommittee
       .map((id) => committeeCandidates.find((c) => c.id === id))
       .filter(Boolean);
@@ -3711,7 +3721,7 @@ export default function EvalCycleSummaryCanvas({
       (c) => !pinnedIds.has(c.id) && committeeCandidateMatches(c, committeeSearchQuery),
     );
     return [...pinned, ...matched];
-  }, [committeeCandidates, orderedCommitteeCandidates, createCommittee, committeeSearchQuery]);
+  }, [committeeCandidates, orderedCommitteeCandidates, createCommittee, committeeSearchQuery, committeeManage]);
   // §14 — 검색어를 바꿔 이미 고른 위원이 결과 밖으로 빠져도 선택은 그대로다. 몇 명이
   // 그런지 선택 요약에 밝힌다(「검색 결과 밖 K명 포함」).
   const committeeOutsideSearchCount = committeeSearchQuery
@@ -9287,6 +9297,30 @@ export default function EvalCycleSummaryCanvas({
                     </span>
                   </div>
                 )}
+                {/* PW-3886 — 선택 요약: 자동 지정 바로 아래 · 검색칸과 후보 목록 위(summary §10.G.2-C «선택 요약»).
+                    후보 목록만 스크롤되므로 이 줄은 움직이지 않는다. 위원 관리 창은 서버 위원장이라 두지 않는다. */}
+                {!committeeManage && !committeeReadOnly && (
+                  <CommitteePickSummary
+                    testId="evs-cw-committee-summary"
+                    items={createCommittee.map((id) => {
+                      const c = committeeCandidates.find((x) => x.id === id);
+                      return { id, name: c?.name ?? id, kind: c?.kind };
+                    })}
+                    hiddenCount={committeeOutsideSearchCount}
+                    onRemove={(id) => setCreateCommittee((prev) => prev.filter((x) => x !== id))}
+                    labels={{
+                      count: (n) => fmt(L.cwCommitteePickCount, { count: n }),
+                      empty: L.cwCommitteePickEmpty,
+                      hidden: (n) => fmt(L.cwCommitteePickHidden, { count: n }),
+                      chair: L.cwChair,
+                      kindLead: L.cwKindLead,
+                      kindMember: L.cwKindSeniorIc,
+                      remove: (name) => fmt(L.cwCommitteePickRemove, { name }),
+                      more: (n) => fmt(L.cwCreateExcludedMore, { n }),
+                      less: L.cwCreateExcludedLess,
+                    }}
+                  />
+                )}
                 {/* PW-3743 — 조회 전용은 지금 위원 명단만 보인다(후보 검색 · 체크 줄 없음, summary §10.G.2-D) */}
                 {!committeeReadOnly && (
                 <input
@@ -9298,7 +9332,7 @@ export default function EvalCycleSummaryCanvas({
                   data-testid="evs-cw-committee-search"
                 />
                 )}
-                {!committeeReadOnly && committeeOutsideSearchCount > 0 && (
+                {committeeManage && !committeeReadOnly && committeeOutsideSearchCount > 0 && (
                   <div
                     className="evs-cw-create-muted"
                     data-testid="evs-cw-committee-outside-search"

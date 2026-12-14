@@ -5,6 +5,7 @@ import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState 
 import { flushSync } from 'react-dom';
 import useSelectAllOnClick from '../shared/useSelectAllOnClick.js';
 import ChipFold from '../shared/ChipFold.jsx';
+import CommitteePickSummary from './CommitteePickSummary.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Chip from '../shared/Chip.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
@@ -2189,8 +2190,6 @@ const COMMITTEE_GROUPS = [
   { key: 'member', test: (c) => c.kind !== 'lead', labelKey: 'wizardCommitteeSenior' },
 ];
 
-/** PW-2683 — 고른 위원 줄은 앞 5명까지 보이고 나머지는 «외 N명»으로 편다(6단계 작은 팀 이름 줄과 같은 수). */
-const COMMITTEE_CHIP_FOLD = 5;
 /** 위원 후보 목록을 한 번에 그리는 줄 수 — 넘으면 [더 보기]. */
 const COMMITTEE_LIST_PAGE = 60;
 /** «어느 캘리브레이션에도 없는 대상» 안내에 이름을 적는 묶음 수 — 넘으면 «외 N개 묶음». */
@@ -2259,7 +2258,6 @@ function CommitteeCard({
   const [committeeListPage, setCommitteeListPage] = useState({ q: '', limit: COMMITTEE_LIST_PAGE });
   const [committeeRosterSearch, setCommitteeRosterSearch] = useState('');
   const [committeeAddSearch, setCommitteeAddSearch] = useState('');
-  const [committeeChipsOpen, setCommitteeChipsOpen] = useState(false);
 
   const committeeSelectedIds = new Set(committee);
   const committeeAddedSet = new Set(card.added);
@@ -2363,7 +2361,6 @@ function CommitteeCard({
   const visibleCommitteeIds = new Set(visibleCommitteeCandidates.map((c) => c.id));
   const hiddenSelectedCount = committee.filter((id) => !visibleCommitteeIds.has(id)).length;
   const committeeById = new Map(allCommitteeCandidates.map((c) => [c.id, c]));
-  const committeeChair = committee.length > 0 ? committeeById.get(committee[0]) : null;
   const toggleCommittee = (id) =>
     setCommittee((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
@@ -2824,79 +2821,31 @@ function CommitteeCard({
         data-testid="evc-wiz-committee-search"
       />
 
-      {/* 선택 요약 — 검색·조회 상태와 무관하게 항상 노출한다.
-          검색으로 가려진 위원도 여기서 확인·해제한다(해제 경로 2개 중 하나). */}
-      <div
-        className={`evc-wiz-committee-summary${committee.length === 0 ? ' is-empty' : ''}`}
-        data-testid="evc-wiz-committee-summary"
-      >
-        {committee.length === 0 && <AlertIcon size={13} />}
-        <span className="evc-wiz-committee-summary-count">
-          {committee.length > 0
-            ? fill(L.wizardCommitteeSummary, { count: committee.length })
-            : (L.wizardCommitteeSelectOne ?? '위원을 1명 이상 선택하세요')}
-        </span>
-        {committeeChair && (
-          <StatusBadge
-            tone="accent"
-            className="evc-wiz-committee-chair"
-            data-testid="evc-wiz-committee-summary-chair"
-          >
-            {`${L.wizardCommitteeChair} ${committeeChair.name}`}
-          </StatusBadge>
-        )}
-        {hiddenSelectedCount > 0 && (
-          <span
-            className="evc-wiz-committee-summary-hidden"
-            data-testid="evc-wiz-committee-summary-hidden"
-          >
-            {fill(
-              L.wizardCommitteeHiddenSelected ??
-                '· 검색 결과 밖 {{count}}명 포함(선택 유지)',
-              { count: hiddenSelectedCount },
-            )}
-          </span>
-        )}
-        {committee.length > 0 && (
-          <span className="evc-wiz-committee-chips">
-            {/* PW-2683 — 위원이 많아도 이 줄이 후보 목록을 밀어내지 않게 앞 5명만, 나머지는 «외 N명»으로 편다. */}
-            {(committeeChipsOpen ? committee : committee.slice(0, COMMITTEE_CHIP_FOLD)).map((id, i) => {
-              const c = committeeById.get(id);
-              return (
-                <StatusBadge
-                  key={id}
-                  className={`evc-wiz-committee-chip${i === 0 ? ' is-chair' : ''}`}
-                  data-testid={`evc-wiz-committee-chip-${id}`}>
-                  {c?.name ?? id}
-                  <button
-                    type="button"
-                    className="evc-wiz-committee-chip-x"
-                    onClick={() => toggleCommittee(id)}
-                    aria-label={`${c?.name ?? id} ${L.wizardCommitteeRemove ?? '위원 제거'}`}
-                    data-testid={`evc-wiz-committee-chip-remove-${id}`}
-                  >
-                    <CloseIcon size={12} />
-                  </button>
-                </StatusBadge>
-              );
-            })}
-            {committee.length > COMMITTEE_CHIP_FOLD && (
-              <Button
-                className="evc-link-btn evc-wiz-names-more"
-                aria-expanded={committeeChipsOpen}
-                onClick={() => setCommitteeChipsOpen((v) => !v)}
-                data-testid="evc-wiz-committee-chips-more"
-              >
-                {committeeChipsOpen
-                  ? (L.namesLess ?? '접기')
-                  : fill(L.namesMore ?? '외 {{count}}명', {
-                      count: committee.length - COMMITTEE_CHIP_FOLD,
-                    })}
-              </Button>
-            )}
-          </span>
-        )}
-      </div>
+      {/* 선택 요약 — 검색·조회 상태와 무관하게 항상 노출한다. 검색으로 가려진 위원도 여기서 확인·해제한다.
+          PW-3886 — 위원회 만들기 창과 같은 부품(«선택 N명» · 첫 칩 «위원장» · 두 줄 «더 보기 +N»). */}
+      <CommitteePickSummary
+        testId="evc-wiz-committee-summary"
+        chipTestId="evc-wiz-committee-chip"
+        removeTestId="evc-wiz-committee-chip-remove"
+        items={committee.map((id) => {
+          const c = committeeById.get(id);
+          return { id, name: c?.name ?? id, kind: c?.kind };
+        })}
+        hiddenCount={hiddenSelectedCount}
+        onRemove={toggleCommittee}
+        labels={{
+          count: (n) => fill(L.wizardCommitteeSummary ?? '선택 {{count}}명', { count: n }),
+          empty: L.wizardCommitteeSelectOne ?? '위원을 1명 이상 선택하세요',
+          hidden: (n) =>
+            fill(L.wizardCommitteeHiddenSelected ?? '· 검색 결과 밖 {{count}}명 포함(선택 유지)', { count: n }),
+          chair: L.wizardCommitteeChair,
+          kindLead: L.wizardCommitteeLead ?? '조직장',
+          kindMember: L.wizardCommitteeSenior ?? '구성원',
+          remove: (name) => `${name} ${L.wizardCommitteeRemove ?? '위원 제거'}`,
+          more: (n) => fill(L.wizardCommitteeChipsMore ?? '더 보기 +{{count}}', { count: n }),
+          less: L.namesLess ?? '접기',
+        }}
+      />
 
       {committeeCandidatesLoading ? (
         /* 로딩 — 카드와 같은 높이 자리를 잡아 레이아웃이 튀지 않게 한다.
