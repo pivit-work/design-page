@@ -874,6 +874,32 @@ export function ShrinkScreenGlyph(props) {
   );
 }
 
+/**
+ * 마이크 — Hey, PV 첫 화면의 [말하기]와 대화 화면 아래 줄 마이크가 함께 쓴다(pivit-work PW-3428).
+ * 시연판 그림 그대로 30칸 틀이다.
+ */
+export function MicGlyph(props) {
+  return (
+    <LineSvg viewBox="0 0 30 30" {...props}>
+      <rect x="10.5" y="3" width="9" height="15" rx="4.5" />
+      <path d="M5.5 14.5a9.5 9.5 0 0 0 19 0M15 24v4" />
+    </LineSvg>
+  );
+}
+
+/**
+ * 자판 — Hey, PV 첫 화면과 대화 화면의 [글자로 묻기]가 함께 쓴다(pivit-work PW-3428).
+ * 시연판 그림 그대로 26×20 틀이라 `width`·`height` 를 따로 준다.
+ */
+export function KeyboardGlyph(props) {
+  return (
+    <LineSvg viewBox="0 0 26 20" {...props}>
+      <rect x="1" y="1" width="24" height="18" rx="4" />
+      <path d="M6 6.5h.1M11 6.5h.1M16 6.5h.1M20.5 6.5h.1M6 10.5h.1M11 10.5h.1M16 10.5h.1M20.5 10.5h.1M9 14.5h8" />
+    </LineSvg>
+  );
+}
+
 /** 재생 ▶ — 녹음 재생기·튜토리얼 영상 창이 함께 쓴다(같은 그림을 두 곳에 두지 않는다). */
 export function PlayGlyph({ size = 14 }) {
   return (

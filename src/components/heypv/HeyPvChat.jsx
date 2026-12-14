@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import Button from '../shared/Button.jsx';
+import { KeyboardGlyph, MicGlyph } from '../shared/lineIcons.jsx';
+import useDismissLayer from '../shared/useDismissLayer.js';
 
 /**
  * Hey, PV 대화 화면(pivit-work PW-3428 · 기획 `V. CEO-비서/screen-ceo-assistant-chat.policy.md` §2 · §3).
@@ -55,24 +57,6 @@ function BackIcon() {
   );
 }
 
-function MicIcon({ size = 24 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 30 30" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-      <rect x="10.5" y="3" width="9" height="15" rx="4.5" />
-      <path d="M5.5 14.5a9.5 9.5 0 0 0 19 0M15 24v4" />
-    </svg>
-  );
-}
-
-function KeyboardIcon() {
-  return (
-    <svg width="22" height="17" viewBox="0 0 26 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-      <rect x="1" y="1" width="24" height="18" rx="4" />
-      <path d="M6 6.5h.1M11 6.5h.1M16 6.5h.1M20.5 6.5h.1M6 10.5h.1M11 10.5h.1M16 10.5h.1M20.5 10.5h.1M9 14.5h8" />
-    </svg>
-  );
-}
-
 /** 소리 파형 — 움직임을 줄이는 설정이면 멈춘 막대(시연판 .wave 자리). */
 function Wave() {
   const bars = [10, 22, 34, 18, 40, 26, 14, 30, 20, 36, 16, 24];
@@ -81,11 +65,10 @@ function Wave() {
       {bars.map((h, i) => (
         <i
           key={i}
-          className="heypv-wave-bar"
           style={{ width: 4, height: h, borderRadius: 2, background: 'var(--text-primary)', opacity: 0.7, animation: `heypv-wave 1s ease-in-out ${i * 0.08}s infinite alternate` }}
         />
       ))}
-      <style>{'@keyframes heypv-wave{from{transform:scaleY(.4)}to{transform:scaleY(1)}}@media (prefers-reduced-motion:reduce){.heypv-wave-bar{animation:none!important}}'}</style>
+      <style>{'@keyframes heypv-wave{from{transform:scaleY(.4)}to{transform:scaleY(1)}}@media (prefers-reduced-motion:reduce){[data-testid="heypv-wave"]>i{animation:none!important}}'}</style>
     </div>
   );
 }
@@ -245,17 +228,9 @@ export default function HeyPvChat({
     if (el && typeof el.scrollTo === 'function') el.scrollTo({ top: el.scrollHeight });
   }, [turns.length, last && last.status, last && last.reveal]);
 
-  // 입력 칸 밖을 누르면 닫는다(TC-CEO-015 단계 2).
-  useEffect(() => {
-    if (!typeOpen) return undefined;
-    const close = (e) => {
-      // 버튼을 누를 땐 칸을 닫지 않는다 — 칸이 닫히며 화면이 밀려 그 버튼 누름이 빗나가지 않게.
-      if (e.target instanceof Element && e.target.closest('button')) return;
-      if (formRef.current && !formRef.current.contains(e.target)) onCloseType();
-    };
-    document.addEventListener('pointerdown', close);
-    return () => document.removeEventListener('pointerdown', close);
-  }, [typeOpen, onCloseType]);
+  // 입력 칸 밖을 누르면 닫는다(TC-CEO-015 단계 2) — 공용 바깥 누르기 훅.
+  // 버튼을 누를 땐 칸을 닫지 않는다 — 칸이 닫히며 화면이 밀려 그 버튼 누름이 빗나가지 않게.
+  useDismissLayer(onCloseType, formRef, 'button', typeOpen);
 
   return (
     <>
@@ -316,11 +291,11 @@ export default function HeyPvChat({
         <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center' }}>
           <span style={{ justifySelf: 'start' }}>
             <Button variant="ghost" aria-label={labels.typeAria} onClick={onOpenType} style={FOOT_BTN}>
-              <KeyboardIcon />
+              <KeyboardGlyph width={22} height={17} strokeWidth={1.8} />
             </Button>
           </span>
           <Button variant="primary" aria-label={labels.speak} onClick={onSpeak} style={FOOT_BTN}>
-            <MicIcon />
+            <MicGlyph size={24} strokeWidth={2.2} />
           </Button>
           <span style={{ justifySelf: 'end' }}>
             <Button variant="ghost" onClick={onMode} style={FOOT_BTN}>{modeLabel || labels.mode}</Button>
