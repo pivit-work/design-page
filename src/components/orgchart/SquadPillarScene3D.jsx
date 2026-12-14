@@ -37,10 +37,12 @@ const PALETTE_VARS = {
  * @param {string} flowKeys  그라데이션이 위아래로 흐를 기둥 key 를 줄바꿈으로 이은 글자(고른 사람의 기둥 · 없으면 '')
  * @param {string} tints  판 색 — «판 id ⇥ css 색 ⇥ 1(고름)|0(평소)» 을 줄바꿈으로 이은 글자(없으면 ''). 색은 스쿼드 색(데이터)이나 토큰이다
  * @param {string} lift  떠오를 판 — «판 id ⇥ 뜨는 높이(바닥 단위) ⇥ 그 위 기둥 key 들(쉼표)» (없으면 '')
+ * @param {string} fades  끌어 놓기 동안 흐리게 할 것 — «n(판)|t(기둥) ⇥ id ⇥ 짙기(0~1)» 을 줄바꿈으로 이은 글자(없으면 '')
+ * @param {string} grow  방금 배정돼 아래에서 자랄 기둥 — «기둥 key ⇥ 몇 번째» (없으면 '')
  * @param {(on: boolean, introMs?: number) => void} onReady  3D 그림이 준비되면 true — 무대가 SVG 의 몸을 숨긴다.
  *   introMs 는 들어오는 움직임(판이 올라오고 기둥이 자람)이 끝나기까지의 시간 — 그동안 무대는 이름표를 감춘다
  */
-export default function SquadPillarScene3D({ svgRef, model, side, shapeSide, plates, playing, flightRef, projRef, dimKeys = '', flowKeys = '', tints = '', lift = '', onReady }) {
+export default function SquadPillarScene3D({ svgRef, model, side, shapeSide, plates, playing, flightRef, projRef, dimKeys = '', flowKeys = '', tints = '', lift = '', fades = '', grow = '', onReady }) {
   const canvasRef = useRef(null);
   const ctrlRef = useRef(null);
   const propsRef = useRef(null);
@@ -60,7 +62,7 @@ export default function SquadPillarScene3D({ svgRef, model, side, shapeSide, pla
     el.style.color = '';
     return out;
   };
-  const pack = () => ({ model, side, shapeSide, plates, playing, dim: dimKeys ? new Set(dimKeys.split('\n')) : null, flow: flowKeys ? new Set(flowKeys.split('\n')) : null, tint: tintMap() });
+  const pack = () => ({ model, side, shapeSide, plates, playing, dim: dimKeys ? new Set(dimKeys.split('\n')) : null, flow: flowKeys ? new Set(flowKeys.split('\n')) : null, tint: tintMap(), fade: fades ? new Map(fades.split('\n').map((v) => { const [kind, id, o] = v.split('\t'); return [`${kind}:${id}`, Number(o)]; })) : null, grow });
   // 지금 값 — 장면이 늦게 뜬 뒤 첫 그림에 쓴다
   useEffect(() => { propsRef.current = pack; });
 
@@ -137,7 +139,9 @@ export default function SquadPillarScene3D({ svgRef, model, side, shapeSide, pla
   useEffect(() => {
     ctrlRef.current?.set(pack());
     // pack 은 아래 값으로만 달라진다
-  }, [model, side, shapeSide, plates, playing, dimKeys, flowKeys, tints]);
+  }, [model, side, shapeSide, plates, playing, dimKeys, flowKeys, tints, fades]);
+  // 자랄 기둥은 새 모델이 온 때(위 effect) 자란다 — 여기서는 이름만 먼저 넘긴다
+  useEffect(() => { ctrlRef.current?.grow(grow); }, [grow]);
 
   const liftRef = useRef(lift);
   const sendLift = () => {

@@ -165,6 +165,15 @@ export default function SquadCanvas({
   /** 할당 편집 버튼 노출 여부 (hr_admin·manager). */
   canEditAssignments = false,
   /**
+   * «한눈에» 무대에서 사람을 끌어 놓아 배정 — `({ userId, name, squadId, projectId, viaSquadId, withSquad }) => Promise<{ status, message?, squadSaved? }>`.
+   * status: ok · gone(창을 닫고 호스트가 알린다) · forbidden · blocked(다시 눌러도 안 된다) · failed(다시 시도). 안 주면 끌 수 없다(§5-7-A · PW-3890)
+   */
+  onStageAssign,
+  /** 저장을 기다리다 창이 사라진 뒤의 실패 글 — `(message) => void` */
+  onStageAssignNotice,
+  /** 확인 창의 «원장에서 계획 정하기» — `(projectId) => void` */
+  onOpenProjectResource,
+  /**
    * 읽기 모드의 멤버 0명 카드에 [+ 멤버를 추가하세요]를 둘지 — hr_admin · manager 만(조직도 스쿼드 정책서 §4 · §6 · PW-3330).
    * 누르면 툴바 [편집]과 같이 편집 모드로 들어가면서 그 카드의 [+ 팀원 추가] 창을 바로 연다(정책서 v3.82 §6 · PW-3526).
    * 0명 스쿼드엔 리드가 없어 리드 자격으로는 열리지 않는다.
@@ -935,6 +944,14 @@ export default function SquadCanvas({
     setView(next);
   };
   const showGraph = view === 'graph' && squads.length > 0;
+  // «한눈에» 끌어 놓기(§5-7-A) — 카드 편집 모드와 상관없이 ③ 배정 권한으로만 가른다. 놓을 곳이 하나도 없는 사람에게는 무대가 종전 그대로다
+  const canAssignSquad = useCallback((squadId, userId) => squadAxisOf(squadId) || inScope(userId), [squadAxisOf, inScope]);
+  const canDropSomewhere = !!onStageAssign && squads.some((sq) => ['planned', 'active'].includes(sq.status)
+    && (squadAxisOf(sq.id) || hasOrgAxis || (sq.projects || []).some((p) => p.status !== 'done' && (p.linkedSquads || []).some((l) => l.canAssign))));
+  const stageAssign = useMemo(
+    () => (canDropSomewhere ? { canAssignSquad, onAssign: onStageAssign, onNotice: onStageAssignNotice, onOpenProject: onOpenProjectResource } : null),
+    [canDropSomewhere, canAssignSquad, onStageAssign, onStageAssignNotice, onOpenProjectResource],
+  );
   const showStage = view === 'stage' && squads.length > 0 && !error;
   const viewOnly = showGraph || showStage;
   // 보기 전환 — 카드·그림에서는 설명 줄 오른쪽, «한눈에»에서는 무대 머리줄에 선다
@@ -1542,6 +1559,7 @@ export default function SquadCanvas({
                   onOpenMine={openMineFromStage}
                   onOpenProfile={onMemberClick}
                   focusMine={stageFocus}
+                  assign={stageAssign}
                   dimension={stageDim}
                   onDimensionChange={changeStageDim}
                   onDone={() => setStagePlay(false)}

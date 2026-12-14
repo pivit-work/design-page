@@ -2153,6 +2153,33 @@
 .sq-pillar-dim { backdrop-filter: blur(20px); }
 /* 다크 — 고르지 않은 칸 글자(text-tertiary #76797f)가 무대 그림 위에서 묻혔다. 옆 도구 단추 아이콘처럼 밝게(text-primary). 고른 칸은 indicator 가 가른다 */
 [data-theme="dark"] .sq-pillar-dim .seg-item:not(.is-active) { color: var(--text-primary); }
+/* 끌어 놓아 배정(§5-7-A · pivit-work PW-3890) — 디자이너 원본이 없다. 확인 창 = 배정 편집 창(.sq-pop) · 놓기 목록 = 카드 메뉴(.sq-menu) ·
+   이름표 = 사람 카드(.sq-pillar-hovercard)의 바탕 · 그림자 토큰 */
+.sq-pillar.can-drop .sq-pillar-token, .sq-pillar.can-drop .sq-pillar-tag { cursor: grab; }
+.sq-pillar-tag { cursor: pointer; }
+.sq-pillar.is-carrying, .sq-pillar.is-carrying * { cursor: grabbing !important; }
+.sq-drop-plate { fill: none; stroke: var(--border-brand); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.sq-drop-plate.is-over { stroke-width: 4; }
+.sq-pillar-lift.is-growing { transform-box: fill-box; transform-origin: 50% 100%; animation: sq-pillar-grow 300ms cubic-bezier(0.215, 0.61, 0.355, 1); }
+@keyframes sq-pillar-grow { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .sq-pillar-lift.is-growing { animation: none; } }
+.sq-drop-person { position: fixed; z-index: 6; display: grid; max-width: 280px; padding: var(--spacing-md) var(--spacing-lg); border-radius: var(--radius-md); background: var(--bg-quaternary); box-shadow: var(--shadows-shadow3xl); pointer-events: none; font-size: 12px; line-height: 18px; color: var(--text-secondary); }
+.sq-drop-person b { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-primary); }
+.sq-drop-list { position: fixed; z-index: 5; max-width: 320px; max-height: 320px; overflow-y: auto; }
+.sq-drop-row { display: flex; align-items: center; gap: var(--spacing-md); }
+.sq-drop-row.is-over:not(.is-disabled) { background: var(--alpha-black-3); }
+.sq-drop-row.is-disabled { color: var(--text-tertiary); }
+.sq-drop-row .sq-menu-hint { color: var(--text-secondary); }
+.sq-drop-row-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sq-drop-row .sq-menu-hint { flex: none; }
+.sq-drop-pop { position: fixed; z-index: 5; width: 340px; }
+.sq-drop-pop .sq-pop-title { overflow-wrap: anywhere; }
+.sq-drop-pop .sq-pop-desc { margin: 0; overflow-wrap: anywhere; }
+.sq-drop-pop .sq-pop-body { padding-top: var(--spacing-xs); padding-bottom: var(--spacing-3xl); }
+.sq-drop-error { margin: 0; font-size: 14px; line-height: 20px; color: var(--text-error-primary); overflow-wrap: anywhere; }
+.sq-drop-link { display: inline-flex; align-items: center; gap: var(--spacing-xs); justify-self: start; align-self: flex-start; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text-secondary); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.sq-drop-actions { display: flex; justify-content: flex-end; gap: var(--spacing-md); }
+[data-theme="dark"] .sq-drop-person { background: var(--bg-tertiary); }
 .sq-pillar-plates, .sq-pillar-labels { transition: opacity 380ms; }
 .sq-pillar-node { cursor: pointer; }
 .sq-pillar-token { cursor: pointer; transition: opacity 150ms; }

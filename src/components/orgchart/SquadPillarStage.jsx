@@ -25,6 +25,9 @@ import Tooltip from '../shared/Tooltip.jsx';
 import { useFillToBottom, useHoldInPlace, isAutoCentered, isOrgChromeMoving, ORG_CHROME_SHIFT_EVENT } from './orgChrome.js';
 import { isWheelTakenByChrome } from '../shared/pageOnlyWheel.js';
 import SquadPillarScene3D from './SquadPillarScene3D.jsx';
+import useSquadDrop from './useSquadDrop.js';
+import SquadDropLayer from './SquadDropLayer.jsx';
+import { judgeSquadDrop } from './squadDropRules.js';
 import {
   PILLAR,
   PILLAR_CHIPS,
@@ -183,9 +186,12 @@ const PILLAR_LINK_PX_MAX = 2.0;
 /** 점선 굵기의 길이 방향 배율 — 가운데는 MID 배, 양 끝(기둥 쪽)은 END 배. 사이는 사인 곡선으로 부드럽게 잇는다 */
 const PILLAR_LINK_MID = 1.5;
 const PILLAR_LINK_END = 0.3;
+/** 끌어 놓기(§5-7-A) — 집은 사람의 기둥 · 놓을 수 없는 판을 이만큼만 보인다 */
+const DROP_SELF_FADE = 0.35;
+const DROP_PLATE_FADE = 0.4;
 
 /** 판 앞 글자 — 이름만(스쿼드는 색 상자 + 이름 · 받침은 층 이름 + 이름). 판이 놓인 바닥에 판과 같은 방향으로 눕는다 */
-const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ0, part = 'all', room = Infinity }) {
+const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ0, part = 'all', room = Infinity, fade }) {
   const barId = `pl-bar-${useId().replace(/:/g, '')}`;
   // 글자의 가로는 바닥 x 축, 세로는 바닥 y 축 — 세워진 옆면이 아니라 바닥에 누운 글자다.
   // 카메라를 돌려 x 축이 화면 왼쪽을 향하면 글자가 뒤집히므로, 맞은편 가장자리로 옮겨 반 바퀴 돌려 놓는다
@@ -222,7 +228,7 @@ const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ
     );
   }
   // part — 'bar' 는 달성률 막대만(무대가 기둥 뒤로 가리는 묶음에 따로 모은다), 'text' 는 막대를 뺀 이름만
-  if (part === 'bar') return bar ? <g transform={tf} pointerEvents="none">{bar}</g> : null;
+  if (part === 'bar') return bar ? <g transform={tf} pointerEvents="none" opacity={fade}>{bar}</g> : null;
   if (part === 'text') bar = null;
   // 판 앞변 폭 안으로 맞춘 이름(PW-3864) — 판 이름끼리 · 옆 판 자리로 넘어가지 않는다
   const fit = fitPlateLabel(n, name, textW, room);
@@ -248,7 +254,7 @@ const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ
       </text>
     );
   }
-  return <g transform={tf} pointerEvents="none" data-pillar-label={n.id} data-pillar-label-cut={fit.cut || (n.layer && !fit.layer) ? '' : undefined}>{body}</g>;
+  return <g transform={tf} pointerEvents="none" opacity={fade} data-pillar-label={n.id} data-pillar-label-cut={fit.cut || (n.layer && !fit.layer) ? '' : undefined}>{body}</g>;
 });
 
 /** 기둥 하나(조각 하나). side = 그 기둥이 그려지는 쪽의 모양 */
@@ -527,6 +533,9 @@ export default function SquadPillarStage({
   // renderAvatar(person, size) — 사람 카드 머리의 사진 동그라미. 앱이 넘긴다(안 주면 이름만)
   renderAvatar = null,
   dimension, defaultDimension = '3d', onDimensionChange,
+  // 끌어 놓아 배정(§5-7-A · pivit-work PW-3890) — { canAssignSquad(squadId, userId), onAssign, onNotice, onOpenProject }.
+  // 놓을 곳이 하나도 없는 사람에게는 안 준다(null) — 무대가 종전 그대로다
+  assign = null,
 }) {
   const L = useOrgLabels();
   const uid = useId().replace(/:/g, '');
@@ -1198,6 +1207,29 @@ export default function SquadPillarStage({
     return () => el.removeEventListener('wheel', onWheel);
   }, [commitPinch]);
 
+  // ── 사람을 끌어 판 · 프로젝트에 놓아 배정 (§5-7-A) ──
+  const dropOn = !!assign && view === 'squad' && !playing;
+  const drop = useSquadDrop({
+    enabled: dropOn, dim, scrollRef, svgRef, model, squads, proj, vb: VB, canAssignSquad: assign?.canAssignSquad,
+    onHold: () => { flyRef.current++; },
+    onPick: () => { recenter.current = false; hideCard(); setHov(null); setSel(null); armLift(null); },
+    onMoveStage: () => { recenter.current = false; },
+  });
+  const carry = dropOn ? drop.carry : null;
+  // 새로 선 기둥 하나만 아래에서 자란다 — 값 끝의 수는 같은 자리에 다시 배정해도 한 번 더 자라게 한다
+  const [grow, setGrow] = useState({ key: '', n: 0 });
+  const onGrow = useCallback((key) => setGrow((cur) => ({ key, n: cur.n + 1 })), []);
+  const dropMarks = useMemo(() => {
+    if (!carry || carry.phase === 'back') return { ok: [], plates: new Set(), tokens: new Map() };
+    const self = tokens.filter((t) => t.x.id === carry.pid).map((t) => [t.key, DROP_SELF_FADE]);
+    if (carry.phase === 'ask') return { ok: nodes.filter((n) => n.squad?.id === drop.ask?.squadId), plates: new Set(), tokens: new Map(self) };
+    const ok = nodes.filter((n) => n.squad && judgeSquadDrop(drop.squadById.get(n.squad.id) ?? n.squad, carry.pid, assign.canAssignSquad).ok);
+    const okIds = new Set(ok.map((n) => n.id));
+    const plates = new Set(nodes.filter((n) => !okIds.has(n.id)).map((n) => n.id));
+    return { ok, plates, tokens: new Map([...tokens.filter((t) => plates.has(t.squadPlateId)).map((t) => [t.key, DROP_PLATE_FADE]), ...self]) };
+  }, [carry, drop.ask, drop.squadById, nodes, tokens, assign]);
+  const fades = [...[...dropMarks.plates].map((id) => `n\t${id}\t${DROP_PLATE_FADE}`), ...[...dropMarks.tokens].map(([key, o]) => `t\t${key}\t${o}`)].join('\n');
+
   // ── 끌기 — 끌어서 옮긴 것은 누른 것으로 치지 않는다 ──
   const onDown = (e) => {
     const el = scrollRef.current;
@@ -1218,6 +1250,7 @@ export default function SquadPillarStage({
       return;
     }
     if (e.button !== 0) return;
+    if (drop.press(e)) return; // 사람을 누르고 끌면 무대가 아니라 사람이 움직인다
     flyRef.current++;
     // 창이 펴지며 그림을 «제자리» 이동으로 올려 둔 채면 스크롤이 0 이어도 그림 위쪽이 판 밖이라 끌어내려도 안 나왔다(PW-3864 리뷰) —
     // 끌기 전에 그 이동을 둘레 여백 · 스크롤로 바꿔 둔다(화면 자리는 그대로 · 휠 확대가 멎을 때와 같은 셈)
@@ -1345,7 +1378,7 @@ export default function SquadPillarStage({
     return key ? tokens.find((t) => t.key === key) : null;
   };
   const onOver = (e) => {
-    if (playing || drag.current?.moved || pinch.current) return; // 집는 동안 그림이 마우스 밑을 지나가도 다시 그리지 않는다
+    if (playing || drag.current?.moved || pinch.current || drop.active()) return; // 집는 동안 그림이 마우스 밑을 지나가도 다시 그리지 않는다
     const tk = tokenAt(e.target);
     const pid = tk ? tk.x.id : null;
     if (pid !== hov) setHov(pid);
@@ -1358,7 +1391,7 @@ export default function SquadPillarStage({
   };
   const onLeave = () => { setHov(null); hideCard(); armLift(null); };
   const onClick = (e) => {
-    if (drag.current?.moved || playing) return;
+    if (drag.current?.moved || playing || drop.justDropped()) return;
     const tk = tokenAt(e.target);
     if (tk) {
       if (view === 'squad' && isMine(tk) && onOpenMine) { openMine(tk); return; }
@@ -1512,7 +1545,7 @@ export default function SquadPillarStage({
   const hasMine = !!currentUserId && tokens.some((t) => isMine(t));
 
   return (
-    <div className={`sq-pillar${far ? ' is-far' : ''}${solid ? ' is-3d' : ''}${intro ? ' is-intro' : ''}`} data-testid="squad-pillar-stage" onMouseDownCapture={flushPinch} data-phase={playing ? 'play' : 'done'} data-side={view} data-zoom={z.toFixed(2)}>
+    <div className={`sq-pillar${far ? ' is-far' : ''}${solid ? ' is-3d' : ''}${intro ? ' is-intro' : ''}${dropOn ? ' can-drop' : ''}${carry?.phase === 'drag' ? ' is-carrying' : ''}`} data-testid="squad-pillar-stage" onMouseDownCapture={flushPinch} data-phase={playing ? 'play' : 'done'} data-side={view} data-zoom={z.toFixed(2)}>
       <div className="sq-pillar-head">
         <div className="sq-pillar-head-lead">
         {headStart}
@@ -1619,7 +1652,7 @@ export default function SquadPillarStage({
         </div>
         <SquadPillarScene3D
           svgRef={svgRef} model={model} side={view} shapeSide={shapeSide} plates={platesUp}
-          playing={playing} flightRef={flight} projRef={projRef} dimKeys={dimKeys} flowKeys={flowKeys} tints={tints} lift={liftProp} onReady={onSceneReady}
+          playing={playing} flightRef={flight} projRef={projRef} dimKeys={dimKeys} flowKeys={flowKeys} tints={tints} lift={liftProp} fades={fades} grow={grow.key ? `${grow.key}\t${grow.n}` : ''} onReady={onSceneReady}
         />
         <div
           ref={scrollRef}
@@ -1629,7 +1662,7 @@ export default function SquadPillarStage({
           onMouseMove={onMove}
           onMouseUp={onUp}
           onMouseLeave={onUp}
-          onContextMenu={(e) => { if (solid) e.preventDefault(); }}
+          onContextMenu={(e) => { if (solid || drop.active()) e.preventDefault(); }}
         >
           <div ref={pinchBox} className="sq-pillar-live" style={barsClear && barsH ? { paddingTop: barsH } : undefined}>
           <svg
@@ -1667,7 +1700,7 @@ export default function SquadPillarStage({
             {['org', 'squad'].map((s) => (
               <g key={s} className="sq-pillar-plates" data-side={s} style={{ opacity: platesUp === s ? 1 : 0, pointerEvents: platesUp === s && !playing ? 'auto' : 'none' }}>
                 {flattenNodes(s === 'squad' ? model.sTree : model.oTree).map((n) => (
-                  <g key={n.id} data-pillar-node={n.id} className="sq-pillar-node">
+                  <g key={n.id} data-pillar-node={n.id} className="sq-pillar-node" style={s === 'squad' && dropMarks.plates.has(n.id) ? { opacity: DROP_PLATE_FADE } : undefined}>
                     <title>{n.squad
                       ? `${n.squad.name} · ${n.info?.project ? `${n.info.project.name} ${n.info.project.progress ?? 0}%` : L('squad.pillar.noProject')}`
                       : nodeName(n)}</title>
@@ -1676,6 +1709,12 @@ export default function SquadPillarStage({
                 ))}
               </g>
             ))}
+            {/* 놓을 수 있는 판 테두리 — 앞에 선 기둥이 가린다 */}
+            {dropMarks.ok.length > 0 && (
+              <g pointerEvents="none" mask={solid ? `url(#${barMaskId})` : undefined} data-testid="squad-drop-plates">
+                {dropMarks.ok.map((n) => <path key={n.id} data-drop-plate={n.squad.id} className={`sq-drop-plate${drop.overId === n.id ? ' is-over' : ''}`} d={roundPath(n.ax, n.ay, n.w, n.d, 8, n.top, proj.iso)} />)}
+              </g>
+            )}
             <g data-testid="squad-pillar-tokens">
               {drawn.map((t) => {
                 const p = at(t, view);
@@ -1689,12 +1728,12 @@ export default function SquadPillarStage({
                     data-mine={mine ? 'true' : undefined}
                     className={`sq-pillar-token${mine ? ' is-mine' : ''}`}
                     transform={playing ? playStartOf(t.key, p) : translate(p.x, p.y, p.z, proj.iso)}
-                    style={{ opacity: playing ? 1 : matcher ? (on ? 1 : 0.13) : (t.a ? 1 : 0.6) }}
+                    style={{ opacity: playing ? 1 : dropMarks.tokens.get(t.key) ?? (matcher ? (on ? 1 : 0.13) : (t.a ? 1 : 0.6)) }}
                     role="button"
                     tabIndex={playing ? -1 : 0}
                     aria-label={mine ? L('squad.pillar.mineAria', { name: nameOf(t.x), squad: t.a.squad.name }) : nameOf(t.x)}
                   >
-                    <g className="sq-pillar-lift" style={liftKeys.has(t.key) ? liftStyle : undefined}>
+                    <g className={`sq-pillar-lift${grow.key === t.key ? ' is-growing' : ''}`} style={liftKeys.has(t.key) ? liftStyle : undefined}>
                       {flat
                         ? <PillarFlat tk={t} side={shapeSide} />
                         : <Pillar tk={t} side={shapeSide} gradId={gradId} hatchId={hatchId} unsetOn ghost={solid} kz={proj.kz} />}
@@ -1717,7 +1756,7 @@ export default function SquadPillarStage({
             </g>
             {['org', 'squad'].map((s) => (
               <g key={s} className="sq-pillar-labels" style={{ opacity: platesUp === s ? 1 : 0 }}>
-                {flattenNodes(s === 'squad' ? model.sTree : model.oTree).map((n) => <PlateLabel key={n.id} n={n} name={nodeName(n)} ghost={solid} proj={proj} part={solid ? 'text' : 'all'} room={labelRooms.get(n.id)} />)}
+                {flattenNodes(s === 'squad' ? model.sTree : model.oTree).map((n) => <PlateLabel key={n.id} n={n} name={nodeName(n)} ghost={solid} proj={proj} part={solid ? 'text' : 'all'} room={labelRooms.get(n.id)} fade={s === 'squad' && dropMarks.plates.has(n.id) ? DROP_PLATE_FADE : undefined} />)}
               </g>
             ))}
             {/* 3D 무대의 달성률 막대 — 바닥에 누운 것이라 앞 판에 선 기둥이 가린다(막대가 기둥을 덮지 않는다) */}
@@ -1735,7 +1774,7 @@ export default function SquadPillarStage({
                   )}
                 </mask>
                 <g className="sq-pillar-labels" mask={`url(#${barMaskId})`} style={{ opacity: platesUp === 'squad' ? 1 : 0 }}>
-                  {flattenNodes(model.sTree).map((n) => <PlateLabel key={n.id} n={n} name={nodeName(n)} ghost proj={proj} part="bar" />)}
+                  {flattenNodes(model.sTree).map((n) => <PlateLabel key={n.id} n={n} name={nodeName(n)} ghost proj={proj} part="bar" fade={dropMarks.plates.has(n.id) ? DROP_PLATE_FADE : undefined} />)}
                 </g>
               </>
             )}
@@ -1753,7 +1792,7 @@ export default function SquadPillarStage({
                       className={`sq-pillar-tag${lead || mine ? '' : ' is-name'}${on ? ' is-lit' : ''}${folded.has(t.key) ? ' is-folded' : ''}${!mine && currentUserId && t.x.id === currentUserId ? ' is-me' : ''}`}
                       data-pillar-tag={t.key}
                       transform={`translate(0 ${(-(lifts.get(t.key) || 0)).toFixed(1)}) scale(${tagK.toFixed(3)})`}
-                      style={{ opacity: matcher ? (on ? 1 : 0.1) : 1, pointerEvents: 'auto', cursor: 'pointer' }}
+                      style={{ opacity: dropMarks.tokens.get(t.key) ?? (matcher ? (on ? 1 : 0.1) : 1), pointerEvents: 'auto' }}
                     >
                       <Tag tk={t} side={view} name={nameOf(t.x)} mine={mine} L={L} picked={sel?.type === 'person' && sel.id === t.x.id} pickFill={`url(#${pickGradId})`} flat={flat} />
                     </g>
@@ -1801,10 +1840,17 @@ export default function SquadPillarStage({
         <span className="sq-pillar-legend-item"><b>{L(atSquad ? (flat ? 'squad.pillar.legendBandFlat' : 'squad.pillar.legendBand') : 'squad.pillar.legendDiv')}</b></span>
         {atSquad && model.layers > 0 && <span className="sq-pillar-legend-item">{L('squad.pillar.legendLayers', { layers: groupLevelNames.slice(0, model.layers).join('·') })}</span>}
         {atSquad && hasMine && <span className="sq-pillar-legend-item">{L('squad.pillar.legendMine')}</span>}
+        {atSquad && assign && <span className="sq-pillar-legend-item" data-testid="squad-drop-hint">{L('squad.drop.hint')}</span>}
       </div>
       <div className="sq-pillar-hovercard" ref={cardRef} aria-hidden data-testid="squad-pillar-hovercard">
         {hovPerson && personCard(hovPerson, false)}
       </div>
+      {dropOn && (
+        <SquadDropLayer
+          drop={drop} squads={squads} personById={personById} nameOf={nameOf} assign={assign} onGrow={onGrow}
+          unitOf={(x) => x?.person?.unitName || unitName({ kind: x?.person?.unitKind })}
+        />
+      )}
     </div>
   );
 }

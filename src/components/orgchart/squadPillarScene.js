@@ -613,7 +613,7 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
     });
   }
 
-  const state = { model: null, side: 'squad', shapeSide: 'squad', plates: 'squad', playing: false, dim: null, tint: null, flow: null };
+  const state = { model: null, side: 'squad', shapeSide: 'squad', plates: 'squad', playing: false, dim: null, tint: null, flow: null, fade: null, grow: '' };
   // 받침(묶음 층 · 본부) — 그 묶음 색을 옅게 탄 몸. 위에 선 판(흰색)과 층이 갈린다
   const stepMats = new Map();
   const stepMat = (c) => {
@@ -640,6 +640,22 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
       foot: fadeTo.clone().lerp(base, strong ? 0.6 : 0.26),
     };
   };
+  // 끌어 놓기 동안의 흐림 — 몸 재질을 같은 모양의 비치는 재질로 바꾼다. 그림자 · 비친 그림은 걷는다(몸은 비치는데 그림자만 짙게 남는다)
+  const fadedMats = new Map();
+  const fadedOf = (m, k) => {
+    const id = `${m.uuid}:${k}`;
+    if (!fadedMats.has(id)) {
+      const c = m.clone();
+      c.transparent = true; c.opacity = m.opacity * k;
+      fadedMats.set(id, c);
+    }
+    return fadedMats.get(id);
+  };
+  const fadeMeshes = (list, k) => list.filter((o) => !o.material.isMeshBasicNodeMaterial && !o.material.opacityNode).map((o) => {
+    o.material = fadedOf(o.material, k);
+    o.castShadow = false; o.receiveShadow = false;
+    return o;
+  });
   const tokenMesh = new Map(); // key → [meshes]
   let disposed = false;
   let movedAt = 0; let samples = 0; let revealed = false; let camDirty = false;
@@ -837,12 +853,23 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
     liftStale = false;
   }
 
+  const GROW_MS = 300;
+  const growing = { key: '', at: 0, o: null };
+  function stepGrow(now) {
+    if (!growing.o) return;
+    const u = clamp01((now - growing.at) / GROW_MS);
+    growing.o.scale.y = Math.max(0.001, 1 - (1 - u) ** 3);
+    dirty = true;
+    if (u >= 1) { growing.o = null; growing.key = ''; }
+  }
+
   function rebuild() {
     content.clear();
     tokenMesh.clear();
     plateBody.clear();
     liftStale = true;
     introItems.length = 0;
+    growing.o = null;
     const { model, side, shapeSide, plates, dim, flow } = state;
     flowing = false;
     if (!model) return;
@@ -859,7 +886,9 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
     const sx0 = Math.min(...sxs); const sxSpan = Math.max(1, Math.max(...sxs) - sx0);
     const delayOf = new Map(tops.map((n) => [n, ((sxOf(n) - sx0) / sxSpan) * INTRO.spread]));
     const topOf = (n) => { let c = n; while (parentOf.get(c) && parentOf.get(c).kind !== 'root') c = parentOf.get(c); return c; };
-    flattenNodes(tree).forEach((n) => plateMeshes(n, parentOf.get(n)).forEach((o, i) => {
+    const { fade } = state;
+    const platesOf = (n) => { const ms = plateMeshes(n, parentOf.get(n)); const k = fade?.get(`n:${n.id}`); return k ? fadeMeshes(ms, k) : ms; };
+    flattenNodes(tree).forEach((n) => platesOf(n).forEach((o, i) => {
       content.add(o);
       if (i === 0) plateBody.set(n.id, { o, y: o.position.y }); // 첫 메시가 판의 몸 — 그림자는 바닥에 남는다
       else if (i === 1) plateBody.get(n.id).shade = { o, x: o.position.x, z: o.position.z }; // 바닥 그림자 — 판이 뜬 만큼 해 반대쪽으로 밀린다
@@ -885,9 +914,16 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
       g.userData.baseY = p.z;
       const fl = !!flow && flow.has(tk.key) && !(dim && dim.has(tk.key));
       if (fl && tk.a && !tk.a.unset) flowing = true;
-      tokenMeshes(tk, shapeSide, dim ? dim.has(tk.key) : false, fl, plateClipOf(p)).forEach((o) => g.add(o));
+      const meshes = tokenMeshes(tk, shapeSide, dim ? dim.has(tk.key) : false, fl, plateClipOf(p));
+      const k = fade?.get(`t:${tk.key}`);
+      (k ? fadeMeshes(meshes, k) : meshes).forEach((o) => g.add(o));
       content.add(g);
       tokenMesh.set(tk.key, g);
+      // 방금 배정된 기둥 — 처음 선 순간부터 GROW_MS 동안 자란다. 그 사이 다시 지어도 시각으로 이어 간다
+      if (motion && !introOn && growing.key === tk.key) {
+        if (!growing.at) growing.at = performance.now();
+        growing.o = g;
+      }
       if (introOn) {
         const top = tops.find((n) => p.x >= n.ax && p.x <= n.ax + n.w && p.y >= n.ay && p.y <= n.ay + n.d);
         const d = top ? delayOf.get(top) : clamp01((p.x - p.y - sx0) / sxSpan) * INTRO.spread;
@@ -1004,6 +1040,7 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
     }
     if (moved) fitShadow();
     stepIntro(performance.now());
+    stepGrow(performance.now());
     stepFlow(performance.now());
     stepPulse(performance.now());
     const flight = state.playing ? getFlight() : null;
@@ -1072,6 +1109,8 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
     },
     /** 떠오를 판 — { id: 판 id, keys: 그 위 기둥 key 들, dz: 뜨는 높이(바닥 단위) } · 없으면 null(내려앉는다) */
     lift(next) { setLift(next); },
+    /** 다음 모델에 새로 설 기둥 — «key ⇥ 몇 번째». 그 기둥이 서는 순간 아래에서 자란다 */
+    grow(next) { growing.key = next ? next.split('\t')[0] : ''; growing.at = 0; growing.o = null; },
     dispose() {
       disposed = true;
       cancelAnimationFrame(raf);
@@ -1081,6 +1120,7 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
       Object.values(mat).forEach((m) => { m.map?.dispose(); m.dispose(); });
       tintMaterial.dispose();
       stepMats.forEach((m) => m.dispose());
+      fadedMats.forEach((m) => m.dispose());
       pulseMats.forEach((m) => m.dispose());
       sky.dispose();
       renderer.dispose();
