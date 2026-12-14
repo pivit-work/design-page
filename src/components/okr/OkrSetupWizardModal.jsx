@@ -472,10 +472,10 @@ export default function OkrSetupWizardModal({
     try {
       const res = await onDraftNarrative(scope, targetId);
       const text = (res?.narrative ?? '').slice(0, NARRATIVE_MAX);
-      if (text.trim()) {
-        setNarrative(text);
-        setNarrativeAi('draft');
-      }
+      // 빈 글이 오면 실패로 본다 — 버튼만 조용히 돌아오지 않게(okr-policy §2I.3 «실패 → 토스트»).
+      if (!text.trim()) throw new Error('empty narrative');
+      setNarrative(text);
+      setNarrativeAi('draft');
     } catch (err) {
       // 칸은 그대로 둔다 — 직접 써서 진행할 수 있다. 앱이 토스트로 알리면 창 안 글을 겹치지 않는다.
       if (!isNotifiedFailure(err) && !onAiError?.('narrative', err)) setError(L.narrativeFailed);
@@ -662,7 +662,7 @@ export default function OkrSetupWizardModal({
                 <button type="button" className="okr-ghost-btn" onClick={() => setAskReplace(false)}>{L.narrativeReplaceCancel}</button>
               </div>
             )}
-            <textarea readOnly={readOnly}
+            <textarea readOnly={readOnly || narrativeLoading}
               className={`okr-textarea okr-wz-textarea${narrativeDraftClass}`}
               value={narrative}
               maxLength={NARRATIVE_MAX}
