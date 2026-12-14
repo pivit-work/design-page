@@ -103,6 +103,8 @@ function customMinutes(raw) {
  *   `disabled` = 그 매니저에게 대기 신청이 있어 고를 수 없다(대기는 매니저마다 1건). 빈 배열이면 «지금 신청을 받을
  *   매니저가 없습니다»를 보이고 보낼 수 없다(U6). 주지 않으면 `managerName` 한 사람 그대로다.
  * @param {string|null} [props.upcomingLabel] 잡아 둔 1on1 일시 글자 — 있으면 안내 한 줄(신청은 막지 않는다)
+ * @param {Date} [props.defaultDate] 처음 날짜 — 호스트 앱은 «사용자 시간대의 내일»을 넘긴다(예약 창과 같다 · PW-3856). 없으면 브라우저의 내일.
+ * @param {(date: Date) => ({start: string, end: string}|null)} [props.workHoursFor] 그날 본인 근무 시간 — 시각 목록을 자른다(PW-3856). 없으면 48개.
  * @param {(data: {text: string, wish: 'manager'|'week'|'pick', date: Date|null, time24: string|null, durationMin: number|null, managerId: string|null}) => Promise<void>|void} props.onSubmit
  *   `managerId` 는 고른 받는 사람(`recipients` 를 줬을 때만 · 아니면 null).
  */
@@ -119,15 +121,16 @@ export default function MemberRequestModal({
   baseUrl = '',
   isPastStart = isPastLocal,
   workHoursFor,
+  defaultDate,
 }) {
   const L = { ...DEFAULT_LABELS, ...(labels || {}) };
   const [text, setText] = useState('');
   const [wish, setWish] = useState('manager');
-  const [date, setDate] = useState(tomorrow);
+  const [date, setDate] = useState(() => defaultDate ?? tomorrow());
   const [dateOpen, setDateOpen] = useState(false);
   // 처음 시각 10:00 이 처음 날짜(내일)의 근무 시간 목록에 없으면 목록의 첫 시각으로 연다(spec §13-10).
   const [time, setTime] = useState(() => {
-    const first = workHourSlots(workHoursFor?.(tomorrow()));
+    const first = workHourSlots(workHoursFor?.(defaultDate ?? tomorrow()));
     return first && !first.includes('10:00') ? first[0] : '10:00';
   });
   const [timeOpen, setTimeOpen] = useState(false);
