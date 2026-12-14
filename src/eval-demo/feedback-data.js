@@ -102,10 +102,20 @@ export const MY_INCOMING = [
 export const TEAM = {
   summary: { requests: 3, noFeedback: 1, overdue: 2, normal: 1 },
   members: [
-    { id: 'm4', name: '최유진', role: 'Data Analyst', lastFeedbackAt: null, daysSince: null, pendingRequests: 0 },
-    { id: 'm1', name: '박지호', role: 'Product Designer', lastFeedbackAt: '2026-02-14', daysSince: 65, pendingRequests: 1 },
-    { id: 'm3', name: '이서연', role: 'Backend Engineer', lastFeedbackAt: '2026-03-20', daysSince: 31, pendingRequests: 0 },
-    { id: 'm2', name: '최현우', role: 'Backend Engineer', lastFeedbackAt: '2026-04-02', daysSince: 18, pendingRequests: 2 },
+    { id: 'm4', name: '최유진', role: 'Data Analyst', department: '데이터팀', lastFeedbackAt: null, daysSince: null, pendingRequests: 0 },
+    { id: 'm1', name: '박지호', role: 'Product Designer', department: '디자인팀', lastFeedbackAt: '2026-02-14', daysSince: 65, pendingRequests: 1 },
+    { id: 'm3', name: '이서연', role: 'Backend Engineer', department: '개발팀', lastFeedbackAt: '2026-03-20', daysSince: 31, pendingRequests: 0 },
+    { id: 'm2', name: '최현우', role: 'Backend Engineer', department: '개발팀', lastFeedbackAt: '2026-04-02', daysSince: 18, pendingRequests: 2 },
+  ],
+  // 조직별 · 프로젝트별 묶음 (pivit-work PW-3884)
+  orgGroups: [
+    { id: 'u1', name: '디자인팀', path: '제품본부 › 디자인팀', headName: '민현식', members: [{ id: 'm1', isHead: false, isConcurrent: false }] },
+    { id: 'u2', name: '개발팀', path: '제품본부 › 개발팀', headName: '이서연', members: [{ id: 'm3', isHead: true, isConcurrent: false }, { id: 'm2', isHead: false, isConcurrent: false }, { id: 'm1', isHead: false, isConcurrent: true }] },
+  ],
+  directMemberIds: ['m4'],
+  projectGroups: [
+    { id: 'p1', name: '결제 개편', color: '#4F6AF5', status: 'active', startDate: '2026-04-01', endDate: '2026-06-30', members: [{ id: 'm1', isPo: true }, { id: 'm3', isPo: false }] },
+    { id: 'p2', name: '온보딩 개선', color: '#22A06B', status: 'planned', startDate: '2026-05-01', endDate: null, members: [{ id: 'm2', isPo: false }] },
   ],
 };
 export const TEAM_MANAGER = { name: '민현식', title: 'Engineering Manager' };

@@ -90,7 +90,7 @@ export const FEEDBACK_VIEWS = {
       {
         key: 'fbTeam',
         label: '팀 피드백',
-        options: [opt('default', '기본'), opt('empty', '팀원 0명'), opt('loading', '불러오는 중'), opt('error', '불러오기 실패')],
+        options: [opt('default', '기본 (조직별)'), opt('project', '프로젝트별'), opt('empty', '팀원 0명'), opt('loading', '불러오는 중'), opt('error', '불러오기 실패')],
       },
     ],
     render: ({ k, go }) => {
@@ -99,6 +99,7 @@ export const FEEDBACK_VIEWS = {
         <EvalFeedbackComposeCanvas
           labels={TEAM_LABELS}
           team={s === 'empty' ? { members: [], summary: { requests: 0, noFeedback: 0, overdue: 0, normal: 0 } } : TEAM}
+          teamView={s === 'project' ? 'project' : 'org'}
           teamLoading={s === 'loading'}
           teamFailed={s === 'error'}
           onRetryList={() => {}}

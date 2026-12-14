@@ -17,6 +17,7 @@ import FeedbackLengthNote from './FeedbackLengthNote.jsx';
 import Tabs from '../shared/Tabs.jsx';
 import LoadMoreButton from '../shared/LoadMoreButton.jsx';
 import MemberAiButton from '../oneonone/MemberAiButton.jsx';
+import FeedbackTeamGroups, { TeamViewSwitch } from './FeedbackTeamGroups.jsx';
 
 /**
  * EvalFeedbackComposeCanvas — 팀 피드백 (매니저 뷰, v2 재설계).
@@ -81,6 +82,7 @@ const DEFAULT_LABELS = {
   panelMeta: '',
   colMember: '팀원',
   colRole: '직무',
+  colRoleUnit: '직무 · 소속 조직',
   colLastFeedback: '마지막 피드백',
   colRequests: '받은 요청',
   colDue: '마감',
@@ -104,6 +106,20 @@ const DEFAULT_LABELS = {
   daysOver: '일 경과',
   requestChip: '요청',
   writeFeedback: '피드백 작성',
+  // 조직별 · 프로젝트별 보기 (§2.7, pivit-work PW-3884)
+  viewAria: '팀원 묶어 보기',
+  viewOrg: '조직별',
+  viewProject: '프로젝트별',
+  groupUnitHead: '조직장 {name}',
+  groupDirect: '직속 (조직 없음)',
+  groupMyMembers: '내 팀원 {count}명',
+  groupNoProject: '프로젝트 없음',
+  noProjectNote: '팀원이 배정된 진행 중 프로젝트가 없습니다.',
+  tagUnitHead: '조직장',
+  tagConcurrent: '겸직',
+  tagPo: 'PO',
+  projectPlanned: '준비중',
+  projectActive: '진행중',
   back: '팀 목록',
   periodLabel: '기간',
   // 지난 기간 옵션 뒤에 붙는 표시. 이모지 글리프를 쓰지 않는다 — 앱 저장소 규칙 (PW-1261).
@@ -258,7 +274,7 @@ function PersonMini({ name, photo, children }) {
   return (
     <span className="evfb-person">
       <Avatar name={name} text={initialOf(name)} photo={photo} size={24} className="evfb-avatar" style={{ fontSize: 'var(--font-size-text-xs)' }} />
-      {children ?? (
+      {children || (
         <span className="evfb-person-text">
           <span className="evfb-person-name">{name}</span>
         </span>
@@ -363,7 +379,7 @@ function ListLoadFailed({ L, onRetry }) {
   );
 }
 
-function TeamListScreen({ team, L, titleHelp, onSelect, loading = false, failed = false }) {
+function TeamListScreen({ team, L, titleHelp, onSelect, loading = false, failed = false, view, onChangeView, closed, onToggleGroup }) {
   // [2026-12-09 시안 feedback-team.html] 전폭 패널 한 장 — 요약 숫자 넷은 머리 오른쪽 한 줄(«이름 값»),
   // 팀원은 줄 목록(팀원 · 직무 · 마지막 피드백 · 받은 요청 · «피드백 작성 ›»). 상태는 색 글자, 줄 전체가 버튼.
   // 불러오는 동안 줄 자리 셋(§5). 못 불러왔으면 줄을 그리지 않는다 — 「팀원이 없다」로 읽히지 않게,
@@ -381,6 +397,47 @@ function TeamListScreen({ team, L, titleHelp, onSelect, loading = false, failed 
     { key: 'overdue', label: L.cardOverdue, value: s.overdue, tone: 'warning' },
     { key: 'normal', label: L.cardNormal, value: s.normal, tone: 'muted' },
   ];
+
+  const grouped = Array.isArray(team.orgGroups);
+  const renderRow = (m, { tags = [], unitName } = {}) => {
+    // 직무를 안 주는 옛 응답(role 이 없음)만 부서로 채운다.
+    const job = m.role === undefined ? m.department : m.role;
+    const noFb = m.lastFeedbackAt == null;
+    const over = !noFb && m.daysSince != null && m.daysSince >= 30;
+    const badge = noFb
+      ? { label: L.noFeedbackBadge, tone: 'is-danger' }
+      : over
+        ? { label: `${m.daysSince}${L.daysOver}`, tone: 'is-warning' }
+        : { label: `${m.daysSince}${L.daysAgo}`, tone: 'is-success' };
+    return (
+      <button
+        key={m.id}
+        type="button"
+        onClick={() => onSelect(m)}
+        data-testid={`fbmgr-member-${m.id}`}
+        className="evfb-row-btn"
+      >
+        <span className="evfb-row-grid evfb-team-cols">
+          <PersonMini name={m.name} photo={m.avatar}>
+              {tags.length > 0 && (
+                <>
+                  <span className="evfb-person-name">{m.name}</span>
+                  {tags.map((tag) => <Chip key={tag} tone="neutral" className="evfb-person-tag">{tag}</Chip>)}
+                </>
+              )}
+            </PersonMini>
+          <span className="evfb-ellipsis">{[job, unitName].filter(Boolean).join(' · ') || '-'}</span>
+          <span className={`evfb-status ${badge.tone}`}>{badge.label}</span>
+          {m.pendingRequests > 0 ? (
+            <span className="evfb-status is-progress">{`${L.requestChip} ${m.pendingRequests}${L.countSuffix}`}</span>
+          ) : (
+            <span className="evfb-status is-muted">-</span>
+          )}
+          <span className="is-end evfb-strong" data-testid={`fbmgr-member-cta-${m.id}`}>{L.writeFeedback}</span>
+        </span>
+      </button>
+    );
+  };
 
   return (
     <section className="evfb-panel">
@@ -404,43 +461,17 @@ function TeamListScreen({ team, L, titleHelp, onSelect, loading = false, failed 
         </div>
       ) : (
         <div className="evfb-rows">
+          {grouped && <TeamViewSwitch view={view} onChange={onChangeView} L={L} />}
           <div className="evfb-rows-head evfb-team-cols" data-testid="fbmgr-team-heading">
             <span>{L.colMember}</span>
-            <span>{L.colRole}</span>
+            <span>{grouped && view === 'project' ? L.colRoleUnit : L.colRole}</span>
             <span>{L.colLastFeedback}</span>
             <span>{L.colRequests}</span>
             <span />
           </div>
-          {members.map((m) => {
-            const noFb = m.lastFeedbackAt == null;
-            const over = !noFb && m.daysSince != null && m.daysSince >= 30;
-            const badge = noFb
-              ? { label: L.noFeedbackBadge, tone: 'is-danger' }
-              : over
-                ? { label: `${m.daysSince}${L.daysOver}`, tone: 'is-warning' }
-                : { label: `${m.daysSince}${L.daysAgo}`, tone: 'is-success' };
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => onSelect(m)}
-                data-testid={`fbmgr-member-${m.id}`}
-                className="evfb-row-btn"
-              >
-                <span className="evfb-row-grid evfb-team-cols">
-                  <PersonMini name={m.name} photo={m.avatar} />
-                  <span className="evfb-ellipsis">{m.role ?? m.department ?? ''}</span>
-                  <span className={`evfb-status ${badge.tone}`}>{badge.label}</span>
-                  {m.pendingRequests > 0 ? (
-                    <span className="evfb-status is-progress">{`${L.requestChip} ${m.pendingRequests}${L.countSuffix}`}</span>
-                  ) : (
-                    <span className="evfb-status is-muted">-</span>
-                  )}
-                  <span className="is-end evfb-strong" data-testid={`fbmgr-member-cta-${m.id}`}>{L.writeFeedback}</span>
-                </span>
-              </button>
-            );
-          })}
+          {grouped ? (
+            <FeedbackTeamGroups view={view} team={team} members={members} L={L} closed={closed} onToggle={onToggleGroup} renderRow={renderRow} />
+          ) : members.map((m) => renderRow(m))}
         </div>
       )}
     </section>
@@ -1280,6 +1311,9 @@ export default function EvalFeedbackComposeCanvas({
   // 팀원 목록을 불러오는 중 / 못 불러왔다 (manager §5). 실패 안내는 소비 측이 띄운다.
   teamLoading = false,
   teamFailed = false,
+  // 조직별 · 프로젝트별 보기 (§2.7) — `team.orgGroups` 가 있으면 전환이 생긴다. 고른 보기는 소비 측이 기억한다.
+  teamView = 'org',
+  onChangeTeamView,
   /**
    * 팀 목록·받은 요청을 못 불러왔을 때 패널 위 오류 줄의 [다시 시도]. 주면 그 줄을 캔버스가 그린다
    * (시안 feedback-team.html?state=error). 안 주면 예전처럼 안내는 화면(소비 측)이 띄운다.
@@ -1302,6 +1336,9 @@ export default function EvalFeedbackComposeCanvas({
   onOpenRequest,
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
+  // 접은 묶음 — 팀원 화면에 다녀와도 남게 목록이 아니라 여기서 쥔다.
+  const [closedGroups, setClosedGroups] = useState({});
+  const toggleGroup = (key) => setClosedGroups((prev) => ({ ...prev, [key]: !prev[key] }));
   const [toast, setToast] = useState(null);
   const timer = useRef(null);
   const showToast = useCallback((msg, type = 'success') => {
@@ -1419,7 +1456,7 @@ export default function EvalFeedbackComposeCanvas({
         ) : (
           <>
           {teamFailed && onRetryList && <ListLoadFailed L={L} onRetry={onRetryList} />}
-          <TeamListScreen team={team} L={L} titleHelp={titleHelp} onSelect={onSelectMember} loading={teamLoading} failed={teamFailed} />
+          <TeamListScreen team={team} L={L} titleHelp={titleHelp} onSelect={onSelectMember} loading={teamLoading} failed={teamFailed} view={teamView} onChangeView={onChangeTeamView} closed={closedGroups} onToggleGroup={toggleGroup} />
           </>
         )}
     </div>

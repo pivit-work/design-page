@@ -618,6 +618,53 @@
   --evfb-cols: minmax(0, 5fr) minmax(0, 4fr) 132px 96px 108px;
   column-gap: var(--spacing-xl);
 }
+/* 조직별 · 프로젝트별 묶음 (pivit-work PW-3884) — 머리는 팀원 줄과 같은 버튼 줄, 안쪽만 한 줄로 늘어놓는다 */
+.evfb-view-switch {
+  display: flex;
+  padding: var(--spacing-md) var(--spacing-2xl);
+}
+.evfb-group-head {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  min-height: 28px;
+  min-width: 0;
+}
+.evfb-group-head > svg,
+.evfb-group-fixed,
+.evfb-group-head > .evfb-status {
+  flex: none;
+  white-space: nowrap;
+}
+.evfb-group-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.evfb-group-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+}
+.evfb-group-note {
+  margin: 0;
+  padding: var(--spacing-lg) var(--spacing-2xl);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  color: var(--text-secondary);
+}
+.evfb-group:last-child > .evfb-row-btn:last-child {
+  border-radius: 0 0 var(--radius-2xl) var(--radius-2xl);
+  box-shadow: none;
+}
+.evfb-person > .evfb-person-tag {
+  flex: none;
+  color: var(--text-secondary);
+}
 .evfb-inbox-cols {
   /* 마감 · 요청자 · 요청일 · 연결 대상 · 요청 · 작성 */
   /* 마지막(버튼) 칸은 고정 폭 — auto 면 버튼 없는 머리 줄에서만 0 이 되어 앞 칸들이 줄마다 달리 나뉜다 */
