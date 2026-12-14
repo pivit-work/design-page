@@ -22,7 +22,7 @@ import { StatStrip, NoticeLines, FrameTable } from '../frames/index.js';
  *
  * @param {object} props
  * @param {object} props.turnover
- *   `{ status: 'loading'|'error'|'ready', refreshing?, data?, period, view, depth, depthOptions: [{value,label}],
+ *   `{ status: 'loading'|'error'|'ready', refreshing?, data?, period, periods?, view, depth, depthOptions: [{value,label}],
  *      onPeriodChange, onViewChange, onDepthChange, onRetry, onShowFromCoverage }`
  *   `data` 는 pivit-work `GET /admin/organizations/:id/org-turnover` 응답 모양 그대로
  * @param {object} props.labels  OrgSnapshotCanvas 의 합친 문구(`labels.turnover`)
@@ -30,7 +30,8 @@ import { StatStrip, NoticeLines, FrameTable } from '../frames/index.js';
 export default function OrgSnapshotTurnoverView({ turnover, labels }) {
   const L = labels.turnover;
   const { status, refreshing, data, period, view, depth, depthOptions = [] } = turnover;
-  const periods = data?.periods ?? ['12m', 'ytd', 'prev_year'];
+  // 앱이 조회일로 고를 수 있는 기간을 준다(1월이면 «올해» 없음) — 응답을 받기 전에도 같은 목록
+  const periods = turnover.periods ?? data?.periods ?? ['12m', 'ytd', 'prev_year'];
   const c1 = status === 'ready' && data?.state === 'out_of_range';
   const ok = status === 'ready' && data?.state === 'ok';
   const typesVisible = !!data?.typesVisible;
