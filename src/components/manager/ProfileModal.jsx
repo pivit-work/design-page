@@ -80,6 +80,9 @@ export default function ProfileModal({
   const profile = displayMember?.profile;
   // [1on1] 은 뷰어가 이 팀원의 조직장일 때만 (pivit-work PW-2486). 없으면 [메시지]가 줄을 쓴다.
   const canOneOnOne = displayMember?.canOneOnOne !== false;
+  // [메시지] · AI 브리핑 만들기 — 회사 대표가 맡지 않은 팀원이면 소비자가 false 를 싣는다 (pivit-work PW-3583).
+  const canMessage = displayMember?.canMessage !== false;
+  const canGenerateBriefing = displayMember?.canGenerateBriefing !== false;
   const agendas = profile?.agendas ?? [];
 
   const available = {
@@ -137,10 +140,12 @@ export default function ProfileModal({
                   <span>1on1</span>
                 </button>
               )}
-              <button type="button" className="profile-btn-secondary" onClick={onMessageClick}>
-                <Icon src={icons?.messageText} size={20} color="var(--text-brand-tertiary)" baseUrl={baseUrl} />
-                <span>{L.message}</span>
-              </button>
+              {canMessage && (
+                <button type="button" className="profile-btn-secondary" onClick={onMessageClick}>
+                  <Icon src={icons?.messageText} size={20} color="var(--text-brand-tertiary)" baseUrl={baseUrl} />
+                  <span>{L.message}</span>
+                </button>
+              )}
             </>
           )}
         />
@@ -179,6 +184,7 @@ export default function ProfileModal({
           icons={icons}
           baseUrl={baseUrl}
           onGenerate={onAiBriefingGenerate}
+          canGenerate={canGenerateBriefing}
           onReload={onAiBriefingReload}
           notice={aiBriefingNotice}
           labels={L}

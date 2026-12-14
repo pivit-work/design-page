@@ -20,8 +20,10 @@ import ProfileFailure from './ProfileFailure.jsx';
  *  - 공통 `generating` — 생성 중(버튼 잠금 + 도는 표시), `error: { title, message, retryLabel }` — AI 실패.
  *    재생성도 `onGenerate`
  * `notice` 는 카드 바로 아래에 그대로 놓는다(체험 AI 소진 안내).
+ * `canGenerate={false}` 면 만들기 · 새로고침 · 다시 시도 버튼을 그리지 않는다 — 글만 읽는다
+ * (회사 대표가 맡지 않은 팀원을 볼 때 · pivit-work PW-3583). 기본 true.
  */
-export default function AiBriefingTab({ profile, agendas = [], icons, baseUrl = '', onGenerate, onReload, notice, labels: L }) {
+export default function AiBriefingTab({ profile, agendas = [], icons, baseUrl = '', onGenerate, canGenerate = true, onReload, notice, labels: L }) {
   const ai = profile.aiBriefing;
   const ready = !ai || ai.status === 'ready';
   return (
@@ -33,7 +35,7 @@ export default function AiBriefingTab({ profile, agendas = [], icons, baseUrl = 
           {ai?.status === 'ready' && ai.updatedLabel && (
             <span className="profile-brief-updated">{ai.updatedLabel}</span>
           )}
-          {ai?.status === 'ready' && (
+          {ai?.status === 'ready' && canGenerate && (
             // 디자이너가 그린 AI 띠의 새로고침 — 바탕 없는 16px 보라 refresh-cw 하나
             // (okr OkrDetailModal·OkrAiInsights, stesslee). 공용 버튼은 잠금만 얹는다.
             <Button
@@ -54,6 +56,7 @@ export default function AiBriefingTab({ profile, agendas = [], icons, baseUrl = 
           <>
             <p className="profile-brief-text">{ai.emptyText}</p>
             {/* 디자이너가 그린 AI 실행 버튼 「✦ AI ○○」 (oneonone MemberAiButton, stesslee). 호스트는 동작 낱말만 넘긴다. */}
+            {canGenerate && (
             <MemberAiButton
               className="profile-brief-generate"
               label={ai.generateLabel}
@@ -62,6 +65,7 @@ export default function AiBriefingTab({ profile, agendas = [], icons, baseUrl = 
               onClick={() => onGenerate?.()}
               baseUrl={baseUrl}
             />
+            )}
           </>
         )}
         {ready && <p className="profile-brief-text">{ai ? ai.content : profile.aiBrief}</p>}
@@ -76,7 +80,7 @@ export default function AiBriefingTab({ profile, agendas = [], icons, baseUrl = 
           <AiFailBox
             title={ai.error.title}
             message={ai.error.message}
-            retryLabel={ai.error.retryLabel}
+            retryLabel={canGenerate ? ai.error.retryLabel : undefined}
             retryDisabled={!!ai.generating}
             onRetry={() => onGenerate?.()}
             testId="manager-ai-briefing-failed"

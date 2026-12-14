@@ -18,10 +18,11 @@ import MemberAiButton from '../oneonone/MemberAiButton.jsx';
  *   kinds        [{ value, label }] · kind · onKindChange · kindAriaLabel
  *   period       { label, prevLabel, nextLabel, onPrev, onNext, nextDisabled }
  *   state        'loading' | 'failed' | 'empty' | 'report'
- *   empty        { message, messageRole?, action: { label, pending, onClick }, notices?: [{ text, role }], csvLabel? }   (state 'empty' · csvLabel 이면 꺼진 [CSV])
+ *   empty        { message, messageRole?, action?: { label, pending, onClick }, notices?: [{ text, role }], csvLabel? }   (state 'empty' · csvLabel 이면 꺼진 [CSV])
  *   failed       { message, retryLabel, onRetry }                                                         (state 'failed')
  *   report       { title, meta: string[], conditions?: { title, lines }, sections: Section[],
- *                  actions: { csvLabel, onCsv, regenerate: { label, pending, onClick } }, notices?: [{ text, role }] }
+ *                  actions: { csvLabel, onCsv, regenerate?: { label, pending, onClick } }, notices?: [{ text, role }] }
+ *                `empty.action` · `regenerate` 가 없으면 AI 버튼을 그리지 않는다 — 회사 대표가 조직장이 아닐 때 (pivit-work PW-3583)
  *   noticeSlot   AI 소진 안내처럼 소비처가 그리는 알림 — 버튼 바로 아래
  *   Section      { key, title, note?, ai?: string, testId?, blocks: Block[] }
  *   Block        { type: 'text', text, help?, role? }
@@ -249,13 +250,15 @@ export default function TeamReportPanel({
     body = (
       <div className="tl-weekly-empty">
         <p className={`tl-weekly-empty-text${empty.messageRole === 'alert' ? ' is-alert' : ''}`} role={empty.messageRole}>{empty.message}</p>
-        <MemberAiButton
-          label={empty.action.label}
-          pending={empty.action.pending}
-          onClick={empty.action.onClick}
-          baseUrl={baseUrl}
-          testId="team-report-generate"
-        />
+        {empty.action && (
+          <MemberAiButton
+            label={empty.action.label}
+            pending={empty.action.pending}
+            onClick={empty.action.onClick}
+            baseUrl={baseUrl}
+            testId="team-report-generate"
+          />
+        )}
         {noticeSlot}
         <Notices notices={empty.notices} />
         {/* 미생성이면 [CSV 다운로드] 는 보이되 꺼져 있다(정책서 §7A-5 «버튼 비활성»). */}
@@ -311,13 +314,15 @@ export default function TeamReportPanel({
         ))}
         <div className="mgr-report-actions">
           <Button variant="secondary" size="md" onClick={report.actions.onCsv}>{report.actions.csvLabel}</Button>
-          <MemberAiButton
-            label={report.actions.regenerate.label}
-            pending={report.actions.regenerate.pending}
-            onClick={report.actions.regenerate.onClick}
-            baseUrl={baseUrl}
-            testId="team-report-generate"
-          />
+          {report.actions.regenerate && (
+            <MemberAiButton
+              label={report.actions.regenerate.label}
+              pending={report.actions.regenerate.pending}
+              onClick={report.actions.regenerate.onClick}
+              baseUrl={baseUrl}
+              testId="team-report-generate"
+            />
+          )}
         </div>
         <div className="mgr-report-notices">
           {noticeSlot}
