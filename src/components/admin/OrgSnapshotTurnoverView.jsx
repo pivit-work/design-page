@@ -36,10 +36,12 @@ export default function OrgSnapshotTurnoverView({ turnover, labels }) {
   const typesVisible = !!data?.typesVisible;
 
   const head = (
-    <div className="admin-snap-tabhead" data-testid="turnover-head">
+    // 거르는 칸 모양은 발령 이력 거르는 줄(`.is-framed .admin-snap-hist-toolbar` — 회색 채움 36 · 폭 auto)과 같다
+    <div className="is-framed">
+    <div className="admin-snap-hist-toolbar" style={HEAD_STYLE} data-testid="turnover-head">
       <span className="admin-snap-querybar-label">{L.period}</span>
       <Select
-        className="admin-snap-select"
+        className="admin-snap-select admin-snap-hist-typefilter"
         aria-label={L.period}
         value={period}
         onChange={(e) => turnover.onPeriodChange?.(e.target.value)}
@@ -49,22 +51,24 @@ export default function OrgSnapshotTurnoverView({ turnover, labels }) {
       <span className="admin-snap-coverage-caption" data-testid="turnover-range">
         {ok ? fill(L.range, { from: data.from, to: data.to, n: data.monthCount }) : '—'}
       </span>
-      {view === 'dept' && depthOptions.length > 0 && (
+      {view === 'dept' && depthOptions.length > 0 && (<>
+        <span className="admin-snap-querybar-label">{L.depth}</span>
         <Select
-          className="admin-snap-select"
+          className="admin-snap-select admin-snap-hist-typefilter"
           aria-label={L.depth}
           value={String(depth)}
           onChange={(e) => turnover.onDepthChange?.(Number(e.target.value))}
           options={depthOptions.map((o) => ({ value: String(o.value), label: o.label }))}
           data-testid="turnover-depth"
         />
-      )}
+      </>)}
       <span className="admin-snap-querybar-spacer" />
       <SegmentedControl
         items={['dept', 'level', 'tenure', 'monthly'].map((v) => ({ value: v, label: L.views[v] }))}
         value={view}
         onChange={(v) => turnover.onViewChange?.(v)}
       />
+    </div>
     </div>
   );
 
@@ -125,7 +129,10 @@ export default function OrgSnapshotTurnoverView({ turnover, labels }) {
       )}
       <div className={`admin-snap-asof-body${refreshing ? ' is-pending' : ''}`} data-testid="turnover-body" aria-busy={refreshing || undefined}>
         <div className="admin-snap-bars">
-          <StatStrip testId="turnover-summary" ariaLabel={L.summaryLabel} items={summaryItems} />
+          {/* 칸 8개를 한 줄에 두면 1440 화면에서 값이 «…»로 잘린다 — 넷씩 줄을 나눈다(숫자를 자르지 않는다) */}
+          <div className="admin-snap-bars" data-testid="turnover-summary" aria-label={L.summaryLabel}>
+            {chunk(summaryItems, 4).map((items, i) => <StatStrip key={i} items={items} />)}
+          </div>
           {body}
         </div>
       </div>
@@ -149,7 +156,6 @@ function TurnoverTable({ view, data, labels }) {
         key: c.key,
         header: c.header,
         align: i === 0 ? 'left' : 'right',
-        width: i === 0 ? undefined : c.width ?? 112,
         render: (r) => (i === 0 ? <NameCell row={r} labels={L} /> : <NumCell row={r} col={c} labels={L} />),
       }))}
     />
@@ -159,21 +165,25 @@ function TurnoverTable({ view, data, labels }) {
 function NameCell({ row, labels: L }) {
   const notes = [
     row.gone ? L.gone : null,
-    row.formerName ? fill(L.formerName, { name: row.formerName }) : null,
     row.partialMonths ? fill(L.partialMonths, { n: row.partialMonths }) : null,
     row.inactive ? L.inactive : null,
   ].filter(Boolean);
   const partialMonth = row.partial ? (
     <Tooltip content={L.partialHint}>
-      <span className="admin-snap-num-aside" data-testid="turnover-partial-month">{L.partialMonth}</span>
+      <span className="admin-snap-heading-note" style={HINT_STYLE} data-testid="turnover-partial-month">{L.partialMonth}</span>
     </Tooltip>
   ) : null;
+  // «그때 이름»은 꼭 읽을 글 — 이름 아래 줄 `--text-secondary`(정책 E7). «지금 없음» 같은 상태 곁 글만 흐리게
+  const former = row.formerName ? fill(L.formerName, { name: row.formerName }) : null;
   return (
     <span
       className={`admin-snap-tree-cell${row.total ? ' is-root' : ''}${row.muted ? ' is-unassigned' : ''}`}
       data-testid="turnover-row-name"
     >
-      <span className="admin-snap-tree-name" title={row.cells[0]}>{row.cells[0]}</span>
+      <span style={STACK_STYLE}>
+        <span className="admin-snap-tree-name" title={row.cells[0]}>{row.cells[0]}</span>
+        {former && <span className="admin-snap-heading-note" data-testid="turnover-former-name">{former}</span>}
+      </span>
       {notes.map((n) => <span key={n} className="admin-snap-num-aside" data-testid="turnover-row-note">{n}</span>)}
       {partialMonth}
     </span>
@@ -182,8 +192,11 @@ function NameCell({ row, labels: L }) {
 
 function NumCell({ row, col, labels: L }) {
   const text = row.cells[col.index];
+  const zero = text === '—' || /^0(\D|$)/.test(text);
+  // 굵게는 «전사» 줄만(정책 §2) — 다른 줄 숫자는 표 글 굵기 그대로, 0 · «—» 는 흐리게(인원 나무 표와 같은 뜻)
+  const cls = row.total ? `admin-snap-num${zero ? ' is-zero' : ''}` : zero ? 'admin-snap-num is-zero' : undefined;
   return (
-    <span className={`admin-snap-num${text === '—' || text === '0' || text === '0명' ? ' is-zero' : ''}`}>
+    <span className={cls} style={NUM_STYLE}>
       {text}
       {col.key === 'rate' && row.small && (
         <Tooltip content={L.smallHint}>
@@ -192,6 +205,17 @@ function NumCell({ row, col, labels: L }) {
       )}
     </span>
   );
+}
+
+const HEAD_STYLE = { marginBottom: 0 };
+const STACK_STYLE = { display: 'inline-flex', flexDirection: 'column', minWidth: 0 };
+const HINT_STYLE = { textDecoration: 'underline dotted', textUnderlineOffset: 3, cursor: 'help' };
+const NUM_STYLE = { display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-sm)', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' };
+
+function chunk(list, size) {
+  const out = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
 }
 
 // ── 글 모양(화면 · CSV 가 함께 쓴다) ───────────────────────────────────
@@ -245,7 +269,7 @@ export function turnoverTable(view, data, labels) {
   }
   if (view === 'tenure') {
     return {
-      columns: cols([['bucket', C.tenure], ['exits', C.tenureExits], ['share', C.share, 160]]),
+      columns: cols([['bucket', C.tenure], ['exits', C.tenureExits], ['share', C.share]]),
       rows: data.tenure.map((t) => ({
         key: t.bucket,
         muted: t.bucket === 'unknown',
@@ -261,7 +285,7 @@ export function turnoverTable(view, data, labels) {
     columns: cols([
       ['name', view === 'level' ? C.level : C.dept],
       ['start', C.start], ['hires', C.hires], ['exits', C.exits], ['end', C.end],
-      ['net', C.net, 144], ['avg', C.avg], ['rate', C.rate, 160],
+      ['net', C.net], ['avg', C.avg], ['rate', C.rate],
       ...typeCols,
     ]),
     rows: rows.map((r) => {
