@@ -8910,13 +8910,18 @@ export default function EvalCycleSummaryCanvas({
                 };
                 const row = (p, isOutside) => {
                   const on = checked.includes(p.id);
+                  // `people[].locked` — 체크를 풀 수 없는 줄(회사 대표는 늘 본다 · pivit-work PW-3583). 위원 관리 창의 «마지막 1인»과
+                  // 같이 disabled 대신 aria-disabled 로 둔다. 안 주면 지금처럼 눌러 켜고 끈다.
                   return (
                     <button
                       type="button"
                       key={p.id}
                       className={`evs-cw-candidate${on ? ' is-on' : ''}${isOutside ? ' is-outside' : ''}`}
                       data-testid={`evs-cw-comp-person-${p.id}`}
-                      onClick={() => toggle(p.id)}
+                      aria-disabled={p.locked || undefined}
+                      onClick={() => {
+                        if (!p.locked) toggle(p.id);
+                      }}
                     >
                       <span className={`evc-member-check${on ? ' is-on' : ''}`} />
                       <span className="evs-cw-candidate-name">{p.name || ''}</span>
