@@ -30,7 +30,9 @@ export default function SquadLeaderPicker({ person, tag, canPick = false, candid
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [askId, setAskId] = useState(null);
-  const [saving, setSaving] = useState(false);
+  // 저장 중인 자리 — 고른 사람 id · 해제는 'clear' · 없으면 null. 누른 자리가 «저장 중…»이 된다(§7-17 «늦을 때»)
+  const [savingKey, setSavingKey] = useState(null);
+  const saving = savingKey != null;
   const [error, setError] = useState('');
 
   const close = () => { setOpen(false); setQuery(''); setAskId(null); setError(''); };
@@ -57,7 +59,7 @@ export default function SquadLeaderPicker({ person, tag, canPick = false, candid
   const save = async (userId) => {
     if (savingRef.current) return;
     savingRef.current = true;
-    setSaving(true);
+    setSavingKey(userId ?? 'clear');
     setError('');
     try {
       const res = await onPick(userId);
@@ -66,7 +68,7 @@ export default function SquadLeaderPicker({ person, tag, canPick = false, candid
       } else close();
     } finally {
       savingRef.current = false;
-      setSaving(false);
+      setSavingKey(null);
     }
   };
   const pick = (userId) => { setError(''); if (person) setAskId(userId); else save(userId); };
@@ -101,7 +103,7 @@ export default function SquadLeaderPicker({ person, tag, canPick = false, candid
               {error && <p className="sq-field-error" role="alert">{error}</p>}
               <div className="sq-leader-actions">
                 <Button variant="secondary" size="sm" disabled={saving} onClick={() => { setAskId(null); setError(''); }}>{L('squad.leader.cancel')}</Button>
-                <Button variant="primary" size="sm" pending={saving} onClick={() => { save(ask.id); }}>{L('squad.leader.confirm')}</Button>
+                <Button variant="primary" size="sm" pending={saving} showPendingLabel pendingLabel={L('squad.groups.saving')} onClick={() => { save(ask.id); }}>{L('squad.leader.confirm')}</Button>
               </div>
             </div>
           ) : (
@@ -127,7 +129,9 @@ export default function SquadLeaderPicker({ person, tag, canPick = false, candid
                     >
                       {renderAvatar(c.person, 24)}
                       <span className="sq-leader-item-name">{c.person.name}</span>
-                      {c.sub && <span className="sq-leader-item-sub">{c.sub}</span>}
+                      {(c.sub || savingKey === c.person.id) && (
+                        <span className="sq-leader-item-sub">{savingKey === c.person.id ? L('squad.groups.saving') : c.sub}</span>
+                      )}
                       {current && <LeadTag label={tag} />}
                     </Button>
                   );
@@ -136,7 +140,7 @@ export default function SquadLeaderPicker({ person, tag, canPick = false, candid
               </div>
               {person && (
                 <Button className="sq-leader-clear" disabled={saving} data-testid={`${testId}-clear`} onClick={() => { save(null); }}>
-                  {L('squad.leader.clear', { tag })}
+                  {savingKey === 'clear' ? L('squad.groups.saving') : L('squad.leader.clear', { tag })}
                 </Button>
               )}
             </>

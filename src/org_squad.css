@@ -360,7 +360,6 @@
 /* 장 고르기 목록 — 상자는 카드 메뉴(.sq-menu), 검색 칸은 «팀원 추가»(.sq-add-search) */
 .sq-leader-panel { display: flex; flex-direction: column; }
 .sq-leader-search { flex-shrink: 0; margin: var(--spacing-md); margin-bottom: var(--spacing-xs); }
-.sq-leader-search input { min-height: 24px; font-size: 14px; }
 .sq-leader-error { margin: var(--spacing-xs) var(--spacing-lg); }
 .sq-leader-list { max-height: 256px; overflow-y: auto; padding: var(--spacing-xs) 0; }
 .sq-leader-item, .sq-leader-clear { display: block; width: 100%; border: 0; background: none; font-family: inherit; font-size: 14px; line-height: 20px; text-align: left; cursor: pointer; }
