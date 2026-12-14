@@ -67,6 +67,23 @@ function splitByDensity(members, density, L, leadersSummary) {
   return { shown: indexed, summary: null };
 }
 
+// 대표 묶음(`.is-ceo-group`) — 아래 구성원 카드가 «대표 한 명일 때»와 같은 폭이 되게, 가장 먼저 지정한 대표 카드의 폭을 줄에 알린다
+// (그때는 그 카드도 같은 세로 줄이라 구성원 카드 폭에 든다 · pivit-work PW-3698). 글꼴이 늦게 오거나 보이는 정보가 바뀌면 다시 잰다.
+function CeoGroup({ children }) {
+  const ref = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const first = ref.current.querySelector('.member-node');
+    const list = ref.current.parentElement;
+    const sync = () => list.style.setProperty('--first-ceo-width', getComputedStyle(first).width);
+    sync();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(sync);
+    ro.observe(first);
+    return () => ro.disconnect();
+  });
+  return <div ref={ref} className="is-ceo-group" data-testid="org-ceo-card">{children}</div>;
+}
+
 export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, showGrade, editMode, adminMode, density = 'all', baseUrl = '', onMemberClick }) {
   const L = useOrgLabels();
   const hasChildren = node.children && node.children.length > 0;
@@ -147,11 +164,9 @@ export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, 
         onToggle={() => collapse?.toggleCollapse(node.id)}
       />
       {members && !isCollapsed && (members.shown.length > 0 || members.summary || isDropTarget) && (
-        <div className={`members-list ${isDropTarget ? 'drop-target' : ''}${ceoRow ? ' is-ceo-row' : ''}`} data-testid={ceoRow ? 'org-ceo-card' : undefined}>
+        <div className={`members-list ${isDropTarget ? 'drop-target' : ''}${ceoRow ? ' is-ceo-row' : ''}${ceoGroup ? ' has-ceo-group' : ''}`} data-testid={ceoRow ? 'org-ceo-card' : undefined}>
           {ceoGroup && (
-            <div className="is-ceo-group" data-testid="org-ceo-card">
-              {ceoGroup.map(renderMember)}
-            </div>
+            <CeoGroup>{ceoGroup.map(renderMember)}</CeoGroup>
           )}
           {restShown.map(renderMember)}
           {isDropTarget && dropTarget.insertIndex >= node.members.length && (

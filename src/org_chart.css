@@ -131,6 +131,12 @@
 :is(.members-list.is-ceo-row, .is-ceo-group) > .member-node + .member-node { border-left: 1px solid var(--border-secondary); border-radius: 0 12px 12px 0; }
 :is(.members-list.is-ceo-row, .is-ceo-group) > .member-node:first-child:not(:last-child) { border-radius: 12px 0 0 12px; }
 :is(.members-list.is-ceo-row, .is-ceo-group) > .member-node + .member-node:not(:last-child) { border-radius: 0; }
+/* 대표 묶음 아래 구성원 카드는 대표가 한 명일 때와 같은 폭(pivit-work PW-3698 · org-chart-public-card-spec §5.2 «내용에 따라») —
+   세로 줄이면 구성원 카드까지 가장 넓은 칸(대표 묶음)만큼 늘어난다. 묶음은 세 칸에 걸쳐 서고 구성원은 가운데 칸에 서서, 가운데 칸은 구성원끼리의 폭만 따른다.
+   한 명일 때는 그 대표 카드도 같은 줄이라 폭에 든다 — 가장 먼저 지정한 대표 카드의 폭(`--first-ceo-width` · OrgNode 가 잰다)을 최소로 둔다. */
+.members-list.has-ceo-group { display: grid; grid-template-columns: 1fr max-content 1fr; }
+.members-list.has-ceo-group > * { grid-column: 2; min-width: max(161px, var(--first-ceo-width, 0px)); }
+.members-list.has-ceo-group > .is-ceo-group { grid-column: 1 / -1; justify-self: center; min-width: 0; }
 .has-children { margin-bottom: 0; }
 
 /* 대표 직속 곁가지(org-chart-public-card-spec.md §5.6) — 회사 카드 아래 폭 0 블록.
