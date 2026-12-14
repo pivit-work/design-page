@@ -1494,6 +1494,8 @@
 .sq-cards-group-chip.is-pickable:hover { background: var(--bg-secondary-hover); }
 .sq-cards-group-chip.is-pickable.is-unset { border: 1px dashed var(--border-brand); box-shadow: none; }
 .sq-cards-group-chip.is-pickable.is-unset .sq-cards-group-chip-unset { font-weight: 700; color: var(--text-brand-tertiary); }
+/* 목록 안 «지금 장» 줄의 딱지 — 칩과 같은 크기 · 색 */
+.sq-leader-item .sq-lead-tag { flex-shrink: 0; font-size: 10px; letter-spacing: 0; border-color: var(--text-secondary); color: var(--text-secondary); }
 .sq-cards-group-chip.is-pickable > .dp-btn__label { gap: var(--spacing-md); }
 
 /* 2026-10-26 시안(Figma 17764:37895) — 흰 알약: 사진 32 · 이름 sm/600 · x 14, 안쪽 8, 테두리 alpha-black-10.

@@ -369,7 +369,7 @@
 .sq-leader-item:not(:disabled):hover, .sq-leader-clear:not(:disabled):hover { background: var(--bg-secondary-hover); }
 .sq-leader-item.is-current { background: var(--bg-secondary-hover); cursor: default; }
 .sq-leader-item-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-.sq-leader-item-sub { flex: 0 1 auto; min-width: 48px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-secondary); }
+.sq-leader-item-sub { flex: 0 0 auto; max-width: 50%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text-secondary); }
 .sq-leader-clear { flex-shrink: 0; padding: var(--spacing-md) var(--spacing-lg); border-top: 1px solid var(--border-secondary); font-weight: 600; color: var(--text-error-primary); }
 .sq-leader-clear > .dp-btn__label { justify-content: flex-start; }
 .sq-leader-ask { padding: var(--spacing-lg); }

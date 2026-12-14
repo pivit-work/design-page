@@ -2836,6 +2836,12 @@
   "status-badge.css|.sq-cards-group-chip .sq-lead-tag": {
    "color": "#687079 / 어두운 화면 #ececed"
   },
+  "status-badge.css|.sq-leader-item .sq-lead-tag": {
+   "font-size": "10px",
+   "color": "#687079 / 어두운 화면 #ececed",
+   "letter-spacing": "0",
+   "flex-shrink": "0"
+  },
   "status-badge.css|.sq-cards-group-chip.is-pickable": {
    "color": "#687079 / 어두운 화면 #ececed",
    "font-family": "inherit",
