@@ -8538,7 +8538,6 @@ export default function EvalCycleSummaryCanvas({
                                   },
                                   ...(colOn('trend') ? [{ key: 'trend', label: L.cwCmpRowTrend, render: cwCell.trend }] : []),
                                   ...(colOn('promo') ? [{ key: 'promo', label: L.cwCmpRowPromo, render: cwCell.promo }] : []),
-                                  ...(levelOn ? [{ key: 'levelAdjust', label: L.cwColLevelAdjust, render: (row) => cwCell.level(row, { readOnly: true }) }] : []),
                                   ...(showCompCol ? [{ key: 'comp', label: L.cwCmpRowComp, render: cwCell.comp }] : []),
                                   { key: 'okr', label: L.cwCmpRowOkr, render: (row) => okrPctText(row, L) },
                                   // §4.6 «회사가 끈 열» — 팀장 · 입사일/승급일은 표에서 꺼도 비교 요약에 남긴다.

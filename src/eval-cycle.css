@@ -9935,7 +9935,8 @@ button.evm-ai-source {
   align-items: center;
   gap: var(--spacing-xxs);
   margin-left: var(--spacing-xs);
-  color: var(--text-tertiary);
+  /* 꼭 읽을 상태 글 — 흐린 회색(--text-tertiary) 대신 보조 글 색 */
+  color: var(--text-secondary);
   font-weight: 500;
 }
 .evs-cw-lvadj-cell {
@@ -9965,7 +9966,8 @@ button.evm-ai-source {
   background: var(--bg-quaternary);
   color: var(--utility-error-700);
   border: 1px solid var(--utility-error-500);
-  padding: 0 var(--spacing-sm);
+  /* 승진 딱지(2px 7px · 24px)와 같은 높이 — 테두리 1px 만큼 줄인다 */
+  padding: 1px 7px;
 }
 .evs-cw-lvadj-edit {
   display: flex;
