@@ -25415,6 +25415,18 @@ button.evtcx-row:hover {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.evc-tpl-confirm-state.evc-tpl-station-state.is-split {
+  /* [PW-3755] 긴 템플릿 이름은 이름만 «…»로 줄이고 판 번호(` v{n}`)·잠긴 차수는 늘 보인다. */
+  display: flex;
+}
+.evc-tpl-station-state-head {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.evc-tpl-station-state-tail {
+  flex: none;
+}
 .evc-tpl-confirm-state.evc-tpl-station-state.is-none {
   background: var(--utility-orange-50);
   color: var(--utility-orange-600);

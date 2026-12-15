@@ -189,6 +189,22 @@ function ResignedFixedLabel({ text }) {
   );
 }
 
+/**
+ * [PW-3755] 정거장 상태 줄을 «줄어드는 앞 · 늘 보이는 뒤»로 나눈다 — 템플릿 이름이 길어도 판 번호(` v{n}`)와
+ * 그 뒤(` · 보관됨` 등)는 «…»로 잘리지 않는다(앞만 줄어든다). 판 번호가 없으면 통째로 앞.
+ */
+function splitStationState(text) {
+  const m = /^(.*)( v\d+(?: · .*)?)$/.exec(String(text ?? ''));
+  const head = m ? m[1] : String(text ?? '');
+  const tail = m ? m[2] : '';
+  return (
+    <>
+      <span className="evc-tpl-station-state-head">{head}</span>
+      {tail && <span className="evc-tpl-station-state-tail">{tail.replace(/ /g, '\u00a0')}</span>}
+    </>
+  );
+}
+
 function LockIcon({ size = 13 }) {
   return <LockKeyholeSquareGlyph size={size} />;
 }
@@ -10034,17 +10050,19 @@ export default function EvalCycleWizard({
                               {st.editing ? fill(L.tplStationEditing, { type: st.label }) : st.label}
                             </span>
                             <span
-                              className={`evc-tpl-confirm-state evc-tpl-station-state is-${st.state}`}
+                              className={`evc-tpl-confirm-state evc-tpl-station-state is-${st.state} is-split`}
                               data-testid={`evc-tpl-station-state-${st.type}`}
                             >
-                              {st.state === 'none'
-                                ? L.tplConfirmStateNone
-                                : st.state === 'dirty'
-                                  ? L.tplConfirmStateDirty
-                                  : st.name
-                                    ? fill(L.tplStationDone, { name: st.name })
-                                    : L.tplConfirmStateDone}
-                              {st.archived ? ` · ${L.tplConfirmArchived}` : ''}
+                              {splitStationState(
+                                (st.state === 'none'
+                                  ? L.tplConfirmStateNone
+                                  : st.state === 'dirty'
+                                    ? L.tplConfirmStateDirty
+                                    : st.name
+                                      ? fill(L.tplStationDone, { name: st.name })
+                                      : L.tplConfirmStateDone) +
+                                  (st.archived ? ` · ${L.tplConfirmArchived}` : ''),
+                              )}
                             </span>
                           </span>
                         </Button>
@@ -10052,7 +10070,6 @@ export default function EvalCycleWizard({
                     ))}
                   </ol>
                   {aiUnconfirmedBadge(1, 'evc-wiz-ai-unconfirmed-1')}
-                  <EvalHintTip text={L.templateHint} testId="evc-tpl-route-hint" />
                   {/* [PW-3755 ①] 넓은 화면은 오른쪽 평가지 칸이 늘 보여 여기 버튼이 없다. 좁은 화면만 전체 미리보기 창. */}
                   {!tplSideSheet && (
                     <Button
@@ -10155,8 +10172,45 @@ export default function EvalCycleWizard({
 
               {/* PW-2683 — 평가 유형 · 저장된 템플릿 · 이름 · 버전 · 직급을 흰 카드 하나로(시안 admin_wizard-2). */}
               <section className="evc-wiz-card" data-testid="evc-tpl-card-type">
-              {/* 2026-12-09 — 카드 머리의 «이 템플릿의 평가 유형» 세그먼트(셀프·동료·상향·하향)는 왼쪽 «이 사이클에 적용할 템플릿»
-                  줄 누르기와 같은 일이라 뺐다. 사이클에 없는 유형은 왼쪽 목록에 애초에 없다(confirmSlots). */}
+              {/* [PW-3755 · David 12-15 «개발 쪽 남은 것 ①» · 정책 §5.10 머리 PW-3755 상자 «배치»] 왼쪽 첫 칸 «이 템플릿의 평가 유형».
+                  12-09 에 «이 사이클에 적용할 템플릿» 목록과 같은 일이라 뺐으나, 그 목록을 걷고 기획 «배치» 줄이 이 카드를 왼쪽에 두므로
+                  12-09 전 디자이너 모양(세그먼트) 그대로 되살린다. 누르면 노선도 정거장과 같은 동작(openTplSlot · 같은 «지금 편집 중인 종류»).
+                  1단계에서 고르지 않은 종류는 자물쇠 + `이 사이클 미사용` · 선택 불가(§5.10 «평가 유형 선택» · PW-435 ③). */}
+              <div className="evc-wiz-card-head">
+                {/* ⓘ 는 같은 카드의 «저장된 템플릿에서 시작» · «등급 체계»처럼 이름표 안에 둔다(글 끝 바로 옆). */}
+                <span className="evc-field-label">
+                  {L.templateTypeLabel}
+                  <EvalHintTip text={L.templateHint} testId="evc-tpl-type-hint" />
+                </span>
+                <SegmentedControl
+                  className="evc-tpl-choice"
+                  ariaLabel={L.templateTypeLabel}
+                  value={tplType}
+                  onChange={(id) => {
+                    // 정거장과 같은 까닭 — 저장 응답을 기다리는 동안은 옮기지 않는다.
+                    if (tplSaving || id === tplType) return;
+                    openTplSlot(id);
+                  }}
+                  items={TEMPLATE_TYPES.map((rt) => {
+                    const inCycle = reviewTypes.includes(rt.id);
+                    return {
+                      value: rt.id,
+                      disabled: !inCycle || (tplSaving && rt.id !== tplType),
+                      title: inCycle ? undefined : L.tplTypeNotInCycleHint,
+                      testId: `evc-tpl-type-${rt.id}`,
+                      label: inCycle ? (
+                        tplTypeName(rt.id)
+                      ) : (
+                        <>
+                          <LockIcon size={11} />
+                          {tplTypeName(rt.id)}
+                          <span className="evc-type-chip-lock">{L.tplTypeNotInCycle}</span>
+                        </>
+                      ),
+                    };
+                  })}
+                />
+              </div>
 
               {/* [PW-1594 · 정책 §5.13.2] 하향 차수 칩 — 하향을 편집 중이고 차수가 2 이상일 때만. 칩 = 지금
                   편집 중인 차수, 점 = 상태 3종(미확정 회색 · 확정 초록 · 확정·수정 중 노랑 — §5.10-D 와 같은 뜻).
