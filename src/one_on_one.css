@@ -5347,7 +5347,7 @@ button.ono-add-modal-input { cursor: pointer; }
   font-weight: 600;
   color: var(--text-brand-tertiary);
 }
-/* 아직 열 기록이 없는 회차 — 버튼 자리에 글자만 (Figma 17556:23609) · PW-2125 뒤로 목록은 쓰지 않는다(데모 OneOnOnePage 에만) */
+/* 아직 열 기록이 없는 회차 — 버튼 자리에 글자만 (Figma 17556:23609) · PW-2125 뒤로 그리는 곳 없음 — 디자이너 값(위 is-analyzing 이 옮겨 씀) 보존용 */
 .ono-past-analyzing {
   flex: none;
   padding: 10px 16px;
