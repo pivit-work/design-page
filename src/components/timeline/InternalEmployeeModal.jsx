@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import EmployeeModalShell from './EmployeeModalShell.jsx';
 import ColorPicker from './ColorPicker.jsx';
@@ -23,7 +23,16 @@ import useTimelineData from './useTimelineData.js';
  *   busy            넣는 저장이 도는 중 — 후보 줄을 잠근다. 한 사람이 빠지며 아래 사람이 그 자리로 올라와
  *                   두 번 누른 것이 엉뚱한 사람에게 가지 않게 (quickAdd 일 때)
  *   labels          { title, searchLabel, searchPlaceholder, clearSelection, groupLabel,
- *                     groupPlaceholder, noGroups, colorLabel, submit, cancel, close } — 화면 언어
+ *                     groupPlaceholder, noGroups, colorLabel, submit, cancel, close,
+ *                     loading, loadError, retry } — 화면 언어
+ *
+ * 서버에서 찾고 나눠 받을 때 (pivit-work PW-1137) — **안 주면 지금과 같다.**
+ *   onQueryChange   검색칸 글자가 바뀔 때마다 (query) — 호출부가 서버에 묻고 members 를 바꿔 준다
+ *   loading         후보를 받는 중 — 목록 끝에 «불러오는 중» 한 줄(labels.loading)
+ *   loadError       후보를 못 받았다 — 목록 끝에 실패 한 줄(labels.loadError) + [다시 시도](labels.retry → onRetry).
+ *                   이미 받은 줄은 그대로 둔다
+ *   hasMore         더 받을 후보가 있다 — 목록 끝이 보이면 onLoadMore 를 부른다(받은 쪽이 모두 걸러져 보일 줄이
+ *                   없어도 끝은 보이므로 이어 받는다)
  */
 const DEFAULT_LABELS = {
   title: '내부 직원 추가',
@@ -39,7 +48,29 @@ const DEFAULT_LABELS = {
   cancel: '취소',
   close: '닫기',
   noCandidates: '더할 수 있는 사람이 없습니다.',
+  loading: '불러오는 중…',
+  loadError: '목록을 불러오지 못했습니다.',
+  retry: '다시 시도',
 };
+
+/** 목록 끝이 보이면 한 번 부른다 — 더 받을 것이 있을 때만 관측한다. */
+function LoadMoreSentinel({ onVisible }) {
+  const ref = useRef(null);
+  const latest = useRef(onVisible);
+  useEffect(() => {
+    latest.current = onVisible;
+  });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) latest.current?.();
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return <span ref={ref} aria-hidden="true" data-load-more-sentinel="" />;
+}
 
 const defaultFilter = (members, query) =>
   members.filter((m) => !query || m.name.includes(query) || (m.title || '').includes(query));
@@ -55,6 +86,12 @@ export default function InternalEmployeeModal({
   quickAdd = false,
   busy = false,
   labels,
+  onQueryChange,
+  loading = false,
+  loadError = false,
+  onRetry,
+  hasMore = false,
+  onLoadMore,
 }) {
   const data = useTimelineData();
   const members = membersProp ?? data?.members ?? [];
@@ -124,6 +161,7 @@ export default function InternalEmployeeModal({
                   onClick={() => {
                     setSelectedMember(null);
                     setQuery('');
+                    onQueryChange?.('');
                   }}
                 >
                   ×
@@ -136,19 +174,22 @@ export default function InternalEmployeeModal({
               className="tl-emp-input"
               placeholder={l.searchPlaceholder}
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                onQueryChange?.(e.target.value);
+              }}
               onFocus={() => setSearchOpen(true)}
               onBlur={() => setTimeout(() => setSearchOpen(false), 120)}
             />
           )}
-          {quickAdd && filtered.length === 0 && (
+          {quickAdd && filtered.length === 0 && !loading && !loadError && !hasMore && (
             <div className="tl-emp-search-menu">
               <div className="tl-emp-search-item">
                 <span className="tl-emp-search-title">{l.noCandidates}</span>
               </div>
             </div>
           )}
-          {listOpen && filtered.length > 0 && (
+          {listOpen && (filtered.length > 0 || loading || loadError || (hasMore && onLoadMore)) && (
             <div className="tl-emp-search-menu" role="listbox">
               {filtered.map((m) => (
                 <button
@@ -173,6 +214,30 @@ export default function InternalEmployeeModal({
                   <span className="tl-emp-search-title">{m.title}</span>
                 </button>
               ))}
+              {/* 나눠 받기 (PW-1137) — 받는 중 · 실패는 목록 끝 한 줄, 더 있으면 끝이 보일 때 다음 쪽 */}
+              {loading && !loadError && (
+                <div className="tl-emp-search-item" role="presentation" aria-live="polite">
+                  <span className="tl-emp-search-title">{l.loading}</span>
+                </div>
+              )}
+              {loadError && (
+                <>
+                  <div className="tl-emp-search-item" role="alert">
+                    <span className="tl-emp-search-title">{l.loadError}</span>
+                  </div>
+                  <button
+                    type="button"
+                    className="tl-emp-search-item"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => onRetry?.()}
+                  >
+                    {l.retry}
+                  </button>
+                </>
+              )}
+              {hasMore && !loading && !loadError && onLoadMore && (
+                <LoadMoreSentinel onVisible={onLoadMore} />
+              )}
             </div>
           )}
         </div>

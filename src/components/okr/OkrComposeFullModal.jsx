@@ -418,6 +418,10 @@ export default function OkrComposeFullModal({
   onRefineKr,
   strategySummary,
   members = [],
+  // KR 담당자 고르기를 서버에서 찾고 나눠 받을 때 (pivit-work PW-1137) — OkrMemberPicker 에 그대로 넘긴다
+  // ({ onQueryChange, results, loading, loadError, onRetry, hasMore, onLoadMore, loadingLabel, loadErrorLabel, retryLabel }).
+  // 안 주면 지금과 같다(members 를 이 창이 거른다).
+  memberSearch,
   parentOptions = [],
   selfId = '',
   // Objective 행에도 담당자 칸을 둔다(okr-policy §5.2B · pivit-work PW-3056). 끄면 종전 모양 — 개인 OKR 처럼
@@ -1032,7 +1036,7 @@ export default function OkrComposeFullModal({
                     <span className="okr-cf-unit">%</span>
                     {showObjectiveOwner && members.length > 0 && (
                       // KR 행과 같은 담당자 칸(OkrMemberPicker) — 같은 창의 디자이너 모양을 따른다.
-                      <OkrMemberPicker
+                      <OkrMemberPicker {...memberSearch}
                         disabled={readOnly}
                         ariaLabel={L.objectiveOwner}
                         placeholder={L.ownerPlaceholder}
@@ -1155,7 +1159,7 @@ export default function OkrComposeFullModal({
                         />
                         <span className="okr-cf-unit">%</span>
                         {members.length > 0 && (
-                          <OkrMemberPicker
+                          <OkrMemberPicker {...memberSearch}
                             disabled={readOnly}
                             ariaLabel={L.krOwner}
                             placeholder={L.ownerPlaceholder}
@@ -1245,7 +1249,7 @@ export default function OkrComposeFullModal({
                               onChange={(e) => patchInitiative(objective.key, kr, init.key, { title: e.target.value })}
                             />
                             {members.length > 0 && (
-                              <OkrMemberPicker
+                              <OkrMemberPicker {...memberSearch}
                             disabled={readOnly}
                                 ariaLabel={L.initOwner}
                                 placeholder={L.ownerPlaceholder}

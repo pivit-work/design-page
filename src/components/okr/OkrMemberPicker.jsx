@@ -19,6 +19,14 @@ import { CheckGlyph, ChevronDownGlyph, SearchGlyph } from '../shared/lineIcons.j
  * 안에서 열리는데, absolute 로 두면 스크롤 컨테이너에 잘린다.
  *
  * members: [{ id, name, role?, avatar?, color? }]
+ *
+ * 서버에서 찾고 나눠 받을 때 (pivit-work PW-1137) — **안 주면 지금과 같다.**
+ *   onQueryChange  검색칸 글자가 바뀔 때마다 (query). 주면 이 부품은 거르지 않는다 — 펼친 목록은 호출부가 서버에서
+ *                  거른 `results` 이고, members 는 이름을 찾는 데만 쓴다(골라 둔 사람이 목록에 없어도 칸에 이름이 보이게)
+ *   results        서버가 준 지금 검색어의 사람 [{ id, name, role?, avatar?, color? }]
+ *   loading        받는 중 — 목록 끝에 «불러오는 중» 한 줄(loadingLabel)
+ *   loadError      못 받았다 — 목록 끝에 실패 한 줄(loadErrorLabel) + [다시 시도](retryLabel → onRetry). 받은 줄은 둔다
+ *   hasMore        더 받을 사람이 있다 — 목록 끝이 보이면 onLoadMore
  */
 
 /** 패널이 아래로 안 들어가면 위로 뒤집는다. 뒤집을 자리도 없으면 화면 안으로 민다. */
@@ -53,6 +61,16 @@ export default function OkrMemberPicker({
   ariaLabel = '담당자',
   // 검색칸의 접근성 이름 — 소비자가 언어에 맞춰 넘긴다. 없으면 「{ariaLabel} 검색」 (pivit-work PW-2216).
   searchAriaLabel,
+  onQueryChange,
+  results,
+  loading = false,
+  loadError = false,
+  onRetry,
+  hasMore = false,
+  onLoadMore,
+  loadingLabel = '불러오는 중…',
+  loadErrorLabel = '목록을 불러오지 못했습니다.',
+  retryLabel = '다시 시도',
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -62,16 +80,34 @@ export default function OkrMemberPicker({
   const panelRef = useRef(null);
   const searchRef = useRef(null);
 
-  const selected = members.find((m) => m.id === value) || null;
+  const serverSearch = typeof onQueryChange === 'function' && Array.isArray(results);
+  const selected =
+    members.find((m) => m.id === value) || (serverSearch ? results.find((m) => m.id === value) : null) || null;
 
   const shown = useMemo(() => {
+    if (serverSearch) return results;
     const ql = q.trim().toLowerCase();
     if (!ql) return members;
     // 검색 대상은 이름과 역할 두 필드 (§3.8A "검색 필터 대상 필드: name, role").
     return members.filter(
       (m) => `${m.name || ''} ${m.role || ''}`.toLowerCase().includes(ql),
     );
-  }, [members, q]);
+  }, [members, q, serverSearch, results]);
+  const sentinelRef = useRef(null);
+  const loadMoreRef = useRef(onLoadMore);
+  useEffect(() => {
+    loadMoreRef.current = onLoadMore;
+  });
+  const watchEnd = open && hasMore && !loading && !loadError && !!onLoadMore;
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!watchEnd || !el || typeof IntersectionObserver === 'undefined') return undefined;
+    const io = new IntersectionObserver((entries) => {
+      if (entries.some((e) => e.isIntersecting)) loadMoreRef.current?.();
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [watchEnd]);
 
   const reposition = () => {
     if (triggerRef.current) setRect(triggerRef.current.getBoundingClientRect());
@@ -83,6 +119,8 @@ export default function OkrMemberPicker({
     if (open) { setOpen(false); return; }
     reposition();
     setOpen(true);
+    // 서버 검색은 한 창의 여러 담당자 칸이 함께 쓴다 — 열 때 이 칸의 검색어로 맞춘다 (PW-1137)
+    onQueryChange?.(q);
   };
   useLayoutEffect(() => {
     if (!open) return;
@@ -109,6 +147,7 @@ export default function OkrMemberPicker({
     onChange?.(id);
     setOpen(false);
     setQ('');
+    onQueryChange?.('');
   };
 
   return (
@@ -135,11 +174,14 @@ export default function OkrMemberPicker({
               aria-label={searchAriaLabel ?? `${ariaLabel} 검색`}
               placeholder={searchPlaceholder}
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => {
+                setQ(e.target.value);
+                onQueryChange?.(e.target.value);
+              }}
             />
           </div>
           <div className="okr-cf-pick-list" role="listbox" aria-label={ariaLabel}>
-            {shown.length === 0 ? (
+            {shown.length === 0 && !loading && !loadError ? (
               <p className="okr-cf-pick-empty">{noResultLabel}</p>
             ) : (
               shown.map((m) => {
@@ -165,6 +207,21 @@ export default function OkrMemberPicker({
                 );
               })
             )}
+            {/* 나눠 받기 (PW-1137) — 받는 중 · 실패는 목록 끝 한 줄, 더 있으면 끝이 보일 때 다음 쪽 */}
+            {loading && !loadError && (
+              <p className="okr-cf-pick-empty" aria-live="polite">{loadingLabel}</p>
+            )}
+            {loadError && (
+              <>
+                <p className="okr-cf-pick-empty" role="alert">{loadErrorLabel}</p>
+                <button type="button" className="okr-cf-pick-opt" onClick={() => onRetry?.()}>
+                  <span className="okr-cf-pick-opt-text">
+                    <span className="okr-cf-pick-opt-name">{retryLabel}</span>
+                  </span>
+                </button>
+              </>
+            )}
+            {watchEnd && <span ref={sentinelRef} aria-hidden="true" data-load-more-sentinel="" />}
           </div>
         </div>
       )}

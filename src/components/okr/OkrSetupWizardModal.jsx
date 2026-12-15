@@ -252,6 +252,10 @@ export default function OkrSetupWizardModal({
   objectiveTitleMaxLength,
   krTitleMaxLength,
   members = [],
+  // KR 담당자 고르기를 서버에서 찾고 나눠 받을 때 (pivit-work PW-1137) — OkrMemberPicker 에 그대로 넘긴다
+  // ({ onQueryChange, results, loading, loadError, onRetry, hasMore, onLoadMore, loadingLabel, loadErrorLabel, retryLabel }).
+  // 안 주면 지금과 같다(members 를 이 창이 거른다).
+  memberSearch,
   selfId = '',
   // 3단계 KR 0건 안내 — 앱이 화면 언어로 넘긴다(pivit-work PW-1510).
   krsEmptyHint = '위 버튼을 눌러 AI 추천 KR을 받아보세요. Objective가 구체적일수록 더 정확한 KR이 추출됩니다.',
@@ -837,7 +841,7 @@ export default function OkrSetupWizardModal({
                     <TextInput readOnly={readOnly} className="okr-cf-input is-sm" value={k.unit} placeholder={L.unit} aria-label={L.unit}
                       onChange={(e) => patchKr(k.id, { unit: e.target.value })} />
                     {members.length > 0 && (
-                      <OkrMemberPicker disabled={readOnly} ariaLabel={L.krOwner} placeholder={L.ownerPlaceholder}
+                      <OkrMemberPicker {...memberSearch} disabled={readOnly} ariaLabel={L.krOwner} placeholder={L.ownerPlaceholder}
                         searchPlaceholder={L.ownerSearchPlaceholder} noResultLabel={L.ownerNoResult}
                         searchAriaLabel={L.ownerSearchAriaLabel || undefined}
                         members={members} value={k.ownerId ?? ''}
