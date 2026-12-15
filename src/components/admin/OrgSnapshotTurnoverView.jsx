@@ -225,11 +225,11 @@ const HEAD_STYLE = { marginBottom: 0 };
 /** 표 칸 줄 높이(24)를 물려받아 딱지가 30 이 되던 것 — 같은 판 연령 탭 딱지(높이 20 = 글 14 + 위아래 3)와 같게(spec-design-review) */
 const BADGE_STYLE = { lineHeight: '14px' };
 /** 열 폭(칸 여백 포함) — 두 글자 머리(기초 · 입사 …)는 68 */
-// 칸 안 글 폭 = 폭 − 좌우 여백 40. 숫자는 «…»로 자르지 않는다 — «5,000명»(기초 · 기말) · «29.3% 인원 적음»(퇴직률)이 들어가게(로컬 확인 1440 · 1280 잼)
+// 칸 안 글 폭 = 폭 − 좌우 여백 40. 숫자는 «…»로 자르지 않는다 — «5,000명»(기초 · 기말) · «5,000.0명»(평균 인원) · «29.3% 인원 적음»(퇴직률)이 들어가게(로컬 확인 1440 · 1280 잼)
 const COL_WIDTH = {
   name: 160, bucket: 200, month: 120,
   start: 104, end: 104, hires: 84, exits: 84,
-  net: 150, avg: 96, rate: 180, involuntary: 80, unclassified: 112,
+  net: 150, avg: 120, rate: 180, involuntary: 80, unclassified: 112,
   monthEnd: 120, delta: 120, share: 180,
 };
 const STACK_STYLE = { display: 'inline-flex', flexDirection: 'column', minWidth: 0 };
@@ -248,7 +248,8 @@ function fill(text, vars) {
   return Object.entries(vars).reduce((s, [k, v]) => s.split(`{${k}}`).join(v ?? ''), String(text ?? ''));
 }
 const persons = (L, n) => (n == null ? '—' : fill(L.persons, { n: n.toLocaleString('ko-KR') }));
-const avgText = (L, n) => (n == null ? '—' : fill(L.persons, { n: n.toFixed(1) }));
+/** 평균 인원 — 소수 첫째 자리 · 천 단위 쉼표는 같은 표 다른 인원 칸(«1,262명»)과 같게(PW-3575 되돌림 3 «1109.3명») */
+const avgText = (L, n) => (n == null ? '—' : fill(L.persons, { n: n.toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }));
 const pct = (L, n) => (n == null ? '—' : fill(L.percent, { n: n.toFixed(1) }));
 /** 부호 붙은 정수 — «+3» · «−1» · «0» (정책 §2 숫자 모양) */
 export function signed(n) {
