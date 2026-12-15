@@ -181,7 +181,9 @@ export default function EvalCycleTeamCalibrationCanvas({
       setDrafts((d) => ({ ...d, [row.memberId]: '' }));
     } catch {
       // 거절 이유는 호스트가 appealError 로 넘긴다 — 입력 창과 사유는 그대로 둔다.
+      // 기다리는 사이 창을 닫았거나 다른 줄을 펼쳤어도 거절된 줄의 창을 다시 펼쳐 이유를 보인다.
       setFailedId(row.memberId);
+      setOpenId(row.memberId);
     } finally {
       setBusyId(null);
     }
