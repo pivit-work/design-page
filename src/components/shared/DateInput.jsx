@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import DatePicker from './DatePicker.jsx';
 import { resolveUiLocale } from './uiLocale.js';
@@ -91,6 +91,19 @@ export default function DateInput({
   const current = typeof value === 'string' ? value.slice(0, 10) : '';
   const [draft, setDraft] = useState(current);
   const [picker, setPicker] = useState(null);
+  // 달력이 떠 있는 동안 Esc 는 달력만 닫는다 — 문서 잡기 단계에서 멈춰 둘러싼 창(ModalLayer · ConfirmModal)이
+  // 같이 닫히지 않게 한다(PW-3935 · 확정 창 적용일 칸).
+  useEffect(() => {
+    if (!picker) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      e.preventDefault();
+      setPicker(null);
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [picker]);
   const ref = useRef(null);
   const selectAll = useSelectAllOnClick({ onMouseDown, onMouseUp });
 

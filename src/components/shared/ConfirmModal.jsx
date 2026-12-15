@@ -110,6 +110,8 @@ export default function ConfirmModal({
         else if (!e.shiftKey && (at === last || !inside)) { e.preventDefault(); first.focus(); }
         return;
       }
+      // 창 안 날짜 칸의 달력이 떠 있으면 Esc 는 달력만 닫는다 — 넘겨 DateInput 이 받게 한다(PW-3935)
+      if (document.querySelector('.dp-datepicker:not(.is-inline)')) return;
       e.stopImmediatePropagation();
       e.preventDefault();
       const { onCancel: cancel, busy: isBusy, closeOnEscape: canClose } = live.current;
