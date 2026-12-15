@@ -54,6 +54,9 @@ export const HEY_PV_CHAT_DEFAULT_LABELS = {
 /** 아래 줄 세 버튼은 같은 높이(한 줄 버튼은 높이를 맞춘다 · button.css) — 가운데 마이크 기준 40. */
 const FOOT_BTN = { minHeight: 40, boxSizing: 'border-box' };
 
+/** 아래 판 뒤 막 — 대화가 비쳐 보이는 반투명(디자이너 mobile-layout.css 42행 · profile-card.css 122행과 같은 값) */
+const SCRIM = 'color-mix(in srgb, var(--bg-overlay) 50%, transparent)';
+
 const SUB = {
   margin: 0,
   fontSize: 'var(--font-size-text-sm)',
@@ -358,7 +361,7 @@ export default function HeyPvChat({
         </div>
       </footer>
       {listening && (
-        <div data-testid="heypv-listening" role="dialog" aria-label={labels.listening} style={{ position: 'absolute', inset: 0, zIndex: 8, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', background: 'var(--bg-overlay)' }}>
+        <div data-testid="heypv-listening" role="dialog" aria-label={labels.listening} style={{ position: 'absolute', inset: 0, zIndex: 8, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', background: SCRIM }}>
           <div style={{ padding: 'var(--spacing-2xl) var(--spacing-2xl) var(--spacing-3xl)', borderRadius: '22px 22px 0 0', borderTop: '1px solid var(--border-secondary)', background: 'var(--bg-secondary)' }}>
             <Wave />
             <p data-testid="heypv-listening-text" style={{ margin: '0 0 var(--spacing-md)', minHeight: 29, textAlign: 'center', fontSize: 'var(--font-size-text-lg)', fontWeight: 600 }}>
@@ -371,7 +374,7 @@ export default function HeyPvChat({
         </div>
       )}
       {verify && (
-        <div data-testid="heypv-verify" role="dialog" aria-modal="true" aria-label={labels.verifyTitle} style={{ position: 'absolute', inset: 0, zIndex: 8, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', background: 'var(--bg-overlay)' }}>
+        <div data-testid="heypv-verify" role="dialog" aria-modal="true" aria-label={labels.verifyTitle} style={{ position: 'absolute', inset: 0, zIndex: 8, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', background: SCRIM }}>
           <div style={{ padding: 'var(--spacing-2xl) var(--spacing-2xl) var(--spacing-3xl)', borderRadius: '22px 22px 0 0', borderTop: '1px solid var(--border-secondary)', background: 'var(--bg-secondary)', textAlign: 'center' }}>
             <h2 style={{ margin: '0 0 var(--spacing-xs)', fontSize: 'var(--font-size-text-lg)', fontWeight: 700 }}>{labels.verifyTitle}</h2>
             <p data-testid="heypv-verify-text" style={{ ...SUB, fontSize: 'var(--font-size-text-md)' }}>

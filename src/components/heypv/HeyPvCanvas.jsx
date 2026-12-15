@@ -42,7 +42,8 @@ const HEY_PV_DEFAULT_LABELS = {
   priceSection: '요금',
   viewLogSection: '연봉 · 평가 조회 기록',
   viewLogEmpty: '아직 없습니다',
-  viewLogFailed: '조회 기록을 불러오지 못했습니다',
+  settingsFailed: '설정을 불러오지 못했습니다',
+  settingsRetry: '다시 불러오기',
 };
 
 const FRAME = {
@@ -200,7 +201,7 @@ function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon
   );
 }
 
-function Settings({ labels, userRow, priceRow, priceSub, viewLog, onCloseSettings }) {
+function Settings({ labels, userRow, priceRow, priceSub, viewLog, onCloseSettings, onRetrySettings }) {
   const rows = [
     { section: labels.userSection, title: userRow, testId: 'heypv-settings-user' },
     { section: labels.priceSection, title: priceRow, sub: priceSub, testId: 'heypv-settings-price' },
@@ -214,6 +215,12 @@ function Settings({ labels, userRow, priceRow, priceSub, viewLog, onCloseSetting
         <h1 style={{ margin: 0, fontSize: 'var(--font-size-text-md)', fontWeight: 700 }}>{labels.settingsTitle}</h1>
       </header>
       <main style={{ padding: 'var(--spacing-md) var(--spacing-2xl) var(--spacing-4xl)' }}>
+        {viewLog && viewLog.state === 'failed' && (
+          <div role="alert" data-testid="heypv-settings-failed" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--spacing-md)', marginTop: 'var(--spacing-md)', padding: 'var(--spacing-md) var(--spacing-xl)', borderRadius: 12, border: '1px solid var(--border-secondary)', background: 'var(--bg-secondary)' }}>
+            <span style={{ fontSize: 'var(--font-size-text-md)', fontWeight: 600, wordBreak: 'keep-all' }}>{labels.settingsFailed}</span>
+            <Button variant="secondary" size="sm" onClick={onRetrySettings}>{labels.settingsRetry}</Button>
+          </div>
+        )}
         {rows.map((row) => (
           <section key={row.testId} style={{ marginTop: 'var(--spacing-2xl)' }}>
             <h2 style={{ margin: '0 0 var(--spacing-md)', fontSize: 'var(--font-size-text-sm)', fontWeight: 600, color: 'var(--text-secondary)' }}>
@@ -240,7 +247,7 @@ function Settings({ labels, userRow, priceRow, priceSub, viewLog, onCloseSetting
               {viewLog.state === 'loading' ? (
                 <div role="status" aria-busy="true" style={{ height: 14, margin: 'var(--spacing-xs) 0', borderRadius: 4, background: 'var(--border-secondary)' }} />
               ) : viewLog.state === 'failed' ? (
-                <div style={{ ...SUB_TEXT, padding: 'var(--spacing-xs) 0' }}>{labels.viewLogFailed}</div>
+                <div aria-hidden="true" style={{ height: 14, margin: 'var(--spacing-xs) 0', borderRadius: 4, background: 'var(--border-secondary)' }} />
               ) : viewLog.rows.length === 0 ? (
                 <div style={{ ...SUB_TEXT, padding: 'var(--spacing-xs) 0' }}>{labels.viewLogEmpty}</div>
               ) : (
@@ -272,6 +279,7 @@ export default function HeyPvCanvas({
   onComingSoon = () => {},
   onOpenSettings = () => {},
   onCloseSettings = () => {},
+  onRetrySettings = () => {},
   onRetry = () => {},
   onBackToPivit = () => {},
   onSpeak = () => {},
@@ -320,7 +328,7 @@ export default function HeyPvCanvas({
         </>
       )}
       {view === 'settings' && (
-        <Settings labels={labels} userRow={userRow} priceRow={priceRow} priceSub={priceSub} viewLog={viewLog} onCloseSettings={onCloseSettings} />
+        <Settings labels={labels} userRow={userRow} priceRow={priceRow} priceSub={priceSub} viewLog={viewLog} onCloseSettings={onCloseSettings} onRetrySettings={onRetrySettings} />
       )}
     </div>
   );
