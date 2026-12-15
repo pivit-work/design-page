@@ -144,7 +144,7 @@ const DEFAULT_LABELS = {
   asofCoverageCaption: '',
   asofNoRecord: '기록 없음',
   asofOutOfRangeTitle: '기록이 시작된 날짜부터 조회할 수 있어요',
-  asofOutOfRangeBody: '그 이전 조직 기록은 Pivit 에 남아 있지 않습니다.',
+  asofOutOfRangeBody: '그 이전 조직 기록은 Pivit 에 남아 있지 않습니다. 조직이 없었다는 뜻은 아닙니다.',
   asofGoToCoverage: '기록 시작일로 이동',
   asofEmptyFact: '이 시점에 재직 중인 구성원이 없습니다',
   asofFixedCopy: '증빙 고정본',
@@ -553,7 +553,8 @@ function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, 
 
 /** 내보내기 — 기본은 원본 명단, 집계는 보조(org-snapshot-spec §1 "내보내기"). */
 /** `summaryDisabledHint` — 집계를 낼 수 없을 때(입사 · 퇴직 탭이 기록 시작 전) 그 항목을 끄고 설명 자리에 이유를 보인다(PW-3575 · 정책 T6) */
-function ExportMenu({ labels, onExportRoster, onExportSummary, summaryDisabledHint = null }) {
+/** `rosterDisabledHint` — 기록 시작 전(C1)이면 «원본 명단» 항목을 끄고 설명 자리에 C1 문구 — 0행 CSV 가 «그날 아무도 없었다»는 문서로 나가지 않게(org-snapshot-spec §1 «동일 커버리지» · §5-A CSV · pivit-work PW-3216) */
+function ExportMenu({ labels, onExportRoster, onExportSummary, summaryDisabledHint = null, rosterDisabledHint = null }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="admin-snap-export-wrap">
@@ -572,9 +573,17 @@ function ExportMenu({ labels, onExportRoster, onExportSummary, summaryDisabledHi
         <>
           <div className="admin-snap-export-backdrop" onClick={() => setOpen(false)} />
           <div className="admin-snap-export-menu" role="menu">
-            <button type="button" role="menuitem" onClick={() => { setOpen(false); onExportRoster?.(); }}>
+            <button
+              type="button"
+              role="menuitem"
+              disabled={!!rosterDisabledHint}
+              aria-disabled={!!rosterDisabledHint || undefined}
+              title={rosterDisabledHint || undefined}
+              data-testid="snap-export-roster"
+              onClick={() => { setOpen(false); onExportRoster?.(); }}
+            >
               <span className="admin-snap-export-item-title">{labels.exportRoster}</span>
-              <span className="admin-snap-export-item-hint">{labels.exportRosterHint}</span>
+              <span className="admin-snap-export-item-hint">{rosterDisabledHint || labels.exportRosterHint}</span>
             </button>
             <button
               type="button"
@@ -842,6 +851,7 @@ function OrgSnapshotStatusView({
           onExportRoster={() => onExportRoster?.()}
           onExportSummary={() => onExport?.(activeTab)}
           summaryDisabledHint={activeTab === 'turnover' ? turnoverExportBlock(turnover, labels) : null}
+          rosterDisabledHint={noRecord ? [labels.asofOutOfRangeTitle, labels.asofOutOfRangeBody].filter(Boolean).join(' ') : null}
         />
       </div>
 
@@ -2851,7 +2861,8 @@ function AsOfSnapshotView({
           </>
         )}
         {/* 0행 CSV 를 내보내면 "그날 아무도 없었다" 는 문서가 밖으로 나간다 */}
-        <Tooltip content={isOut ? labels.asofOutOfRangeTitle : undefined}>
+        {/* 툴팁 = C1 문구(제목 + 부문구) — TC-ADM-096 6단계 */}
+        <Tooltip content={isOut ? [labels.asofOutOfRangeTitle, labels.asofOutOfRangeBody].filter(Boolean).join(' ') : undefined}>
           <Button
             variant="secondary"
             data-testid="asof-export"
