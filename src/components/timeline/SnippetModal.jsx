@@ -157,6 +157,8 @@ const DEFAULT_SNIPPET_MODAL_LABELS = {
   close: '닫기',
   prevDate: '이전 날짜',
   nextDate: '다음 날짜',
+  // 작성 창 맨 위 물음 (pivit-work PW-3947 1차) — 쓸 수 있는 창에만 보인다
+  customerQuestion: '오늘 내가 해결한 고객의 어려움은?',
   healthAria: 'Health Check 점수',
   // 점수 이름표 낱말 — snippetHealth.js 의 healthLabel 에 넘긴다. 안 주면 한국어
   healthWords: undefined,
@@ -929,6 +931,10 @@ export default function SnippetModal({
             )
           ) : (
           <>
+
+          {/* 작성 창 맨 위 물음 한 줄 (pivit-work PW-3947 1차 · 기획 작성 화면 정책 §2-3) — 글자만, 입력 칸·버튼 없음.
+              쓸 수 있는 창이면 활동 초안 띠가 없어도 보인다. 읽기 전용(지난 날짜·남의 스니핏)·소급 기간 밖 안내에는 없다. */}
+          {!readOnly && <p className="tl-snippet-question">{T.customerQuestion}</p>}
 
           {/* 활동 초안 띠 (PW-1154 · PW-1649 · PW-2733) — 버튼·출처별 건수·직접 써야 할 칸을 한 띠로 묶어
               날짜 줄 바로 아래에 둔다. 진척 막대는 칸 목차라 그 바로 밑에 What 이 온다.

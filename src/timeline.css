@@ -3453,6 +3453,18 @@
   color: var(--text-secondary);
 }
 
+/* 작성 창 맨 위 물음 한 줄 (pivit-work PW-3947 1차) — 디자이너 원본이 없어 같은 창 값을 옮긴다:
+   - 글씨 15/22 700 · 글자색  → 기획 §2-3 «15px · 굵게 · 본문 글자색», 색은 바로 위 날짜 제목 .tl-snippet-date 와 같은 토큰
+   - 위아래 간격           → 날짜 줄 → 활동 초안 띠 사이 24(.tl-snippet-band) 를 그대로 — 창 칸 사이 48 에서 24 를 당긴다 */
+.tl-snippet-question {
+  margin: calc(var(--spacing-3xl) * -1) 0 0;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 700;
+  color: var(--colors-foreground-fgPrimary);
+  overflow-wrap: anywhere;
+}
+
 /* 날짜 타이틀 — 30/38 Bold */
 .tl-snippet-date {
   margin: 0;
