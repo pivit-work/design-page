@@ -25427,6 +25427,11 @@ button.evtcx-row:hover {
 .evc-tpl-station-state-tail {
   flex: none;
 }
+.evc-tpl-confirm-state.evc-tpl-station-state.is-wrap {
+  /* [PW-3755] 이름 없는 상태 글(«확정 · 수정 중 · 1차, 2차 잠김»)은 «…»로 자르지 않고 다음 줄로 넘긴다 — 차수 숫자가 잘리지 않게. */
+  white-space: normal;
+  text-overflow: clip;
+}
 .evc-tpl-confirm-state.evc-tpl-station-state.is-none {
   background: var(--utility-orange-50);
   color: var(--utility-orange-600);
