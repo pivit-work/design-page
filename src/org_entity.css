@@ -120,3 +120,10 @@
 
 /* 법인 상세 머리 «국가 · 시간대 · 법인 대표» — 꼭 읽을 글이라 흐린 회색 대신 --text-secondary */
 .op-country-head .oe-detail-meta { color: var(--text-secondary); }
+
+/* 법인 판 머리 — 긴 법인 이름(«Hanbit Commerce GmbH»)이 오른쪽 인원 수 위에 겹치지 않게 이름 칸이 남은 폭만 쓰고 줄을 바꾼다. 인원 수는 자르지 않는다 */
+.oe-card .op-city-title { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--spacing-md); min-width: 0; }
+.oe-card .oe-card-name { flex: 1 1 0; align-items: flex-start; }
+.oe-card .oe-card-name > .oe-flag { margin-top: 8px; }
+.oe-card .op-city-count { flex: none; white-space: nowrap; }
+.oe-card .oe-card-label { white-space: normal; }
