@@ -9117,7 +9117,7 @@ function EmployeesEditPanel({
               archived={archivedNow}
               onLoad={onLoadHrProfile}
               today={today}
-              editable={Boolean(page.editing) && canEdit}
+              editable={Boolean(page.editing) && canEdit} canStartEdit={Boolean(canEdit)}
               registerFlush={registerInline(page.tab)}
               onDirtyChange={inlineDirtyOf(page.tab)}
               dailyWork={labels.panel.dailyWork}

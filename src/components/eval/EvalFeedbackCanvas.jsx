@@ -68,7 +68,7 @@ function CeoNoticeLine({ to, testId }) {
   const noticeFor = useContext(CeoNoticeContext);
   const text = noticeFor ? noticeFor(to ?? null) : null;
   if (!text) return null;
-  return <p data-testid={testId} style={{ margin: '4px 0 0', fontSize: 12, color: C.sub, lineHeight: 1.6 }}>{text}</p>;
+  return <p data-testid={testId} style={{ margin: 'var(--spacing-xs) 0 0', fontSize: 12, color: C.sub, lineHeight: 1.6 }}>{text}</p>;
 }
 const FONT = 'var(--font-family-body)';
 

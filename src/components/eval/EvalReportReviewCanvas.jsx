@@ -784,7 +784,7 @@ function RefinementPanel({ memberId, L, load, onDecide, onRetry, readOnly = fals
               <div className="evrr-refine-compare">
                 <div className="evrr-refine-col">
                   <span className="evrr-refine-col-label">{L.refineOriginal}</span>
-                  <p className="ono-my-readbox evrr-refine-text is-original">{item.ceoHiddenOriginal ? <span data-testid="evrr-ceo-lock" style={{ marginRight: 4 }}><LockIcon size={12} /></span> : null}{item.originalText}</p>
+                  <p className="ono-my-readbox evrr-refine-text is-original">{item.ceoHiddenOriginal ? <span data-testid="evrr-ceo-lock" style={{ marginRight: 'var(--spacing-xs)' }}><LockIcon size={12} /></span> : null}{item.originalText}</p>
                 </div>
                 <div className="evrr-refine-col">
                   <span className="evrr-refine-col-label">

@@ -1741,7 +1741,7 @@ function identityPatchOf(draft, base, keys, bankRevealed) {
  * 버리기는 부모가 key 를 바꿔 다시 붙인다.
  */
 export function HrProfileInline({
-  part, editable = false, registerFlush, onDirtyChange,
+  part, editable = false, canStartEdit, registerFlush, onDirtyChange,
   /* 서버에 한 건이라도 쓰일 때마다 — 상세 페이지가 [취소] 때 저장 전 값을 되살리지 않게(pivit-work PW-2924) */
   onWrote,
   row, labels, onLoad, onSaveIdentity, today,
@@ -2339,8 +2339,8 @@ export function HrProfileInline({
   const body = { person: renderPerson, work: renderWork, comp: renderComp, records: renderRecords }[part];
   return (
     <HrRowLook.Provider value={!editable}>
-    {/* 기록을 고칠 길이 없으면(읽기만 하는 사람 · 대표) [수정]이 없으니 안내도 없다(pivit-work PW-3583) */}
-    <HrReadHint.Provider value={part === 'records' && !editable && (onSaveRecord || onDeleteRecord || onUploadDocument) ? (L.recordsEditHint || '추가 · 삭제는 [수정]에서 할 수 있어요') : null}>
+    {/* [수정]이 없으면(읽기만 하는 사람 · 대표) 안내도 없다 — 상세 페이지는 canStartEdit(=canEdit), 안 넘기면 기록 쓰기 콜백으로(pivit-work PW-3583) */}
+    <HrReadHint.Provider value={part === 'records' && !editable && (canStartEdit ?? Boolean(onSaveRecord || onDeleteRecord || onUploadDocument)) ? (L.recordsEditHint || '추가 · 삭제는 [수정]에서 할 수 있어요') : null}>
     <div className="adm-hr-body" data-testid={`hr-inline-${part}`}>
       {/* 구성원 상세 «인사 정보» 이름 칸 — 성 · 영어 닉네임을 부르는 쪽 이름 묶음 안에 끼운다(§3.2-D «탭별 칸» · PW-2797).
           이름 칸은 HR 정보를 불러오는 동안 · 못 불러와도 보여야 해서 아래 불러오기 갈래 밖에 둔다. */}
