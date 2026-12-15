@@ -3202,6 +3202,12 @@ function EmployeesListView({
   /* pivit-work PW-3628 — `headcount` 합계 한 줄(소비자가 회사 전체로 센 값 · 없으면 줄 없음) · `onStatusChange` 탭 숫자가 따라갈 재직상태 ·
      `revealTerminatedId` 넘겨받은 퇴사자(상세가 열린 사람)면 재직상태를 «전체»로 연다. */
   headcount = null, onStatusChange, revealTerminatedId = null,
+  /* pivit-work PW-1137 «서버 모드» — 주면 거르기 · 정렬 · 수를 서버가 한다(없으면 지금과 같다).
+     `{ ids, hiddenResigned, emptyCounts, optionRows, loading, failed, onRetry, labels: { loading, failed, retry },
+        onQueryChange({ search, filters, sort }), onNeedRows(ids) }` — ids = 거르기 · 정렬에 맞는 전원(순서대로),
+     optionRows = 깔때기 선택지를 모을 줄(회사 전원이 가진 값). 줄은 `members` 에서 id 로 찾는다 — 아직 덜 받은 줄
+     (`partialRow`)은 `onNeedRows` 로 달라고 한다(지금 쪽 · 고른 사람 · 실패한 사람). */
+  serverList = null,
   members, orgUnits, labels, canEdit, pageSize, renderAvatar, jobAxis, valueLabels,
   canViewSalary, referrerHidden = false, managerCandidates, optCols: providedOptCols, onOptColsChange,
   /* pivit-work PW-3747 — 출퇴근 상품이 켜진 회사면 ⚙ 에 «출근 시간(최근)»이 생긴다(값은 행의 `clockInLast`) */
@@ -3446,10 +3452,12 @@ function EmployeesListView({
      규칙이다. 이름으로 거르면 (a) 동명 조직이 섞이고 (b) 상위 조직을 골랐을 때
      화면은 그 조직에 직접 붙은 사람만 남기는데 서버 반출은 하위 전원을 담아
      **화면과 파일이 갈린다**(PW-411). 판정도 옵션도 id 로 통일한다. */
+  /* 깔때기 선택지를 모을 줄 — 서버 모드면 회사 전원이 가진 값(PW-1137), 아니면 받은 명부 */
+  const optionRows = serverList ? (serverList.optionRows ?? EMPTY_ARRAY) : members;
   const depts = useMemo(() => {
     if (orgTree.length === 0) {
       const seen = new Set();
-      for (const m of members) for (const n of deptNamesOf(m)) seen.add(n);
+      for (const m of optionRows) for (const n of deptNamesOf(m)) seen.add(n);
       return [
         { id: LIST_ALL, label: allLabel },
         ...[...seen].sort((a, b) => a.localeCompare(b, 'ko')).map((n) => ({ id: n, label: n })),
@@ -3460,7 +3468,7 @@ function EmployeesListView({
       ...orgTree.map((e) => ({ id: e.id, label: e.name, depth: e.depth })),
       { id: ORG_FILTER_UNASSIGNED, label: labels.unassignedPill, depth: 0 },
     ];
-  }, [orgTree, members, allLabel, labels.unassignedPill]);
+  }, [orgTree, optionRows, allLabel, labels.unassignedPill]);
   const squads = useMemo(() => [
     { id: LIST_ALL, label: allLabel },
     ...(squadOptions || [])
@@ -3470,14 +3478,14 @@ function EmployeesListView({
   /* 직책 · 직급 필터는 [조직 설정] 탭과 같은 차례 — «전체» 다음 높은 자리부터(pivit-work PW-3560 · field-options §4-4 ⑨ · TC-ADM-603 6).
      순번 목록(`sortOrders` — 저장 순번 오름차순)에 없는 값은 뒤에 가나다순. */
   const highestAfterAll = (opts, order) => [opts[0], ...highestFirst(opts.slice(1), order || EMPTY_ARRAY, (o) => o.id)];
-  const positions = useMemo(() => labeledOptions(highestAfterAll(optionsOf(members, (m) => m.jobPosition, allLabel), sortOrders.jobPosition), valueLabels, 'jobPosition'), [members, allLabel, valueLabels, sortOrders.jobPosition]);
-  const levels = useMemo(() => labeledOptions(highestAfterAll(optionsOf(members, (m) => m.jobLevel, allLabel), sortOrders.jobLevel), valueLabels, 'jobLevel'), [members, allLabel, valueLabels, sortOrders.jobLevel]);
-  const locations = useMemo(() => labeledOptions(optionsOf(members, (m) => m.workLocation, allLabel), valueLabels, 'workLocation'), [members, allLabel, valueLabels]);
-  const categories = useMemo(() => labeledOptions(optionsOf(members, (m) => m.jobCategory, allLabel), valueLabels, 'jobCategory'), [members, allLabel, valueLabels]);
-  const bizTitles = useMemo(() => labeledOptions(optionsOf(members, (m) => m.businessTitle, allLabel), valueLabels, 'businessTitle'), [members, allLabel, valueLabels]);
-  const countries = useMemo(() => labeledOptions(optionsOf(members, (m) => m.workCountry, allLabel), valueLabels, 'workCountry'), [members, allLabel, valueLabels]);
-  const buildings = useMemo(() => labeledOptions(optionsOf(members, (m) => m.workBuilding, allLabel), valueLabels, 'workBuilding'), [members, allLabel, valueLabels]);
-  const empTypes = useMemo(() => optionsOf(members, (m) => m.employmentType, allLabel), [members, allLabel]);
+  const positions = useMemo(() => labeledOptions(highestAfterAll(optionsOf(optionRows, (m) => m.jobPosition, allLabel), sortOrders.jobPosition), valueLabels, 'jobPosition'), [optionRows, allLabel, valueLabels, sortOrders.jobPosition]);
+  const levels = useMemo(() => labeledOptions(highestAfterAll(optionsOf(optionRows, (m) => m.jobLevel, allLabel), sortOrders.jobLevel), valueLabels, 'jobLevel'), [optionRows, allLabel, valueLabels, sortOrders.jobLevel]);
+  const locations = useMemo(() => labeledOptions(optionsOf(optionRows, (m) => m.workLocation, allLabel), valueLabels, 'workLocation'), [optionRows, allLabel, valueLabels]);
+  const categories = useMemo(() => labeledOptions(optionsOf(optionRows, (m) => m.jobCategory, allLabel), valueLabels, 'jobCategory'), [optionRows, allLabel, valueLabels]);
+  const bizTitles = useMemo(() => labeledOptions(optionsOf(optionRows, (m) => m.businessTitle, allLabel), valueLabels, 'businessTitle'), [optionRows, allLabel, valueLabels]);
+  const countries = useMemo(() => labeledOptions(optionsOf(optionRows, (m) => m.workCountry, allLabel), valueLabels, 'workCountry'), [optionRows, allLabel, valueLabels]);
+  const buildings = useMemo(() => labeledOptions(optionsOf(optionRows, (m) => m.workBuilding, allLabel), valueLabels, 'workBuilding'), [optionRows, allLabel, valueLabels]);
+  const empTypes = useMemo(() => optionsOf(optionRows, (m) => m.employmentType, allLabel), [optionRows, allLabel]);
 
   /* 직군 → 직렬 → 직무 3단. 카탈로그(`jobAxis`)가 있으면 그걸 쓰고, 없으면 구성원이
      실제로 가진 값에서 모은다 — 카탈로그가 비어도 필터가 사라지지는 않게. */
@@ -3485,8 +3493,8 @@ function EmployeesListView({
   const families = useMemo(
     () => (axis.families?.length
       ? [{ id: LIST_ALL, label: allLabel }, ...axis.families.map((v) => ({ id: v, label: axisValueLabel(valueLabels, 'jobFamily', v) }))]
-      : optionsOf(members, (m) => m.jobFamily, allLabel).map((o) => (o.id === LIST_ALL ? o : { ...o, label: axisValueLabel(valueLabels, 'jobFamily', o.id) }))),
-    [axis.families, members, allLabel, valueLabels],
+      : optionsOf(optionRows, (m) => m.jobFamily, allLabel).map((o) => (o.id === LIST_ALL ? o : { ...o, label: axisValueLabel(valueLabels, 'jobFamily', o.id) }))),
+    [axis.families, optionRows, allLabel, valueLabels],
   );
   const ladders = useMemo(() => {
     // 직군 «값 없음»이면 이어 붙일 직렬이 없다 — «전체»만 두고 맨 아래 «값 없음»이 붙는다(§3.1-G-2 «셋째 회차» 연동).
@@ -3494,7 +3502,7 @@ function EmployeesListView({
     const narrowed = family !== LIST_ALL
       ? narrowByParent(axis.ladders ?? [], axis.laddersByFamily, family)
       : axis.ladders;
-    if (!narrowed?.length) return optionsOf(members, (m) => m.jobTitle, allLabel);
+    if (!narrowed?.length) return optionsOf(optionRows, (m) => m.jobTitle, allLabel);
     // 직군을 안 골랐으면 전체 직렬을 직군 묶음 머리 아래에 둔다(admin-spec §3.1).
     // 연결표가 없으면 묶을 수 없으니 한 줄 목록 그대로다.
     const byFamily = axis.laddersByFamily || {};
@@ -3515,7 +3523,7 @@ function EmployeesListView({
       return [{ id: LIST_ALL, label: allLabel }, ...grouped, ...loose];
     }
     return [{ id: LIST_ALL, label: allLabel }, ...narrowed.map((v) => ({ id: v, label: v }))];
-  }, [axis.ladders, axis.laddersByFamily, axis.families, family, members, allLabel]);
+  }, [axis.ladders, axis.laddersByFamily, axis.families, family, optionRows, allLabel]);
   const duties = useMemo(() => {
     if (ladder === LIST_EMPTY) return [{ id: LIST_ALL, label: allLabel }];
     const narrowed = ladder !== LIST_ALL
@@ -3523,8 +3531,8 @@ function EmployeesListView({
       : axis.duties;
     return narrowed?.length
       ? [{ id: LIST_ALL, label: allLabel }, ...narrowed.map((v) => ({ id: v, label: v }))]
-      : optionsOf(members, (m) => m.jobDuty, allLabel);
-  }, [axis.duties, axis.dutiesByLadder, ladder, members, allLabel]);
+      : optionsOf(optionRows, (m) => m.jobDuty, allLabel);
+  }, [axis.duties, axis.dutiesByLadder, ladder, optionRows, allLabel]);
 
   // 4종만 축으로 둔다. 「대기」(`pending`)는 탭 C 소관이라 여기 목록에 없고,
   // 「기타」(`other`)는 마이그레이션 잔여라 칩을 만들면 「있으나 마나 한 칩」이 는다.
@@ -3643,19 +3651,19 @@ function EmployeesListView({
     [q, dept, mgrFilter, status, roleFilter, addedRange, isOrgLeader, orgTree, squadNamesOf, labels.unassignedPill],
   );
   const filtered = useMemo(
-    () => members.filter((m) => passesBase(m) && valueAxes.every((ax) => axisPasses(ax, m))),
-    [members, passesBase, valueAxes],
+    () => (serverList ? EMPTY_ARRAY : members.filter((m) => passesBase(m) && valueAxes.every((ax) => axisPasses(ax, m)))),
+    [serverList, members, passesBase, valueAxes],
   );
   /** « · 퇴사 {r}명 숨김»의 r — 다른 거르기는 그대로 둔 채 재직상태만 «전체»로 하면 더 보일 사람(PW-3628). 처음 값일 때만 센다. */
   const hiddenResigned = useMemo(
-    () => (status === STATUS_WORKING
+    () => (serverList ? (serverList.hiddenResigned ?? 0) : status === STATUS_WORKING
       ? members.filter((m) => !isEmployedRow(m) && passesBase(m, 'all') && valueAxes.every((ax) => axisPasses(ax, m))).length
       : 0),
-    [members, passesBase, valueAxes, status],
+    [serverList, members, passesBase, valueAxes, status],
   );
   /** 깔때기 «값 없음 (N명)»의 N — 다른 거르기 · 검색은 그대로 두고 이 열만 «값 없음»으로 바꾸면 남을 사람 수(깔때기를 열 때 센다). */
-  const emptyCountOf = (key) => members.filter((m) => passesBase(m)
-    && valueAxes.every((ax) => (ax.key === key ? axisPasses(ax, m, LIST_EMPTY) : axisPasses(ax, m)))).length;
+  const emptyCountOf = (key) => (serverList ? (serverList.emptyCounts?.[key] ?? 0) : members.filter((m) => passesBase(m)
+    && valueAxes.every((ax) => (ax.key === key ? axisPasses(ax, m, LIST_EMPTY) : axisPasses(ax, m)))).length);
 
   // 대표 행은 필터·정렬과 무관하게 최상단 고정 (§3.1).
   // [실패 행만 보기]는 다른 필터와 무관하게 실패한 사람만 보인다 — 필터에 가려 실패 행이 안 보이면 안 된다.
@@ -3672,12 +3680,15 @@ function EmployeesListView({
     return entry?.pathLabel || primary.name || null;
   }, [orgTree]);
   const ordered = useMemo(
-    () => sortListMembers(
-      failedOnly && failedIds.size > 0 ? members.filter((m) => failedIds.has(String(m.id))) : filtered,
-      sort,
-      { orders: sortOrders, deptPathOf },
-    ),
-    [filtered, failedOnly, failedIds, members, sort, sortOrders, deptPathOf],
+    () => (serverList && !(failedOnly && failedIds.size > 0)
+      // 서버 모드 — 서버가 거르고 줄 세운 순서 그대로. 아직 받지 않은 줄은 id 만 든 자리(PW-1137)
+      ? (serverList.ids ?? EMPTY_ARRAY).map((id) => memberById.get(id) ?? { id, partialRow: true })
+      : sortListMembers(
+        failedOnly && failedIds.size > 0 ? members.filter((m) => failedIds.has(String(m.id))) : filtered,
+        sort,
+        { orders: sortOrders, deptPathOf },
+      )),
+    [serverList, memberById, filtered, failedOnly, failedIds, members, sort, sortOrders, deptPathOf],
   );
   /* 상세 페이지의 이전/다음 순서(PW-2797) — 누른 순간의 필터 · 정렬 결과 전체(쪽 무관)를 함께 넘긴다 */
   const onOpenEdit = (m) => onOpenEditWithOrder(m, ordered);
@@ -3688,7 +3699,10 @@ function EmployeesListView({
 
   const totalPages = Math.max(1, Math.ceil(ordered.length / pageSize));
   const safePage = Math.min(page, totalPages);
-  const pageRows = ordered.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const pageSlice = ordered.slice((safePage - 1) * pageSize, safePage * pageSize);
+  // 서버 모드는 다 받은 줄만 그린다 — 덜 받은 줄은 받는 동안 «불러오는 중» 한 줄(PW-1137)
+  const pageRows = serverList ? pageSlice.filter((m) => !m.partialRow) : pageSlice;
+  const pageWaiting = Boolean(serverList) && (serverList.loading || pageRows.length < pageSlice.length);
 
   /* «내역 보기» 줄을 누르면 그 사람이 있는 쪽으로 간다 (PW-1333 · admin-spec §3.1-G «내역 보기»).
      `tableEdit.focus` = `{ id, token }` — 토큰이 바뀔 때 한 번. 필터에 가려진 사람이면 옮기지 않고
@@ -4825,6 +4839,28 @@ function EmployeesListView({
       search: q, filters: JSON.parse(viewStateKey)[1], sortCol: null, sortDir: 'asc',
     });
   }, [viewStateKey, q]);
+  /* 서버 모드(PW-1137) — 검색 · 거르기 · 정렬이 바뀌면 알린다(쪽은 ids 에서 이 뷰가 자른다).
+     지금 쪽 · 고른 사람 · 실패한 사람 중 아직 덜 받은 줄은 달라고 한다. 콜백은 ref 로 — 인라인 함수여도 다시 돌지 않게. */
+  const serverListRef = useRef(serverList);
+  useLayoutEffect(() => { serverListRef.current = serverList; });
+  const serverQueryKey = serverList
+    ? JSON.stringify([q.trim(), { ...exportFilters, employmentStatus: status }, sort ?? null])
+    : null;
+  useEffect(() => {
+    if (!serverQueryKey) return;
+    const [search, filters, sortNow] = JSON.parse(serverQueryKey);
+    serverListRef.current?.onQueryChange?.({ search, filters, sort: sortNow });
+  }, [serverQueryKey]);
+  const needRowsKey = serverList
+    ? [...new Set([
+      ...pageSlice.map((m) => String(m.id)),
+      ...[...selectedIds].map(String),
+      ...failedIds,
+    ])].filter((id) => !memberById.has(id) || memberById.get(id).partialRow).join(',')
+    : '';
+  useEffect(() => {
+    if (needRowsKey) serverListRef.current?.onNeedRows?.(needRowsKey.split(','));
+  }, [needRowsKey]);
 
   const [salaryGateScope, setSalaryGateScope] = useState(null);
 
@@ -5273,6 +5309,27 @@ function EmployeesListView({
         </div>
       )}
 
+      {/* 서버 모드 목록 받기(PW-1137) — 받는 중 · 못 받았을 때 표 위 한 줄. 전역 오류 화면으로 가지 않는다. */}
+      {serverList?.failed ? (
+        <div className="admin-emp-banner is-error" role="alert" data-testid="employees-list-server-failed">
+          <span className="admin-emp-banner-icon" aria-hidden="true"><IconAlert size={18} /></span>
+          <div className="admin-emp-banner-main">
+            <div className="admin-emp-banner-title">{serverList.labels?.failed}</div>
+          </div>
+          <div className="admin-emp-banner-actions">
+            <Button variant="secondary" size="sm" data-testid="employees-list-server-retry" onClick={() => serverList.onRetry?.()}>
+              {serverList.labels?.retry}
+            </Button>
+          </div>
+        </div>
+      ) : pageWaiting ? (
+        <div className="admin-emp-banner" role="status" data-testid="employees-list-server-loading">
+          <div className="admin-emp-banner-main">
+            <div className="admin-emp-banner-title">{serverList.labels?.loading}</div>
+          </div>
+        </div>
+      ) : null}
+
       {/* 표는 이 컨테이너 안에서만 가로로 흐른다 — 페이지가 통째로 옆으로 밀리면
           스크롤 막대가 화면 밖으로 나가 손이 닿지 않는다(PW-400 §3). */}
       <RosterTable
@@ -5325,7 +5382,8 @@ function EmployeesListView({
           ? { 'data-testid': `employees-list-row-${m.id}`, tone: 'error', 'data-bulk-failed': 'true' }
           : { 'data-testid': `employees-list-row-${m.id}` })}
         renderCell={(m, col) => editCell(m, col.key) ?? cell(m, col.key)}
-        empty={labels.listEmptyFiltered}
+        // 서버 모드에서 받는 중 · 못 받았을 때는 «맞는 사람 없음»이 아니다 — 위 한 줄이 말한다(PW-1137)
+        empty={pageWaiting || serverList?.failed ? '' : labels.listEmptyFiltered}
       />
       {/* 저장 바 (PW-1333 · §3.1-G «저장 바») — 부르는 쪽이 그린다. 표 바로 아래에 붙는다. */}
       {te?.footer ?? null}
@@ -9343,6 +9401,9 @@ export default function AdminEmployeesCanvas({
    */
   titleHelp,
   members = [],
+  /* pivit-work PW-1137 — 목록 «서버 모드»(`EmployeesListView` 주석). 없으면 지금과 같다. `members` 의 덜 받은 줄은
+     `partialRow: true` 로 온다 — 그 줄로는 상세 · 편집 창을 열지 않고 «불러오는 중»을 보인다. */
+  serverList = null,
   orgUnits = [],
   invites = [],
   initialTab,
@@ -10130,6 +10191,7 @@ export default function AdminEmployeesCanvas({
       ) : loadFailed && tab !== 'appointments' ? null : tab === 'members' ? (
         <div data-testid="employees-view-list">
             <EmployeesListView
+            serverList={serverList}
             headcount={headcount}
             onStatusChange={setListStatus}
             revealTerminatedId={revealTerminatedId}
@@ -10252,7 +10314,8 @@ export default function AdminEmployeesCanvas({
       </div>
       {detailRoute && detailId && (() => {
         const target = members.find((m) => m.id === detailId);
-        if (!target) return loading ? <LoadingState>{labels.loading}</LoadingState> : null;
+        // 덜 받은 줄(서버 모드 · PW-1137)로는 창을 열지 않는다 — 빈 칸이 저장되지 않게. 다 받을 때까지 «불러오는 중»
+        if (!target || target.partialRow) return loading || target?.partialRow ? <LoadingState>{labels.loading}</LoadingState> : null;
         const pos = detailOrder.indexOf(detailId) + 1;
         return panelFor(target, {
           key: `${target.id}:${detailEditKey}`,
@@ -10290,6 +10353,7 @@ export default function AdminEmployeesCanvas({
           탭을 옮기면 감춘다 — 미배정·초대 탭 위에 남의 화면의 패널이 떠 있으면 안 된다. */}
       {!detailRoute && editMemberId && tab === 'members' && (() => {
         const target = members.find((m) => m.id === editMemberId);
+        if (target?.partialRow) return <LoadingState>{labels.loading}</LoadingState>;
         if (!target) return null;
         return panelFor(target, { onClose: () => setEditMemberId(null) });
       })()}
