@@ -855,7 +855,7 @@
 }
 /* 업무 줄 아래 숫자 줄(pivit-work PW-3738 · 매니저 정책서 §7A-10 ③) — 바깥 `.tl-weekly-note-list` 를 한 단계 더 들인다.
    글씨 · 색 · 줄 사이는 바깥 목록 그대로, 점 모양만 속 빈 점으로 갈라 딸린 줄임을 보인다. */
-.mgr-report-sub-points {
+.tl-weekly-note-list.mgr-report-sub-points {
   margin-top: var(--spacing-xs);
   list-style: circle;
 }

@@ -1822,7 +1822,9 @@ export default function DoneOneOnOneView({
   const summarySkipped = !!summary?.skippedNotice && isDonePending(rawBannerState);
   const bannerState = summarySkipped
     ? 'summary-skipped'
-    : summary?.stalled && isDonePending(rawBannerState)
+    : // 「직접 입력」 저장 뒤 다시 만드는 요약이 끝내 안 오면(회차 상태는 `skipped` 그대로) 같은 실패 띠와
+      // [다시 시도]로 바꾼다 — 안 그러면 «만들고 있습니다…»가 영원히 남는다 (PW-3738 로컬 확인 113).
+      summary?.stalled && (isDonePending(rawBannerState) || !!manualEntry?.regenerating)
       ? 'summary-failed'
       : rawBannerState;
 
