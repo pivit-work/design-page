@@ -4,6 +4,7 @@ import AvatarPhoto from './AvatarPhoto';
 import LoadMoreButton from '../shared/LoadMoreButton.jsx';
 import Button from '../shared/Button.jsx';
 import { FieldError } from '../shared/FormField.jsx';
+import { isNotifiedFailure } from '../shared/notifiedFailure.js';
 import RosterTable from '../shared/RosterTable.jsx';
 import { AlertIcon } from './evalIcons.jsx';
 // 1차 제출 → 위원회 확정 사이 화살표 — 위원회 탭과 같은 그림이라 공용 한 벌(check:icon-copies)
@@ -179,7 +180,9 @@ export default function EvalCycleTeamCalibrationCanvas({
       });
       setOpenId((o) => (o === row.memberId ? null : o));
       setDrafts((d) => ({ ...d, [row.memberId]: '' }));
-    } catch {
+    } catch (e) {
+      // 앱이 이미 알린 실패(이용 정지 등)면 창 안에 글을 또 그리지 않는다 — 입력 창과 사유는 그대로.
+      if (isNotifiedFailure(e)) return;
       // 거절 이유는 호스트가 appealError 로 넘긴다 — 입력 창과 사유는 그대로 둔다.
       // 기다리는 사이 창을 닫았어도 거절된 줄의 창을 다시 펼쳐 이유를 보인다
       // (기다리는 동안 다른 줄 [이의(어필)]는 잠겨 있어 다른 줄 창을 덮지 않는다).
