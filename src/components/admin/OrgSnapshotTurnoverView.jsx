@@ -225,11 +225,11 @@ const HEAD_STYLE = { marginBottom: 0 };
 /** 표 칸 줄 높이(24)를 물려받아 딱지가 30 이 되던 것 — 같은 판 연령 탭 딱지(높이 20 = 글 14 + 위아래 3)와 같게(spec-design-review) */
 const BADGE_STYLE = { lineHeight: '14px' };
 /** 열 폭(칸 여백 포함) — 두 글자 머리(기초 · 입사 …)는 68 */
-// 칸 안 글 폭 = 폭 − 좌우 여백 40. 숫자는 «…»로 자르지 않는다 — «5,000명»(기초 · 기말) · «5,000.0명»(평균 인원) · «29.3% 인원 적음»(퇴직률)이 들어가게(로컬 확인 1440 · 1280 잼)
+// 칸 안 글 폭 = 폭 − 좌우 여백 40. 숫자는 «…»로 자르지 않는다 — «5,000명»(기초 · 기말) · «5,000.0명»(평균 인원) · «5,000명»(자발 · 비자발) · «29.3% 인원 적음»(퇴직률)이 들어가게(로컬 확인 1440 · 1280 잼)
 const COL_WIDTH = {
   name: 160, bucket: 200, month: 120,
   start: 104, end: 104, hires: 84, exits: 84,
-  net: 150, avg: 120, rate: 180, involuntary: 80, unclassified: 112,
+  net: 150, avg: 120, rate: 180, voluntary: 104, involuntary: 104, unclassified: 112,
   monthEnd: 120, delta: 120, share: 180,
 };
 const STACK_STYLE = { display: 'inline-flex', flexDirection: 'column', minWidth: 0 };
