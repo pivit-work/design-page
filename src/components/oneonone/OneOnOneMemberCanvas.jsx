@@ -185,6 +185,8 @@ const DEFAULT_LABELS = {
   historyNotShared: '매니저가 아직 공개하지 않은 회의입니다',
   // 요약이 끝내 만들어지지 않는 끝난 회차 — 목록 줄 · 열람 화면 요약 자리 (PW-2125 · policy §10.7.6-A)
   historyNoSummary: '이 회차에는 AI 미팅 요약이 없습니다.',
+  // 요약을 지금 만드는 회차의 열람 화면 요약 자리 (policy §10.4 «AI 요약 생성 중»)
+  historySummaryGenerating: '회의록을 생성 중입니다. 잠시 후 다시 확인해주세요.',
   backToHistory: '목록으로',
   highlights: '하이라이트', count: '건', countUnit: '건',
   managerFeedback: '매니저 피드백',
@@ -497,7 +499,7 @@ export function NoteGrid({ session, L, icons, baseUrl, recordingPlayer, summaryE
 
 /**
  * 팀원 화면 요약 자리 — 요약이 없을 때 (PW-2125 · policy §10.4 · §10.7.6-A).
- * 지금 만드는 중이면 그 자리만 기다리는 표시(정본: `Spinner` + `.dp-busy-inline`), 아니면 «이 회차에는 AI 미팅 요약이
+ * 지금 만드는 중이면 그 자리만 기다리는 표시(정본: `Spinner` + `.dp-busy-inline`) + «회의록을 생성 중입니다…»(§10.4), 아니면 «이 회차에는 AI 미팅 요약이
  * 없습니다.». 이유(한도 · 실패 · 결제 안내)는 말하지 않는다 — 다시 만드는 것은 매니저만 한다.
  */
 function MemberSummaryEmpty({ session, L }) {
@@ -505,7 +507,7 @@ function MemberSummaryEmpty({ session, L }) {
     return (
       <span className="dp-busy-inline" aria-busy="true" data-testid="ono-mem-notes-summary-busy">
         <Spinner size={12} />
-        {L.historyAnalyzing}
+        {L.historySummaryGenerating}
       </span>
     );
   }

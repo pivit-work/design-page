@@ -47,17 +47,6 @@ export function doneBannerState(session) {
   return stt === null ? 'summarizing-no-recording' : 'summarizing';
 }
 
-/**
- * 아직 서버가 만들고 있는 중인가 — **소비처의 폴링 조건이 이 함수다.**
- *
- * 🔴 `failed`(전사 실패)도 「진행 중」이다. 서버는 전사가 깨져도 **요약을 계속
- * 만든다**(`summarizeAfterTranscription` 은 전사 실패 뒤에도 돌아간다). 여기서
- * 멈추면 잠시 뒤 도착하는 요약을 화면이 영원히 못 받는다.
- *
- * 확정 상태는 요약이 있는 `ready` · `skipped` · `failed-summarized` 셋이다. 다만 「영원히 안 오는 경우」가
- * 있으므로, 폴링을 무한히 도는 것은 소비처가 시도 횟수로 끊는다 — 그건 이 판정의
- * 몫이 아니다.
- */
 /** 요약 글이 있는가 — 공백뿐이면 없는 것이다. */
 export const hasSummaryText = (session) =>
   !!(session?.aiSummary && String(session.aiSummary).trim());
@@ -72,6 +61,17 @@ export const hasSummaryText = (session) =>
 export const isSummaryGenerating = (session) =>
   session?.summaryGenerating === true && !hasSummaryText(session);
 
+/**
+ * 아직 서버가 만들고 있는 중인가 — **소비처의 폴링 조건이 이 함수다.**
+ *
+ * 🔴 `failed`(전사 실패)도 「진행 중」이다. 서버는 전사가 깨져도 **요약을 계속
+ * 만든다**(`summarizeAfterTranscription` 은 전사 실패 뒤에도 돌아간다). 여기서
+ * 멈추면 잠시 뒤 도착하는 요약을 화면이 영원히 못 받는다.
+ *
+ * 확정 상태는 요약이 있는 `ready` · `skipped` · `failed-summarized` 셋이다. 다만 「영원히 안 오는 경우」가
+ * 있으므로, 폴링을 무한히 도는 것은 소비처가 시도 횟수로 끊는다 — 그건 이 판정의
+ * 몫이 아니다.
+ */
 export const isDonePending = (state) =>
   state !== 'ready' && state !== 'skipped' && state !== 'failed-summarized';
 
