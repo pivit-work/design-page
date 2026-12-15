@@ -4892,6 +4892,8 @@ button.ono-add-modal-input { cursor: pointer; }
 .ood-ai-block { background: var(--bg-quaternary); border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 6px; }
 .ood-ai-block-title { font-size: 16px; font-weight: 700; line-height: 24px; color: var(--text-primary); }
 .ood-ai-text { font-size: 14px; font-weight: 500; line-height: 24px; color: var(--text-secondary); }
+/* 요약 글은 결론 + 주제마다 한 문단(빈 줄로 나눔 · pivit-work PW-3738 · policy §6.2-C) — 끝난 화면 `.ono-done-summary` 와 같이 줄바꿈을 살린다 */
+.ood-ai-summary { white-space: pre-wrap; }
 .ood-ai-list { margin: 0; padding-left: 21px; }
 .ood-ai-list li { font-size: 14px; font-weight: 500; line-height: 24px; color: var(--text-secondary); }
 

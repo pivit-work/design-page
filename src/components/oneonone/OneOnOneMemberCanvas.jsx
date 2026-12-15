@@ -22,7 +22,7 @@ import { RatingBar } from './StartOneOnOneView.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
 // 매니저 완료 화면과 같은 역량 비교 카드를 열만 줄여 쓴다 (PW-2189). 두 파일이 서로를 import 하지만
 // 렌더 때만 부르는 함수·상수라 순환이 문제 되지 않는다.
-import { CapabilityCard, CAP_COLS } from './DoneOneOnOneView.jsx';
+import { CapabilityCard, CAP_COLS, SummaryFigures } from './DoneOneOnOneView.jsx';
 import ReadinessBadge from './ReadinessBadge.jsx';
 
 /**
@@ -489,6 +489,10 @@ export function NoteGrid({ session, L, icons, baseUrl, recordingPlayer, summaryE
                   <span className="ono-done-item-text">{text}</span>
                 </div>
               ))
+            )}
+            {/* «말한 숫자»는 요약 본문에 딸린다 — 매니저 끝난 화면과 같은 블록 (PW-3738 · policy §6.2-C «보이는 사람») */}
+            {summary && items.length > 0 && (
+              <SummaryFigures figures={session.summaryFigures} label={L.summaryFigures} testid="ono-mem-notes-figures" />
             )}
           </div>
         ))}
