@@ -82,6 +82,37 @@ export function pillarTagAnchor(tk, side, proj = PILLAR_PROJ0) {
   return isFlatProj(proj) ? proj.iso(q.x, q.y - flatTagGap(tk, side), q.z) : proj.iso(q.x, q.y, q.z + tk.h);
 }
 
+/**
+ * 기둥이 화면에서 차지하는 상자(가운데 x · 위 top · 폭 w · 높이 h) — 이름표가 이름표 없는 기둥을 통째로 덮는지 잴 때 쓴다(PW-3864).
+ * 기둥 모양은 SquadPillarStage «Pillar» 처럼 기본 투영(pillarIso)으로 그리고, 3D 무대(ghost)에서는 세로를 kz 로 눌러 기둥 자리
+ * (proj.iso)에 옮긴다 — 지금 카메라 투영으로 꼭짓점을 내면 윗면이 1.2px 낮게 잡혀 덮인 기둥을 놓쳤다(로컬 확인 PW-3864 16).
+ * 평면은 윗면 동그라미(지름 = 리드 40 · 그 밖 26).
+ */
+export function pillarScreenBox(tk, side, proj = PILLAR_PROJ0, kz = 1) {
+  const q = side === 'squad' ? tk.S : tk.O;
+  const lead = side === 'squad' ? tk.lead : tk.head;
+  const [ox, oy] = proj.iso(q.x, q.y, q.z);
+  if (isFlatProj(proj)) {
+    const r = lead ? 20 : 13;
+    return { key: tk.key, x: ox, top: oy - r, w: r * 2, h: r * 2 };
+  }
+  // 모양마다 «Pillar» 가 그리는 몸 그대로(덧그림 · 바닥 그림자 · 리드 고리는 빼고 작게 — 작게 잡아야 덮였는지를 놓치지 않는다).
+  // 배정 없는 사람은 높이 h 의 납작한 타일(반 폭 7)뿐이다 — 반 폭 10 기둥으로 잡으면 바닥까지 5.5 만큼 커져 덮인 것을 놓쳤다(로컬 확인 16)
+  const RX = PILLAR.rad * 1.2247; const RY = PILLAR.rad * 0.7071;
+  let pts;
+  if (!tk.a && side === 'org' && lead) pts = [[-RX - 5, -RY - 3], [RX + 5, RY + 3]];
+  else if (!tk.a) pts = [[-7, -7], [7, -7], [7, 7], [-7, 7]].map(([dx, dy]) => pillarIso(dx, dy, tk.h));
+  else if (lead) pts = [[-RX, -tk.h - RY], [RX, RY]];
+  else {
+    const r = PILLAR.half;
+    pts = [];
+    [-r, r].forEach((dx) => [-r, r].forEach((dy) => [0, tk.h].forEach((dz) => pts.push(pillarIso(dx, dy, dz)))));
+  }
+  const xs = pts.map((v) => ox + v[0]); const ys = pts.map((v) => oy + v[1] * kz);
+  const x0 = Math.min(...xs); const x1 = Math.max(...xs); const y0 = Math.min(...ys);
+  return { key: tk.key, x: (x0 + x1) / 2, top: y0, w: x1 - x0, h: Math.max(...ys) - y0 };
+}
+
 export const pillarPts = (list) => list.map(([x, y, z]) => pillarIso(x, y, z).map((v) => v.toFixed(1)).join(',')).join(' ');
 
 /** 흰색과 섞기 — pct 100 이면 원색. c 는 토큰(var)이나 스쿼드 색(데이터)이다. SVG 에서는 style 로만 칠한다(속성은 var 를 못 푼다). */
@@ -508,7 +539,36 @@ export const PILLAR_TAG_FOLD_ROWS = 3;
  * @returns [{ key, x, top, w, h, dy, fold }] (화면 단위 · 배율 k · 올린 뒤 자리 · dy = 위로 올린 거리 · fold = 접힘)
  */
 export function placeTagBoxes(list, side, k, nameOf, isMine, proj = PILLAR_PROJ0, obstacles = [], opts = {}) {
+  const pillars = opts.pillars || [];
+  if (!pillars.length) return placeTagBoxesOnce(list, side, k, nameOf, isMine, proj, obstacles, opts, []);
+  // 이름표가 안 보이는 기둥(멀리서 숨긴 이름 · 접힌 이름표)은 다른 이름표가 통째로 덮으면 마우스가 닿지 않는다(PW-3864 12-15 dev —
+  // 윤태민 기둥이 «LEAD 전나은» 이름표 밑). 누가 접힐지는 놓아 봐야 알므로, 접힌 사람의 기둥을 피할 대상에 더해 다시 놓는다.
+  // 피할 기둥은 늘기만 하니 몇 번 안에 멈춘다.
+  const byKey = new Map(pillars.map((p) => [p.key, p]));
+  const open = new Set([...(opts.bare || [])].filter((key) => byKey.has(key)));
+  let out = [];
+  for (let pass = 0; pass < 4; pass++) {
+    out = placeTagBoxesOnce(list, side, k, nameOf, isMine, proj, obstacles, opts, [...open].map((key) => byKey.get(key)));
+    const before = open.size;
+    out.forEach((b) => { if (b.fold && byKey.has(b.key)) open.add(b.key); });
+    if (open.size === before) break;
+  }
+  return out;
+}
+
+/** 기둥 상자 p 를 이름표 상자(가운데 x · 폭 w · 위 top · 높이 h)가 통째로 덮나 — 어느 쪽으로든 need 만큼 드러나면 마우스가 닿는다 */
+function hidesPillar(p, x, w, top, h, need) {
+  if (!(Math.abs(p.x - x) < (p.w + w) / 2 && top < p.top + p.h && top + h > p.top)) return false;
+  const n = Math.min(need, p.w, p.h);
+  // 소수점 오차 — 딱 n 만큼 드러나게 올린 자리를 다음 검사가 «모자람»으로 보면 같은 기둥 때문에 헛올림을 되풀이한다(적대적 리뷰 1회차)
+  const m = n - 1e-6;
+  return !(top - p.top >= m || p.top + p.h - (top + h) >= m || (x - w / 2) - (p.x - p.w / 2) >= m || (p.x + p.w / 2) - (x + w / 2) >= m);
+}
+
+function placeTagBoxesOnce(list, side, k, nameOf, isMine, proj, obstacles, opts, bare) {
   const flat = isFlatProj(proj);
+  const reach = opts.reach ?? 6;
+  const hidden = new Set(opts.bare || []);
   const isFirst = opts.isFirst || (() => false);
   const labels = opts.labels || [];
   const items = list.map((t) => {
@@ -540,13 +600,22 @@ export function placeTagBoxes(list, side, k, nameOf, isMine, proj = PILLAR_PROJ0
       const up = cost(top);
       if (up > 0 && cost(it.below) < up) top = it.below;
     }
-    // 한 번 올릴 때마다 겹친 상자 하나의 위로 넘어가므로, 놓인 상자 수만큼이면 반드시 빈 자리에 닿는다
+    // 한 번 올릴 때마다 겹친 상자 하나의 위로 넘어가므로, 놓인 상자 수만큼이면 반드시 빈 자리에 닿는다.
+    // 안 보이는 이름표는 기둥을 피하지 않는다(덮어도 안 보인다) — 보이는 이름표만 이름표 없는 기둥을 드러낸다
+    const own = hidden.has(it.key) ? [] : bare.filter((p) => p.key !== it.key);
     const blocks = labels.length ? [...placed, ...labels] : placed;
-    for (let i = 0; i <= blocks.length; i++) {
+    // 올림은 늘 위로만 가고 넘은 상자는 다시 걸리지 않는다 — 상자 수의 두 배면 기둥을 드러낸 마지막 올림 뒤에도 겹침을 한 번 더 본다
+    for (let i = 0; i <= 2 * (blocks.length + own.length) + 1; i++) {
       const c = blocks.find((p) => boxHits(p, it.x, it.w, top, it.h));
-      if (!c) break;
-      // 판 이름은 비스듬한 네모 — 이름표 가로 자리 안에서 그 네모의 위 끝 바로 위로 올린다(감싼 사각형 위 끝까지 올리지 않는다)
-      top = (c.poly ? quadTopIn(c.poly, it.x - it.w / 2, it.x + it.w / 2) : c.top) - it.h - 1;
+      if (c) {
+        // 판 이름은 비스듬한 네모 — 이름표 가로 자리 안에서 그 네모의 위 끝 바로 위로 올린다(감싼 사각형 위 끝까지 올리지 않는다)
+        top = (c.poly ? quadTopIn(c.poly, it.x - it.w / 2, it.x + it.w / 2) : c.top) - it.h - 1;
+        continue;
+      }
+      // 이름표 없는 기둥을 통째로 덮었으면 그 기둥 아래 끝이 reach 만큼 드러나게만 올린다(기둥 위로 다 넘기지 않는다)
+      const p = own.find((q) => hidesPillar(q, it.x, it.w, top, it.h, reach));
+      if (!p) break;
+      top = p.top + p.h - Math.min(reach, p.w, p.h) - it.h;
     }
     const dy = it.top - top;
     const fold = !it.lead && !it.first && dy > it.h * PILLAR_TAG_FOLD_ROWS;

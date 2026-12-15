@@ -57,6 +57,7 @@ import {
   PILLAR_TOP_YAW,
   isFlatProj,
   pillarTagAnchor,
+  pillarScreenBox,
   pillarModel,
   pillarPts,
   pillarFitZoom,
@@ -1482,12 +1483,24 @@ export default function SquadPillarStage({
   }, [nodes, nodeNameAllKey, proj, labelRooms]);
   // 찾기 · 칩 · 직군 거르기에 걸린 사람 — 일반 이름표보다 먼저 자리를 잡고 접히지 않는다(PW-3864 «검색 일치는 늘 보인다»)
   const firstKeys = (nq || chip || fam) ? tokens.filter((t) => passFilters(t.x)).map((t) => t.key).join('\n') : '';
+  // 고름·찾기·거르기로 켜진 이름표(마우스 올림 제외) — 멀리서도 보이므로 숨은 기둥이 아니다(적대적 리뷰 1회차)
+  const steadyMatch = matcherFor(selPid);
+  const litKeys = steadyMatch ? tagList.filter(steadyMatch).map((t) => t.key).join('\n') : '';
   const tagPlaces = useMemo(() => {
     const first = new Set(firstKeys ? firstKeys.split('\n') : []);
     // 조직 쪽에서는 내 이름표가 일반 이름 모양이라 isMine 으로 넘기지 않는다 — 대신 먼저 자리를 잡고 접히지 않게(«나는 늘 보인다»)
     const me = (t) => !!currentUserId && t.x.id === currentUserId;
-    return placeTagBoxes(tagList, view, k, tagNameOf, (t) => view === 'squad' && isMine(t), proj, tagObstacles, { labels: labelBoxes, isFirst: (t) => first.has(t.key) || me(t) });
-  }, [tagList, view, k, tagNameOf, isMine, proj, tagObstacles, labelBoxes, firstKeys, currentUserId]);
+    const mineOf = (t) => view === 'squad' && isMine(t);
+    // 이름표가 안 보이는 기둥 — 멀리서 숨긴 일반 이름(CSS .is-far … .is-name:not(.is-lit):not(.is-me)) · 접힌 이름표(placeTagBoxes 가 센다).
+    // 보이는 이름표가 이 기둥을 통째로 덮지 않게 비켜선다(PW-3864 12-15 dev — 윤태민 기둥이 «LEAD 전나은» 이름표 밑이라 마우스가 안 닿았다)
+    // 숨기는 CSS 와 같은 조건 — .is-name(리드·장·내 이름표 아님) · :not(.is-lit) · :not(.is-me). 켜짐은 고름·찾기·거르기만 본다 —
+    // 마우스 올림으로 켜진 것까지 따르면 올릴 때마다 이름표가 자리를 옮겨 마우스 밑에서 튄다
+    const lit = new Set(litKeys ? litKeys.split('\n') : []);
+    const bare = far ? tagList.filter((t) => !(view === 'squad' ? t.lead : t.head) && !mineOf(t) && !me(t) && !lit.has(t.key)).map((t) => t.key) : [];
+    const pillars = tagList.map((t) => pillarScreenBox(t, view, proj, solid ? proj.kz : 1)); // 3D 무대는 기둥 세로를 kz 로 눌러 그린다(«Pillar» ghost)
+    // 화면 6px 만큼 드러나면 마우스가 닿는다 — 무대 단위로는 배율로 나눈다
+    return placeTagBoxes(tagList, view, k, tagNameOf, mineOf, proj, tagObstacles, { labels: labelBoxes, isFirst: (t) => first.has(t.key) || me(t), pillars, bare, reach: 6 / z });
+  }, [tagList, view, k, z, far, solid, litKeys, tagNameOf, isMine, proj, tagObstacles, labelBoxes, firstKeys, currentUserId]);
   const lifts = useMemo(() => new Map(tagPlaces.map((p) => [p.key, p.dy])), [tagPlaces]);
   // 자리가 없어 접은 일반 이름표 — 그 기둥에 마우스를 올리거나 고르면(is-lit) 보인다
   const folded = useMemo(() => new Set(tagPlaces.filter((p) => p.fold).map((p) => p.key)), [tagPlaces]);
