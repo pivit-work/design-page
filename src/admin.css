@@ -3089,7 +3089,10 @@
   text-align: left;
   cursor: pointer;
 }
-.admin-snap-export-menu button:hover { background: var(--alpha-black-3); /* 팝오버 항목 오버 — Figma 17963:81670 */ }
+.admin-snap-export-menu button:not(:disabled):hover { background: var(--alpha-black-3); /* 팝오버 항목 오버 — Figma 17963:81670 */ }
+/* 꺼진 항목 — 디자이너 꺼진 메뉴 항목(.evrr-row-menu-item:disabled 0.45 · 금지 커서 · 오버 없음). 꺼진 까닭(설명 자리)은 꼭 읽을 글이라 흐리지 않고 제목만 흐린다(pivit-work PW-3216 · PW-3575 집계 항목도 같은 꼴) */
+.admin-snap-export-menu button:disabled { cursor: not-allowed; }
+.admin-snap-export-menu button:disabled .admin-snap-export-item-title { opacity: 0.45; }
 .admin-snap-export-item-title {
   font-family: var(--font-family-body);
   font-size: 13px;
