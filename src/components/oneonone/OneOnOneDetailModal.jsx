@@ -60,6 +60,7 @@ export const DETAIL_DEFAULT_LABELS = {
   unfold: '펼치기',
   decisions: '주요 결정사항',
   recheck: '재점검 필요',
+  figures: '말한 숫자',
   summaryEmpty: '이 회차에는 AI 미팅 요약이 없습니다.',
   actionsDone: (done, total) => `${done}/${total} 완료`,
   actionsEmpty: '이 회차에 나온 액션 아이템이 없습니다.',
@@ -142,6 +143,8 @@ export default function OneOnOneDetailModal({
   const summaryText = detail.summary?.text;
   const decisions = asList(detail.summary?.decisions);
   const recheck = asList(detail.summary?.recheck);
+  // «말한 숫자»(PW-3738 · policy §6.2-C) — 요약 글 바로 아래. 숫자가 없으면 블록을 그리지 않는다.
+  const figures = asList(detail.summary?.figures);
   const hasSummary = !!summaryText || decisions.length > 0 || recheck.length > 0;
   const actions = detail.actions ?? [];
   const doneCount = actions.filter((a) => a.done).length;
@@ -217,7 +220,15 @@ export default function OneOnOneDetailModal({
               <>
                 {summaryText && (
                   <div className="ood-ai-block">
-                    <p className="ood-ai-text">{summaryText}</p>
+                    <p className="ood-ai-text ood-ai-summary">{summaryText}</p>
+                  </div>
+                )}
+                {summaryText && figures.length > 0 && (
+                  <div className="ood-ai-block" data-testid="ood-figures">
+                    <p className="ood-ai-block-title">{L.figures}</p>
+                    <ul className="ood-ai-list">
+                      {figures.map((f, i) => <li key={`${f.value}-${i}`}>{f.value} — {f.meaning}</li>)}
+                    </ul>
                   </div>
                 )}
                 {/* 결정사항·재점검은 한 묶음(간격 8) — 요약 글과는 20 떨어진다 (Figma 17413:26499) */}

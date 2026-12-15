@@ -26,7 +26,8 @@ import MemberAiButton from '../oneonone/MemberAiButton.jsx';
  *   Section      { key, title, note?, ai?: string, testId?, blocks: Block[] }
  *   Block        { type: 'text', text, help?, role? }
  *                { type: 'okr', rows: [{ key, label, value: number|null, valueText, delta?: { text, tone: 'up'|'down' }, note? }] }
- *                { type: 'rows', rows: [{ key, label, value?, trend?: { text, tone: 'up'|'down' }, badges?: [{ text, tone }], sub?: string[] }] }
+ *                { type: 'rows', rows: [{ key, label, value?, trend?: { text, tone: 'up'|'down' }, badges?: [{ text, tone }], sub?: (string | { text, points: string[] })[] }] }
+ *                  sub 줄이 { text, points } 면 그 줄 아래 points 를 한 단계 들여 점 목록으로(업무 줄 아래 숫자 줄 · pivit-work PW-3738)
  *                { type: 'tags', rows: [{ key, label, countText, ratio }] }
  *                { type: 'box', title, lines: string[] }
  *                { type: 'stats', items: [{ key, label, value, note }] }
@@ -138,9 +139,22 @@ function BlockView({ block }) {
               </div>
               {r.sub?.length > 0 && (
                 <ul className="tl-weekly-note-list">
-                  {r.sub.map((s, i) => (
-                    <li key={i}>{s}</li>
-                  ))}
+                  {r.sub.map((s, i) =>
+                    typeof s === 'string' ? (
+                      <li key={i}>{s}</li>
+                    ) : (
+                      <li key={i}>
+                        {s.text}
+                        {s.points?.length > 0 && (
+                          <ul className="tl-weekly-note-list mgr-report-sub-points">
+                            {s.points.map((p, j) => (
+                              <li key={j}>{p}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </li>
+                    ),
+                  )}
                 </ul>
               )}
             </div>

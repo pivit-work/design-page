@@ -151,6 +151,7 @@ const DEFAULT_LABELS = {
   summaryExpand: '펼치기',
   decisions: '주요 결정사항',
   followUps: '재점검 필요',
+  figures: '말한 숫자',
   patterns: '반복 패턴 감지',
   patternsDesc: '여러 회차에 걸쳐 되풀이되는 것만 모았습니다',
 
@@ -582,6 +583,26 @@ function SummaryBlock({ label, items, testid, render }) {
   );
 }
 
+/**
+ * «말한 숫자» — AI 미팅 요약 본문 바로 아래 «{값} — {뜻}» 줄 (pivit-work PW-3738 · policy §6.2-C).
+ * 요약 카드 안 «한 건마다 흰 블록»(`.ono-done-item`) 하나에 머리(`.ono-done-item-title`)와 점 목록 —
+ * 점 목록은 같은 요약을 보이는 대시보드 창의 `.ood-ai-list` 를 그대로 쓴다. 숫자가 없으면 아무것도 그리지 않는다.
+ * 숫자의 축은 서버가 응답에서 빼므로 여기 오지 않는다.
+ */
+export function SummaryFigures({ figures, label, testid = 'ono-done-figures' }) {
+  if (!figures?.length) return null;
+  return (
+    <div className="ono-done-item" data-testid={testid}>
+      <span className="ono-done-item-title">{label}</span>
+      <ul className="ood-ai-list">
+        {figures.map((f, i) => (
+          <li key={`${f.value}-${i}`}>{f.value} — {f.meaning}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer, skippedNotice }) {
   // 「접기」 (16954:15137) — 접힌 동안도 카드 머리는 남아 다시 펼 수 있다.
   const [open, setOpen] = useState(true);
@@ -633,6 +654,7 @@ function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer, ski
               {summary ? summary : <span className="ono-mem-hint">{L.summaryPending}</span>}
             </div>
           )}
+          {summary && <SummaryFigures figures={session.summaryFigures} label={L.figures} />}
 
           {has(decisions) && (
             <SummaryBlock
