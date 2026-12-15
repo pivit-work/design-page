@@ -2078,6 +2078,7 @@ export default function SquadCanvas({
                         {/* 머리 네모는 스쿼드 색의 반 농도(시안 300 단계) — 칸 바탕(8%)보다 짙어 열을 가리킨다 */}
                         <span className="pj-th-dot" style={{ background: `${sq.color}80` }} />
                         <span className="pj-th-label">{sq.name}</span>
+                        {entityCtx && <EntityCountBadge mix={entityCtx.mixOf((sq.members || []).map((mb) => mb.userId))} L={L} />}
                       </span>
                     )}
                     renderName={({ userId, p, clickable, rowLabel, photo }) => (

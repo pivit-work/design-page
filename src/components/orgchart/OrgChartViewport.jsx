@@ -297,6 +297,39 @@ export default function OrgChartViewport({
     return () => cancelAnimationFrame(raf);
   }, [focusTarget, setView, canvasRef]);
 
+  // highlight.focusId — 그 조직 카드로 화면을 옮긴다(pivit-work PW-3939 법인 탭 ① 조직 줄 누름).
+  // 가는 길에 접힌 카드가 있으면 펼치고, 첫 화면 맞추기(160ms) 뒤에 옮긴다. 배율은 그대로.
+  const focusId = highlight?.focusId ?? null;
+  const focusPath = highlight?.unitIds;
+  useEffect(() => {
+    if (!focusId) return undefined;
+    const path = (focusPath ?? []).filter((id) => id !== focusId);
+    setCollapsedIds((prev) => {
+      if (!path.some((id) => prev.has(id))) return prev;
+      const next = new Set(prev);
+      path.forEach((id) => next.delete(id));
+      return next;
+    });
+    let raf = 0;
+    const timer = setTimeout(() => {
+      raf = requestAnimationFrame(() => {
+        const el = findDeptCard(focusId);
+        const area = canvasRef.current;
+        if (!el || !area) return;
+        const areaRect = area.getBoundingClientRect();
+        const elRect = el.getBoundingClientRect();
+        if (!areaRect.width || !elRect.width) return;
+        const { scale: s, translate: t } = viewRef.current;
+        setView(s, {
+          x: Math.round(t.x + (areaRect.left + areaRect.width / 2) - (elRect.left + elRect.width / 2)),
+          y: Math.round(t.y + (areaRect.top + areaRect.height / 3) - (elRect.top + elRect.height / 2)),
+        });
+        didCenterRef.current = true;
+      });
+    }, 240);
+    return () => { clearTimeout(timer); cancelAnimationFrame(raf); };
+  }, [focusId, focusPath, orgData, findDeptCard, setView, setCollapsedIds, canvasRef]);
+
   // 전체 펼치기 — 접힘을 비우고 기억도 지우고, 끌어 옮긴 카드도 제자리로.
   // 전체 접기 — 회사·최상위 조직 카드만 남기고 그 상태를 기억한다.
   // 둘 다 연결선 모양·줌 배율은 그대로 둔다(§5.4 「전체 펼치기·접기」).

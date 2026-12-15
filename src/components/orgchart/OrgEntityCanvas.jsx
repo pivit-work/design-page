@@ -292,23 +292,14 @@ function EntityDetail({ detail, query, onGoEditor, onOpenUnit, onOpenSquad, onOp
           {card.name}
           {card.isHq && <StatusBadge className="role-badge role-badge-self">{L('entity.hqEntity')}</StatusBadge>}
         </span>
-        <span className="pj-table-subtitle">
+        <span className="pj-table-subtitle oe-detail-meta">
           {L('entity.detailMeta', { country: card.country, timezone: detail.timezone })}
           {' · '}
           {card.rep ? L('entity.detailRep', { name: card.rep }) : L('entity.detailRepNone')}
         </span>
       </div>
 
-      {empty ? (
-        <EmptyState
-          size="lg"
-          className="op-empty"
-          data-testid="org-entity-empty"
-          description={L('entity.emptyPeople')}
-          actions={onGoEditor ? <Button variant="ghost" size="sm" onClick={onGoEditor} data-testid="org-entity-go-editor">{L('entity.goEditor')}</Button> : null}
-        />
-      ) : (
-        <>
+      <>
           <div className="oe-panels">
             <div className="dept-card oe-panel" data-testid="org-entity-units">
               <div className="oe-panel-head">{L('entity.unitsTitle', { count: detail.units.length })}</div>
@@ -366,9 +357,19 @@ function EntityDetail({ detail, query, onGoEditor, onOpenUnit, onOpenSquad, onOp
               ))}
             </div>
           </div>
-          <EntityPeople people={detail.people} query={query} onOpenPerson={onOpenPerson} onMore={onMorePeople} L={L} />
+          {/* 사람이 없는 법인도 ① ② 칸은 그대로 — 빈 칸 문구가 그 자리에 선다(확인 8 J ②) */}
+          {empty ? (
+            <EmptyState
+              size="lg"
+              className="op-empty"
+              data-testid="org-entity-empty"
+              description={L('entity.emptyPeople')}
+              actions={onGoEditor ? <Button variant="ghost" size="sm" onClick={onGoEditor} data-testid="org-entity-go-editor">{L('entity.goEditor')}</Button> : null}
+            />
+          ) : (
+            <EntityPeople people={detail.people} query={query} onOpenPerson={onOpenPerson} onMore={onMorePeople} L={L} />
+          )}
         </>
-      )}
     </section>
   );
 }

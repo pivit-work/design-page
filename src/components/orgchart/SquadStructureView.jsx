@@ -254,6 +254,8 @@ function StructureCanvas({
   toolbarLeading,
   asOf,
 }) {
+  // 법인 딱지·흐리게(PW-3939) — 위 SquadStructureView 와 따로 떨어진 함수라 여기서 다시 읽는다
+  const entityCtx = useOrgEntity();
   // 마우스를 올린 것 { kind: 'p' | 'sq' | 'g', id, ids? } — 올린 쪽(side)과 함께 둔다. 쪽을 바꾸면 강조가 풀린다(쪽마다 카드가 다르다).
   const [focusAt, setFocusAt] = useState(null);
   const focus = focusAt && focusAt.side === side ? focusAt : null;

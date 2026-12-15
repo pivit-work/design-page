@@ -116,3 +116,6 @@
 .oe-person-name { display: inline-flex; align-items: center; gap: var(--spacing-sm); flex-wrap: wrap; }
 .oe-person-note { font-size: 12px; line-height: 18px; font-weight: 500; color: var(--text-secondary); }
 .oe-more { padding: var(--spacing-xl); }
+
+/* 법인 상세 머리 «국가 · 시간대 · 법인 대표» — 꼭 읽을 글이라 흐린 회색 대신 --text-secondary */
+.op-country-head .oe-detail-meta { color: var(--text-secondary); }
