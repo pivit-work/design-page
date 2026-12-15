@@ -235,8 +235,8 @@ const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ
   if (part === 'text') bar = null;
   // 판 앞변 폭 안으로 맞춘 이름(PW-3864) — 판 이름끼리 · 옆 판 자리로 넘어가지 않는다
   // 법인 «법인 N곳»(pivit-work PW-3939 · 정책 §4) — 이름 뒤에 붙으니 그 폭만큼 이름 자리를 줄인다
-  const noteW = note ? note.length * 12 * 0.62 + 8 : 0;
-  const fit = fitPlateLabel(n, name, textW, room - noteW);
+  const noteW = note ? textW(note, 12, 600) + 8 : 0;
+  const fit = fitPlateLabel(n, name, textW, room, noteW);
   let body;
   if (n.squad) {
     body = (
@@ -244,7 +244,7 @@ const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ
         <rect x={2} y={7} width={9} height={9} rx={2} style={{ fill: n.squad.color }} />
         <text x={16} y={18} fontSize={15} fontWeight={700} style={{ ...halo, fill: C.ink }}>
           {fit.text}
-          {note && <tspan dx={8} fontSize={12} fontWeight={600} style={{ fill: C.sub }} data-pillar-entity-count="">{note}</tspan>}
+          {note && <tspan dx={8} fontSize={12} fontWeight={600} style={{ fill: 'var(--text-secondary)' }} data-pillar-entity-count="">{note}</tspan>}
         </text>
         {bar}
       </>

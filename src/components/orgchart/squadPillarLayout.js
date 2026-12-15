@@ -665,9 +665,10 @@ function quadTopIn(poly, x0, x1) {
  * @returns {{ text: string, layer: boolean, cut: boolean, w: number, h: number, size: number, k: number }}
  *   w = 그리는 글자 전체 폭(색 상자 포함 · 왼쪽 2 부터), h = 글자 줄 높이(판 앞변에서 바닥 쪽으로)
  */
-export function fitPlateLabel(n, name, measure, room = Infinity) {
+export function fitPlateLabel(n, name, measure, room = Infinity, reserve = 0) {
   const text = String(name ?? '');
-  const avail = Math.max(0, n.w - PLATE_LABEL_MARGIN);
+  // reserve — 이름 뒤에 붙는 글(«법인 N곳» · pivit-work PW-3939)의 폭. 그만큼 이름 자리를 줄인다
+  const avail = Math.max(0, n.w - PLATE_LABEL_MARGIN - reserve);
   const ellipsize = (start, size, weight) => {
     const room = avail - start;
     if (measure(text, size, weight) <= room) return { text, cut: false };
@@ -684,7 +685,7 @@ export function fitPlateLabel(n, name, measure, room = Infinity) {
   };
   if (n.squad) {
     const r = ellipsize(16, 15, 700);
-    return { ...r, layer: false, w: r.text ? 16 + measure(r.text, 15, 700) : 0, h: 24, size: 15, k: 1, v0: 6, v1: 22 };
+    return { ...r, layer: false, w: r.text ? 16 + measure(r.text, 15, 700) + reserve : 0, h: 24, size: 15, k: 1, v0: 6, v1: 22 };
   }
   if (n.kind === 'plate') {
     const r = ellipsize(2, 14, 700);
