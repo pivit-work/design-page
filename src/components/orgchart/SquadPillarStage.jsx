@@ -235,7 +235,8 @@ const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ
   if (part === 'text') bar = null;
   // 판 앞변 폭 안으로 맞춘 이름(PW-3864) — 판 이름끼리 · 옆 판 자리로 넘어가지 않는다
   // 법인 «법인 N곳»(pivit-work PW-3939 · 정책 §4) — 이름 뒤에 붙으니 그 폭만큼 이름 자리를 줄인다
-  const noteW = note ? textW(note, 12, 600) + 8 : 0;
+  // + 12 — 이름표 원점이 판 앞변 왼끝보다 안쪽이라 «판 폭»만큼 쓰면 오른끝을 넘는다(로컬에서 원점 −12 → 판 끝 152 로 잼)
+  const noteW = note ? textW(note, 12, 600) + 8 + 12 : 0;
   const fit = fitPlateLabel(n, name, textW, room, noteW);
   let body;
   if (n.squad) {
