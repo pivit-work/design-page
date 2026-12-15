@@ -25,6 +25,9 @@ export default function AvatarPhoto({ photo, name }) {
     <img
       src={photo}
       alt={name || ''}
+      // 화면 밖 얼굴은 보일 때 받는다 — 성과평가 대시보드처럼 한 화면에 수백 장이면 본문 뒤로 줄을 선다(12-15).
+      loading="lazy"
+      decoding="async"
       onError={() => setFailed(true)}
       style={{
         position: 'absolute',

@@ -54,7 +54,7 @@ export default function Avatar({
       {...rest}
     >
       {showPhoto ? (
-        <img src={photo} alt="" onError={() => setFailedSrc(photo)} />
+        <img src={photo} alt="" loading="lazy" decoding="async" onError={() => setFailedSrc(photo)} />
       ) : (
         label
       )}
