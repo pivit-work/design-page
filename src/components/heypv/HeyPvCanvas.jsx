@@ -40,6 +40,9 @@ const HEY_PV_DEFAULT_LABELS = {
   settingsBack: '첫 화면으로',
   userSection: '이 앱을 쓰는 사람',
   priceSection: '요금',
+  viewLogSection: '연봉 · 평가 조회 기록',
+  viewLogEmpty: '아직 없습니다',
+  viewLogFailed: '조회 기록을 불러오지 못했습니다',
 };
 
 const FRAME = {
@@ -197,7 +200,7 @@ function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon
   );
 }
 
-function Settings({ labels, userRow, priceRow, priceSub, onCloseSettings }) {
+function Settings({ labels, userRow, priceRow, priceSub, viewLog, onCloseSettings }) {
   const rows = [
     { section: labels.userSection, title: userRow, testId: 'heypv-settings-user' },
     { section: labels.priceSection, title: priceRow, sub: priceSub, testId: 'heypv-settings-price' },
@@ -225,6 +228,31 @@ function Settings({ labels, userRow, priceRow, priceSub, onCloseSettings }) {
             </div>
           </section>
         ))}
+        {viewLog && (
+          <section style={{ marginTop: 'var(--spacing-2xl)' }}>
+            <h2 style={{ margin: '0 0 var(--spacing-md)', fontSize: 'var(--font-size-text-sm)', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              {labels.viewLogSection}
+            </h2>
+            <div
+              data-testid="heypv-settings-viewlog"
+              style={{ padding: 'var(--spacing-md) var(--spacing-xl)', borderRadius: 12, border: '1px solid var(--border-secondary)', background: 'var(--bg-secondary)' }}
+            >
+              {viewLog.state === 'loading' ? (
+                <div role="status" aria-busy="true" style={{ height: 14, margin: 'var(--spacing-xs) 0', borderRadius: 4, background: 'var(--border-secondary)' }} />
+              ) : viewLog.state === 'failed' ? (
+                <div style={{ ...SUB_TEXT, padding: 'var(--spacing-xs) 0' }}>{labels.viewLogFailed}</div>
+              ) : viewLog.rows.length === 0 ? (
+                <div style={{ ...SUB_TEXT, padding: 'var(--spacing-xs) 0' }}>{labels.viewLogEmpty}</div>
+              ) : (
+                viewLog.rows.map((r) => (
+                  <div key={r.id} data-testid="heypv-viewlog-row" style={{ padding: 'var(--spacing-xs) 0', fontSize: 'var(--font-size-text-md)', lineHeight: 1.5, wordBreak: 'keep-all' }}>
+                    {r.text}
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+        )}
       </main>
     </>
   );
@@ -239,6 +267,7 @@ export default function HeyPvCanvas({
   userRow = '정하윤 · 대표 한 명 · 다른 사람은 추가할 수 없습니다',
   priceRow = 'Hey, PV · Pro 계약에 포함',
   priceSub = '값과 기간은 계약서를 따릅니다',
+  viewLog = null,
   comingSoon = false,
   onComingSoon = () => {},
   onOpenSettings = () => {},
@@ -291,7 +320,7 @@ export default function HeyPvCanvas({
         </>
       )}
       {view === 'settings' && (
-        <Settings labels={labels} userRow={userRow} priceRow={priceRow} priceSub={priceSub} onCloseSettings={onCloseSettings} />
+        <Settings labels={labels} userRow={userRow} priceRow={priceRow} priceSub={priceSub} viewLog={viewLog} onCloseSettings={onCloseSettings} />
       )}
     </div>
   );
