@@ -177,11 +177,12 @@ export default function EvalCycleTeamCalibrationCanvas({
         reason,
         gradeChangeLogId: row.gradeChangeLogId ?? null,
       });
-      setOpenId(null);
+      setOpenId((o) => (o === row.memberId ? null : o));
       setDrafts((d) => ({ ...d, [row.memberId]: '' }));
     } catch {
       // 거절 이유는 호스트가 appealError 로 넘긴다 — 입력 창과 사유는 그대로 둔다.
-      // 기다리는 사이 창을 닫았거나 다른 줄을 펼쳤어도 거절된 줄의 창을 다시 펼쳐 이유를 보인다.
+      // 기다리는 사이 창을 닫았어도 거절된 줄의 창을 다시 펼쳐 이유를 보인다
+      // (기다리는 동안 다른 줄 [이의(어필)]는 잠겨 있어 다른 줄 창을 덮지 않는다).
       setFailedId(row.memberId);
       setOpenId(row.memberId);
     } finally {
@@ -272,6 +273,8 @@ export default function EvalCycleTeamCalibrationCanvas({
                     <Button
                       variant={isOpen ? 'ghost' : 'primary'}
                       size="sm"
+                      // PW-3818 — 다른 줄 접수를 기다리는 동안은 잠근다(응답이 오면 그 줄 창을 닫거나 다시 펼친다).
+                      disabled={busyId != null && busyId !== r.memberId}
                       onClick={() => {
                         setFailedId(null);
                         setOpenId(isOpen ? null : r.memberId);
