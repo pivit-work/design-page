@@ -1,0 +1,118 @@
+/* ══════════════════════════════════════════════════
+   조직도 «법인» (pivit-work PW-3939 · 기획 screen-org-chart-entity.policy.md v0.5 §2 ~ §5)
+
+   새로 그린 것은 법인 색 · 국기 · 딱지 · 법인 탭 조각뿐이다. 값은 같은 판의 디자이너 값을 따른다:
+   - 딱지 = 조직도 배지 `.role-badge`(12/18 · 0 6 · r6 · stesslee 55c6e16f) 크기 · 글 600(정책 §4) · 바탕 `-50` · 글 `-700`
+   - 색 네모 = 범례 `.sq-comp-swatch`(8 · r2)
+   - «법인 N곳» = 상태 딱지 neutral 바탕(`--bg-secondary`) · 글은 꼭 읽을 글이라 `--text-secondary`
+   - 법인 카드 · 노드 = 조직 카드 `.dept-card`(stesslee b6cdc19b) + 위 4px 법인 색 띠
+   - 고른 카드 = `.op-city.is-open`(2px `--border-brand`) · 빈 법인 = `.sq-empty` 점선
+   - 표 · 묶음 줄 = 리스트 `.ol-table`(stesslee 3ec8e56a) · `.rt-group`
+   ══════════════════════════════════════════════════ */
+
+.oe-c-green  { --oe-c: var(--colors-green-500);  --oe-bg: var(--colors-green-50);  --oe-fg: var(--colors-green-700); }
+.oe-c-blue   { --oe-c: var(--colors-blue-500);   --oe-bg: var(--colors-blue-50);   --oe-fg: var(--colors-blue-700); }
+.oe-c-orange { --oe-c: var(--colors-orange-500); --oe-bg: var(--colors-orange-50); --oe-fg: var(--colors-orange-700); }
+.oe-c-violet { --oe-c: var(--colors-violet-500); --oe-bg: var(--colors-violet-50); --oe-fg: var(--colors-violet-700); }
+.oe-c-pink   { --oe-c: var(--colors-pink-500);   --oe-bg: var(--colors-pink-50);   --oe-fg: var(--colors-pink-700); }
+.oe-c-teal   { --oe-c: var(--colors-teal-500);   --oe-bg: var(--colors-teal-50);   --oe-fg: var(--colors-teal-700); }
+.oe-c-yellow { --oe-c: var(--colors-yellow-500); --oe-bg: var(--colors-yellow-50); --oe-fg: var(--colors-yellow-700); }
+.oe-c-indigo { --oe-c: var(--colors-indigo-500); --oe-bg: var(--colors-indigo-50); --oe-fg: var(--colors-indigo-700); }
+
+.oe-flag { display: inline-flex; flex: none; width: 18px; height: 12px; border-radius: var(--radius-xxs); overflow: hidden; box-shadow: 0 0 0 1px var(--border-secondary); }
+.oe-flag svg { width: 100%; height: 100%; display: block; }
+
+.oe-swatch { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: var(--radius-xxs); background: var(--oe-c); }
+
+.oe-badge {
+  display: inline-flex; align-items: center; gap: var(--spacing-xs); flex: none;
+  padding: 0 var(--spacing-sm); border-radius: var(--radius-xs);
+  font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap;
+  background: var(--oe-bg); color: var(--oe-fg);
+}
+.oe-badge .oe-swatch { width: 6px; height: 6px; }
+
+.oe-count {
+  display: inline-flex; align-items: center; flex: none;
+  padding: 0 var(--spacing-sm); border-radius: var(--radius-xs);
+  font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap;
+  background: var(--bg-secondary); color: var(--text-secondary);
+}
+
+.oe-pick-label { display: inline-flex; align-items: center; gap: var(--spacing-sm); }
+
+/* 법인을 골랐을 때 다른 법인 사람(정책 §5 스쿼드 «흐리게 .4») */
+.oe-dim { opacity: 0.4; }
+
+/* 조직도 트리 법인 노드 — 회사 카드와 같은 카드 + 위 4px 법인 색 띠(정책 §3) */
+/* 띠는 카드 위에 얹은 4px 줄 — 카드 그림자(.dept-card)는 그대로 둔다 */
+.dept-card.oe-node { cursor: pointer; }
+.dept-card.oe-node::before,
+.oe-card .op-city-head::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0; background: var(--oe-c); pointer-events: none;
+}
+.dept-card.oe-node .dept-name { display: inline-flex; align-items: center; gap: var(--spacing-md); }
+
+/* 스쿼드 «법인 N곳» — 이름 줄 오른쪽 끝(정책 §4) */
+.oe-count-end { margin-left: auto; }
+/* 이름 한 줄 + 법인 딱지(세로로 쌓인 이름 · 부서 칸 안 — 배정 드롭다운 후보 줄) */
+.oe-name-row { display: inline-flex; align-items: center; gap: var(--spacing-sm); min-width: 0; }
+
+/* ── 법인 탭(정책 §2) — 틀은 근무지 탭(.op-view · .op-body · .op-country-head · .op-city)을 그대로 쓴다 ── */
+.oe-toolbar-end { margin-left: auto; display: inline-flex; }
+
+/* 법인 지도 — 층 사이 32(.op-grid 4xl) · 카드 사이 10(.op-cities) · 머리 선 → 카드 12 · 넘치면 판 안 가로 스크롤(§7-2) */
+.oe-map-scroll {
+  position: relative;
+  margin-top: var(--spacing-lg);
+  display: flex; flex-direction: column; gap: var(--spacing-4xl);
+  overflow-x: auto;
+  padding-bottom: var(--spacing-xxs);
+}
+.oe-map-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.oe-map-lines path { fill: none; stroke: var(--border-primary); stroke-width: 2; }
+.oe-map-row { position: relative; display: flex; gap: calc(var(--spacing-md) + var(--spacing-xxs)); align-items: flex-start; }
+.oe-card { position: relative; flex: 0 0 280px; }
+.oe-card .op-city-head { position: relative; }
+.op-city.oe-card.is-open { box-shadow: 0 0 0 2px var(--border-brand); }
+.oe-card.is-empty { border: 1px dashed var(--border-primary); background: var(--bg-secondary); }
+.oe-card.is-empty .op-city-head { box-shadow: none; background: transparent; }
+.oe-card-name { display: inline-flex; align-items: center; gap: var(--spacing-md); min-width: 0; }
+.oe-card-label { min-width: 0; overflow-wrap: anywhere; }
+.oe-card-sub { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text-secondary); }
+
+/* 법인 상세 — 지도 → 상세 머리 32 · 머리 → 판 12 · 판 사이 10 · 판 → 사람 머리 32 */
+.oe-detail { margin-top: var(--spacing-4xl); }
+.oe-detail-title { display: inline-flex; align-items: center; gap: var(--spacing-md); }
+.oe-detail-skeleton { margin-top: var(--spacing-4xl); display: flex; flex-direction: column; gap: var(--spacing-md); }
+.oe-panels { margin-top: var(--spacing-lg); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--spacing-md) + var(--spacing-xxs)); align-items: start; }
+@media (max-width: 1023px) { .oe-panels { grid-template-columns: minmax(0, 1fr); } }
+.dept-card.oe-panel { background: var(--bg-quaternary); cursor: default; gap: var(--spacing-xxs); }
+.dept-card.oe-panel:hover { cursor: default; }
+.oe-panel-head { font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-secondary); padding-bottom: var(--spacing-md); }
+.oe-panel-empty { margin: 0; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text-secondary); }
+.oe-line { display: flex; align-items: center; gap: var(--spacing-md); padding: var(--spacing-md); border-radius: var(--radius-sm); cursor: pointer; min-width: 0; }
+.oe-line:hover { background: var(--bg-secondary); }
+.oe-line:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.oe-line-text { display: flex; flex-direction: column; gap: var(--spacing-xxs); min-width: 0; flex: 1 1 auto; }
+.oe-line-name { display: inline-flex; align-items: center; gap: var(--spacing-md); min-width: 0; flex-wrap: wrap; }
+.oe-line .member-name { white-space: normal; overflow-wrap: anywhere; }
+.oe-line-sub { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--text-secondary); }
+.oe-line-end { flex: none; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-secondary); }
+.oe-line .sq-color-box { flex: none; }
+.oe-squad-bar { margin-top: var(--spacing-xs); }
+.oe-bar-fill { flex: 1 1 auto; height: 100%; background: var(--oe-c); opacity: 0.45; }
+
+/* ③ 사람 — 리스트 보기 표(.ol-table) · 조직 묶음 줄(.rt-group) */
+.oe-people { margin-top: var(--spacing-4xl); }
+.dept-card.oe-table-card { margin-top: var(--spacing-lg); padding: 0; background: var(--bg-quaternary); cursor: default; overflow-x: auto; }
+.dept-card.oe-table-card:hover { cursor: default; }
+.oe-table { width: 100%; border-collapse: collapse; text-align: left; }
+.oe-table .rt-group td { height: auto; padding-top: var(--spacing-sm); padding-bottom: var(--spacing-sm); font-size: 12px; line-height: 18px; font-weight: 600; color: var(--text-secondary); background: var(--bg-secondary); }
+.oe-person-row { cursor: pointer; }
+.oe-person-row:hover td { background: var(--bg-secondary); }
+.oe-person-row:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.oe-person-name { display: inline-flex; align-items: center; gap: var(--spacing-sm); flex-wrap: wrap; }
+.oe-person-note { font-size: 12px; line-height: 18px; font-weight: 500; color: var(--text-secondary); }
+.oe-more { padding: var(--spacing-xl); }

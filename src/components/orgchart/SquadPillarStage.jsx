@@ -19,6 +19,8 @@ import SearchInput from '../shared/SearchInput.jsx';
 import { ArrowDownGlyph, ArrowUpGlyph, CloseGlyph, MinusGlyph, PlusGlyph } from '../shared/lineIcons.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
 import { useOrgLabels } from './orgchart-labels.jsx';
+import { useOrgEntity } from './orgEntityContext.js';
+import { EntityBadge, EntityCountBadge } from './EntityParts.jsx';
 import { LeadTag, UserIcon, WarningIcon } from './squadIcons.jsx';
 import { GAUGE_SCALE, OVER_HATCH, gaugeSegWidth, gaugeSegs } from './squad-constants.js';
 import Tooltip from '../shared/Tooltip.jsx';
@@ -1874,6 +1876,8 @@ export default function SquadPillarStage({
 /** 사람 정보 — 마우스 올림 카드와 고정 카드가 같이 쓴다. 생김새는 배정 창과 같다(Figma 17765:39341 people_modal) */
 function PersonCard({ x, L, avatar = null, nameOf, unitName, famName, mineHint }) {
   const p = x.person;
+  // 이름 뒤 법인 딱지(pivit-work PW-3939 · 정책 §4) — 법인이 하나인 회사 · 본사 사람은 없음
+  const entityCtx = useOrgEntity();
   // 캐파 게이지와 같은 규칙 — 트랙 125 고정 · 100 넘은 몫은 빨간 빗금 (pivit-work PW-3067 · §5-3.2-A)
   const segs = gaugeSegs(x.as.filter((a) => !a.unset).map((a) => ({ a, v: a.capa })), 100).filter((s) => s.w > 0);
   const over = x.total > PILLAR_OVER;
@@ -1882,6 +1886,7 @@ function PersonCard({ x, L, avatar = null, nameOf, unitName, famName, mineHint }
       <div className="sq-pillar-person-head">
         {avatar}
         <div className="sq-pillar-person-name">{nameOf(x)}</div>
+        {entityCtx && <EntityBadge entity={entityCtx.badgeOf(x.id)} />}
       </div>
       <div className="sq-pillar-person-sub">{[p.businessTitle, p.unitName || unitName({ kind: p.unitKind }), famName(famOf(p))].filter(Boolean).join(' · ')}</div>
       {x.as.length > 0 ? (
@@ -1925,6 +1930,8 @@ function PersonCard({ x, L, avatar = null, nameOf, unitName, famName, mineHint }
 
 /** 판·받침 요약 — 디자이너 스쿼드 카드 값(제목 20 · 색 상자 20 · 여백 24 · 모서리 16 · 막대 12) */
 function NodeCard({ n, L, nameOf, famName, today, onGo, unitName }) {
+  // 법인(pivit-work PW-3939 · 정책 §4 · §5) — 판 이름표는 바닥에 누운 SVG 글자라 «법인 N곳»은 이 카드 제목 줄에 단다
+  const entityCtx = useOrgEntity();
   const famBar = (list) => {
     const tot = list.length || 1;
     const fams = [...PILLAR_FAMILIES, 'none'].map((f) => [f, list.filter((x) => famOf(x.person) === f).length]).filter((v) => v[1] > 0);
@@ -1956,10 +1963,12 @@ function NodeCard({ n, L, nameOf, famName, today, onGo, unitName }) {
     const over = n.people.filter((x) => x.total > PILLAR_OVER).length;
     const unset = n.people.filter((x) => x.as.find((a) => a.squadId === sq.id)?.unset).length;
     const projects = sq.projects || [];
+    const memberIds = n.people.map((x) => x.id);
+    const pickedN = entityCtx?.picked ? entityCtx.pickedCount(memberIds) : null;
     return (
       <div data-testid="squad-pillar-node-card">
-        <div className="sq-pillar-title"><i className="sq-pillar-colorbox" style={{ background: sq.color }} />{sq.name}</div>
-        <div className="sq-pillar-meta">{lead && <><LeadTag /><span>{nameOf(lead)}</span></>}<span>{L('squad.iso.count', { count: n.people.length })}</span><span>{periodText(sq)}</span></div>
+        <div className="sq-pillar-title"><i className="sq-pillar-colorbox" style={{ background: sq.color }} />{sq.name}{entityCtx && <EntityCountBadge mix={entityCtx.mixOf(memberIds)} L={L} className="oe-count-end" />}</div>
+        <div className="sq-pillar-meta">{lead && <><LeadTag /><span>{nameOf(lead)}</span></>}<span>{pickedN == null ? L('squad.iso.count', { count: n.people.length }) : L('entity.pickedOfTotal', { entity: entityCtx.picked.shortName || entityCtx.picked.name, picked: pickedN, total: n.people.length })}</span><span>{periodText(sq)}</span></div>
         <h4>{L('squad.pillar.projects')}</h4>
         {projects.length ? projects.map((pj) => (
           <div key={pj.id} className="sq-pillar-pj">

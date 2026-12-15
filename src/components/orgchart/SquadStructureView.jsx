@@ -29,6 +29,8 @@ import { DownloadSolidGlyph, ExpandScreenGlyph, MinusGlyph, PlusGlyph } from '..
 import { OrgExpandAllToggle, OrgLineStyleToggle, OrgToolButton, OrgToolbarGroup } from './OrgCanvasFrame.jsx';
 import useSquadGraphImage from './useSquadGraphImage.js';
 import { squadStatusText, useOrgLabels } from './orgchart-labels.jsx';
+import { useOrgEntity } from './orgEntityContext.js';
+import { EntityBadge, EntityCountBadge } from './EntityParts.jsx';
 import AsOfButton from './AsOfButton.jsx';
 import Button from '../shared/Button.jsx';
 import { LeadTag } from './squadIcons.jsx';
@@ -56,6 +58,7 @@ import {
 } from './squadStructureLayout.js';
 
 const DIM = 0.2; // 마우스를 올린 것과 무관한 카드(§5-6-B «마우스 올림»)
+const ENTITY_DIM = 0.4; // 법인을 골랐을 때 다른 법인 사람(pivit-work PW-3939 · 정책 §5 · org_entity.css `.oe-dim` 과 같은 값) — 카드가 opacity 를 style 로 들어 class 로는 못 얹는다
 /** 흐림을 걷은 뒤 그려지고 전환(.sq-struct-member opacity 0.15초)이 끝날 때까지 기다린다. */
 export const settleBeforeCapture = () => new Promise((resolve) => { setTimeout(resolve, 200); });
 
@@ -89,6 +92,8 @@ export default function SquadStructureView({
   asOf,
 }) {
   const L = useOrgLabels();
+  // 법인(pivit-work PW-3939 · 정책 §4 · §5) — 법인이 하나인 회사는 null 이라 지금 모양 그대로
+  const entityCtx = useOrgEntity();
   // 기본·탭을 다시 열 때 = 스쿼드 조직(§5-6-C «트리거»)
   const [side, setSide] = useState('squad');
   const [noneOpen, setNoneOpen] = useState(false);
@@ -439,6 +444,12 @@ function StructureCanvas({
       // 말풍선에는 리드 이름을 둔다 — 노드를 접어 리드 카드가 숨어도 찾을 수 있게(기획 v3.49 §5-6-B «스쿼드 노드»).
       // 이름 값은 연결 갈래 노드(SquadGraphView)의 «리드 {이름|미지정}»과 같다.
       const leadName = lead ? (personOf(lead.userId)?.name || '') : L('squad.card.leadUnset');
+      const memberIds = (sq.members || []).map((m) => m.userId);
+      // 법인을 골랐으면 «그 법인 m명 / 전체 n명»(정책 §5) — 리드 미지정은 뒤에 그대로 붙인다
+      const pickedN = entityCtx?.picked ? entityCtx.pickedCount(memberIds) : null;
+      const countText = pickedN == null
+        ? L(hasLead ? 'squad.struct.squadPeople' : 'squad.struct.squadPeopleNoLead', { count })
+        : L(hasLead ? 'entity.pickedOfTotal' : 'entity.pickedOfTotalNoLead', { entity: entityCtx.picked.shortName || entityCtx.picked.name, picked: pickedN, total: count });
       return (
         <DeptCard
           node={{
@@ -456,10 +467,9 @@ function StructureCanvas({
               <span className="sq-graph-ellipsis">{sq.name}</span>
             </span>
           )}
+          titleExtra={entityCtx && <EntityCountBadge mix={entityCtx.mixOf(memberIds)} L={L} />}
           metaExtra={(
-            <span className="dept-type">
-              {L(hasLead ? 'squad.struct.squadPeople' : 'squad.struct.squadPeopleNoLead', { count })}
-            </span>
+            <span className="dept-type">{countText}</span>
           )}
           cardProps={{
             className: 'sq-struct-dept is-squad',
@@ -535,7 +545,7 @@ function StructureCanvas({
         <div
           className={`member-node sq-struct-member${clickable ? ' is-clickable' : ''}`}
           data-testid={c.headOf ? `squad-struct-head-${c.headOf}` : `squad-struct-card-${c.key}`}
-          style={{ opacity: (c.dim ?? 1) * (cardOn(c) ? 1 : DIM), '--member-border-color': status.borderColor }}
+          style={{ opacity: (c.dim ?? 1) * (cardOn(c) ? 1 : DIM) * (entityCtx?.dimOf(c.userId) ? ENTITY_DIM : 1), '--member-border-color': status.borderColor }}
           onMouseEnter={() => setFocus({ kind: 'p', id: c.userId })}
           onClick={clickable ? () => { if (!dragged()) onMemberClick(person); } : undefined}
         >
@@ -547,6 +557,7 @@ function StructureCanvas({
                 <span className="online-dot" style={{ background: status.dotColor }} />
               </div>
               <span className="member-name">{name}</span>
+              {entityCtx && <EntityBadge entity={entityCtx.badgeOf(c.userId)} />}
               {c.lead && <LeadTag label={L('squad.struct.leadBadge')} />}
               {c.headOf && <StatusBadge tone="neutral" className="role-badge modal-team-chip">{L('squad.struct.headBadge')}</StatusBadge>}
               {c.unitHead && <StatusBadge tone="neutral" className="role-badge modal-team-chip">{L('squad.struct.unitHeadBadge')}</StatusBadge>}

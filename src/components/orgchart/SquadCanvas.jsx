@@ -24,6 +24,8 @@
  */
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { useOrgEntity } from './orgEntityContext.js';
+import { EntityBadge, EntityCountBadge } from './EntityParts.jsx';
 import Icon from '../shared/Icon.jsx';
 import useKeepCellPlaced, { CELL_LIFT_RATIO, findCellScroller, scrollRoomOf } from './useKeepCellPlaced.js';
 import Button from '../shared/Button.jsx';
@@ -399,6 +401,19 @@ export default function SquadCanvas({
 
   // 화면 문구 — 소비자가 번역을 넘긴다(PW-705). 안 넘기면 한국어 기본값.
   const L = useMemo(() => makeOrgLabels(labels), [labels]);
+  // 법인(pivit-work PW-3939) — 고르기 · 딱지 · 흐림. 법인이 하나면 null
+  const entityCtx = useOrgEntity();
+  const entityPicker = entityCtx?.picker ?? null;
+  // 사람 이름 뒤 법인 딱지(본사 사람 · 법인 하나인 회사는 없음) · 고른 법인 밖 사람은 흐리게(정책 §4 · §5)
+  const entityBadgeOf = (userId) => (entityCtx ? <EntityBadge entity={entityCtx.badgeOf(userId)} /> : null);
+  const entityDimOf = (userId) => (entityCtx?.dimOf(userId) ? ' oe-dim' : '');
+  // 스쿼드 인원 — 법인을 골랐으면 «그 법인 m명 / 전체 n명»(§5), 아니면 지금 문구
+  const squadCountText = (memberIds, fallback) => {
+    const picked = entityCtx?.picked;
+    const m = picked ? entityCtx.pickedCount(memberIds) : null;
+    if (m == null) return fallback;
+    return L('entity.pickedOfTotal', { entity: picked.shortName || picked.name, picked: m, total: memberIds.length });
+  };
   const actionErrorDismissLabel = actionErrorDismissLabelProp || L('squad.dismiss');
   const statusText = (status) => squadStatusText(L, status);
   const idleHint = L('squad.capacityIdleHint');
@@ -1409,7 +1424,8 @@ export default function SquadCanvas({
             </div>
           </div>
           {/* 보기 전환 — 설명 아래 줄 왼쪽. «한눈에»에서는 무대 머리줄(요약 글 앞)이 같은 자리에 세운다 (Figma 17946:81178) */}
-          {!showStage && viewSwitch && <div className="sq-view-row">{viewSwitch}</div>}
+          {/* 법인 고르기 — 보기 전환 앞(pivit-work PW-3939 · 정책 §5). 고른 법인 스쿼드가 0개여도 남아야 «전체 법인»으로 돌아간다 */}
+          {!showStage && (viewSwitch || entityPicker) && <div className="sq-view-row">{entityPicker}{viewSwitch}</div>}
 
           {/* ── 「내 캐파」 요약 배너 (§5-3.7 · §4 배너 행 v3.48) ──
               캐파의 소유자는 본인이므로, 본인이 자기 값을 어디서 정하는지가 화면에 늘 보여야 한다.
@@ -1539,7 +1555,7 @@ export default function SquadCanvas({
                 <SquadPillarStage
                   fill
                   key={`squad-${stageRun}`}
-                  headStart={viewSwitch}
+                  headStart={entityPicker ? <>{entityPicker}{viewSwitch}</> : viewSwitch}
                   renderAvatar={personAvatar}
                   /* 완료 전환 넛지 — «한눈에»에서는 캔버스 위 칩 줄에 한 줄로 선다(누구인지 · 안내는 풍선말) (Figma 17945:80677) */
                   notice={overdueSquads.length > 0 ? (
@@ -1756,6 +1772,8 @@ export default function SquadCanvas({
                             {showOrganizerBadge && isOrganizerOf(sq.id) && (
                               <StatusBadge tone="neutral" className="modal-team-chip" data-testid={`squad-organizer-${sq.id}`}>{L('squad.card.organizable')}</StatusBadge>
                             )}
+                            {/* «법인 N곳» — 이름 줄 오른쪽(pivit-work PW-3939 · 정책 §4) */}
+                            {entityCtx && <EntityCountBadge mix={entityCtx.mixOf(members.map((mm) => mm.userId))} L={L} className="oe-count-end" />}
                           </p>
                           <p className="pj-card-desc">{sq.mission}</p>
                           {/* 리드 칩(pivit-work PW-3887 · 기획 §4 «스쿼드 카드 리드 칩») — 종전 기간 줄의 LEAD 표시를 이 자리로 옮겼다 */}
@@ -1794,7 +1812,7 @@ export default function SquadCanvas({
                                     content={`${L('squad.tip.memberSummary', { name: nameOf(mm.userId), share: mm.sharePct || 0, capacity: capText(mm) })}${mm.role === 'lead' ? L('squad.tip.leadSuffix') : ''}`}
                                   >
                                     <div
-                                      className={`sq-avatar-wrap${p && onMemberClick ? ' is-clickable' : ''}`}
+                                      className={`sq-avatar-wrap${p && onMemberClick ? ' is-clickable' : ''}${entityDimOf(mm.userId)}`}
                                       onClick={() => p && onMemberClick?.(p)}
                                     >
                                       {personAvatar(p || { name: nameOf(mm.userId) }, 32)}
@@ -1803,7 +1821,7 @@ export default function SquadCanvas({
                                 );
                               })}
                             </div>
-                            <span className="pj-member-count">{L('squad.card.memberCount', { count: members.length })}</span>
+                            <span className="pj-member-count">{squadCountText(members.map((mm) => mm.userId), L('squad.card.memberCount', { count: members.length }))}</span>
                           </div>,
                         ) : (
                           <div className="sq-members-edit">
@@ -1827,7 +1845,7 @@ export default function SquadCanvas({
                                   <StatusBadge as="div"
                                     key={mm.userId}
                                     data-testid={`squad-chip-${sq.id}-${mm.userId}`}
-                                    className={`sq-chip ${editable ? 'is-clickable' : 'is-locked'}`}
+                                    className={`sq-chip ${editable ? 'is-clickable' : 'is-locked'}${entityDimOf(mm.userId)}`}
                                     data-lead={mm.role === 'lead' ? 'true' : undefined}
                                     data-squad-popover-anchor="assign"
                                     onClick={(e) => editable && openAssignPopover(sq.id, mm.userId, e, 0, 10)}
@@ -1843,6 +1861,7 @@ export default function SquadCanvas({
                                       />
                                     )}
                                     <span className="sq-chip-name">{nameOf(mm.userId)}</span>
+                                    {entityBadgeOf(mm.userId)}
                                     {editable && onRemoveMember && (
                                       <span
                                         className="sq-chip-remove"
@@ -1909,7 +1928,12 @@ export default function SquadCanvas({
                                       >
                                         {addItemAvatar(n, 32)}
                                         <div className="sq-add-text">
-                                          <span className="sq-add-name">{n.name}</span>
+                                          {entityCtx?.badgeOf(n.id) ? (
+                                            <span className="oe-name-row">
+                                              <span className="sq-add-name">{n.name}</span>
+                                              {entityBadgeOf(n.id)}
+                                            </span>
+                                          ) : <span className="sq-add-name">{n.name}</span>}
                                           <span className="sq-add-meta">{n.title} · {n.team}</span>
                                         </div>
                                         {addPicked.includes(n.id) && (
@@ -2058,7 +2082,7 @@ export default function SquadCanvas({
                     )}
                     renderName={({ userId, p, clickable, rowLabel, photo }) => (
                       <div
-                        className={`sq-name-cell${clickable ? ' is-clickable' : ''}`}
+                        className={`sq-name-cell${clickable ? ' is-clickable' : ''}${entityDimOf(userId)}`}
                         onClick={() => p && onMemberClick?.(p)}
                       >
                         <span className="sq-avatar-wrap">
@@ -2085,6 +2109,7 @@ export default function SquadCanvas({
                         {/* 자리가 모자라 말줄임으로 끊긴 이름도 읽을 수 있어야 한다 —
                             끊긴 채 확인할 방법이 없으면 그건 그것대로 결함이다. */}
                         <span className="pj-member-name" title={nameOf(userId)}>{nameOf(userId)}</span>
+                        {entityBadgeOf(userId)}
                         {/* 🔴 자물쇠는 **그 행에 열린 셀이 하나도 없을 때만** 선다 —
                             §5-3.9 화면 규칙 1 은 행 단위 잠금 표시를 금지한다. 조직 축만
                             보고 세우면, 자기 스쿼드 열이 열려 있는 리드에게 전 행이 잠긴

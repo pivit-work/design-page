@@ -20,6 +20,7 @@ import './org_chart.css';
 import './org_project.css';
 import './org_list.css';
 import './org_place.css';
+import './org_entity.css';
 import './office_space.css';
 import './org_squad.css';
 import './one_on_one.css';

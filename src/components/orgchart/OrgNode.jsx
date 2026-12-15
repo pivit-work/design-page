@@ -4,6 +4,7 @@ import MemberCard from './MemberCard.jsx';
 import { DragContext, CollapseContext } from './contexts.js';
 import { useDrag } from './hooks.js';
 import { useOrgLabels } from './orgchart-labels.jsx';
+import { useOrgEntity } from './orgEntityContext.js';
 
 /** 리더인가 — 호스트가 `isLeader` 를 주면 그것, 아니면 직책 배지(DL·TL 같은 `role`)가 있는 사람. */
 const isLeader = (m) => (m.isLeader !== undefined ? !!m.isLeader : Boolean(m.role));
@@ -88,10 +89,16 @@ export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, 
 
   // 접기/펼치기. context 가 없으면(단독 사용) 항상 펼친 상태로 동작한다.
   const collapse = React.useContext(CollapseContext);
+  const entityCtx = useOrgEntity();
   const isCollapsed = hasBelow && !!collapse?.isCollapsed(node.id);
   const onDeptClick = () => {
     // 카드를 끌어 옮긴 직후에도 click 이 뒤따라 온다 — 그건 토글이 아니다.
     if (didDragRef.current) return;
+    // 법인 노드는 누르면 그 법인을 고른 법인 탭(정책 §3) — 접기는 아래 토글 단추로
+    if (node.level === 'entity' && entityCtx?.openEntity && node.legalEntity) {
+      entityCtx.openEntity(node.legalEntity.id);
+      return;
+    }
     if (!hasBelow || !collapse) return;
     collapse.toggleCollapse(node.id);
   };

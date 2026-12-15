@@ -36,6 +36,8 @@ import {
 import { PieChartIcon, UserIcon, WarningIcon } from './squadIcons.jsx';
 import AnchoredLayer from '../shared/AnchoredLayer.jsx';
 import { useOrgLabels, squadStatusText } from './orgchart-labels.jsx';
+import { useOrgEntity } from './orgEntityContext.js';
+import { EntityBadge } from './EntityParts.jsx';
 
 const pc = (v) => (v / GAUGE_SCALE) * 100;
 
@@ -155,6 +157,8 @@ function allotmentNote(L, allotted) {
  */
 export function SquadComposition({ squad, members, personOf }) {
   const L = useOrgLabels();
+  // 법인(pivit-work PW-3939 · 정책 §4 · §5) — 법인이 하나인 회사는 null 이라 지금 모양 그대로
+  const entityCtx = useOrgEntity();
   const { allotted, capSum, fte, rows } = squadComposition(members);
   if (!members || members.length === 0) return null;
 
@@ -206,11 +210,12 @@ export function SquadComposition({ squad, members, personOf }) {
                 ].filter(Boolean).join('\n')}
               >
               <span
-                className="sq-comp-item"
+                className={`sq-comp-item${entityCtx?.dimOf(r.userId) ? ' oe-dim' : ''}`}
                 data-testid={`squad-comp-item-${r.userId}`}
               >
                 <span className="sq-comp-swatch" style={{ background: colorOf(r.userId) }} />
                 <span className="sq-comp-name">{nameOf(r.userId)}</span>
+                {entityCtx && <EntityBadge entity={entityCtx.badgeOf(r.userId)} />}
                 <span className="sq-comp-share">{r.share}%</span>
                 <span className="sq-comp-raw">{r.capacityUnset ? '' : L('squad.comp.capacityRaw', { value: r.pct })}</span>
                 {/* 배분은 받았는데 그 시간이 아무의 캐파에도 안 잡힌 자리(§10-A15) — 안내 표식.

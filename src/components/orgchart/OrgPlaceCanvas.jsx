@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useFillToBottom, usePinPageX, ORG_VIEW_ATTR } from './orgChrome.js';
+import { useOrgEntity } from './orgEntityContext.js';
 import Icon from '../shared/Icon.jsx';
 import Button from '../shared/Button.jsx';
 import EmptyState from '../shared/EmptyState.jsx';
@@ -64,6 +65,8 @@ export default function OrgPlaceCanvas({
   onOpenBuilding,
 }) {
   const L = makeOrgLabels(labels);
+  // 법인 고르기 — 툴바 맨 왼쪽(pivit-work PW-3939 · 정책 §5). 거르기(그 법인 사람만)는 소비자가 `region` 을 만들 때 한다
+  const entityPicker = useOrgEntity()?.picker ?? null;
   const [open, setOpen] = useState(null);
   const query = search?.value ?? '';
   // 거르는 값이 바뀌면 펼친 카드를 접는다 — 펼친 카드가 목록에서 사라져도 «하나만 펼침»이 다음 카드를 막지 않게
@@ -91,6 +94,7 @@ export default function OrgPlaceCanvas({
     <div className="org-toolbar org-toolbar-left ol-toolbar op-toolbar" data-testid="org-place-toolbar">{viewSwitch}</div>
   ) : (
     <div className="org-toolbar org-toolbar-left ol-toolbar op-toolbar" data-testid="org-place-toolbar">
+      {entityPicker}
       {viewSwitch}
       {unitFilter && (
         <span className={`ol-filter${unitSelected ? ' is-selected' : ''}`}>

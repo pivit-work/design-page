@@ -6,6 +6,8 @@ import { ChevronDownIcon, LeadTag, SearchIcon } from './squadIcons.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
 import { useDismissLayer } from './hooks.js';
 import { useOrgLabels } from './orgchart-labels.jsx';
+import { useOrgEntity } from './orgEntityContext.js';
+import { EntityBadge } from './EntityParts.jsx';
 import { SQUAD_MENU_Z } from './squad-constants.js';
 
 /** 후보가 이 수를 넘으면 목록 맨 위에 이름 검색 칸을 둔다(기획 스쿼드 정책 §5-6-A «카드 보기에서 장 고르기»). */
@@ -29,6 +31,7 @@ const ENABLED_ROW = '.sq-leader-item:not(:disabled)';
  */
 export default function SquadLeaderPicker({ person, tag, canPick = false, candidates, onPick, notes = [], emptyText, renderAvatar, onDetachedError, testId }) {
   const L = useOrgLabels();
+  const entityCtx = useOrgEntity(); // 후보 줄 이름 뒤 법인 딱지(pivit-work PW-3939 · 정책 §4)
   const listId = useId();
   const panelRef = useRef(null);
   const savingRef = useRef(false);
@@ -183,6 +186,7 @@ export default function SquadLeaderPicker({ person, tag, canPick = false, candid
                     >
                       {renderAvatar(c.person, 24)}
                       <span className="sq-leader-item-name">{c.person.name}</span>
+                      {entityCtx && <EntityBadge entity={entityCtx.badgeOf(c.person.id)} />}
                       {(c.sub || savingKey === c.person.id) && (
                         <span className="sq-leader-item-sub">{savingKey === c.person.id ? L('squad.groups.saving') : c.sub}</span>
                       )}

@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import Icon from '../shared/Icon.jsx';
+import { useOrgEntity } from './orgEntityContext.js';
 import ModalShell from '../shared/ModalShell.jsx';
 import OrgChartViewport from './OrgChartViewport.jsx';
 import OrgListView from './OrgListView.jsx';
@@ -44,6 +45,8 @@ const orgView = { [ORG_VIEW_ATTR]: '' };
 export default function OrgChartCanvas({ orgData: initialOrgData, icons, statIcons, baseUrl = '', onMemberClick, renderAvatar, editMode = false, onSubTabChange, findSubordinates, adminMode: adminModeProp = false, onAdminModeChange, showGrade = false, showProjectTab = false, lineStyleLabel: lineStyleLabelProp, labels, asOf, highlight, workspaceId, density: densityProp, onDensityChange, onDownloadImage, expandable = true, memberPatches, view: viewProp, onViewChange, renderList, renderIso, locale, /* 탭 줄 끝 «?» 튜토리얼 도움말 버튼 (pivit-work PW-2567) — 안 주면 지금과 같다 */ titleHelp }) {
   // 화면 문구 — 소비자가 번역을 넘긴다(PW-705). 안 넘기면 한국어 기본값.
   const L = useMemo(() => makeOrgLabels(labels), [labels]);
+  // 법인 고르기(pivit-work PW-3939 · 정책 §5) — 법인이 하나면 null
+  const entityPicker = useOrgEntity()?.picker ?? null;
   // `lineStyleLabel` 은 `labels` 보다 먼저 생긴 자리라 그대로 받는다 — 주면 그것이 이긴다.
   const lineStyleLabel = lineStyleLabelProp || L('org.lineStyle');
   const [orgData, setOrgData] = useState(initialOrgData);
@@ -231,7 +234,7 @@ export default function OrgChartCanvas({ orgData: initialOrgData, icons, statIco
       {view === 'iso' && renderIso ? (
         // 입체 보기 — 기둥 무대의 조직도 쪽(보기 전용). 트리·리스트와 같은 카드 자리(.canvas-area 고정 자리)에 선다
         <div className="canvas-area is-iso org-view-canvas" data-testid="org-canvas-iso" {...orgView}>
-          <div className="org-toolbar ol-toolbar org-iso-toolbar">{viewSwitch}</div>
+          <div className="org-toolbar ol-toolbar org-iso-toolbar">{entityPicker}{viewSwitch}</div>
           {renderIso(viewSwitch)}
         </div>
       ) : (

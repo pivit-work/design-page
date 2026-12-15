@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
 import RosterTable from '../shared/RosterTable.jsx';
+import { useOrgEntity } from './orgEntityContext.js';
+import { EntitySwatch } from './EntityParts.jsx';
 import Pagination from '../shared/Pagination.jsx';
 import Icon from '../shared/Icon.jsx';
 import Button from '../shared/Button.jsx';
@@ -36,7 +38,7 @@ import { OrgLabelsContext, makeOrgLabels } from './orgchart-labels.jsx';
  * @param {boolean} [showStatus]  「근무 상태」 열을 그릴지 — 호스트가 그 값의 출처를 정할 때까지 끌 수 있다
  * @param {{ value: string, options: Array<{value,label}>, onChange: (v) => void }} unitFilter
  * @param {{ value: string, onChange: (v: string) => void }} search
- * @param {{ key: 'org'|'name', dir: 'asc'|'desc' }} sort
+ * @param {{ key: 'org'|'name'|'entity', dir: 'asc'|'desc' }} sort  `entity` = 법인 열(PW-3939 · 법인이 둘 이상일 때만)
  * @param {(key: 'org'|'name') => void} onSortChange  「이름」 머리는 가나다 ↔ 역순, 「소속」 머리는 조직 순서로
  * @param {{ page: number, pageSize: number, total: number, onPageChange: (p: number) => void }} pager
  *   `total` 이 `pageSize` 이하이면 페이지 넘김을 그리지 않는다
@@ -66,6 +68,8 @@ export default function OrgMemberListCanvas({
   leading,
 }) {
   const L = useMemo(() => makeOrgLabels(labels), [labels]);
+  const entityCtx = useOrgEntity();
+  const entityPicker = entityCtx?.picker ?? null;
   const query = search?.value ?? '';
 
   const unitCell = (row) => {
@@ -123,7 +127,27 @@ export default function OrgMemberListCanvas({
     );
   };
 
+  // 법인 열(pivit-work PW-3939 · 정책 §3 «첫 열 앞에 법인 열 · 짧은 이름 · 색 점 · 정렬 · 거르기») — 법인이 둘 이상인 회사만.
+  // 거르기는 툴바 맨 왼쪽 «전체 법인 ▾»가 한다. 정렬은 머리를 누르면 `onSortChange('entity')`.
+  const entityOfRow = entityCtx?.entityOf ? (row) => entityCtx.entityOf(row.id) : null;
+  const entityColumn = entityOfRow
+    ? [{
+        key: 'entity',
+        header: sortHead('entity', L('entity.column')),
+        render: (row) => {
+          const e = entityOfRow(row);
+          return e ? (
+            <span className="oe-pick-label" data-entity-cell={e.shortName}>
+              <EntitySwatch color={e.color} />
+              {e.shortName}
+            </span>
+          ) : '';
+        },
+      }]
+    : [];
+
   const columns = [
+    ...entityColumn,
     {
       key: 'name',
       header: sortHead('name', L('list.col.name')),
@@ -242,6 +266,7 @@ export default function OrgMemberListCanvas({
       <OrgLabelsContext.Provider value={L}>
         <div className="ol-view" data-testid="org-list-canvas">
           <div className="org-toolbar org-toolbar-left ol-toolbar" data-testid="org-list-toolbar">
+            {entityPicker}
             {leading}
             {unitSelect}
             {searchBox}

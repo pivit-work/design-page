@@ -1,5 +1,6 @@
 import React, { useState, useRef, useCallback, useEffect, useLayoutEffect, useMemo } from 'react';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
+import { useOrgEntity } from './orgEntityContext.js';
 import {
   ExpandScreenGlyph,
   DownloadSolidGlyph,
@@ -96,6 +97,7 @@ export default function OrgChartViewport({
   // 확대 · 축소는 [+] · [−] 와 Ctrl + 휠(트랙패드 집기)로.
   pageView = false,
 }) {
+  const entityPicker = useOrgEntity()?.picker ?? null;
   const canvasInnerRef = useRef(null);
   const setInnerRef = useCallback((el) => {
     canvasInnerRef.current = el;
@@ -371,6 +373,8 @@ export default function OrgChartViewport({
         testId={expanded ? 'org-canvas-expanded' : 'org-canvas'}
         // 왼쪽 툴바 — (트리/리스트) · 보이는 정보 양 · 기준일 (Figma 17755:26880 · 17788:33261)
         toolbarLeft={toolbars && (<>
+          {/* 법인 고르기 — 툴바 맨 왼쪽(pivit-work PW-3939 · 정책 §5). 법인이 하나면 없다 */}
+          {entityPicker}
           {toolbarLeading}
           <SegmentedControl
             className="org-density"

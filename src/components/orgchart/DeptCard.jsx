@@ -1,4 +1,5 @@
 import { LEVEL_COLORS } from './constants.js';
+import { EntityFlag, entityTone } from './EntityParts.jsx';
 import { FoldToggleGlyph } from '../shared/lineIcons.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import { useOrgLabels } from './orgchart-labels.jsx';
@@ -21,8 +22,11 @@ import { useOrgLabels } from './orgchart-labels.jsx';
  * - `node.level` 이 계층 색표에 없으면 바탕을 칠하지 않는다(쓰는 쪽 클래스가 칠한다).
  */
 export default function DeptCard({ node, onMouseDown, onClick, isDragging, isCollapsible, isCollapsed, onToggle, nameSlot, titleExtra, children, toggleCount, toggleLabel, toggleProps, metaExtra, cardProps }) {
-  const lc = LEVEL_COLORS[node.level] || {};
-  const { className: cardClass, style: cardStyle, ...cardRest } = cardProps || {};
+  // 법인 노드(pivit-work PW-3939 · 정책 §3) — 회사 카드와 같은 바탕 + 위 4px 법인 색 띠 · 이름 앞 국기
+  const entity = node.level === 'entity' ? node.legalEntity : null;
+  const lc = LEVEL_COLORS[entity ? 'company' : node.level] || {};
+  const { className: rawCardClass, style: cardStyle, ...cardRest } = cardProps || {};
+  const cardClass = entity ? `oe-node ${entityTone(entity.color)}${rawCardClass ? ` ${rawCardClass}` : ''}` : rawCardClass;
   const L = useOrgLabels();
   // 하위(멤버·하위 조직)가 있는 카드는 접기/펼치기 토글이다. 카드 클릭 토글에 더해
   // 하단 중앙에 시각 토글 버튼을 둔다 — Figma 16558:19978(펼침 ∧)/17501:19709(접힘 ∨).
@@ -37,7 +41,14 @@ export default function DeptCard({ node, onMouseDown, onClick, isDragging, isCol
       {...cardRest}
     >
       <div className="dept-title">
-        <div className="dept-name">{nameSlot ?? node.name}</div>
+        <div className="dept-name">
+          {nameSlot ?? (entity ? (
+            <>
+              <EntityFlag country={entity.country} />
+              {node.name}
+            </>
+          ) : node.name)}
+        </div>
         {/* 대표 직속 조직(§5.6) — 문구는 소비자가 로케일로 준다(staffLabel). */}
         {node.isStaff && <StatusBadge className="role-badge role-badge-staff">{node.staffLabel || L('org.staffBadge')}</StatusBadge>}
         {titleExtra}
