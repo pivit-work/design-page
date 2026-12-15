@@ -291,8 +291,10 @@
 }
 .sq-cards-group-parent,
 .sq-cards-group-count { flex-shrink: 0; font-size: 13px; line-height: 20px; font-weight: 500; color: var(--text-secondary); }
-/* 좁은 폭(900)에서 30자 위 묶음 · 긴 호칭 칩이 머리를 밀어 칩이 잘렸다 — 위 묶음도 이름처럼 말줄임(숫자 «스쿼드 N · M명»은 줄이지 않는다) */
-.sq-cards-group-parent { flex-shrink: 1; min-width: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
+/* 좁은 폭(900)에서 30자 위 묶음 · 긴 호칭 칩이 머리를 밀어 칩이 잘렸다 — 위 묶음도 이름처럼 말줄임(숫자 «스쿼드 N · M명»은 줄이지 않는다).
+   % 폭 상한은 두지 않는다 — 글자 묶음은 글자 폭으로 크는데, 위 묶음만 40% 로 자르면 묶음 폭은 자르기 전 글자로 잡혀
+   자리가 남아도 «…»가 되고 그만큼 칩이 «명»에서 떨어졌다(pivit-work PW-3863 QA 12-15). 넘칠 때만 이름과 함께 줄어든다. */
+.sq-cards-group-parent { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .sq-cards-group-name {
   min-width: 0;
   overflow: hidden;
