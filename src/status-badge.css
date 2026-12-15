@@ -2070,3 +2070,11 @@ button.dp-chip {
   background: var(--alpha-black-3);
   color: var(--text-subtle);
 }
+
+/* 법인 딱지(pivit-work PW-3939) — 색 점 + 법인 짧은 이름. 색은 감싼 .oe-c-<색> 이 --oe-bg · --oe-fg 로 준다 */
+.oe-badge {
+  display: inline-flex; align-items: center; gap: var(--spacing-xs); flex: none;
+  padding: 0 var(--spacing-sm); border-radius: var(--radius-xs);
+  font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap;
+  background: var(--oe-bg); color: var(--oe-fg);
+}

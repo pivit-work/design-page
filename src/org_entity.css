@@ -25,12 +25,7 @@
 /* 디자이너 범례 네모(.sq-comp-swatch 8×8 · 모서리 2px)와 같다 */
 .oe-swatch { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--oe-c); }
 
-.oe-badge {
-  display: inline-flex; align-items: center; gap: var(--spacing-xs); flex: none;
-  padding: 0 var(--spacing-sm); border-radius: var(--radius-xs);
-  font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap;
-  background: var(--oe-bg); color: var(--oe-fg);
-}
+/* 법인 딱지 .oe-badge 생김새는 src/status-badge.css(딱지 한 곳 · PW-840) */
 .oe-badge .oe-swatch { width: 6px; height: 6px; }
 
 .oe-count {
@@ -86,7 +81,7 @@
 /* 법인 상세 — 지도 → 상세 머리 32 · 머리 → 판 12 · 판 사이 10 · 판 → 사람 머리 32 */
 .oe-detail { margin-top: var(--spacing-4xl); }
 .oe-detail-title { display: inline-flex; align-items: center; gap: var(--spacing-md); }
-.oe-detail-skeleton { margin-top: var(--spacing-4xl); display: flex; flex-direction: column; gap: var(--spacing-md); }
+.oe-detail-loading { margin-top: var(--spacing-4xl); display: flex; flex-direction: column; gap: var(--spacing-md); }
 .oe-panels { margin-top: var(--spacing-lg); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--spacing-md) + var(--spacing-xxs)); align-items: start; }
 @media (max-width: 1023px) { .oe-panels { grid-template-columns: minmax(0, 1fr); } }
 .dept-card.oe-panel { background: var(--bg-quaternary); cursor: default; gap: var(--spacing-xxs); }
@@ -124,6 +119,6 @@
 /* 법인 판 머리 — 긴 법인 이름(«Hanbit Commerce GmbH»)이 오른쪽 인원 수 위에 겹치지 않게 이름 칸이 남은 폭만 쓰고 줄을 바꾼다. 인원 수는 자르지 않는다 */
 .oe-card .op-city-title { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--spacing-md); min-width: 0; }
 .oe-card .oe-card-name { flex: 1 1 0; align-items: flex-start; }
-.oe-card .oe-card-name > .oe-flag { margin-top: 8px; }
+.oe-card .oe-card-name > .oe-flag { margin-top: var(--spacing-md); }
 .oe-card .op-city-count { flex: none; white-space: nowrap; }
 .oe-card .oe-card-label { white-space: normal; }

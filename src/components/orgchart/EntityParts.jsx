@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import CustomSelect from '../timeline/CustomSelect.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
+import StatusBadge from '../shared/StatusBadge.jsx';
 import { FLAG_SVGS } from './flagSvgs.js';
 
 /**
@@ -70,10 +71,10 @@ export function EntitySwatch({ color }) {
 export function EntityBadge({ entity, className = '' }) {
   if (!entity) return null;
   return (
-    <span className={`oe-badge ${entityTone(entity.color)} ${className}`.trim()} data-entity-badge={entity.shortName}>
+    <StatusBadge className={`oe-badge ${entityTone(entity.color)} ${className}`.trim()} data-entity-badge={entity.shortName}>
       <EntitySwatch color={entity.color} />
       {entity.shortName}
-    </span>
+    </StatusBadge>
   );
 }
 
@@ -121,7 +122,7 @@ export function EntityPicker({ value, onChange, entities, L }) {
   );
   const picked = entities.find((e) => e.id === value);
   return (
-    <span className={`ol-filter oe-picker${picked ? ' is-selected' : ''}`} data-testid="org-entity-picker">
+    <span className={`ol-filter${picked ? ' is-selected' : ''}`} data-testid="org-entity-picker">
       <CustomSelect
         value={picked ? picked.id : ''}
         onChange={(v) => onChange(v ? v : null)}

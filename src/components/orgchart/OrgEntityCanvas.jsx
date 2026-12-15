@@ -100,7 +100,7 @@ export default function OrgEntityCanvas({
     body = (
       <div aria-busy="true" data-testid="org-entity-loading">
         <Skeleton width="100%" height={160} radius="var(--radius-lg)" />
-        <div className="oe-detail-skeleton">
+        <div className="oe-detail-loading">
           {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} width="100%" height={20} radius="var(--radius-xs)" />)}
         </div>
       </div>
@@ -149,7 +149,7 @@ export default function OrgEntityCanvas({
             </div>
           </div>
           <div className="pj-body">
-            <div ref={viewRef} className="canvas-area is-embedded is-list op-view oe-view">
+            <div ref={viewRef} className="canvas-area is-embedded is-list op-view">
               {toolbar}
               <div className="op-body">{body}</div>
             </div>
@@ -204,7 +204,7 @@ function EntityMap({ model, onPickCard, L }) {
   }, [linkKey, model.rows]);
 
   return (
-    <section className="oe-map" data-testid="org-entity-map">
+    <section data-testid="org-entity-map">
       <div className="op-country-head">
         <span className="pj-table-title">{L('entity.mapTitle')}</span>
         <span className="pj-table-subtitle">{L('entity.mapMeta', { count: model.total })}</span>
