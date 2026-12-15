@@ -9960,8 +9960,10 @@ button.evm-ai-source {
   font-weight: 600;
   color: var(--text-primary);
 }
-.evs-cw-promo.evs-cw-lvadj-down {
-  background: var(--bg-primary);
+.evs-cw-promo.evs-cw-lvadj-down,
+.evs-cw-lvadj-chg .evs-cw-promo.evs-cw-lvadj-down {
+  /* 줄에 마우스를 올리거나 고른 줄의 회색 바탕이 비쳐 보이지 않게 흰 바탕을 확실히 깐다(PW-3935 로컬 확인 4) */
+  background: var(--bg-primary, #fff);
   color: var(--utility-error-700);
   border: 1px solid var(--utility-error-500);
   padding: 0 var(--spacing-sm);
