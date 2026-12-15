@@ -1764,13 +1764,19 @@ export default function EvalCycleLeaderCanvas({
   }
 
   // PW-2440 — 위원에게 제출 전 하향 리뷰는 보이지 않는다(임시저장본 포함 · 리더 정책 §2 ①).
+  // PW-3615 — 리포트 검수 이후 하향 리뷰를 안 낸 카드도 이 모습으로 연다(리더 정책 §4.4). 이의를 볼 수 있는 사람에게는
+  // 머리 바로 아래 «구성원 이의» 블록을 그대로 둔다(§7.0-A «자리») — 리뷰를 안 낸 채 판단자가 된 조직장의 길이다.
   if (readOnlyView && !submitted) {
     return asSheet(
       <div className="evc-root evlr-root">
         {header}
-        <section className="evc-card" data-testid="evl-readonly-pending">
-          <p className="evc-empty-sub">{L.readOnlyNotSubmitted}</p>
-        </section>
+        <Stack gap="lg" testId="evl-readonly-pending-stack">
+          <EvalLeaderObjectionBlock objection={objection} />
+          <section className="evc-card" data-testid="evl-readonly-pending">
+            <p className="evc-empty-sub">{L.readOnlyNotSubmitted}</p>
+          </section>
+        </Stack>
+        {objectionConfirm && <EvalLeaderObjectionConfirmModal {...objectionConfirm} />}
       </div>
     );
   }
