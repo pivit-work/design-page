@@ -75,6 +75,7 @@ export const ORGCHART_LABELS = {
   'entity.workAt': '{{entity}}에서 근무',
   'entity.concurrentUnit': '{{primary}} · 겸직 {{unit}}',
   'entity.repBadge': '법인 대표',
+  'entity.noUnit': '소속 없음',
   'entity.period': '{{start}} ~ {{end}}',
   'entity.periodOpen': '{{start}} ~',
 

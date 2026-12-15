@@ -194,7 +194,7 @@ const DROP_SELF_FADE = 0.35;
 const DROP_PLATE_FADE = 0.4;
 
 /** 판 앞 글자 — 이름만(스쿼드는 색 상자 + 이름 · 받침은 층 이름 + 이름). 판이 놓인 바닥에 판과 같은 방향으로 눕는다 */
-const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ0, part = 'all', room = Infinity, fade }) {
+const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ0, part = 'all', room = Infinity, fade, note }) {
   const barId = `pl-bar-${useId().replace(/:/g, '')}`;
   // 글자의 가로는 바닥 x 축, 세로는 바닥 y 축 — 세워진 옆면이 아니라 바닥에 누운 글자다.
   // 카메라를 돌려 x 축이 화면 왼쪽을 향하면 글자가 뒤집히므로, 맞은편 가장자리로 옮겨 반 바퀴 돌려 놓는다
@@ -234,13 +234,18 @@ const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ
   if (part === 'bar') return bar ? <g transform={tf} pointerEvents="none" opacity={fade}>{bar}</g> : null;
   if (part === 'text') bar = null;
   // 판 앞변 폭 안으로 맞춘 이름(PW-3864) — 판 이름끼리 · 옆 판 자리로 넘어가지 않는다
-  const fit = fitPlateLabel(n, name, textW, room);
+  // 법인 «법인 N곳»(pivit-work PW-3939 · 정책 §4) — 이름 뒤에 붙으니 그 폭만큼 이름 자리를 줄인다
+  const noteW = note ? note.length * 12 * 0.62 + 8 : 0;
+  const fit = fitPlateLabel(n, name, textW, room - noteW);
   let body;
   if (n.squad) {
     body = (
       <>
         <rect x={2} y={7} width={9} height={9} rx={2} style={{ fill: n.squad.color }} />
-        <text x={16} y={18} fontSize={15} fontWeight={700} style={{ ...halo, fill: C.ink }}>{fit.text}</text>
+        <text x={16} y={18} fontSize={15} fontWeight={700} style={{ ...halo, fill: C.ink }}>
+          {fit.text}
+          {note && <tspan dx={8} fontSize={12} fontWeight={600} style={{ fill: C.sub }} data-pillar-entity-count="">{note}</tspan>}
+        </text>
         {bar}
       </>
     );
@@ -540,6 +545,13 @@ export default function SquadPillarStage({
   // 놓을 곳이 하나도 없는 사람에게는 안 준다(null) — 무대가 종전 그대로다
   assign = null,
 }) {
+  // 법인(PW-3939) — 판 이름표 «법인 N곳» · 법인을 고르면 다른 법인 사람 기둥을 흐리게(.4)
+  const entityCtx = useOrgEntity();
+  const entityNote = (n) => {
+    if (!entityCtx || !n.squad) return undefined;
+    const mix = entityCtx.mixOf((n.people || []).map((x) => x.id));
+    return mix.length >= 2 ? L('entity.countBadge', { count: mix.length }) : undefined;
+  };
   const L = useOrgLabels();
   const uid = useId().replace(/:/g, '');
   const gradId = `pl-cyl-${uid}`; const hatchId = `pl-hatch-${uid}`; const barMaskId = `pl-barmask-${uid}`; const pickGradId = `pl-pick-${uid}`; const linkGradId = `pl-link-${uid}`;
@@ -1746,7 +1758,7 @@ export default function SquadPillarStage({
                     data-mine={mine ? 'true' : undefined}
                     className={`sq-pillar-token${mine ? ' is-mine' : ''}`}
                     transform={playing ? playStartOf(t.key, p) : translate(p.x, p.y, p.z, proj.iso)}
-                    style={{ opacity: playing ? 1 : dropMarks.tokens.get(t.key) ?? (matcher ? (on ? 1 : 0.13) : (t.a ? 1 : 0.6)) }}
+                    style={{ opacity: playing ? 1 : (dropMarks.tokens.get(t.key) ?? (matcher ? (on ? 1 : 0.13) : (t.a ? 1 : 0.6))) * (entityCtx?.dimOf(t.x.id) ? 0.4 : 1) }}
                     role="button"
                     tabIndex={playing ? -1 : 0}
                     aria-label={mine ? L('squad.pillar.mineAria', { name: nameOf(t.x), squad: t.a.squad.name }) : nameOf(t.x)}
@@ -1774,7 +1786,7 @@ export default function SquadPillarStage({
             </g>
             {['org', 'squad'].map((s) => (
               <g key={s} className="sq-pillar-labels" style={{ opacity: platesUp === s ? 1 : 0 }}>
-                {flattenNodes(s === 'squad' ? model.sTree : model.oTree).map((n) => <PlateLabel key={n.id} n={n} name={nodeName(n)} ghost={solid} proj={proj} part={solid ? 'text' : 'all'} room={labelRooms.get(n.id)} fade={s === 'squad' && dropMarks.plates.has(n.id) ? DROP_PLATE_FADE : undefined} />)}
+                {flattenNodes(s === 'squad' ? model.sTree : model.oTree).map((n) => <PlateLabel key={n.id} n={n} name={nodeName(n)} ghost={solid} proj={proj} part={solid ? 'text' : 'all'} room={labelRooms.get(n.id)} fade={s === 'squad' && dropMarks.plates.has(n.id) ? DROP_PLATE_FADE : undefined} note={s === 'squad' ? entityNote(n) : undefined} />)}
               </g>
             ))}
             {/* 3D 무대의 달성률 막대 — 바닥에 누운 것이라 앞 판에 선 기둥이 가린다(막대가 기둥을 덮지 않는다) */}
