@@ -7,7 +7,7 @@ import OrgListView from './OrgListView.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import OrgTabNav from './OrgTabNav.jsx';
 import ProfileModal from './ProfileModal.jsx';
-import { PositionsContext, ModalContext, MoveContext, DragContext, MemberPatchContext } from './contexts.js';
+import { PositionsContext, ModalContext, MoveContext, DragContext, MemberPatchContext, NodeStatusContext } from './contexts.js';
 import { loadPositions, savePositions, collapsedStorageKey, loadCollapsed } from './hooks.js';
 import { OrgLabelsContext, makeOrgLabels } from './orgchart-labels.jsx';
 import { useOrgChrome, usePinPageX, ORG_VIEW_ATTR } from './orgChrome.js';
@@ -42,7 +42,12 @@ const orgView = { [ORG_VIEW_ATTR]: '' };
 //   트리·리스트에서 맨 위 «스쿼드» 탭을 누르면 트리가 누운 뒤 탭을 옮긴다(동작 줄이기면 바로 옮긴다).
 // locale — 리스트 보기의 정렬 글자 순서.
 // showListTab — 옛 「리스트」 탭 스위치. 받아도 아무 일도 하지 않는다(탭이 없다).
-export default function OrgChartCanvas({ orgData: initialOrgData, icons, statIcons, baseUrl = '', onMemberClick, renderAvatar, editMode = false, onSubTabChange, findSubordinates, adminMode: adminModeProp = false, onAdminModeChange, showGrade = false, showProjectTab = false, lineStyleLabel: lineStyleLabelProp, labels, asOf, highlight, workspaceId, density: densityProp, onDensityChange, onDownloadImage, expandable = true, memberPatches, view: viewProp, onViewChange, renderList, renderIso, locale, /* 탭 줄 끝 «?» 튜토리얼 도움말 버튼 (pivit-work PW-2567) — 안 주면 지금과 같다 */ titleHelp }) {
+// 펼친 조직만 사람을 받는 호스트용(pivit-work PW-1137) — 셋 다 안 주면 지금과 같다.
+//   onCollapsedIdsChange(ids) — 접힌 조직 id 집합(Set)이 정해질 때마다(처음 열 때 · 기억해 둔 접힘을 읽은 뒤 · 여닫을 때 · 전체 펼치기·접기).
+//   renderNodeStatus(node) — 사람 목록을 아직 못 받은 조직의 사람 자리에 그릴 것(«불러오는 중» · 실패 줄). null 이면 안 그린다.
+//     조직 카드의 `node.memberCount` 를 주면 사람을 아직 안 받은 조직에도 접기 배지가 선다.
+//   refitOnDataChange — false 면 orgData 를 새로 지어도 첫 화면 위치로 돌아가지 않는다(사람을 받아 다시 지을 때). 기본 true.
+export default function OrgChartCanvas({ orgData: initialOrgData, icons, statIcons, baseUrl = '', onMemberClick, renderAvatar, editMode = false, onSubTabChange, findSubordinates, adminMode: adminModeProp = false, onAdminModeChange, showGrade = false, showProjectTab = false, lineStyleLabel: lineStyleLabelProp, labels, asOf, highlight, workspaceId, density: densityProp, onDensityChange, onDownloadImage, expandable = true, memberPatches, view: viewProp, onViewChange, renderList, renderIso, locale, /* 탭 줄 끝 «?» 튜토리얼 도움말 버튼 (pivit-work PW-2567) — 안 주면 지금과 같다 */ titleHelp, onCollapsedIdsChange, renderNodeStatus, refitOnDataChange = true }) {
   // 화면 문구 — 소비자가 번역을 넘긴다(PW-705). 안 넘기면 한국어 기본값.
   const L = useMemo(() => makeOrgLabels(labels), [labels]);
   // 법인 고르기(pivit-work PW-3939 · 정책 §5) — 법인이 하나면 null
@@ -66,6 +71,10 @@ export default function OrgChartCanvas({ orgData: initialOrgData, icons, statIco
   // 기억해 둔 id 가 지금 트리에 없으면(조직 개편) 아무 노드도 안 접힐 뿐이다(엣지 3).
   const collapseKey = collapsedStorageKey(workspaceId);
   const [collapsedIds, setCollapsedIds] = useState(() => loadCollapsed(collapseKey));
+  // 호스트에 접힘을 알린다 — 펼친 조직만 사람을 받는 호스트가 무엇을 받을지 정한다(PW-1137).
+  const collapsedChangeRef = useRef(onCollapsedIdsChange);
+  useEffect(() => { collapsedChangeRef.current = onCollapsedIdsChange; });
+  useEffect(() => { collapsedChangeRef.current?.(collapsedIds); }, [collapsedIds]);
   // «전체 화면» 창 — 페이지 캔버스와 같은 트리·접힘·연결선·보이는 양을 본다. 팬·줌만 따로다.
   const [expanded, setExpanded] = useState(false);
   // 보기(트리 ↔ 리스트) — 호스트가 주면 그 값, 아니면 세션 상태(기본 트리).
@@ -186,6 +195,7 @@ export default function OrgChartCanvas({ orgData: initialOrgData, icons, statIco
     L,
     lineStyleLabel,
     onDownloadImage,
+    refitOnDataChange,
   };
 
   // 열 때 · 탭을 바꿀 때 머리 · 탭 줄이 보이는 채로 열고, 본문 휠로 접고 편다(§5.1 «탭 줄 숨김»)
@@ -196,6 +206,7 @@ export default function OrgChartCanvas({ orgData: initialOrgData, icons, statIco
     // scale 은 카드 드래그가 화면 좌표를 캔버스 로컬 좌표로 되돌릴 때 쓴다(PW-248) — 뷰포트가 넣는다.
     <OrgLabelsContext.Provider value={L}>
     <MemberPatchContext.Provider value={memberPatches ?? null}>
+    <NodeStatusContext.Provider value={renderNodeStatus ?? null}>
     <PositionsContext.Provider value={{ positions, updatePosition }}>
     <ModalContext.Provider value={{ openModal }}>
     <MoveContext.Provider value={{ moveMember }}>
@@ -279,6 +290,7 @@ export default function OrgChartCanvas({ orgData: initialOrgData, icons, statIco
     </MoveContext.Provider>
     </ModalContext.Provider>
     </PositionsContext.Provider>
+    </NodeStatusContext.Provider>
     </MemberPatchContext.Provider>
     </OrgLabelsContext.Provider>
   );

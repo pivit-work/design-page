@@ -10,3 +10,6 @@ export const CollapseContext = React.createContext(null);
 // 카드 값 덧씌우기 — { [member.id]: { workHours, attendance, … } }. 조직도 데이터(orgData)를 새로 짓지 않고
 // 카드 몇 칸만 바꿀 때 쓴다(pivit-work PW-2210 — 근무시간 저장 직후). orgData 가 새 객체면 캔버스가 첫 화면 위치로 돌아간다.
 export const MemberPatchContext = React.createContext(null);
+// 사람 목록을 아직 못 받은 조직의 자리 — (node) => ReactNode | null. 호스트가 펼친 조직의 사람을 그때 받을 때
+// «불러오는 중» · 실패 줄을 그 조직 카드 아래 사람 자리에 그린다(pivit-work PW-1137). 없으면 아무것도 안 그린다.
+export const NodeStatusContext = React.createContext(null);

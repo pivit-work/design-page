@@ -35,7 +35,7 @@ export function collapsedBelowRoot(root) {
   const walk = (node) => {
     if (!node?.children?.length) return;
     for (const child of node.children) {
-      if (child.children?.length || child.members?.length) ids.add(child.id);
+      if (child.children?.length || child.members?.length || child.memberCount > 0) ids.add(child.id);
       walk(child);
     }
   };
@@ -96,6 +96,9 @@ export default function OrgChartViewport({
   // 화면 끝까지 차는 자리(.org-view-canvas)에 서고, 휠은 «창 먼저, 그다음 트리»(orgChrome.js · pivit-work PW-3314)를 따른다 —
   // 확대 · 축소는 [+] · [−] 와 Ctrl + 휠(트랙패드 집기)로.
   pageView = false,
+  // refitOnDataChange=false — orgData 가 새 객체여도 첫 화면 위치로 돌아가지 않는다. 호스트가 펼친 조직의 사람을
+  // 그때 받아 orgData 를 다시 지을 때(pivit-work PW-1137) 보던 자리가 튀지 않게. 기본 true(지금처럼 다시 맞춘다).
+  refitOnDataChange = true,
 }) {
   const entityPicker = useOrgEntity()?.picker ?? null;
   const canvasInnerRef = useRef(null);
@@ -237,7 +240,7 @@ export default function OrgChartViewport({
     didCenterRef.current = false;
     setFitNonce(n => n + 1);
   }, []);
-  useEffect(() => { didCenterRef.current = false; }, [orgData]);
+  useEffect(() => { if (refitOnDataChange) didCenterRef.current = false; }, [orgData, refitOnDataChange]);
   const fitKeyRef = useRef(fitKey);
   useEffect(() => {
     if (fitKeyRef.current === fitKey) return;

@@ -1,7 +1,7 @@
 import React from 'react';
 import DeptCard from './DeptCard.jsx';
 import MemberCard from './MemberCard.jsx';
-import { DragContext, CollapseContext } from './contexts.js';
+import { DragContext, CollapseContext, NodeStatusContext } from './contexts.js';
 import { useDrag } from './hooks.js';
 import { useOrgLabels } from './orgchart-labels.jsx';
 import { useOrgEntity } from './orgEntityContext.js';
@@ -93,7 +93,9 @@ export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, 
   const directReports = Array.isArray(node.directReports) ? node.directReports : [];
   // 멤버만 있는 팀/파트 카드도 접을 수 있다 — 시안(17501:19709)에서 파트 카드가
   // 멤버 리스트를 접는다. 접힘은 멤버·하위 조직을 함께 숨긴다.
-  const hasBelow = hasChildren || (node.members && node.members.length > 0);
+  // `memberCount` — 호스트가 사람 목록을 펼칠 때 받는 경우(pivit-work PW-1137) 아직 안 받은 조직도 접기 배지를 단다.
+  // 안 주면 지금처럼 받은 사람 수로 정한다.
+  const hasBelow = hasChildren || (node.members && node.members.length > 0) || node.memberCount > 0;
   const { isDragging, onDown, style, didDragRef } = useDrag(node.id);
   const { dropTarget } = React.useContext(DragContext);
   const isDropTarget = dropTarget && dropTarget.targetNodeId === node.id;
@@ -124,6 +126,9 @@ export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, 
     <OrgNode node={child} depth={depth + 1} showWorkHours={showWorkHours} showVacation={showVacation} showGrade={showGrade} editMode={editMode} adminMode={adminMode} density={density} baseUrl={baseUrl} onMemberClick={onMemberClick} />
   );
 
+  // 사람 목록을 아직 못 받은 조직 — 호스트가 주는 «불러오는 중» · 실패 줄을 사람 자리에 그린다(없으면 null).
+  const renderNodeStatus = React.useContext(NodeStatusContext);
+  const nodeStatus = renderNodeStatus ? renderNodeStatus(node) : null;
   const members = node.members ? splitByDensity(node.members, density, L, node.membersSummary) : null;
   // 공동대표(pivit-work PW-3698 · org-chart-public-card-spec §3-0) — 대표가 둘 이상이면 카드 «한 장»에 지정한 차례대로 함께 선다.
   // 줄(`is-ceo-row`) 자체가 사람 카드와 같은 바탕·모서리·그림자의 카드 한 장이 되고 대표 사이는 구분선으로 가른다 — 대표마다 카드를 나누지 않는다.
@@ -163,6 +168,9 @@ export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, 
         isCollapsed={isCollapsed}
         onToggle={() => collapse?.toggleCollapse(node.id)}
       />
+      {nodeStatus != null && !isCollapsed && (
+        <div className="members-list" data-testid="org-node-status">{nodeStatus}</div>
+      )}
       {members && !isCollapsed && (members.shown.length > 0 || members.summary || isDropTarget) && (
         <div className={`members-list ${isDropTarget ? 'drop-target' : ''}${ceoRow ? ' is-ceo-row' : ''}${ceoGroup ? ' has-ceo-group' : ''}`} data-testid={ceoRow ? 'org-ceo-card' : undefined}>
           {ceoGroup && (

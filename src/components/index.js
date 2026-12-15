@@ -223,6 +223,9 @@ export {
   savePositions,
   usePositions,
   useDrag,
+  // 조직도 접힘 기억 — 펼친 조직만 사람을 받는 호스트가 캔버스를 그리기 전에 무엇을 받을지 정한다(pivit-work PW-1137)
+  collapsedStorageKey,
+  loadCollapsed,
   ORGCHART_LABELS,
   OrgLabelsContext,
   makeOrgLabels,

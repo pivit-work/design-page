@@ -48,4 +48,4 @@ export {
 export { LEVEL_COLORS, MEMBER_STATUSES, STATUS_KEYS } from './constants.js';
 export { PositionsContext, ModalContext, MoveContext, DragContext, CollapseContext } from './contexts.js';
 export { ORGCHART_LABELS, OrgLabelsContext, makeOrgLabels, useOrgLabels } from './orgchart-labels.jsx';
-export { loadPositions, savePositions, usePositions, useDrag } from './hooks.js';
+export { loadPositions, savePositions, usePositions, useDrag, collapsedStorageKey, loadCollapsed } from './hooks.js';
