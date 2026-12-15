@@ -229,7 +229,7 @@ const BADGE_STYLE = { lineHeight: '14px' };
 const COL_WIDTH = {
   name: 160, bucket: 200, month: 120,
   start: 104, end: 104, hires: 84, exits: 84,
-  net: 150, avg: 120, rate: 180, voluntary: 104, involuntary: 104, unclassified: 112,
+  net: 150, avg: 128, rate: 180, voluntary: 104, involuntary: 104, unclassified: 112,
   monthEnd: 120, delta: 120, share: 180,
 };
 const STACK_STYLE = { display: 'inline-flex', flexDirection: 'column', minWidth: 0 };
