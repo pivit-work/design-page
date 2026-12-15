@@ -58,6 +58,20 @@ export function doneBannerState(session) {
  * 있으므로, 폴링을 무한히 도는 것은 소비처가 시도 횟수로 끊는다 — 그건 이 판정의
  * 몫이 아니다.
  */
+/** 요약 글이 있는가 — 공백뿐이면 없는 것이다. */
+export const hasSummaryText = (session) =>
+  !!(session?.aiSummary && String(session.aiSummary).trim());
+
+/**
+ * 팀원 화면 — 이 끝난 회차의 요약을 **지금 만드는 중**인가 (PW-2125 · policy §10.7.6-A).
+ *
+ * 🔴 «요약이 없다»로 정하지 않는다. 요약이 끝내 안 생기는 회차(AI 사용 한도로 건너뜀 · 실패 · 요청 누락 ·
+ * 생성 중 중단)가 영영 «AI 분석 중»으로 남았다. 서버가 요청 시각으로 재서 `summaryGenerating` 으로 준다.
+ * 값이 없으면(옛 서버 · 알 수 없는 회차) 만들고 있지 않다로 본다(같은 절 ②).
+ */
+export const isSummaryGenerating = (session) =>
+  session?.summaryGenerating === true && !hasSummaryText(session);
+
 export const isDonePending = (state) =>
   state !== 'ready' && state !== 'skipped' && state !== 'failed-summarized';
 

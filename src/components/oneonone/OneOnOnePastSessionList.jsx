@@ -101,14 +101,16 @@ export default function OneOnOnePastSessionList({
               <div className="ono-past-date">{s.dateLabel}</div>
               {stat(s)}
               <div className="ono-past-main">
-                <p className="ono-past-summary">{s.summary}</p>
+                {/* 요약을 지금 만드는 회차는 요약 자리에 「AI 분석 중」, [기록보기]는 줄마다 언제나 있다
+                    (PW-2125 · policy §10.7.6-A — 분석 중 판정이 틀려도 팀원이 그 회차를 못 여는 일이 없게). */}
                 {s.analyzing ? (
-                  <span className="ono-past-analyzing" data-testid="ono-past-analyzing">{L.analyzing}</span>
+                  <p className="ono-past-summary is-analyzing" data-testid="ono-past-analyzing">{L.analyzing}</p>
                 ) : (
-                  <button type="button" className="ono-past-open" onClick={() => onOpen?.(s)}>
-                    {L.open}
-                  </button>
+                  <p className="ono-past-summary">{s.summary}</p>
                 )}
+                <button type="button" className="ono-past-open" onClick={() => onOpen?.(s)}>
+                  {L.open}
+                </button>
               </div>
             </div>
           ))}

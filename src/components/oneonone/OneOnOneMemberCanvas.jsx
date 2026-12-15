@@ -12,9 +12,9 @@ import Tabs from '../shared/Tabs.jsx';
 import Spinner from '../shared/Spinner.jsx';
 import { fill, hostOf, healthOf, heldAtOf, ownerLabelOf } from './sessionHelpers.js';
 import {
-  doneBannerState,
   dominantSentiment,
-  isDonePending,
+  hasSummaryText,
+  isSummaryGenerating,
   SENTIMENT_BADGE_TONE,
 } from './doneViewHelpers.js';
 import OneOnOnePastSessionList from './OneOnOnePastSessionList.jsx';
@@ -183,6 +183,8 @@ const DEFAULT_LABELS = {
   historyCurrent: '현재 진행 중',
   /* 매니저가 공개하지 않은 끝난 회차 (PW-2313) — 목록 줄의 요약 자리와 상세 안내 설명에 같은 말을 쓴다. */
   historyNotShared: '매니저가 아직 공개하지 않은 회의입니다',
+  // 요약이 끝내 만들어지지 않는 끝난 회차 — 목록 줄 · 열람 화면 요약 자리 (PW-2125 · policy §10.7.6-A)
+  historyNoSummary: '이 회차에는 AI 미팅 요약이 없습니다.',
   backToHistory: '목록으로',
   highlights: '하이라이트', count: '건', countUnit: '건',
   managerFeedback: '매니저 피드백',
@@ -461,7 +463,7 @@ function noteSectionsOf(session, L) {
  * 「녹음되지 않았습니다」 · 아무것도 안 그림)는 «누가 들을 수 있는가» 판정이라
  * 소비처가 소유한다. 안 넘기면 지금까지처럼 회의록만 나온다.
  */
-export function NoteGrid({ session, L, icons, baseUrl, recordingPlayer }) {
+export function NoteGrid({ session, L, icons, baseUrl, recordingPlayer, summaryEmpty }) {
   return (
     <Section title={L.meetingNotes} icon={icons.notes} icons={icons} baseUrl={baseUrl} collapsible={false}>
       {/* 같은 회의록을 매니저는 끝난 1on1 화면의 AI 요약 칸(`ono-done-ai` · 디자이너 시안)으로 본다 —
@@ -472,7 +474,12 @@ export function NoteGrid({ session, L, icons, baseUrl, recordingPlayer }) {
         {noteSectionsOf(session, L).map(({ key, label, items, summary }) => (
           <div className="ono-done-block" key={key} data-testid={`ono-mem-notes-${key}`}>
             <span className="ono-done-block-label">{label}</span>
-            {items.length === 0 ? (
+            {items.length === 0 && summary && summaryEmpty ? (
+              // 요약 자리만 안내 · 기다리는 표시 — 다른 칸은 그대로 (PW-2125 · policy §10.4)
+              <div className="ono-done-item ono-done-summary" data-testid="ono-mem-notes-summary-empty">
+                {summaryEmpty}
+              </div>
+            ) : items.length === 0 ? (
               <div className="ono-done-item">{'\u00a0'}</div>
             ) : (
               items.map((text, i) => (
@@ -486,6 +493,23 @@ export function NoteGrid({ session, L, icons, baseUrl, recordingPlayer }) {
       </section>
     </Section>
   );
+}
+
+/**
+ * 팀원 화면 요약 자리 — 요약이 없을 때 (PW-2125 · policy §10.4 · §10.7.6-A).
+ * 지금 만드는 중이면 그 자리만 기다리는 표시(정본: `Spinner` + `.dp-busy-inline`), 아니면 «이 회차에는 AI 미팅 요약이
+ * 없습니다.». 이유(한도 · 실패 · 결제 안내)는 말하지 않는다 — 다시 만드는 것은 매니저만 한다.
+ */
+function MemberSummaryEmpty({ session, L }) {
+  if (isSummaryGenerating(session)) {
+    return (
+      <span className="dp-busy-inline" aria-busy="true" data-testid="ono-mem-notes-summary-busy">
+        <Spinner size={12} />
+        {L.historyAnalyzing}
+      </span>
+    );
+  }
+  return L.historyNoSummary;
 }
 
 /**
@@ -1787,7 +1811,11 @@ export function EmotionTone({ session, L, icons, baseUrl }) {
  */
 function MemberAnalysisBanner({ session, L, icons, baseUrl }) {
   const stt = session.sttStatus;
-  const hasSummary = !!(session.aiSummary && String(session.aiSummary).trim());
+  const hasSummary = hasSummaryText(session);
+  // 요약이 없는데 서버가 «지금 만드는 중이 아니다»라고 하면 기다리는 띠로 남기지 않는다 (PW-2125 · §10.7.6-A —
+  // 서버가 재시작돼 전사·요약이 멈춘 회차가 영영 «분석 중»이었다). 요약이 있는 다시 받아쓰기는 전처럼 «분석 중».
+  const stalled = !hasSummary && !isSummaryGenerating(session);
+  if (stt === 'processing' && stalled) return null;
   if (stt === 'processing') {
     return (
       <div className="ono-done-banner is-busy" data-testid="ono-member-analysis-banner" data-state="processing">
@@ -1802,14 +1830,15 @@ function MemberAnalysisBanner({ session, L, icons, baseUrl }) {
       <div
         className="ono-done-banner"
         data-testid="ono-member-analysis-banner"
-        data-state={hasSummary ? 'skipped' : 'skipped-summarizing'}
+        data-state={hasSummary ? 'skipped' : stalled ? 'skipped-no-summary' : 'skipped-summarizing'}
       >
-        {hasSummary ? (
+        {hasSummary || stalled ? (
           <Icon src={icons.info} size={16} color="currentColor" baseUrl={baseUrl} />
         ) : (
           <Spinner size={20} />
         )}
-        <span>{`${L.analysisSkipped} ${hasSummary ? L.analysisSkippedDesc : L.analysisSummarizing}`}</span>
+        {/* 요약이 끝내 없는 회차는 «대화가 확인되지 않았다»까지만 — 요약 자리가 «요약이 없습니다»를 말한다. */}
+        <span>{hasSummary ? `${L.analysisSkipped} ${L.analysisSkippedDesc}` : stalled ? L.analysisSkipped : `${L.analysisSkipped} ${L.analysisSummarizing}`}</span>
       </div>
     );
   }
@@ -1911,6 +1940,7 @@ function ResultScreen({ session, manager, avatar, renderAvatar, L, icons, baseUr
             icons={icons}
             baseUrl={baseUrl}
             recordingPlayer={renderRecordingPlayer?.(session)}
+            summaryEmpty={<MemberSummaryEmpty session={session} L={L} />}
           />
 
           <MemberCapabilityCard session={session} rowsOf={capabilityRowsOf} L={L} icons={icons} baseUrl={baseUrl} />
@@ -2047,13 +2077,16 @@ function HistoryDetail({ session, manager, avatar, renderAvatar, L, icons, baseU
 
       {/* 요약이 없어도 재생기가 있으면 카드를 그린다 (PW-584) — 그러지 않으면
           「요약은 못 만들었는데 녹음은 있는」 회차에서 원음을 들을 자리가 사라진다. */}
-      {(session.aiSummary || player) && (
+      {/* 공개된 회차는 요약이 없어도 카드를 그려 요약 자리에 안내를 둔다 (PW-2125 · policy §10.4 «AI 요약이
+          만들어지지 않는 회차» — 요약 자리만 회색 안내 · 다른 칸 그대로). 공개 전 회차는 요약이 오지 않아 전처럼. */}
+      {(session.isShared !== false || session.aiSummary || player) && (
         <NoteGrid
           session={session}
           L={L}
           icons={icons}
           baseUrl={baseUrl}
           recordingPlayer={player}
+          summaryEmpty={session.isShared === false ? null : <MemberSummaryEmpty session={session} L={L} />}
         />
       )}
 
@@ -2185,7 +2218,7 @@ function HistoryScreen({ sessions, session, onCurrentOpen, manager, avatar, rend
   }
 
   // 목록은 공용 `OneOnOnePastSessionList` (Figma 17556:23218) — 날짜·길이는 호스트 포맷으로
-  // 완성해 넘기고, AI 분석이 아직 끝나지 않은 회차는 [기록보기] 대신 「AI 분석 중」 이다.
+  // 완성해 넘긴다. 요약을 지금 만드는 회차만 요약 자리에 「AI 분석 중」, 요약이 끝내 없는 회차는 «AI 미팅 요약이 없습니다» — [기록보기]는 줄마다 있다 (PW-2125 · §10.7.6-A).
   // 🔴 매니저가 공개하지 않은 회차는 서버가 요약을 빼고 보내 «요약 없음»만으로는 분석 중과 갈리지 않는다(PW-2313).
   // `isShared` 로 먼저 갈라 요약 자리에 미공개 문구를 두고, 상세에서 같은 안내를 보도록 [기록보기]를 남긴다.
   const rows = done.map((s) => {
@@ -2197,8 +2230,8 @@ function HistoryScreen({ sessions, session, onCurrentOpen, manager, avatar, rend
       durationLabel: s.durationSec > 0 ? formatDuration(s.durationSec) : '',
       actionDone: mine.filter((a) => a.done).length,
       actionTotal: mine.length,
-      summary: notShared ? L.historyNotShared : (s.aiSummary ?? ''),
-      analyzing: !notShared && isDonePending(doneBannerState(s)),
+      summary: notShared ? L.historyNotShared : hasSummaryText(s) ? s.aiSummary : L.historyNoSummary,
+      analyzing: !notShared && !hasSummaryText(s) && isSummaryGenerating(s),
     };
   });
   // 진행 중인 회차(ready|live)는 목록 맨 위 「현재 진행 중」 행이다(Figma 17556:23596 · 데모 OneOnOnePage.jsx `memberCurrent`).

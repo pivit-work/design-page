@@ -5343,6 +5343,11 @@ button.ono-add-modal-input { cursor: pointer; }
   background: var(--bg-secondary);
 }
 /* 아직 열 기록이 없는 회차 — 버튼 자리에 글자만 (Figma 17556:23609) */
+/* 요약을 지금 만드는 회차 — 요약 자리의 「AI 분석 중」. 색·굵기는 디자이너의 `.ono-past-analyzing` 그대로 (PW-2125) */
+.ono-past-summary.is-analyzing {
+  font-weight: 600;
+  color: var(--text-brand-tertiary);
+}
 .ono-past-analyzing {
   flex: none;
   padding: 10px 16px;
