@@ -3,6 +3,7 @@ import EvalPageEmpty from './EvalPageEmpty.jsx';
 import AvatarPhoto from './AvatarPhoto';
 import LoadMoreButton from '../shared/LoadMoreButton.jsx';
 import Button from '../shared/Button.jsx';
+import { FieldError } from '../shared/FormField.jsx';
 import RosterTable from '../shared/RosterTable.jsx';
 import { AlertIcon } from './evalIcons.jsx';
 // 1차 제출 → 위원회 확정 사이 화살표 — 위원회 탭과 같은 그림이라 공용 한 벌(check:icon-copies)
@@ -139,6 +140,12 @@ export default function EvalCycleTeamCalibrationCanvas({
    * 서버 판정(완료된 사이클이면 이의 불가)을 보고 넘길지 정한다.
    */
   onAppeal,
+  /**
+   * PW-3818 — 서버가 이의 접수를 거절한 이유. 호스트가 거절 문구를 넣고 `onAppeal` 을 reject 하면
+   * 열린 입력 창 안 [이의 접수] 줄 바로 위에 남는다(팀원 이의 창과 같은 `FieldError`).
+   * 사유를 고치거나 창을 닫거나 다시 접수하면 지운다 — 거절 전에 넘어온 값은 그리지 않는다.
+   */
+  appealError = null,
   /** 끈 사이클 안내 판의 [평가 현황으로]. 넘기지 않으면 버튼을 그리지 않는다. */
   onBackToStatus,
   /** 처음부터 이의 입력을 펼쳐 둘 팀원(memberId)과 그 칸의 첫 글 — 화면을 그 상태로 여는 자리(데모·딥링크). */
@@ -151,6 +158,8 @@ export default function EvalCycleTeamCalibrationCanvas({
     defaultAppealOpenId ? { [defaultAppealOpenId]: defaultAppealDraft } : {},
   );
   const [busyId, setBusyId] = useState(null);
+  // PW-3818 — 거절된 줄(memberId). 이 줄의 창이 열려 있는 동안만 appealError 를 그린다.
+  const [failedId, setFailedId] = useState(null);
   const [shown, setShown] = useState(PAGE_SIZE);
 
   const labelOf = (key) => orderedGrades.find((g) => g.gradeKey === key)?.label ?? key ?? '';
@@ -162,6 +171,7 @@ export default function EvalCycleTeamCalibrationCanvas({
     const reason = (drafts[row.memberId] || '').trim();
     if (!reason || busyId) return;
     setBusyId(row.memberId);
+    setFailedId(null);
     try {
       await onAppeal?.(row.memberId, {
         reason,
@@ -169,6 +179,9 @@ export default function EvalCycleTeamCalibrationCanvas({
       });
       setOpenId(null);
       setDrafts((d) => ({ ...d, [row.memberId]: '' }));
+    } catch {
+      // 거절 이유는 호스트가 appealError 로 넘긴다 — 입력 창과 사유는 그대로 둔다.
+      setFailedId(row.memberId);
     } finally {
       setBusyId(null);
     }
@@ -257,7 +270,10 @@ export default function EvalCycleTeamCalibrationCanvas({
                     <Button
                       variant={isOpen ? 'ghost' : 'primary'}
                       size="sm"
-                      onClick={() => setOpenId(isOpen ? null : r.memberId)}
+                      onClick={() => {
+                        setFailedId(null);
+                        setOpenId(isOpen ? null : r.memberId);
+                      }}
                       data-testid="evtcal-appeal-cta">
                       {isOpen ? L.appealClose : L.appealCta}
                     </Button>
@@ -282,13 +298,25 @@ export default function EvalCycleTeamCalibrationCanvas({
                           ? fmt(L.appealPlaceholderFor, { name: r.name, grade: labelOf(r.committeeGradeKey) })
                           : L.appealPlaceholder
                       }
-                      onChange={(e) => setDrafts((d) => ({ ...d, [r.memberId]: e.target.value }))}
+                      onChange={(e) => {
+                        setFailedId(null);
+                        setDrafts((d) => ({ ...d, [r.memberId]: e.target.value }));
+                      }}
                       data-testid="evtcal-appeal-textarea"
                     />
                     <p className="evtcal-field-hint">{L.appealReasonHint}</p>
                   </div>
+                  {failedId === r.memberId && appealError ? (
+                    <FieldError data-testid="evtcal-appeal-error">{appealError}</FieldError>
+                  ) : null}
                   <div className="evtcal-appeal-foot">
-                    <Button variant="ghost" size="sm" onClick={() => setOpenId(null)}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        setFailedId(null);
+                        setOpenId(null);
+                      }}>
                       {L.appealCancel}
                     </Button>
                     <Button
