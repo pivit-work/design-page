@@ -142,7 +142,15 @@ export default function OrgSnapshotTurnoverView({ turnover, labels }) {
           {body}
         </div>
       </div>
-      <NoticeLines tone="muted" testId="turnover-footnote" lines={[L.footnote]} />
+      {/* 퇴사일이 빈 퇴사자가 회사에 한 명이라도 있으면 각주 아래 한 줄(N 은 회사 전체 · 기간 · 보기와 무관 · CSV 에는 싣지 않는다 — PW-3575 · 정책 §2 · E17) */}
+      <NoticeLines
+        tone="muted"
+        testId="turnover-footnote"
+        lines={[
+          L.footnote,
+          data?.blankExitDateCount > 0 && fill(L.blankExitDate, { n: data.blankExitDateCount.toLocaleString('ko-KR') }),
+        ]}
+      />
     </div>
   );
 }
@@ -381,6 +389,7 @@ export const TURNOVER_DEFAULT_LABELS = {
   noMembers: '이 기간에 재직한 구성원이 없습니다',
   noExits: '이 기간에 퇴직한 구성원이 없습니다',
   footnote: '인원은 그 달 말일 기준 · 주 소속 · 조직 스냅샷 As Of 와 같은 수 · 퇴직률 = 퇴직 ÷ 기간 평균 인원 · 연으로 환산하지 않습니다',
+  blankExitDate: '퇴사일이 비어 있는 퇴사자 {n}명은 입사 · 퇴직에 세지 않았습니다 · 구성원 설정에서 퇴사일을 채우면 셉니다',
   persons: '{n}명',
   percent: '{n}%',
 };

@@ -402,7 +402,7 @@ const ROSTER_COLUMNS = [
 ];
 
 /**
- * `rowBadge` — 이름 셀 뒤에 붙는 출처 배지(As Of 의 `증빙 고정본`, S2).
+ * `rowBadge` — 이름 셀 뒤에 붙는 출처 배지(As Of 의 `증빙 고정본`, S2). 줄에 `fixedCopy: false` 가 있으면 그 줄은 달지 않는다(PW-3575).
  * AI 데이터 소스 배지가 아니라 **시점 출처 표기**라 중립색을 쓴다(정책 §8).
  */
 /* 명단 한 쪽의 줄 수. 🔴 3,000명 조직에서 명단을 통째로 그리면 화면이 0.3초씩 여러 번
@@ -521,7 +521,8 @@ function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, 
                     ? <span className="admin-snap-roster-dash" />
                     : r[c]
                 )}
-                {c === 'name' && rowBadge && (
+                {/* 고정본에 없어 입사일 · 퇴사일로 더한 줄(`fixedCopy: false`)은 재구성 값이라 배지를 달지 않는다(PW-3575 · As Of 정책 배지 행) */}
+                {c === 'name' && rowBadge && r.fixedCopy !== false && (
                   <StatusBadge className="admin-snap-roster-badge" title={rowBadge.title}>
                     {rowBadge.label}
                   </StatusBadge>
