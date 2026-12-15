@@ -23,13 +23,16 @@ import SegmentedControl from '../shared/SegmentedControl.jsx';
 import Tabs from '../shared/Tabs.jsx';
 import RosterTable from '../shared/RosterTable.jsx';
 import { AlertIcon, ArrowDownIcon, ArrowRightIcon, ArrowUpIcon, ChevronDownIcon, ChevronRightIcon, ChevronUpIcon, DownloadIcon, EyeIcon, InfoIcon, LockIcon, RefreshIcon, ZapIcon } from './evalIcons.jsx';
-import { CheckGlyph, ChevronDownGlyph, ChevronLeftGlyph, ClockGlyph, CloseGlyph, SearchGlyph } from '../shared/lineIcons.jsx';
+import { CheckGlyph, ChevronDownGlyph, ChevronLeftGlyph, ClockGlyph, CloseGlyph, SearchGlyph, SettingsGlyph } from '../shared/lineIcons.jsx';
 import { autoCommitteeIdsOf } from './calibrationAutoCommittee.js';
 import AvatarPhoto from './AvatarPhoto';
 import Avatar from '../shared/Avatar.jsx';
 import LoadingState from '../shared/LoadingState.jsx';
 import DateInput from '../shared/DateInput.jsx';
 import Checkbox from '../shared/Checkbox.jsx';
+import Radio from '../shared/Radio.jsx';
+import TextArea from '../shared/TextArea.jsx';
+import FormField from '../shared/FormField.jsx';
 import { useCalibCompare, CalibCompareCheck, CalibCompareBar, CalibCompareModal } from './CalibCompare.jsx';
 import { scaleMaxOf, answerScoreText, checkedAnswerText, answerLineText, categoryKind, storedCategoryName, peerAuthorLabel } from './evalTemplateItemModel.js';
 import { leaderGradeMarks } from './evalLeaderLive.js';
@@ -199,6 +202,37 @@ const DEFAULT_LABELS = {
   cwPromoApprove: '가',
   cwPromoReject: '부',
   cwPromoApproved: '위원회 승진',
+  // pivit-work PW-3935 · spec-calibration §9.4 — 레벨(직급 · 직위) 조정 칸 · 작은 창 · 설정 창 · 변경 로그 줄
+  cwColLevelAdjust: '레벨 조정',
+  cwLevelColHint: '고른 칸을 위원장이 최종 등급과 함께 바꿉니다. 확정하면 예정 발령으로 남습니다.',
+  cwLevelFields: { jobLevel: '직급', jobRank: '직위' },
+  cwLevelUp: '승진',
+  cwLevelDown: '강등',
+  cwLevelEdit: '조정',
+  cwLevelViewOnly: '조회',
+  cwLevelMissing: '{field} 없음',
+  cwLevelMissingHint: '어드민 › 구성원 설정에서 먼저 넣어 주세요.',
+  cwLevelPopTitle: '{name} · 레벨 조정',
+  cwLevelNoChange: '조정 없음',
+  cwLevelCurrent: '(현재)',
+  cwLevelReasonOptional: '사유 (선택)',
+  cwLevelReasonRequired: '강등 사유 (필수)',
+  cwLevelReasonHint: '발령 사유 뒤에 붙습니다',
+  cwLevelReasonDownPlaceholder: '강등하는 사유를 적어 주세요',
+  cwLevelApply: '적용',
+  cwLevelCancel: '취소',
+  cwLevelSaving: '레벨 조정 저장 중',
+  cwLevelOptionsFailed: '직급 목록을 불러오지 못했습니다.',
+  cwLevelRetry: '다시 시도',
+  cwLevelSummary: '레벨 조정 · 승진 {up} · 강등 {down}',
+  cwLevelSettingsBtn: '레벨 조정',
+  cwLevelSettingsTitle: '레벨 조정',
+  cwLevelSettingsModes: { off: '쓰지 않음', level: '직급 (기본)', rank: '직위', level_rank: '직급 · 직위' },
+  cwLevelSettingsNote: '값과 높낮이는 조직 설정 › 필드 옵션의 순서를 따릅니다. 바꾸면 진행 중인 세션에도 바로 적용됩니다.',
+  cwLevelSettingsSave: '저장',
+  cwLevelSettingsCancel: '취소',
+  cwLevelSettingsFailed: '설정을 저장하지 못했습니다.',
+  cwLevelLogTag: '레벨',
   // PW-519 보상 조정 열 · 위원회 전용 칸 · 보상·연봉 열람 권한
   cwColComp: '보상 조정',
   cwCompStatus: { urgent: '시급', moderate: '필요', maintain: '유지' },
@@ -2985,6 +3019,161 @@ function NineBoxCellBody({ members, L, renderName, onPick, title, testId }) {
   );
 }
 
+/** PW-3935 — 값(저장값 또는 이름)이 필드 옵션 목록의 몇 번째인가. 높낮이는 옵션 순서다(뒤가 높다 · §9.4.2). */
+function levelOptionIndex(opts, v) {
+  if (!opts || v == null || v === '') return -1;
+  return opts.findIndex((o) => o.value === v || o.label === v);
+}
+
+/**
+ * PW-3935 · §9.4.3 — «레벨 조정» 칸 안 글. 바꾼 칸만 줄마다 «{현재} → {조정}» + 승진/강등 딱지.
+ * 두 칸을 쓰는 회사면 줄 앞에 칸 이름(직급 · 직위)을 붙인다.
+ */
+function CalibLevelChanges({ L, changes, withField }) {
+  return changes.map((c) => (
+    <span className="evs-cw-lvadj-chg" key={c.field} data-testid={`evs-cw-lvadj-chg-${c.field}`}>
+      {withField && <span className="evs-cw-lvadj-k">{L.cwLevelFields?.[c.field] ?? ''}</span>}
+      {c.from}
+      <span className="evs-cw-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span>
+      <span className="evs-cw-lvadj-to">{c.to}</span>
+      {c.dir === 'up' && <span className="evs-cw-promo tone-green">{L.cwLevelUp}</span>}
+      {c.dir === 'down' && <span className="evs-cw-promo evs-cw-lvadj-down">{L.cwLevelDown}</span>}
+    </span>
+  ));
+}
+
+/**
+ * PW-3935 · §9.4.3 · 요약 정책 §10.G.12 — 위원장이 «레벨 조정» 칸을 누르면 칸 아래 붙는 작은 창.
+ * 설정에 든 칸마다 셀렉트(맨 위 «조정 없음» · 필드 옵션 순서 · 지금 값 «(현재)» · 쓰지 않는 값은 못 고름),
+ * 지금보다 낮은 값을 고르면 «강등 사유 (필수)» — 비면 [적용] 꺼짐. 지금 값이 빈 칸(E1)은 잠그고 이유를 단다.
+ * 면은 같은 화면 9블록 칸 작은 창(.evs-nb-pop)과 같다. 바깥 누르기 · Esc 로 닫힌다(셀렉트 펼친 목록은 안쪽으로 본다).
+ */
+function CalibLevelPop({ L, row, view, anchorSelector, saving, onApply, onRetry, onClose }) {
+  const panelRef = useRef(null);
+  useDismissLayer(onClose, panelRef, [anchorSelector, '.dp-search-select-menu'], true);
+  const rl = row.levelAdjust ?? {};
+  const fields = view.fields ?? [];
+  const empty = rl.emptyFields ?? [];
+  const opts = view.options;
+  const [draft, setDraft] = useState(() => Object.fromEntries(fields.map((f) => [f, rl.target?.[f] ?? ''])));
+  const [reason, setReason] = useState(rl.reason ?? '');
+  const [busy, setBusy] = useState(false);
+  const dirOf = (f) => {
+    if (!opts || empty.includes(f) || !draft[f]) return null;
+    const a = levelOptionIndex(opts[f], row[f]);
+    const b = levelOptionIndex(opts[f], draft[f]);
+    if (a < 0 || b < 0 || a === b) return null;
+    return b > a ? 'up' : 'down';
+  };
+  const down = fields.some((f) => dirOf(f) === 'down');
+  const blocked = busy || saving || (down && !reason.trim());
+  const apply = async () => {
+    if (blocked) return;
+    const body = {};
+    for (const f of fields) if (!empty.includes(f)) body[f] = draft[f] || null;
+    body.reason = reason.trim() || null;
+    setBusy(true);
+    let ok = false;
+    try {
+      ok = (await onApply(body)) === true;
+    } finally {
+      setBusy(false);
+    }
+    if (ok) onClose();
+  };
+  const title = fmt(L.cwLevelPopTitle, { name: row.name });
+  return (
+    <AnchoredLayer
+      anchorSelector={anchorSelector}
+      panelRef={panelRef}
+      width={300}
+      className="evs-nb-pop evs-cw-lvadj-pop"
+      role="dialog"
+      aria-label={title}
+      data-testid="evs-cw-lvadj-pop"
+    >
+      <div className="evs-nb-pop-head">
+        <span className="evs-nb-pop-title">{title}</span>
+      </div>
+      {!opts ? (
+        <div className="evs-cw-lvadj-pop-error" role="alert" data-testid="evs-cw-lvadj-options-failed">
+          <span className="evs-cw-lvadj-pop-error-text">{L.cwLevelOptionsFailed}</span>
+          {onRetry && (
+            <Button variant="secondary" size="sm" onClick={onRetry} data-testid="evs-cw-lvadj-options-retry">
+              {L.cwLevelRetry}
+            </Button>
+          )}
+        </div>
+      ) : (
+        <>
+          {fields.map((f) => {
+            const locked = empty.includes(f);
+            const list = opts[f] ?? [];
+            return (
+              <FormField
+                key={f}
+                label={L.cwLevelFields?.[f] ?? ''}
+                hint={locked ? L.cwLevelMissingHint : undefined}
+                className="evs-cw-lvadj-field"
+              >
+                <Select
+                  value={draft[f] ?? ''}
+                  disabled={locked || busy}
+                  onChange={(e) => setDraft({ ...draft, [f]: e.target.value })}
+                  options={[
+                    { value: '', label: L.cwLevelNoChange },
+                    ...list.map((o) => {
+                      const isCur = o.value === row[f] || o.label === row[f];
+                      return {
+                        value: o.value,
+                        label: isCur ? `${o.label} ${L.cwLevelCurrent}` : o.label,
+                        // 쓰지 않는 값은 못 고른다 — 이미 저장된 조정값이면 그대로 보이게 둔다.
+                        disabled: o.active === false && o.value !== draft[f],
+                      };
+                    }),
+                  ]}
+                  data-testid={`evs-cw-lvadj-select-${f}`}
+                />
+              </FormField>
+            );
+          })}
+          <FormField
+            label={down ? L.cwLevelReasonRequired : L.cwLevelReasonOptional}
+            className="evs-cw-lvadj-field"
+          >
+            <TextArea
+              value={reason}
+              rows={2}
+              maxLength={500}
+              disabled={busy}
+              placeholder={down ? L.cwLevelReasonDownPlaceholder : L.cwLevelReasonHint}
+              onChange={(e) => setReason(e.target.value)}
+              data-testid="evs-cw-lvadj-reason"
+            />
+          </FormField>
+        </>
+      )}
+      <div className="evs-cw-lvadj-pop-foot">
+        <Button variant="secondary" size="sm" onClick={onClose} disabled={busy} data-testid="evs-cw-lvadj-cancel">
+          {L.cwLevelCancel}
+        </Button>
+        {opts && (
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={apply}
+            pending={busy || saving}
+            disabled={blocked}
+            data-testid="evs-cw-lvadj-apply"
+          >
+            {L.cwLevelApply}
+          </Button>
+        )}
+      </div>
+    </AnchoredLayer>
+  );
+}
+
 /**
  * PW-2691 — 9블록 한 칸의 전원 목록 작은 창. 칸 아래(모자라면 위)에 body 포털로 떠서 표 높이를 밀지 않는다.
  * 면·줄은 디자이너 사람 고르기 펼친 목록(timeline.css `.tl-emp-search-menu`·`-item`·`-title`, stesslee 005d80ab),
@@ -3383,6 +3572,17 @@ export default function EvalCycleSummaryCanvas({
   onPreviewCalibRow,
   onAddCalibComment,
   onSetCommitteePromotion,
+  /**
+   * pivit-work PW-3935 · spec-calibration §9.4 — «레벨 조정» 칸(`calibTable.levelAdjust` · 행 `levelAdjust`).
+   * `onAdjustLevel(memberId, { jobLevel?, jobRank?, reason? })` → Promise<boolean> — 작은 창 [적용]. true 면 창을 닫고,
+   * false 면 창을 남긴다(실패 토스트는 앱이). 설정에 든 칸만 보낸다. 없거나 `canEdit` 가 false 면 칸은 글만이다.
+   * `levelAdjustPendingIds` — 저장 중인 사람(칸이 잠기고 원형 표시). `onRetryLevelOptions` — 값 목록 «다시 시도».
+   * `onSaveLevelAdjustSettings(mode)` → Promise<boolean> — 인사 담당자 «레벨 조정» 설정 창 [저장]. true 면 닫는다.
+   */
+  onAdjustLevel,
+  levelAdjustPendingIds = [],
+  onRetryLevelOptions,
+  onSaveLevelAdjustSettings,
   canCreateSession = false,
   committeeCandidates = [],
   sessionDeptOptions = [],
@@ -3627,11 +3827,24 @@ export default function EvalCycleSummaryCanvas({
   const [opinionOpen, setOpinionOpen] = useState({ session: null, ids: [] });
   const opinionOpenIds = opinionOpen.session === selectedCalibSessionId ? opinionOpen.ids : [];
   const setOpinionOpenIds = (ids) => setOpinionOpen({ session: selectedCalibSessionId, ids });
+  /**
+   * PW-3935 · §9.4.3 — 회사 설정이 «쓰지 않음»이 아니면 승진 마킹 바로 뒤에 «레벨 조정» 칸이 선다.
+   * 표시 항목 설정으로 끄지 않는다(끄는 자리가 둘이면 «열은 꺼졌는데 확정 때 발령이 나간다»가 생긴다).
+   */
+  const levelView = calibTable?.levelAdjust ?? null;
+  const levelOn = !!levelView && levelView.mode !== 'off' && (levelView.fields?.length ?? 0) > 0;
+  const levelEditable = levelOn && !!levelView.canEdit && !!onAdjustLevel;
+  const [levelPopFor, setLevelPopFor] = useState(null);
+  const [showLevelSettings, setShowLevelSettings] = useState(false);
+  const [levelModeDraft, setLevelModeDraft] = useState(null);
+  const [levelSettingsSaving, setLevelSettingsSaving] = useState(false);
+  const [levelSettingsError, setLevelSettingsError] = useState(false);
   const calibColCount =
     6 +
     ['lead', 'joined', 'trend', 'promo', ...(cwDetailModal ? [] : ['detail'])].filter(colOn).length +
     (showCompCol ? 1 : 0) +
-    (calibOpinions ? 1 : 0);
+    (calibOpinions ? 1 : 0) +
+    (levelOn ? 1 : 0);
   const [showDisplay, setShowDisplay] = useState(false);
   const [displayDraft, setDisplayDraft] = useState(null);
   const [displaySaving, setDisplaySaving] = useState(false);
@@ -6256,9 +6469,16 @@ export default function EvalCycleSummaryCanvas({
                           </StatusBadge>
                         </div>
                         {memberDetail.calibration.history.map((h, i) => (
+                          h.kind === 'level' ? (
+                            // PW-3935 — 레벨 조정 줄은 등급 화살표 대신 «레벨 · 직급 Senior → Lead».
+                            <div className="evs-re-calib-hist" key={i} data-testid="evs-re-calib-hist-level">
+                              {L.cwLevelLogTag} · <strong>{h.levelText ?? ''}</strong>{h.note ? ` · ${h.note}` : ''}
+                            </div>
+                          ) : (
                           <div className="evs-re-calib-hist" key={i}>
                             {h.fromLabel ?? L.noneLabel} <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span> <strong>{h.toLabel ?? L.noneLabel}</strong>{h.note ? ` · ${h.note}` : ''}
                           </div>
+                          )
                         ))}
                       </>
                     ) : (
@@ -6782,6 +7002,24 @@ export default function EvalCycleSummaryCanvas({
                       </Button>
                     </Tooltip>
                   )}
+                  {/* PW-3935 · §9.4.2 — 확정 때 발령을 남기는 «동작» 설정이라 표시 항목 창에 넣지 않고 옆 별개 버튼.
+                      인사 담당자에게만(«쓰지 않음»이어도 보인다). */}
+                  {levelView?.canManage && onSaveLevelAdjustSettings && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="evs-cw-tool"
+                      onClick={() => {
+                        setLevelModeDraft(null);
+                        setLevelSettingsError(false);
+                        setShowLevelSettings(true);
+                      }}
+                      data-testid="evs-cw-lvadj-settings-btn"
+                    >
+                      <SettingsGlyph size={14} aria-hidden="true" />
+                      {L.cwLevelSettingsBtn}
+                    </Button>
+                  )}
                   <span className="evs-cw-actions-spacer" />
                   {/* 두 칸 배치 — 시안처럼 «모두 펼치기 · 모두 접기»를 필터 줄 오른쪽에 둔다(카드 배치에서는 승진 마킹 줄에 있다). */}
                   {cwSessionLayout === 'split' && colOn('detail') && !cwDetailModal && calibShownRows.length > 0 && (
@@ -6878,7 +7116,7 @@ export default function EvalCycleSummaryCanvas({
                 {/* §3.4④ 위원장 자동 승계 · PW-519 §4.5-A-4 보상 열람 권한 없음 — 어쩌다 생기는 알림이라
                     표 위 상자 대신 화면 오른쪽 아래 알림으로 띄운다(회의록 목록의 캘린더 동기화 알림 모양). */}
                 {/* 이 화면의 창이 열려 있는 동안은 숨긴다 — 알림이 창의 어두운 막 위에 밝게 남아 창과 겹쳤다. */}
-                {!(showCompAccess || showCreate || showDisplay || showCalibFilter || showNineBox) &&
+                {!(showCompAccess || showCreate || showDisplay || showLevelSettings || showCalibFilter || showNineBox) &&
                   ((calibTable?.chairAutoAssigned && !chairToastClosed) ||
                   (compView?.unassigned && !compBannerClosed)) && (
                     <div className="evs-cw-toast-dock" data-testid="evs-cw-toast-dock">
@@ -7109,7 +7347,25 @@ export default function EvalCycleSummaryCanvas({
                       logs: (row, detail) => {
                         return (
                           detail.calibration.history.map(
-                            (h, hi) => (
+                            (h, hi) => h.kind === 'level' ? (
+                              // PW-3935 · §9.4.3 — 레벨 조정 줄: «레벨» 딱지 · «직급 Senior → Lead» · 사유 · 바꾼 사람 · 시각.
+                              <div className="evs-cw-detail-log" key={hi} data-testid="evs-cw-detail-log-level">
+                                <StatusBadge className="evs-cw-badge tone-accent">{L.cwLevelLogTag}</StatusBadge>
+                                <span className="evs-cw-lvadj-log-text">{h.levelText ?? ''}</span>
+                                {h.note ? <span className="evs-cw-detail-log-note">{h.note}</span> : null}
+                                {h.byLabel ?? h.changedByName ? (
+                                  <span className="evs-cw-detail-log-by">
+                                    {h.byLabel ?? h.changedByName}
+                                    {h.adjusterRole && L.cwLogRoles?.[h.adjusterRole] ? ` · ${L.cwLogRoles[h.adjusterRole]}` : ''}
+                                  </span>
+                                ) : null}
+                                {h.at ? (
+                                  <span className="evs-cw-detail-log-at" data-testid="evs-cw-log-at">
+                                    {fmtDateTime(h.at)}
+                                  </span>
+                                ) : null}
+                              </div>
+                            ) : (
                               <div
                                 className={`evs-cw-detail-log${h.isFinal ? ' is-final' : ''}`}
                                 key={hi}
@@ -7388,6 +7644,51 @@ export default function EvalCycleSummaryCanvas({
                           </div>
                         </>
                       ),
+                      // PW-3935 · §9.4.3 — 조정 없음 = 빈칸(위원장에게는 «조정» 글자 버튼) · 지금 값이 빈 칸(E1) = «직급 없음» ⓘ.
+                      // `readOnly` 는 비교 창 요약 줄 — 같은 사람의 표 칸이 작은 창을 붙들고 있어 거기서는 글만 그린다.
+                      level: (row, opts) => {
+                        const rl = row.levelAdjust;
+                        if (!rl) return <span className="evs-cw-muted"></span>;
+                        const fields = levelView.fields;
+                        const changes = rl.changes ?? [];
+                        const empty = (rl.emptyFields ?? []).filter((f) => fields.includes(f));
+                        const saving = levelAdjustPendingIds.includes(row.memberId);
+                        const canClick = levelEditable && !opts?.readOnly && empty.length < fields.length;
+                        const lines =
+                          changes.length > 0 ? <CalibLevelChanges L={L} changes={changes} withField={fields.length > 1} /> : null;
+                        const missing =
+                          empty.length > 0 ? (
+                            <span className="evs-cw-lvadj-missing" data-testid="evs-cw-lvadj-missing">
+                              {fmt(L.cwLevelMissing, { field: empty.map((f) => L.cwLevelFields?.[f] ?? '').join(' · ') })}
+                              <FieldInfo description={L.cwLevelMissingHint} />
+                            </span>
+                          ) : null;
+                        return (
+                          <div className="evs-cw-lvadj-cell" data-testid="evs-cw-lvadj-cell">
+                            {canClick ? (
+                              <Button
+                                className={`evs-cw-lvadj-edit${lines ? '' : ' is-empty'}`}
+                                data-level-cell={row.memberId}
+                                aria-expanded={levelPopFor === row.memberId}
+                                aria-label={lines ? fmt(L.cwLevelPopTitle, { name: row.name }) : undefined}
+                                disabled={saving}
+                                onClick={() => setLevelPopFor(levelPopFor === row.memberId ? null : row.memberId)}
+                                data-testid="evs-cw-lvadj-edit"
+                              >
+                                {lines ?? L.cwLevelEdit}
+                              </Button>
+                            ) : (
+                              lines
+                            )}
+                            {missing}
+                            {saving && (
+                              <span className="dp-busy-inline" role="status" aria-label={L.cwLevelSaving} data-testid="evs-cw-lvadj-saving">
+                                <Spinner size={14} />
+                              </span>
+                            )}
+                          </div>
+                        );
+                      },
                       comp: (row) => (
                         <>
                           {!compView.visible ? (
@@ -7409,8 +7710,31 @@ export default function EvalCycleSummaryCanvas({
                         </>
                       ),
                     };
+                    // PW-3935 · §9.4.3 요약 줄 — 보이는 사람을 방향으로 센다. 둘 다 0 이면 그리지 않는다.
+                    const levelUp = levelOn ? visibleRows.filter((r) => r.levelAdjust?.direction === 'up').length : 0;
+                    const levelDown = levelOn ? visibleRows.filter((r) => r.levelAdjust?.direction === 'down').length : 0;
+                    const levelSummary =
+                      levelUp + levelDown > 0 ? (
+                        <span className="evs-cw-lvadj-summary" data-testid="evs-cw-lvadj-summary">
+                          {fmt(L.cwLevelSummary, { up: levelUp, down: levelDown })}
+                        </span>
+                      ) : null;
+                    const levelPopRow = levelEditable && levelPopFor ? visibleRows.find((r) => r.memberId === levelPopFor) : null;
                     return (
                       <>
+                      {levelPopRow && (
+                        <CalibLevelPop
+                          key={levelPopRow.memberId}
+                          L={L}
+                          row={levelPopRow}
+                          view={levelView}
+                          anchorSelector={`[data-level-cell="${levelPopRow.memberId}"]`}
+                          saving={levelAdjustPendingIds.includes(levelPopRow.memberId)}
+                          onApply={(body) => onAdjustLevel(levelPopRow.memberId, body)}
+                          onRetry={onRetryLevelOptions}
+                          onClose={() => setLevelPopFor(null)}
+                        />
+                      )}
                       <CalibDistributionBar
                         rows={visibleRows}
                         orderedGrades={og}
@@ -7446,6 +7770,7 @@ export default function EvalCycleSummaryCanvas({
                               })}
                             </p>
                           )}
+                          {levelSummary && <p className="evs-cw-promo-card-sum">{levelSummary}</p>}
                           {calibTable?.session?.canCalibrate && (
                             <Button
                               variant="primary"
@@ -7487,7 +7812,7 @@ export default function EvalCycleSummaryCanvas({
                           </Button>
                         </div>
                       )}
-                      {cwSessionLayout !== 'split' && (colOn('promo') || colOn('detail')) && (
+                      {cwSessionLayout !== 'split' && (colOn('promo') || colOn('detail') || levelSummary) && (
                         <div className="evs-cw-promo-summary">
                           {colOn('promo') && (
                           <span data-testid="evs-cw-promo-summary">
@@ -7499,6 +7824,7 @@ export default function EvalCycleSummaryCanvas({
                             })}
                           </span>
                           )}
+                          {levelSummary}
                           {/* 데이터가 없으면 빈 칸만 뜨는 창이라 버튼을 두지 않는다. */}
                           {colOn('promo') && nineBox && nineBox.assessedCount > 0 && (
                             <Button
@@ -7589,6 +7915,20 @@ export default function EvalCycleSummaryCanvas({
                               )}
                               <RosterTable.HeadCell>{L.cwColAdjust}</RosterTable.HeadCell>
                               {colOn('promo') && <RosterTable.HeadCell>{L.cwColPromo}</RosterTable.HeadCell>}
+                              {levelOn && (
+                                <RosterTable.HeadCell data-testid="evs-cw-lvadj-head">
+                                  <span className="evs-cw-lvadj-head">
+                                    {L.cwColLevelAdjust}
+                                    <FieldInfo description={L.cwLevelColHint} />
+                                    {!levelEditable && (
+                                      <span className="evs-cw-lvadj-ro" data-testid="evs-cw-lvadj-view-only">
+                                        <LockIcon size={12} />
+                                        {L.cwLevelViewOnly}
+                                      </span>
+                                    )}
+                                  </span>
+                                </RosterTable.HeadCell>
+                              )}
                               {showCompCol && <RosterTable.HeadCell>{L.cwColComp}</RosterTable.HeadCell>}
                               {colOn('detail') && !cwDetailModal && <RosterTable.HeadCell aria-label="expand"></RosterTable.HeadCell>}
                             </RosterTable.Head>
@@ -7751,6 +8091,11 @@ export default function EvalCycleSummaryCanvas({
                                 <RosterTable.Cell>
                                   {cwCell.promo(row)}
                                 </RosterTable.Cell>
+                                )}
+                                {levelOn && (
+                                  <RosterTable.Cell>
+                                    {cwCell.level(row)}
+                                  </RosterTable.Cell>
                                 )}
                                 {/* PW-519 §4.2 13번 보상 조정 — 권한이 없으면 열은 두고 칸만 잠근다.
                                     열을 숨기면 사람마다 열 개수가 달라 「내 화면이 고장 났나」가 된다.
@@ -8193,6 +8538,7 @@ export default function EvalCycleSummaryCanvas({
                                   },
                                   ...(colOn('trend') ? [{ key: 'trend', label: L.cwCmpRowTrend, render: cwCell.trend }] : []),
                                   ...(colOn('promo') ? [{ key: 'promo', label: L.cwCmpRowPromo, render: cwCell.promo }] : []),
+                                  ...(levelOn ? [{ key: 'levelAdjust', label: L.cwColLevelAdjust, render: (row) => cwCell.level(row, { readOnly: true }) }] : []),
                                   ...(showCompCol ? [{ key: 'comp', label: L.cwCmpRowComp, render: cwCell.comp }] : []),
                                   { key: 'okr', label: L.cwCmpRowOkr, render: (row) => okrPctText(row, L) },
                                   // §4.6 «회사가 끈 열» — 팀장 · 입사일/승급일은 표에서 꺼도 비교 요약에 남긴다.
@@ -8389,6 +8735,86 @@ export default function EvalCycleSummaryCanvas({
               {displaySaveError && (
                 <div className="evs-cw-create-hint evs-cw-comp-access-error" role="alert">
                   {L.cwDisplaySaveFailed}
+                </div>
+              )}
+            </div>
+          </ModalShell>
+        );
+      })()}
+
+      {/* PW-3935 · §9.4.2 «레벨 조정» 회사 설정 창 — 인사 담당자만. 줄 모양은 표시 항목 창의 선택 줄(.evs-cw-display-row)과 같다. */}
+      {showLevelSettings && levelView?.canManage && (() => {
+        const mode = levelModeDraft ?? levelView.mode;
+        const modes = ['off', 'level', 'rank', 'level_rank'];
+        return (
+          <ModalShell
+            title={L.cwLevelSettingsTitle}
+            description={L.cwLevelColHint}
+            titleId="evs-cw-lvadj-settings-title"
+            closeLabel={L.cwClose}
+            onClose={() => setShowLevelSettings(false)}
+            busy={levelSettingsSaving}
+            zIndex={1000}
+            className="evc-shell"
+            overlayTestId="evs-cw-lvadj-settings-modal"
+            footer={
+              <>
+                <button
+                  type="button"
+                  className="tl-group-modal-btn tl-group-modal-btn-secondary"
+                  onClick={() => setShowLevelSettings(false)}
+                >
+                  {L.cwLevelSettingsCancel}
+                </button>
+                <button
+                  type="button"
+                  className="tl-group-modal-btn tl-group-modal-btn-primary"
+                  data-testid="evs-cw-lvadj-settings-save"
+                  disabled={levelSettingsSaving}
+                  onClick={async () => {
+                    setLevelSettingsSaving(true);
+                    setLevelSettingsError(false);
+                    let ok = false;
+                    try {
+                      ok = (await onSaveLevelAdjustSettings?.(mode)) === true;
+                      if (!ok) setLevelSettingsError(true);
+                    } catch (e) {
+                      if (!isNotifiedFailure(e)) setLevelSettingsError(true);
+                    } finally {
+                      setLevelSettingsSaving(false);
+                    }
+                    if (ok) setShowLevelSettings(false);
+                  }}
+                >
+                  {L.cwLevelSettingsSave}
+                </button>
+              </>
+            }
+          >
+            <div className="evc-shell-body">
+              <div className="evs-cw-display-list" role="radiogroup" aria-labelledby="evs-cw-lvadj-settings-title">
+                {modes.map((m) => (
+                  <Radio
+                    key={m}
+                    name="evs-cw-lvadj-mode"
+                    value={m}
+                    checked={mode === m}
+                    disabled={levelSettingsSaving}
+                    onChange={() => setLevelModeDraft(m)}
+                    className={`evs-cw-display-row${mode === m ? ' is-on' : ''}`}
+                    data-testid={`evs-cw-lvadj-mode-${m}`}
+                    label={
+                      <span className="evs-cw-display-text">
+                        <span className="evs-cw-display-label">{L.cwLevelSettingsModes?.[m] ?? ''}</span>
+                      </span>
+                    }
+                  />
+                ))}
+              </div>
+              <div className="evs-cw-display-note">{L.cwLevelSettingsNote}</div>
+              {levelSettingsError && (
+                <div className="evs-cw-create-hint evs-cw-comp-access-error" role="alert" data-testid="evs-cw-lvadj-settings-error">
+                  {L.cwLevelSettingsFailed}
                 </div>
               )}
             </div>
