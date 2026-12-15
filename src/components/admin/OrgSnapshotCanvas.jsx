@@ -1033,7 +1033,8 @@ function OrgSnapshotStatusView({
         )}
       >
         {/* 기록 시작 전(C1)이면 인원은 «—» — 0 으로 쓰면 «그날 0명»이라는 사실 주장이 된다(§1 «0 금지») */}
-        <NoticeLines tone="muted" lines={[noRecord ? labels.rosterHint : `${fill(labels.rosterHeadCount ?? DEFAULT_LABELS.rosterHeadCount, { date: queryDate, count: countText(labels, rosterCount ?? roster.length) })} · ${labels.rosterHint}`]} />
+        {/* 머리 줄의 날짜·인원 자리는 기록 시작 전에도 남긴다 — 인원만 «—»(TC-ADM-724 4단계 · pivit-work PW-3216) */}
+        <NoticeLines tone="muted" lines={[`${fill(labels.rosterHeadCount ?? DEFAULT_LABELS.rosterHeadCount, { date: queryDate, count: noRecord ? '—' : countText(labels, rosterCount ?? roster.length) })} · ${labels.rosterHint}`]} />
         {rosterOpen && (
           noRecord
             ? <EmptyState size="lg" data-testid="status-roster-c1" title={labels.asofOutOfRangeTitle} description={labels.asofOutOfRangeBody} />
