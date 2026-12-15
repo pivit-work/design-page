@@ -86,6 +86,8 @@ const DEFAULT_LABELS = {
   /** 명단만 따로 받다 실패했을 때 판 안 안내 · 다시 받기(org-snapshot-spec §1 «원본 명단 판» · PW-3216) */
   /** 판 머리 «{조회일} 기준 재직 {N}명» — `{count}` 는 `countText`(기록 시작 전이면 «—») (org-snapshot-spec v1.56 §1 «원본 명단 판» · TC-ADM-724) */
   rosterHeadCount: '{date} 기준 재직 {count}',
+  /** 기록 시작 전(C1) 판 머리 인원 자리 — «—»·공란·«0»·«명» 없이 이 말(org-snapshot-spec v1.70 §1 · pivit-work PW-3216 David 12-15) */
+  rosterHeadNoRecord: '기록 없음',
   rosterLoadError: '명단을 불러오지 못했습니다',
   rosterRetry: '다시 시도',
   roster: {
@@ -1033,8 +1035,8 @@ function OrgSnapshotStatusView({
         )}
       >
         {/* 기록 시작 전(C1)이면 인원은 «—» — 0 으로 쓰면 «그날 0명»이라는 사실 주장이 된다(§1 «0 금지») */}
-        {/* 머리 줄의 날짜·인원 자리는 기록 시작 전에도 남긴다 — 인원만 «—»(TC-ADM-724 4단계 · pivit-work PW-3216) */}
-        <NoticeLines tone="muted" lines={[`${fill(labels.rosterHeadCount ?? DEFAULT_LABELS.rosterHeadCount, { date: queryDate, count: noRecord ? '—' : countText(labels, rosterCount ?? roster.length) })} · ${labels.rosterHint}`]} />
+        {/* 기록 시작 전에도 머리 줄은 «{조회일} 기준 재직 기록 없음 · …» — 인원 자리에 «—»·공란·«0»·«명»을 쓰지 않는다(TC-ADM-724 4단계 · pivit-work PW-3216 David 12-15) */}
+        <NoticeLines tone="muted" lines={[`${fill(labels.rosterHeadCount ?? DEFAULT_LABELS.rosterHeadCount, { date: queryDate, count: noRecord ? (labels.rosterHeadNoRecord ?? DEFAULT_LABELS.rosterHeadNoRecord) : countText(labels, rosterCount ?? roster.length) })} · ${labels.rosterHint}`]} />
         {rosterOpen && (
           noRecord
             ? <EmptyState size="lg" data-testid="status-roster-c1" title={labels.asofOutOfRangeTitle} description={labels.asofOutOfRangeBody} />
