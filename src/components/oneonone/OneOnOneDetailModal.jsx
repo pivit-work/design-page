@@ -227,7 +227,7 @@ export default function OneOnOneDetailModal({
                   <div className="ood-ai-block" data-testid="ood-figures">
                     <p className="ood-ai-block-title">{L.figures}</p>
                     <ul className="ood-ai-list">
-                      {figures.map((f, i) => <li key={`${f.value}-${i}`}>{f.value} — {f.meaning}</li>)}
+                      {figures.map((f, i) => <li key={`${f.value}-${i}`}>{f.value}: {f.meaning}</li>)}
                     </ul>
                   </div>
                 )}
