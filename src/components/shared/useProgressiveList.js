@@ -9,12 +9,29 @@ import { useEffect, useState } from 'react';
  * (대부분 화면 밖 카드의 배치 계산). 먼저 한 화면 분량을 보여 주고 나머지는 잘게 나눠
  * 그리면 그동안에도 클릭·스크롤이 먹는다.
  *
- * 목록(배열)이 바뀌면(거르기·탭 전환) 처음부터 다시 나눠 그린다.
+ * 목록(배열)이 바뀌면(거르기·탭 전환) 처음부터 다시 나눠 그린다. 다만 이미 그린 앞부분이 그대로이고 뒤에만 붙었으면
+ * (목록을 나눠 받아 이어 붙일 때 — pivit-work PW-3218) 그린 수를 지킨다 — 처음부터 다시 그리면 아래 카드가 잠깐 사라져
+ * 내려 보던 자리가 위로 튄다. 같은 항목인지는 `id`(없으면 항목 그 자체)로 가른다.
  * 카드가 `first` 개 이하인 화면(대부분의 팀)은 예전과 똑같이 한 번에 그린다.
  */
+const keyOf = (x) => (x !== null && typeof x === 'object' && 'id' in x ? x.id : x);
+
+/** `prev` 의 앞 `n` 개가 `next` 의 앞 `n` 개와 같은 항목인가. */
+function sameHead(prev, next, n) {
+  if (next.length < n) return false;
+  for (let i = 0; i < n; i += 1) if (keyOf(prev[i]) !== keyOf(next[i])) return false;
+  return true;
+}
+
 export default function useProgressiveList(items, { first = 60, step = 120 } = {}) {
   const [state, setState] = useState({ items, shown: first });
-  const shown = state.items === items ? state.shown : first;
+  const drawn = Math.min(state.shown, state.items.length);
+  const shown =
+    state.items === items
+      ? state.shown
+      : drawn > first && sameHead(state.items, items, drawn)
+        ? drawn
+        : first;
   const total = items.length;
   useEffect(() => {
     if (shown >= total) return undefined;
