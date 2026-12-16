@@ -76,8 +76,15 @@
 /* (pivit-work PW-3749 · member §3.1.1-A «머리 한 줄에 … 저장 상태(저장됨 HH:MM) · 닫기») 닫기 X 와 같은 줄 왼쪽의 짧은 상태 글.
    모양은 디자이너 «저장됨» 줄(평가 사이클 만들기 큰 창 .evc-wiz-draft-state — 13px · 400 · 체크 원 13 · 아이콘 brand-tertiary)을 따른다.
    글자색만 --text-subtle 대신 --text-secondary(꼭 읽을 글은 흐린 회색 금지 · pivit-work frontend-traps). */
+/* 높이·둥글기는 옆 닫기 X(.tl-group-modal-close)와 같고 바탕은 X 기본 바탕값(--bg-tertiary)이다 — 머리 줄이 본문 위에 떠 있는 창(.evm-sheet-shell 등)에서
+   본문을 굴린 채 저장해도 아래 문항 글자가 비치지 않게 (PW-3749 적대적 리뷰 · 1440 동료 2단 창). */
 .tl-group-modal-top-status {
-  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 14px;
+  background: var(--bg-tertiary);
   font-size: 13px;
   font-weight: 400;
   color: var(--text-secondary);
