@@ -14,7 +14,11 @@ import useDismissLayer from '../shared/useDismissLayer.js';
  *     status: 'pending'(알아보는 중) · 'slow'(3초 넘음) · 'failed'(가져오지 못함) · 'done'
  *     answer: { lead, card, sources, asOf, followUps, choices }
  *       card: { header, sections: [{ title, rows: [{ label, sub, value, bar }], text }], cannot: [{ what, why }], docs: [{ name, uploadedAt }] }
+ *     answer.secure: { mark } — 얼굴 확인 뒤 보인 연봉 · 평가(§4-2) — 카드 위에 «{대표 이름} · {날짜 시각}»을 옅게 깐다(spec CA40)
+ *     turn.hidden — 10초가 지나 secret 값을 «가려짐»으로 · [다시 보기]는 onReveal(turn.id)
  *   listening: null | { transcript }  — 듣기 창(§2-2)
+ *   verify: null | { state: 'ask' | 'checking' | 'no_passkey' } — 얼굴 확인 창(§2-3 · E21)
+ *     onVerify · onVerifyCancel · onRegisterPasskey
  *   typeOpen · draft — 글자 입력 칸
  *   offline — 연결 없음(§3)
  */
@@ -36,10 +40,22 @@ export const HEY_PV_CHAT_DEFAULT_LABELS = {
   speak: '말하기',
   mode: '짧게 말하기',
   docUploaded: '올림',
+  masked: '가려짐',
+  reveal: '다시 보기',
+  verifyTitle: '본인 확인',
+  verifyBody: '민감한 정보라 얼굴이나 지문을 확인합니다',
+  verifyGo: '얼굴 확인',
+  verifyChecking: '확인하는 중',
+  verifyCancel: '취소',
+  noPasskey: '이 기기에 패스키를 등록하면 볼 수 있습니다',
+  registerPasskey: '등록하러 가기',
 };
 
 /** 아래 줄 세 버튼은 같은 높이(한 줄 버튼은 높이를 맞춘다 · button.css) — 가운데 마이크 기준 40. */
 const FOOT_BTN = { minHeight: 40, boxSizing: 'border-box' };
+
+/** 아래 판 뒤 막 — 대화가 비쳐 보이는 반투명(디자이너 mobile-layout.css 42행 · profile-card.css 122행과 같은 값) */
+const SCRIM = 'color-mix(in srgb, var(--bg-overlay) 50%, transparent)';
 
 const SUB = {
   margin: 0,
@@ -84,7 +100,20 @@ function Dots() {
   );
 }
 
-function Row({ row }) {
+/** 얼굴 그림 — 시연판 .face(테두리 상자 76 · 모서리 22) · 확인하는 중엔 숨 쉬듯(움직임을 줄이는 설정이면 멈춤) */
+function FaceIcon({ running }) {
+  return (
+    <div aria-hidden="true" data-heypv-face="" style={{ width: 76, height: 76, margin: 'var(--spacing-sm) auto var(--spacing-lg)', border: '2px solid var(--text-primary)', borderRadius: 22, display: 'grid', placeItems: 'center', color: 'var(--text-primary)', animation: running ? 'heypv-face 1s ease-in-out infinite' : 'none' }}>
+      <svg width="38" height="38" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+        <path d="M13 14v3M25 14v3M19 15v7h-2M12.5 26.5c3.5 3.5 9.5 3.5 13 0" />
+      </svg>
+      <style>{'@keyframes heypv-face{0%,100%{opacity:1}50%{opacity:.45}}@media (prefers-reduced-motion:reduce){[data-heypv-face]{animation:none!important}}'}</style>
+    </div>
+  );
+}
+
+function Row({ row, hidden, labels }) {
+  const masked = hidden && row.secret;
   return (
     <div style={{ padding: 'var(--spacing-xs) 0' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 'var(--spacing-lg)', fontSize: 'var(--font-size-text-md)' }}>
@@ -93,7 +122,9 @@ function Row({ row }) {
           {row.sub && <small style={{ ...SUB, display: 'block' }}>{row.sub}</small>}
         </span>
         {row.value != null && (
-          <span style={{ flex: 'none', fontWeight: 600, fontVariantNumeric: 'tabular-nums', textAlign: 'right' }}>{row.value}</span>
+          <span data-secret={row.secret ? (masked ? 'hidden' : 'shown') : undefined} style={{ flex: 'none', fontWeight: 600, fontVariantNumeric: 'tabular-nums', textAlign: 'right', ...(masked ? { color: 'var(--text-secondary)', fontWeight: 400 } : null) }}>
+            {masked ? labels.masked : row.value}
+          </span>
         )}
       </div>
       {typeof row.bar === 'number' && (
@@ -105,21 +136,37 @@ function Row({ row }) {
   );
 }
 
-function Card({ card, labels }) {
+/** 카드 위 «{대표 이름} · {날짜 시각}» — 캡처되면 함께 찍힌다 · 값을 가리지 않게 옅게 · 누를 수 없다(spec CA40) */
+function SecureMark({ mark }) {
+  return (
+    <div data-testid="heypv-secure-mark" aria-hidden="true" style={{ position: 'absolute', inset: 0, pointerEvents: 'none', overflow: 'hidden', display: 'grid', alignContent: 'space-evenly', justifyItems: 'center', color: 'var(--text-tertiary)', opacity: 0.35, fontSize: 'var(--font-size-text-sm)', fontWeight: 600, whiteSpace: 'nowrap', userSelect: 'none' }}>
+      {[0, 1, 2].map((i) => (
+        <span key={i} style={{ transform: 'rotate(-12deg)' }}>{mark}</span>
+      ))}
+    </div>
+  );
+}
+
+function Card({ card, labels, secure = null, hidden = false, onReveal = () => {} }) {
   const sections = card.sections || [];
+  const hasSecret = sections.some((s) => s.secret || (s.rows || []).some((r) => r.secret));
   const cannot = card.cannot || [];
   const docs = card.docs || [];
   const sec = { padding: 'var(--spacing-lg) var(--spacing-xl)', borderTop: '1px solid var(--border-secondary)' };
   return (
-    <div data-testid="heypv-card" style={{ border: '1px solid var(--border-secondary)', borderRadius: 16, background: 'var(--bg-secondary)', overflow: 'hidden' }}>
+    <div data-testid="heypv-card" style={{ position: 'relative', border: '1px solid var(--border-secondary)', borderRadius: 16, background: 'var(--bg-secondary)', overflow: 'hidden' }}>
       {card.header && (
         <p data-testid="heypv-card-header" style={{ ...SUB, padding: 'var(--spacing-md) var(--spacing-xl) 0' }}>{card.header}</p>
       )}
       {sections.map((s, i) => (
         <section key={i} data-divider={s.divider ? 'true' : undefined} style={{ ...sec, ...(i === 0 ? { borderTop: 'none' } : null), ...(s.divider ? { borderTop: '2px solid var(--border-primary)' } : null) }}>
           {s.title && <h3 style={{ margin: '0 0 var(--spacing-xs)', fontSize: 'var(--font-size-text-sm)', fontWeight: 600, color: 'var(--text-secondary)' }}>{s.title}</h3>}
-          {s.text && <p style={{ margin: 0, fontSize: 'var(--font-size-text-md)', lineHeight: 1.55, wordBreak: 'keep-all', whiteSpace: 'pre-line' }}>{s.text}</p>}
-          {(s.rows || []).map((r, j) => <Row key={j} row={r} />)}
+          {s.text && (
+            <p data-secret={s.secret ? (hidden ? 'hidden' : 'shown') : undefined} style={{ margin: 0, fontSize: 'var(--font-size-text-md)', lineHeight: 1.55, wordBreak: 'keep-all', whiteSpace: 'pre-line', ...(hidden && s.secret ? { color: 'var(--text-secondary)' } : null) }}>
+              {hidden && s.secret ? labels.masked : s.text}
+            </p>
+          )}
+          {(s.rows || []).map((r, j) => <Row key={j} row={r} hidden={hidden} labels={labels} />)}
         </section>
       ))}
       {docs.length > 0 && (
@@ -129,6 +176,12 @@ function Card({ card, labels }) {
           ))}
         </section>
       )}
+      {hidden && hasSecret && (
+        <section style={{ ...sec, paddingTop: 'var(--spacing-xs)', borderTop: 'none' }}>
+          <Button variant="ghost" size="sm" onClick={onReveal}>{labels.reveal}</Button>
+        </section>
+      )}
+      {secure && !hidden && <SecureMark mark={secure.mark} />}
       {cannot.length > 0 && (
         <section data-testid="heypv-cannot" style={sec}>
           <h3 style={{ margin: '0 0 var(--spacing-xs)', fontSize: 'var(--font-size-text-sm)', fontWeight: 600, color: 'var(--text-secondary)' }}>{labels.cannotTitle}</h3>
@@ -141,7 +194,7 @@ function Card({ card, labels }) {
   );
 }
 
-function Turn({ turn, labels, onFollowUp, onPick, onRetry }) {
+function Turn({ turn, labels, onFollowUp, onPick, onRetry, onReveal }) {
   const shown = turn.reveal == null ? turn.question : turn.question.slice(0, turn.reveal);
   const a = turn.answer;
   return (
@@ -174,7 +227,7 @@ function Turn({ turn, labels, onFollowUp, onPick, onRetry }) {
               ))}
             </div>
           )}
-          {a.card && <Card card={a.card} labels={labels} />}
+          {a.card && <Card card={a.card} labels={labels} secure={a.secure || null} hidden={!!turn.hidden} onReveal={() => onReveal(turn.id)} />}
           {a.sources && a.sources.length > 0 && (
             <div data-testid="heypv-sources" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--spacing-xs)', marginTop: 'var(--spacing-md)', fontSize: 'var(--font-size-text-xs)', color: 'var(--text-secondary)' }}>
               {a.sources.map((s) => (
@@ -200,6 +253,7 @@ export default function HeyPvChat({
   labels: labelsIn = {},
   turns = [],
   listening = null,
+  verify = null,
   typeOpen = false,
   draft = '',
   offline = false,
@@ -218,6 +272,10 @@ export default function HeyPvChat({
   onPick = () => {},
   onRetry = () => {},
   onMode = () => {},
+  onReveal = () => {},
+  onVerify = () => {},
+  onVerifyCancel = () => {},
+  onRegisterPasskey = () => {},
 }) {
   const labels = { ...HEY_PV_CHAT_DEFAULT_LABELS, ...labelsIn };
   const bodyRef = useRef(null);
@@ -261,7 +319,7 @@ export default function HeyPvChat({
       )}
       <main ref={bodyRef} data-testid="heypv-chat-body" style={{ flex: 1, overflowY: 'auto', padding: '0 var(--spacing-xl)' }}>
         {turns.map((turn) => (
-          <Turn key={turn.id} turn={turn} labels={labels} onFollowUp={onFollowUp} onPick={onPick} onRetry={onRetry} />
+          <Turn key={turn.id} turn={turn} labels={labels} onFollowUp={onFollowUp} onPick={onPick} onRetry={onRetry} onReveal={onReveal} />
         ))}
       </main>
       <footer style={{ padding: 'var(--spacing-md) var(--spacing-xl) var(--spacing-xl)', borderTop: '1px solid var(--border-secondary)' }}>
@@ -303,7 +361,7 @@ export default function HeyPvChat({
         </div>
       </footer>
       {listening && (
-        <div data-testid="heypv-listening" role="dialog" aria-label={labels.listening} style={{ position: 'absolute', inset: 0, zIndex: 8, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', background: 'var(--bg-overlay)' }}>
+        <div data-testid="heypv-listening" role="dialog" aria-label={labels.listening} style={{ position: 'absolute', inset: 0, zIndex: 8, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', background: SCRIM }}>
           <div style={{ padding: 'var(--spacing-2xl) var(--spacing-2xl) var(--spacing-3xl)', borderRadius: '22px 22px 0 0', borderTop: '1px solid var(--border-secondary)', background: 'var(--bg-secondary)' }}>
             <Wave />
             <p data-testid="heypv-listening-text" style={{ margin: '0 0 var(--spacing-md)', minHeight: 29, textAlign: 'center', fontSize: 'var(--font-size-text-lg)', fontWeight: 600 }}>
@@ -311,6 +369,27 @@ export default function HeyPvChat({
             </p>
             <div style={{ display: 'flex', justifyContent: 'center' }}>
               <Button variant="ghost" onClick={onStopListening}>{labels.stopListening}</Button>
+            </div>
+          </div>
+        </div>
+      )}
+      {verify && (
+        <div data-testid="heypv-verify" role="dialog" aria-modal="true" aria-label={labels.verifyTitle} style={{ position: 'absolute', inset: 0, zIndex: 8, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', background: SCRIM }}>
+          <div style={{ padding: 'var(--spacing-2xl) var(--spacing-2xl) var(--spacing-3xl)', borderRadius: '22px 22px 0 0', borderTop: '1px solid var(--border-secondary)', background: 'var(--bg-secondary)', textAlign: 'center' }}>
+            <h2 style={{ margin: '0 0 var(--spacing-xs)', fontSize: 'var(--font-size-text-lg)', fontWeight: 700 }}>{labels.verifyTitle}</h2>
+            <p data-testid="heypv-verify-text" style={{ ...SUB, fontSize: 'var(--font-size-text-md)' }}>
+              {verify.state === 'no_passkey' ? labels.noPasskey : labels.verifyBody}
+            </p>
+            <FaceIcon running={verify.state === 'checking'} />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--spacing-sm)' }}>
+              {verify.state === 'no_passkey' ? (
+                <Button variant="primary" onClick={onRegisterPasskey} style={{ width: '100%' }}>{labels.registerPasskey}</Button>
+              ) : (
+                <Button variant="primary" onClick={onVerify} disabled={verify.state === 'checking'} aria-busy={verify.state === 'checking' || undefined} style={{ width: '100%' }}>
+                  {verify.state === 'checking' ? labels.verifyChecking : labels.verifyGo}
+                </Button>
+              )}
+              <Button variant="ghost" onClick={onVerifyCancel} disabled={verify.state === 'checking'}>{labels.verifyCancel}</Button>
             </div>
           </div>
         </div>
