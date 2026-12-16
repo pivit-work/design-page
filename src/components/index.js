@@ -611,3 +611,5 @@ export {
 } from './login/index.js';
 // 어드민 브로드캐스트 공지 바 (Figma 17816:26924 일반 · 17816:26435 경고/장애) — 화면 맨 위 한 줄. 스타일은 broadcast.css
 export { BroadcastBar, BROADCAST_KINDS, BROADCAST_BAR_HEIGHT } from './broadcast/index.js';
+// 특별 안내 창(서비스 이름 변경 · Figma 18043:57514) — WebGL 파장이 창 전체를 훑으며 그림이 바뀌고 글이 드러난다. 스타일은 broadcast.css
+export { BrandNoticeModal, BrandNoticeText, createWaveTransition } from './broadcast/index.js';

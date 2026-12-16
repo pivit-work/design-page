@@ -169,3 +169,191 @@
   border-radius: var(--radius-lg);
   border: 1px solid var(--border-secondary-alt);
 }
+
+/* ── 창 전체를 훑는 WebGL 파장 (broadcast/waveTransition.js · 디자이너 예시 wave-transition-block.html · 2026-12-17) ──
+   .wave-canvas  창을 가득 덮는 canvas — 브랜드 민트 빛의 띠를 그리고, 그림 블록 자리에서는 두 그림을 섞는다.
+                 눌리지 않는다(아래 버튼이 그대로 눌린다). 흐름이 끝나면 걷힌다.
+   파면은 «아치» 모양이다 — 머리(원: 가운데 --wave-x/y · 반지름 --wave-r)와 그 위쪽 전부. 아래 세 mask 가 같은 모양을 쓴다.
+   .wave-blur    canvas 바로 아래 겹겹이 놓이는 흐림 겹 — 아치 안쪽의 아래 내용을 흐린다(흐림 값 · 닿는 거리는 JS 가 겹마다 준다).
+                 겹이 포개질수록 진해져 띠 앞쪽은 띠에 가까울수록 더 흐리다.
+   .wave-block   그림 블록 — 그림은 바탕으로 깔린다(처음엔 옛 그림, 끝나면 새 그림).
+   .wave-reveal  파장을 따라 드러나는 글 — 아치 안쪽만 남긴다. mask 는 불투명한지만 보므로 색은 아무 토큰이나 된다.
+   .wave-conceal 파장을 따라 사라지는 글 — 아치 바깥만 남긴다. 끝나면 .wave-gone 으로 자리째 뺀다.
+   .wave-push    띠에 휘는 글 한 줄 — 띠 밖에서는 --wave-dx/dy 만큼 밀리며 눌리고 띠 안에서는 커진다(--wave-s), 위아래로 벌어진 색 잔상 세 겹(--wave-c 간격 · --wave-ga 진하기)이 붙는다.
+   canvas 가 없을 때(WebGL 불가 · 동작 줄이기)는 img 를 겹치고 글을 서서히 바꾼다(.wave-reveal-fade · .wave-conceal-fade). */
+.wave-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.wave-blur {
+  --wave-x: 50%;
+  --wave-y: -99999px;
+  --wave-r: 0px;
+  --wave-soft: 1px;
+  --wave-ink: var(--bg-quaternary);
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  /* 아치 안쪽 = 머리(원) ∪ 그 위쪽 전부. 원의 끝은 --wave-soft 만큼 풀린다 */
+  -webkit-mask-image:
+    radial-gradient(circle at var(--wave-x) var(--wave-y), var(--wave-ink) calc(var(--wave-r) - var(--wave-soft)), transparent var(--wave-r)),
+    linear-gradient(to bottom, var(--wave-ink) var(--wave-y), transparent var(--wave-y));
+  mask-image:
+    radial-gradient(circle at var(--wave-x) var(--wave-y), var(--wave-ink) calc(var(--wave-r) - var(--wave-soft)), transparent var(--wave-r)),
+    linear-gradient(to bottom, var(--wave-ink) var(--wave-y), transparent var(--wave-y));
+}
+.wave-block {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--wave-block-ratio, 614 / 313);
+  overflow: hidden;
+  border-radius: var(--radius-2xl);
+  background: var(--bg-secondary) center / cover no-repeat;
+}
+.wave-block > img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.wave-block > img.is-on { opacity: 1; }
+.wave-reveal {
+  --wave-x: 50%;
+  --wave-y: -99999px;
+  --wave-r: 0px;
+  --wave-soft: 1px;
+  --wave-ink: var(--bg-quaternary);
+  /* 아치 안쪽만 남긴다 = 머리(원) ∪ 그 위쪽 */
+  -webkit-mask-image:
+    radial-gradient(circle at var(--wave-x) var(--wave-y), var(--wave-ink) calc(var(--wave-r) - var(--wave-soft)), transparent calc(var(--wave-r) + var(--wave-soft))),
+    linear-gradient(to bottom, var(--wave-ink) var(--wave-y), transparent var(--wave-y));
+  mask-image:
+    radial-gradient(circle at var(--wave-x) var(--wave-y), var(--wave-ink) calc(var(--wave-r) - var(--wave-soft)), transparent calc(var(--wave-r) + var(--wave-soft))),
+    linear-gradient(to bottom, var(--wave-ink) var(--wave-y), transparent var(--wave-y));
+}
+.wave-conceal {
+  --wave-x: 50%;
+  --wave-y: -99999px;
+  --wave-r: 0px;
+  --wave-soft: 1px;
+  --wave-ink: var(--bg-quaternary);
+  /* 아치 바깥만 남긴다 = 머리(원)의 바깥 ∩ 그 아래쪽 */
+  -webkit-mask-image:
+    radial-gradient(circle at var(--wave-x) var(--wave-y), transparent calc(var(--wave-r) - var(--wave-soft)), var(--wave-ink) calc(var(--wave-r) + var(--wave-soft))),
+    linear-gradient(to bottom, transparent var(--wave-y), var(--wave-ink) var(--wave-y));
+  mask-image:
+    radial-gradient(circle at var(--wave-x) var(--wave-y), transparent calc(var(--wave-r) - var(--wave-soft)), var(--wave-ink) calc(var(--wave-r) + var(--wave-soft))),
+    linear-gradient(to bottom, transparent var(--wave-y), var(--wave-ink) var(--wave-y));
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.wave-gone { display: none; }
+.wave-push {
+  --wave-dx: 0px;
+  --wave-dy: 0px;
+  --wave-s: 1;
+  --wave-c: 0px;
+  --wave-ga: 0%;
+  /* 잔상 색 — 띠와 같은 브랜드 색 계열 세 단계(옅은 → 브랜드 → 짙은) */
+  --wave-ghost-warm: var(--colors-brand-300);
+  --wave-ghost-mint: var(--colors-brand-400);
+  --wave-ghost-cool: var(--colors-brand-500);
+  transform: translate(var(--wave-dx), var(--wave-dy)) scale(var(--wave-s));
+  text-shadow:
+    0 calc(var(--wave-c) * -1) calc(var(--wave-c) * 0.2) color-mix(in srgb, var(--wave-ghost-warm) var(--wave-ga), transparent),
+    0 calc(var(--wave-c) * 0.55) calc(var(--wave-c) * 0.2) color-mix(in srgb, var(--wave-ghost-mint) var(--wave-ga), transparent),
+    0 calc(var(--wave-c) * 1.15) calc(var(--wave-c) * 0.25) color-mix(in srgb, var(--wave-ghost-cool) var(--wave-ga), transparent);
+}
+.wave-reveal-fade { opacity: 0; transition: opacity 0.8s ease; }
+.wave-reveal-fade.is-on { opacity: 1; }
+.wave-conceal-fade { transition: opacity 0.8s ease, visibility 0s linear 0.8s; }
+.wave-conceal-fade.is-on { opacity: 0; visibility: hidden; }
+
+/* ── 특별 안내 창 (BrandNoticeModal · Figma 18043:57514 · 창 18043:56673 · 2026-12-17) ────────────────
+   공용 ModalShell 위에 폭 650 · 높이 1015(화면 위아래 32 를 남긴다). 본문만 굴러가고 아래 [확인] 은 고정.
+   닫기 줄(64)과 본문이 4 겹쳐 그림 윗변이 창 위에서 60 에 선다(시안). 겹친 자리에서도 닫기 X 가 눌리게 닫기 줄을 위로 올린다. */
+.tl-group-modal.brand-notice-modal {
+  width: 650px;
+  max-width: calc(100vw - var(--spacing-4xl) * 2);
+  height: 1015px;
+  max-height: calc(100vh - var(--spacing-4xl) * 2);
+}
+.brand-notice-modal > .tl-group-modal-top { position: relative; z-index: 1; pointer-events: none; }
+.brand-notice-modal > .tl-group-modal-top > .tl-group-modal-close { pointer-events: auto; }
+.tl-group-modal-content.brand-notice-content {
+  gap: 0;
+  margin-top: calc(-1 * var(--spacing-xs));
+  padding-bottom: var(--spacing-3xl);
+  overflow-x: hidden; /* 커진 글이 여백으로 나와도 가로 스크롤이 생기지 않는다 */
+  overflow-y: auto;
+}
+.brand-notice-body,
+.brand-notice-text { display: flex; flex-direction: column; gap: var(--spacing-4xl); }
+.brand-notice-hero { flex: none; }
+/* 글 두 벌 — 새 글(.brand-notice-text)이 자리를 잡고, 옛 글(.brand-notice-before)은 그 위에 겹쳐 있다가 파장에 가려진다 */
+.brand-notice-stack { position: relative; }
+.brand-notice-before { position: absolute; top: 0; right: 0; left: 0; }
+.brand-notice-before.wave-gone { display: none; } /* .brand-notice-text 의 display 보다 뒤에 와야 빠진다 */
+/* 파장이 도는 동안 — 띠 안쪽에서 커진 글(.wave-push 의 scale)이 mask 의 테두리에 잘리지 않게 글 묶음을 양옆 여백 안으로 넓혀 둔다.
+   (mask 는 요소의 테두리 상자까지만 그린다. 창 본문의 양옆 여백은 48px 이다) */
+.brand-notice-text.wave-reveal,
+.brand-notice-text.wave-conceal { margin-inline: calc(-1 * var(--spacing-4xl)); padding-inline: var(--spacing-4xl); }
+.brand-notice-intro { display: flex; flex-direction: column; gap: var(--spacing-md); }
+.brand-notice-eyebrow,
+.brand-notice-section-title {
+  margin: 0;
+  font-size: var(--font-size-text-md); /* PDS Text lg 16/28 */
+  font-weight: 700;
+  line-height: var(--line-height-text-lg);
+  color: var(--text-primary);
+}
+.brand-notice-title {
+  margin: 0;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-display-sm);
+  font-weight: 700;
+  line-height: var(--line-height-display-sm);
+  color: var(--fg-primary);
+  word-break: keep-all;
+}
+.brand-notice-lead,
+.brand-notice-list {
+  margin: 0;
+  font-size: var(--font-size-pds-text-sm);
+  font-weight: 700;
+  line-height: var(--line-height-text-sm);
+  color: var(--text-primary);
+}
+.brand-notice-lead,
+.brand-notice-closing { white-space: pre-line; }
+/* 묶음 — 위 1px 선 + 30 띄우고 제목 · 목록(사이 8) */
+.brand-notice-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding-top: 30px; /* 시안 18043:57541 — 토큰 없음 */
+  border-top: 1px solid var(--border-primary);
+}
+.brand-notice-list { padding: 0; list-style: disc; }
+.brand-notice-list > li { margin-left: 19.5px; /* 시안 점 목록 들여쓰기 — 토큰 없음 */ }
+.brand-notice-closing {
+  margin: 0;
+  font-size: var(--font-size-text-xs);
+  font-weight: 400;
+  line-height: var(--line-height-text-xs);
+  color: var(--text-primary);
+}
+/* 아래 [확인] 한 개 — 폭 가득, 아래 여백 48(시안 18043:56727) */
+.brand-notice-modal > .tl-group-modal-actions { padding-bottom: calc(var(--spacing-3xl) * 2); }

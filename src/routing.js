@@ -23,6 +23,8 @@ export const PAGE_SLUGS = {
   login: 'login',
   // 어드민 브로드캐스트 공지 바 데모 — 사이드바에 없고 주소(/broadcast)로만 연다 (Figma 17816:26924 · 17816:26435)
   broadcast: 'broadcast',
+  // 서비스 이름 변경 «특별 안내» 창 데모 — 사이드바에 없고 주소(/brand-notice)로만 연다 (Figma 18043:57514)
+  brandnotice: 'brand-notice',
 };
 
 function normalizeBase(base) {

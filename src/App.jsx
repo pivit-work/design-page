@@ -15,6 +15,7 @@ import EvalPage from './EvalPage';
 import SettingsPage from './SettingsPage';
 import LoginPage from './LoginPage';
 import BroadcastPage from './BroadcastPage';
+import BrandNoticePage from './BrandNoticePage';
 import './App.css';
 import './org_chart.css';
 import './org_project.css';
@@ -211,6 +212,7 @@ export default function App() {
       {currentPage === 'eval' && <EvalPage />}
       {currentPage === 'settings' && <SettingsPage />}
       {currentPage === 'broadcast' && <BroadcastPage baseUrl={BASE} />}
+      {currentPage === 'brandnotice' && <BrandNoticePage baseUrl={BASE} />}
     </div>
   );
 }
