@@ -62,6 +62,8 @@ import { closeButtonLabel, useDistinctCloseName } from './closeButtonLabel.js';
  *   topActions           (PW-1827) 닫기 X 왼쪽에 나란히 놓는 버튼들. `[{ key, label, icon, onClick, testId }]`.
  *                        닫기 X 와 같은 모양(44×44)으로 그린다 — label 은 접근성 이름이자 마우스를 올렸을 때의
  *                        설명이다. 비우면 종전 마크업 그대로다
+ *   topStatus            (pivit-work PW-3749) 닫기 X 와 같은 머리 줄 왼쪽에 두는 짧은 상태 글(«저장됨 HH:MM»).
+ *                        role="status" 로 읽힌다. 비우면 종전 마크업 그대로다
  */
 export default function ModalShell({
   title,
@@ -89,6 +91,7 @@ export default function ModalShell({
   overlayTestId,
   closeTestId,
   topActions,
+  topStatus,
   /**
    * (pivit-work PW-2496) false 면 닫기 X 를 그리지 않는다 — 동의하기 전에는 닫을 수 없는 창(베타 가입자 재동의 창).
    * 줄 높이는 그대로 두어 셸 모양이 바뀌지 않는다. Esc·막 클릭을 막는 것은 부르는 쪽(onClose·onOverlayClick)이다.
@@ -136,6 +139,11 @@ export default function ModalShell({
         data-testid={testId}
       >
         <div className="tl-group-modal-top">
+          {topStatus ? (
+            <span className="tl-group-modal-top-status" role="status" data-testid={testId ? `${testId}-status` : undefined}>
+              {topStatus}
+            </span>
+          ) : null}
           {topActions?.map((action) => (
             <button
               key={action.key}

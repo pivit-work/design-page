@@ -1124,6 +1124,10 @@ export default function EvalCycleLeaderCanvas({
       className="evm-sheet-shell is-pds evlr-sheet-shell"
       bodyClassName="evm-root evm-sheet-scroll"
       footer={footer}
+      // [pivit-work PW-3749 · member §3.1.1-A «팝업 생김» · §4.7] 머리 한 줄(닫기 X 와 같은 줄)에 «저장됨 HH:MM» — 3초 뒤 사라짐은 위 타이머
+      topStatus={saveStatus?.kind === 'saved'
+        ? <span data-testid="evl-autosaved">{fillLabel(L.autoSaved, { time: hhmm(saveStatus.at) })}</span>
+        : null}
       testId="evl-sheet-modal"
     >
       <div className="evlr-sheet-split" data-testid="evl-sheet-split">
@@ -2101,7 +2105,8 @@ export default function EvalCycleLeaderCanvas({
       )}
 
       <Stack gap="md">
-      {saveStatus?.kind === 'saved' && (
+      {/* 큰 창(onClose)이면 «저장됨»은 창 머리 줄(닫기 X 왼쪽)에 선다 — asSheet 의 ModalShell topStatus (pivit-work PW-3749) */}
+      {!onClose && saveStatus?.kind === 'saved' && (
         <p className="evl-autosaved" role="status" data-testid="evl-autosaved">
           {fillLabel(L.autoSaved, { time: hhmm(saveStatus.at) })}
         </p>

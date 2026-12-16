@@ -73,6 +73,14 @@
   gap: 8px;
   padding: 20px 20px 0 48px;
 }
+/* (pivit-work PW-3749 · member §3.1.1-A «머리 한 줄에 … 저장 상태(저장됨 HH:MM) · 닫기») 닫기 X 와 같은 줄 왼쪽의 짧은 상태 글.
+   글 크기·색은 창 아래 «저장됨» 줄(.evm-autosave)과 같다 — 자리만 머리로 옮겼다. */
+.tl-group-modal-top-status {
+  align-self: center;
+  font-size: var(--font-size-text-xs);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
 
 /* Close button — Figma Buttons/close X: 44x44, r=14, pad 8,
    bg bgSecondary (#fcfcfd), icon fgSecondary (#687079). */

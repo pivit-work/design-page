@@ -1929,6 +1929,15 @@ export default function EvalCycleMemberCanvas({
         onSaveError?.();
       });
   // [2026-12-09] 제출 줄 — 창이면 창 아래 고정 줄(ModalShell footer), 아니면 본문 아래에 떠 따라온다.
+  // [pivit-work PW-3749] member §4.7 · §3.1.1-A «저장됨 HH:MM» — 24시간 두 자리(하향 큰 창 hhmm 과 같은 모양).
+  // 브라우저 언어 시각(「오후 03:12」·「03:12 PM」)을 쓰지 않는다 (PW-793). 3초 뒤 사라지는 것은 위 타이머(§4.7).
+  const autoSaveText = autoSaving
+    ? L.autoSaving
+    : autoSavedAt
+      ? fill(L.autoSaved, {
+          time: `${String(autoSavedAt.getHours()).padStart(2, '0')}:${String(autoSavedAt.getMinutes()).padStart(2, '0')}`,
+        })
+      : null;
   const submitBar = !readOnly ? (
           <div className={pds ? 'evm-submit-bar is-pds' : 'evm-submit-bar'}>
             {/* [PW-2082] §4.8b — 남은 칸 수(amber) · 제출을 막았으면 빨강 · 다 썼으면 초록.
@@ -1974,16 +1983,9 @@ export default function EvalCycleMemberCanvas({
               )}
             </span>
             )}
-            {(autoSaving || autoSavedAt) && (
-              <span className="evm-autosave" data-testid="evm-autosave">
-                {autoSaving
-                  ? L.autoSaving
-                  : fill(L.autoSaved, {
-                      // [pivit-work PW-3749] member §4.7 · §3.1.1-A «저장됨 HH:MM» — 24시간 두 자리(하향 큰 창 hhmm 과 같은 모양).
-                      // 브라우저 언어 시각(「오후 03:12」·「03:12 PM」)을 쓰지 않는다 (PW-793)
-                      time: `${String(autoSavedAt.getHours()).padStart(2, '0')}:${String(autoSavedAt.getMinutes()).padStart(2, '0')}`,
-                    })}
-              </span>
+            {/* 큰 창(onClose)이면 «저장됨»은 창 머리 줄(닫기 X 왼쪽)에 선다 — 아래 ModalShell topStatus */}
+            {!onClose && autoSaveText && (
+              <span className="evm-autosave" data-testid="evm-autosave">{autoSaveText}</span>
             )}
             <div className="evc-card-buttons">
               {onAiDraft && !selfReview && aiDraftDisabledReason && (
@@ -2402,6 +2404,8 @@ export default function EvalCycleMemberCanvas({
         onClose={onClose}
         onOverlayClick={null}
         footer={submitBar}
+        // [pivit-work PW-3749 · member §3.1.1-A «팝업 생김»] 머리 한 줄(닫기 X 와 같은 줄)에 저장 상태
+        topStatus={!readOnly && autoSaveText ? <span data-testid="evm-autosave">{autoSaveText}</span> : null}
         className={pds ? 'evm-sheet-shell is-pds' : 'evm-sheet-shell'}
         bodyClassName="evm-root evm-sheet-scroll"
         testId="evm-sheet-modal"
