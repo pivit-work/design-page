@@ -596,7 +596,7 @@ export function SummaryFigures({ figures, label, testid = 'ono-done-figures' }) 
       <span className="ono-done-item-title">{label}</span>
       <ul className="ood-ai-list">
         {figures.map((f, i) => (
-          <li key={`${f.value}-${i}`}>{f.value} — {f.meaning}</li>
+          <li key={`${f.value}-${i}`}>{f.value}: {f.meaning}</li>
         ))}
       </ul>
     </div>
