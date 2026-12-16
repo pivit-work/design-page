@@ -348,6 +348,13 @@ export default function BillingCheckoutCanvas({
   savedCard = null,
   /** 카드 인증 창에서 막 돌아와 결제를 확인하는 중이다 — 확인 중 문구가 「카드가 등록되었습니다」로 시작한다. */
   returnedFromCardWindow = false,
+  /**
+   * 동의 체크 값 `{ refund, commitment }` 을 앱이 들 때 넘긴다(pivit-work PW-3895). 카드 인증 창에서 돌아와 화면이
+   * 새로 그려져도 같은 결제의 동의를 잇기 위해서다 — 체크를 누르면 `onAgreeChange(새 값)` 을 부른다.
+   * 넘기지 않으면 지금처럼 부품 안에서 들고 꺼진 채 시작한다.
+   */
+  agree: agreeProp = null,
+  onAgreeChange,
   canEdit = true,
   labels: providedLabels,
   /**
@@ -436,8 +443,16 @@ export default function BillingCheckoutCanvas({
   const labels = mergeLabels(providedLabels);
   const [confirmCancelDeposit, setConfirmCancelDeposit] = useState(false);
 
-  const [agreeRefund, setAgreeRefund] = useState(false);
-  const [agreeCommitment, setAgreeCommitment] = useState(false);
+  const [ownAgreeRefund, setOwnAgreeRefund] = useState(false);
+  const [ownAgreeCommitment, setOwnAgreeCommitment] = useState(false);
+  const agreeRefund = agreeProp ? Boolean(agreeProp.refund) : ownAgreeRefund;
+  const agreeCommitment = agreeProp ? Boolean(agreeProp.commitment) : ownAgreeCommitment;
+  const setAgreeRefund = (v) => (agreeProp
+    ? onAgreeChange?.({ refund: v, commitment: agreeCommitment })
+    : setOwnAgreeRefund(v));
+  const setAgreeCommitment = (v) => (agreeProp
+    ? onAgreeChange?.({ refund: agreeRefund, commitment: v })
+    : setOwnAgreeCommitment(v));
   const refundId = useId();
   const commitmentId = useId();
 
