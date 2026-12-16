@@ -234,6 +234,9 @@
 .member-node.is-asof-changed:hover::after { border-color: var(--fg-warning-primary); }
 .member-asof-mark { font-size: 10px; font-weight: 700; color: var(--fg-warning-primary); }
 .member-node:hover::after { border-color: var(--member-border-color, var(--bg-brand-solid)); }
+/* 주소로 지목한 사람(pivit-work PW-1137 · 기획 §9-0 «강조») — 브랜드 2px. 올려도 그대로. 지목이 없으면 이 표시는 없다 */
+.member-node.is-focused::after,
+.member-node.is-focused:hover::after { border: 2px solid var(--border-brand); }
 .member-node:hover {
   box-shadow: 0 20px 24px rgba(10,13,18,0.08), 0 8px 8px rgba(10,13,18,0.03), 0 3px 3px rgba(10,13,18,0.04);
   z-index: 100;

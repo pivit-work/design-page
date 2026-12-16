@@ -99,6 +99,11 @@ export default function OrgChartViewport({
   // refitOnDataChange=false — orgData 가 새 객체여도 첫 화면 위치로 돌아가지 않는다. 호스트가 펼친 조직의 사람을
   // 그때 받아 orgData 를 다시 지을 때(pivit-work PW-1137) 보던 자리가 튀지 않게. 기본 true(지금처럼 다시 맞춘다).
   refitOnDataChange = true,
+  // focusMember — { id, key }. 주소로 지목한 사람(pivit-work PW-1137 · 기획 §9-0). 그 사람 카드가 그려지면(펼친 조직의 사람을
+  // 받은 뒤일 수 있다) key 마다 한 번 화면 가운데로 옮긴다. 배율은 그대로. onFocusDismiss — 끌기 · 다른 카드 · 빈 곳을
+  // 누르면 부른다(강조를 끈다). 둘 다 안 주면 지금과 같다.
+  focusMember,
+  onFocusDismiss,
 }) {
   const entityPicker = useOrgEntity()?.picker ?? null;
   const canvasInnerRef = useRef(null);
@@ -257,6 +262,8 @@ export default function OrgChartViewport({
       raf = requestAnimationFrame(() => {
         // root(회사) 노드의 카드를 뷰포트 가로 중앙에 맞춘다. 트리는 비대칭이라
         // 콘텐츠 폭의 절반이 아니라 root 카드 실제 위치를 기준으로 보정해야 한다.
+        // 그사이 지목한 사람 카드로 옮겼으면(focusMember) 덮어쓰지 않는다
+        if (didCenterRef.current) return;
         const rootDept = inner.querySelector(':scope > .org-node > .dept-card');
         if (!rootDept) return;
         const areaRect = area.getBoundingClientRect();
@@ -333,6 +340,46 @@ export default function OrgChartViewport({
     return () => { clearTimeout(timer); cancelAnimationFrame(raf); };
   }, [focusId, focusPath, orgData, findDeptCard, setView, setCollapsedIds, canvasRef]);
 
+  // 주소로 지목한 사람 카드를 가운데로 — 펼침 · 사람 받기로 다시 그릴 때마다 찾아 보고, 찾으면 key 마다 한 번만 옮긴다.
+  // 첫 화면 맞추기와 같은 까닭(레이아웃 · 연결선이 자리 잡기)으로 조금 기다렸다 잰다.
+  const placedFocusRef = useRef(null);
+  const memberFocusId = focusMember?.id ?? null;
+  const memberFocusKey = focusMember?.key ?? null;
+  useEffect(() => {
+    if (memberFocusKey == null || placedFocusRef.current === memberFocusKey) return undefined;
+    const area = canvasRef.current;
+    const inner = canvasInnerRef.current;
+    if (!area || !inner) return undefined;
+    let raf = 0;
+    const timer = setTimeout(() => {
+      raf = requestAnimationFrame(() => {
+        const el = [...inner.querySelectorAll('.member-node[data-member-id]')]
+          .find((node) => node.dataset.memberId === String(memberFocusId));
+        if (!el) return;
+        const areaRect = area.getBoundingClientRect();
+        const elRect = el.getBoundingClientRect();
+        if (!areaRect.width || !elRect.width) return;
+        const { scale: s, translate: t } = viewRef.current;
+        setView(s, {
+          x: Math.round(t.x + (areaRect.left + areaRect.width / 2) - (elRect.left + elRect.width / 2)),
+          y: Math.round(t.y + (areaRect.top + areaRect.height / 2) - (elRect.top + elRect.height / 2)),
+        });
+        placedFocusRef.current = memberFocusKey;
+        didCenterRef.current = true;
+      });
+    }, 160);
+    return () => { clearTimeout(timer); cancelAnimationFrame(raf); };
+  }, [memberFocusKey, memberFocusId, orgData, collapsedIds, setView, canvasRef]);
+  // 강조 끄기 — 지목한 카드 밖을 누르면(끌기 시작 · 다른 카드 · 빈 곳). 툴바 버튼은 빼고.
+  const dismissFocusOn = (e) => {
+    if (memberFocusKey == null || !onFocusDismiss) return;
+    const target = e.target;
+    if (target?.closest?.('.org-toolbar')) return;
+    const card = target?.closest?.('.member-node[data-member-id]');
+    if (card && card.dataset.memberId === String(memberFocusId)) return;
+    onFocusDismiss();
+  };
+
   // 전체 펼치기 — 접힘을 비우고 기억도 지우고, 끌어 옮긴 카드도 제자리로.
   // 전체 접기 — 회사·최상위 조직 카드만 남기고 그 상태를 기억한다.
   // 둘 다 연결선 모양·줌 배율은 그대로 둔다(§5.4 「전체 펼치기·접기」).
@@ -395,12 +442,15 @@ export default function OrgChartViewport({
     <CollapseContext.Provider value={collapseContext}>
       <OrgCanvasFrame
         canvasRef={canvasRef}
-        canvasProps={chromeWheel ? {
-          ...canvasProps,
-          onMouseDown: (e) => { flushHold(); canvasProps.onMouseDown(e); },
-          [ORG_VIEW_ATTR]: '',
-          [ORG_TREE_CANVAS_ATTR]: '',
-        } : canvasProps}
+        canvasProps={{
+          ...(chromeWheel ? {
+            ...canvasProps,
+            onMouseDown: (e) => { flushHold(); canvasProps.onMouseDown(e); },
+            [ORG_VIEW_ATTR]: '',
+            [ORG_TREE_CANVAS_ATTR]: '',
+          } : canvasProps),
+          ...(memberFocusKey != null && onFocusDismiss ? { onMouseDownCapture: dismissFocusOn } : {}),
+        }}
         isDragging={isDragging}
         scale={scale}
         translate={translate}

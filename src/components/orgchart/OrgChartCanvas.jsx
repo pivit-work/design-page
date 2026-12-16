@@ -7,8 +7,8 @@ import OrgListView from './OrgListView.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import OrgTabNav from './OrgTabNav.jsx';
 import ProfileModal from './ProfileModal.jsx';
-import { PositionsContext, ModalContext, MoveContext, DragContext, MemberPatchContext, NodeStatusContext } from './contexts.js';
-import { loadPositions, savePositions, collapsedStorageKey, loadCollapsed } from './hooks.js';
+import { PositionsContext, ModalContext, MoveContext, DragContext, MemberPatchContext, NodeStatusContext, FocusedMemberContext } from './contexts.js';
+import { loadPositions, savePositions, collapsedStorageKey, loadCollapsed, saveCollapsed } from './hooks.js';
 import { OrgLabelsContext, makeOrgLabels } from './orgchart-labels.jsx';
 import { useOrgChrome, usePinPageX, ORG_VIEW_ATTR } from './orgChrome.js';
 
@@ -47,7 +47,11 @@ const orgView = { [ORG_VIEW_ATTR]: '' };
 //   renderNodeStatus(node) — 사람 목록을 아직 못 받은 조직의 사람 자리에 그릴 것(«불러오는 중» · 실패 줄). null 이면 안 그린다.
 //     조직 카드의 `node.memberCount` 를 주면 사람을 아직 안 받은 조직에도 접기 배지가 선다.
 //   refitOnDataChange — false 면 orgData 를 새로 지어도 첫 화면 위치로 돌아가지 않는다(사람을 받아 다시 지을 때). 기본 true.
-export default function OrgChartCanvas({ orgData: initialOrgData, icons, statIcons, baseUrl = '', onMemberClick, renderAvatar, editMode = false, onSubTabChange, findSubordinates, adminMode: adminModeProp = false, onAdminModeChange, showGrade = false, showProjectTab = false, lineStyleLabel: lineStyleLabelProp, labels, asOf, highlight, workspaceId, density: densityProp, onDensityChange, onDownloadImage, expandable = true, memberPatches, view: viewProp, onViewChange, renderList, renderIso, locale, /* 탭 줄 끝 «?» 튜토리얼 도움말 버튼 (pivit-work PW-2567) — 안 주면 지금과 같다 */ titleHelp, onCollapsedIdsChange, renderNodeStatus, refitOnDataChange = true }) {
+// focusMember — { id, unitIds, key }. 다른 화면이 주소로 사람을 지목해 열 때(pivit-work PW-1137 · pivit-specs
+//   org-chart-public-card-spec §9-0 · §5.4 엣지 2). `key` 가 바뀔 때마다 `unitIds`(회사 카드부터 그 사람이 선 카드까지)를
+//   펼치고(접힘 기억에도 적는다), 그 사람 카드가 그려지면 배율은 그대로 두고 화면 가운데로 옮긴 뒤 브랜드 2px 테두리로 강조한다.
+//   캔버스를 끌거나 · 다른 카드를 누르거나 · 빈 곳을 누르면 강조가 사라진다(그 카드를 누르면 남는다). 안 주면 지금과 같다.
+export default function OrgChartCanvas({ orgData: initialOrgData, icons, statIcons, baseUrl = '', onMemberClick, renderAvatar, editMode = false, onSubTabChange, findSubordinates, adminMode: adminModeProp = false, onAdminModeChange, showGrade = false, showProjectTab = false, lineStyleLabel: lineStyleLabelProp, labels, asOf, highlight, workspaceId, density: densityProp, onDensityChange, onDownloadImage, expandable = true, memberPatches, view: viewProp, onViewChange, renderList, renderIso, locale, /* 탭 줄 끝 «?» 튜토리얼 도움말 버튼 (pivit-work PW-2567) — 안 주면 지금과 같다 */ titleHelp, onCollapsedIdsChange, renderNodeStatus, refitOnDataChange = true, focusMember }) {
   // 화면 문구 — 소비자가 번역을 넘긴다(PW-705). 안 넘기면 한국어 기본값.
   const L = useMemo(() => makeOrgLabels(labels), [labels]);
   // 법인 고르기(pivit-work PW-3939 · 정책 §5) — 법인이 하나면 null
@@ -71,6 +75,25 @@ export default function OrgChartCanvas({ orgData: initialOrgData, icons, statIco
   // 기억해 둔 id 가 지금 트리에 없으면(조직 개편) 아무 노드도 안 접힐 뿐이다(엣지 3).
   const collapseKey = collapsedStorageKey(workspaceId);
   const [collapsedIds, setCollapsedIds] = useState(() => loadCollapsed(collapseKey));
+  // 주소로 지목한 사람 — 그 카드까지 펼치고 강조한다(focusMember). 같은 key 는 한 번만.
+  const [focusedId, setFocusedId] = useState(null);
+  const focusKey = focusMember?.key ?? null;
+  const [seenFocusKey, setSeenFocusKey] = useState(null);
+  if (focusKey != null && focusKey !== seenFocusKey) {
+    setSeenFocusKey(focusKey);
+    setFocusedId(focusMember.id);
+    const open = focusMember.unitIds ?? [];
+    if (open.some((id) => collapsedIds.has(id))) {
+      const next = new Set([...collapsedIds].filter((id) => !open.includes(id)));
+      saveCollapsed(collapseKey, next);
+      setCollapsedIds(next);
+    }
+  }
+  const dismissFocus = useCallback(() => setFocusedId(null), []);
+  const pageFocus = useMemo(
+    () => (focusKey != null && focusedId != null ? { id: focusedId, key: focusKey } : null),
+    [focusKey, focusedId],
+  );
   // 호스트에 접힘을 알린다 — 펼친 조직만 사람을 받는 호스트가 무엇을 받을지 정한다(PW-1137).
   const collapsedChangeRef = useRef(onCollapsedIdsChange);
   useEffect(() => { collapsedChangeRef.current = onCollapsedIdsChange; });
@@ -207,6 +230,7 @@ export default function OrgChartCanvas({ orgData: initialOrgData, icons, statIco
     <OrgLabelsContext.Provider value={L}>
     <MemberPatchContext.Provider value={memberPatches ?? null}>
     <NodeStatusContext.Provider value={renderNodeStatus ?? null}>
+    <FocusedMemberContext.Provider value={focusedId}>
     <PositionsContext.Provider value={{ positions, updatePosition }}>
     <ModalContext.Provider value={{ openModal }}>
     <MoveContext.Provider value={{ moveMember }}>
@@ -266,7 +290,7 @@ export default function OrgChartCanvas({ orgData: initialOrgData, icons, statIco
               )}
             </div>
           ) : (
-            <OrgChartViewport {...viewportProps} pageView toolbarLeading={viewSwitch} onExpandView={expandable ? () => setExpanded(true) : undefined} />
+            <OrgChartViewport {...viewportProps} pageView toolbarLeading={viewSwitch} onExpandView={expandable ? () => setExpanded(true) : undefined} focusMember={pageFocus} onFocusDismiss={dismissFocus} />
           )}
         </div>
       )}
@@ -290,6 +314,7 @@ export default function OrgChartCanvas({ orgData: initialOrgData, icons, statIco
     </MoveContext.Provider>
     </ModalContext.Provider>
     </PositionsContext.Provider>
+    </FocusedMemberContext.Provider>
     </NodeStatusContext.Provider>
     </MemberPatchContext.Provider>
     </OrgLabelsContext.Provider>

@@ -47,6 +47,8 @@ import { OrgLabelsContext, makeOrgLabels } from './orgchart-labels.jsx';
  *   pivit-specs §3-D-0 「리스트 툴바」). 탭 줄·머리 줄은 OrgChartCanvas 것을 쓰고, 여기서는 디자이너 리스트 보기
  *   (OrgListView)의 툴바 맨 앞에 `leading`(트리/리스트 전환), 그다음 팀 고르기 · 검색칸 · 결과 줄, 아래에 같은 틀의 표.
  *   OrgChartCanvas 의 `renderList` 가 넘긴다. 없으면 예전 「리스트」 탭 모양 그대로다.
+ * @param {boolean} [showEmpty=true]  false 면 줄이 없어도 빈 결과 문구(«이 조직에 속한 구성원이 없습니다.» 등)를 그리지 않는다 —
+ *   호스트가 첫 쪽을 받는 중 · 못 받았음을 따로 보일 때(pivit-work PW-1137). 기본은 지금과 같다.
  */
 export default function OrgMemberListCanvas({
   rows = [],
@@ -66,6 +68,7 @@ export default function OrgMemberListCanvas({
   labels,
   baseUrl = '',
   leading,
+  showEmpty = true,
 }) {
   const L = useMemo(() => makeOrgLabels(labels), [labels]);
   const entityCtx = useOrgEntity();
@@ -282,7 +285,7 @@ export default function OrgMemberListCanvas({
             columns={columns}
             rows={rows}
             rowProps={rowPropsFor}
-            empty={emptyNode}
+            empty={showEmpty ? emptyNode : null}
             scroll="both"
             nowrap
             className="ol-table-frame"
@@ -333,7 +336,7 @@ export default function OrgMemberListCanvas({
               columns={columns}
               rows={rows}
               rowProps={rowPropsFor}
-              empty={emptyNode}
+              empty={showEmpty ? emptyNode : null}
               testId="org-list-table"
             />
             {pagerNode}

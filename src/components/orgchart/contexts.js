@@ -13,3 +13,6 @@ export const MemberPatchContext = React.createContext(null);
 // 사람 목록을 아직 못 받은 조직의 자리 — (node) => ReactNode | null. 호스트가 펼친 조직의 사람을 그때 받을 때
 // «불러오는 중» · 실패 줄을 그 조직 카드 아래 사람 자리에 그린다(pivit-work PW-1137). 없으면 아무것도 안 그린다.
 export const NodeStatusContext = React.createContext(null);
+// 주소로 지목한 사람(pivit-work PW-1137 · pivit-specs org-chart-public-card-spec §9-0) — 그 사람 카드 id. 카드가 테두리로 강조된다.
+// 없으면(null) 강조가 없다 — 지금과 같다.
+export const FocusedMemberContext = React.createContext(null);

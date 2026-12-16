@@ -4,7 +4,7 @@ import Icon from '../shared/Icon.jsx';
 import Avatar from '../shared/Avatar.jsx';
 import PhotoOr from './PhotoOr.jsx';
 import { MEMBER_STATUSES } from './constants.js';
-import { ModalContext, DragContext, MoveContext, MemberPatchContext } from './contexts.js';
+import { ModalContext, DragContext, MoveContext, MemberPatchContext, FocusedMemberContext } from './contexts.js';
 import { usePositions, useDrag } from './hooks.js';
 import assetUrl from '../shared/assetUrl.js';
 import { useOrgLabels } from './orgchart-labels.jsx';
@@ -14,6 +14,9 @@ export default function MemberCard({ member: rawMember, parentId, index, showWor
   const patch = React.useContext(MemberPatchContext)?.[rawMember?.id];
   const member = patch ? { ...rawMember, ...patch } : rawMember;
   const memberId = `${parentId}_member_${index}`;
+  // 호스트가 주소로 지목한 사람이면 테두리로 강조한다(OrgChartCanvas focusMember) — 지목이 없으면 아무 표시도 없다
+  const focusedId = React.useContext(FocusedMemberContext);
+  const isFocused = focusedId != null && rawMember?.id === focusedId;
   const L = useOrgLabels();
   const modalCtx = React.useContext(ModalContext);
   const openModal = onMemberClick || modalCtx?.openModal;
@@ -129,7 +132,9 @@ export default function MemberCard({ member: rawMember, parentId, index, showWor
   return (
     <div
       ref={memberNodeRef}
-      className={`member-node ${isDragging ? 'member-dragging' : ''} ${isDetached ? 'member-detached' : ''}${member.changedHint ? ' is-asof-changed' : ''}`}
+      className={`member-node ${isDragging ? 'member-dragging' : ''} ${isDetached ? 'member-detached' : ''}${member.changedHint ? ' is-asof-changed' : ''}${isFocused ? ' is-focused' : ''}`}
+      data-member-id={member.id ?? undefined}
+      data-focused={isFocused ? 'true' : undefined}
       data-detached={isDetached ? 'true' : undefined}
       // 지난 날짜 조직도(어드민 As Of · pivit-work PW-1998)에서 지금과 다른 사람 — 앰버 점선 + ▲,
       // 올리면 «현재: …». 명단의 변경 하이라이트와 같은 기준이다. 다른 화면은 이 값을 넘기지 않는다.
