@@ -40,6 +40,12 @@ function orgGroupsOf(team, members, L) {
     title: L.groupDirect,
     rows: rowsOf((team.directMemberIds || []).map((id) => ({ id })), members, () => ({ tags: [] })),
   });
+  // 대표 목록에만 — 회사에만 붙은 사람(§2.7.3 «미배정», pivit-work PW-3884). 맨 끝, 직속 뒤.
+  groups.push({
+    key: 'unassigned',
+    title: L.groupUnassigned,
+    rows: rowsOf((team.unassignedMemberIds || []).map((id) => ({ id })), members, () => ({ tags: [] })),
+  });
   return groups
     .filter((g) => g.rows.length > 0)
     .map((g) => ({ ...g, count: `${g.rows.length}${L.peopleSuffix}` }));

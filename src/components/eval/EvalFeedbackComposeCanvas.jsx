@@ -112,6 +112,9 @@ const DEFAULT_LABELS = {
   viewProject: '프로젝트별',
   groupUnitHead: '조직장 {name}',
   groupDirect: '직속 (조직 없음)',
+  groupUnassigned: '미배정',
+  // 대표가 회사 전체 목록에서 범위 밖 사람의 스레드를 읽기만 할 때 (§1 «대표» 행 · §2.7.3 «미배정», pivit-work PW-3884)
+  threadReadOnly: '대표 보기 — 읽기 전용입니다.',
   groupMyMembers: '내 팀원 {count}명',
   groupNoProject: '프로젝트 없음',
   noProjectNote: '팀원이 배정된 진행 중 프로젝트가 없습니다.',
@@ -846,7 +849,7 @@ function RequestBubble({ item, L, targetLabel = null }) {
   );
 }
 
-function ThreadModal({ block, member, memberName, L, isPastPeriod, onSend, onAiDraft, aiDraftDisabled, onSummarize, onEditFeedback, onDeleteFeedback, onClose }) {
+function ThreadModal({ block, member, memberName, L, isPastPeriod, readOnly = false, onSend, onAiDraft, aiDraftDisabled, onSummarize, onEditFeedback, onDeleteFeedback, onClose }) {
   const isOrphan = !!block.orphan;
   const isKr = block.type === 'kr' && !isOrphan;
   const isEtc = block.type === 'etc';
@@ -920,7 +923,9 @@ function ThreadModal({ block, member, memberName, L, isPastPeriod, onSend, onAiD
       closeTestId="fbmgr-thread-close"
       footer={
         // 「기타」는 한 대상의 스레드가 아니라 새로 쓸 곳이 없다(FB1 — 연결 없는 피드백 작성 UI 미제공).
-        isEtc ? null : isPastPeriod ? (
+        isEtc ? null : readOnly ? (
+          <div data-testid="fbmgr-readonly-footer" style={{ padding: 'var(--spacing-xl)', background: C.pastBg, color: C.sub, fontSize: 'var(--font-size-text-xs)', textAlign: 'center' }}>{L.threadReadOnly}</div>
+        ) : isPastPeriod ? (
           <div style={{ padding: 16, background: C.pastBg, color: C.sub, fontSize: 'var(--font-size-text-xs)', textAlign: 'center' }}><ClockIcon size={12} /> {L.pastReadonly}</div>
         ) : (
           <ModalComposeBox block={block} memberName={memberName} L={L} onSend={onSend} onAiDraft={onAiDraft} aiDraftDisabled={aiDraftDisabled} />
@@ -1125,7 +1130,7 @@ function IncomingRequestsSection({ requests, krBlocks, initBlocks, orphans = [],
     </section>
   );
 }
-function ThreadScreen({ member, thread, krs, initiatives, okrGroups, snippets, okrPanelOpen, L, onBack, onChangePeriod, onSend, onAiDraft, aiDraftDisabled, onSummarize, onEditFeedback, onDeleteFeedback, openTarget, onOpenTargetHandled, openBlockKey, onOpenBlockChange }) {
+function ThreadScreen({ member, thread, krs, initiatives, okrGroups, snippets, okrPanelOpen, L, readOnly = false, onBack, onChangePeriod, onSend, onAiDraft, aiDraftDisabled, onSummarize, onEditFeedback, onDeleteFeedback, openTarget, onOpenTargetHandled, openBlockKey, onOpenBlockChange }) {
   // 연 창은 소비 측이 쥘 수도 있다(`openBlockKey` 를 넘기면) — 브라우저 뒤로가기로 창만 닫으려면
   // 창이 열린 것을 주소 기록에 남겨야 해서다(manager §8-10). 안 넘기면 종전처럼 캔버스가 쥔다.
   const controlled = openBlockKey !== undefined;
@@ -1215,10 +1220,11 @@ function ThreadScreen({ member, thread, krs, initiatives, okrGroups, snippets, o
       </p>
       <div className="evfb-thread">
         <div className="evfb-thread-main">
+          {readOnly && <div data-testid="fbmgr-readonly-banner" className="evfb-notice"><span>{L.threadReadOnly}</span></div>}
           {thread?.isPastPeriod && (
             <div data-testid="fbmgr-past-banner" className="evfb-notice is-warning"><ClockIcon size={20} /> <span>{L.pastBanner}</span></div>
           )}
-          <IncomingRequestsSection requests={openRequests} krBlocks={krBlocks} initBlocks={initBlocks} orphans={answerable} L={L} onAnswer={setOpenBlock} />
+          {!readOnly && <IncomingRequestsSection requests={openRequests} krBlocks={krBlocks} initBlocks={initBlocks} orphans={answerable} L={L} onAnswer={setOpenBlock} />}
           {krBlocks.length > 0 && <div className="evfb-thread-group">{L.sectionKr}</div>}
           {krBlocks.length > 0 && (
             <div className="evfb-rows evfb-thread-rows">
@@ -1272,7 +1278,7 @@ function ThreadScreen({ member, thread, krs, initiatives, okrGroups, snippets, o
       </div>
 
       {liveBlock && (
-        <ThreadModal block={liveBlock} member={member} memberName={member.name} L={L} isPastPeriod={thread?.isPastPeriod} onSend={onSend} onAiDraft={onAiDraft} aiDraftDisabled={aiDraftDisabled} onSummarize={onSummarize} onEditFeedback={onEditFeedback} onDeleteFeedback={onDeleteFeedback} onClose={() => { setOpenBlock(null); setLinkDismissed(true); }} />
+        <ThreadModal block={liveBlock} member={member} memberName={member.name} L={L} isPastPeriod={thread?.isPastPeriod} readOnly={readOnly} onSend={onSend} onAiDraft={onAiDraft} aiDraftDisabled={aiDraftDisabled} onSummarize={onSummarize} onEditFeedback={readOnly ? undefined : onEditFeedback} onDeleteFeedback={readOnly ? undefined : onDeleteFeedback} onClose={() => { setOpenBlock(null); setLinkDismissed(true); }} />
       )}
     </section>
   );
@@ -1314,6 +1320,11 @@ export default function EvalFeedbackComposeCanvas({
   // 조직별 · 프로젝트별 보기 (§2.7) — `team.orgGroups` 가 있으면 전환이 생긴다. 고른 보기는 소비 측이 기억한다.
   teamView = 'org',
   onChangeTeamView,
+  /**
+   * 고른 팀원의 스레드를 읽기만 한다 — 화면 위 «대표 보기 — 읽기 전용입니다.» 한 줄, 창 아래 작성 칸 · [전달] · AI 초안 ·
+   * 받은 요청 [답변 작성] · 고치기 · 지우기가 없다(§1 «대표» 행 · §2.7.3 «미배정», pivit-work PW-3884). 안 주면 지금과 같다.
+   */
+  threadReadOnly = false,
   /**
    * 팀 목록·받은 요청을 못 불러왔을 때 패널 위 오류 줄의 [다시 시도]. 주면 그 줄을 캔버스가 그린다
    * (시안 feedback-team.html?state=error). 안 주면 예전처럼 안내는 화면(소비 측)이 띄운다.
@@ -1434,6 +1445,7 @@ export default function EvalFeedbackComposeCanvas({
             snippets={snippets}
             okrPanelOpen={okrPanelOpen}
             L={L}
+            readOnly={threadReadOnly}
             onBack={onBack}
             onChangePeriod={onChangePeriod}
             onSend={handleSend}
