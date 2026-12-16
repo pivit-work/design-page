@@ -114,7 +114,7 @@ const DEFAULT_LABELS = {
   groupDirect: '직속 (조직 없음)',
   groupUnassigned: '미배정',
   // 대표가 회사 전체 목록에서 범위 밖 사람의 스레드를 읽기만 할 때 (§1 «대표» 행 · §2.7.3 «미배정», pivit-work PW-3884)
-  threadReadOnly: '대표 보기 — 읽기 전용입니다.',
+  threadReadOnly: '대표 보기: 읽기 전용입니다.',
   groupMyMembers: '내 팀원 {count}명',
   groupNoProject: '프로젝트 없음',
   noProjectNote: '팀원이 배정된 진행 중 프로젝트가 없습니다.',
@@ -1325,7 +1325,7 @@ export default function EvalFeedbackComposeCanvas({
   teamView = 'org',
   onChangeTeamView,
   /**
-   * 고른 팀원의 스레드를 읽기만 한다 — 화면 위 «대표 보기 — 읽기 전용입니다.» 한 줄, 창 아래 작성 칸 · [전달] · AI 초안 ·
+   * 고른 팀원의 스레드를 읽기만 한다 — 화면 위 «대표 보기: 읽기 전용입니다.» 한 줄, 창 아래 작성 칸 · [전달] · AI 초안 ·
    * 받은 요청 [답변 작성] · 고치기 · 지우기가 없다(§1 «대표» 행 · §2.7.3 «미배정», pivit-work PW-3884). 안 주면 지금과 같다.
    */
   threadReadOnly = false,
