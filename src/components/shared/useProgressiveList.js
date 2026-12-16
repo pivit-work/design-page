@@ -34,10 +34,16 @@ export default function useProgressiveList(items, { first = 60, step = 120 } = {
         : first;
   const total = items.length;
   useEffect(() => {
-    if (shown >= total) return undefined;
+    // 다 그려 더 나눌 것이 없어도 지금 목록을 기억한다 — 옛 목록과 견주면 거르기를 풀었을 때 앞부분이 같다고 보고
+    // 수천 장을 한 번에 그린다.
+    if (shown >= total) {
+      if (state.items === items) return undefined;
+      const id = setTimeout(() => setState({ items, shown }), 0);
+      return () => clearTimeout(id);
+    }
     const id = setTimeout(() => setState({ items, shown: shown + step }), 0);
     return () => clearTimeout(id);
-  }, [items, shown, total, step]);
+  }, [items, shown, total, step, state.items]);
   return shown >= total ? items : items.slice(0, shown);
 }
 
