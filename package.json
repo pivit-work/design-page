@@ -1,6 +1,6 @@
 {
   "name": "@pivit-work/design-page",
-  "version": "0.1.1356",
+  "version": "0.1.1356-hotfix.1",
   "type": "module",
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
