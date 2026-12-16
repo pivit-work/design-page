@@ -1929,7 +1929,7 @@ function InvitesTab({
                       {inv.status === 'pending' && inv.scheduledLabel && (
                         <>
                           {onResendInvite && <Button className="admin-emp-btn is-primary is-sm" onClick={() => onResendInvite(inv.id)} data-testid="invite-send-now">{labels.invites.sendNow}</Button>}
-                          {onCancelInvite && <button type="button" className="admin-emp-btn is-ghost is-sm admin-emp-danger" onClick={() => onCancelInvite(inv.id)} data-testid="invite-cancel-schedule">{labels.invites.cancelSchedule}</button>}
+                          {onCancelInvite && <Button className="admin-emp-btn is-ghost is-sm admin-emp-danger" onClick={() => onCancelInvite(inv.id)} data-testid="invite-cancel-schedule">{labels.invites.cancelSchedule}</Button>}
                         </>
                       )}
                       {inv.status === 'pending' && !inv.scheduledLabel && (
@@ -1941,14 +1941,14 @@ function InvitesTab({
                           )}
                           {/* [PW-967·PW-1007] 재발송이 끝날 때까지 잠근다 — 두 번 누르면 메일이 두 통 가고 먼저 온 메일의 링크가 죽었다 */}
                           {onResendInvite && <Button className="admin-emp-btn is-ghost is-sm" onClick={() => onResendInvite(inv.id)}>{labels.invites.resend}</Button>}
-                          {onCancelInvite && <button type="button" className="admin-emp-btn is-ghost is-sm admin-emp-danger" onClick={() => onCancelInvite(inv.id)}>{labels.invites.cancel}</button>}
+                          {onCancelInvite && <Button className="admin-emp-btn is-ghost is-sm admin-emp-danger" onClick={() => onCancelInvite(inv.id)}>{labels.invites.cancel}</Button>}
                         </>
                       )}
                       {/* 만료 행도 취소할 수 있다 — 대기·만료 둘 다 «재발송·취소»(초대 정책서 §4-6) */}
                       {inv.status === 'expired' && (
                         <>
                           {onResendInvite && <Button className="admin-emp-btn is-primary is-sm" onClick={() => onResendInvite(inv.id)}>{labels.invites.resend}</Button>}
-                          {onCancelInvite && <button type="button" className="admin-emp-btn is-ghost is-sm admin-emp-danger" onClick={() => onCancelInvite(inv.id)}>{labels.invites.cancel}</button>}
+                          {onCancelInvite && <Button className="admin-emp-btn is-ghost is-sm admin-emp-danger" onClick={() => onCancelInvite(inv.id)}>{labels.invites.cancel}</Button>}
                         </>
                       )}
                       {inv.status === 'accepted' && <span className="admin-emp-muted" />}
