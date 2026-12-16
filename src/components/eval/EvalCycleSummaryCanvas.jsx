@@ -9992,9 +9992,10 @@ export default function EvalCycleSummaryCanvas({
                   ))}
                 </div>
               )}
+              {/* 저장 실패 글은 같은 창의 «세션 정보 저장» 실패 줄(.evs-cw-info-error)과 같은 모양 — PW-3750 */}
               {committeeError && (
                 <div
-                  className="evs-cw-exclusion"
+                  className="evs-cw-info-error"
                   role="alert"
                   data-testid="evs-cw-committee-error"
                 >
