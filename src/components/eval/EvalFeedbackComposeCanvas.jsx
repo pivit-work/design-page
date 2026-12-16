@@ -1099,7 +1099,8 @@ function IncomingRequestsSection({ requests, krBlocks, initBlocks, orphans = [],
               </span>
               <span className="evfb-thread-sub" style={{ flex: 'none' }}>{fmtFullDate(it.sentAt)}</span>
               <span className="evfb-status is-progress" style={{ fontSize: 'var(--font-size-text-sm)' }}>{L.cardRequests}</span>
-              {target && (
+              {/* 읽기 전용(onAnswer 없음)이면 요청 줄은 두고 [답변 작성]만 뺀다(§1 «대표» 행, pivit-work PW-3884). */}
+              {target && onAnswer && (
                 <Button
                   type="button"
                   variant={i === 0 ? 'primary' : 'ghost'}
@@ -1227,7 +1228,7 @@ function ThreadScreen({ member, thread, krs, initiatives, okrGroups, snippets, o
           {thread?.isPastPeriod && (
             <div data-testid="fbmgr-past-banner" className="evfb-notice is-warning"><ClockIcon size={20} /> <span>{L.pastBanner}</span></div>
           )}
-          {!readOnly && <IncomingRequestsSection requests={openRequests} krBlocks={krBlocks} initBlocks={initBlocks} orphans={answerable} L={L} onAnswer={setOpenBlock} />}
+          <IncomingRequestsSection requests={openRequests} krBlocks={krBlocks} initBlocks={initBlocks} orphans={answerable} L={L} onAnswer={readOnly ? undefined : setOpenBlock} />
           {krBlocks.length > 0 && <div className="evfb-thread-group">{L.sectionKr}</div>}
           {krBlocks.length > 0 && (
             <div className="evfb-rows evfb-thread-rows">
