@@ -426,6 +426,8 @@ export const MEMBER_VIEWS = {
         }}
         aiSummary={SELF_AI_SUMMARY}
         krPlacement="first-item"
+        // 2026-12-17 사용자 결정 — 근거 칸은 동료 리뷰 «동료 목록»과 같은 창 왼쪽 칸 모양으로
+        evidencePlacement="side"
         submitRow="plain"
         template={SELF_TEMPLATE}
         cycle={SELF_CYCLE}

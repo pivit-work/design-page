@@ -686,6 +686,12 @@ export default function EvalCycleMemberCanvas({
    */
   krPlacement = 'evidence',
   /**
+   * [2026-12-17 사용자 결정 «동료 리뷰의 좌측 UI 스타일대로»] 셀프 리뷰 큰 창에서 근거 칸(내 활동)이 서는 자리 —
+   * 'pane'(기본 · 종전: 문항지 안 왼쪽 340 2단) | 'side'(동료 리뷰 «동료 목록»과 같은 창 왼쪽 칸 — 폭 240 · 위 120 고정 ·
+   * 바탕 판 없음, 문항지는 720 가운데). 'side' 는 셀프 리뷰를 큰 창(onClose)으로 띄우고 `rail` 이 없을 때만 듣는다.
+   */
+  evidencePlacement = 'pane',
+  /**
    * [원본 self-review.html] 아래 단추 줄 모양 — 'default'(종전: 왼쪽 AI 다듬기 · 임시저장 · 제출) |
    * 'plain'(«임시저장 · 다듬기 · 제출하기» 세 칸 — 다듬기는 다듬을 글이 없으면 잠긴 보조 단추).
    */
@@ -1423,6 +1429,17 @@ export default function EvalCycleMemberCanvas({
     ) : null;
   const twoPane = !!evidenceNode && (selfReview || !!selfReference || !!evidenceExtra);
   const evidenceTitle = selfReference || evidenceExtra ? L.evidencePeerTitle : L.evidenceSelfTitle;
+  // 근거 칸을 창 왼쪽 칸으로 뺀 모양(evidencePlacement="side") — 문항지는 1단 720 그대로
+  const sideEvidence = evidencePlacement === 'side' && selfReview && twoPane && rail == null && !!onClose;
+  const paneLayout = twoPane && !sideEvidence;
+  const evidenceHeading = evidenceTitle ? (
+    <h3 className="evm-evidence-title">
+      {evidenceTitle}
+      {!selfReference && selfReview && (
+        <EvalHintTip text={joinTip(L.evidenceSelfTip, L.actPeriodNote)} testId="evx-field-info" />
+      )}
+    </h3>
+  ) : null;
 
   // 섹션(section) 별 그룹핑 — 등장 순서 유지.
   const sections = [];
@@ -2072,7 +2089,7 @@ export default function EvalCycleMemberCanvas({
   // «누구에 대해 쓰는지»(headerSlot) 줄 + 오른쪽 진행 막대만.
   const modalRail = rail != null && !!onClose;
   const sheetBody = (
-    <div className={twoPane ? 'evm-sheet-col is-2pane' : 'evm-sheet-col'}>
+    <div className={paneLayout ? 'evm-sheet-col is-2pane' : 'evm-sheet-col'}>
       {/* rail 모양(pageMode)은 머리 판을 바깥에 따로 그린다 */}
       {modalRail ? (
         <header className="evc-header evm-target-head" data-testid="evm-target-head">
@@ -2277,17 +2294,10 @@ export default function EvalCycleMemberCanvas({
 
       {/* [PW-3739] member policy §4.11 ① · ② — 2단이면 왼쪽 근거 340 · 간격 20 · 오른쪽 문항(셀프 · 동료, 큰 창 안에서도 · §3.1.1-A).
           틀은 하향 리뷰의 .evl-2pane · .evl-evidence 그대로(§4.11 ① «하향 리뷰 실측»). 상향 리뷰 · 근거 없음은 1단 그대로. */}
-      {twoPane ? (
+      {paneLayout ? (
         <div className="evl-2pane evm-2pane" data-testid="evm-2pane">
           <aside className="evl-evidence evm-evidence" data-testid="evm-evidence">
-            {evidenceTitle && (
-              <h3 className="evm-evidence-title">
-                {evidenceTitle}
-                {!selfReference && selfReview && (
-                  <EvalHintTip text={joinTip(L.evidenceSelfTip, L.actPeriodNote)} testId="evx-field-info" />
-                )}
-              </h3>
-            )}
+            {evidenceHeading}
             {evidenceNode}
           </aside>
           <div className="evl-form">{formBody}</div>
@@ -2413,9 +2423,16 @@ export default function EvalCycleMemberCanvas({
         bodyClassName="evm-root evm-sheet-scroll"
         testId="evm-sheet-modal"
       >
-        {rail ? (
-          <div className={twoPane ? 'evm-sheet-split is-2pane' : 'evm-sheet-split'} data-testid="evm-sheet-split">
-            <aside className="evm-sheet-side">{rail}</aside>
+        {rail || sideEvidence ? (
+          <div className={paneLayout ? 'evm-sheet-split is-2pane' : 'evm-sheet-split'} data-testid="evm-sheet-split">
+            <aside className="evm-sheet-side">
+              {sideEvidence ? (
+                <div className="evm-side-evidence" data-testid="evm-evidence">
+                  {evidenceHeading}
+                  {evidenceNode}
+                </div>
+              ) : rail}
+            </aside>
             <div className="evm-sheet">{sheetBody}</div>
           </div>
         ) : (
