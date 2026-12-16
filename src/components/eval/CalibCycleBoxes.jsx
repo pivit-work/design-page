@@ -24,6 +24,7 @@ export const CALIB_BOX_DEFAULT_LABELS = {
   boxAppeals: '어필 {n}건',
   boxStatusActive: '진행 중',
   boxStatusDone: '완료',
+  boxStatusScheduled: '준비 중',
   boxOpen: '열기',
   boxOpenReadOnly: '열기 (조회 전용)',
   boxCommittee: '캘리브레이션 위원회',
@@ -38,6 +39,7 @@ export const CALIB_BOX_DEFAULT_LABELS = {
 
 function CycleBox({ box, L, onOpenCycle, onCreate, onOpenSession, onManageSession }) {
   const done = box.status === 'done';
+  const scheduled = box.status === 'scheduled';
   const open = () => onOpenCycle?.(box.cycleId);
   return (
     <section
@@ -49,8 +51,9 @@ function CycleBox({ box, L, onOpenCycle, onCreate, onOpenSession, onManageSessio
       <div className="evc-card-top">
         <div className="evc-card-head">
           <h3 className="evc-card-name evs-cbx-name">{box.name}</h3>
-          <StatusBadge className={`evc-status-badge tone-${done ? 'neutral' : 'info'}`} data-testid="evs-cbx-status">
-            {done ? L.boxStatusDone : L.boxStatusActive}
+          {/* 오픈 전(준비 중) 배지는 사이클 목록 카드의 «준비 중»과 같은 회색(EvalCycleHrCanvas STATUS_META draft · neutral). */}
+          <StatusBadge className={`evc-status-badge tone-${done || scheduled ? 'neutral' : 'info'}`} data-testid="evs-cbx-status">
+            {done ? L.boxStatusDone : scheduled ? L.boxStatusScheduled : L.boxStatusActive}
           </StatusBadge>
           {box.appealCount > 0 && (
             <StatusBadge tone="warning" className="evs-cw-appeal-badge" data-testid="evs-cbx-appeals">
@@ -118,7 +121,7 @@ function CycleBox({ box, L, onOpenCycle, onCreate, onOpenSession, onManageSessio
 /**
  * props
  *   state      'loading' | 'error' | 'ok'
- *   boxes      [{ cycleId, name, period, status: 'in_progress'|'done', sessionCount, appealCount, expanded, sessions, calibrationStarted?, creatable? }]
+ *   boxes      [{ cycleId, name, period, status: 'in_progress'|'scheduled'|'done', sessionCount, appealCount, expanded, sessions, calibrationStarted?, creatable? }]
  *   hr         인사 담당자 화면이면 true — 목록 제목만 다르다
  *   onOpenCycle(cycleId) · onRetry() · onCreate(cycleId) · onOpenSession(cycleId, sessionId) · onManageSession(cycleId, sessionId)
  *   labels     앱이 넘기는 문구(없으면 기본값)
