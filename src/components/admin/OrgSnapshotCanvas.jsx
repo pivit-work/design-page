@@ -4,6 +4,7 @@ import Chip from '../shared/Chip.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import EmptyState from '../shared/EmptyState.jsx';
 import Button from '../shared/Button.jsx';
+import useDismissLayer from '../shared/useDismissLayer.js';
 import { applyJobAxisChange, jobAxisNoticeText, JOB_AXIS_DEFAULT_LABELS } from './jobAxis.js';
 import JobAxisSelect from './JobAxisSelect.jsx';
 import { IconUpload } from './employeesIcons.jsx';
@@ -557,8 +558,12 @@ function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, 
 /** `rosterDisabledHint` — 기록 시작 전(C1)이면 «원본 명단» 항목을 끄고 설명 자리에 C1 문구 — 0행 CSV 가 «그날 아무도 없었다»는 문서로 나가지 않게(org-snapshot-spec §1 «동일 커버리지» · §5-A CSV · pivit-work PW-3216) */
 function ExportMenu({ labels, onExportRoster, onExportSummary, summaryDisabledHint = null, rosterDisabledHint = null }) {
   const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+  // Esc 로도 닫는다 — 막과 메뉴가 같은 `open` 이라 함께 사라진다(pivit-work PW-3950 · 없을 때는 Esc 뒤에도 투명한 막이 남아
+  // 그 화면 버튼이 안 눌렸다). 바깥 닫기는 막의 클릭 그대로 — 막·버튼·메뉴가 다 이 안이라 누르는 순간엔 닫지 않는다.
+  useDismissLayer(() => setOpen(false), wrapRef, null, open);
   return (
-    <div className="admin-snap-export-wrap">
+    <div className="admin-snap-export-wrap" ref={wrapRef}>
       <Button
         variant="secondary"
         aria-haspopup="menu"

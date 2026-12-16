@@ -1,5 +1,6 @@
 import { useAiDraftLifecycle } from '../shared/useAiDraftLifecycle.js';
 import Button from '../shared/Button.jsx';
+import useDismissLayer from '../shared/useDismissLayer.js';
 import { isNotifiedFailure } from '../shared/notifiedFailure.js';
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
@@ -1312,6 +1313,8 @@ function ReviewFilterPopover({ labels: L, applied, valuesOf, labelOf, countsOf, 
   const [axis, setAxis] = useState(REVIEW_AXIS_KEYS[0]);
   const values = valuesOf(axis, draft);
   const counts = countsOf(axis);
+  // Esc 는 밖 클릭과 같다 — 적용하지 않고 닫는다(pivit-work PW-3950). 감지막·팝오버를 누르는 순간엔 닫지 않는다(닫힘은 감지막 클릭).
+  useDismissLayer(onClose, null, ['.evc-filter-scrim', '.evc-filter-pop']);
 
   const toggle = (v) =>
     setDraft((prev) => {

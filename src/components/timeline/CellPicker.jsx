@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 import Icon from '../shared/Icon.jsx';
 import AnchoredLayer from '../shared/AnchoredLayer.jsx';
 import { pointAnchor } from '../shared/anchoredPlacement.js';
+import useDismissLayer from '../shared/useDismissLayer.js';
 
 /**
  * CellPicker — 타임라인 빈 셀(본인 행) 클릭 시 뜨는 액션 피커.
@@ -52,6 +53,8 @@ export default function CellPicker({
   formatHour = fmtHour,
 }) {
   const L = { ...DEFAULT_LABELS, ...(labels ?? {}) };
+  // Esc 로도 닫는다(pivit-work PW-3950). 백드롭·피커를 누르는 순간엔 닫지 않는다 — 닫힘은 백드롭 클릭 그대로.
+  useDismissLayer(onClose, null, ['.tl-cell-picker-overlay', '.tl-cell-picker']);
   const dateLabel = typeof date === 'string' ? date.slice(5) : '';
 
   // 배치는 `AnchoredLayer` 가 클릭 지점을 앵커로 삼아 실측한다 (PW-313).
