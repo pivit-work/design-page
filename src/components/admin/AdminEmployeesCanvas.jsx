@@ -669,6 +669,7 @@ const DEFAULT_LABELS = {
        이름 옆에 회색 배지를 단다. 배지 말풍선(`member.inviteSentNote`)은 부르는 쪽이 만든다. */
     inviteSend: '초대 보내기',
     unjoinedBadge: '미가입',
+    ceoTransferBadge: '대표 지정 이관 필요',
     /* 퇴사자 행(PW-1355 · admin-spec §3.1 `⋯` 행 · 초대 §9 E8). 초대 창을 재입사 모드로 연다.
        정정 기간(퇴사일 + 14일) 안에도 뜨고, 그때는 «퇴사 취소»를 먼저 떠올리게 풍선을 단다. */
     rehire: '재입사 초대',
@@ -5003,6 +5004,18 @@ function EmployeesListView({
               {m.displayName || m.name}
               {/* 👑 대표 배지 — 이름 «뒤», 조직장 👤(소속 칩)와 자리를 나눈다(§3.1 L8). */}
               {m.isCeo && <CeoBadge label={labels.menu.ceoBadge} />}
+              {/* 퇴사일이 지났지만 대표라 자동 퇴사 처리를 멈춘 사람 (PW-1358 · 퇴사 처리 §5-E «대표» 행) — 대표 배지 바로 옆 경고색.
+                  말풍선에 퇴사일. 앱이 판정해 글을 넘기고(ceoTransferNote), 대표 지정이 풀리면 사라진다. 규격은 «미가입» 배지와 같다. */}
+              {m.isCeo && m.ceoTransferNote && (
+                <DpStatusBadge
+                  tone="warning"
+                  className="admin-emp-role-pill"
+                  title={m.ceoTransferNote}
+                  data-testid={`employees-ceo-transfer-badge-${m.id}`}
+                >
+                  {labels.menu.ceoTransferBadge}
+                </DpStatusBadge>
+              )}
               {/* 아직 가입하지 않은 사람 (PW-1352). 보낸 초대가 있으면 말풍선에 보낸 날·만료일. */}
               {m.unjoined && (
                 <DpStatusBadge
