@@ -1218,9 +1218,12 @@ function ThreadScreen({ member, thread, krs, initiatives, okrGroups, snippets, o
         {L.panelMeta ? <>{L.panelTitle} ∙ {L.panelMeta} ∙ </> : null}
         {boldParts(fill(L.infoBanner, { name: member.name }))}
       </p>
+      {/* 읽기만 하는 스레드 — 같은 회색 안내 줄 모양에 굵은 보조색 한 줄(§1 «대표» 행, pivit-work PW-3884). */}
+      {readOnly && (
+        <p data-testid="fbmgr-readonly-banner" className="evfb-panel-note"><strong>{L.threadReadOnly}</strong></p>
+      )}
       <div className="evfb-thread">
         <div className="evfb-thread-main">
-          {readOnly && <div data-testid="fbmgr-readonly-banner" className="evfb-notice"><span>{L.threadReadOnly}</span></div>}
           {thread?.isPastPeriod && (
             <div data-testid="fbmgr-past-banner" className="evfb-notice is-warning"><ClockIcon size={20} /> <span>{L.pastBanner}</span></div>
           )}
