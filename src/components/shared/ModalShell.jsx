@@ -140,7 +140,7 @@ export default function ModalShell({
       >
         <div className="tl-group-modal-top">
           {topStatus ? (
-            <span className="tl-group-modal-top-status" role="status" data-testid={testId ? `${testId}-status` : undefined}>
+            <span className="tl-group-modal-top-saved" role="status" data-testid={testId ? `${testId}-status` : undefined}>
               {topStatus}
             </span>
           ) : null}

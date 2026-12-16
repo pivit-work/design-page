@@ -78,11 +78,11 @@
    글자색만 --text-subtle 대신 --text-secondary(꼭 읽을 글은 흐린 회색 금지 · pivit-work frontend-traps). */
 /* 높이·둥글기는 옆 닫기 X(.tl-group-modal-close)와 같고 바탕은 X 기본 바탕값(--bg-tertiary)이다 — 머리 줄이 본문 위에 떠 있는 창(.evm-sheet-shell 등)에서
    본문을 굴린 채 저장해도 아래 문항 글자가 비치지 않게 (PW-3749 적대적 리뷰 · 1440 동료 2단 창). */
-.tl-group-modal-top-status {
+.tl-group-modal-top-saved {
   display: inline-flex;
   align-items: center;
   height: 44px;
-  padding: 0 12px;
+  padding: 0 var(--spacing-lg);
   border-radius: 14px;
   background: var(--bg-tertiary);
   font-size: 13px;
@@ -90,12 +90,12 @@
   color: var(--text-secondary);
   white-space: nowrap;
 }
-.tl-group-modal-top-status > span {
+.tl-group-modal-top-saved > span {
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-xs);
 }
-.tl-group-modal-top-status svg {
+.tl-group-modal-top-saved svg {
   color: var(--text-brand-tertiary);
 }
 

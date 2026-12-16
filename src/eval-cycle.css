@@ -26833,7 +26833,7 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
 }
 /* (pivit-work PW-3749) 머리 «저장됨 HH:MM» 상자 — 이 창들의 X 는 면이 없으므로 상자도 창 바탕과 같은 색으로 깐다.
    알약처럼 보이지 않으면서(다크 모드 포함) 굴린 본문 글자는 가린다. 셀프·동료·상향(.evm-sheet-shell) · 하향(.evlr-sheet-shell 도 evm-sheet-shell) */
-.tl-group-modal.evm-sheet-shell > .tl-group-modal-top .tl-group-modal-top-status {
+.tl-group-modal.evm-sheet-shell > .tl-group-modal-top .tl-group-modal-top-saved {
   background: var(--bg-quaternary);
 }
 /* 머리 진행 막대 — 6px · 판 bg-primary · 채움 fg-tertiary · 둥글기 4 */
