@@ -33,17 +33,13 @@ export default function useProgressiveList(items, { first = 60, step = 120 } = {
         ? drawn
         : first;
   const total = items.length;
+  // 다 그려 더 나눌 것이 없어도 지금 목록을 기억한다 — 옛 목록과 견주면 거르기를 풀었을 때 앞부분이 같다고 보고
+  // 수천 장을 한 번에 그린다. 그리는 중에 맞춰 두어(React «이전 값에 맞춰 상태 고치기») 화면을 두 번 내지 않는다.
+  if (shown >= total && state.items !== items) setState({ items, shown });
   useEffect(() => {
-    // 다 그려 더 나눌 것이 없어도 지금 목록을 기억한다 — 옛 목록과 견주면 거르기를 풀었을 때 앞부분이 같다고 보고
-    // 수천 장을 한 번에 그린다.
-    if (shown >= total) {
-      if (state.items === items) return undefined;
-      const id = setTimeout(() => setState({ items, shown }), 0);
-      return () => clearTimeout(id);
-    }
+    if (shown >= total) return undefined;
     const id = setTimeout(() => setState({ items, shown: shown + step }), 0);
     return () => clearTimeout(id);
-  }, [items, shown, total, step, state.items]);
+  }, [items, shown, total, step]);
   return shown >= total ? items : items.slice(0, shown);
 }
-
