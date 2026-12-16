@@ -152,6 +152,11 @@ export default function OneOnOneCanvasV2({
    * (호스트는 그때 `message` 를 넘기지 않는다). 검색 결과 0건도 같은 자리에 같은 모양으로, 글만 바꿔 넘긴다.
    */
   teamEmpty,
+  /**
+   * 마지막 섹션 아래에 붙일 호스트 노드 (pivit-work PW-3218). 목록을 나눠 받는 호스트가 «불러오는 중» · 실패 안내 ·
+   * 이어 받기 감지 자리를 둔다 — `.ono-page` 가 고정 위치라 캔버스 밖에 두면 스크롤 끝에 오지 않는다. 안 넘기면 아무것도 없다.
+   */
+  sectionsFooter,
   scheduleDefaultDate,
   scheduleStartNow,
   /** 예약 모달 «지난 시각» 판정 (pivit-work PW-2516). 그대로 AddOneOnOneModal 의 `isPastStart` 로 넘긴다 — 안 넘기면 브라우저 시각. */
@@ -433,6 +438,7 @@ export default function OneOnOneCanvasV2({
               </div>
             </section>
           ))}
+          {sectionsFooter}
         </>
       )}
       {detailMember && (
