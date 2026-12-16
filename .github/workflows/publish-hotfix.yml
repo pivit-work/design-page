@@ -53,6 +53,9 @@ jobs:
 
       - name: Lint
         run: npm run check:lint
+        # 평소 발행(publish.yml)과 같이 힙을 6GB 로 — 기본 힙(약 2GB)으로는 저장소 전체 eslint 가 죽는다(2026-12-16 hotfix 발행 실패)
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
 
       - name: Check css exports
         run: npm run check:exports
