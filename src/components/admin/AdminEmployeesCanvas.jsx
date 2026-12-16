@@ -63,6 +63,9 @@ import { filterSearchOptions } from '../shared/searchOptions.js';
 import Pagination from '../shared/Pagination.jsx';
 import { SkeletonList } from '../shared/Skeleton.jsx';
 import LoadingState from '../shared/LoadingState.jsx';
+import Spinner from '../shared/Spinner.jsx';
+import Stack from '../shared/Stack.jsx';
+import { NoteText } from '../shared/SharedText.jsx';
 import { resolveKoreanParticles } from '../shared/koreanParticle.js';
 import { won } from '../shared/money.js';
 import { highestFirst, pickOrder } from '../shared/hierarchyPickOrder.js';
@@ -5323,11 +5326,13 @@ function EmployeesListView({
           </div>
         </div>
       ) : pageWaiting ? (
-        <div className="admin-emp-banner" role="status" data-testid="employees-list-server-loading">
-          <div className="admin-emp-banner-main">
-            <div className="admin-emp-banner-title">{serverList.labels?.loading}</div>
-          </div>
-        </div>
+        /* 받는 중은 경고가 아니다 — 경고 배너 제목(주황)이 아니라 «불러오는 중» 한 줄(조직도 «구성원을 불러오는 중…»과 같은 모양) */
+        <LoadingState size="inline" data-testid="employees-list-server-loading">
+          <Stack direction="row" gap="sm">
+            <Spinner size={12} />
+            <NoteText as="span" tone="read">{serverList.labels?.loading}</NoteText>
+          </Stack>
+        </LoadingState>
       ) : null}
 
       {/* 표는 이 컨테이너 안에서만 가로로 흐른다 — 페이지가 통째로 옆으로 밀리면
