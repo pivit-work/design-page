@@ -3088,7 +3088,7 @@ function CalibLevelPop({ L, row, view, anchorSelector, saving, onApply, onRetry,
       panelRef={panelRef}
       width={300}
       className="evs-nb-pop evs-cw-lvadj-pop"
-      role="dialog"
+      role="group"
       aria-label={title}
       data-testid="evs-cw-lvadj-pop"
     >

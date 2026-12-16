@@ -9965,9 +9965,8 @@ button.evm-ai-source {
   /* 흰 바탕 — 이 디자인 토큰에서 흰색은 카드 바탕과 같은 --bg-quaternary(--bg-primary 는 회색 #f3f4f6 · PW-3935 로컬 확인 4) */
   background: var(--bg-quaternary);
   color: var(--utility-error-700);
-  border: 1px solid var(--utility-error-500);
-  /* 승진 딱지(2px 7px · 24px)와 같은 높이 — 테두리 1px 만큼 줄인다 */
-  padding: 1px 7px;
+  /* 빨강 테두리는 안쪽 그림자로 — 테두리를 그리면 승진 딱지(디자이너 .evs-cw-promo 안쪽 여백)보다 2px 높아진다 */
+  box-shadow: inset 0 0 0 1px var(--utility-error-500);
 }
 .evs-cw-lvadj-edit {
   display: flex;
