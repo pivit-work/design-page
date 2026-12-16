@@ -3205,6 +3205,8 @@ function EmployeesListView({
   /* pivit-work PW-3628 — `headcount` 합계 한 줄(소비자가 회사 전체로 센 값 · 없으면 줄 없음) · `onStatusChange` 탭 숫자가 따라갈 재직상태 ·
      `revealTerminatedId` 넘겨받은 퇴사자(상세가 열린 사람)면 재직상태를 «전체»로 연다. */
   headcount = null, onStatusChange, revealTerminatedId = null,
+  /* pivit-work PW-1137 · admin-spec PW-3627(David 2026-12-06) — 탭 숫자가 따라갈 «검색 옆 인원 {N}명»(지금 거르기 · 검색 결과 수) */
+  onVisibleCountChange,
   /* pivit-work PW-1137 «서버 모드» — 주면 거르기 · 정렬 · 수를 서버가 한다(없으면 지금과 같다).
      `{ ids, hiddenResigned, emptyCounts, optionRows, loading, failed, onRetry, labels: { loading, failed, retry },
         onQueryChange({ search, filters, sort }), onNeedRows(ids) }` — ids = 거르기 · 정렬에 맞는 전원(순서대로),
@@ -3693,6 +3695,11 @@ function EmployeesListView({
       )),
     [serverList, memberById, filtered, failedOnly, failedIds, members, sort, sortOrders, deptPathOf],
   );
+  // 탭 숫자 = 검색 옆 인원(PW-3627) — 서버 모드에서 받는 중이면 받기 전 값을 «0»으로 바꾸지 않고 둔다
+  const visibleCount = serverList && (serverList.loading || !serverList.ids) ? null : ordered.length;
+  const onVisibleCountRef = useRef(onVisibleCountChange);
+  useEffect(() => { onVisibleCountRef.current = onVisibleCountChange; }, [onVisibleCountChange]);
+  useEffect(() => { if (visibleCount !== null) onVisibleCountRef.current?.(visibleCount); }, [visibleCount]);
   /* 상세 페이지의 이전/다음 순서(PW-2797) — 누른 순간의 필터 · 정렬 결과 전체(쪽 무관)를 함께 넘긴다 */
   const onOpenEdit = (m) => onOpenEditWithOrder(m, ordered);
   function toggleSort(colId) {
@@ -9872,6 +9879,8 @@ export default function AdminEmployeesCanvas({
   const detailFound = Boolean(detailId) && members.some((m) => m.id === detailId);
   /* 목록의 재직상태(탭 숫자가 따라간다) · 상세가 열린 퇴사자(목록을 «전체»로 연다) — PW-3628. */
   const [listStatus, setListStatus] = useState((initialFilters ?? EMPTY_OBJECT).employmentStatus ?? STATUS_WORKING);
+  /** 목록이 알려 준 «검색 옆 인원» — 목록을 아직 그리지 않았으면 null(재직상태로만 센 값을 쓴다) */
+  const [listVisibleCount, setListVisibleCount] = useState(null);
   const revealTerminatedId = detailFound && members.some((m) => m.id === detailId && !isEmployedRow(m)) ? detailId : null;
   const onDetailNotFound = detailRoute?.onNotFound;
   useEffect(() => {
@@ -10017,8 +10026,9 @@ export default function AdminEmployeesCanvas({
   );
 
   const tabs = [
-    // 탭 숫자는 보이는 목록과 같은 재직상태로 센다 — 처음 값 «재직 중»이면 퇴사자를 뺀다(PW-3628).
-    { id: 'members', label: labels.tabs.members, count: loadFailed ? null : members.filter((m) => isListedMember(m) && statusPasses(listStatus, m)).length },
+    // 탭 숫자 = 검색 옆 인원 {N}명(admin-spec PW-3627 · David 2026-12-06) — 거르기 · 검색까지 같은 값. 목록을 그리기 전엔
+    // 보이는 목록과 같은 재직상태로 센다 — 처음 값 «재직 중»이면 퇴사자를 뺀다(PW-3628).
+    { id: 'members', label: labels.tabs.members, count: loadFailed ? null : (listVisibleCount ?? members.filter((m) => isListedMember(m) && statusPasses(listStatus, m)).length) },
     { id: 'unassigned', label: labels.tabs.unassigned, count: loadFailed ? null : unassignedCount, warn: !loadFailed && unassignedCount > 0 },
     { id: 'invites', label: labels.tabs.invites, count: loadFailed ? null : pendingInviteCount },
     ...(appointmentsTab
@@ -10199,6 +10209,7 @@ export default function AdminEmployeesCanvas({
             serverList={serverList}
             headcount={headcount}
             onStatusChange={setListStatus}
+            onVisibleCountChange={setListVisibleCount}
             revealTerminatedId={revealTerminatedId}
             members={members}
             orgUnits={orgUnits}
