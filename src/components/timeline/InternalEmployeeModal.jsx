@@ -1,5 +1,10 @@
 import { useEffect, useState, useRef } from 'react';
 import StatusBadge from '../shared/StatusBadge.jsx';
+import Button from '../shared/Button.jsx';
+import LoadingState from '../shared/LoadingState.jsx';
+import Spinner from '../shared/Spinner.jsx';
+import Stack from '../shared/Stack.jsx';
+import { NoteText } from '../shared/SharedText.jsx';
 import EmployeeModalShell from './EmployeeModalShell.jsx';
 import ColorPicker from './ColorPicker.jsx';
 import CustomSelect from './CustomSelect.jsx';
@@ -214,26 +219,30 @@ export default function InternalEmployeeModal({
                   <span className="tl-emp-search-title">{m.title}</span>
                 </button>
               ))}
-              {/* 나눠 받기 (PW-1137) — 받는 중 · 실패는 목록 끝 한 줄, 더 있으면 끝이 보일 때 다음 쪽 */}
+              {/* 나눠 받기 (PW-1137) — 받는 중 · 실패는 목록 끝 한 줄, 더 있으면 끝이 보일 때 다음 쪽.
+                  모양은 참석자 칸·조직도 «불러오는 중» 줄과 같은 공용 부품(LoadingState inline · NoteText read · Button secondary sm) */}
               {loading && !loadError && (
-                <div className="tl-emp-search-item" role="presentation" aria-live="polite">
-                  <span className="tl-emp-search-title">{l.loading}</span>
-                </div>
+                <LoadingState size="inline" aria-live="polite">
+                  <Stack direction="row" gap="sm">
+                    <Spinner size={12} />
+                    <NoteText as="span" tone="read">{l.loading}</NoteText>
+                  </Stack>
+                </LoadingState>
               )}
               {loadError && (
-                <>
-                  <div className="tl-emp-search-item" role="alert">
-                    <span className="tl-emp-search-title">{l.loadError}</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="tl-emp-search-item"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => onRetry?.()}
-                  >
-                    {l.retry}
-                  </button>
-                </>
+                <LoadingState size="inline" role="alert">
+                  <Stack direction="row" gap="sm">
+                    <NoteText as="span" tone="read">{l.loadError}</NoteText>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => onRetry?.()}
+                    >
+                      {l.retry}
+                    </Button>
+                  </Stack>
+                </LoadingState>
               )}
               {hasMore && !loading && !loadError && onLoadMore && (
                 <LoadMoreSentinel onVisible={onLoadMore} />

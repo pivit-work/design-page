@@ -1,5 +1,10 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Avatar from '../shared/Avatar.jsx';
+import Button from '../shared/Button.jsx';
+import LoadingState from '../shared/LoadingState.jsx';
+import Spinner from '../shared/Spinner.jsx';
+import Stack from '../shared/Stack.jsx';
+import { NoteText } from '../shared/SharedText.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
 import { CheckGlyph, ChevronDownGlyph, SearchGlyph } from '../shared/lineIcons.jsx';
 
@@ -207,19 +212,25 @@ export default function OkrMemberPicker({
                 );
               })
             )}
-            {/* 나눠 받기 (PW-1137) — 받는 중 · 실패는 목록 끝 한 줄, 더 있으면 끝이 보일 때 다음 쪽 */}
+            {/* 나눠 받기 (PW-1137) — 받는 중 · 실패는 목록 끝 한 줄, 더 있으면 끝이 보일 때 다음 쪽.
+                모양은 참석자 칸·조직도 «불러오는 중» 줄과 같은 공용 부품(LoadingState inline · NoteText read · Button secondary sm) */}
             {loading && !loadError && (
-              <p className="okr-cf-pick-empty" aria-live="polite">{loadingLabel}</p>
+              <LoadingState size="inline" aria-live="polite">
+                <Stack direction="row" gap="sm">
+                  <Spinner size={12} />
+                  <NoteText as="span" tone="read">{loadingLabel}</NoteText>
+                </Stack>
+              </LoadingState>
             )}
             {loadError && (
-              <>
-                <p className="okr-cf-pick-empty" role="alert">{loadErrorLabel}</p>
-                <button type="button" className="okr-cf-pick-opt" onClick={() => onRetry?.()}>
-                  <span className="okr-cf-pick-opt-text">
-                    <span className="okr-cf-pick-opt-name">{retryLabel}</span>
-                  </span>
-                </button>
-              </>
+              <LoadingState size="inline" role="alert">
+                <Stack direction="row" gap="sm">
+                  <NoteText as="span" tone="read">{loadErrorLabel}</NoteText>
+                  <Button variant="secondary" size="sm" onClick={() => onRetry?.()}>
+                    {retryLabel}
+                  </Button>
+                </Stack>
+              </LoadingState>
             )}
             {watchEnd && <span ref={sentinelRef} aria-hidden="true" data-load-more-sentinel="" />}
           </div>
