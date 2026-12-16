@@ -15,7 +15,7 @@ import Button from '../shared/Button.jsx';
 import { isNotifiedFailure } from '../shared/notifiedFailure.js';
 import EvalNoteBlock, { EvalMarkdownLite } from './EvalNoteBlock.jsx';
 import { isNoteItem, categoryKind, storedCategoryName, sectionDisplayName, answerScoreText, checkedAnswerText } from './evalTemplateItemModel.js';
-import { AlertIcon, LockIcon, SparkleIcon, EyeIcon } from './evalIcons.jsx';
+import { AlertIcon, CheckCircleIcon, LockIcon, SparkleIcon, EyeIcon } from './evalIcons.jsx';
 import { fieldsShape, reseedKeepingEdits } from './reseedAnswers.js';
 import EvalLeaderEvidenceSignals from './EvalLeaderEvidenceSignals.jsx';
 import EvalLeaderPriorRounds from './EvalLeaderPriorRounds.jsx';
@@ -1126,7 +1126,7 @@ export default function EvalCycleLeaderCanvas({
       footer={footer}
       // [pivit-work PW-3749 · member §3.1.1-A «팝업 생김» · §4.7] 머리 한 줄(닫기 X 와 같은 줄)에 «저장됨 HH:MM» — 3초 뒤 사라짐은 위 타이머
       topStatus={saveStatus?.kind === 'saved'
-        ? <span data-testid="evl-autosaved">{fillLabel(L.autoSaved, { time: hhmm(saveStatus.at) })}</span>
+        ? <span data-testid="evl-autosaved"><CheckCircleIcon size={13} />{fillLabel(L.autoSaved, { time: hhmm(saveStatus.at) })}</span>
         : null}
       testId="evl-sheet-modal"
     >

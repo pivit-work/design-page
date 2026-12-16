@@ -2405,7 +2405,10 @@ export default function EvalCycleMemberCanvas({
         onOverlayClick={null}
         footer={submitBar}
         // [pivit-work PW-3749 · member §3.1.1-A «팝업 생김»] 머리 한 줄(닫기 X 와 같은 줄)에 저장 상태
-        topStatus={!readOnly && autoSaveText ? <span data-testid="evm-autosave">{autoSaveText}</span> : null}
+        // 모양은 디자이너 «저장됨» 줄(평가 사이클 만들기 큰 창 .evc-wiz-draft-state — 13px · 체크 원 13)을 따른다
+        topStatus={!readOnly && autoSaveText ? (
+          <span data-testid="evm-autosave">{!autoSaving && <CheckCircleIcon size={13} />}{autoSaveText}</span>
+        ) : null}
         className={pds ? 'evm-sheet-shell is-pds' : 'evm-sheet-shell'}
         bodyClassName="evm-root evm-sheet-scroll"
         testId="evm-sheet-modal"
