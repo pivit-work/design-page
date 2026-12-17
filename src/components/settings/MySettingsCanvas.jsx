@@ -3499,6 +3499,13 @@ export default function MySettingsCanvas({
                 {onEndAllSessions && (
                   <p className="msc-row-sub" data-testid="end-all-sessions-hint" style={{ margin: '0 0 12px' }}>
                     {labels.security.endAllSessionsHint}
+                    {/* 휴대폰 근태 앱 줄이 있을 때만 한 줄 더 — 안 넘기면 그대로(pivit-work PW-3814 · my-settings-spec §8-C). */}
+                    {labels.security.endAllSessionsHintApp && (
+                      <>
+                        <br />
+                        {labels.security.endAllSessionsHintApp}
+                      </>
+                    )}
                   </p>
                 )}
                 {sessions.length === 0 ? (
