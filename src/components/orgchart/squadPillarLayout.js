@@ -351,6 +351,14 @@ export function mainProjectOf(squad) {
  */
 /** 에이전트 낮은 기둥 높이(pivit-work PW-3920 · AX 조직도 정책 §3.3-A «높이 26») */
 export const PILLAR_AGENT_H = 26;
+/** 에이전트 기둥은 그 판에서 가장 높은 사람 기둥의 이 몫을 넘지 않는다 — 기획서 «사람보다 낮은 기둥»(시안 사람 40 · 에이전트 26) */
+export const PILLAR_AGENT_RATIO = 0.65;
+
+/** 판의 에이전트 기둥 높이 — 26 을 넘지 않고, 그 판 가장 높은 사람(쌓은 높이)의 0.65 를 넘지 않는다. 사람이 없으면 26 */
+export function agentPillarHeight(tallestPerson) {
+  if (!(tallestPerson > 0)) return PILLAR_AGENT_H;
+  return Math.max(PILLAR.minH, Math.min(PILLAR_AGENT_H, tallestPerson * PILLAR_AGENT_RATIO));
+}
 
 /**
  * @param {Array<{ id: string, name: string, unitId: string, open?: boolean }>} [agents]  조직도 쪽 판에 사람 뒤로 세울 에이전트(낮은 기둥).
@@ -528,10 +536,14 @@ export function pillarModel({ squads = [], people = [], orgUnits = [], groupLeve
 
   // 에이전트 낮은 기둥 — 조직도 쪽 판의 사람 뒤 칸
   const agentTokens = [];
+  const stackOf = new Map();
+  tokens.forEach((t) => stackOf.set(t.x.id, (stackOf.get(t.x.id) || 0) + t.h));
+  const tallestOn = new Map();
+  tokens.forEach((t) => tallestOn.set(t.orgPlateId, Math.max(tallestOn.get(t.orgPlateId) || 0, stackOf.get(t.x.id) || 0)));
   flattenNodes(oTree).filter((n) => n.kind === 'plate' && n.agentSlots?.length).forEach((n) => {
     (agentsOf.get(n.team?.unitId) || []).forEach((g, j) => {
       const [ax, ay] = agentCellAt(n, j);
-      agentTokens.push({ key: `agent:${g.id}`, agent: g, h: PILLAR_AGENT_H, O: { x: ax, y: ay, z: n.top }, orgPlateId: n.id });
+      agentTokens.push({ key: `agent:${g.id}`, agent: g, h: agentPillarHeight(tallestOn.get(n.id)), O: { x: ax, y: ay, z: n.top }, orgPlateId: n.id });
     });
   });
 
