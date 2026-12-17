@@ -25598,7 +25598,9 @@ button.evtcx-row:hover {
 }
 .evc-wiz-panel.is-tpl-form.has-tpl-sheet > .evc-tpl-sheet {
   grid-column: 2;
-  grid-row: 2 / span 40;
+  /* 걸치는 줄 수는 위자드가 왼쪽에 선 칸 수를 세어 inline 으로 덮는다(PW-3755 12-17). 여기 값은 세기 전 기본 — 지금 왼쪽 칸 3개.
+     넉넉히(span 40) 잡으면 빈 줄마다 줄 간격이 붙어 맨 끝 왼쪽 아래가 빈다. */
+  grid-row: 2 / span 3;
 }
 .evc-tpl-sheet {
   position: sticky;

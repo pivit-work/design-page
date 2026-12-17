@@ -4071,6 +4071,7 @@ export default function EvalCycleWizard({
    * 왼쪽 칸은 조건마다 생기고 사라지므로 그릴 때마다 센다(달라졌을 때만 다시 그림).
    */
   const [tplLeftRows, setTplLeftRows] = useState(0);
+  // 의존 목록을 일부러 두지 않는다(그릴 때마다 센다) — 달라졌을 때만 상태를 바꾸므로 다시 그리기가 이어지지 않는다.
   useLayoutEffect(() => {
     const bar = tplCtxbarRef.current;
     const panel = bar?.parentElement;
