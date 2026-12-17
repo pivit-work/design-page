@@ -608,8 +608,9 @@ body:has(.evnav-shell) .tl-modal-overlay {
   border-radius: var(--radius-md);
   padding: var(--spacing-md) var(--spacing-lg);
 }
+/* [PW-1032] 겹침은 오류가 아니라 병렬 진행 안내 — 파랑 대신 겹치지 않은 줄보다 한 단계 진한 회색 */
 .evc-sched-modal-row.has-overlap {
-  border-color: var(--utility-blue-200);
+  border-color: var(--border-primary);
 }
 .evc-sched-modal-row.is-bad {
   border-color: var(--utility-error-500);
@@ -1366,7 +1367,8 @@ body:has(.evnav-shell) .tl-modal-overlay {
   border-color: var(--bg-brand-solid);
   box-shadow: 0 0 0 1px var(--bg-brand-solid);
 }
-.evc-sched-card.has-overlap { border-color: var(--utility-blue-200); }
+/* [PW-1032] 겹친 단계 카드 — 회색 안에서 진하기로만 구분한다(TC-EVAL-109 «테두리 강조») */
+.evc-sched-card.has-overlap { border-color: var(--border-primary); }
 .evc-sched-head {
   display: flex;
   align-items: center;
