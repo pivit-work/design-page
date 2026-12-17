@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Button from '../shared/Button.jsx';
 import { KeyboardGlyph, MicGlyph } from '../shared/lineIcons.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
@@ -280,6 +280,7 @@ export default function HeyPvChat({
   const labels = { ...HEY_PV_CHAT_DEFAULT_LABELS, ...labelsIn };
   const bodyRef = useRef(null);
   const formRef = useRef(null);
+  const [typeFocused, setTypeFocused] = useState(false);
   const last = turns[turns.length - 1];
   useEffect(() => {
     const el = bodyRef.current;
@@ -341,7 +342,10 @@ export default function HeyPvChat({
               autoComplete="off"
               maxLength={maxLength}
               onChange={(e) => onDraftChange(e.target.value)}
-              style={{ flex: 1, minWidth: 0, padding: 'var(--spacing-md) var(--spacing-lg)', borderRadius: 12, border: '1px solid var(--border-secondary)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: 'var(--font-size-text-md)' }}
+              onFocus={() => setTypeFocused(true)}
+              onBlur={() => setTypeFocused(false)}
+              // 초점 모양 = 공용 입력칸(form-field.css `.dp-input:focus`)과 같은 값 — 브라우저 기본 파란 테두리 대신(PW-3428 6회차)
+              style={{ flex: 1, minWidth: 0, padding: 'var(--spacing-md) var(--spacing-lg)', borderRadius: 12, border: '1px solid var(--border-secondary)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: 'var(--font-size-text-md)', outline: 'none', transition: 'border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1)', ...(typeFocused ? { borderColor: 'var(--colors-foreground-fgBrandPrimary, #2dbd82)', boxShadow: 'inset 0 0 0 1px var(--colors-foreground-fgBrandPrimary, #2dbd82)' } : null) }}
             />
             <Button variant="primary" type="submit" disabled={!draft.trim()}>{labels.ask}</Button>
           </form>
