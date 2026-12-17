@@ -195,10 +195,13 @@ export function SignupCheck({ checked, onChange, children, testId }) {
   );
 }
 
-/** 회색 안내 상자 — 접기/펼치기(onToggle 을 주면 머리줄 오른쪽에 글자 버튼) */
-export function SignupNotice({ title, open = true, onToggle, showLabel, hideLabel, role, children, testId }) {
+/**
+ * 회색 안내 상자 — 접기/펼치기(onToggle 을 주면 머리줄 오른쪽에 글자 버튼).
+ * tone 'info' 면 같은 모양의 파란 정보 상자(개발 추가 · pivit-work PW-3963 — 신청서 회원가입·선별 초대 안내).
+ */
+export function SignupNotice({ tone, title, open = true, onToggle, showLabel, hideLabel, role, children, testId }) {
   return (
-    <div className="login-notice" role={role} data-testid={testId}>
+    <div className={tone === 'info' ? 'login-notice is-info' : 'login-notice'} role={role} data-testid={testId}>
       {(title || onToggle) && (
         <div className="login-notice-head">
           <b className="login-notice-title">{title}</b>

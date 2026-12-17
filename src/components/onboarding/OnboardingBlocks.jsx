@@ -236,15 +236,16 @@ export function OnbText({
  *   title  작은 굵은 머리글(시안 「거절 사유」「확인 중에는」) — 있으면 본문은 진한 글씨
  *   hero   큰 상자(시안 인증 대기 카드)
  *   align  'center'
+ *   infoBox 로그인 틀 안에서도 tone info 를 회색이 아니라 파란 정보 상자로(신청서 회원가입·선별 초대 안내 — pivit-work PW-3963)
  *   role · testId
  */
-export function OnbNotice({ tone = 'info', title, hero = false, align, role, testId, children }) {
+export function OnbNotice({ tone = 'info', title, hero = false, align, infoBox = false, role, testId, children }) {
   const look = useOnbLoginLook();
   // 디자이너 로그인 틀 안 — 알림·중립 안내는 디자이너 회색 안내 상자(SignupNotice)로. 오류·경고·성공은 디자이너 회원가입에
-  // 같은 뜻의 상자가 없어 예전 색 상자 그대로 둔다 (PW-1815).
+  // 같은 뜻의 상자가 없어 예전 색 상자 그대로 둔다 (PW-1815). infoBox 를 준 info 만 같은 상자의 파란 갈래 (PW-3963).
   if (look && (tone === 'info' || tone === 'neutral' || tone === 'subtle') && !hero) {
     return (
-      <SignupNotice title={title} role={role} testId={testId}>
+      <SignupNotice tone={infoBox && tone === 'info' ? 'info' : undefined} title={title} role={role} testId={testId}>
         {children}
       </SignupNotice>
     );
