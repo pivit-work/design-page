@@ -425,7 +425,7 @@ export default function BillingHistoryCanvas({
   onRetry,
   /**
    * 회사 통장 송금 (pivit-work PW-3272). 청구서 줄에 `collection_method: 'bank_transfer'` ·
-   * `deposit: { state: 'awaiting'|'expired'|'past_due', received_amount, remaining_amount }` ·
+   * `deposit: { state: 'awaiting'|'expired'|'past_due', received_amount, remaining_amount }` · 카드로 낸 송금 청구서는 `paid_by_card: true`(증빙 칸에 카드 전표 · PW-3870) ·
    * `tax_invoices: [{ id, kind: 'normal'|'modify', status: 'issued'|'issuing'|'contact', document_url, approval_no }]` 가 실려 온다.
    * 환불 줄에는 `bankRefund: { bankLabel, edited, paidAtLabel }` — `bankLabel` 이 null 이면 아직 계좌를 받지 않은 환불(처리 중이면 [계좌 고치기]만).
    */
@@ -719,7 +719,10 @@ export default function BillingHistoryCanvas({
       header: labels.tableHeaders.receipt,
       align: 'right',
       render: (inv) => {
-        if (inv.collection_method === 'bank_transfer') return renderBankTransferProof(inv);
+        // 회사 통장 송금 청구서를 카드로 낸 줄(`paid_by_card` — 결제 실패 재결제 · 기한 전 [카드로 결제], pivit-work PW-3870)은
+        // 증빙이 카드매출전표다 — 카드 줄과 같은 [영수증] · [카드사 전표] 뒤에 세금계산서 · 수정 세금계산서를 나란히.
+        if (inv.collection_method === 'bank_transfer' && !inv.paid_by_card) return renderBankTransferProof(inv);
+        const bankProof = inv.collection_method === 'bank_transfer' ? renderBankTransferProof(inv) : null;
         const isReceiptDownloading = !!downloading[`${inv.id}_receipt`];
         // 결제 뒤 전체환불로 취소된 청구서도 결제 때 받은 전표는 남긴다 — 환불 증빙도 그 전표다.
         // [청구서] 자리는 «—» (screen-billing-history.policy §2 · pivit-work PW-2206)
@@ -740,8 +743,9 @@ export default function BillingHistoryCanvas({
                 {labels.pgReceiptLink}
               </Btn>
             )}
+            {bankProof}
           </div>
-        ) : null;
+        ) : bankProof;
       },
     },
   ];
