@@ -2200,7 +2200,8 @@ export default function MySettingsCanvas({
   const languageField = (
     <Field label={labels.profile.language}>
       <Select
-        className="admin-emp-input"
+        /* 저장 중엔 같은 카드 «입사일» 칸과 같은 «지금 못 고치는 칸» 모양으로 흐린다(정책 §2 «고르기 칸이 흐려지고»). */
+        className={`admin-emp-input${languageInstant && languageSaving ? ' is-readonly' : ''}`}
         value={(languageInstant ? languageValue : draft.locale) || ''}
         onChange={(e) =>
           languageInstant ? onLanguageChange(e.target.value) : setField('locale')(e.target.value)
