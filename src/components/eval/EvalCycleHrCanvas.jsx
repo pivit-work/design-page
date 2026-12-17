@@ -696,6 +696,19 @@ const WIZARD_STEP_COUNT = 6;
  * 24시간제로 적는다(정책 §5.2.2). 초안이 여럿 쌓였을 때 어느 것이 최신인지 훑어
  * 가려야 하는 자리라 「오후 6:20」 보다 자릿수가 고른 편이 읽힌다.
  */
+/**
+ * [PW-1005] 저장 시각(서버가 주는 UTC ISO `…Z`)을 보는 사람 시각의 `YYYY-MM-DDTHH:MM` 으로.
+ * `stampScheduleDateTime` 은 시간대 없는 단계 일정 글자를 그대로 자르는 함수라, UTC 글자를 넘기면
+ * 한국에서 9시간 이른 시각이 찍혔다. 옆 `stampDateShort` 와 같은 기준(브라우저 시각)으로 맞춘다.
+ */
+function localWallClock(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
 function stampDateShort(iso) {
   if (!iso) return '';
   const d = new Date(iso);
@@ -1233,8 +1246,8 @@ function ScheduleEditModal({
                       className="evc-sched-stamp"
                       data-testid={`evc-sched-modal-stamp-start-${id}`}
                     >
-                      {stampScheduleInputLine(rows[id]?.start, L)}
                       <span className="evc-sched-stamp-tag">{L.scheduleStampStart}</span>
+                      {stampScheduleInputLine(rows[id]?.start, L)}
                     </span>
                   </label>
                   <span className="evc-sched-modal-tilde">~</span>
@@ -1254,8 +1267,8 @@ function ScheduleEditModal({
                       className="evc-sched-stamp is-end"
                       data-testid={`evc-sched-modal-stamp-end-${id}`}
                     >
-                      {stampScheduleInputLine(rows[id]?.end, L)}
                       <span className="evc-sched-stamp-tag">{L.scheduleStampEnd}</span>
+                      {stampScheduleInputLine(rows[id]?.end, L)}
                     </span>
                   </label>
                 </div>
@@ -2629,7 +2642,7 @@ export default function EvalCycleHrCanvas({
                 step: (c.draftStep ?? 0) + 1,
                 total: WIZARD_STEP_COUNT,
                 // 시안 cycle-list.html — «2026-08-23(일) 18:20». 요일 문구가 없으면 종전 짧은 표기.
-                stamp: stampScheduleDateTime(String(c.draftSavedAt ?? ''), L) || stampDateShort(c.draftSavedAt),
+                stamp: stampScheduleDateTime(localWallClock(c.draftSavedAt), L) || stampDateShort(c.draftSavedAt),
               }),
               c.draftSavedByName,
             ]

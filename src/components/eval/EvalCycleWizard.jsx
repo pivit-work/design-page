@@ -11322,20 +11322,20 @@ export default function EvalCycleWizard({
                                 </span>
                               </div>
                               {/* [PW-1005] 입력 아래 한 줄 표기 — 일정 수정 창과 같은 줄·같은 글
-                                  («2026-05-10(일) 18:00 (한국 시각)» + 시작/마감 이름표). PW-2646 이 걷었던 줄을
+                                  (이름표 «마감» + «2026-05-10(일) 18:00 (한국 시각)» — 줄이 «(한국 시각)»으로 끝난다). PW-2646 이 걷었던 줄을
                                   기획 판단(2026-11-27 · HR 정책 §5.2.2 «확정 표기(필수)»)대로 되살렸다 — 서버가
                                   이 시각을 한국 시각으로 읽는다는 것을 넣는 자리에서 알린다. 값이 없으면 이름표만. */}
                               <span
                                 className={`evc-sched-stamp${field === 'end' ? ' is-end' : ''}`}
                                 data-testid={`evc-sched-stamp-${field}-${ph.id}`}
                               >
+                                <span className="evc-sched-stamp-tag">
+                                  {field === 'start' ? L.scheduleStampStart : L.scheduleStampEnd}
+                                </span>
                                 {stampScheduleInputLine(
                                   datePart(sc[field]) ? joinDateTime(datePart(sc[field]), timePart(sc[field], field)) : '',
                                   L,
                                 )}
-                                <span className="evc-sched-stamp-tag">
-                                  {field === 'start' ? L.scheduleStampStart : L.scheduleStampEnd}
-                                </span>
                               </span>
                             </div>
                             </Fragment>

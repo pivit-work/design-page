@@ -13619,8 +13619,9 @@ button.evm-ai-source {
   text-overflow: ellipsis;
 }
 /* PW-2115 — 마감도 시작과 같은 흐린 글씨. 바로 위 입력칸에 같은 날짜가 있어 초록 강조가 겹쳤다. */
+/* PW-1005 — 이름표를 값 앞에 둔다: 줄이 «… 18:00 (한국 시각)» 으로 끝나야 한다(기획서 «한 줄 표기 끝에»). */
 .evc-sched-stamp-tag {
-  margin-left: var(--spacing-xs);
+  margin-right: var(--spacing-xs);
   font-family: inherit;
   font-weight: 400;
   color: var(--text-tertiary);
