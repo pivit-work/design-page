@@ -73,7 +73,8 @@ export default function MemberCard({ member: rawMember, parentId, index, showWor
       }
     }
 
-    return { targetNodeId, insertIndex: insertIdx };
+    // 회사 카드 안으로 꺼낸 대표만큼 줄의 자리가 밀려 있다(OrgNode `data-index-offset` · PW-3874) — 사람 목록 자리로 되돌린다.
+    return { targetNodeId, insertIndex: insertIdx + (Number(bestList.dataset.indexOffset) || 0) };
   }, [parentId]);
 
   const handleDragMove = useCallback((ev, pos) => {
@@ -102,6 +103,8 @@ export default function MemberCard({ member: rawMember, parentId, index, showWor
 
   const handleMouseDown = (e) => {
     dragStartPos.current = { x: e.clientX, y: e.clientY };
+    // 회사 카드 안의 대표(rowOnly)는 끌지 않는다 — 끌면 카드 밖에 따로 선 대표가 남아 «카드는 하나다»가 깨진다(PW-3874).
+    if (rowOnly) return;
     onDown(e);
   };
 

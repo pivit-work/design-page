@@ -65,7 +65,11 @@ export function countMovedCards(root, positions) {
   let count = 0;
   const walk = (node) => {
     if (isMoved(node.id)) count += 1;
-    (node.members ?? []).forEach((_, i) => { if (isMoved(`${node.id}_member_${i}`)) count += 1; });
+    // 회사 카드 안으로 꺼낸 맨 앞 대표는 끌 수 없는 카드 내용이다(OrgNode · PW-3874) — 예전 대표 카드 자리에 남은 기억은 세지 않는다.
+    const members = node.members ?? [];
+    let skip = 0;
+    if (node.level === 'company') while (skip < members.length && members[skip].isCeo) skip++;
+    members.forEach((_, i) => { if (i >= skip && isMoved(`${node.id}_member_${i}`)) count += 1; });
     (Array.isArray(node.directReports) ? node.directReports : []).forEach((_, i) => {
       if (isMoved(`${node.id}__direct_member_${i}`)) count += 1;
     });
