@@ -907,7 +907,11 @@ function RefinementPanel({ memberId, memberName, L, load, onDecide, onRetry, rea
                 <span className="evrr-muted" data-testid={`evrr-refine-done-${item.answerId}`}>
                   {L.refineDecided}
                 </span>
-              ) : readOnly ? null : item.status === 'pending' && item.trialSkipped ? (
+              ) : readOnly ? null : item.status === 'pending' && !item.trialSkipped ? (
+                // PW-3836 — 다듬는 중인 리뷰는 서버가 승인·원문 유지·직접 수정을 모두 «검수할 리뷰가 아닙니다»로 거절한다.
+                // 늘 실패하는 버튼(그중 원문 유지는 확인 창까지)을 두지 않는다 — 위 «다듬는 중» 안내만.
+                null
+              ) : item.status === 'pending' && item.trialSkipped ? (
                 <div className="evl-lcp-foot">
                   <div className="evl-lcp-actions">
                     <Button
@@ -941,15 +945,19 @@ function RefinementPanel({ memberId, memberName, L, load, onDecide, onRetry, rea
                 </div>
               ) : (
                 <div className="evl-lcp-foot">
-                  {item.status === 'failed' && (
+                  {item.status === 'failed' && held.has(item.answerId) && (
+                    // 보류는 오류가 아니다 — 체험 AI 건너뜀 줄의 보류 안내와 같은 회색 메모
+                    <span className="evrr-refine-note" data-testid={`evrr-refine-held-${item.answerId}`}>
+                      {L.refineHeldNote}
+                    </span>
+                  )}
+                  {item.status === 'failed' && !held.has(item.answerId) && (
                     <span
                       className="evl-lcp-line is-error evrr-refine-failed"
                       data-testid={`evrr-refine-failed-${item.answerId}`}
                     >
                       <AlertIcon size={16} />
-                      <span className="evl-lcp-line-text">
-                        {held.has(item.answerId) ? L.refineHeldNote : L.refineFailedNote}
-                      </span>
+                      <span className="evl-lcp-line-text">{L.refineFailedNote}</span>
                     </span>
                   )}
                   <div className="evl-lcp-actions">
