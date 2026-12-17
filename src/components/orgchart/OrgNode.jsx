@@ -151,9 +151,10 @@ export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, 
         onToggle={() => collapse?.toggleCollapse(node.id)}
       >
         {cardCeos.length > 0 && (
-          // 대표를 누르면 그 사람의 퍼블릭 카드 — 회사 카드의 접기·끌기로 번지지 않게 여기서 멈춘다.
+          // 대표를 누르면 그 사람의 퍼블릭 카드 — 회사 카드 접기로 번지지 않게 누름은 여기서 멈춘다. 끌기는 막지 않는다:
+          // 대표 자리를 잡고 끌면 회사 카드가 통째로 끌린다(§5.4-B «끌 수 있는 카드 | 회사 루트 카드» · 대표 한 사람은 끌리지 않는다 — MemberCard rowOnly).
           // 대표 사이는 구분선뿐이고 연결선이 없다(서로의 상급자가 아니다). 보고선은 회사 카드 한 장에서 나간다(BezierConnectors).
-          <div className="company-ceo-row" data-testid="org-ceo-card" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+          <div className="company-ceo-row" data-testid="org-ceo-card" onClick={(e) => e.stopPropagation()}>
             {cardCeos.map((m, i) => (
               <MemberCard key={`${node.id}_ceo_${m.id ?? i}`} member={m} parentId={`${node.id}__ceo`} index={i} showWorkHours={showWorkHours} showVacation={showVacation} showGrade={showGrade} editMode={false} adminMode={adminMode} baseUrl={baseUrl} onMemberClick={onMemberClick} rowOnly />
             ))}
