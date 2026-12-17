@@ -36,7 +36,8 @@ const nameOf = (el) => {
   if (n.type === 'JSXMemberExpression') return n.property.name
   return ''
 }
-const TEXT_CALLS = /^(t|fmt|format\w*|\w*Label|\w*Text|String|Number)$/
+// 이름만으로 «글자»라 단정할 수 있는 것만 — tokenText() 처럼 칸을 그리는 함수도 Text 로 끝난다
+const TEXT_CALLS = /^(t|fmt|format[A-Z]\w*|String|Number)$/
 const isTextCall = (callee) =>
   (callee.type === 'Identifier' && TEXT_CALLS.test(callee.name)) ||
   (callee.type === 'MemberExpression' && !callee.computed && ['t', 'join', 'toLocaleString', 'toFixed'].includes(callee.property.name))
