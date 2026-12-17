@@ -80,7 +80,7 @@
  * @param {string}  [props.scrollTestId]    스크롤 틀 `data-testid`
  * @param {string}  [props.ariaLabel]
  */
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 /** 줄 수로 맞춘 틀 높이 + 가로 막대 두께(`--rt-hbar`, 막대가 없으면 0) — fitRows 표의 마지막 줄이 막대에 가리지 않게. */
 function withBar(maxHeight) {
@@ -140,12 +140,13 @@ export default function RosterTable({
      `--rt-view-w` 로 넘기면 `.rt-empty-pin` 이 그 폭으로 왼쪽에 붙어(sticky) 옆으로 밀어도 따라온다.
      부르는 쪽이 줄을 직접 그리는 표(`RosterTable.Empty` 를 children 에 둔 것)도 같은 값을 물려받는다. */
   const scrollRef = useRef(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el || scroll === 'none' || typeof ResizeObserver === 'undefined') return undefined;
     /* 줄 수로 높이를 맞춘 틀(fitRows)은 가로 막대 두께(틀 높이 − 안쪽 높이 − 위아래 선)를 `--rt-hbar` 로 넘겨 틀을 그만큼 늘린다.
        막대는 늘 보이게 10px 로 그리므로(roster-table.css) 그대로 두면 마지막 줄 아래 10px 이 막대에 가렸다(PW-3694).
-       표만 넓어지고 틀 크기는 그대로인 때도 있어 표도 함께 지켜본다. */
+       표만 넓어지고 틀 크기는 그대로인 때도 있어 표도 함께 지켜본다. 그리기 전에 재야(useLayoutEffect) 처음 열 때
+       마지막 줄이 한 장면 가렸다가 10px 늘며 아래 내용이 밀리지 않는다. */
     const sync = () => {
       el.style.setProperty('--rt-view-w', `${el.clientWidth}px`);
       if (!fitRows) return;
