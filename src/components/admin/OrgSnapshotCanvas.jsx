@@ -24,6 +24,7 @@ import Pagination from '../shared/Pagination.jsx';
 import LoadingState from '../shared/LoadingState.jsx';
 import Skeleton, { SkeletonList } from '../shared/Skeleton.jsx';
 import Select from '../shared/Select.jsx';
+import SearchSelect from '../shared/SearchSelect.jsx';
 import OrgChartTreeView from '../orgchart/OrgChartTreeView.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
 import { rowOpenProps, useRowFocusReturn } from '../shared/rowOpen.js';
@@ -117,9 +118,12 @@ const DEFAULT_LABELS = {
   asofSubtitle: '발령 이력을 되감아 그 시점의 명부를 재구성합니다',
   asofPresetLabel: '기준 시점',
   asofToday: '현재',
-  /** `{count}` 자리에 접힌 기록 시점 수가 들어간다. */
-  asofPresetMore: '더 보기 +{count}',
-  asofPresetLess: '접기',
+  // 시점 드롭다운(pivit-work PW-1546) — `{date}` 자리에 발령 기록 날짜
+  asofPresetPick: '기준 시점 고르기',
+  asofPresetGroupRecords: '발령 기록',
+  asofPresetGroupQuarters: '분기말',
+  asofPresetCustom: '직접 입력',
+  asofPresetRecordHint: '{date} 에 고정된 증빙 스냅샷입니다',
   asofShowComp: '보상 표시',
   asofBackToToday: '현재로 복귀',
   asofExport: '조직 스냅샷 CSV',
@@ -2669,72 +2673,67 @@ function StructureRevisionTable({ revisions, error, selectedVersion, labels, onO
 /* ════════════════════════════════════════════════════════════
  * 5. As Of — 시점별 조직 스냅샷 (타임머신)
  * ════════════════════════════════════════════════════════════ */
-/** 기록 시점 줄에 처음부터 보이는 버튼 수 — 정책서 «최신순 최대 3개». 넘치면 「더 보기」로 연다(PW-1438). */
-const ASOF_RECORD_PRESETS_VISIBLE = 3;
-
 /**
- * As Of 날짜 버튼 — 기록 시점 한 줄, 분기말 한 줄 (PW-1438).
+ * As Of 시점 드롭다운 — «기준 시점» 날짜 칸 바로 왼쪽 (pivit-work PW-1546 · org-snapshot-spec §5 «시점 선택 컨트롤» PW-1546 블록).
  *
- * 한 줄에 섞어 두면 날짜순도 종류도 안 읽히고, 기록이 쌓일수록 세 줄 넘게 번졌다.
- * 기록 시점은 최신 몇 개만 보이고 나머지는 「더 보기」로 연다. 고른 날짜가 접힌 쪽에
- * 있으면 그 버튼은 접어도 남긴다 — 지금 보는 시점이 화면에서 사라지면 안 된다.
- * 버튼 문구는 짧게(`label`), 자세한 내용은 말풍선(`detail`)으로 둔다.
- * `kind` 가 없는 프리셋은 기록 시점으로 친다(옛 호출부).
+ * 종전 칩 두 줄(PW-1438)은 날짜 칸과 함께 시점 고르는 자리가 두 군데로 보였다. 고를 수 있는 항목은 그대로다.
+ * - 펼친 모양: 묶음 `현재` · `발령 기록` · `분기말` 차례. 항목이 없는 묶음은 제목도 그리지 않는다.
+ *   발령 기록은 최신순 «전부»(목록 안 스크롤 · «최대 3개»는 칩 줄 자리를 아끼려던 값) — 날짜 아래에 설명을 작은 회색 글씨로.
+ * - 닫힌 모양: 고른 항목 이름(`현재` · `{날짜} · {설명}` · `{YYYY} Q{n} 분기말`). 목록에 없는 날짜(날짜 칸에 직접 넣음)면 `직접 입력`.
+ * - 고르면 그 날짜로 바로 바꾼다(호출부가 즉시 다시 조회한다).
+ * 커버리지 밖 항목은 호출부가 이미 걸렀다 — 비활성 항목을 남기면 «누르면 되는데 왜 안 되지»가 된다(§5).
+ * `kind` 가 없는 프리셋은 발령 기록으로 친다(옛 호출부). `description` 이 없으면 짧은 문구(`label`)로 닫힌 모양을 만든다.
  */
-function AsOfPresetRows({ presets, labels, asOfDate, isPast, today, onAsOfDateChange }) {
-  const [expanded, setExpanded] = useState(false);
+const ASOF_NOW_VALUE = 'asof-now';
+
+function AsOfPresetSelect({ presets, labels, asOfDate, isPast, today, onAsOfDateChange }) {
   const records = presets.filter((p) => p.kind !== 'quarter');
   const quarters = presets.filter((p) => p.kind === 'quarter');
-  const collapsedRecords = records.filter((p, i) => i < ASOF_RECORD_PRESETS_VISIBLE || p.date === asOfDate);
-  const shownRecords = expanded ? records : collapsedRecords;
-  // 「더 보기 +N」 은 접었을 때 실제로 숨는 수다 — 고른 날짜로 남긴 버튼은 세지 않는다.
-  const hiddenCount = records.length - collapsedRecords.length;
-  const canExpand = records.length > ASOF_RECORD_PRESETS_VISIBLE;
-
-  const chip = (p) => (
-    <Tooltip key={p.key} content={p.detail || undefined}>
-      <button
-        type="button"
-        data-testid={`asof-preset-${p.date}`}
-        className={`admin-snap-preset${asOfDate === p.date ? ' is-active' : ''}`}
-        onClick={() => onAsOfDateChange?.(p.date)}
-      >
-        {p.label}
-      </button>
-    </Tooltip>
-  );
+  const recordName = (p) => (p.description ? `${p.date} · ${p.description}` : p.label);
+  const group = (key, label) => ({ value: `group:${key}`, label, group: true });
+  const options = [
+    group('now', labels.asofToday),
+    { value: ASOF_NOW_VALUE, label: labels.asofToday },
+    ...(records.length > 0 ? [group('records', labels.asofPresetGroupRecords)] : []),
+    ...records.map((p) => ({
+      value: p.key,
+      label: p.description ? p.date : p.label,
+      description: p.description || undefined,
+      title: labels.asofPresetRecordHint ? String(labels.asofPresetRecordHint).replace('{date}', p.date) : undefined,
+    })),
+    ...(quarters.length > 0 ? [group('quarters', labels.asofPresetGroupQuarters)] : []),
+    ...quarters.map((p) => ({ value: p.key, label: p.label })),
+  ];
+  const picked = isPast ? presets.find((p) => p.date === asOfDate) : null;
+  const value = !isPast ? ASOF_NOW_VALUE : picked?.key ?? '';
+  const closed = !isPast
+    ? labels.asofToday
+    : !picked
+      ? labels.asofPresetCustom
+      : picked.kind === 'quarter'
+        ? picked.label
+        : recordName(picked);
 
   return (
-    <div className="admin-snap-preset-rows">
-      <div className="admin-snap-presets" data-testid="asof-preset-records">
-        <button
-          type="button"
-          className={`admin-snap-preset${!isPast ? ' is-active' : ''}`}
-          onClick={() => onAsOfDateChange?.(today)}
-        >
-          {labels.asofToday}
-        </button>
-        {shownRecords.map(chip)}
-        {canExpand && (hiddenCount > 0 || expanded) && (
-          <button
-            type="button"
-            className="admin-snap-preset-more"
-            aria-expanded={expanded}
-            data-testid="asof-preset-more"
-            onClick={() => setExpanded((v) => !v)}
-          >
-            {expanded
-              ? labels.asofPresetLess
-              : String(labels.asofPresetMore).replace('{count}', String(hiddenCount))}
-          </button>
-        )}
-      </div>
-      {quarters.length > 0 && (
-        <div className="admin-snap-presets" data-testid="asof-preset-quarters">
-          {quarters.map(chip)}
-        </div>
-      )}
-    </div>
+    <SearchSelect
+      className="tl-emp-input admin-snap-querybar-preset"
+      valueClassName="admin-snap-querybar-preset-value"
+      searchable={false}
+      value={value}
+      valueText={closed}
+      title={closed}
+      options={options}
+      aria-label={labels.asofPresetPick}
+      data-testid="asof-preset-select"
+      onChange={(v) => {
+        if (v === ASOF_NOW_VALUE) {
+          onAsOfDateChange?.(today);
+          return;
+        }
+        const p = presets.find((x) => x.key === v);
+        if (p) onAsOfDateChange?.(p.date);
+      }}
+    />
   );
 }
 
@@ -2765,11 +2764,11 @@ function AsOfSnapshotView({
   // 0명으로 그리면 «그날 아무도 없었다»는 없는 사실이 된다.
   const failed = !!error && !pending;
   // 아직 한 번도 응답이 없다(첫 로딩) — 표 자리에 8줄 뼈대. 날짜를 바꾼 재조회는 직전 명단을
-  // 흐리게 남긴다(아래 is-pending). 칩·날짜 칸은 어느 쪽이든 바로 누를 수 있다.
+  // 흐리게 남긴다(아래 is-pending). 시점 드롭다운·날짜 칸은 어느 쪽이든 바로 누를 수 있다.
   const firstLoad = pending && !meta && roster.length === 0;
   // pending — 고른 날짜의 응답이 아직 안 왔다. 화면에 남은 숫자는 **이전 날짜의 것**이라
   // 그대로 보이면 새 날짜의 값으로 읽힌다(PW-1248). 카드 값은 자리 표시로 바꾸고 명단은
-  // 흐리게 남긴다(정책 §3 「날짜 변경 재조회」 — 표를 비우지 않는다). 날짜 칸·칩은 그대로 둔다.
+  // 흐리게 남긴다(정책 §3 「날짜 변경 재조회」 — 표를 비우지 않는다). 날짜 칸·시점 드롭다운은 그대로 둔다.
   const isPast = !!asOfDate && asOfDate !== today;
   // 커버리지 하한은 prop 우선, 없으면 응답 메타. 옛 백엔드와 섞여도 화면이 죽지 않는다.
   const minDate = coverageFrom || meta?.coverageFrom || undefined;
@@ -2805,80 +2804,94 @@ function AsOfSnapshotView({
 
   return (
     <div className="admin-snap-stack">
-      {/* 조회 줄 — 한 줄(PW-3134): 제목 + 설명 · 보기 전환 · 보상 표시 · 기준 시점 · 버튼 */}
+      {/* 조회 줄 — 한 줄(PW-3134): 제목 + 설명 · 보기 전환 · 보상 표시 · 기준 시점 · 버튼.
+          제목 묶음과 조작 묶음 둘로 나눈다(PW-1546) — 시점 드롭다운이 더해져 자리가 모자라면 조작 묶음이 «통째로»
+          오른쪽 정렬된 채 다음 줄로 내려간다. 낱개로 꺾이면 CSV 버튼 하나만 아래 줄 왼쪽에 떨어졌다. */}
       <div className="admin-snap-querybar" data-testid="asof-querybar">
-        <span className="admin-snap-querybar-title">{labels.asofTitle}</span>
-        <span className="admin-snap-querybar-sub" title={labels.asofSubtitle}>{labels.asofSubtitle}</span>
-        <span className="admin-snap-querybar-spacer" />
-        {/* 보기 전환 — 조직 현황 탭의 세그먼트와 같은 부품(§9-F). 기준 시점 왼쪽 */}
-        {chart && (
-          <SegmentedControl
-            items={[
-              { value: 'roster', label: labels.asofViewRoster, testId: 'asof-view-roster' },
-              { value: 'chart', label: labels.asofViewChart, testId: 'asof-view-chart' },
-            ]}
-            value={asOfView}
-            onChange={(v) => onAsOfViewChange?.(v)}
-            ariaLabel={labels.asofViewLabel}
+        <div className="admin-snap-asof-head">
+          <span className="admin-snap-querybar-title">{labels.asofTitle}</span>
+          <span className="admin-snap-querybar-sub" title={labels.asofSubtitle}>{labels.asofSubtitle}</span>
+        </div>
+        <div className="admin-snap-asof-tools" data-testid="asof-querybar-tools">
+          {/* 보기 전환 — 조직 현황 탭의 세그먼트와 같은 부품(§9-F). 기준 시점 왼쪽 */}
+          {chart && (
+            <SegmentedControl
+              items={[
+                { value: 'roster', label: labels.asofViewRoster, testId: 'asof-view-roster' },
+                { value: 'chart', label: labels.asofViewChart, testId: 'asof-view-chart' },
+              ]}
+              value={asOfView}
+              onChange={(v) => onAsOfViewChange?.(v)}
+              ariaLabel={labels.asofViewLabel}
+            />
+          )}
+          <Checkbox
+            className="admin-snap-comp-toggle"
+            inputClassName="dp-check-input"
+            checked={!!showComp}
+            onChange={(e) => onShowCompChange?.(e.target.checked)}
+            label={labels.asofShowComp}
           />
-        )}
-        <Checkbox
-          className="admin-snap-comp-toggle"
-          inputClassName="dp-check-input"
-          checked={!!showComp}
-          onChange={(e) => onShowCompChange?.(e.target.checked)}
-          label={labels.asofShowComp}
-        />
-        <span className="admin-snap-querybar-label">{labels.asofPresetLabel}</span>
-        {/* 미래 시점은 재구성할 이력이 없다 — max 로 선택 자체를 막는다.
-            min 은 커버리지 하한 — 그 이전은 어떤 소스로도 재구성할 수 없다. */}
-        <DateInput
-          className="tl-emp-input admin-snap-querybar-date"
-          min={minDate}
-          max={today}
-          value={asOfDate}
-          onChange={(v) => onAsOfDateChange?.(v)}
-        />
-        {/* 조직도 보기에서만 — 모양은 옆 CSV 버튼 그대로(org-snapshot-spec §5-B «큰 조직»·«조직도 이미지» 행) */}
-        {showChart && (
-          <>
-            <Tooltip content={chartDisabled ? chartBlockedHint : undefined}>
-              <Button
-                variant="secondary"
-                data-testid="asof-chart-toggle-all"
-                disabled={chartDisabled}
-                onClick={() => chart.onToggleAll?.()}
-              >
-                {chart.allExpanded ? labels.asofChartCollapseAll : labels.asofChartExpandAll}
-              </Button>
-            </Tooltip>
-            <Tooltip content={chartDisabled ? chartBlockedHint : undefined}>
-              <Button
-                variant="secondary"
-                data-testid="asof-chart-image"
-                disabled={chartDisabled || !!chart.downloading}
-                aria-busy={chart.downloading || undefined}
-                onClick={() => chart.onDownloadImage?.()}
-              >
-                <DownloadGlyph size={16} />
-                {labels.asofChartImage}
-              </Button>
-            </Tooltip>
-          </>
-        )}
-        {/* 0행 CSV 를 내보내면 "그날 아무도 없었다" 는 문서가 밖으로 나간다 */}
-        {/* 툴팁 = C1 문구(제목 + 부문구) — TC-ADM-096 6단계 */}
-        <Tooltip content={isOut ? [labels.asofOutOfRangeTitle, labels.asofOutOfRangeBody].filter(Boolean).join(' ') : undefined}>
-          <Button
-            variant="secondary"
-            data-testid="asof-export"
-            disabled={isOut || failed || pending}
-            onClick={() => onExport?.()}
-          >
-            <DownloadGlyph size={16} />
-            {labels.asofExport}
-          </Button>
-        </Tooltip>
+          <span className="admin-snap-querybar-label">{labels.asofPresetLabel}</span>
+          {/* 시점 드롭다운 — 날짜 칸 바로 왼쪽(PW-1546). 커버리지 밖 항목은 호출부가 걸렀다(§5) */}
+          <AsOfPresetSelect
+            presets={presets}
+            labels={labels}
+            asOfDate={asOfDate}
+            isPast={isPast}
+            today={today}
+            onAsOfDateChange={onAsOfDateChange}
+          />
+          {/* 미래 시점은 재구성할 이력이 없다 — max 로 선택 자체를 막는다.
+              min 은 커버리지 하한 — 그 이전은 어떤 소스로도 재구성할 수 없다. */}
+          <DateInput
+            className="tl-emp-input admin-snap-querybar-date"
+            min={minDate}
+            max={today}
+            value={asOfDate}
+            onChange={(v) => onAsOfDateChange?.(v)}
+          />
+          {/* 조직도 보기에서만 — 모양은 옆 CSV 버튼 그대로(org-snapshot-spec §5-B «큰 조직»·«조직도 이미지» 행) */}
+          {showChart && (
+            <>
+              <Tooltip content={chartDisabled ? chartBlockedHint : undefined}>
+                <Button
+                  variant="secondary"
+                  data-testid="asof-chart-toggle-all"
+                  disabled={chartDisabled}
+                  onClick={() => chart.onToggleAll?.()}
+                >
+                  {chart.allExpanded ? labels.asofChartCollapseAll : labels.asofChartExpandAll}
+                </Button>
+              </Tooltip>
+              <Tooltip content={chartDisabled ? chartBlockedHint : undefined}>
+                <Button
+                  variant="secondary"
+                  data-testid="asof-chart-image"
+                  disabled={chartDisabled || !!chart.downloading}
+                  aria-busy={chart.downloading || undefined}
+                  onClick={() => chart.onDownloadImage?.()}
+                >
+                  <DownloadGlyph size={16} />
+                  {labels.asofChartImage}
+                </Button>
+              </Tooltip>
+            </>
+          )}
+          {/* 0행 CSV 를 내보내면 "그날 아무도 없었다" 는 문서가 밖으로 나간다 */}
+          {/* 툴팁 = C1 문구(제목 + 부문구) — TC-ADM-096 6단계 */}
+          <Tooltip content={isOut ? [labels.asofOutOfRangeTitle, labels.asofOutOfRangeBody].filter(Boolean).join(' ') : undefined}>
+            <Button
+              variant="secondary"
+              data-testid="asof-export"
+              disabled={isOut || failed || pending}
+              onClick={() => onExport?.()}
+            >
+              <DownloadGlyph size={16} />
+              {labels.asofExport}
+            </Button>
+          </Tooltip>
+        </div>
       </div>
       {/* 상시 캡션 — 경계를 만난 뒤 알리면 늦다(정책 §2-1) */}
       {labels.asofCoverageCaption && (
@@ -2886,17 +2899,6 @@ function AsOfSnapshotView({
           {labels.asofCoverageCaption}
         </div>
       )}
-
-      {/* 프리셋 — 커버리지 밖 칩은 호출부에서 걸러진다. 비활성 칩을 남기면
-          "누르면 되는데 왜 안 되지" 가 되므로 아예 렌더하지 않는다(§5). */}
-      <AsOfPresetRows
-        presets={presets}
-        labels={labels}
-        asOfDate={asOfDate}
-        isPast={isPast}
-        today={today}
-        onAsOfDateChange={onAsOfDateChange}
-      />
 
       {/* 타임머신 배너 — 앰버는 여기에만. C1 은 중립 톤이다(§5-A) */}
       {isPast && !isOut && !failed && (

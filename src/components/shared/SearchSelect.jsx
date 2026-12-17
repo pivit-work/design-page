@@ -31,6 +31,7 @@ const WORDS = {
  *  - options: [{ value, label, subLabel?, depth?, pathLabel?, searchText?, group?, disabled?, keep? }]
  *      searchText — 보이지 않고 찾기에만 쓰는 글(searchOptions.js).
  *      subLabel — 이름 옆에 옅게 붙는 보조 글(타임라인 드롭다운에서 왔다).
+ *      title — 줄에 마우스를 올리면 보일 말(As Of 시점 드롭다운 «{날짜} 에 고정된 증빙 스냅샷입니다» · pivit-work PW-1546). 없으면 pathLabel.
  *      description — 이름 «아래» 옅은 한 줄(휴가 종류 «한 줄 설명» · pivit-work PW-2862). 찾기에도 쓰려면 searchText 에 같이 넣는다.
  *      person — { name, photo?, color? } 를 주면 그 줄을 사람 줄(`PersonPickRow` · 1on1 «매니저 지정» 후보 줄 · PW-3375)로
  *        그린다. 보조 글은 `subLabel`. 사람 줄 스타일(one-on-one.css)은 소비자가 끌어온다.
@@ -300,7 +301,7 @@ export default function SearchSelect({
                   aria-posinset={at >= 0 ? at + 1 : undefined}
                   aria-setsize={at >= 0 ? pickable.length : undefined}
                   disabled={o.disabled}
-                  title={o.pathLabel || undefined}
+                  title={o.title || o.pathLabel || undefined}
                   className={`dp-search-select-item${isSel ? ' is-selected' : ''}${isActive ? ' is-active' : ''}`}
                   // 계층(조직)은 한 단계 12px 들여쓴다 — 직원 관리 필터와 같은 규칙. 검색 중엔 경로로 보인다.
                   style={!searching && o.depth ? { paddingLeft: 10 + o.depth * 12 } : undefined}
