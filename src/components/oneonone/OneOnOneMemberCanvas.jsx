@@ -24,6 +24,7 @@ import { isEnterKey } from '../shared/enterKey.js';
 // 렌더 때만 부르는 함수·상수라 순환이 문제 되지 않는다.
 import { CapabilityCard, CAP_COLS, SummaryFigures } from './DoneOneOnOneView.jsx';
 import ReadinessBadge from './ReadinessBadge.jsx';
+import useFlashFocus from '../shared/useFlashFocus.js';
 
 /**
  * 1on1 멤버(구성원) 뷰 — READY / LIVE / DONE / HISTORY 통합 캔버스.
@@ -2023,7 +2024,7 @@ function ResultScreen({ session, manager, avatar, renderAvatar, L, icons, baseUr
  *
  * 코칭 지표(발화 비율·반복 패턴·대화 분석)는 여기 넣지 않는다 — 멤버 공개 범위 밖이다.
  */
-function HistoryDetail({ session, manager, avatar, renderAvatar, L, icons, baseUrl, formatDate, formatDuration, onBack, feedbackEvidence, renderRecordingPlayer, historyNotes, capabilityRowsOf, deadlineOf }) {
+function HistoryDetail({ session, manager, avatar, renderAvatar, L, icons, baseUrl, formatDate, formatDuration, onBack, feedbackEvidence, renderRecordingPlayer, historyNotes, capabilityRowsOf, deadlineOf, focusActionId = null, onActionFocusDone }) {
   // 지난 회차는 지금 매니저가 아니라 **그때 그 매니저**의 것이다 (PW-211).
   const host = hostOf(session, manager);
   const hostAvatar = renderAvatar
@@ -2033,6 +2034,8 @@ function HistoryDetail({ session, manager, avatar, renderAvatar, L, icons, baseU
   // 근거 발췌 → 전문 딥링크 (PW-103 이 대상이 없어 남겨 둔 것).
   // 여기는 풀버전이라 전문이 늘 펼쳐져 있다 — 결과 탭과 배선만 공유한다(PW-327).
   const transcript = useTranscriptJump(session);
+  // 액션 아이템 화면에서 이 회차의 할 일 제목을 눌러 왔으면 그 줄로 내려가 1.5초 강조한다 (PW-1356).
+  const [actionFocusRef, actionHitKey] = useFlashFocus(focusActionId, onActionFocusDone);
 
   const okrSnapshot = session.aiBriefing?.okrStatus ?? [];
   const blockers = session.aiBriefing?.unresolvedBlockers ?? [];
@@ -2141,7 +2144,7 @@ function HistoryDetail({ session, manager, avatar, renderAvatar, L, icons, baseU
           collapsible={false}
           badge={<DpStatusBadge className="ono-start-topic-badge">{session.actionItems.length}{L.count}</DpStatusBadge>}
         >
-          <div className="ono-mem-table">
+          <div className="ono-mem-table" ref={actionFocusRef}>
             <ColHeads
               cols={deadlineOf ? [L.colContent, L.colAssignee, L.colDeadline, L.colStatus] : [L.colContent, L.colAssignee, L.colStatus]}
               className={deadlineOf ? 'has-due' : ''}
@@ -2149,7 +2152,7 @@ function HistoryDetail({ session, manager, avatar, renderAvatar, L, icons, baseU
             {/* 지난 회의록은 읽기 전용이다 — 눌러도 완료가 바뀌지 않는다 (PW-1638, 기획 §10.3).
                 메모와 달리 30일 안이어도 열지 않는다(PW-575 · 2026-10-25). */}
             {session.actionItems.map((item) => (
-              <div className={`ono-mem-row${deadlineOf ? ' has-due' : ''}`} key={item.id}>
+              <div className={`ono-mem-row${deadlineOf ? ' has-due' : ''}${actionHitKey === String(item.id) ? ' is-hit' : ''}`} key={item.id} data-focus-key={item.id}>
                 <span className="ono-mem-cell">{item.text}</span>
                 <span className="ono-mem-cell is-sub">{ownerLabelOf(item, L)}</span>
                 {/* 마감 — 1on1 결과·액션 아이템 화면과 같은 배지 (PW-2471 · oneonone-spec §7) */}
@@ -2177,7 +2180,7 @@ function HistoryDetail({ session, manager, avatar, renderAvatar, L, icons, baseU
   );
 }
 
-function HistoryScreen({ sessions, session, onCurrentOpen, manager, avatar, renderAvatar, L, icons, baseUrl, formatDate, formatDuration, healthColor, healthBg, healthBorder, feedbackEvidence, onHistorySelect, renderRecordingPlayer, historyNotes, capabilityRowsOf, openSessionId, deadlineOf }) {
+function HistoryScreen({ sessions, session, onCurrentOpen, manager, avatar, renderAvatar, L, icons, baseUrl, formatDate, formatDuration, healthColor, healthBg, healthBorder, feedbackEvidence, onHistorySelect, renderRecordingPlayer, historyNotes, capabilityRowsOf, openSessionId, focusActionId, onActionFocusDone, deadlineOf }) {
   const [selectedId, setSelectedId] = useState(null);
   const done = sessions.filter((s) => s.status === 'done');
   const selected = done.find((s) => s.id === selectedId);
@@ -2219,6 +2222,8 @@ function HistoryScreen({ sessions, session, onCurrentOpen, manager, avatar, rend
         historyNotes={historyNotes}
         capabilityRowsOf={capabilityRowsOf}
         deadlineOf={deadlineOf}
+        focusActionId={selected.id === openSessionId ? focusActionId : null}
+        onActionFocusDone={onActionFocusDone}
       />
     );
   }
@@ -2392,6 +2397,12 @@ export default function OneOnOneMemberCanvas({
    */
   openSessionId = null,
   /**
+   * `openSessionId` 회차 회의록에서 짚을 할 일 id (pivit-work PW-1356) — 액션 아이템 화면에서 할 일 제목을 눌러 왔을 때.
+   * 그 줄로 내려가 1.5초 강조한 뒤 `onActionFocusDone` 을 부른다(한 번만). 다른 회차를 열면 하지 않는다.
+   */
+  focusActionId = null,
+  onActionFocusDone,
+  /**
    * 탭 줄 **위**에 서는 안내 띠 자리 (PW-1718) — 팀원 녹음 안내·동의 띠를 소비처가 넣는다.
    *
    * 캔버스 밖에 두면 본문(가운데 좁은 칸)과 달리 화면 끝까지 펼쳐져서, 같은 칸 안에 세운다.
@@ -2467,6 +2478,8 @@ export default function OneOnOneMemberCanvas({
           historyNotes={historyNotes}
           capabilityRowsOf={capabilityRowsOf}
           openSessionId={openSessionId}
+          focusActionId={focusActionId}
+          onActionFocusDone={onActionFocusDone}
           deadlineOf={deadlineOf}
         />
       )}

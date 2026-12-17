@@ -7,6 +7,7 @@ import { CheckGlyph, CloseGlyph } from '../shared/lineIcons.jsx';
 import DatePickerPopover from '../timeline/DatePickerPopover.jsx';
 import ActionPersonPopover from './ActionPersonPopover.jsx';
 import MeetingDiscussionFigures from './MeetingDiscussionFigures.jsx';
+import useFlashFocus from '../shared/useFlashFocus.js';
 
 /**
  * MeetingRecordContent — 회의 종료 후 "생성된 회의록" 본문.
@@ -238,6 +239,10 @@ export default function MeetingRecordContent({
   // 회의록을 아직 만들지 않은 회의 (PW-1832) — 요약·주요 논의·결정 사항·액션 아이템 섹션을 그리지 않는다.
   // 만들지 않은 것을 빈 섹션으로 보이지 않는다. 머리·메타·headerExtra 는 그대로다. 기본은 지금처럼 다 그린다.
   minutesHidden = false,
+  // 짚을 액션 아이템 줄의 순번 (pivit-work PW-1356) — 액션 아이템 화면에서 할 일 제목을 눌러 이 창이 열렸을 때.
+  // 그 줄을 창 가운데로 내리고 1.5초 파랑으로 강조한 뒤 onActionFocusDone 을 부른다(한 번만). 없으면 아무것도 안 한다.
+  focusActionIndex = null,
+  onActionFocusDone,
   // 회의 담당자가 요약을 고친다 (PW-2435 · review §3.4) — true 면 요약 칸이 입력칸이다. 칸을 벗어나면 바뀐 글로
   // onSummarySave(value) 를 부르고, 그 프로미스로 「저장 중...」·「저장됨 ✓」(labels.summarySaving·summarySaved)를 그린다.
   // 실패 안내는 caller 가 띄운다. summaryMaxLength 에 닿으면 막고 labels.summaryTooLong 을, 비우면 labels.summaryEmpty 를 보인다.
@@ -261,6 +266,7 @@ export default function MeetingRecordContent({
   // controlled/uncontrolled 패턴: prop 이 주어지면 prop 이 원천, 아니면 내부 state.
   const [internalActions, setInternalActions] = useState([]);
   const actions = actionItems ?? internalActions;
+  const [actionFocusRef, actionHitKey] = useFlashFocus(focusActionIndex, onActionFocusDone);
   // { idx, field: 'person' | 'date', rect, el } | null
   const [openPicker, setOpenPicker] = useState(null);
   // 갓 추가된 항목의 인덱스 — title input 의 ref callback 이 마운트 시 한 번
@@ -429,9 +435,9 @@ export default function MeetingRecordContent({
           <EmptyBox>{labels.actionItemsEmpty}</EmptyBox>
         )}
         {/* 퇴사 등 상태 표시가 있는 목록만 담당자 칸을 함께 넓힌다(pivit-work PW-2501) — 줄마다 넓히면 아바타 세로줄이 어긋난다. */}
-        <ul className={`mtg-record-action-list${actions.some((a) => a.person && a.personMark) ? ' has-person-mark' : ''}`}>
+        <ul ref={actionFocusRef} className={`mtg-record-action-list${actions.some((a) => a.person && a.personMark) ? ' has-person-mark' : ''}`}>
           {actions.map((a, idx) => (
-            <li key={idx} className="mtg-record-action-item">
+            <li key={idx} data-focus-key={idx} className={`mtg-record-action-item${actionHitKey === String(idx) ? ' is-hit' : ''}`}>
               <Tooltip content={readOnly ? readOnlyHint : undefined} className="mtg-record-action-title-tip">
               <input
                 type="text"

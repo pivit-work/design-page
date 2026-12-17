@@ -24,6 +24,7 @@ import Spinner from '../shared/Spinner.jsx';
 import Checkbox from '../shared/Checkbox.jsx';
 import TextInput from '../shared/TextInput.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
+import useFlashFocus from '../shared/useFlashFocus.js';
 
 /**
  * 매니저 **DONE 단계** 뷰 (PW-430).
@@ -956,9 +957,11 @@ function SentimentCard({ session, L, icons, baseUrl }) {
 }
 
 /** 액션아이템 — 체크 토글 + 수동 추가 (policy §6.3). */
-function ActionItemsCard({ session, L, icons, baseUrl, actions }) {
+function ActionItemsCard({ session, L, icons, baseUrl, actions, focusActionId = null, onActionFocusDone }) {
   const [draft, setDraft] = useState('');
   const items = session.actionItems ?? [];
+  // 액션 아이템 화면에서 이 할 일 제목을 눌러 왔으면 그 줄로 내려가 1.5초 강조한다 (pivit-work PW-1356).
+  const [focusRef, focusHitKey] = useFlashFocus(focusActionId, onActionFocusDone);
   const doneCount = items.filter((a) => a.done).length;
 
   const submit = () => {
@@ -983,14 +986,14 @@ function ActionItemsCard({ session, L, icons, baseUrl, actions }) {
       {items.length === 0 ? (
         <p className="ono-mem-hint ono-mem-center">{L.actionEmpty}</p>
       ) : (
-        <div className="ono-done-actions">
+        <div className="ono-done-actions" ref={focusRef}>
           {items.map((item) => (
             // 네모는 같은 화면 「대화 원문도 함께 공개」와 같은 공용 체크박스(PW-1901). 줄 모양은
             // 이 카드 것이라 className 으로 넘기고, 줄 어디를 눌러도 켜지게 글씨·딱지를 이름표 안에 둔다.
             // 딱지 셋(16954:15913): 담당(매니저 초록 · 멤버 파랑) · 기한(회색) · AI 가 뽑은 항목(보라).
-            <div data-testid="ono-done-action" key={item.id}>
+            <div data-testid="ono-done-action" key={item.id} data-focus-key={item.id}>
               <Checkbox
-                className={`ono-done-action${item.done ? ' is-done' : ''}`}
+                className={`ono-done-action${item.done ? ' is-done' : ''}${focusHitKey === String(item.id) ? ' is-hit' : ''}`}
                 inputClassName="dp-check-input"
                 checked={!!item.done}
                 onChange={() => actions?.onToggle?.(item.id)}
@@ -1794,6 +1797,10 @@ export default function DoneOneOnOneView({
   /** `(key, value) => void` — 넘기면 DONE 칸을 눌러 1~5 를 고칠 수 있다. 안 넘기면 읽기 전용. */
   onCapabilityChange,
   onBack,
+  /** 짚을 할 일 id (pivit-work PW-1356) — 액션 아이템 화면에서 이 할 일 제목을 눌러 왔을 때.
+   *  액션아이템 칸의 그 줄로 내려가 1.5초 강조한 뒤 onActionFocusDone 을 부른다(한 번만). */
+  focusActionId = null,
+  onActionFocusDone,
 }) {
   const L = mergeLabels(DEFAULT_LABELS, labels);
   // 피드백 편집 중인가. 훅이라 이른 반환보다 위에 둔다.
@@ -2017,6 +2024,8 @@ export default function DoneOneOnOneView({
             icons={I}
             baseUrl={baseUrl}
             actions={actions}
+            focusActionId={focusActionId}
+            onActionFocusDone={onActionFocusDone}
           />
 
           <NextMemoCard

@@ -2912,6 +2912,13 @@ button.ono-add-modal-input { cursor: pointer; }
 .ono-mem-row.has-due { grid-template-columns: 1fr 80px 110px 110px; }
 .ono-mem-row.is-clickable { cursor: pointer; }
 .ono-mem-row.is-muted { opacity: .7; }
+/* 액션 아이템 화면에서 할 일 제목을 눌러 건너온 줄 — 1.5초만 짚는다 (pivit-work PW-1356). 값은
+   `.ono-mem-transcript-line.is-hit` 와 같다. 줄 자리를 밀지 않게 테두리 대신 바깥 그림자로 둘레를 그린다. */
+.ono-mem-row.is-hit {
+  border-radius: 6px;
+  background: var(--utility-blue-50);
+  box-shadow: 0 0 0 6px var(--utility-blue-50), 0 0 0 7px var(--utility-blue-200);
+}
 .ono-mem-col-head {
   font-size: 11px;
   font-weight: 600;
@@ -4541,6 +4548,12 @@ button.ono-add-modal-input { cursor: pointer; }
   cursor: pointer;
 }
 .ono-done-action.is-done { background: var(--bg-secondary); }
+/* 액션 아이템 화면에서 할 일 제목을 눌러 건너온 줄 — 1.5초만 짚는다 (pivit-work PW-1356).
+   값은 1on1 근거 발췌 → 대화 원문 강조(`.ono-mem-transcript-line.is-hit`)와 같다. 이 줄은 이미 1px 테두리가 있어 색만 바꾼다. */
+.ono-done-action.is-hit {
+  border-color: var(--utility-blue-200);
+  background: var(--utility-blue-50);
+}
 .ono-done-action.is-done .ono-done-action-text {
   text-decoration: line-through;
   color: var(--text-tertiary);

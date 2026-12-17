@@ -773,6 +773,15 @@
   align-items: center;
   gap: 12px;
   padding: 6px 0;
+  border-radius: 6px;
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+/* 액션 아이템 화면에서 할 일 제목을 눌러 건너온 줄 — 1.5초만 짚는다 (pivit-work PW-1356).
+   값은 1on1 근거 발췌 → 대화 원문 강조(`.ono-mem-transcript-line.is-hit`)와 같다. 줄 자리를 밀지 않게
+   테두리 대신 바깥 그림자로 둘레를 그린다. */
+.mtg-record-action-item.is-hit {
+  background: var(--utility-blue-50);
+  box-shadow: 0 0 0 6px var(--utility-blue-50), 0 0 0 7px var(--utility-blue-200);
 }
 /* 읽기 전용일 때 안내 말풍선(Tooltip)이 입력칸을 감싸도 줄의 남은 폭을 그대로 채운다 */
 .dp-tip-wrap.mtg-record-action-title-tip { flex: 1; min-width: 0; }
