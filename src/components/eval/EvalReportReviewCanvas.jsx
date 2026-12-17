@@ -953,18 +953,22 @@ function RefinementPanel({ memberId, memberName, L, load, onDecide, onRetry, rea
                     </span>
                   )}
                   <div className="evl-lcp-actions">
-                    <Button
-                      variant="secondary"
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => {
-                        setDraft(item.refinedText ?? item.originalText);
-                        setEditing(item.answerId);
-                      }}
-                      data-testid={`evrr-refine-edit-${item.answerId}`}
-                    >
-                      {L.refineEdit}
-                    </Button>
+                    {/* PW-3836 — 정제 실패의 선택은 §8.5 «재시도 · 원문 그대로 발송 · 발송 보류» 셋이다. 서버도 정제 실패의
+                        직접 수정을 거절한다(eval-peer-tone-refinement.ts assertDecidable) — 늘 실패하는 버튼을 두지 않는다. */}
+                    {item.status !== 'failed' && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={busy}
+                        onClick={() => {
+                          setDraft(item.refinedText ?? item.originalText);
+                          setEditing(item.answerId);
+                        }}
+                        data-testid={`evrr-refine-edit-${item.answerId}`}
+                      >
+                        {L.refineEdit}
+                      </Button>
+                    )}
                     <Button
                       variant="secondary"
                       size="sm"
