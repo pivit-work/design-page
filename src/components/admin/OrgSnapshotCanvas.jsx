@@ -153,6 +153,7 @@ const DEFAULT_LABELS = {
   asofGoToCoverage: '기록 시작일로 이동',
   asofEmptyFact: '이 시점에 재직 중인 구성원이 없습니다',
   asofFixedCopy: '증빙 고정본',
+  asofCeoBadge: '대표',
   asofFixedCopyHint: '이 날짜에 고정된 값입니다',
   asofCards: {
     total: '그 시점 재직',
@@ -429,7 +430,7 @@ const REHIRE_KEPT_COLUMNS = new Set(['name', 'nickname', 'displayName', 'email',
 /** 명단을 받는 동안 표 자리 — 머리 줄 + 회색 줄 3개(회사 자산 목록 로딩과 같은 꼴 · PW-3216). 열은 받은 뒤와 같다. */
 const ROSTER_SKELETON_ROWS = [0, 1, 2];
 
-function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, rowBadge, extraColumns = [], baseColumns, loading = false, failure = null }) {
+function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, rowBadge, ceoBadge = null, extraColumns = [], baseColumns, loading = false, failure = null }) {
   // 기록 없는 재입사 전 기간 줄의 빈 칸 — 왜 비었는지(asof 정책 E29). 조직 현황 지난 조회일 명단도 같은 줄이다.
   // 서버가 비운 칸(발령성 칸·매니저·입사일·확정등급·연봉)에만 — 그대로 두는 칸과 양식 열은 다른 이유로 빈다.
   const extraKeys = new Set(extraColumns.map((c) => c.key));
@@ -525,6 +526,10 @@ function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, 
                   (r[c] ?? null) === null || r[c] === ''
                     ? <span className="admin-snap-roster-dash" />
                     : r[c]
+                )}
+                {/* 그날의 대표(`isCeo`) — 조직도 카드와 같은 «대표» 배지(As Of 정책 E10 · PW-3849). 앱이 `ceoBadge` 를 넘긴 표에서만. */}
+                {c === 'name' && ceoBadge && r.isCeo === true && (
+                  <StatusBadge className="role-badge role-badge-ceo">{ceoBadge}</StatusBadge>
                 )}
                 {/* 고정본에 없어 입사일 · 퇴사일로 더한 줄(`fixedCopy: false`)은 재구성 값이라 배지를 달지 않는다(PW-3575 · As Of 정책 배지 행) */}
                 {c === 'name' && rowBadge && r.fixedCopy !== false && (
@@ -3035,6 +3040,7 @@ function AsOfSnapshotView({
             onMemberClick={onRosterMemberClick}
             extraColumns={rosterExtraColumns}
             baseColumns={rosterColumns}
+            ceoBadge={labels.asofCeoBadge}
             rowBadge={fromFixedCopy ? {
               label: labels.asofFixedCopy,
               title: labels.asofFixedCopyHint,
