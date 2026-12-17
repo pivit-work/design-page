@@ -474,7 +474,7 @@ export default function MeetingRecordContent({
           <EmptyBox>{labels.actionItemsEmpty}</EmptyBox>
         )}
         {/* 퇴사 등 상태 표시가 있는 목록만 담당자 칸을 함께 넓힌다(pivit-work PW-2501) — 줄마다 넓히면 아바타 세로줄이 어긋난다. */}
-        <ul ref={actionFocusRef} className={`mtg-record-action-list${actions.some((a) => a.person && a.personMark) ? ' has-person-mark' : ''}${stateClass}`}>
+        <ul ref={actionFocusRef} className={`mtg-record-action-list${actions.some((a) => a.person && a.personMark) ? ' has-person-mark' : ''}${actions.length > 0 ? stateClass : ''}`}>
           {actions.map((a, idx) => (
             <li key={idx} data-focus-key={idx} className={`mtg-record-action-item${actionHitKey === String(idx) ? ' is-hit' : ''}`}>
               <Tooltip content={readOnly ? readOnlyHint : undefined} className="mtg-record-action-title-tip">
