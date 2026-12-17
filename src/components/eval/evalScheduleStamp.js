@@ -31,6 +31,20 @@ export function stampScheduleDateTime(value, labels) {
 }
 
 /**
+ * 입력 아래 한 줄 표기 [PW-1005] — `2026-05-10T18:00` → `2026-05-10(일) 18:00 (한국 시각)`.
+ * 서버는 단계 일정을 넣은 사람이 어디 있든 한국 시각으로 읽는다(알림 문구 `{dueDate} (한국 시각)` 과
+ * 같은 말). 꼬리 글은 `labels.scheduleStampTimezone`. 값이 없거나 깨지면 꼬리도 붙이지 않고 빈 글이다
+ * (PW-3479 — 값 자리는 공란). 위자드 3단계 · 사이클 관리 «단계별 일정» 탭 · 일정 수정 창이 이것 하나를 쓴다.
+ * 일정 변경 확인 창 · 평가지 잠김 안내처럼 «입력 아래»가 아닌 곳은 `stampScheduleDateTime` 그대로다.
+ */
+export function stampScheduleInputLine(value, labels) {
+  const stamp = stampScheduleDateTime(value, labels);
+  if (!stamp) return '';
+  const tz = labels?.scheduleStampTimezone;
+  return tz ? `${stamp} ${tz}` : stamp;
+}
+
+/**
  * 날짜 하나의 요일 글자 — `2027-07-01` → `목` (PW-2646). 3단계 날짜 칸 안에 «(목)»으로 붙인다.
  * 칸 밑에 값을 한 번 더 적던 줄(위 표기)을 걷어 내면서 요일만 칸 안으로 옮겼다. 형식이 깨지면 빈 글.
  */

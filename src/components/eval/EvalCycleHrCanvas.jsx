@@ -17,7 +17,7 @@ import EvalProgressBar from './EvalProgressBar.jsx';
 import { cycleListTab } from './evalCycleListTab.js';
 import { ChevronDownIcon, ChevronUpIcon, PauseIcon, PlayIcon } from './evalIcons.jsx';
 import { CheckGlyph, PlusGlyph } from '../shared/lineIcons.jsx';
-import { stampScheduleDateTime } from './evalScheduleStamp.js';
+import { stampScheduleDateTime, stampScheduleInputLine } from './evalScheduleStamp.js';
 import {
   countRemindersBeforePhaseStart,
   isPastScheduleEnd,
@@ -1233,7 +1233,7 @@ function ScheduleEditModal({
                       className="evc-sched-stamp"
                       data-testid={`evc-sched-modal-stamp-start-${id}`}
                     >
-                      {stampScheduleDateTime(rows[id]?.start, L)}
+                      {stampScheduleInputLine(rows[id]?.start, L)}
                       <span className="evc-sched-stamp-tag">{L.scheduleStampStart}</span>
                     </span>
                   </label>
@@ -1254,7 +1254,7 @@ function ScheduleEditModal({
                       className="evc-sched-stamp is-end"
                       data-testid={`evc-sched-modal-stamp-end-${id}`}
                     >
-                      {stampScheduleDateTime(rows[id]?.end, L)}
+                      {stampScheduleInputLine(rows[id]?.end, L)}
                       <span className="evc-sched-stamp-tag">{L.scheduleStampEnd}</span>
                     </span>
                   </label>

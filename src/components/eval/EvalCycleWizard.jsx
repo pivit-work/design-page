@@ -54,7 +54,7 @@ import {
   UsersGlyph,
 } from '../shared/lineIcons.jsx';
 // [PW-435 ①] 위자드 3단계와 사이클 목록 일정 수정 창이 같은 표기를 쓴다.
-import { weekdayOfIsoDate } from './evalScheduleStamp.js';
+import { weekdayOfIsoDate, stampScheduleInputLine } from './evalScheduleStamp.js';
 import { pickParticle } from '../shared/koreanParticle.js';
 // [PW-614] 지난 날짜 판정도 두 화면이 같은 것을 쓴다.
 import {
@@ -11321,6 +11321,22 @@ export default function EvalCycleWizard({
                                   />
                                 </span>
                               </div>
+                              {/* [PW-1005] 입력 아래 한 줄 표기 — 일정 수정 창과 같은 줄·같은 글
+                                  («2026-05-10(일) 18:00 (한국 시각)» + 시작/마감 이름표). PW-2646 이 걷었던 줄을
+                                  기획 판단(2026-11-27 · HR 정책 §5.2.2 «확정 표기(필수)»)대로 되살렸다 — 서버가
+                                  이 시각을 한국 시각으로 읽는다는 것을 넣는 자리에서 알린다. 값이 없으면 이름표만. */}
+                              <span
+                                className={`evc-sched-stamp${field === 'end' ? ' is-end' : ''}`}
+                                data-testid={`evc-sched-stamp-${field}-${ph.id}`}
+                              >
+                                {stampScheduleInputLine(
+                                  datePart(sc[field]) ? joinDateTime(datePart(sc[field]), timePart(sc[field], field)) : '',
+                                  L,
+                                )}
+                                <span className="evc-sched-stamp-tag">
+                                  {field === 'start' ? L.scheduleStampStart : L.scheduleStampEnd}
+                                </span>
+                              </span>
                             </div>
                             </Fragment>
                           ))}
