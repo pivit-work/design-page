@@ -16,9 +16,12 @@ import { isWheelTakenByChrome } from './pageOnlyWheel.js';
  * 휠이 페이지 스크롤이어야 하는 곳이 쓴다 — 휠을 줌에 쓰면 판 위에서 페이지가 안 내려간다
  * (pivit-work 스쿼드 그림 보기 · screen-org-chart-squad.policy.md §5-6).
  *
+ * `plainWheelScroll` — 집기(Ctrl + 휠)만 확대하고 일반 휠은 가로채지 않는다(판 · 페이지가 스크롤). `wheelHold` 가 «쉬라»고 한 일반 휠은
+ * 막기만 한다 — 스쿼드 «그림» «연결» 판의 «창 먼저, 그다음 판 · 페이지 스크롤»(기획 §5.1 «대상» · pivit-work PW-3454 12-17).
+ *
  * `anchorSelector` — 판 안의 카드. 집다가 멎을 때 집은 자리에서 가장 가까운 카드를 화면 제자리에 붙든다(안 주면 판 안 그림의 왼쪽 위).
  */
-export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 3, wheelZoom = true, wheelHold, anchorSelector } = {}) {
+export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 3, wheelZoom = true, wheelHold, anchorSelector, plainWheelScroll = false } = {}) {
   const [scale, setScale] = useState(1);
   const [translate, setTranslate] = useState({ x: 0, y: 0 });
   const scaleRef = useRef(1);
@@ -134,12 +137,17 @@ export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 
   }, []);
 
   const holdRef = useRef(wheelHold);
-  useEffect(() => { holdRef.current = wheelHold; });
+  const plainRef = useRef(plainWheelScroll);
+  useEffect(() => { holdRef.current = wheelHold; plainRef.current = plainWheelScroll; });
   const handleWheel = useCallback((e) => {
+    if (plainRef.current && !e.ctrlKey) {
+      if (holdRef.current?.(e)) e.preventDefault();
+      return;
+    }
     // 바깥(조직도 · 스쿼드 탭의 머리 · 탭 줄 접기)이 먼저 받아 막아 둔 휠 · 부르는 쪽이 «지금은 쉬라»고 한 동안의 휠로는 확대하지 않는다.
     // 집기 · Ctrl + 휠은 늘 확대한다(pivit-work PW-3454 · 기획 §5.1 «창 먼저, 그다음 트리» «대상»)
     // 페이지 스크롤만 막은 휠(창을 움직이지 않음)은 확대한다(pivit-work PW-3454 기획서 리뷰)
-    const hold = !e.ctrlKey && (isWheelTakenByChrome(e) || !!holdRef.current?.());
+    const hold = !e.ctrlKey && (isWheelTakenByChrome(e) || !!holdRef.current?.(e));
     e.preventDefault();
     if (hold) return;
     const canvas = canvasRef.current;

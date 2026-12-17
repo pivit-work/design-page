@@ -40,7 +40,7 @@ import DeptCard from './DeptCard.jsx';
 import PhotoOr from './PhotoOr.jsx';
 import BezierConnectors from './BezierConnectors.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
-import { isOrgChromeMoving, useFillToBottom, useHoldInPlace } from './orgChrome.js';
+import { isBoardWheelHeldByChrome, isOrgChromeMoving, useFillToBottom, useHoldInPlace } from './orgChrome.js';
 import { isWheelTakenByChrome } from '../shared/pageOnlyWheel.js';
 import {
   STRUCT_DRAG_THRESHOLD,
@@ -315,18 +315,21 @@ function StructureCanvas({
     el.scrollTop = 0;
   }, [view, zoom, centerTick, size.w, size.h]);
 
-  // 휠 = 마우스 자리 기준 확대·축소(조직도 트리 탭 usePanZoom 과 같은 세기 · 한도는 버튼과 같은 40~150% · pivit-work PW-2599 커트 11-10 결정).
-  // 판 위에서는 페이지가 스크롤되지 않는다. React onWheel 은 수동(passive)이라 막지 못해 직접 붙인다.
+  // 집기(Ctrl + 휠) = 마우스 자리 기준 확대·축소(조직도 트리 탭 usePanZoom 과 같은 세기 · 한도는 버튼과 같은 40~150% · pivit-work PW-2599).
+  // 일반 휠은 «창 먼저, 그다음 판 스크롤»(기획 §5.1 «대상» · David 결정 2026-12-17 «정본 유지» · pivit-work PW-3454) — 머리 · 탭 줄을 접고 편 휠 ·
+  // 접히고 펴지는 0.28초 · 창이 보이는 채 내린 휠은 판을 움직이지 않고, 그 밖의 일반 휠은 판이 스스로 스크롤한다(확대 아님).
+  // 전체 화면 창(expanded)은 머리 줄이 없어 종전대로 휠 = 확대·축소. React onWheel 은 수동(passive)이라 막지 못해 직접 붙인다.
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return undefined;
     const onWheel = (e) => {
-      // 창 먼저, 그다음 확대(«한눈에» 무대 · 조직도 트리와 같다 · 기획 §5.1 «대상») — 머리 · 탭 줄을 접고 편 휠(창이 먼저 받아 막아 둔다)과
-      // 접히고 펴지는 0.28초 동안의 휠로는 확대 · 축소하지 않는다. 집기 · Ctrl + 휠은 창을 움직이지 않으므로 늘 확대한다(pivit-work PW-3454 로컬 확인 24 · 26)
-      // 0.28초 뒤 페이지 스크롤만 막은 휠(머리 줄 접힘 뒤 0.45초 · 되돌리는 동안)은 창을 움직이지 않았으므로 확대한다(PW-3454 기획서 리뷰)
-      const chromeFirst = !e.ctrlKey && (isWheelTakenByChrome(e) || isOrgChromeMoving());
+      if (!expanded && !e.ctrlKey) {
+        if (isBoardWheelHeldByChrome(e)) e.preventDefault();
+        return;
+      }
+      const held = !e.ctrlKey && (isWheelTakenByChrome(e) || isOrgChromeMoving());
       e.preventDefault();
-      if (chromeFirst) return;
+      if (held) return;
       const z = zoomRef.current;
       const next = Math.min(STRUCT_ZOOM_MAX, Math.max(STRUCT_ZOOM_MIN, z - e.deltaY * STRUCT_WHEEL_RATE));
       if (next === z) return;
@@ -345,7 +348,7 @@ function StructureCanvas({
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, []);
+  }, [expanded]);
 
   // [이미지로 다운] — 마우스 올림 흐림(DIM)을 걷고 흐림 전환(0.15초)이 끝난 뒤 뜬다. 안 그러면 누르기 직전 올려 둔
   // 카드 밖 사람 카드가 20% 로 흐린 채 찍힌다(4회차 브라우저 확인).

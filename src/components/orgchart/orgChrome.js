@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
-import { markPageOnlyWheel } from '../shared/pageOnlyWheel.js';
+import { isWheelTakenByChrome, markPageOnlyWheel } from '../shared/pageOnlyWheel.js';
 import { isEnterKey } from '../shared/enterKey.js';
 
 /**
@@ -155,6 +155,19 @@ function mark() {
 
 export function isOrgChromeHidden() {
   return hidden;
+}
+
+/**
+ * 스쿼드 «그림»(«구조» · «연결») 판 위 일반 휠을 판이 쉬어야 하나 — «창 먼저, 그다음 판 · 페이지 스크롤»(기획 §5.1 «대상» ·
+ * David 결정 2026-12-17 «정본 유지» · pivit-work PW-3454). 창이 받아 접고 편 휠 · 접히고 펴지는 0.28초 · 창이 보이는 채 내린 휠
+ * (창이 접기엔 작은 트랙패드 첫 휠도 — 조직도 트리 treeWheelAction 과 같다)은 판도 페이지도 움직이지 않는다.
+ * 집기 · Ctrl + 휠은 창을 움직이지 않는 확대 몸짓이라 여기서 다루지 않는다(부르는 쪽이 늘 확대).
+ * 창 주인이 없는 화면(창이 접히지 않는 곳)에서는 «창이 보이는 채»를 따지지 않는다.
+ */
+export function isBoardWheelHeldByChrome(e) {
+  if (!e || e.ctrlKey) return false;
+  if (isWheelTakenByChrome(e) || isOrgChromeMoving()) return true;
+  return owners > 0 && !hidden && (e.deltaY || 0) > 0;
 }
 
 /** 접힘 · 펼침이 움직이는 중인가(0.28초) — 이 동안의 트리 안 휠은 트리를 움직이지 않는다. */

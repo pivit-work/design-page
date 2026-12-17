@@ -23,7 +23,7 @@
  * 넘겼다). 툴바에 조직도와 같은 [이미지로 다운]과 30 띄운 [전체 화면](같은 ModalShell 창 · 같은 상태 필터의 그림)을 더한다.
  */
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { isOrgChromeMoving, useHoldInPlace } from './orgChrome.js';
+import { isBoardWheelHeldByChrome, isOrgChromeMoving, useHoldInPlace } from './orgChrome.js';
 import Chip from '../shared/Chip.jsx';
 import Icon from '../shared/Icon.jsx';
 import { DownloadSolidGlyph, ExpandScreenGlyph, MinusGlyph, PlusGlyph } from '../shared/lineIcons.jsx';
@@ -501,8 +501,11 @@ function LinkViewport({ L, layout, branch, shownCount, exporting, onDownload, on
     ignoreSelector: '[data-testid="squad-graph-tools"], .sq-graph-person.is-clickable',
     minScale: GRAPH_ZOOM_MIN,
     maxScale: GRAPH_ZOOM_MAX,
-    // 머리 · 탭 줄이 접히고 펴지는 0.28초 동안의 휠로는 확대하지 않는다(«창 먼저» · pivit-work PW-3454 · 기획 §5.1)
-    wheelHold: isOrgChromeMoving,
+    // 페이지 판: 집기만 확대 · 일반 휠은 «창 먼저, 그다음 판 · 페이지 스크롤»(기획 §5.1 «대상» · David 결정 2026-12-17 «정본 유지» · pivit-work PW-3454).
+    // 판 높이가 그림에 맞춰 고정이라 일반 휠은 페이지를 스크롤한다. 전체 화면 창은 머리 줄이 없어 종전대로 휠 = 확대 · 축소
+    // (접히고 펴지는 0.28초 동안의 휠로는 확대하지 않는다)
+    plainWheelScroll: !expanded,
+    wheelHold: expanded ? isOrgChromeMoving : isBoardWheelHeldByChrome,
   });
   // 창(머리 · 탭 줄 · 소개 줄)이 접히고 펴져 판 윗변이 움직여도 그림은 화면 제자리 · 배율 그대로(기획 §5.1 «창이 움직여도 그림은 제자리» ·
   // 대상 «그림» — pivit-work PW-3454 로컬 확인: 접을 때 «연결» 그림이 판과 함께 214px 올라갔다). 옮긴 만큼 그림 자리를 되돌린다.
