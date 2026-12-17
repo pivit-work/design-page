@@ -41,6 +41,10 @@ export const OKR_RESOURCE_DEFAULT_LABELS = {
     // 목록을 펼친 뒤의 버튼 글 — 체크 아이콘과 함께 선다(Figma 17478:22466)
     loadedKrs: '내 KR 불러옴',
     add: '추가',
+    // 패널에 아직 안 담은 KR 이 2개 이상일 때만 보이는 버튼 — 정책서 §6 «KR 전체 추가» (PW-3848)
+    addAllKrs: '전체 추가',
+    // 그 분기 KR 을 다 담아 패널이 빈 때 — TC-RES-KR-001 3단계 (PW-3848)
+    krAllAdded: '모두 추가했습니다.',
     krNote: 'KR 정보는 개인 OKR에서 수동으로 불러온 항목입니다 (자동 동기화 없음). 스니핏 추정에는 포함되지 않습니다.',
     customTitle: '목록에 없는 프로젝트',
     customPlaceholder: '프로젝트 직접 입력 (20자 이내)',

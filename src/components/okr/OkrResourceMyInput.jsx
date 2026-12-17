@@ -217,6 +217,12 @@ export default function OkrResourceMyInput({
     setCustomName('');
   };
   const krQuarter = quarterOf(data.period);
+  // 패널에는 아직 안 담은 KR 만 — 정책서 §5-5.3 «이미 투입 행으로 추가된 KR은 패널에서 제외» ·
+  // [내 KR 불러오기] 배지도 이 수(§3 «미추가 KR 수 뱃지»). 줄을 ✕ 로 지우면 다시 나온다(PW-3848).
+  const krsLeft = data.krs.filter((kr) => !taken(kr.title, kr.ref));
+  const addKr = (kr) => addEntry(kr.title, { estimate: kr.pct, tag: M.personalOkr, source: 'kr', ref: kr.ref });
+  // 정책서 §6 «KR 전체 추가 — 미추가 KR 전부 pct=0 append». addEntry 는 앞 것을 이어 붙이는 꼴이라 한 번에 불러도 다 담긴다.
+  const addAllKrs = () => krsLeft.forEach(addKr);
 
   return (
     <div className="rsx-my">
@@ -434,7 +440,7 @@ export default function OkrResourceMyInput({
               <button type="button" className="rsx-kr-btn" aria-expanded={krOpen} onClick={() => setKrOpen((v) => !v)}>
                 {krOpen && <CheckGlyph size={14} />}
                 <span>{krOpen ? (M.loadedKrs || M.loadKrs) : M.loadKrs}</span>
-                {!krOpen && <b>{data.krs.length}</b>}
+                {!krOpen && <b>{krsLeft.length}</b>}
               </button>
             </div>
             {krOpen && (
@@ -442,7 +448,19 @@ export default function OkrResourceMyInput({
                 {data.krs.length === 0 && (
                   <p className="rsx-add-note">{M.krEmpty(krQuarter?.year ?? '', krQuarter?.quarter ?? '')}</p>
                 )}
-                {data.krs.map((kr) => (
+                {data.krs.length > 0 && krsLeft.length === 0 && M.krAllAdded && (
+                  <p className="rsx-add-note">{M.krAllAdded}</p>
+                )}
+                {/* [전체 추가] — 남은 KR 이 2개 이상일 때만(정책서 §6). 디자이너 원본에 없는 개발 추가 버튼이라
+                    같은 창 KR 줄의 [추가](.rsx-gray-btn)와 같은 모양으로, 그 버튼들과 같은 오른쪽 끝에 맞춰 세운다(PW-3848). */}
+                {krsLeft.length >= 2 && M.addAllKrs && (
+                  <div className="rsx-kr-row" style={{ justifyContent: 'flex-end' }}>
+                    <button type="button" className="rsx-gray-btn" onClick={addAllKrs}>
+                      {M.addAllKrs}
+                    </button>
+                  </div>
+                )}
+                {krsLeft.map((kr) => (
                   <div className="rsx-kr-row" key={kr.id}>
                     <span className="rsx-kr-id">{kr.id}</span>
                     <div className="rsx-kr-main">
@@ -451,16 +469,10 @@ export default function OkrResourceMyInput({
                     </div>
                     {/* KR 은 연결 프로젝트가 이미 있어도 KR 자체를 별도 항목으로 추가한다
                         (시안 17478:22428 — PIVIT V2.0 항목이 있는 상태에서도 [추가] 노출).
-                        같은 KR 을 이미 추가한 경우에만 버튼을 숨긴다. */}
-                    {!taken(kr.title, kr.ref) && (
-                      <button
-                        type="button"
-                        className="rsx-gray-btn"
-                        onClick={() => addEntry(kr.title, { estimate: kr.pct, tag: M.personalOkr, source: 'kr', ref: kr.ref })}
-                      >
-                        {M.add}
-                      </button>
-                    )}
+                        이미 담은 KR 은 줄째 패널에서 빠진다(정책서 §5-5.3 «중복 차단» · PW-3848). */}
+                    <button type="button" className="rsx-gray-btn" onClick={() => addKr(kr)}>
+                      {M.add}
+                    </button>
                   </div>
                 ))}
                 <p className="rsx-kr-note">{M.krNote}</p>
