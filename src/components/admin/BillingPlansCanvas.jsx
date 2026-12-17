@@ -654,7 +654,8 @@ function PlanCard({ plan, isCurrent, isUpgrade = false, interval, onAction, canE
       {negotiatedPrice != null ? (
         <div>
           <div style={{ fontSize: 26, fontWeight: 800 }}>
-            {won(negotiatedPrice)}
+            {/* 숫자는 정가 카드처럼 한 줄 — 카드 일곱이 나란한 1280 에서 «₩12,00 / 0» 으로 꺾였다(pivit-work PW-3813) */}
+            <span style={{ whiteSpace: 'nowrap' }}>{won(negotiatedPrice)}</span>
             {' '}<PriceUnit text={labels.perSeatMonth} />
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-brand-secondary)', fontWeight: 600, marginTop: 'var(--spacing-xxs)' }}>
