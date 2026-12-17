@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { edgeScroll } from './squadDropRules.js';
 
 const PICK_PX = 6; // 이만큼 넘게 움직이면 집는다 — 안에서 떼면 지금의 클릭(useSquadDrop 과 같다)
+const TOUCH_MS = 400; // 터치는 길게 눌러 집는다(useSquadDrop 과 같다 · 정책서 §5-7-A «집기»)
 const REJUDGE_MS = 100; // 같은 곳에 머무는 동안 다시 가르는 간격 — «0.6초 머물면 합치기»가 손을 안 움직여도 바뀐다
 
 /**
@@ -9,6 +11,8 @@ const REJUDGE_MS = 100; // 같은 곳에 머무는 동안 다시 가르는 간�
  *
  * 집는 것: 사람 기둥(이름표 포함) · 에이전트 낮은 기둥 · 판. 빈 곳에서 시작한 끌기는 무대 옮기기 그대로다.
  * 놓는 곳: 판 몸통 · 판 머리(조직장 · 리드 자리) · 판 아래 가장자리 · 사람 기둥 · 무대 빈 곳 · 무대 아래 줄(edit.strips).
+ * 몸짓은 «한눈에» 끌기(useSquadDrop · 정책서 §5-7-A)와 같다 — 마우스는 6px 넘게 끌면, 터치는 0.4초 눌러 집고,
+ * 끄는 동안 커서가 무대 가장자리에 가면 무대가 저절로 옮겨 간다(edgeScroll).
  *
  * @param {object} p
  * @param {boolean} p.enabled
@@ -19,14 +23,15 @@ const REJUDGE_MS = 100; // 같은 곳에 머무는 동안 다시 가르는 간�
  * @param {(target: Element) => object | null} p.agentOf  누른 곳의 에이전트 기둥(model.agentTokens 의 것)
  * @param {{ current: HTMLElement | null }} p.scrollRef  무대(빈 곳을 가른다)
  * @param {() => void} p.onPick  집는 순간 — 무대가 카드 · 고름을 닫는다
+ * @param {() => void} [p.onMoveStage]  끄는 동안 무대가 저절로 옮겨 가는 순간 — 무대가 «가운데 맞춤»을 거둔다
  */
-export default function useStageEdit({ enabled, edit, view, plateIdOf, tokenOf, agentOf, scrollRef, onPick }) {
+export default function useStageEdit({ enabled, edit, view, plateIdOf, tokenOf, agentOf, scrollRef, onPick, onMoveStage }) {
   // { item, alt } — 집은 것
   const [carry, setCarry] = useState(null);
   // { target, verdict: { ok, text, merge } } — 커서 아래 놓을 곳과 앱의 판정
   const [over, setOver] = useState(null);
   const labelRef = useRef(null);
-  const g = useRef({ press: null, on: false, x: 0, y: 0, alt: false, el: null, key: '', since: 0, timer: 0, off: null, dropped: false });
+  const g = useRef({ press: null, on: false, x: 0, y: 0, alt: false, el: null, key: '', since: 0, timer: 0, raf: 0, off: null, dropped: false });
 
   /** 누른 곳에서 집을 것 — 사람 기둥 · 에이전트 기둥 · 판 */
   const itemAt = (el) => {
@@ -111,7 +116,7 @@ export default function useStageEdit({ enabled, edit, view, plateIdOf, tokenOf, 
 
   const settle = () => {
     const s = g.current;
-    window.clearInterval(s.timer);
+    window.clearInterval(s.timer); cancelAnimationFrame(s.raf);
     s.off?.(); s.off = null; s.press = null; s.on = false; s.el = null; s.key = '';
     setOver(null); setCarry(null);
   };
@@ -121,10 +126,31 @@ export default function useStageEdit({ enabled, edit, view, plateIdOf, tokenOf, 
     onPick?.(s.x, s.y);
     setCarry({ item: s.press.item, alt: s.alt });
     s.timer = window.setInterval(() => live.current.judgeNow(), REJUDGE_MS);
+    s.raf = requestAnimationFrame(() => live.current.roll());
+  };
+  const under = () => document.elementFromPoint?.(g.current.x, g.current.y) ?? null;
+  /** 끄는 동안 커서가 무대 가장자리에 있으면 무대를 옮긴다 — 옮겨지면 그 아래 놓을 곳을 다시 가른다(useSquadDrop 과 같은 값) */
+  const roll = () => {
+    const s = g.current; const el = scrollRef.current;
+    if (!s.on) return;
+    if (el) {
+      const [dx, dy] = edgeScroll(s.x, s.y, el.getBoundingClientRect());
+      if (dx || dy) {
+        const was = [el.scrollLeft, el.scrollTop];
+        onMoveStage?.();
+        el.scrollLeft += dx; el.scrollTop += dy;
+        if (el.scrollLeft !== was[0] || el.scrollTop !== was[1]) {
+          s.el = under() ?? s.el;
+          live.current.judgeNow();
+        }
+      }
+    }
+    s.raf = requestAnimationFrame(() => live.current.roll());
   };
   const move = (ev) => {
     const s = g.current;
     s.x = ev.clientX; s.y = ev.clientY; s.alt = !!ev.altKey; s.el = ev.target;
+    if (!s.press) return;
     if (!s.on) {
       if (Math.hypot(ev.clientX - s.press.x, ev.clientY - s.press.y) <= PICK_PX) return;
       live.current.pick();
@@ -132,6 +158,7 @@ export default function useStageEdit({ enabled, edit, view, plateIdOf, tokenOf, 
     placeLabel();
     live.current.judgeNow();
   };
+  /** 놓기 — ev 는 마우스(clientX · clientY · altKey · target) 또는 터치가 만든 같은 꼴 */
   const drop = (ev) => {
     const s = g.current;
     if (!s.on) { settle(); return; }
@@ -148,7 +175,7 @@ export default function useStageEdit({ enabled, edit, view, plateIdOf, tokenOf, 
     if (done) edit.onDrop(item, done.t, done.mods);
   };
   const live = useRef({});
-  useLayoutEffect(() => { live.current = { move, drop, pick, judgeNow, settle }; });
+  useLayoutEffect(() => { live.current = { move, drop, pick, judgeNow, settle, roll, itemAt, edit }; });
 
   const press = (e) => {
     if (!enabled || !edit) return false;
@@ -188,9 +215,61 @@ export default function useStageEdit({ enabled, edit, view, plateIdOf, tokenOf, 
     return true;
   };
 
+  // 앱은 그릴 때마다 새 edit 를 준다 — 손잡이는 live 로 최신 것을 읽고, 붙이고 떼기는 edit 가 있고 없음이 바뀔 때만
+  const hasEdit = !!edit;
+  // 터치 — 0.4초 눌러 집고, 그 전에 움직이면 브라우저가 무대를 옮긴다. 두 손가락은 확대라 집지 않는다(useSquadDrop 과 같다)
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!enabled || !hasEdit || !el) return undefined;
+    const s = g.current;
+    let hold = 0; let mine = false;
+    const stop = () => { window.clearTimeout(hold); hold = 0; };
+    const abort = () => { stop(); if (mine) live.current.settle(); mine = false; };
+    const start = (e) => {
+      if (e.touches.length !== 1) { abort(); return; }
+      const t = e.touches[0];
+      const item = live.current.itemAt(e.target);
+      const ed = live.current.edit;
+      if (!item || !ed || (ed.canPick && !ed.canPick(item))) return;
+      s.off?.(); s.off = null;
+      mine = true;
+      s.press = { item, x: t.clientX, y: t.clientY }; s.x = t.clientX; s.y = t.clientY; s.alt = false; s.el = e.target;
+      hold = window.setTimeout(() => { hold = 0; live.current.pick(); }, TOUCH_MS);
+    };
+    const moveT = (e) => {
+      if (!mine) return;
+      const t = e.touches[0];
+      if (!s.on) {
+        if (Math.hypot(t.clientX - s.press.x, t.clientY - s.press.y) > PICK_PX) abort();
+        return;
+      }
+      e.preventDefault();
+      live.current.move({ clientX: t.clientX, clientY: t.clientY, altKey: false, target: document.elementFromPoint?.(t.clientX, t.clientY) ?? null });
+    };
+    const end = (e) => {
+      stop();
+      if (!mine) return;
+      mine = false;
+      if (!s.on) { live.current.settle(); return; }
+      e.preventDefault();
+      live.current.drop({ clientX: s.x, clientY: s.y, altKey: false, target: document.elementFromPoint?.(s.x, s.y) ?? null });
+    };
+    el.addEventListener('touchstart', start, { passive: true });
+    el.addEventListener('touchmove', moveT, { passive: false });
+    el.addEventListener('touchend', end);
+    el.addEventListener('touchcancel', abort);
+    return () => {
+      abort();
+      el.removeEventListener('touchstart', start);
+      el.removeEventListener('touchmove', moveT);
+      el.removeEventListener('touchend', end);
+      el.removeEventListener('touchcancel', abort);
+    };
+  }, [enabled, hasEdit, scrollRef]);
+
   // 끌 수 없게 되면(보기 전환 · 재생) 거둔다
   useEffect(() => { if (!enabled) live.current.settle(); }, [enabled]);
-  useEffect(() => () => { const s = g.current; window.clearInterval(s.timer); s.off?.(); }, []);
+  useEffect(() => () => { const s = g.current; window.clearInterval(s.timer); cancelAnimationFrame(s.raf); s.off?.(); }, []);
 
   return {
     carry, over, labelRef, press,

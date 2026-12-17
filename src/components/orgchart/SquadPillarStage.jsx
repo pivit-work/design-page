@@ -274,7 +274,12 @@ const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ
       </>
     );
   } else if (n.kind === 'plate') {
-    body = <text x={2} y={17} fontSize={14} fontWeight={700} style={{ ...halo, fill: n.team ? C.ink : C.sub }}>{fit.text}</text>;
+    body = (
+      <text x={2} y={17} fontSize={14} fontWeight={700} style={{ ...halo, fill: n.team ? C.ink : C.sub }}>
+        {fit.text}
+        {note && <tspan dx={8} fontSize={12} fontWeight={600} style={{ fill: 'var(--text-secondary)' }} data-pillar-plate-note="">{note}</tspan>}
+      </text>
+    );
   } else {
     // 묶음 층(사업장 등) 받침의 이름은 2.2배로 키운다 — 넓은 받침에서 멀리서도 읽힌다.
     // 받침 앞변보다 길면 층 접두를 먼저 빼고, 그래도 길면 이름 끝을 줄인다(fitPlateLabel · PW-3864) — 온전한 이름은 마우스 올림 카드에 있다
@@ -578,6 +583,14 @@ export default function SquadPillarStage({
   agents = NO_AGENTS,
   // 사람 기둥을 흐리게(pivit-work PW-3920 · AX 조직도 [핵심인재 보기]) — (personId) => true 면 그 사람 기둥 · 이름표를 .4 로. 안 주면 그대로
   dimOf = null,
+  // 사람이 없는 조직도 조직도 쪽 판으로 세운다(pivit-work PW-3920 · AX 조직도 — 거기로 사람 · 에이전트를 놓는다). 안 주면 종전대로
+  emptyUnits = false,
+  // 조직도 쪽 판 이름 뒤에 붙일 글(pivit-work PW-3920 · AX «비어 있습니다» · 빈 핵심 포지션) — (unitId) => string | null
+  plateNoteOf = null,
+  // 이 사람 · 이 조직(스쿼드)으로 무대가 옮겨 간다(pivit-work PW-3920 · AX 핵심인재 카드 줄). 값이 바뀔 때마다 한 번 — 찾기에서 고른 것과 같다
+  focusId = null,
+  // 무대 오른쪽 위 [2D | 3D] 전환 — 바깥이 같은 전환을 따로 세울 때 false(pivit-work PW-3920 · AX 조직도 무대 머리)
+  dimToggle = true,
 }) {
   // 법인(PW-3939) — 판 이름표 «법인 N곳» · 법인을 고르면 다른 법인 사람 기둥을 흐리게(.4)
   const entityCtx = useOrgEntity();
@@ -590,8 +603,8 @@ export default function SquadPillarStage({
   const uid = useId().replace(/:/g, '');
   const gradId = `pl-cyl-${uid}`; const hatchId = `pl-hatch-${uid}`; const barMaskId = `pl-barmask-${uid}`; const pickGradId = `pl-pick-${uid}`; const linkGradId = `pl-link-${uid}`;
   const model = useMemo(
-    () => pillarModel({ squads, people, orgUnits, groupLevelNames, squadGroups, agents }),
-    [squads, people, orgUnits, groupLevelNames, squadGroups, agents],
+    () => pillarModel({ squads, people, orgUnits, groupLevelNames, squadGroups, agents, emptyUnits }),
+    [squads, people, orgUnits, groupLevelNames, squadGroups, agents, emptyUnits],
   );
   const [canPlay] = useState(() => !!playFrom && playFrom !== side && !prefersReducedMotion() && model.tokens.length <= PLAY_MAX);
   const [view, setView] = useState(canPlay ? playFrom : side);
@@ -1276,6 +1289,18 @@ export default function SquadPillarStage({
     });
     return m;
   }, [model]);
+  // 바깥이 고른 사람 · 조직(스쿼드)으로 옮겨 간다 — 사람이면 그 기둥, 아니면 그 판(이 쪽에 없으면 그대로)
+  useEffect(() => {
+    if (!focusId || playing) return undefined;
+    // 다음 그림에서 — 무대 크기를 잰 뒤에 날아간다
+    const raf = requestAnimationFrame(() => {
+      if (tokens.some((t) => t.x.id === focusId)) { selectPerson(focusId); return; }
+      const n = nodes.find((x) => plateIds.get(x.id) === focusId);
+      if (n) selectNode(n.id);
+    });
+    return () => cancelAnimationFrame(raf);
+    // focusId 가 바뀔 때 · 재생이 끝났을 때만 — 무대를 다시 그릴 때마다 다시 날아가지 않는다
+  }, [focusId, playing]);
   const editTokenOf = (el) => {
     const key = el?.closest?.('[data-pillar-key]')?.getAttribute('data-pillar-key') || el?.closest?.('[data-pillar-tag]')?.getAttribute('data-pillar-tag');
     return key ? tokens.find((t) => t.key === key) || null : null;
@@ -1290,6 +1315,7 @@ export default function SquadPillarStage({
     plateIdOf: (nodeId) => plateIds.get(nodeId) ?? null,
     tokenOf: editTokenOf, agentOf: editAgentOf,
     onPick: (x, y) => { releaseHold(x, y); recenter.current = false; hideCard(); setHov(null); setSel(null); armLift(null); },
+    onMoveStage: () => { recenter.current = false; },
   });
   const shape = editOn ? shaping.carry : null;
   // 집는 순간 판마다 가른다 — 놓을 수 있는 판(윗면 초록) · 판 머리 · 아래 가장자리 띠
@@ -1753,7 +1779,7 @@ export default function SquadPillarStage({
         <div ref={zoomBarRef} className="org-toolbar org-toolbar-right sq-pillar-zoom" data-testid="squad-iso-tools">
           <div className="org-toolbar-group">
             {/* 보는 방식 — 3D(기둥) · 2D(위에서 내려다본 평면). 3D 캔버스가 떠야 카메라를 옮길 수 있다 */}
-            {solid && (
+            {solid && dimToggle && (
               <SegmentedControl
                 className="sq-pillar-dim"
                 ariaLabel={L('squad.pillar.dim.label')}
@@ -1918,7 +1944,7 @@ export default function SquadPillarStage({
             </g>
             {['org', 'squad'].map((s) => (
               <g key={s} className="sq-pillar-labels" style={{ opacity: platesUp === s ? 1 : 0 }}>
-                {flattenNodes(s === 'squad' ? model.sTree : model.oTree).map((n) => <PlateLabel key={n.id} n={n} name={nodeName(n)} ghost={solid} proj={proj} part={solid ? 'text' : 'all'} room={labelRooms.get(n.id)} fade={s === 'squad' && dropMarks.plates.has(n.id) ? DROP_PLATE_FADE : undefined} note={s === 'squad' ? entityNote(n) : undefined} />)}
+                {flattenNodes(s === 'squad' ? model.sTree : model.oTree).map((n) => <PlateLabel key={n.id} n={n} name={nodeName(n)} ghost={solid} proj={proj} part={solid ? 'text' : 'all'} room={labelRooms.get(n.id)} fade={s === 'squad' && dropMarks.plates.has(n.id) ? DROP_PLATE_FADE : undefined} note={s === 'squad' ? entityNote(n) : n.team?.unitId ? plateNoteOf?.(n.team.unitId) || undefined : undefined} />)}
               </g>
             ))}
             {/* 3D 무대의 달성률 막대 — 바닥에 누운 것이라 앞 판에 선 기둥이 가린다(막대가 기둥을 덮지 않는다) */}

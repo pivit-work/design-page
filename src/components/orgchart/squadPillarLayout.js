@@ -362,9 +362,11 @@ export function agentPillarHeight(tallestPerson) {
 
 /**
  * @param {Array<{ id: string, name: string, unitId: string, open?: boolean }>} [agents]  조직도 쪽 판에 사람 뒤로 세울 에이전트(낮은 기둥).
- *   사람 · 머리 수 · 스쿼드 수에 세지 않는다. 그 조직 판이 없으면(사람이 없는 조직) 세우지 않는다
+ *   사람 · 머리 수 · 스쿼드 수에 세지 않는다. 그 조직 판이 없으면(사람이 없는 조직 · emptyUnits 를 안 줄 때) 세우지 않는다
+ * @param {boolean} [emptyUnits]  사람이 없는 조직(orgUnits)도 조직도 쪽 판으로 세운다(pivit-work PW-3920 · AX 조직도 — 거기로 사람 · 에이전트를 놓는다).
+ *   회사 바로 아래 조직이 하위 조직을 받침으로 감싸면 그 받침이 자리라 판을 따로 세우지 않는다. 안 주면 종전대로 사람이 있는 조직만
  */
-export function pillarModel({ squads = [], people = [], orgUnits = [], groupLevelNames = [], squadGroups = [], agents = [] }) {
+export function pillarModel({ squads = [], people = [], orgUnits = [], groupLevelNames = [], squadGroups = [], agents = [], emptyUnits = false }) {
   const shown = squads.filter((sq) => isCountedStatus(sq.status));
   const byId = new Map(people.map((p) => [p.id, p]));
   shown.forEach((sq) => (sq.members || []).forEach((m) => {
@@ -466,6 +468,17 @@ export function pillarModel({ squads = [], people = [], orgUnits = [], groupLeve
     t.list.push(x);
     if (p.unitHeadId) t.headId = p.unitHeadId;
   });
+  if (emptyUnits) {
+    // 하위 조직을 감싸는 회사 바로 아래 조직 — 그 받침(d:)이 놓을 곳이다
+    const wraps = new Set();
+    let top = null;
+    orgUnits.forEach((u) => { if (u.depth === 0) top = u; else if (top) wraps.add(top.id); });
+    orgUnits.forEach((u, i) => {
+      const key = `u:${u.id}`;
+      if (teamMap.has(key) || (u.depth === 0 && wraps.has(u.id))) return;
+      teamMap.set(key, { key, kind: 'unit', unitId: u.id, name: u.name, order: i, headId: null, list: [] });
+    });
+  }
   const teams = [...teamMap.values()].sort((a, b) => a.order - b.order);
   const agentsOf = new Map();
   agents.forEach((g) => { if (g?.unitId) agentsOf.set(g.unitId, [...(agentsOf.get(g.unitId) || []), g]); });
