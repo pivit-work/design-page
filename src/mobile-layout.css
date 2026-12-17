@@ -236,8 +236,8 @@
   scrollbar-width: none;
 }
 :root[data-pw-mobile] .leave-tiles.is-row:not(.is-sized)::-webkit-scrollbar { display: none; }
-:root[data-pw-mobile] .leave-tiles.is-row:not(.is-sized):has(.leave-tile-action) { align-items: stretch; }
 :root[data-pw-mobile] .leave-tiles.is-row:not(.is-sized) > .leave-tile.manager-kpi-card { flex: none; width: 150px; }
+:root[data-pw-mobile] .leave-tiles.is-row:not(.is-sized):has(.leave-tile-action) { align-items: stretch; }
 
 .lv-m-hero { gap: var(--spacing-xs); }
 .lv-m-hero.is-openable { cursor: pointer; }
