@@ -5,6 +5,7 @@ import Button from '../shared/Button.jsx';
 import AiMark from '../shared/AiMark.jsx';
 import MemberAiButton from '../oneonone/MemberAiButton.jsx';
 import Toast from '../shared/Toast.jsx';
+import ConfirmModal from '../shared/ConfirmModal.jsx';
 import { failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import EvalSendChannelModal from './EvalSendChannelModal.jsx';
 import EvalReportReviewSplit from './EvalReportReviewSplit.jsx';
@@ -119,9 +120,10 @@ const DEFAULT_LABELS = {
   // PW-711 — 동료 피드백 AI 톤 정제 + 인사담당자 검수 (정책 §8.5·§8.5-B)
   colRefine: '동료 피드백 다듬기',
   refinePending: '대기 중',
-  refineDone: '완료',
-  refineNeedsReview: '검수 필요',
-  refineFailed: '실패',
+  // PW-3836 — 배지 글자는 정책 §8.5 «배지 상태» 행 그대로
+  refineDone: '정제 완료',
+  refineNeedsReview: 'HR 검수 필요',
+  refineFailed: '정제 실패',
   /** 🔴 발송 버튼을 «감추지 않고» 그 자리에 띄우는 문구다(§8.5-B). */
   refineBlocked: '동료 리뷰 {count}건의 검수가 남았습니다',
   refineOpen: '검수하기',
@@ -139,8 +141,8 @@ const DEFAULT_LABELS = {
   refineEditPh: '피평가자에게 나갈 글을 직접 쓰세요.',
   refineRetry: '재시도',
   refineSentLocked: '이미 발송된 리포트입니다.',
-  refineFailedNote:
-    '다듬지 못했습니다. 다시 시도하거나, 원문 그대로 보내려면 「원문 유지」를 고르세요.',
+  // PW-3836 — 정제 실패도 §8.5 «재시도 실패 시 "원문 그대로 발송" 또는 "발송 보류"» 두 선택이라 안내도 그 둘을 가리킨다.
+  refineFailedNote: '다듬지 못했습니다. 다시 시도하거나, 원문 그대로 보내거나 발송을 보류하세요.',
   refinePendingNote: '다듬는 중입니다. 잠시 뒤 다시 열어 보세요.',
   // PW-1853 — 체험 AI 횟수를 다 써서 정제를 건너뛴 «대기 중» (정책 §9.4 ②). 정제 실패와 같은 두 선택.
   refineTrialSkippedNote:
@@ -150,6 +152,12 @@ const DEFAULT_LABELS = {
   refineHeldNote: '발송을 보류했습니다. 검수를 끝낼 때까지 이 구성원의 리포트는 나가지 않습니다.',
   refineDecided: '검수 완료',
   refineError: '검수 결과를 저장하지 못했습니다.',
+  // PW-3836 — 원문을 그대로 싣는 세 버튼이 함께 거치는 확인 창 (정책 §8.5 «PW-3836» 상자 · §8.5-B · §9.4 ②)
+  refineKeepConfirmTitle: '원문 그대로 리포트에 실을까요?',
+  refineKeepConfirmBody:
+    '이 리뷰는 AI가 다듬지 않은 글 그대로 {name} 님 리포트에 실립니다. 표현을 확인한 사람으로 내 이름과 시각이 남습니다.',
+  refineKeepConfirmCancel: '취소',
+  refineKeepConfirmOk: '원문으로 싣기',
   refineLoadError: '검수 목록을 불러오지 못했습니다.',
   /** 일괄 발송에서 막힌 사람이 빠졌을 때. §8.6 의 「미승인 N건은 제외됩니다」와 같은 꼴. */
   refineExcluded: '검수 미완 {count}명은 제외됩니다',
@@ -677,9 +685,14 @@ function SectionPanel({ row, L, sectionOrder, requiredSections, canEdit, onToggl
  * 창이 필요한 이유가 없다(리뷰를 읽고 셋 중 하나를 고르는 일이다).
  */
 // `readOnly` — 고치기 · 원문 유지 · 승인 · 다시 시도 · 보류 버튼 없이 읽기만(회사 대표 «보기» · pivit-work PW-3583). 기본 false.
-function RefinementPanel({ memberId, L, load, onDecide, onRetry, readOnly = false }) {
+// `memberName` — 원문 싣기 확인 창 본문의 «{name} 님 리포트» (PW-3836).
+function RefinementPanel({ memberId, memberName, L, load, onDecide, onRetry, readOnly = false }) {
   const [review, setReview] = useState(null);
   const [error, setError] = useState(null);
+  /** PW-3836 — 누른 리뷰의 저장 실패 `{ answerId, text }`. 그 리뷰 카드 안에 그린다. */
+  const [failure, setFailure] = useState(null);
+  /** PW-3836 — 원문 싣기 확인 창을 연 리뷰 id. [원문으로 싣기] 전에는 아무것도 저장하지 않는다. */
+  const [keepAsk, setKeepAsk] = useState(null);
   const [notice, setNotice] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [editing, setEditing] = useState(null);
@@ -706,6 +719,7 @@ function RefinementPanel({ memberId, L, load, onDecide, onRetry, readOnly = fals
   const run = async (answerId, fn) => {
     setBusyId(answerId);
     setError(null);
+    setFailure(null);
     setNotice(null);
     try {
       const next = await fn();
@@ -718,10 +732,30 @@ function RefinementPanel({ memberId, L, load, onDecide, onRetry, readOnly = fals
       if (next) setReview(next);
       setEditing(null);
     } catch (e) {
-      if (!isNotifiedFailure(e)) setError(L.refineError);
+      // PW-3836 — 서버가 거절 이유를 줬으면(`userMessage`) 그 글을, 없으면(고장·연결 끊김) 늘 쓰던 글을 그 리뷰 안에.
+      // 앱이 이미 알린 실패(이용 정지 등)는 겹쳐 적지 않는다.
+      if (!isNotifiedFailure(e)) {
+        const reason = typeof e?.userMessage === 'string' ? e.userMessage.trim() : '';
+        setFailure({ answerId, text: reason || L.refineError });
+      }
+      // 거절은 대개 «화면이 낡았다»는 뜻이다(다른 창에서 이미 끝냄 · 이미 발송) — 칸을 서버 값으로 다시 그린다.
+      // 다시 읽기마저 못 하면 지금 칸을 그대로 둔다. 쓰던 «직접 수정» 글은 건드리지 않는다.
+      try {
+        const fresh = await load(memberId);
+        if (fresh) setReview(fresh);
+      } catch {
+        /* 칸 그대로 */
+      }
     } finally {
       setBusyId(null);
     }
+  };
+
+  const confirmKeep = async () => {
+    const answerId = keepAsk;
+    if (!answerId) return;
+    await run(answerId, () => onDecide(answerId, 'keep_original'));
+    setKeepAsk(null);
   };
 
   // [PW-2698 ⑥⑦] 생김새는 리포트 승인 창(PW-2591)과 같은 원온원 칸 모양 — 흰 판 · 흰 카드 · 원문 회색 읽기 상자 /
@@ -830,6 +864,12 @@ function RefinementPanel({ memberId, L, load, onDecide, onRetry, readOnly = fals
                 </p>
               )}
 
+              {failure?.answerId === item.answerId && (
+                <div data-testid={`evrr-refine-item-error-${item.answerId}`}>
+                  {errorLine(failure.text)}
+                </div>
+              )}
+
               {isEditing ? (
                 <div className="evrr-refine-edit">
                   <TextArea
@@ -880,11 +920,7 @@ function RefinementPanel({ memberId, L, load, onDecide, onRetry, readOnly = fals
                       variant="secondary"
                       size="sm"
                       disabled={busy}
-                      onClick={() =>
-                        run(item.answerId, () =>
-                          onDecide(item.answerId, 'keep_original'),
-                        )
-                      }
+                      onClick={() => setKeepAsk(item.answerId)}
                       data-testid={`evrr-refine-keep-${item.answerId}`}
                     >
                       {L.refineSendOriginal}
@@ -908,7 +944,9 @@ function RefinementPanel({ memberId, L, load, onDecide, onRetry, readOnly = fals
                       data-testid={`evrr-refine-failed-${item.answerId}`}
                     >
                       <AlertIcon size={16} />
-                      <span className="evl-lcp-line-text">{L.refineFailedNote}</span>
+                      <span className="evl-lcp-line-text">
+                        {held.has(item.answerId) ? L.refineHeldNote : L.refineFailedNote}
+                      </span>
                     </span>
                   )}
                   <div className="evl-lcp-actions">
@@ -928,15 +966,23 @@ function RefinementPanel({ memberId, L, load, onDecide, onRetry, readOnly = fals
                       variant="secondary"
                       size="sm"
                       disabled={busy}
-                      onClick={() =>
-                        run(item.answerId, () =>
-                          onDecide(item.answerId, 'keep_original'),
-                        )
-                      }
+                      onClick={() => setKeepAsk(item.answerId)}
                       data-testid={`evrr-refine-keep-${item.answerId}`}
                     >
-                      {L.refineKeepOriginal}
+                      {item.status === 'failed' ? L.refineSendOriginal : L.refineKeepOriginal}
                     </Button>
+                    {/* PW-3836 — 정제 실패의 두 선택(§8.5 · TC-EVAL-548 5단계). 보류는 서버에 남기지 않는다(§8.5-B). */}
+                    {item.status === 'failed' && (
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        disabled={busy || held.has(item.answerId)}
+                        onClick={() => setHeld((prev) => new Set(prev).add(item.answerId))}
+                        data-testid={`evrr-refine-hold-${item.answerId}`}
+                      >
+                        {L.refineHold}
+                      </Button>
+                    )}
                     {item.status === 'failed' ? (
                       <Button
                         variant="secondary"
@@ -966,6 +1012,23 @@ function RefinementPanel({ memberId, L, load, onDecide, onRetry, readOnly = fals
             </section>
           );
         })
+      )}
+      {keepAsk && (
+        <ConfirmModal
+          title={L.refineKeepConfirmTitle}
+          body={L.refineKeepConfirmBody.replace('{name}', memberName || memberId)}
+          cancelLabel={L.refineKeepConfirmCancel}
+          confirmLabel={L.refineKeepConfirmOk}
+          busy={busyId === keepAsk}
+          busySpinner
+          onConfirm={confirmKeep}
+          onCancel={() => {
+            if (busyId !== keepAsk) setKeepAsk(null);
+          }}
+          testId="evrr-keep-confirm"
+          cancelTestId="evrr-keep-confirm-cancel"
+          confirmTestId="evrr-keep-confirm-ok"
+        />
       )}
     </div>
   );
@@ -1732,6 +1795,7 @@ function ReviewRow({
     {refineOpen && refinement && (
       <RefinementPanel
         memberId={row.memberId}
+        memberName={row.name}
         L={L}
         load={refinement.load}
         onDecide={refinement.decide}
