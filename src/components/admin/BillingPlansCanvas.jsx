@@ -206,9 +206,9 @@ const DEFAULT_LABELS = {
   quoteExpiredBody:
     '협의 단가 견적의 유효기간이 지났습니다. 영업팀에 문의해 새 견적을 받아 주세요.',
   quoteExpiredCta: '영업팀 문의하기',
-  // 약정 기간 중 하향 차단 안내 (spec-billing.md §2.6.4 · 시안 billing-app.jsx PW-344)
-  commitmentNotice: (contractEnd) =>
-    `약정 기간(~${contractEnd}) 중에는 하위 플랜으로 변경할 수 없습니다.`,
+  // 약정 기간 중 변경 차단 안내 (spec-billing.md §2.6.4 · pivit-work PW-3813 — 내림만이 아니라 견적 요금제 밖 모든 카드 ·
+  // screen-billing-plans.policy.md «약정 기간 중 하향 CTA 비활성» 행 문구 그대로)
+  commitmentNotice: () => '약정 기간 중입니다. 영업팀에 문의해 주세요.',
   commitmentContactCta: '영업팀 문의',
   quoteCardTitle: '협의 단가 적용됨: Pro · Enterprise',
   quoteCardTitleRenewal: '갱신 견적: 다음 계약 기간 조건',
@@ -651,7 +651,7 @@ function PlanCard({ plan, isCurrent, isUpgrade = false, interval, onAction, canE
 
       {/* 협의 단가가 등록돼 있으면 커스텀 플랜의 「커스텀 견적」 대신 그 단가를 보여 준다
           (PW-344 ④) — 고객이 얼마를 내는지 모르는 채로 결제 버튼을 누르게 두지 않는다. */}
-      {plan.isCustom && negotiatedPrice != null ? (
+      {negotiatedPrice != null ? (
         <div>
           <div style={{ fontSize: 26, fontWeight: 800 }}>
             {won(negotiatedPrice)}
@@ -758,12 +758,15 @@ function PlanCard({ plan, isCurrent, isUpgrade = false, interval, onAction, canE
             kind={!isCurrent && isUpgrade ? 'primary' : 'secondary'}>
             {isCurrent
               ? labels.ctaCurrentPlan
-              : isCustomCta
-                ? /* 유효 견적이 있으면 커스텀 플랜의 CTA 가 [영업팀 문의] 에서
-                     [결제하기] 로 바뀐다 (PW-344 ④). 견적이 없거나 만료·대체됐으면
-                     종전 그대로다 — 결제할 방법이 없는데 결제 버튼을 두면 안 된다. */
-                  (negotiatedPrice != null ? labels.quotePayCta : labels.ctaContactSales)
-                : (ctaLabel ?? labels.ctaChangePlan)}
+              : negotiatedPrice != null
+                ? /* 유효 견적이 있으면 견적 요금제 카드의 CTA 가 [결제하기] 로 바뀐다 (PW-344 ④ ·
+                     pivit-work PW-3813 — 목표 패키지(Growth) 견적이면 목표 패키지 카드). */
+                  labels.quotePayCta
+                : isCustomCta
+                  ? /* 견적이 없거나 만료·대체됐으면 커스텀 플랜은 종전 그대로 [영업팀 문의] —
+                       결제할 방법이 없는데 결제 버튼을 두면 안 된다. */
+                    labels.ctaContactSales
+                  : (ctaLabel ?? labels.ctaChangePlan)}
           </Btn>
         </div>
       )}
@@ -1479,12 +1482,14 @@ export default function BillingPlansCanvas({
     // Pro·Enterprise: 유효 견적이 있으면 **결제 경로**, 없으면 종전대로 영업팀 문의.
     // 이 갈림길이 이 카드의 핵심이다 — 견적이 없으면 결제할 방법이 없어 운영이 콘솔
     // 밖에서 플랜을 부여하게 되고, 그게 미과금 기업을 만들었다.
+    // 견적 요금제가 커스텀이 아니어도(pivit-work PW-3813 — 목표 패키지(Growth) 견적) 그 카드는 결제 경로다.
+    // 커스텀 아닌 카드의 갱신 · 동의는 이 카드가 아니라 «협의 단가 적용됨» 카드의 버튼이 받는다(그 카드는 «현재 플랜»이다).
+    if (validQuote && validQuote.planCode === plan.code && (plan.isCustom || !validQuote.isRenewal)) {
+      if (validQuote.isRenewal) onAcceptQuoteRenewal(validQuote.quoteId);
+      else onQuoteCheckout(validQuote.quoteId);
+      return;
+    }
     if (plan.isCustom) {
-      if (validQuote && validQuote.planCode === plan.code) {
-        if (validQuote.isRenewal) onAcceptQuoteRenewal(validQuote.quoteId);
-        else onQuoteCheckout(validQuote.quoteId);
-        return;
-      }
       onNavigateContactSales();
       return;
     }
@@ -1851,7 +1856,7 @@ export default function BillingPlansCanvas({
               featureLabelMap={featureLabelMap}
               labels={labels}
               negotiatedPrice={
-                plan.isCustom && validQuote && validQuote.planCode === plan.code
+                validQuote && validQuote.planCode === plan.code && (plan.isCustom || !validQuote.isRenewal)
                   ? validQuote.seatPrice
                   : null
               }
