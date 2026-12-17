@@ -8383,6 +8383,9 @@ export default function EvalCycleWizard({
   const [conflictBusy, setConflictBusy] = useState(false);
   /* 이탈 확인 다이얼로그. null 이면 안 떠 있다. */
   const [leaveAsk, setLeaveAsk] = useState(false);
+  /* pivit-work PW-3976 — 이탈 창의 [나가기]가 창 닫기(onCancel) 대신 할 일. 목록 위 관리 창 5단계의
+     [캘리브레이션 탭에서 편집]이 고친 것을 두고 화면을 옮길 때 쓴다. */
+  const [leaveThen, setLeaveThen] = useState(null);
 
   /** [PW-3175 · J-10] 템플릿 칸을 처음 열 때 채워지는 내용 — 이와 같으면 «고친 것» 이 아니다. */
   /* 프리셋은 그 초안 쪽의 버전으로 만든다 — 지금 칸의 버전으로 만들면, 다른 유형에서 버전을 바꿔도
@@ -8660,6 +8663,20 @@ export default function EvalCycleWizard({
   const dismissLeaveAsk = () => {
     setLeaveAsk(false);
     setCloseAfterSave(false);
+    setLeaveThen(null);
+  };
+
+  /* pivit-work PW-3976 — 목록 위 관리 창(한 단계 탭이 아닌 창)에서 고친 것이 있으면 «사라집니다»를 먼저 묻는다.
+     한 단계 탭(isSingleStep)은 앱의 화면 이탈 확인이 묻는다. */
+  const leaveForCommitteeElsewhere = () => {
+    const go = committeeElsewhere?.onAction;
+    if (!go) return;
+    if (isManage && !isSingleStep && manageDirty) {
+      setLeaveThen(() => go);
+      setLeaveAsk(true);
+      return;
+    }
+    go();
   };
 
   const leaveWithSave = async () => {
@@ -12849,7 +12866,7 @@ export default function EvalCycleWizard({
                   <button
                     type="button"
                     className="evc-btn is-ghost"
-                    onClick={committeeElsewhere.onAction}
+                    onClick={leaveForCommitteeElsewhere}
                     data-testid="evc-wiz-committee-elsewhere-action"
                   >
                     {committeeElsewhere.actionLabel}
@@ -13200,7 +13217,11 @@ export default function EvalCycleWizard({
                   <span>{L.wizardStepCommittee}</span>
                   <b>
                     {/* 위원을 고른 카드만 센다 — 손대지 않은 빈 카드는 아무것도 만들지 않는다. */}
-                    {calibrationOn && committees.some((c) => c.members.length > 0)
+                    {/* pivit-work PW-3976 — 다른 화면에서 고르는 위원회(committeeElsewhere)는 앱이 준 요약을 쓴다.
+                        이 창의 고르기 칸은 비어 있어 세면 이미 있는 위원회를 «구성 안 함»으로 보인다. */}
+                    {calibrationOn && committeeElsewhere?.summary
+                      ? committeeElsewhere.summary
+                      : calibrationOn && committees.some((c) => c.members.length > 0)
                       ? fill(L.wizardCalibCardsSummary ?? '캘리브레이션 {{count}}개', {
                           count: committees.filter((c) => c.members.length > 0).length,
                         })
@@ -13734,8 +13755,9 @@ export default function EvalCycleWizard({
                 type="button"
                 className="tl-group-modal-btn tl-group-modal-btn-secondary"
                 onClick={() => {
+                  const then = leaveThen;
                   dismissLeaveAsk();
-                  onCancel?.();
+                  (then ?? onCancel)?.();
                 }}
                 data-testid="evc-wiz-leave-discard"
               >

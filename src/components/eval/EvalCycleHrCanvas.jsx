@@ -2328,6 +2328,8 @@ export default function EvalCycleHrCanvas({
           participants: detail?.participants ?? [],
           // PW-2089 — 리마인더 «이 사이클만» 툴팁의 바꾼 사람 이름(상세가 실어 준다).
           reminderChangers: detail?.reminderChangers ?? null,
+          // pivit-work PW-3976 — 이미 있는 위원회는 5단계에서 고르지 않고 읽기 전용 카드 + 캘리브레이션 탭 바로가기로 보인다.
+          committeeElsewhere: detail?.committeeElsewhere ?? null,
           landing,
         });
       } catch {
@@ -2925,6 +2927,7 @@ export default function EvalCycleHrCanvas({
           cycle={manageTarget.cycle}
           participants={manageTarget.participants}
           landing={manageTarget.landing ?? null}
+          committeeElsewhere={manageTarget.committeeElsewhere ?? null}
           onSubmit={handleUpdate}
           onCancel={() => setManageTarget(null)}
           onOpenTemplateLibrary={onOpenTemplateLibrary}
