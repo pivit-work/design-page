@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Icon from '../shared/Icon.jsx';
 import assetUrl from '../shared/assetUrl.js';
+import Button from '../shared/Button.jsx';
 import Tabs from '../shared/Tabs.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import { CheckGlyph, CloseGlyph } from '../shared/lineIcons.jsx';
@@ -157,7 +158,29 @@ function SummaryStatus({ status, labels }) {
   );
 }
 
-function SummaryInput({ field, labels, maxLength }) {
+/**
+ * AI 회의록 확인 상태 (pivit-work PW-2498 · 회의록 검토 정책서 §3.3-A · §5.6).
+ * 요약 머리 줄 오른쪽에 「미확인 AI 초안」 + [확인](onConfirm 을 준 사람 — 회의록 담당자만) 또는 「확인됨」.
+ * 글 모양은 AI 초안 상태 문구(평가 `.evf-ai-state`)와 같은 값, [확인]은 1on1 [확정](`.ono-start-confirm-btn`) 값이다.
+ * onConfirm 이 프로미스를 돌려주면 끝날 때까지 [확인]이 잠긴다(공용 Button).
+ */
+function AiDraftState({ state, labels, onConfirm }) {
+  if (state !== 'unconfirmed' && state !== 'confirmed') return null;
+  return (
+    <span className="mtg-record-ai-state-group" data-testid="mtg-record-ai-state">
+      <span className={`mtg-record-ai-state is-${state}`}>
+        {state === 'unconfirmed' ? labels.aiUnconfirmed : labels.aiConfirmed}
+      </span>
+      {state === 'unconfirmed' && onConfirm && (
+        <Button className="mtg-record-ai-confirm" onClick={onConfirm} data-testid="mtg-record-ai-confirm">
+          {labels.aiConfirm}
+        </Button>
+      )}
+    </span>
+  );
+}
+
+function SummaryInput({ field, labels, maxLength, stateClass = '' }) {
   const ref = useRef(null);
   // 글 길이만큼 높이를 늘린다 — 읽기 전용 회색 칸처럼 내용만큼 보이고 칸 안에 스크롤이 생기지 않는다.
   useLayoutEffect(() => {
@@ -171,7 +194,7 @@ function SummaryInput({ field, labels, maxLength }) {
     <>
       <textarea
         ref={ref}
-        className="tl-snippet-textarea mtg-record-summary-input"
+        className={`tl-snippet-textarea mtg-record-summary-input${stateClass}`}
         aria-label={labels.summary}
         data-testid="meeting-summary-input"
         rows={1}
@@ -253,16 +276,32 @@ export default function MeetingRecordContent({
   // 그 아래 [다시 시도]») — 보라 안내 줄 노드를 받아 그 자리에 그릴 것을 돌려준다. 줄을 다른 안내로 바꾸거나
   // 줄 아래 버튼을 붙일 때 쓴다. 돌려준 것은 제목과 같은 묶음(gap 8)에 선다. 주지 않으면 보라 줄 그대로다.
   renderBanner,
+  // AI 회의록 확인 상태 (pivit-work PW-2498 · review §3.3-A) — 'unconfirmed'(노랑) | 'confirmed'(초록).
+  // 주면 요약 · 주요 논의 · 결정 사항 · 액션 아이템 네 칸 바탕을 그 상태로 칠하고, 요약 머리 줄 오른쪽에
+  // labels.aiUnconfirmed(+ [labels.aiConfirm]) 또는 labels.aiConfirmed 를 그린다. 주지 않으면 종전 회색 그대로다.
+  aiDraftState,
+  // [확인]을 누름 — 회의록 담당자에게만 준다. 주지 않으면 표시 글만 보인다(읽기 전용 참석자).
+  onAiConfirm,
 }) {
+  const aiState = aiDraftState === 'unconfirmed' || aiDraftState === 'confirmed' ? aiDraftState : null;
+  const stateClass = aiState ? ` mtg-record-ai-${aiState}` : '';
   const summaryField = useSummaryDraft({ summary, onSave: onSummarySave, summaryMaxLength });
   const summaryBody = summaryEditable ? (
-    <SummaryInput field={summaryField} labels={labels} maxLength={summaryMaxLength} />
+    <SummaryInput field={summaryField} labels={labels} maxLength={summaryMaxLength} stateClass={stateClass} />
   ) : (
     <Tooltip content={readOnly ? readOnlyHint : undefined}>
-      <div className="tl-snippet-textarea mtg-record-readonly">{summary}</div>
+      <div className={`tl-snippet-textarea mtg-record-readonly${stateClass}`}>{summary}</div>
     </Tooltip>
   );
-  const summaryStatus = summaryEditable ? <SummaryStatus status={summaryField.status} labels={labels} /> : null;
+  const aiStateNode = aiState ? <AiDraftState state={aiState} labels={labels} onConfirm={onAiConfirm} /> : null;
+  const editStatus = summaryEditable ? <SummaryStatus status={summaryField.status} labels={labels} /> : null;
+  // 요약 머리 줄 오른쪽 — 확인 상태가 있으면 그 묶음에 저장 상태를 함께 세운다.
+  const summaryStatus = aiStateNode ? (
+    <span className="mtg-record-ai-state-group">
+      {aiStateNode}
+      {editStatus}
+    </span>
+  ) : editStatus;
   // controlled/uncontrolled 패턴: prop 이 주어지면 prop 이 원천, 아니면 내부 state.
   const [internalActions, setInternalActions] = useState([]);
   const actions = actionItems ?? internalActions;
@@ -379,7 +418,7 @@ export default function MeetingRecordContent({
         {discussions.length === 0 && labels.discussionsEmpty ? (
           <EmptyBox>{labels.discussionsEmpty}</EmptyBox>
         ) : (
-        <ul className="mtg-record-discussion-list">
+        <ul className={`mtg-record-discussion-list${stateClass}`}>
           {discussions.map((d, i) => {
             const open = expanded.has(i);
             return (
@@ -420,7 +459,7 @@ export default function MeetingRecordContent({
         {decisions.length === 0 && labels.decisionsEmpty ? (
           <EmptyBox>{labels.decisionsEmpty}</EmptyBox>
         ) : (
-        <div className="tl-snippet-textarea mtg-record-readonly">
+        <div className={`tl-snippet-textarea mtg-record-readonly${stateClass}`}>
           <ul className="mtg-record-bullet-list">
             {decisions.map((d, i) => (<li key={`${d}-${i}`}>{d}</li>))}
           </ul>
@@ -435,7 +474,7 @@ export default function MeetingRecordContent({
           <EmptyBox>{labels.actionItemsEmpty}</EmptyBox>
         )}
         {/* 퇴사 등 상태 표시가 있는 목록만 담당자 칸을 함께 넓힌다(pivit-work PW-2501) — 줄마다 넓히면 아바타 세로줄이 어긋난다. */}
-        <ul ref={actionFocusRef} className={`mtg-record-action-list${actions.some((a) => a.person && a.personMark) ? ' has-person-mark' : ''}`}>
+        <ul ref={actionFocusRef} className={`mtg-record-action-list${actions.some((a) => a.person && a.personMark) ? ' has-person-mark' : ''}${stateClass}`}>
           {actions.map((a, idx) => (
             <li key={idx} data-focus-key={idx} className={`mtg-record-action-item${actionHitKey === String(idx) ? ' is-hit' : ''}`}>
               <Tooltip content={readOnly ? readOnlyHint : undefined} className="mtg-record-action-title-tip">

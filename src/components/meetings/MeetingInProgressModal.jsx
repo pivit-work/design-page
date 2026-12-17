@@ -72,6 +72,9 @@ export default function MeetingInProgressModal({
   // 회의록 단계의 [공유하기] 버튼을 보일지. 회의 담당자가 아니면 caller 가 false 로
   // 준다 (기획 screen-minutes-review §4.4 "공유하기 버튼 숨김").
   canShare = true,
+  // [공유하기] 바로 위 한 줄 (pivit-work PW-2498 · review §3.8) — 확인하지 않은 AI 회의록일 때 caller 가 문구를 준다.
+  // 버튼은 막지 않는다. 주지 않으면 버튼만 그린다.
+  shareNotice,
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   // 'progress' = 회의 진행 중, 'record' = 종료 → 생성된 회의록, 'share' = 공유.
@@ -137,7 +140,7 @@ export default function MeetingInProgressModal({
       </button>
     );
   } else if (isRecord) {
-    footer = canShare ? (
+    const shareButton = (
       <button
         type="button"
         className="mtg-progress-share-btn"
@@ -145,6 +148,14 @@ export default function MeetingInProgressModal({
       >
         {labels.shareButton}
       </button>
+    );
+    footer = canShare ? (
+      shareNotice ? (
+        <div className="mtg-record-share-foot">
+          <p className="mtg-record-share-notice" data-testid="mtg-record-share-notice">{shareNotice}</p>
+          {shareButton}
+        </div>
+      ) : shareButton
     ) : null;
   } else {
     footer = (
