@@ -9,7 +9,14 @@ import { usePositions, useDrag } from './hooks.js';
 import assetUrl from '../shared/assetUrl.js';
 import { useOrgLabels } from './orgchart-labels.jsx';
 
-export default function MemberCard({ member: rawMember, parentId, index, showWorkHours, showVacation, showGrade, editMode, adminMode, baseUrl = '', onMemberClick }) {
+// `rowOnly` — 사진·이름·배지 줄만 그린다(맨 위 회사 카드 안의 대표 · pivit-work PW-3874 · org-chart-public-card-spec §3-0
+// «회사 카드에 대표 아바타·이름·대표 배지(클릭 = 퍼블릭 카드)»). 직급 줄·휴가·근무 시간·점수·재직 딱지는 누르면 열리는 퍼블릭 카드 몫.
+// 미리 보기의 바뀐 칸 줄(changeLines)은 그 사람이 바뀌었다는 알림이라 그대로 둔다. 안 넘기면 지금과 같다.
+export default function MemberCard({ member: rawMember, parentId, index, showWorkHours: showWorkHoursProp, showVacation: showVacationProp, showGrade: showGradeProp, editMode, adminMode: adminModeProp, baseUrl = '', onMemberClick, rowOnly = false }) {
+  const showWorkHours = rowOnly ? false : showWorkHoursProp;
+  const showVacation = rowOnly ? false : showVacationProp;
+  const showGrade = rowOnly ? false : showGradeProp;
+  const adminMode = rowOnly ? false : adminModeProp;
   // 캔버스가 받은 memberPatches 가 이 사람 몫을 갖고 있으면 그 칸만 덧씌운다 (OrgChartCanvas memberPatches)
   const patch = React.useContext(MemberPatchContext)?.[rawMember?.id];
   const member = patch ? { ...rawMember, ...patch } : rawMember;
@@ -215,7 +222,7 @@ export default function MemberCard({ member: rawMember, parentId, index, showWor
           );
         })()}
       </div>
-      <StatusBadge className="status-badge-member" style={{ background: status.badgeBg }}>{statusLabel}</StatusBadge>
+      {!rowOnly && <StatusBadge className="status-badge-member" style={{ background: status.badgeBg }}>{statusLabel}</StatusBadge>}
     </div>
   );
 }

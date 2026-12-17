@@ -155,7 +155,7 @@ export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, 
           // 대표 사이는 구분선뿐이고 연결선이 없다(서로의 상급자가 아니다). 보고선은 회사 카드 한 장에서 나간다(BezierConnectors).
           <div className="company-ceo-row" data-testid="org-ceo-card" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
             {cardCeos.map((m, i) => (
-              <MemberCard key={`${node.id}_ceo_${m.id ?? i}`} member={m} parentId={node.id} index={i} showWorkHours={showWorkHours} showVacation={showVacation} showGrade={showGrade} editMode={false} adminMode={adminMode} baseUrl={baseUrl} onMemberClick={onMemberClick} />
+              <MemberCard key={`${node.id}_ceo_${m.id ?? i}`} member={m} parentId={node.id} index={i} showWorkHours={showWorkHours} showVacation={showVacation} showGrade={showGrade} editMode={false} adminMode={adminMode} baseUrl={baseUrl} onMemberClick={onMemberClick} rowOnly />
             ))}
           </div>
         )}
