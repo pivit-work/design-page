@@ -282,7 +282,7 @@ export default function EvalMyHomeCanvas({
   onWritePeer,
   /** 셀프 마감 띠의 「작성하기」 — (cycleId) */
   onWriteSelf,
-  /** 동료 마감 띠의 「작성하기」 — (cycleId) 그 평가의 동료 리뷰 목록으로 */
+  /** 동료 마감 띠의 「작성하기」 — (cycleId) 그 평가의 동료 리뷰로(앱이 안 낸 첫 사람 작성 창을 연다) */
   onOpenPeerReview,
   /** 빈 상태 종이 그림(public/paper-empty*.svg) 경로 기준 — assetUrl 과 같다. 안 주면 앱 루트 */
   baseUrl = '',
