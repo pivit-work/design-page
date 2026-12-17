@@ -691,12 +691,6 @@ function mergeLabels(base, provided) {
 const WIZARD_STEP_COUNT = 6;
 
 /**
- * `2026-08-23T18:20:00Z` → `08/23 18:20` (PW-440).
- *
- * 24시간제로 적는다(정책 §5.2.2). 초안이 여럿 쌓였을 때 어느 것이 최신인지 훑어
- * 가려야 하는 자리라 「오후 6:20」 보다 자릿수가 고른 편이 읽힌다.
- */
-/**
  * [PW-1005] 저장 시각(서버가 주는 UTC ISO `…Z`)을 보는 사람 시각의 `YYYY-MM-DDTHH:MM` 으로.
  * `stampScheduleDateTime` 은 시간대 없는 단계 일정 글자를 그대로 자르는 함수라, UTC 글자를 넘기면
  * 한국에서 9시간 이른 시각이 찍혔다. 옆 `stampDateShort` 와 같은 기준(브라우저 시각)으로 맞춘다.
@@ -709,6 +703,12 @@ function localWallClock(iso) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+/**
+ * `2026-08-23T18:20:00Z` → `08/23 18:20` (PW-440).
+ *
+ * 24시간제로 적는다(정책 §5.2.2). 초안이 여럿 쌓였을 때 어느 것이 최신인지 훑어
+ * 가려야 하는 자리라 「오후 6:20」 보다 자릿수가 고른 편이 읽힌다.
+ */
 function stampDateShort(iso) {
   if (!iso) return '';
   const d = new Date(iso);
