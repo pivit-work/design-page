@@ -529,7 +529,7 @@ function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, 
                 )}
                 {/* 그날의 대표(`isCeo`) — 조직도 카드와 같은 «대표» 배지(As Of 정책 E10 · PW-3849). 앱이 `ceoBadge` 를 넘긴 표에서만. */}
                 {c === 'name' && ceoBadge && r.isCeo === true && (
-                  <StatusBadge className="role-badge role-badge-ceo">{ceoBadge}</StatusBadge>
+                  <StatusBadge className="role-badge role-badge-ceo admin-snap-roster-ceo">{ceoBadge}</StatusBadge>
                 )}
                 {/* 고정본에 없어 입사일 · 퇴사일로 더한 줄(`fixedCopy: false`)은 재구성 값이라 배지를 달지 않는다(PW-3575 · As Of 정책 배지 행) */}
                 {c === 'name' && rowBadge && r.fixedCopy !== false && (

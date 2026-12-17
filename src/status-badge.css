@@ -415,6 +415,11 @@
 
 .admin-emp-invite-badge.is-schedule-failed { background: var(--dp-badge-warning-bg); color: var(--dp-badge-warning-fg); }
 
+/* As Of 명단 이름 칸의 그날 대표 배지(PW-3849) — 모양은 조직도 `.role-badge-ceo` 그대로, 이름과의 간격만 옆 `증빙 고정본` 배지와 같게 */
+.admin-snap-roster-ceo {
+  margin-left: 6px;
+}
+
 /* `증빙 고정본` — AI 출처 배지가 아니라 시점 출처 표기라 중립색(정책 §8) */
 .admin-snap-roster-badge {
   margin-left: 6px;
