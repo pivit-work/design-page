@@ -68,8 +68,24 @@
 /* 설명 줄 + 오른쪽 글자 링크 «신청하기 ›»(PW-3191) — 링크 꼴은 같은 화면 «부재 · 대결 설정 ›»(브랜드 글자 · 굵게). */
 .leave-tile-note.is-split {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: var(--spacing-md);
+  column-gap: var(--spacing-md);
+}
+
+/* 칸이 좁아 설명 글과 링크가 한 줄에 안 들어가면 링크만 다음 줄 오른쪽 — 설명 글은 꺾지 않는다(리뷰 · 휴대폰 150 칸) */
+.leave-tile-note.is-split > .leave-tile-action {
+  margin-left: auto;
+}
+
+/* 링크가 있는 «다른 휴가» 줄은 칸 높이를 맞춘다 — 어떤 칸만 링크가 다음 줄로 가도 높이가 들쭉날쭉하지 않게 */
+.leave-tiles.is-row:has(.leave-tile-action) {
+  align-items: stretch;
+}
+
+/* 띠(«연차» 네 칸)는 칸 테두리가 없어 — 올리면 안쪽 1px 브랜드 선(S155 ② «올리면 테두리 브랜드색») */
+.leave-tiles.is-band > .leave-tile.is-openable:not([role='radio']):hover {
+  box-shadow: inset 0 0 0 1px var(--border-brand);
 }
 
 .leave-tile-action {
