@@ -2704,7 +2704,12 @@ function AsOfPresetSelect({ presets, labels, asOfDate, isPast, today, onAsOfDate
     ...(quarters.length > 0 ? [group('quarters', labels.asofPresetGroupQuarters)] : []),
     ...quarters.map((p) => ({ value: p.key, label: p.label })),
   ];
-  const picked = isPast ? presets.find((p) => p.date === asOfDate) : null;
+  // 같은 날 항목이 여럿(같은 날 발령 · 그날과 겹치는 분기말)이면 날짜만으로는 무엇을 골랐는지 모른다 — 고른 항목을 기억한다.
+  // 날짜 칸에 직접 넣어 날짜가 바뀌면 기억은 맞지 않으니 그날의 첫 항목(없으면 «직접 입력»)으로 간다.
+  const [pickedKey, setPickedKey] = useState(null);
+  const picked = isPast
+    ? presets.find((p) => p.key === pickedKey && p.date === asOfDate) ?? presets.find((p) => p.date === asOfDate)
+    : null;
   const value = !isPast ? ASOF_NOW_VALUE : picked?.key ?? '';
   const closed = !isPast
     ? labels.asofToday
@@ -2731,7 +2736,9 @@ function AsOfPresetSelect({ presets, labels, asOfDate, isPast, today, onAsOfDate
           return;
         }
         const p = presets.find((x) => x.key === v);
-        if (p) onAsOfDateChange?.(p.date);
+        if (!p) return;
+        setPickedKey(p.key);
+        onAsOfDateChange?.(p.date);
       }}
     />
   );
@@ -2813,84 +2820,89 @@ function AsOfSnapshotView({
           <span className="admin-snap-querybar-sub" title={labels.asofSubtitle}>{labels.asofSubtitle}</span>
         </div>
         <div className="admin-snap-asof-tools" data-testid="asof-querybar-tools">
-          {/* 보기 전환 — 조직 현황 탭의 세그먼트와 같은 부품(§9-F). 기준 시점 왼쪽 */}
-          {chart && (
-            <SegmentedControl
-              items={[
-                { value: 'roster', label: labels.asofViewRoster, testId: 'asof-view-roster' },
-                { value: 'chart', label: labels.asofViewChart, testId: 'asof-view-chart' },
-              ]}
-              value={asOfView}
-              onChange={(v) => onAsOfViewChange?.(v)}
-              ariaLabel={labels.asofViewLabel}
+          {/* 시점 고르기 묶음 | 버튼 묶음 — 줄이 모자라면 이 둘 사이에서만 꺾여 CSV 가 옆 버튼과 함께 내려간다(PW-1546) */}
+          <div className="admin-snap-asof-pick">
+            {/* 보기 전환 — 조직 현황 탭의 세그먼트와 같은 부품(§9-F). 기준 시점 왼쪽 */}
+            {chart && (
+              <SegmentedControl
+                items={[
+                  { value: 'roster', label: labels.asofViewRoster, testId: 'asof-view-roster' },
+                  { value: 'chart', label: labels.asofViewChart, testId: 'asof-view-chart' },
+                ]}
+                value={asOfView}
+                onChange={(v) => onAsOfViewChange?.(v)}
+                ariaLabel={labels.asofViewLabel}
+              />
+            )}
+            <Checkbox
+              className="admin-snap-comp-toggle"
+              inputClassName="dp-check-input"
+              checked={!!showComp}
+              onChange={(e) => onShowCompChange?.(e.target.checked)}
+              label={labels.asofShowComp}
             />
-          )}
-          <Checkbox
-            className="admin-snap-comp-toggle"
-            inputClassName="dp-check-input"
-            checked={!!showComp}
-            onChange={(e) => onShowCompChange?.(e.target.checked)}
-            label={labels.asofShowComp}
-          />
-          <span className="admin-snap-querybar-label">{labels.asofPresetLabel}</span>
-          {/* 시점 드롭다운 — 날짜 칸 바로 왼쪽(PW-1546). 커버리지 밖 항목은 호출부가 걸렀다(§5) */}
-          <AsOfPresetSelect
-            presets={presets}
-            labels={labels}
-            asOfDate={asOfDate}
-            isPast={isPast}
-            today={today}
-            onAsOfDateChange={onAsOfDateChange}
-          />
-          {/* 미래 시점은 재구성할 이력이 없다 — max 로 선택 자체를 막는다.
-              min 은 커버리지 하한 — 그 이전은 어떤 소스로도 재구성할 수 없다. */}
-          <DateInput
-            className="tl-emp-input admin-snap-querybar-date"
-            min={minDate}
-            max={today}
-            value={asOfDate}
-            onChange={(v) => onAsOfDateChange?.(v)}
-          />
-          {/* 조직도 보기에서만 — 모양은 옆 CSV 버튼 그대로(org-snapshot-spec §5-B «큰 조직»·«조직도 이미지» 행) */}
-          {showChart && (
-            <>
-              <Tooltip content={chartDisabled ? chartBlockedHint : undefined}>
-                <Button
-                  variant="secondary"
-                  data-testid="asof-chart-toggle-all"
-                  disabled={chartDisabled}
-                  onClick={() => chart.onToggleAll?.()}
-                >
-                  {chart.allExpanded ? labels.asofChartCollapseAll : labels.asofChartExpandAll}
-                </Button>
-              </Tooltip>
-              <Tooltip content={chartDisabled ? chartBlockedHint : undefined}>
-                <Button
-                  variant="secondary"
-                  data-testid="asof-chart-image"
-                  disabled={chartDisabled || !!chart.downloading}
-                  aria-busy={chart.downloading || undefined}
-                  onClick={() => chart.onDownloadImage?.()}
-                >
-                  <DownloadGlyph size={16} />
-                  {labels.asofChartImage}
-                </Button>
-              </Tooltip>
-            </>
-          )}
-          {/* 0행 CSV 를 내보내면 "그날 아무도 없었다" 는 문서가 밖으로 나간다 */}
-          {/* 툴팁 = C1 문구(제목 + 부문구) — TC-ADM-096 6단계 */}
-          <Tooltip content={isOut ? [labels.asofOutOfRangeTitle, labels.asofOutOfRangeBody].filter(Boolean).join(' ') : undefined}>
-            <Button
-              variant="secondary"
-              data-testid="asof-export"
-              disabled={isOut || failed || pending}
-              onClick={() => onExport?.()}
-            >
-              <DownloadGlyph size={16} />
-              {labels.asofExport}
-            </Button>
-          </Tooltip>
+            <span className="admin-snap-querybar-label">{labels.asofPresetLabel}</span>
+            {/* 시점 드롭다운 — 날짜 칸 바로 왼쪽(PW-1546). 커버리지 밖 항목은 호출부가 걸렀다(§5) */}
+            <AsOfPresetSelect
+              presets={presets}
+              labels={labels}
+              asOfDate={asOfDate}
+              isPast={isPast}
+              today={today}
+              onAsOfDateChange={onAsOfDateChange}
+            />
+            {/* 미래 시점은 재구성할 이력이 없다 — max 로 선택 자체를 막는다.
+                min 은 커버리지 하한 — 그 이전은 어떤 소스로도 재구성할 수 없다. */}
+            <DateInput
+              className="tl-emp-input admin-snap-querybar-date"
+              min={minDate}
+              max={today}
+              value={asOfDate}
+              onChange={(v) => onAsOfDateChange?.(v)}
+            />
+          </div>
+          <div className="admin-snap-asof-actions">
+            {/* 조직도 보기에서만 — 모양은 옆 CSV 버튼 그대로(org-snapshot-spec §5-B «큰 조직»·«조직도 이미지» 행) */}
+            {showChart && (
+              <>
+                <Tooltip content={chartDisabled ? chartBlockedHint : undefined}>
+                  <Button
+                    variant="secondary"
+                    data-testid="asof-chart-toggle-all"
+                    disabled={chartDisabled}
+                    onClick={() => chart.onToggleAll?.()}
+                  >
+                    {chart.allExpanded ? labels.asofChartCollapseAll : labels.asofChartExpandAll}
+                  </Button>
+                </Tooltip>
+                <Tooltip content={chartDisabled ? chartBlockedHint : undefined}>
+                  <Button
+                    variant="secondary"
+                    data-testid="asof-chart-image"
+                    disabled={chartDisabled || !!chart.downloading}
+                    aria-busy={chart.downloading || undefined}
+                    onClick={() => chart.onDownloadImage?.()}
+                  >
+                    <DownloadGlyph size={16} />
+                    {labels.asofChartImage}
+                  </Button>
+                </Tooltip>
+              </>
+            )}
+            {/* 0행 CSV 를 내보내면 "그날 아무도 없었다" 는 문서가 밖으로 나간다 */}
+            {/* 툴팁 = C1 문구(제목 + 부문구) — TC-ADM-096 6단계 */}
+            <Tooltip content={isOut ? [labels.asofOutOfRangeTitle, labels.asofOutOfRangeBody].filter(Boolean).join(' ') : undefined}>
+              <Button
+                variant="secondary"
+                data-testid="asof-export"
+                disabled={isOut || failed || pending}
+                onClick={() => onExport?.()}
+              >
+                <DownloadGlyph size={16} />
+                {labels.asofExport}
+              </Button>
+            </Tooltip>
+          </div>
         </div>
       </div>
       {/* 상시 캡션 — 경계를 만난 뒤 알리면 늦다(정책 §2-1) */}
