@@ -55,6 +55,7 @@ export function FrameTable({ columns, rows, rowKey, empty, maxRows, ariaLabel, t
       empty={empty}
       scroll={scroll}
       maxHeight={maxHeight}
+      fitRows={Boolean(maxRows)}
       tableClassName="ol-table dp-frame-table"
       ariaLabel={ariaLabel}
       testId={testId}

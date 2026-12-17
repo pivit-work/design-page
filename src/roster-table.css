@@ -51,10 +51,13 @@
 /* 크롬 121 뒤로는 scrollbar-width · scrollbar-color 가 있으면 위 ::-webkit-scrollbar 그림을 버리고 맥 기본 막대
    (밀 때만 잠깐 뜨는 두께 0 막대)로 돌아간다 — 위 Firefox 짝 줄과 전역 `*` 의 thin 이 «늘 보이게»를 지웠다.
    ::-webkit-scrollbar 를 그리는 브라우저에서는 두 값을 auto 로 되돌려 10px 막대를 살린다(PW-3492 연차 정책 목록 — 표 아래 막대 0px).
-   Firefox 는 이 선택자를 몰라 위 thin 그대로다. 세로로도 넘기는 틀(is-scroll-both)은 넣지 않는다 — 10px 막대가 늘 자리를 먹어
-   줄 수로 높이를 맞춘 표(FrameTable)의 마지막 줄이 잘린다. 높이를 화면에 맞추는 구성원 목록만 admin.css 가 따로 건다(PW-3900). */
+   Firefox 는 이 선택자를 몰라 위 thin 그대로다. 세로로도 넘기는 틀(is-scroll-both — 구성원 명단 · 조직도 목록 · CSV 값 검토)도
+   같다(PW-3694). 막대가 늘 10px 자리를 먹으므로 줄 수로 높이를 맞춘 틀(RosterTable `fitRows` · FrameTable `maxRows`)은
+   막대 두께만큼 틀을 늘려 마지막 줄이 가리지 않게 한다(RosterTable.jsx `--rt-hbar`).
+   구성원 목록만 따로 걸던 admin.css 규칙(PW-3900)은 이 줄에 포함된다. 화면별 규칙이 이 두 값을 다시 적으면 막대가 또 사라진다 — 바닥 색만 바꿀 때는 ::-webkit-scrollbar-track 을 덮는다. */
 @supports selector(::-webkit-scrollbar) {
-  .rt-scroll.is-scroll-x {
+  .rt-scroll.is-scroll-x,
+  .rt-scroll.is-scroll-both {
     scrollbar-width: auto;
     scrollbar-color: auto;
   }

@@ -64,6 +64,9 @@
  * @param {React.ReactNode} [props.children] 열 목록 대신 직접 늘어놓은 조각
  * @param {'x'|'both'|'none'} [props.scroll]
  * @param {number|string} [props.maxHeight] `scroll="both"` 일 때 틀 높이
+ * @param {boolean} [props.fitRows] `maxHeight` 를 «머리 + 줄 높이 × 줄 수»로 맞춘 표 — 가로 막대가 생기면 틀을 막대 두께만큼
+ *   늘려 마지막 줄이 막대에 가려 잘리지 않게 한다(pivit-work PW-3694). 화면 높이에 맞춘 틀(`calc(100vh …)` · 잰 높이)은
+ *   켜지 않는다 — 늘면 그 자리를 넘친다.
  * @param {number|string} [props.minWidth]  이보다 좁아지면 가로 스크롤
  * @param {boolean} [props.fixed]   열 폭을 머리 칸 `width` 대로 고정한다(`table-layout: fixed`)
  * @param {boolean} [props.nowrap]  칸 글을 한 줄로 두고 넘치면 말줄임
@@ -78,6 +81,13 @@
  * @param {string}  [props.ariaLabel]
  */
 import { useEffect, useRef } from 'react';
+
+/** 줄 수로 맞춘 틀 높이 + 가로 막대 두께(`--rt-hbar`, 막대가 없으면 0) — fitRows 표의 마지막 줄이 막대에 가리지 않게. */
+function withBar(maxHeight) {
+  const base = typeof maxHeight === 'number' ? `${maxHeight}px` : maxHeight;
+  return `calc(${base} + var(--rt-hbar, 0px))`;
+}
+
 export default function RosterTable({
   columns,
   rows = [],
@@ -88,6 +98,7 @@ export default function RosterTable({
   children,
   scroll = 'x',
   maxHeight,
+  fitRows = false,
   minWidth,
   fixed = false,
   nowrap = false,
@@ -132,16 +143,28 @@ export default function RosterTable({
   useEffect(() => {
     const el = scrollRef.current;
     if (!el || scroll === 'none' || typeof ResizeObserver === 'undefined') return undefined;
-    const sync = () => el.style.setProperty('--rt-view-w', `${el.clientWidth}px`);
+    /* 줄 수로 높이를 맞춘 틀(fitRows)은 가로 막대 두께(틀 높이 − 안쪽 높이 − 위아래 선)를 `--rt-hbar` 로 넘겨 틀을 그만큼 늘린다.
+       막대는 늘 보이게 10px 로 그리므로(roster-table.css) 그대로 두면 마지막 줄 아래 10px 이 막대에 가렸다(PW-3694).
+       표만 넓어지고 틀 크기는 그대로인 때도 있어 표도 함께 지켜본다. */
+    const sync = () => {
+      el.style.setProperty('--rt-view-w', `${el.clientWidth}px`);
+      if (!fitRows) return;
+      const cs = getComputedStyle(el);
+      const border = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+      el.style.setProperty('--rt-hbar', `${Math.max(0, el.offsetHeight - el.clientHeight - border)}px`);
+    };
     sync();
     const ro = new ResizeObserver(sync);
     ro.observe(el);
+    const table = el.querySelector('table');
+    if (fitRows && table) ro.observe(table);
     // 틀 없는 모양으로 바뀌면 옛 폭이 남아 빈 줄 칸이 표를 넓히지 않게 지운다
     return () => {
       ro.disconnect();
       el.style.removeProperty('--rt-view-w');
+      el.style.removeProperty('--rt-hbar');
     };
-  }, [scroll]);
+  }, [scroll, fitRows]);
 
   const body = columns ? (
     <>
@@ -178,7 +201,7 @@ export default function RosterTable({
         ref={scrollRef}
         className={scrollClass}
         data-testid={scrollTestId}
-        style={scroll === 'both' && maxHeight != null ? { maxHeight } : undefined}
+        style={scroll === 'both' && maxHeight != null ? { maxHeight: fitRows ? withBar(maxHeight) : maxHeight } : undefined}
       >
         <table className={tableClass} style={minWidth != null ? { minWidth } : undefined} aria-label={ariaLabel}>
           {body}
