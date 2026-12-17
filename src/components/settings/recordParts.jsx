@@ -90,9 +90,11 @@ export function RecordGrid({ cols, children }) {
 }
 
 /** 칸 하나 — 위에 이름표, 이름표 옆에 짧은 안내(`note`), 아래에 오류 */
-export function RecordField({ label, note, error, errorTestId, children }) {
+// group: 안이 칸 하나가 아닌 버튼(달 고르기 등)이면 이름표를 묶음 이름으로 단다 (pivit-work PW-3897)
+export function RecordField({ label, note, error, errorTestId, group = false, children }) {
   return (
     <FormField
+      group={group}
       className="msc-rec-field"
       labelClassName="msc-rec-label"
       label={label}

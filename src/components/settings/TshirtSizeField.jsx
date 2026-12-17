@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import Select from '../shared/Select.jsx';
 import TextInput from '../shared/TextInput.jsx';
 import Stack from '../shared/Stack.jsx';
@@ -61,6 +61,7 @@ export default function TshirtSizeField({ value, onChange, labels, resetKey }) {
     { value: CUSTOM, label: labels.tshirtSizeCustom },
   ];
 
+  const customId = useId();
   return (
     <Stack gap="md">
       <Select
@@ -77,6 +78,9 @@ export default function TshirtSizeField({ value, onChange, labels, resetKey }) {
       />
       {mode === CUSTOM && (
         <TextInput
+          // 이름표(«티셔츠 사이즈»)는 위 고르기 칸을 가리킨다. 이 칸은 자기 id 와 aria-label 로 따로 이름을 갖는다 —
+          // 안 주면 둘이 같은 id 를 받는다 (PW-3897)
+          id={customId}
           className="admin-emp-input"
           value={custom}
           maxLength={10}

@@ -104,7 +104,7 @@ export default function SignupInviteCanvas({
           </>
         ) : (
           <>
-            <SignupField label={l.linkExpiryLabel}>
+            <SignupField group label={l.linkExpiryLabel}>
               <SignupChoices options={expiries} value={linkExpiry} onChange={(v) => onLinkExpiryChange?.(v)} />
             </SignupField>
             {link ? (

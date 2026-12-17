@@ -49,7 +49,7 @@ export default function SignupPersonalityCanvas({
       foot={<SignupBack label={l.back} onClick={onBack} testId="signup-back" />}
     >
       <SignupCard onSubmit={onSubmit}>
-        <SignupField label={l.personalityTraits} labelExtra={<span className="login-hint">{l.personalityTraitsHint}</span>}>
+        <SignupField group label={l.personalityTraits} labelExtra={<span className="login-hint">{l.personalityTraitsHint}</span>}>
           <SignupChoices options={options} multiple values={traits} onToggle={onToggleTrait} testId="signup-traits" />
         </SignupField>
         <SignupField label={l.growthPoint} labelExtra={<span className="login-hint">{l.growthPointHint}</span>}>

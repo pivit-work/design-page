@@ -7,6 +7,7 @@ import eslintComments from '@eslint-community/eslint-plugin-eslint-comments'
 import noLiteralFontFamily from './eslint-rules/no-literal-font-family.js'
 import noRawEnterKey from './eslint-rules/no-raw-enter-key.js'
 import labelHasControl from './eslint-rules/label-has-control.js'
+import formFieldOneControl from './eslint-rules/form-field-one-control.js'
 
 export default [
   // eslint-rules/fixtures/ 는 규칙이 무는지 재는 일부러 틀린 표본이다 (scripts/check-lint.mjs).
@@ -67,9 +68,11 @@ export default [
     // 표본: eslint-rules/fixtures/label-has-control.pw3897.jsx · 앱 쪽 같은 규칙은 frontend/eslint-rules/
     files: ['src/**/*.{js,jsx}'],
     ignores: ['src/**/*.test.{js,jsx}'],
-    plugins: { 'pivit-a11y': { rules: { 'label-has-control': labelHasControl } } },
+    plugins: { 'pivit-a11y': { rules: { 'label-has-control': labelHasControl, 'form-field-one-control': formFieldOneControl } } },
     rules: {
       'pivit-a11y/label-has-control': 'error',
+      // 공용 FormField 의 이름표도 칸 하나에만 — 칸이 여럿이거나 없으면 group (PW-3897)
+      'pivit-a11y/form-field-one-control': 'error',
     },
   },
   {

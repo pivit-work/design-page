@@ -80,10 +80,11 @@ export function SignupCard({ onSubmit, children, testId, noValidate }) {
   );
 }
 
-/** 칸 묶음 — 이름표 12/600 · 아래 12 · 칸. hint 는 칸 아래 12 text-tertiary */
-export function SignupField({ label, hint, error, labelExtra, children }) {
+/** 칸 묶음 — 이름표 12/600 · 아래 12 · 칸. hint 는 칸 아래 12 text-tertiary
+ *  group: 안이 칸 하나가 아닌 고르기 버튼 묶음(SignupChoices)이면 이름표를 묶음 이름으로 단다 (pivit-work PW-3897) */
+export function SignupField({ label, hint, error, labelExtra, group = false, children }) {
   return (
-    <FormField label={label} hint={hint} error={error} labelExtra={labelExtra} className="login-field" labelClassName="login-label" hintClassName="login-hint">
+    <FormField group={group} label={label} hint={hint} error={error} labelExtra={labelExtra} className="login-field" labelClassName="login-label" hintClassName="login-hint">
       {children}
     </FormField>
   );

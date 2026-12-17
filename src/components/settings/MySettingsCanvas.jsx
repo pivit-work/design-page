@@ -1489,7 +1489,7 @@ function OrgTab({ org, labels, onAdd, onUpdate, onDelete, onUpload, onDownload, 
               </RecordField>
             </RecordGrid>
             <RecordGrid cols={2}>
-              <RecordField label={L.fields.careerFrom}>
+              <RecordField group label={L.fields.careerFrom}>
                 <MonthWheelField
                   value={d.from || ''}
                   onChange={(v) => setD((p) => ({ ...p, from: v }))}
@@ -1500,7 +1500,7 @@ function OrgTab({ org, labels, onAdd, onUpdate, onDelete, onUpload, onDownload, 
                   testId="career-from"
                 />
               </RecordField>
-              <RecordField label={L.fields.careerTo} note={L.fields.careerToNote}>
+              <RecordField group label={L.fields.careerTo} note={L.fields.careerToNote}>
                 <MonthWheelField
                   value={d.to || ''}
                   onChange={(v) => setD((p) => {

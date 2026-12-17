@@ -8169,7 +8169,7 @@ function EmployeesEditPanel({
       }
       if (archivedNow && f.key === 'employmentType') {
         return (
-          <FormField key={f.key} className="admin-emp-field" labelClassName="admin-emp-field-label" label={labels.panel[f.labelKey]}>
+          <FormField group key={f.key} className="admin-emp-field" labelClassName="admin-emp-field-label" label={labels.panel[f.labelKey]}>
             <ArchivedNote text={archivedLabels.note} testId="employees-panel-archived-employmentType" />
           </FormField>
         );
@@ -8425,7 +8425,7 @@ function EmployeesEditPanel({
     );
     if (archivedNow) {
       out[referrerHidden ? 'hrbpId' : 'referrerId'] = [['start', CL.startLabel], ['end', CL.endLabel], ['history', CL.historyLabel]].map(([k, label]) => (
-        <FormField key={`contract-${k}`} className="admin-emp-field" labelClassName="admin-emp-field-label" label={label}>
+        <FormField group key={`contract-${k}`} className="admin-emp-field" labelClassName="admin-emp-field-label" label={label}>
           <ArchivedNote text={archivedLabels.note} testId={`employees-panel-archived-contract-${k}`} />
         </FormField>
       ));
@@ -8525,7 +8525,7 @@ function EmployeesEditPanel({
           {overTwoNote}
           {notes}
         </FormField>
-        <FormField className="admin-emp-field" labelClassName="admin-emp-field-label" label={CL.historyLabel}>
+        <FormField group className="admin-emp-field" labelClassName="admin-emp-field-label" label={CL.historyLabel}>
           {history}
         </FormField>
       </Fragment>
@@ -9008,7 +9008,7 @@ function EmployeesEditPanel({
                 </div>
               ) : (
               <div className="admin-emp-field-group">
-                <FormField className="admin-emp-field" labelClassName="admin-emp-field-label" label={labels.panel.salary}>
+                <FormField group className="admin-emp-field" labelClassName="admin-emp-field-label" label={labels.panel.salary}>
                   {archivedNow ? (
                     <ArchivedNote text={archivedLabels.note} testId="employees-panel-archived-salary" />
                   ) : (
@@ -9077,7 +9077,7 @@ function EmployeesEditPanel({
             </div>
           ) : (
           <div className="admin-emp-field-group">
-            <FormField className="admin-emp-field" labelClassName="admin-emp-field-label" label={labels.panel.education}>
+            <FormField group className="admin-emp-field" labelClassName="admin-emp-field-label" label={labels.panel.education}>
               {archivedNow ? (
                 <ArchivedNote text={archivedLabels.note} testId="employees-panel-archived-education" />
               ) : (

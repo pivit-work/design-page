@@ -62,7 +62,7 @@ export default function SignupCompanyCanvas({
         <SignupField label={l.companyDomain} error={errors.domain} hint={l.companyDomainHint}>
           <TextInput className="login-input" placeholder={l.companyDomainPlaceholder} value={company.domain ?? ''} onChange={set('domain')} data-testid={testIds.domain} />
         </SignupField>
-        <SignupField label={l.companySize} error={errors.size}>
+        <SignupField group label={l.companySize} error={errors.size}>
           <SignupChoices options={sizes} value={company.size} onChange={(v) => onChange?.({ size: v })} testId="signup-company-size" />
         </SignupField>
         <SignupField label={l.industry}>
@@ -71,7 +71,7 @@ export default function SignupCompanyCanvas({
         <SignupField label={l.expectedHeadcount} error={errors.headcount}>
           <TextInput className="login-input" inputMode="numeric" placeholder={l.expectedHeadcountPlaceholder} value={company.headcount ?? ''} onChange={set('headcount')} />
         </SignupField>
-        <SignupField label={l.requestedPlan}>
+        <SignupField group label={l.requestedPlan}>
           <SignupChoices options={plans} value={company.plan} onChange={(v) => onChange?.({ plan: v })} testId="signup-company-plan" />
         </SignupField>
         <SignupCheck checked={!!company.dpaAgreed} onChange={(v) => onChange?.({ dpaAgreed: v })}>

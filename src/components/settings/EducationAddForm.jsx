@@ -388,7 +388,7 @@ export default function EducationAddForm({ L, onCancel, onSubmit, onSearchSchool
             {Object.entries(L.eduStatusOptions).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </Select>
         </RecordField>
-        <RecordField label={Fl.eduFrom ?? Fl.from}>
+        <RecordField group label={Fl.eduFrom ?? Fl.from}>
           <MonthWheelField
             value={from}
             onChange={setFrom}
@@ -399,7 +399,7 @@ export default function EducationAddForm({ L, onCancel, onSubmit, onSearchSchool
             testId="education-from"
           />
         </RecordField>
-        <RecordField label={Fl.eduTo ?? Fl.to}>
+        <RecordField group label={Fl.eduTo ?? Fl.to}>
           <MonthWheelField
             value={enrolled ? '' : to}
             onChange={setTo}
