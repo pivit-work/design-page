@@ -30,8 +30,13 @@ export const PILLAR_TAG_SCALE_MAX = 1.45;
 /** 일반 이름표에 싣는 글자 수 상한 — 넘으면 앞 글자 + «…»(온전한 이름은 마우스 올림 카드·찾기에 있다). */
 export const PILLAR_NAME_MAX = 8;
 export const shortName = (name) => {
-  const ch = [...String(name || '')];
-  return ch.length > PILLAR_NAME_MAX ? `${ch.slice(0, PILLAR_NAME_MAX - 1).join('')}…` : ch.join('');
+  // 앱이 이름 뒤에 « · 표시»를 붙여 넘기면(AX 조직도 핵심 포지션 등) 이름만 줄이고 뒤 표시는 남긴다 — 줄이면 표시가 통째로 사라진다
+  const str = String(name || '');
+  const cut = str.indexOf(' · ');
+  const head = cut < 0 ? str : str.slice(0, cut);
+  const ch = [...head];
+  const short = ch.length > PILLAR_NAME_MAX ? `${ch.slice(0, PILLAR_NAME_MAX - 1).join('')}…` : ch.join('');
+  return cut < 0 ? short : short + str.slice(cut);
 };
 const nameTagW = (len) => len * 10.2 + 4;
 
