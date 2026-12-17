@@ -67,23 +67,6 @@ function splitByDensity(members, density, L, leadersSummary) {
   return { shown: indexed, summary: null };
 }
 
-// 대표 묶음(`.is-ceo-group`) — 아래 구성원 카드가 «대표 한 명일 때»와 같은 폭이 되게, 가장 먼저 지정한 대표 카드의 폭을 줄에 알린다
-// (그때는 그 카드도 같은 세로 줄이라 구성원 카드 폭에 든다 · pivit-work PW-3698). 글꼴이 늦게 오거나 보이는 정보가 바뀌면 다시 잰다.
-function CeoGroup({ children }) {
-  const ref = React.useRef(null);
-  React.useLayoutEffect(() => {
-    const first = ref.current.querySelector('.member-node');
-    const list = ref.current.parentElement;
-    const sync = () => list.style.setProperty('--first-ceo-width', getComputedStyle(first).width);
-    sync();
-    if (typeof ResizeObserver === 'undefined') return undefined;
-    const ro = new ResizeObserver(sync);
-    ro.observe(first);
-    return () => ro.disconnect();
-  });
-  return <div ref={ref} className="is-ceo-group" data-testid="org-ceo-card">{children}</div>;
-}
-
 export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, showGrade, editMode, adminMode, density = 'all', baseUrl = '', onMemberClick }) {
   const L = useOrgLabels();
   const hasChildren = node.children && node.children.length > 0;
@@ -95,7 +78,17 @@ export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, 
   // 멤버 리스트를 접는다. 접힘은 멤버·하위 조직을 함께 숨긴다.
   // `memberCount` — 호스트가 사람 목록을 펼칠 때 받는 경우(pivit-work PW-1137) 아직 안 받은 조직도 접기 배지를 단다.
   // 안 주면 지금처럼 받은 사람 수로 정한다.
-  const hasBelow = hasChildren || (node.members && node.members.length > 0) || node.memberCount > 0;
+  // 맨 위 회사 카드의 대표(들) — 카드 «안»에 지정한 차례대로 선다(pivit-work PW-3874 · org-chart-public-card-spec §3-0
+  // 2026-09-07 개정 «회사 카드에 대표 아바타·이름·대표 배지 … 카드는 하나다» · 12-09 덧붙임 공동대표 «한 카드 안에 나란히»).
+  // 호스트가 회사 칸 사람 목록 맨 앞에 대표들을 지정한 차례대로 싣는다 — 그 앞쪽 대표만 꺼낸다. 회사 카드가 아니면 꺼내지 않는다.
+  const allMembers = node.members || [];
+  let cardCeoCount = 0;
+  if (node.level === 'company') {
+    while (cardCeoCount < allMembers.length && allMembers[cardCeoCount].isCeo) cardCeoCount++;
+  }
+  const cardCeos = allMembers.slice(0, cardCeoCount);
+  const listMembers = node.members ? allMembers.slice(cardCeoCount) : null;
+  const hasBelow = hasChildren || (listMembers && listMembers.length > 0) || node.memberCount > 0;
   const { isDragging, onDown, style, didDragRef } = useDrag(node.id);
   const { dropTarget } = React.useContext(DragContext);
   const isDropTarget = dropTarget && dropTarget.targetNodeId === node.id;
@@ -129,20 +122,9 @@ export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, 
   // 사람 목록을 아직 못 받은 조직 — 호스트가 주는 «불러오는 중» · 실패 줄을 사람 자리에 그린다(없으면 null).
   const renderNodeStatus = React.useContext(NodeStatusContext);
   const nodeStatus = renderNodeStatus ? renderNodeStatus(node) : null;
-  const members = node.members ? splitByDensity(node.members, density, L, node.membersSummary) : null;
-  // 공동대표(pivit-work PW-3698 · org-chart-public-card-spec §3-0) — 대표가 둘 이상이면 카드 «한 장»에 지정한 차례대로 함께 선다.
-  // 줄(`is-ceo-row`) 자체가 사람 카드와 같은 바탕·모서리·그림자의 카드 한 장이 되고 대표 사이는 구분선으로 가른다 — 대표마다 카드를 나누지 않는다.
-  // 회사 카드에서 그 카드로 선 하나, 대표끼리는 선이 없다(BezierConnectors 가 `is-ceo-row` 를 본다). 여러 명 카드 모양은 디자이너 시안 전이다.
-  // 대표만 선 카드일 때만 — 회사 단위 없는 옛 조직처럼 구성원이 함께 실린 카드는 세로 줄을 그대로 둔다.
-  const ceoRow = (node.members || []).length > 1 && node.members.every((m) => m.isCeo);
-  // 대표와 구성원이 한 카드에 실린 경우(회사 단위 없는 옛 조직 · As Of 오늘 회사 칸) — 맨 앞 대표들만 카드 한 장으로 묶고
-  // 나머지 구성원은 그 아래 세로 줄 그대로. 대표가 한 명이면 묶지 않는다.
-  let leadingCeos = 0;
-  if (members && !ceoRow) {
-    while (leadingCeos < members.shown.length && members.shown[leadingCeos].m.isCeo) leadingCeos++;
-  }
-  const ceoGroup = leadingCeos >= 2 ? members.shown.slice(0, leadingCeos) : null;
-  const restShown = ceoGroup ? members.shown.slice(leadingCeos) : members ? members.shown : [];
+  // 카드 줄 자리(index)는 원래 사람 목록의 자리다 — 끌어 옮기기가 그 자리를 쓴다.
+  const split = listMembers ? splitByDensity(listMembers, density, L, node.membersSummary) : null;
+  const members = split ? { ...split, shown: split.shown.map(({ m, i }) => ({ m, i: i + cardCeoCount })) } : null;
   const renderMember = ({ m, i }) => (
     <React.Fragment key={`${node.id}_${m.name}_${i}`}>
       {isDropTarget && dropTarget.insertIndex === i && (
@@ -167,17 +149,24 @@ export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, 
         isCollapsible={hasBelow && !!collapse}
         isCollapsed={isCollapsed}
         onToggle={() => collapse?.toggleCollapse(node.id)}
-      />
+      >
+        {cardCeos.length > 0 && (
+          // 대표를 누르면 그 사람의 퍼블릭 카드 — 회사 카드의 접기·끌기로 번지지 않게 여기서 멈춘다.
+          // 대표 사이는 구분선뿐이고 연결선이 없다(서로의 상급자가 아니다). 보고선은 회사 카드 한 장에서 나간다(BezierConnectors).
+          <div className="company-ceo-row" data-testid="org-ceo-card" onMouseDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+            {cardCeos.map((m, i) => (
+              <MemberCard key={`${node.id}_ceo_${m.id ?? i}`} member={m} parentId={node.id} index={i} showWorkHours={showWorkHours} showVacation={showVacation} showGrade={showGrade} editMode={false} adminMode={adminMode} baseUrl={baseUrl} onMemberClick={onMemberClick} />
+            ))}
+          </div>
+        )}
+      </DeptCard>
       {nodeStatus != null && !isCollapsed && (
         <div className="members-list" data-testid="org-node-status">{nodeStatus}</div>
       )}
       {members && !isCollapsed && (members.shown.length > 0 || members.summary || isDropTarget) && (
-        <div className={`members-list ${isDropTarget ? 'drop-target' : ''}${ceoRow ? ' is-ceo-row' : ''}${ceoGroup ? ' has-ceo-group' : ''}`} data-testid={ceoRow ? 'org-ceo-card' : undefined}>
-          {ceoGroup && (
-            <CeoGroup>{ceoGroup.map(renderMember)}</CeoGroup>
-          )}
-          {restShown.map(renderMember)}
-          {isDropTarget && dropTarget.insertIndex >= node.members.length && (
+        <div className={`members-list ${isDropTarget ? 'drop-target' : ''}`}>
+          {members.shown.map(renderMember)}
+          {isDropTarget && dropTarget.insertIndex >= allMembers.length && (
             <div className="drop-indicator" />
           )}
           {members.summary && (

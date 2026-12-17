@@ -107,10 +107,8 @@ export default function BezierConnectors({ containerRef, scale, lineStyle = 'ort
         const deptCard = parentNode.querySelector(':scope > .dept-card');
         let parentBottom = deptCard;
         if (membersList) {
-          const attachedMembers = membersList.querySelectorAll(':scope > .member-node:not([data-detached="true"]), :scope > .is-ceo-group');
+          const attachedMembers = membersList.querySelectorAll(':scope > .member-node:not([data-detached="true"])');
           parentBottom = attachedMembers.length > 0 ? attachedMembers[attachedMembers.length - 1] : deptCard;
-          // 공동대표 줄 — 아래로 가는 선은 대표 한 명이 아니라 줄 전체 가운데에서 떠난다(보고선은 카드 한 장에서 · §3-0).
-          if (membersList.classList.contains('is-ceo-row')) parentBottom = membersList;
         }
         if (!parentBottom) return;
 
@@ -177,25 +175,13 @@ export default function BezierConnectors({ containerRef, scale, lineStyle = 'ort
         const dx = (deptRect.left + deptRect.width / 2 - containerRect.left) / s;
         const dy = (deptRect.bottom - containerRect.top) / s;
 
-        // 대표와 구성원이 섞인 카드면 맨 앞 대표 묶음(`.is-ceo-group`)이 사람 카드 한 장처럼 줄에 선다.
-        const members = membersList.querySelectorAll(':scope > .member-node, :scope > .is-ceo-group');
+        // 맨 위 회사 카드의 대표는 카드 안(`.company-ceo-row`)이라 여기 줄에 없다 — 회사 카드에서 대표로 가는 선이 없다(pivit-work PW-3874 · §3-0).
+        const members = membersList.querySelectorAll(':scope > .member-node');
         // 길 위의 단위면: 본인 카드가 있으면 거기까지, 없으면 하위로 가는 선이 마지막 카드에서 떠나므로 줄 전부.
-        const hasSelf = !!membersList.querySelector(':scope > .member-node[data-self="true"], :scope > .is-ceo-group > .member-node[data-self="true"]');
+        const hasSelf = !!membersList.querySelector(':scope > .member-node[data-self="true"]');
         let memberHi = isOn(node) && (hasSelf || childOnPath(node));
         let lastX = dx;
         let lastY = dy;
-        // 공동대표 카드 한 장 — 회사 카드에서 그 카드 가운데로 선 하나만 긋고, 안의 대표끼리는 잇지 않는다(서로의 상급자가 아니다 · §3-0).
-        const ceoRow = membersList.classList.contains('is-ceo-row');
-        if (ceoRow) {
-          const rowRect = membersList.getBoundingClientRect();
-          const seg = connectorPath(dx, dy, (rowRect.left + rowRect.width / 2 - containerRect.left) / s, (rowRect.top - containerRect.top) / s, lineStyle);
-          if (isFaded(node)) fadedPathData += seg;
-          else pathData += seg;
-          if (memberHi) hiPathData += seg;
-          return;
-        }
-        // 회사 단위 없는 옛 조직처럼 대표와 구성원이 한 카드에 세로로 서면, 대표 다음 대표로는 선을 긋지 않는다(같은 까닭).
-        let prevCeo = false;
         members.forEach((memberEl) => {
           const isDetached = memberEl.dataset.detached === 'true';
           if (isDetached) return;
@@ -204,14 +190,11 @@ export default function BezierConnectors({ containerRef, scale, lineStyle = 'ort
           const targetX = (mRect.left + mRect.width / 2 - containerRect.left) / s;
           const targetY = (mRect.top - containerRect.top) / s;
 
-          const isGroup = memberEl.classList.contains('is-ceo-group');
-          const isCeoCard = isGroup || !!memberEl.querySelector('.role-badge-ceo');
-          const seg = prevCeo && isCeoCard ? '' : connectorPath(lastX, lastY, targetX, targetY, lineStyle);
-          prevCeo = isCeoCard;
+          const seg = connectorPath(lastX, lastY, targetX, targetY, lineStyle);
           if (isFaded(node)) fadedPathData += seg;
           else pathData += seg;
           if (memberHi) hiPathData += seg;
-          if (memberEl.dataset.self === 'true' || (isGroup && memberEl.querySelector('.member-node[data-self="true"]'))) memberHi = false;
+          if (memberEl.dataset.self === 'true') memberHi = false;
 
           lastX = targetX;
           lastY = (mRect.bottom - containerRect.top) / s;
