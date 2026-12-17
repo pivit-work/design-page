@@ -2322,7 +2322,11 @@ function sortCalibRows(rows, sort, orderedGrades) {
         return row.leaderName ?? '';
       case 'hireDate':
         return row.hireDate ?? '';
+      // pivit-work PW-3753 — §4.2 9번 «현재 등급»(1차 매니저 등급 · 정렬 ✅)은 필터와 같이 1차 등급으로,
+      // 10번 «위원회 조정 등급»(정렬 ✅)은 위원회 등급(조정하지 않았으면 1차 등급)으로 줄 세운다.
       case 'current':
+        return gradeRank(row.currentGradeKey);
+      case 'adjust':
         return gradeRank(row.calibratedGradeKey ?? row.currentGradeKey);
       default:
         return '';
@@ -3927,9 +3931,10 @@ export default function EvalCycleSummaryCanvas({
   // 다시 거르지 않는다. 연 때 걸린 사람을 묶어 두어 창에서 조정한 사람이 조건에서 벗어나도 열 · 분포 바에 남고(조정 해제할 수 있게),
   // 닫으면 다시 걸러 빠진 사람은 useCalibCompare 가 선택에서 빼고 «필터에서 빠진 N명» 안내를 한 번 보인다.
   const [cmpHeldIds, setCmpHeldIds] = useState(null);
-  const calibShownRows = cmpHeldIds
+  const cmpHeldSet = useMemo(() => (cmpHeldIds ? new Set(cmpHeldIds) : null), [cmpHeldIds]);
+  const calibShownRows = cmpHeldSet
     ? sortCalibRows(
-        calibBaseRows.filter((r) => cmpHeldIds.includes(r.memberId)),
+        calibBaseRows.filter((r) => cmpHeldSet.has(r.memberId)),
         effectiveCalibSort,
         calibTable?.orderedGrades ?? [],
       )
@@ -7943,7 +7948,7 @@ export default function EvalCycleSummaryCanvas({
                                   <FieldInfo description={L.cwOpinionHelp} />
                                 </RosterTable.HeadCell>
                               )}
-                              <RosterTable.HeadCell>{L.cwColAdjust}</RosterTable.HeadCell>
+                              <SortTh sortKey="adjust" label={L.cwColAdjust} sort={effectiveCalibSort} onSort={setCalibSort} />
                               {colOn('promo') && <RosterTable.HeadCell>{L.cwColPromo}</RosterTable.HeadCell>}
                               {levelOn && (
                                 <RosterTable.HeadCell data-testid="evs-cw-lvadj-head">
