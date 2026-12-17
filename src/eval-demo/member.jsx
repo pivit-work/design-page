@@ -345,6 +345,7 @@ export const MEMBER_VIEWS = {
         options: [
           { value: 'default', label: '기본 (리포트 도착)' },
           { value: 'deadline', label: '셀프 마감 D-1' },
+          { value: 'peer-deadline', label: '동료 마감 임박' },
           { value: 'after', label: '셀프 제출 뒤' },
           { value: 'not-target', label: '대상자 아님' },
           { value: 'empty', label: '진행 중 평가 없음' },
@@ -374,6 +375,7 @@ export const MEMBER_VIEWS = {
           cycles={cycles}
           reportBanner={view === 'default' ? { cycleId: 'c1', cycleName: '2026년 상반기 정기 평가', gradeLabel: 'Exceeds' } : null}
           selfDueBanner={view === 'deadline' ? { cycleId: 'c1', daysLeft: 1, dueDate: '2026.04.20' } : null}
+          peerDueBanner={view === 'peer-deadline' ? { cycleId: 'c1', count: 2 } : null}
           peerTasks={view === 'empty' || view === 'not-target' ? [] : PEER_TASKS}
           onRetry={() => {}}
           onPhaseClick={(_, phaseId) => {

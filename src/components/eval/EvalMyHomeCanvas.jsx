@@ -33,6 +33,8 @@ import { CheckGlyph } from '../shared/lineIcons.jsx';
  *       (actionable · 진행 모양)만 채운다 — 원본 my-home.html 은 매니저여도 하향·캘리브레이션이 열리기 전이면 빈 점이다.
  *   reportBanner: { cycleId, cycleName, gradeLabel } | null
  *   selfDueBanner: { cycleId, daysLeft, dueDate } | null — 셀프 마감 D-3 이내 띠(배너 2순위). reportBanner 가 있으면 서지 않는다
+ *   peerDueBanner: { cycleId, count } | null — 동료 리뷰 마감 D-3 이내 + 안 낸 count 건 띠(배너 3순위 · pivit-work PW-3765).
+ *     reportBanner·selfDueBanner 가 있으면 서지 않는다. 모양은 2순위 띠와 같고 둘째 줄이 없다(기획서에 없음)
  *   peerTasks[{ cycleId, evaluateeId, name, due, submitted, avatar?, sub? }] — sub: 이름 아래 한 줄(부서 · 협업 이력)
  *   peerReceiveOff: 나는 이번 평가에서 동료 리뷰를 받지 않는다(PW-1945) — 동료 리뷰 카드 머리에 안내
  *   state: 'ready' | 'loading' | 'failed'
@@ -65,6 +67,8 @@ const DEFAULT_LABELS = {
   selfDueTitle: '셀프 리뷰 마감 D-{days}',
   selfDueSub: '{date} 자정까지 제출해야 합니다. AI 초안을 활용하면 빠르게 완료할 수 있습니다.',
   selfDueCta: '작성하기',
+  peerDueTitle: '동료 리뷰 {count}건 마감 임박',
+  peerDueCta: '작성하기',
   inProgress: '진행 중',
   paused: '일시 중단',
   pausedNotice: '현재 평가가 일시 중단되었습니다. 재개 안내를 기다려주세요.',
@@ -262,6 +266,7 @@ export default function EvalMyHomeCanvas({
   cycles = [],
   reportBanner = null,
   selfDueBanner = null,
+  peerDueBanner = null,
   peerTasks = [],
   /**
    * PW-1945 — 나는 이번 평가에서 동료 리뷰를 «받지» 않는다(팀이 3명 미만 · 구성원 정책 §3.3.1). 내가 «주는»
@@ -277,6 +282,8 @@ export default function EvalMyHomeCanvas({
   onWritePeer,
   /** 셀프 마감 띠의 「작성하기」 — (cycleId) */
   onWriteSelf,
+  /** 동료 마감 띠의 「작성하기」 — (cycleId) 그 평가의 동료 리뷰 목록으로 */
+  onOpenPeerReview,
   /** 빈 상태 종이 그림(public/paper-empty*.svg) 경로 기준 — assetUrl 과 같다. 안 주면 앱 루트 */
   baseUrl = '',
 }) {
@@ -359,6 +366,25 @@ export default function EvalMyHomeCanvas({
             data-testid="evmh-self-due-cta"
           >
             {L.selfDueCta}
+          </button>
+        </section>
+      )}
+      {/* 3순위 — 리포트·셀프 띠가 없을 때 동료 리뷰 마감 임박. 2순위와 같은 회색 채운 띠, 둘째 줄 없음 (pivit-work PW-3765) */}
+      {!reportBanner && !selfDueBanner && peerDueBanner && (
+        <section className="evmh-banner" data-testid="evmh-peer-due-banner">
+          <span className="evmh-banner-icon" aria-hidden>
+            <AnnouncementIcon size={24} />
+          </span>
+          <span className="evmh-banner-text">
+            <span className="evmh-banner-title">{fill(L.peerDueTitle, { count: peerDueBanner.count })}</span>
+          </span>
+          <button
+            type="button"
+            className="evmh-banner-cta"
+            onClick={() => onOpenPeerReview && onOpenPeerReview(peerDueBanner.cycleId)}
+            data-testid="evmh-peer-due-cta"
+          >
+            {L.peerDueCta}
           </button>
         </section>
       )}
