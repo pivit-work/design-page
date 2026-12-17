@@ -357,7 +357,7 @@ export default function BillingDepositCanvas({
    * 서버 입금 안내 값(앱이 날짜 글을 만들어 넣는다).
    * `{ state, kind, prepay, planName, total, subtotal, vat, receivedAmount, remainingAmount, receivedAtLabel, dueLabel,
    *    account:{bank,accountNo,holder}, senderNames:{companyName,alias}, summary, periodLabel, renewalDateLabel,
-   *    lockDateLabel, recipientEmail, taxInvoices:[{id,kind,status,issuedDateLabel,documentUrl,approvalNo}], feedDelayed }`
+   *    lockDateLabel, cardPayable, recipientEmail, taxInvoices:[{id,kind,status,issuedDateLabel,documentUrl,approvalNo}], feedDelayed }`
    */
   deposit = null,
   /** 환불 받을 계좌 `{ mode:'new'|'edit', amount, bankOptions:[{value,label}], bankName, holder, currentBankLabel, currentLast4 }` */
@@ -680,6 +680,11 @@ export default function BillingDepositCanvas({
             {firstLike && (
               <Button variant="secondary" size="sm" onClick={() => setConfirmCancel(true)} data-testid="deposit-cancel-open">
                 {L.cancelWaiting}
+              </Button>
+            )}
+            {renewal && deposit.cardPayable && (
+              <Button variant="secondary" size="sm" onClick={onPayByCard} data-testid="deposit-renewal-pay-by-card">
+                {L.payByCard}
               </Button>
             )}
             {renewal && <Button variant="secondary" size="sm" onClick={onChangeMethod}>{L.changeMethod}</Button>}
