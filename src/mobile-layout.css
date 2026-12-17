@@ -239,6 +239,8 @@
 :root[data-pw-mobile] .leave-tiles.is-row:not(.is-sized) > .leave-tile.manager-kpi-card { flex: none; width: 150px; }
 
 .lv-m-hero { gap: var(--spacing-xs); }
+.lv-m-hero.is-openable { cursor: pointer; }
+.lv-m-hero.is-openable:focus-visible { outline: 2px solid var(--border-brand); outline-offset: 2px; }
 .lv-m-hero .manager-stat-value.lv-m-hero-value { color: var(--text-brand-secondary); }
 .lv-m-line {
   font-size: 13px;
