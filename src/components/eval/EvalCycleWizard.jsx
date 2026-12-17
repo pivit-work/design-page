@@ -10159,8 +10159,9 @@ export default function EvalCycleWizard({
                     ...(tplLeftRows ? { gridRow: `2 / span ${tplLeftRows}` } : null),
                     ...(tplCtxbarH
                       ? {
-                          top: `calc(${Math.round(tplCtxbarH)}px + var(--spacing-xl))`,
-                          maxHeight: `calc(${Math.floor(tplViewH)}px - 2 * var(--spacing-xl))`,
+                          // 따라붙는 거리 = 격자 줄 간격(맨 위 제자리 거리와 같게 — 내릴 때 6px 튀지 않는다 · PW-3755 12-17)
+                          top: `calc(${Math.round(tplCtxbarH)}px + var(--spacing-2xl) + var(--spacing-xxs))`,
+                          maxHeight: `calc(${Math.floor(tplViewH)}px - var(--spacing-2xl) - var(--spacing-xxs) - var(--spacing-xl))`,
                         }
                       : null),
                   }}
