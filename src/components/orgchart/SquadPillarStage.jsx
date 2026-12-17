@@ -576,6 +576,8 @@ export default function SquadPillarStage({
   edit = null,
   // 조직도 쪽 판에 사람 뒤로 세울 에이전트 낮은 기둥(pivit-work PW-3920) — [{ id, name, unitId, open }]
   agents = NO_AGENTS,
+  // 사람 기둥을 흐리게(pivit-work PW-3920 · AX 조직도 [핵심인재 보기]) — (personId) => true 면 그 사람 기둥 · 이름표를 .4 로. 안 주면 그대로
+  dimOf = null,
 }) {
   // 법인(PW-3939) — 판 이름표 «법인 N곳» · 법인을 고르면 다른 법인 사람 기둥을 흐리게(.4)
   const entityCtx = useOrgEntity();
@@ -1888,7 +1890,7 @@ export default function SquadPillarStage({
                     data-mine={mine ? 'true' : undefined}
                     className={`sq-pillar-token${mine ? ' is-mine' : ''}`}
                     transform={playing ? playStartOf(t.key, p) : translate(p.x, p.y, p.z, proj.iso)}
-                    style={{ opacity: playing ? 1 : (dropMarks.tokens.get(t.key) ?? (editSelf === t.x.id && shape?.item.kind === 'person' ? DROP_SELF_FADE : null) ?? (matcher ? (on ? 1 : 0.13) : (t.a ? 1 : 0.6))) * (entityCtx?.dimOf(t.x.id) ? 0.4 : 1) }}
+                    style={{ opacity: playing ? 1 : (dropMarks.tokens.get(t.key) ?? (editSelf === t.x.id && shape?.item.kind === 'person' ? DROP_SELF_FADE : null) ?? (matcher ? (on ? 1 : 0.13) : (t.a ? 1 : 0.6))) * (entityCtx?.dimOf(t.x.id) || dimOf?.(t.x.id) ? 0.4 : 1) }}
                     role="button"
                     tabIndex={playing ? -1 : 0}
                     aria-label={mine ? L('squad.pillar.mineAria', { name: nameOf(t.x), squad: t.a.squad.name }) : nameOf(t.x)}
@@ -1952,7 +1954,7 @@ export default function SquadPillarStage({
                       className={`sq-pillar-tag${lead || mine ? '' : ' is-name'}${on ? ' is-lit' : ''}${folded.has(t.key) ? ' is-folded' : ''}${!mine && currentUserId && t.x.id === currentUserId ? ' is-me' : ''}`}
                       data-pillar-tag={t.key}
                       transform={`translate(0 ${(-(lifts.get(t.key) || 0)).toFixed(1)}) scale(${tagK.toFixed(3)})`}
-                      style={{ opacity: dropMarks.tokens.get(t.key) ?? (matcher ? (on ? 1 : 0.1) : 1), pointerEvents: 'auto' }}
+                      style={{ opacity: (dropMarks.tokens.get(t.key) ?? (matcher ? (on ? 1 : 0.1) : 1)) * (dimOf?.(t.x.id) ? 0.4 : 1), pointerEvents: 'auto' }}
                     >
                       <Tag tk={t} side={view} name={nameOf(t.x)} mine={mine} L={L} picked={sel?.type === 'person' && sel.id === t.x.id} pickFill={`url(#${pickGradId})`} flat={flat} />
                     </g>
