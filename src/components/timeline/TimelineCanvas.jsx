@@ -429,7 +429,8 @@ export default function TimelineCanvas({
   // 호버 카드에 싣는 칸 — 그리는 순간의 «지금» 일정으로 만든다(아래 liveHoverCard · PW-2501 A30).
   const toEventCard = (ev) => ({
     title: ev.title,
-    color: (SNIPPET_COLORS[ev.color] || SNIPPET_COLORS.gray).solid,
+    // 일정 종류 색(typeColor) — 팀원 일정 칸 · 점이 주인 색이어도 호버 카드는 종전대로 종류 색 (pivit-work PW-3826 · 정책서 §5-A-1 C · I-1)
+    color: (SNIPPET_COLORS[ev.typeColor ?? ev.color] || SNIPPET_COLORS.gray).solid,
     timeRangeLabel: ev.timeRangeLabel ?? ev.time,
     participants: ev.participants,
     typeLabel: ev.typeLabel,
@@ -511,7 +512,8 @@ export default function TimelineCanvas({
     const d = parseIsoDate(ev.date);
     const hasRealPeople = Array.isArray(ev.participants);
     // 이벤트 색(팔레트 key)을 모달 색 태그용 hex 로 변환 — 하드코딩 teal 대신.
-    const palette = SNIPPET_COLORS[ev.color] || SNIPPET_COLORS.gray;
+    // 상세 창 색 태그도 일정 종류 색(typeColor)이 있으면 그것 — 호버 카드와 같다 (pivit-work PW-3826 · 정책서 §5-A-1 I-1)
+    const palette = SNIPPET_COLORS[ev.typeColor ?? ev.color] || SNIPPET_COLORS.gray;
     const meetingShape = {
       id: ev.id,
       title: ev.title,
