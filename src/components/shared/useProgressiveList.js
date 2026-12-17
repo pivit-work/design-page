@@ -35,7 +35,11 @@ export default function useProgressiveList(items, { first = 60, step = 120 } = {
   const total = items.length;
   // 다 그려 더 나눌 것이 없어도 지금 목록을 기억한다 — 옛 목록과 견주면 거르기를 풀었을 때 앞부분이 같다고 보고
   // 수천 장을 한 번에 그린다. 그리는 중에 맞춰 두어(React «이전 값에 맞춰 상태 고치기») 화면을 두 번 내지 않는다.
-  if (shown >= total && state.items !== items) setState({ items, shown });
+  // 같은 항목을 담은 새 배열(부르는 쪽 기본값 `= []` 처럼 그릴 때마다 새로 생기는 것)이면 상태를 바꾸지 않는다 —
+  // 그리는 중에 상태를 바꾸면 다시 그리고, 다시 그릴 때 또 새 배열이 와 끝없이 돈다(pivit-work 평가 진행 현황 확인 창 · 12-18).
+  if (shown >= total && state.items !== items && !(state.items.length === total && sameHead(state.items, items, total))) {
+    setState({ items, shown });
+  }
   useEffect(() => {
     if (shown >= total) return undefined;
     const id = setTimeout(() => setState({ items, shown: shown + step }), 0);
