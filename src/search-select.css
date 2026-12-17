@@ -95,7 +95,8 @@
 /* 이름 옆 보조 글 — 타임라인 드롭다운 항목(.tl-select-item-sub, timeline.css)의 값 그대로 (PW-1954). */
 .dp-search-select-item-sub { color: var(--text-tertiary); font-weight: 400; }
 /* 이름 아래 옅은 한 줄(description) — 보조 글(-sub)과 같은 색 · 한 단계 작은 12/18 */
-.dp-search-select-item-desc { display: block; font-size: 12px; line-height: 18px; color: var(--text-tertiary); font-weight: 400; }
+/* 색은 설명 글 색 — 꼭 읽을 글(발령 설명 · 휴가 종류 설명)이라 흐린 회색(text-tertiary)을 쓰지 않는다(pivit-work PW-1546 적대적 리뷰 · 흐린 회색 금지 규칙) */
+.dp-search-select-item-desc { display: block; font-size: 12px; line-height: 18px; color: var(--text-secondary); font-weight: 400; }
 .dp-search-select-item-check { display: inline-flex; color: var(--text-brand-tertiary); }
 .dp-search-select-group {
   padding: 8px 10px 4px;

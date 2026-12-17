@@ -5320,7 +5320,7 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
   min-width: 0;
 }
 .admin-snap-querybar-date.tl-emp-input { width: 168px; margin-bottom: 0; }
-/* 시점 드롭다운(pivit-work PW-1546) — 옆 «기준 시점» 날짜 칸(.tl-emp-input)과 같은 칸 모양 · 폭은 200 고정 — 고른 글 길이를 따라 넓어지면 조회 줄이 고를 때마다 한 줄↔두 줄로 바뀌어 아래 화면이 밀렸다(로컬 확인 14).
+/* 시점 드롭다운(pivit-work PW-1546) — 옆 «기준 시점» 날짜 칸(.tl-emp-input)과 같은 칸 모양 · 폭 200~360 · 긴 설명은 칸 안에서 줄바꿈(높이가 늘 수 있다).
    긴 설명은 끝을 말줄임 — 앞의 날짜는 남고 전체 글은 칸의 title 로 본다. «직접 입력»도 흐린 자리 글이 아니라 칸 글 색 */
 /* As Of 조회 줄의 두 묶음(PW-1546) — 제목 묶음은 남는 자리를 쓰되 제목과 설명 앞부분이 보일 만큼(200)은 지키고,
    조작 묶음은 그 안에서 꺾이지 않는 한 덩어리로 오른쪽에 붙는다. 둘이 한 줄에 안 들어가면 조작 묶음이 다음 줄 오른쪽으로 */
@@ -5330,8 +5330,9 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
 .admin-snap-asof-pick,
 .admin-snap-asof-actions { display: flex; align-items: center; gap: var(--spacing-md); flex-wrap: nowrap; }
 .admin-snap-asof-head .admin-snap-querybar-sub { flex: 1 1 0; }
-.admin-snap-querybar-preset.tl-emp-input { flex: none; width: 200px; margin-bottom: 0; }
-.admin-snap-querybar-preset-value { color: inherit; }
+.admin-snap-querybar-preset.tl-emp-input { flex: none; width: auto; min-width: 200px; max-width: 360px; height: auto; min-height: 40px; margin-bottom: 0; }
+/* 닫힌 칸 글은 말줄임 없이 칸 안에서 줄을 바꾼다 — 발령 설명의 «전 → 후» 값이 잘리면 안 된다(적대적 리뷰 1회차 · frontend-traps «말줄임») */
+.admin-snap-querybar-preset-value { color: inherit; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 .admin-snap-querybar-spacer { flex: 1 1 0; min-width: 0; }
 .admin-snap-tabhead { display: flex; align-items: center; gap: var(--spacing-lg); flex-wrap: wrap; }
 

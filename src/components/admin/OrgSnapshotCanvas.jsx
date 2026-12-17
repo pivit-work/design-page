@@ -2679,14 +2679,15 @@ function StructureRevisionTable({ revisions, error, selectedVersion, labels, onO
  * 종전 칩 두 줄(PW-1438)은 날짜 칸과 함께 시점 고르는 자리가 두 군데로 보였다. 고를 수 있는 항목은 그대로다.
  * - 펼친 모양: 묶음 `현재` · `발령 기록` · `분기말` 차례. 항목이 없는 묶음은 제목도 그리지 않는다.
  *   발령 기록은 최신순 «전부»(목록 안 스크롤 · «최대 3개»는 칩 줄 자리를 아끼려던 값) — 날짜 아래에 설명을 작은 회색 글씨로.
- * - 닫힌 모양: 고른 항목 이름(`현재` · `{날짜} · {설명}` · `{YYYY} Q{n} 분기말`). 목록에 없는 날짜(날짜 칸에 직접 넣음)면 `직접 입력`.
+ * - 닫힌 모양: 드롭다운에서 고른 항목 이름(`현재` · `{날짜} · {설명}` · `{YYYY} Q{n} 분기말`). 날짜 칸에 직접 넣은 날이면 `직접 입력`.
+ *   닫힌 칸 글은 말줄임으로 자르지 않는다 — 설명에 «전 → 후» 값이 든다. 길면 칸 안에서 줄을 바꾼다(frontend-traps «말줄임» 절).
  * - 고르면 그 날짜로 바로 바꾼다(호출부가 즉시 다시 조회한다).
  * 커버리지 밖 항목은 호출부가 이미 걸렀다 — 비활성 항목을 남기면 «누르면 되는데 왜 안 되지»가 된다(§5).
  * `kind` 가 없는 프리셋은 발령 기록으로 친다(옛 호출부). `description` 이 없으면 짧은 문구(`label`)로 닫힌 모양을 만든다.
  */
 const ASOF_NOW_VALUE = 'asof-now';
 
-function AsOfPresetSelect({ presets, labels, asOfDate, isPast, today, onAsOfDateChange }) {
+function AsOfPresetSelect({ presets, labels, asOfDate, isPast, today, pickedKey, onPick }) {
   const records = presets.filter((p) => p.kind !== 'quarter');
   const quarters = presets.filter((p) => p.kind === 'quarter');
   const recordName = (p) => (p.description ? `${p.date} · ${p.description}` : p.label);
@@ -2704,12 +2705,9 @@ function AsOfPresetSelect({ presets, labels, asOfDate, isPast, today, onAsOfDate
     ...(quarters.length > 0 ? [group('quarters', labels.asofPresetGroupQuarters)] : []),
     ...quarters.map((p) => ({ value: p.key, label: p.label })),
   ];
-  // 같은 날 항목이 여럿(같은 날 발령 · 그날과 겹치는 분기말)이면 날짜만으로는 무엇을 골랐는지 모른다 — 고른 항목을 기억한다.
-  // 날짜 칸에 직접 넣어 날짜가 바뀌면 기억은 맞지 않으니 그날의 첫 항목(없으면 «직접 입력»)으로 간다.
-  const [pickedKey, setPickedKey] = useState(null);
-  const picked = isPast
-    ? presets.find((p) => p.key === pickedKey && p.date === asOfDate) ?? presets.find((p) => p.date === asOfDate)
-    : null;
+  // 닫힌 모양은 드롭다운에서 고른 항목만 그 이름이다. 날짜 칸에 직접 넣은 날은 목록 날짜와 같아도 «직접 입력»(§5 «닫힌 모양»).
+  // 날짜만으로 찾지 않는 것은 같은 날 항목이 여럿(같은 날 발령 · 그날과 겹치는 분기말)일 수 있어서다.
+  const picked = isPast ? presets.find((p) => p.key === pickedKey && p.date === asOfDate) ?? null : null;
   const value = !isPast ? ASOF_NOW_VALUE : picked?.key ?? '';
   const closed = !isPast
     ? labels.asofToday
@@ -2732,13 +2730,11 @@ function AsOfPresetSelect({ presets, labels, asOfDate, isPast, today, onAsOfDate
       data-testid="asof-preset-select"
       onChange={(v) => {
         if (v === ASOF_NOW_VALUE) {
-          onAsOfDateChange?.(today);
+          onPick?.(null, today);
           return;
         }
         const p = presets.find((x) => x.key === v);
-        if (!p) return;
-        setPickedKey(p.key);
-        onAsOfDateChange?.(p.date);
+        if (p) onPick?.(p.key, p.date);
       }}
     />
   );
@@ -2757,6 +2753,8 @@ function AsOfPresetSelect({ presets, labels, asOfDate, isPast, today, onAsOfDate
  */
 function AsOfSnapshotView({
   data, labels, asOfDate, today, coverageFrom, onAsOfDateChange, showComp, onShowCompChange,
+  // 시점 드롭다운에서 고른 항목의 열쇠(PW-1546) — 캔버스가 들고 있어 다른 탭에 다녀와도 남는다
+  pickedPresetKey = null, onPickedPresetKeyChange,
   onExport, onRosterMemberClick, rosterExtraColumns, rosterColumns, onRetry,
   // [명단 · 조직도] 보기 전환(org-snapshot-spec §5-B · pivit-work PW-1998). 같은 기준 시점·같은 응답 —
   // 보기를 바꿔도 다시 조회하지 않는다. `chart` 를 안 주면 전환도 없다(종전 화면).
@@ -2777,6 +2775,12 @@ function AsOfSnapshotView({
   // 그대로 보이면 새 날짜의 값으로 읽힌다(PW-1248). 카드 값은 자리 표시로 바꾸고 명단은
   // 흐리게 남긴다(정책 §3 「날짜 변경 재조회」 — 표를 비우지 않는다). 날짜 칸·시점 드롭다운은 그대로 둔다.
   const isPast = !!asOfDate && asOfDate !== today;
+  // 드롭다운이 아닌 길(날짜 칸 직접 입력 · [현재로 복귀] · 기록 시작으로 이동)로 날짜가 바뀌면 고른 항목 기억을 지운다 —
+  // 날짜 칸에 넣은 날은 목록 날짜와 같아도 «직접 입력»이다(org-snapshot-spec §5 PW-1546 블록 «닫힌 모양»).
+  const changeDate = (v) => {
+    onPickedPresetKeyChange?.(null);
+    onAsOfDateChange?.(v);
+  };
   // 커버리지 하한은 prop 우선, 없으면 응답 메타. 옛 백엔드와 섞여도 화면이 죽지 않는다.
   const minDate = coverageFrom || meta?.coverageFrom || undefined;
   const isOut = !failed && meta?.state === 'out_of_range';
@@ -2849,7 +2853,11 @@ function AsOfSnapshotView({
               asOfDate={asOfDate}
               isPast={isPast}
               today={today}
-              onAsOfDateChange={onAsOfDateChange}
+              pickedKey={pickedPresetKey}
+              onPick={(key, date) => {
+                onPickedPresetKeyChange?.(key);
+                onAsOfDateChange?.(date);
+              }}
             />
             {/* 미래 시점은 재구성할 이력이 없다 — max 로 선택 자체를 막는다.
                 min 은 커버리지 하한 — 그 이전은 어떤 소스로도 재구성할 수 없다. */}
@@ -2858,7 +2866,7 @@ function AsOfSnapshotView({
               min={minDate}
               max={today}
               value={asOfDate}
-              onChange={(v) => onAsOfDateChange?.(v)}
+              onChange={(v) => changeDate(v)}
             />
           </div>
           <div className="admin-snap-asof-actions">
@@ -2927,7 +2935,7 @@ function AsOfSnapshotView({
               </span>
             )}
           </div>
-          <Button variant="secondary" size="sm" onClick={() => onAsOfDateChange?.(today)} data-testid="asof-back-to-today">
+          <Button variant="secondary" size="sm" onClick={() => changeDate(today)} data-testid="asof-back-to-today">
             {labels.asofBackToToday}
           </Button>
         </div>
@@ -2972,11 +2980,11 @@ function AsOfSnapshotView({
             actions={(
               <>
                 {minDate && (
-                  <Button variant="primary" size="sm" onClick={() => onAsOfDateChange?.(minDate)}>
+                  <Button variant="primary" size="sm" onClick={() => changeDate(minDate)}>
                     {labels.asofGoToCoverage}
                   </Button>
                 )}
-                <Button variant="secondary" size="sm" onClick={() => onAsOfDateChange?.(today)}>
+                <Button variant="secondary" size="sm" onClick={() => changeDate(today)}>
                   {labels.asofBackToToday}
                 </Button>
               </>
@@ -2988,7 +2996,7 @@ function AsOfSnapshotView({
             data-testid="asof-empty-c2"
             description={labels.asofEmptyFact || labels.asofEmpty}
             actions={(
-              <Button variant="secondary" size="sm" onClick={() => onAsOfDateChange?.(today)}>
+              <Button variant="secondary" size="sm" onClick={() => changeDate(today)}>
                 {labels.asofBackToToday}
               </Button>
             )}
@@ -3184,6 +3192,8 @@ export default function OrgSnapshotCanvas({
 }) {
   const labels = merge(DEFAULT_LABELS, providedLabels);
   const [internalTab, setInternalTab] = useState(snapshotTab);
+  // As Of 시점 드롭다운에서 고른 항목(PW-1546) — 서브 탭을 오가도 닫힌 칸이 «직접 입력»으로 바뀌지 않게 여기 둔다
+  const [asOfPickedKey, setAsOfPickedKey] = useState(null);
   const activeTab = onSnapshotTabChange ? snapshotTab : internalTab;
   const setTab = onSnapshotTabChange || setInternalTab;
 
@@ -3238,6 +3248,8 @@ export default function OrgSnapshotCanvas({
             <AsOfSnapshotView
               data={asOf}
               labels={labels}
+              pickedPresetKey={asOfPickedKey}
+              onPickedPresetKeyChange={setAsOfPickedKey}
               asOfDate={asOfDate}
               today={today}
               coverageFrom={coverageFrom}
