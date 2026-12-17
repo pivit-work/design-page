@@ -1807,7 +1807,8 @@ export default function BillingPlansCanvas({
         {validQuote && (
           <QuoteCard
             quote={validQuote}
-            canEdit={canEdit}
+            // 해지 예약 중이면 [결제하기]·[조건에 동의]를 끈다 — 지금부터 새 기간을 결제해 남은 기간을 두 번 낸다(plans 정책 «[결제하기] … 해지 예약 중이 아님»)
+            canEdit={canEdit && !subscription.cancelAtPeriodEnd}
             billedSeats={quoteBilledSeats}
             seatsOverMax={quoteSeatsOverMax}
             labels={labels}
