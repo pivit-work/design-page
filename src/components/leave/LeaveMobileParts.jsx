@@ -12,14 +12,13 @@ import '../../leave.css';
 /**
  * «사용 가능» 한 칸을 크게 + 아래 한 줄(잔여 · 사용 예정 · 소멸일).
  * `onClick` — 카드를 누를 수 있다(pivit-work PW-3191 · 연차로 휴가 신청). 안에 안내 문단이 들어올 수 있어 `<button>` 대신
- * 누르는 역할(role="button" · Enter · Space)을 단다 · `ariaLabel` — 그때 읽히는 이름.
+ * 누르는 역할(role="button" · Enter · Space)을 단다 — 읽히는 이름은 카드 안 글(숫자 · 안내를 가리지 않게 aria-label 은 두지 않는다).
  */
-export function LeaveMobileHero({ label, value, line, onClick, ariaLabel, testId, children }) {
+export function LeaveMobileHero({ label, value, line, onClick, testId, children }) {
   const press = onClick
     ? {
         role: 'button',
         tabIndex: 0,
-        'aria-label': ariaLabel,
         onClick,
         onKeyDown: (e) => {
           if (isEnterKey(e) || e.key === ' ') {

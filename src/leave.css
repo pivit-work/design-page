@@ -56,8 +56,13 @@
 }
 
 /* 올리면 테두리 브랜드색 — 누르면 그 종류로 휴가 신청(pivit-work PW-3191 · 휴가 정본 S155 ②). */
-.leave-tile.is-openable:hover {
+.leave-tile.is-openable:not([role='radio']):hover {
   border-color: var(--border-brand);
+}
+
+/* 고르는 칸(새 기안 «휴가 종류» · PW-3470)은 올림을 회색 그대로 — 고른 칸의 브랜드 테두리와 헷갈리지 않게 */
+.leave-tile.is-openable[role='radio']:hover {
+  border-color: var(--border-primary);
 }
 
 /* 설명 줄 + 오른쪽 글자 링크 «신청하기 ›»(PW-3191) — 링크 꼴은 같은 화면 «부재 · 대결 설정 ›»(브랜드 글자 · 굵게). */
