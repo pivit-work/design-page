@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Icon from '../shared/Icon.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
@@ -128,6 +128,7 @@ export default function OneOnOneDetailModal({
   const [datePlacement, setDatePlacement] = useState('down');
   const [timePlacement, setTimePlacement] = useState('down');
   const [remind, setRemind] = useState(true);
+  const remindLabelId = useId();
   const closePopovers = () => { setDateOpen(false); setTimeOpen(false); };
   const dateLabel = date
     ? new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' }).format(date)
@@ -407,19 +408,22 @@ export default function OneOnOneDetailModal({
             </div>
           </div>
           {showRemind && (
-            <label className="ood-remind">
+            // 줄 전체(글자 포함)를 누르면 켜고 끈다 — 체크칸이 <input> 이 아니라 <label> 로는 이어지지 않아
+            // 줄이 직접 받고, 화면 읽기 프로그램은 aria-labelledby 로 글자를 칸 이름으로 읽는다 (PW-3897).
+            // 모양은 .ood-remind(inline-flex · 손가락 커서)가 정해 태그만 바꿨다.
+            <div className="ood-remind" onClick={() => setRemind((v) => !v)}>
               <span
                 className={`ood-remind-check${remind ? ' is-on' : ''}`}
                 role="checkbox"
                 aria-checked={remind}
+                aria-labelledby={remindLabelId}
                 tabIndex={0}
-                onClick={() => setRemind((v) => !v)}
                 onKeyDown={(e) => { if (isEnterKey(e) || e.key === ' ') setRemind((v) => !v); }}
               >
                 {remind && <Icon src={icons.check} size={12} color="var(--text-white)" baseUrl={baseUrl} />}
               </span>
-              <span className="ood-remind-label">{L.remind}</span>
-            </label>
+              <span id={remindLabelId} className="ood-remind-label">{L.remind}</span>
+            </div>
           )}
           {calendarConnected && (
             <div className="ood-calendar-row">

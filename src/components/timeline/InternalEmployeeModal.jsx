@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useId, useState, useRef } from 'react';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Button from '../shared/Button.jsx';
 import LoadingState from '../shared/LoadingState.jsx';
@@ -102,6 +102,7 @@ export default function InternalEmployeeModal({
   const members = membersProp ?? data?.members ?? [];
   const l = { ...DEFAULT_LABELS, ...labels };
   const [query, setQuery] = useState('');
+  const searchId = useId();
   const [selectedMember, setSelectedMember] = useState(null);
   const [groupId, setGroupId] = useState(() =>
     initialGroupId && groups.some((g) => g.id === initialGroupId) ? initialGroupId : ''
@@ -150,7 +151,7 @@ export default function InternalEmployeeModal({
     >
       {/* 직원 검색 */}
       <div className="tl-emp-field">
-        <label className="tl-emp-label">{l.searchLabel}</label>
+        <label className="tl-emp-label" htmlFor={searchId}>{l.searchLabel}</label>
         <div className="tl-emp-search-wrap" ref={searchWrapRef}>
           {selectedMember && !quickAdd ? (
             <div className="tl-emp-search-selected">
@@ -175,6 +176,7 @@ export default function InternalEmployeeModal({
             </div>
           ) : (
             <input
+              id={searchId}
               type="text"
               className="tl-emp-input"
               placeholder={l.searchPlaceholder}
@@ -270,7 +272,8 @@ export default function InternalEmployeeModal({
 
           {/* 색상 */}
           <div className="tl-emp-field">
-            <label className="tl-emp-label">{l.colorLabel}</label>
+            {/* 칸 하나가 아닌 고르기 묶음의 제목이라 <label> 이 아닌 <span> (PW-3897) — 고르기 묶음은 aria-label 로 이름을 가진다 */}
+            <span className="tl-emp-label">{l.colorLabel}</span>
             <ColorPicker value={color} onChange={setColor} ariaLabel={l.colorAriaLabel} />
           </div>
         </>

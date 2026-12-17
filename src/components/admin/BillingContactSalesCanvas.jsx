@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { cloneElement, useId, useState } from 'react';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import Checkbox from '../shared/Checkbox.jsx';
 import Button from '../shared/Button.jsx';
@@ -140,13 +140,30 @@ const FIELD_ERROR_STYLE = {
   color: 'var(--colors-text-textErrorPrimary)', marginTop: 'var(--spacing-xs)',
 };
 
-function Field({ label, required, error, children }) {
+/**
+ * 이름표 + 칸 (pivit-work PW-3897 — 이름표를 누르면 칸으로 가고 화면 읽기 프로그램이 칸 이름을 읽는다).
+ *   칸 하나(children = <input>·<textarea>)면 이름표 htmlFor 와 칸 id 를 잇는다.
+ *   group 이면(체크박스 여럿·세그먼트 버튼) 이름표를 묶음 이름으로 단다 — 누를 칸이 하나가 아니라서
+ *   <label> 대신 같은 모양의 <span> 으로 그린다(style 이 display:block 이라 보이는 것은 같다).
+ */
+function Field({ label, required, error, group = false, children }) {
+  const id = useId();
+  const mark = required && <span style={{ color: 'var(--colors-text-textErrorPrimary)' }}> *</span>;
+  if (group) {
+    return (
+      <div role="group" aria-labelledby={id}>
+        <span id={id} style={FIELD_LABEL_STYLE}>{label}{mark}</span>
+        {children}
+        {error && <div style={FIELD_ERROR_STYLE}>{error}</div>}
+      </div>
+    );
+  }
   return (
     <div>
-      <label style={FIELD_LABEL_STYLE}>
-        {label}{required && <span style={{ color: 'var(--colors-text-textErrorPrimary)' }}> *</span>}
+      <label htmlFor={id} style={FIELD_LABEL_STYLE}>
+        {label}{mark}
       </label>
-      {children}
+      {cloneElement(children, { id })}
       {error && <div style={FIELD_ERROR_STYLE}>{error}</div>}
     </div>
   );
@@ -335,7 +352,7 @@ export default function BillingContactSalesCanvas({
                 onBlur={() => blur('expectedSeats')} inputMode="numeric" />
             </Field>
 
-            <Field label={labels.interestsLabel}>
+            <Field label={labels.interestsLabel} group>
               {/* 여럿 고르는 칸 = 공용 체크박스. 줄 사이는 1on1 창 고르기 묶음 간격(12px) */}
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-lg)' }}>
                 {shownInterestIds.map((id) => (
@@ -346,7 +363,7 @@ export default function BillingContactSalesCanvas({
               </div>
             </Field>
 
-            <Field label={labels.timingLabel}>
+            <Field label={labels.timingLabel} group>
               {/* 하나만 고르는 칸 = 공용 세그먼트 버튼 */}
               <SegmentedControl
                 ariaLabel={labels.timingLabel}

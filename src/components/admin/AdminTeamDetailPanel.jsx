@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import AvatarFallback from './AvatarFallback.jsx';
@@ -52,6 +52,7 @@ export default function AdminTeamDetailPanel({
   const [nameInput, setNameInput] = useState('');
   const [editingDescription, setEditingDescription] = useState(false);
   const [descriptionInput, setDescriptionInput] = useState('');
+  const descriptionId = useId();
   const [menuMemberId, setMenuMemberId] = useState(null);
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
   const [colorPickerOpen, setColorPickerOpen] = useState(false);
@@ -301,9 +302,10 @@ export default function AdminTeamDetailPanel({
 
       {/* 설명 */}
       <div className="tm-section">
-        <label className="tm-section-label">{labels.description}</label>
+        <label className="tm-section-label" htmlFor={descriptionId}>{labels.description}</label>
         {editingDescription ? (
           <textarea
+            id={descriptionId}
             autoFocus
             className="tm-desc-textarea"
             value={descriptionInput}
@@ -329,9 +331,10 @@ export default function AdminTeamDetailPanel({
       {/* 멤버 */}
       <div className="tm-section">
         <div className="tm-section-head">
-          <label className="tm-section-label">
+          {/* 칸이 아닌 묶음 제목이라 <label> 이 아닌 <span> (PW-3897) — 모양은 className 이 정한다 */}
+          <span className="tm-section-label">
             {labels.members} <span className="tm-section-label-count">({team.members.length})</span>
-          </label>
+          </span>
         </div>
 
         {team.members.length === 0 ? (
@@ -408,9 +411,9 @@ export default function AdminTeamDetailPanel({
       {/* 하위 팀 */}
       {team.subTeams.length > 0 && (
         <div className="tm-section">
-          <label className="tm-section-label">
+          <span className="tm-section-label">
             {labels.subTeams} ({team.subTeams.length})
-          </label>
+          </span>
           <div className="tm-subteam-list">
             {team.subTeams.map((sub) => (
               <button

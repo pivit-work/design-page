@@ -407,7 +407,7 @@ const dateTimeOutOfOrder = (start, end) => {
  * 규칙(pivit-work PW-3226 — 달력이 남아 다음 칸을 가리거나 Tab 이 달력 버튼으로 갔다). 마우스로 처음 눌러 들어오면
  * 글자 전체를 골라 둔다 — 10글자 꽉 찬 칸에 친 날짜가 덮어쓴다.
  */
-function DateField({ value, onType, onOpen, onClose, isOpen, invalid, describedBy, testId, ariaLabel, className, disabled, icon, placeholder = 'YYYY-MM-DD', plain = false }) {
+function DateField({ id, value, onType, onOpen, onClose, isOpen, invalid, describedBy, testId, ariaLabel, className, disabled, icon, placeholder = 'YYYY-MM-DD', plain = false }) {
   const selectAll = useSelectAllOnClick();
   /* PW-2683 — icon 이면 칸 왼쪽에 달력 선 아이콘(시안 admin_wizard-1·3). 칸 값·모양은 그대로, 감싸는 칸만 더한다. */
   if (icon) {
@@ -415,6 +415,7 @@ function DateField({ value, onType, onOpen, onClose, isOpen, invalid, describedB
       <span className="evc-date-iconwrap">
         <CalendarGlyph size={16} className="evc-field-lead-icon" aria-hidden="true" />
         <DateField
+          id={id}
           value={value}
           onType={onType}
           onOpen={onOpen}
@@ -433,6 +434,7 @@ function DateField({ value, onType, onOpen, onClose, isOpen, invalid, describedB
   }
   return (
     <TextInput
+      id={id}
       inputMode="numeric"
       autoComplete="off"
       className={[
@@ -3612,6 +3614,8 @@ export default function EvalCycleWizard({
   const [name, setName] = useState(() => D?.name ?? cycle?.name ?? '');
   // 1단계 기간 경고 문구의 id — 두 날짜 칸이 이 문구를 «왜 틀렸나»로 가리킨다 (PW-1012).
   const dateErrorId = `evc-wiz-date-error-${useId().replace(/:/g, '')}`;
+  // 1단계 «평가 대상 기간» 이름표와 칸을 잇는다 (PW-3897)
+  const periodFieldId = useId();
   const tplSaveHintId = `${dateErrorId}-tpl`;
   // [PW-1591 J-2] 초안·관리 진입이 아닌 «새» 사이클일 때만 직전 사이클에 이어 붙인다.
   // [PW-2135 J-2a · 정책 §5.1-B] 그렇게 계산한 시작일이 오늘보다 뒤면(직전 사이클의 대상 기간이
@@ -9743,13 +9747,14 @@ export default function EvalCycleWizard({
                   「평가 대상 기간」이 된다. */}
               <div className="evc-field-grid">
                 <div>
-                  <label className="evc-field-label">
+                  <label className="evc-field-label" htmlFor={`${periodFieldId}-start`}>
                     {req(L.periodStartDate ?? L.startDate)}
                     {/* [PW-1591 J-1 · 정책 §5.1-B] 이 기간이 무엇을 자르는지 — 늘 보이던 회색 줄을 ⓘ 로 옮겼다 (PW-2646).
                         화면 모양은 원본처럼 기간 칸 아래 회색 줄로 적는다. */}
                     {!isPage && <EvalHintTip text={L.periodUsageNote} testId="evc-wiz-period-usage" />}
                   </label>
                   <DateField
+                    id={`${periodFieldId}-start`}
                     value={dateShown('start')}
                     onType={typeDate('start')}
                     onOpen={openPicker('start')}
@@ -9763,10 +9768,11 @@ export default function EvalCycleWizard({
                   />
                 </div>
                 <div>
-                  <label className="evc-field-label">
+                  <label className="evc-field-label" htmlFor={`${periodFieldId}-end`}>
                     {req(L.periodEndDate ?? L.endDate)}
                   </label>
                   <DateField
+                    id={`${periodFieldId}-end`}
                     value={dateShown('end')}
                     onType={typeDate('end')}
                     onOpen={openPicker('end')}

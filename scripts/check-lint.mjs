@@ -14,6 +14,7 @@
  *      넣어 react/jsx-no-undef 가 DpStatusBadge 를 잡는지 본다. 규칙이 빠지거나 꺼지면 실패
  *   3. 표본 검사 — eslint-rules/fixtures/no-native-select.pw1954.jsx 의 <select> 를 잡는지 본다 (PW-1954)
  *   4. 표본 검사 — eslint-rules/fixtures/no-raw-enter-key.pw2157.jsx 의 맨 Enter 비교를 잡는지 본다 (PW-2157)
+ *   5. 표본 검사 — eslint-rules/fixtures/label-has-control.pw3897.jsx 의 칸과 안 이어진 이름표를 잡는지 본다 (PW-3897)
  *
  * 실행: npm run check:lint  (lefthook pre-push · publish CI 에서 자동 실행)
  */
@@ -81,6 +82,21 @@ if (enterHits.length === 1) {
   console.error(`✗ 표본 검사: ${ENTER_FIXTURE} 에서 pivit-key/no-raw-enter-key 오류 1건을 기대했는데 받은 것:`);
   for (const m of enterProbe.messages) console.error(`  ${m.line}:${m.column} ${m.ruleId ?? '(parse)'} ${m.message}`);
   console.error('  → eslint.config.js 에서 no-raw-enter-key 가 빠졌거나 error 가 아니다.');
+  failed = true;
+}
+
+// 표본 4 — 이름표(<label>)는 htmlFor 로 칸을 가리키거나 칸을 감싼다 (pivit-work PW-3897).
+const LABEL_FIXTURE = 'eslint-rules/fixtures/label-has-control.pw3897.jsx';
+const [labelProbe] = await eslint.lintText(readFileSync(resolve(root, LABEL_FIXTURE), 'utf8'), {
+  filePath: resolve(root, 'src/components/__probe__/LabelHasControl.jsx'),
+});
+const labelHits = labelProbe.messages.filter((m) => m.ruleId === 'pivit-a11y/label-has-control' && m.severity === 2);
+if (labelHits.length === 1) {
+  console.log('✓ 표본 검사: 칸과 안 이어진 이름표(<label>)를 오류로 잡는다');
+} else {
+  console.error(`✗ 표본 검사: ${LABEL_FIXTURE} 에서 pivit-a11y/label-has-control 오류 1건을 기대했는데 받은 것:`);
+  for (const m of labelProbe.messages) console.error(`  ${m.line}:${m.column} ${m.ruleId ?? '(parse)'} ${m.message}`);
+  console.error('  → eslint.config.js 에서 label-has-control 이 빠졌거나 error 가 아니다.');
   failed = true;
 }
 

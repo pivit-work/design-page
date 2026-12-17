@@ -103,7 +103,8 @@ export default function ExternalEmployeeModal({
 
       {/* 색상 */}
       <div className="tl-emp-field">
-        <label className="tl-emp-label">{l.colorLabel}</label>
+        {/* 칸 하나가 아닌 고르기 묶음의 제목이라 <label> 이 아닌 <span> (PW-3897) — 고르기 묶음은 aria-label 로 이름을 가진다 */}
+        <span className="tl-emp-label">{l.colorLabel}</span>
         <ColorPicker value={color} onChange={setColor} ariaLabel={l.colorAriaLabel} />
       </div>
     </EmployeeModalShell>

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import Button from '../shared/Button.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import { AlertTriangleGlyph, InfoGlyph } from '../shared/lineIcons.jsx';
@@ -184,15 +184,18 @@ const FIELD_HELP_STYLE = {
 const FIELD_ERROR_STYLE = { ...FIELD_HELP_STYLE, color: 'var(--colors-text-textErrorPrimary)' };
 
 function FormField({ meta, value, error, disabled, onChange, onBlur, hint, maxLength }) {
+  // 이름표와 칸을 잇는다 — 이름표를 누르면 칸으로 가고 화면 읽기 프로그램이 칸 이름을 읽는다 (pivit-work PW-3897).
+  const inputId = useId();
   return (
     <div>
-      <label style={FIELD_LABEL_STYLE}>
+      <label htmlFor={inputId} style={FIELD_LABEL_STYLE}>
         {meta.label}
         {meta.required && (
           <span style={FIELD_REQUIRED_STYLE}>*</span>
         )}
       </label>
       <input
+        id={inputId}
         type="text"
         className="tl-emp-input"
         value={value}

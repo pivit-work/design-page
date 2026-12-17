@@ -124,7 +124,8 @@ export default function EventAddModal({ date, time = '17:00', baseUrl, onClose, 
           <div className="tl-event-modal-body">
             {/* 요약 */}
             <div className="tl-event-field">
-              <label className="tl-event-label">요약</label>
+              {/* 칸 하나가 아닌 고르기 묶음의 제목이라 <label> 이 아닌 <span> (PW-3897) — 고르기 묶음은 aria-label 로 이름을 가진다 */}
+              <span className="tl-event-label">요약</span>
               <div className="tl-event-radio-group" role="radiogroup" aria-label="요약 타입">
                 {SUMMARY_TYPES.map((t) => (
                   <button
@@ -183,7 +184,7 @@ export default function EventAddModal({ date, time = '17:00', baseUrl, onClose, 
 
             {/* 내부 참석자 */}
             <div className="tl-event-field">
-              <label className="tl-event-label">내부 참석자</label>
+              <span className="tl-event-label">내부 참석자</span>
               <div className="tl-event-member-group">
                 {MEMBERS.map((m) => {
                   const isSel = selectedMemberIds.includes(m.id);

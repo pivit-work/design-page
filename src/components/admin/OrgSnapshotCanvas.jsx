@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, useCallback, useEffect } from 'react';
+import { useId, useState, useMemo, useRef, useCallback, useEffect } from 'react';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Chip from '../shared/Chip.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
@@ -1116,6 +1116,8 @@ function AppointmentSingleView({
   jobAxis, onOpenFieldOptions,
   labels, onSubmit, defaultDate = '', today = '',
 }) {
+  // 이름표와 칸을 잇는 id (PW-3897)
+  const fid = useId();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMember, setSelectedMember] = useState(null);
   /**
@@ -1314,20 +1316,20 @@ function AppointmentSingleView({
 
           <div className="admin-snap-appt-info">
             <div className="admin-snap-field">
-              <label className="admin-snap-field-label">{labels.appointmentType}</label>
-              <Select className="admin-snap-select" value={appointmentType} onChange={(e) => setAppointmentType(e.target.value)} data-testid="appointment-single-type">
+              <label className="admin-snap-field-label" htmlFor={`${fid}-type`}>{labels.appointmentType}</label>
+              <Select id={`${fid}-type`} className="admin-snap-select" value={appointmentType} onChange={(e) => setAppointmentType(e.target.value)} data-testid="appointment-single-type">
                 <option value="">{labels.selectPlaceholder}</option>
                 {appointmentTypes.map((at) => <option key={at} value={at}>{labels.typeLabels[at] ?? at}</option>)}
               </Select>
             </div>
             <div className="admin-snap-field">
-              <label className="admin-snap-field-label">{labels.appointmentDate}</label>
-              <DateInput className="admin-snap-input" value={appointmentDate} onChange={setAppointmentDate} />
+              <label className="admin-snap-field-label" htmlFor={`${fid}-date`}>{labels.appointmentDate}</label>
+              <DateInput id={`${fid}-date`} className="admin-snap-input" value={appointmentDate} onChange={setAppointmentDate} />
               <ScheduledHint date={appointmentDate} today={today} labels={labels} />
             </div>
             <div className="admin-snap-field">
-              <label className="admin-snap-field-label">{labels.reason}</label>
-              <input className="admin-snap-input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={labels.reasonPlaceholder} />
+              <label className="admin-snap-field-label" htmlFor={`${fid}-reason`}>{labels.reason}</label>
+              <input id={`${fid}-reason`} className="admin-snap-input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={labels.reasonPlaceholder} />
             </div>
           </div>
 
@@ -1530,6 +1532,8 @@ function AppointmentBulkView({
      토큰이 바뀔 때 한 번 ③ 검증 & 확정을 채운 채로 연다. */
   resume,
 }) {
+  // 이름표와 칸을 잇는 id (PW-3897)
+  const fid = useId();
   const [step, setStep] = useState(1);
   const [selectedColumns, setSelectedColumns] = useState(() => new Set());
   const [file, setFile] = useState(null);
@@ -1804,8 +1808,8 @@ function AppointmentBulkView({
               </span>
             </div>
             <div className="admin-snap-field is-form" style={{ marginBottom: 24 }}>
-              <label className="admin-snap-field-label">{labels.reason}</label>
-              <input className="admin-snap-input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={labels.bulkReasonPlaceholder} />
+              <label className="admin-snap-field-label" htmlFor={`${fid}-reason1`}>{labels.reason}</label>
+              <input id={`${fid}-reason1`} className="admin-snap-input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={labels.bulkReasonPlaceholder} />
             </div>
             <div
               className={`admin-snap-dropzone${file ? ' is-loaded' : ''}`}
@@ -1969,13 +1973,13 @@ function AppointmentBulkView({
             )}
             <div className="admin-snap-appt-info" style={{ gridTemplateColumns: '1fr 1fr' }}>
               <div className="admin-snap-field">
-                <label className="admin-snap-field-label">{labels.appointmentDate}</label>
-                <DateInput className="admin-snap-input" value={date} onChange={setDate} />
+                <label className="admin-snap-field-label" htmlFor={`${fid}-date`}>{labels.appointmentDate}</label>
+                <DateInput id={`${fid}-date`} className="admin-snap-input" value={date} onChange={setDate} />
                 <ScheduledHint date={date} today={defaultDate} labels={labels} />
               </div>
               <div className="admin-snap-field">
-                <label className="admin-snap-field-label">{labels.reason}</label>
-                <input className="admin-snap-input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={labels.bulkReasonPlaceholder} />
+                <label className="admin-snap-field-label" htmlFor={`${fid}-reason`}>{labels.reason}</label>
+                <input id={`${fid}-reason`} className="admin-snap-input" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={labels.bulkReasonPlaceholder} />
               </div>
             </div>
             {approvalNote && (

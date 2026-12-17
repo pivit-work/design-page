@@ -6,6 +6,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import eslintComments from '@eslint-community/eslint-plugin-eslint-comments'
 import noLiteralFontFamily from './eslint-rules/no-literal-font-family.js'
 import noRawEnterKey from './eslint-rules/no-raw-enter-key.js'
+import labelHasControl from './eslint-rules/label-has-control.js'
 
 export default [
   // eslint-rules/fixtures/ 는 규칙이 무는지 재는 일부러 틀린 표본이다 (scripts/check-lint.mjs).
@@ -58,6 +59,17 @@ export default [
     plugins: { 'pivit-key': { rules: { 'no-raw-enter-key': noRawEnterKey } } },
     rules: {
       'pivit-key/no-raw-enter-key': 'error',
+    },
+  },
+  {
+    // 이름표(<label>)는 htmlFor 로 칸을 가리키거나 칸을 감싼다 — 나란히 그리기만 하면 이름표를 눌러도 칸으로
+    // 안 가고 화면 읽기 프로그램이 칸 이름을 못 읽는다 (pivit-work PW-3897). 예외는 두지 않는다.
+    // 표본: eslint-rules/fixtures/label-has-control.pw3897.jsx · 앱 쪽 같은 규칙은 frontend/eslint-rules/
+    files: ['src/**/*.{js,jsx}'],
+    ignores: ['src/**/*.test.{js,jsx}'],
+    plugins: { 'pivit-a11y': { rules: { 'label-has-control': labelHasControl } } },
+    rules: {
+      'pivit-a11y/label-has-control': 'error',
     },
   },
   {
