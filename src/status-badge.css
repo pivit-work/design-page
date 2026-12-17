@@ -417,7 +417,7 @@
 
 /* As Of 명단 이름 칸의 그날 대표 배지(PW-3849) — 모양은 조직도 `.role-badge-ceo` 그대로, 이름과의 간격만 옆 `증빙 고정본` 배지와 같게 */
 .admin-snap-roster-ceo {
-  margin-left: 6px;
+  margin-left: var(--spacing-sm);
   /* 이름 칸 줄글 안에서도 조직도 배지와 같은 높이 18px(줄 높이가 상자에 먹게) */
   display: inline-block;
   vertical-align: middle;
