@@ -2182,6 +2182,22 @@
 .sq-drop-link { display: inline-flex; align-items: center; gap: var(--spacing-xs); justify-self: start; align-self: flex-start; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--text-secondary); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .sq-drop-actions { display: flex; justify-content: flex-end; gap: var(--spacing-md); }
 [data-theme="dark"] .sq-drop-person { background: var(--bg-tertiary); }
+/* 다듬기 끌어 놓기(pivit-work PW-3920 · AX 조직도) — 디자이너 원본이 없다. 위 «한눈에» 끌어 놓기(PW-3890) 모양을 그대로 따른다:
+   놓을 수 있는 판 = .sq-drop-plate 테두리에 윗면 초록 · 못 놓는 곳 = 빨간 테두리 · 고스트 = .sq-drop-person · 무대 아래 줄 = 점선 칸 */
+.sq-pillar.can-edit .sq-pillar-token, .sq-pillar.can-edit .sq-pillar-tag, .sq-pillar.can-edit .sq-pillar-node, .sq-pillar.can-edit .sq-pillar-agent { cursor: grab; }
+.sq-drop-plate.is-fill { fill: var(--utility-brand-400); fill-opacity: 0.16; }
+.sq-drop-plate.is-merge { stroke-width: 4; fill-opacity: 0.32; }
+.sq-drop-plate.is-bad, .sq-drop-zone.is-bad { stroke: var(--utility-error-500); stroke-width: 3; fill: none; }
+.sq-drop-zone { fill: none; pointer-events: all; stroke: var(--border-brand); stroke-width: 1.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.sq-drop-zone.is-over { stroke-width: 3; stroke-dasharray: none; fill: var(--utility-brand-400); fill-opacity: 0.24; }
+.sq-drop-person .sq-drop-mode { font-weight: 600; color: var(--text-brand-secondary); }
+.sq-drop-person .sq-drop-say.is-ok { color: var(--text-brand-secondary); }
+.sq-drop-person .sq-drop-say.is-bad { color: var(--text-error-primary); }
+.sq-drop-strips { position: absolute; left: var(--spacing-lg); right: var(--spacing-lg); bottom: var(--spacing-lg); z-index: 4; display: flex; gap: var(--spacing-lg); }
+.sq-drop-strip { flex: 1 1 0; padding: var(--spacing-lg); border: 1.5px dashed var(--border-primary); border-radius: var(--radius-md); background: var(--bg-primary); font-size: 14px; line-height: 20px; color: var(--text-secondary); text-align: center; }
+.sq-drop-strip.is-over { border-color: var(--border-brand); color: var(--text-primary); }
+.sq-drop-strip.is-error.is-over { border-color: var(--utility-error-500); color: var(--text-error-primary); }
+.sq-pillar-agent-name { font-size: 10.5px; font-weight: 600; fill: var(--text-secondary); paint-order: stroke; stroke: var(--bg-primary); stroke-width: 2.4px; stroke-linejoin: round; }
 .sq-pillar-plates, .sq-pillar-labels { transition: opacity 380ms; }
 .sq-pillar-node { cursor: pointer; }
 .sq-pillar-token { cursor: pointer; transition: opacity 150ms; }

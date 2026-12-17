@@ -154,16 +154,21 @@ function pack(items, maxW, gapX, lane) {
 }
 
 function plate(id, name, people, opts = {}) {
-  const n = Math.max(1, people.length);
+  // extra — 사람 뒤에 세울 에이전트 칸 수(pivit-work PW-3920 · AX 조직도 [◆ 에이전트 층]). 맨 뒤 칸부터 차지한다
+  const extra = opts.extra || 0;
+  const n = Math.max(1, people.length + extra);
   const cols = Math.ceil(Math.sqrt(n * (opts.wide ? 1.7 : 1.25)));
   const rows = Math.ceil(n / cols);
   // 앞쪽(오른쪽 아래 꼭지)일수록 뒤 번호 — 맨 뒤 사람(리드·조직장)은 판의 맨 앞 꼭지 칸에 선다.
   // 칸이 남으면 앞 꼭지와 같은 줄의 칸이 빌 수 있어, 앞 사람들은 뒤에서부터 채우고 마지막 사람만 꼭지로 보낸다.
   const cell = opts.cell || PILLAR.cell;
-  const cells = [...Array(cols * rows).keys()].map((k) => [k % cols, Math.floor(k / cols)]).sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
-  const slots = n === 1 ? [cells[0]] : [...cells.slice(0, n - 1), cells[cells.length - 1]];
+  const all = [...Array(cols * rows).keys()].map((k) => [k % cols, Math.floor(k / cols)]).sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
+  const agentSlots = all.slice(0, extra);
+  const cells = all.slice(extra);
+  const m = extra ? people.length : n;
+  const slots = m === 0 ? [] : m === 1 ? [cells[0]] : [...cells.slice(0, m - 1), cells[cells.length - 1]];
   return {
-    kind: 'plate', id, name, people, cols, rows, slots,
+    kind: 'plate', id, name, people, cols, rows, slots, agentSlots,
     w: Math.max(cols * cell + PILLAR.pad * 2, 164), d: rows * cell + PILLAR.pad * 2, ...opts, cell,
   };
 }
@@ -291,6 +296,15 @@ function noneCell(list) {
   return Math.max(PILLAR.cell, Math.ceil(Math.max(across, down)));
 }
 
+/** 판 위 에이전트 자리(바닥 좌표) — 사람 뒤 칸(pivit-work PW-3920) */
+export function agentCellAt(pl, j) {
+  const [c, r] = pl.agentSlots[j];
+  return [
+    pl.ax + PILLAR.pad + (pl.w - PILLAR.pad * 2 - pl.cols * pl.cell) / 2 + (c + 0.5) * pl.cell,
+    pl.ay + PILLAR.pad + (r + 0.5) * pl.cell,
+  ];
+}
+
 /** 판 위 사람 자리(바닥 좌표) */
 export function cellAt(pl, i) {
   const [c, r] = pl.slots[i];
@@ -335,7 +349,14 @@ export function mainProjectOf(squad) {
  * @param {string[]} [args.groupLevelNames]  스쿼드 계층 이름 — [0] 아래 층(트라이브) · [1] 위 층(그룹)
  * @param {Array} [args.squadGroups]  `{ id, level, name, color, headUserId, headActive, parentId }` — headActive=false(휴직·퇴사)면 헤드 미지정
  */
-export function pillarModel({ squads = [], people = [], orgUnits = [], groupLevelNames = [], squadGroups = [] }) {
+/** 에이전트 낮은 기둥 높이(pivit-work PW-3920 · AX 조직도 정책 §3.3-A «높이 26») */
+export const PILLAR_AGENT_H = 26;
+
+/**
+ * @param {Array<{ id: string, name: string, unitId: string, open?: boolean }>} [agents]  조직도 쪽 판에 사람 뒤로 세울 에이전트(낮은 기둥).
+ *   사람 · 머리 수 · 스쿼드 수에 세지 않는다. 그 조직 판이 없으면(사람이 없는 조직) 세우지 않는다
+ */
+export function pillarModel({ squads = [], people = [], orgUnits = [], groupLevelNames = [], squadGroups = [], agents = [] }) {
   const shown = squads.filter((sq) => isCountedStatus(sq.status));
   const byId = new Map(people.map((p) => [p.id, p]));
   shown.forEach((sq) => (sq.members || []).forEach((m) => {
@@ -438,6 +459,8 @@ export function pillarModel({ squads = [], people = [], orgUnits = [], groupLeve
     if (p.unitHeadId) t.headId = p.unitHeadId;
   });
   const teams = [...teamMap.values()].sort((a, b) => a.order - b.order);
+  const agentsOf = new Map();
+  agents.forEach((g) => { if (g?.unitId) agentsOf.set(g.unitId, [...(agentsOf.get(g.unitId) || []), g]); });
   // 회사 바로 아래 조직(받침) — 조직도 순서에서 depth 0 을 만날 때마다 바뀐다
   const topOfUnit = new Map();
   let curTop = null;
@@ -448,7 +471,8 @@ export function pillarModel({ squads = [], people = [], orgUnits = [], groupLeve
   const nested = orgUnits.some((u) => u.depth > 0);
   const teamPlates = teams.map((t) => {
     const ordered = [...t.list].sort((a, b) => ((a.id === t.headId) - (b.id === t.headId)) || (b.total - a.total));
-    return plate(`t:${t.key}`, t.name, ordered, { team: t, family: topFamily(t.list.map((x) => x.person)) });
+    const extra = t.unitId ? (agentsOf.get(t.unitId) || []).length : 0;
+    return plate(`t:${t.key}`, t.name, ordered, { team: t, family: topFamily(t.list.map((x) => x.person)), ...(extra ? { extra } : {}) });
   });
   let orgTops;
   if (nested) {
@@ -502,8 +526,17 @@ export function pillarModel({ squads = [], people = [], orgUnits = [], groupLeve
     });
   });
 
+  // 에이전트 낮은 기둥 — 조직도 쪽 판의 사람 뒤 칸
+  const agentTokens = [];
+  flattenNodes(oTree).filter((n) => n.kind === 'plate' && n.agentSlots?.length).forEach((n) => {
+    (agentsOf.get(n.team?.unitId) || []).forEach((g, j) => {
+      const [ax, ay] = agentCellAt(n, j);
+      agentTokens.push({ key: `agent:${g.id}`, agent: g, h: PILLAR_AGENT_H, O: { x: ax, y: ay, z: n.top }, orgPlateId: n.id });
+    });
+  });
+
   return {
-    sTree, oTree, tokens, persons: P, personById: pById, squadInfo, nonePlate, layers,
+    sTree, oTree, tokens, agentTokens, persons: P, personById: pById, squadInfo, nonePlate, layers,
     teamCount: teams.length,
     headcount: P.filter((x) => !x.person.unknown && x.person.employmentStatus !== 'terminated').length,
   };

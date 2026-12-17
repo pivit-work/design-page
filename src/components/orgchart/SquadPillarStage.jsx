@@ -30,6 +30,7 @@ import SquadPillarScene3D from './SquadPillarScene3D.jsx';
 import useSquadDrop from './useSquadDrop.js';
 import SquadDropLayer from './SquadDropLayer.jsx';
 import { judgeSquadDrop } from './squadDropRules.js';
+import useStageEdit from './useStageEdit.js';
 import {
   PILLAR,
   PILLAR_CHIPS,
@@ -193,6 +194,27 @@ const PILLAR_LINK_END = 0.3;
 /** 끌어 놓기(§5-7-A) — 집은 사람의 기둥 · 놓을 수 없는 판을 이만큼만 보인다 */
 const DROP_SELF_FADE = 0.35;
 const DROP_PLATE_FADE = 0.4;
+/** 다듬기 끌어 놓기(pivit-work PW-3920) — 판 머리(조직장 · 리드 자리) · 아래 가장자리 놓는 띠의 깊이(바닥 단위) */
+const EDIT_ZONE_D = 24;
+const NO_AGENTS = [];
+
+/**
+ * 에이전트 낮은 기둥(pivit-work PW-3920 · AX 조직도 정책 §3.3-A) — 사람 기둥보다 낮은 회색 면 · 채울 자리는 점선.
+ * 3D 캔버스는 에이전트를 그리지 않아 SVG 로 그리고, 앞에 선 사람 기둥은 무대가 마스크로 가린다
+ */
+const AgentPillar = memo(function AgentPillar({ ag, kz = 1 }) {
+  const { h } = ag;
+  const s = HALF * 0.8;
+  const open = !!ag.agent.open;
+  const dash = open ? { fillOpacity: 0.35, stroke: C.muted, strokeWidth: 1, strokeDasharray: '3 2.5' } : null;
+  return (
+    <g transform={kz === 1 ? undefined : `scale(1 ${kz.toFixed(3)})`}>
+      <polygon points={pillarPts([[-s, s, h], [s, s, h], [s, s, 0], [-s, s, 0]])} style={{ fill: C.side, ...dash }} />
+      <polygon points={pillarPts([[s, s, h], [s, -s, h], [s, -s, 0], [s, s, 0]])} style={{ fill: mixWhite(C.sideDark, 70), ...dash }} />
+      <polygon points={pillarPts([[-s, -s, h], [s, -s, h], [s, s, h], [-s, s, h]])} strokeWidth={0.8} style={{ fill: C.groupTop, stroke: 'var(--alpha-white-80)', ...dash }} />
+    </g>
+  );
+});
 
 /** 판 앞 글자 — 이름만(스쿼드는 색 상자 + 이름 · 받침은 층 이름 + 이름). 판이 놓인 바닥에 판과 같은 방향으로 눕는다 */
 const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ0, part = 'all', room = Infinity, fade, note }) {
@@ -546,6 +568,14 @@ export default function SquadPillarStage({
   // 끌어 놓아 배정(§5-7-A · pivit-work PW-3890) — { canAssignSquad(squadId, userId), onAssign, onNotice, onOpenProject }.
   // 놓을 곳이 하나도 없는 사람에게는 안 준다(null) — 무대가 종전 그대로다
   assign = null,
+  // 다듬기 끌어 놓기(pivit-work PW-3920 · AX 조직도) — { judge(item, target, mods), onDrop(item, target, mods), canPick?(item),
+  //   ghost?(item, { alt }), strips?: [{ id, text, tone?: 'error' }] }. 무대는 집기 · 놓을 곳 표시 · 고스트만, 판정과 결과는 앱이 정한다.
+  //   item = { kind: 'person', id, from } · { kind: 'agent', id, from } · { kind: 'plate', id } (id 는 사람 · 에이전트 · 조직(unitId) · 스쿼드 id)
+  //   target = { kind: 'plate', id, part: 'body'|'head'|'edge' } · { kind: 'person', id, plate } · { kind: 'empty' } · { kind: 'strip', id }
+  //   mods = { alt: ⌥ 누름, heldMs: 그 놓을 곳에 머문 시간 }. 주면 «한눈에» 배정 끌기(assign)는 쉰다
+  edit = null,
+  // 조직도 쪽 판에 사람 뒤로 세울 에이전트 낮은 기둥(pivit-work PW-3920) — [{ id, name, unitId, open }]
+  agents = NO_AGENTS,
 }) {
   // 법인(PW-3939) — 판 이름표 «법인 N곳» · 법인을 고르면 다른 법인 사람 기둥을 흐리게(.4)
   const entityCtx = useOrgEntity();
@@ -558,8 +588,8 @@ export default function SquadPillarStage({
   const uid = useId().replace(/:/g, '');
   const gradId = `pl-cyl-${uid}`; const hatchId = `pl-hatch-${uid}`; const barMaskId = `pl-barmask-${uid}`; const pickGradId = `pl-pick-${uid}`; const linkGradId = `pl-link-${uid}`;
   const model = useMemo(
-    () => pillarModel({ squads, people, orgUnits, groupLevelNames, squadGroups }),
-    [squads, people, orgUnits, groupLevelNames, squadGroups],
+    () => pillarModel({ squads, people, orgUnits, groupLevelNames, squadGroups, agents }),
+    [squads, people, orgUnits, groupLevelNames, squadGroups, agents],
   );
   const [canPlay] = useState(() => !!playFrom && playFrom !== side && !prefersReducedMotion() && model.tokens.length <= PLAY_MAX);
   const [view, setView] = useState(canPlay ? playFrom : side);
@@ -1225,7 +1255,7 @@ export default function SquadPillarStage({
   }, [commitPinch]);
 
   // ── 사람을 끌어 판 · 프로젝트에 놓아 배정 (§5-7-A) ──
-  const dropOn = !!assign && view === 'squad' && !playing;
+  const dropOn = !!assign && !edit && view === 'squad' && !playing;
   const drop = useSquadDrop({
     enabled: dropOn, dim, scrollRef, svgRef, model, squads, proj, vb: VB, canAssignSquad: assign?.canAssignSquad,
     onHold: () => { flyRef.current++; },
@@ -1233,6 +1263,54 @@ export default function SquadPillarStage({
     onMoveStage: () => { recenter.current = false; },
   });
   const carry = dropOn ? drop.carry : null;
+
+  // ── 다듬기 — 기둥 · 판을 집어 앱이 가른 곳에 놓는다 (pivit-work PW-3920) ──
+  const editOn = !!edit && !playing;
+  const plateIds = useMemo(() => {
+    const m = new Map();
+    [...flattenNodes(model.sTree), ...flattenNodes(model.oTree)].forEach((n) => {
+      const id = n.squad?.id ?? n.team?.unitId ?? (n.kind === 'div' ? n.id.slice(2) : null);
+      if (id) m.set(n.id, id);
+    });
+    return m;
+  }, [model]);
+  const editTokenOf = (el) => {
+    const key = el?.closest?.('[data-pillar-key]')?.getAttribute('data-pillar-key') || el?.closest?.('[data-pillar-tag]')?.getAttribute('data-pillar-tag');
+    return key ? tokens.find((t) => t.key === key) || null : null;
+  };
+  const editAgentOf = (el) => {
+    if (view !== 'org') return null;
+    const key = el?.closest?.('[data-pillar-agent]')?.getAttribute('data-pillar-agent');
+    return key ? model.agentTokens.find((a) => a.key === key) || null : null;
+  };
+  const shaping = useStageEdit({
+    enabled: editOn, edit, view, scrollRef,
+    plateIdOf: (nodeId) => plateIds.get(nodeId) ?? null,
+    tokenOf: editTokenOf, agentOf: editAgentOf,
+    onPick: (x, y) => { releaseHold(x, y); recenter.current = false; hideCard(); setHov(null); setSel(null); armLift(null); },
+  });
+  const shape = editOn ? shaping.carry : null;
+  // 집는 순간 판마다 가른다 — 놓을 수 있는 판(윗면 초록) · 판 머리 · 아래 가장자리 띠
+  const editMarks = useMemo(() => {
+    if (!shape) return null;
+    const ever = { alt: shape.alt, heldMs: Infinity };
+    const ok = []; const zones = [];
+    nodes.forEach((n) => {
+      const id = plateIds.get(n.id);
+      if (!id) return;
+      const body = edit.judge(shape.item, { kind: 'plate', id, part: 'body' }, ever);
+      if (body?.ok) ok.push({ n, id });
+      if (n.kind !== 'plate') return;
+      ['head', 'edge'].forEach((part) => {
+        if (edit.judge(shape.item, { kind: 'plate', id, part }, ever)) zones.push({ n, id, part });
+      });
+    });
+    return { ok, zones };
+  }, [shape, nodes, plateIds, edit]);
+  const editOver = shape ? shaping.over : null;
+  const overPlateId = editOver ? (editOver.target.kind === 'plate' && editOver.target.part === 'body' ? editOver.target.id : editOver.target.kind === 'person' ? editOver.target.plate : null) : null;
+  const overZone = editOver?.target.kind === 'plate' && editOver.target.part !== 'body' ? `${editOver.target.part}:${editOver.target.id}` : null;
+  const editSelf = shape && shape.item.kind !== 'plate' ? shape.item.id : null;
   // 새로 선 기둥 하나만 아래에서 자란다 — 값 끝의 수는 같은 자리에 다시 배정해도 한 번 더 자라게 한다
   const [grow, setGrow] = useState({ key: '', n: 0 });
   const onGrow = useCallback((key) => setGrow((cur) => ({ key, n: cur.n + 1 })), []);
@@ -1259,7 +1337,7 @@ export default function SquadPillarStage({
   const onDown = (e) => {
     const el = scrollRef.current;
     if (!el) return;
-    if (drop.active()) return; // 사람을 집은 채로는 각도가 안 바뀐다(§5-7-A)
+    if (drop.active() || shaping.active()) return; // 사람을 집은 채로는 각도가 안 바뀐다(§5-7-A)
     // 오른쪽 끌기 = 카메라 기울기(3D 일 때만) — 위아래로 끌어 내려다보는 각을 바꾼다. 화면 가운데가 가리키는 바닥 자리가 그대로 남는다
     if (e.button === 2 && solid && !playing && dim === '3d') {
       const svg = svgRef.current; if (!svg) return;
@@ -1276,6 +1354,7 @@ export default function SquadPillarStage({
       return;
     }
     if (e.button !== 0) return;
+    if (editOn && shaping.press(e)) return; // 다듬기 — 기둥 · 판을 누르고 끌면 그것을 집는다(PW-3920)
     if (drop.press(e)) return; // 사람을 누르고 끌면 무대가 아니라 사람이 움직인다
     flyRef.current++;
     releaseHold(e.clientX, e.clientY);
@@ -1398,7 +1477,7 @@ export default function SquadPillarStage({
     return key ? tokens.find((t) => t.key === key) : null;
   };
   const onOver = (e) => {
-    if (playing || drag.current?.moved || pinch.current || drop.active()) return; // 집는 동안 그림이 마우스 밑을 지나가도 다시 그리지 않는다
+    if (playing || drag.current?.moved || pinch.current || drop.active() || shaping.active()) return; // 집는 동안 그림이 마우스 밑을 지나가도 다시 그리지 않는다
     const tk = tokenAt(e.target);
     const pid = tk ? tk.x.id : null;
     if (pid !== hov) setHov(pid);
@@ -1411,7 +1490,7 @@ export default function SquadPillarStage({
   };
   const onLeave = () => { setHov(null); hideCard(); armLift(null); };
   const onClick = (e) => {
-    if (drag.current?.moved || playing || drop.justDropped()) return;
+    if (drag.current?.moved || playing || drop.justDropped() || shaping.justDropped()) return;
     const tk = tokenAt(e.target);
     if (tk) {
       if (view === 'squad' && isMine(tk) && onOpenMine) { openMine(tk); return; }
@@ -1573,10 +1652,27 @@ export default function SquadPillarStage({
 
   const chipCount = (fn) => model.persons.filter(fn).length;
   const atSquad = view === 'squad';
+  // 다듬기 고스트(끌리는 이름표) · 무대 아래 놓는 줄 — 끄는 동안만(PW-3920)
+  let shapeName = ''; let shapeSub = '';
+  if (shape) {
+    const it = shape.item;
+    if (it.kind === 'person') {
+      const x = personById.get(it.id);
+      shapeName = nameOf(x);
+      shapeSub = [x?.person?.businessTitle, x?.person?.unitName].filter(Boolean).join(' · ');
+    } else if (it.kind === 'agent') {
+      shapeName = `◆ ${model.agentTokens.find((a) => a.agent.id === it.id)?.agent.name ?? ''}`;
+    } else {
+      const n = nodes.find((x) => plateIds.get(x.id) === it.id);
+      shapeName = n ? nodeName(n) : '';
+    }
+  }
+  const shapeMode = shape ? edit.ghost?.(shape.item, { alt: shape.alt }) : null;
+  const shapeStrips = shape ? (edit.strips || []).filter((st) => edit.judge(shape.item, { kind: 'strip', id: st.id }, { alt: shape.alt, heldMs: Infinity })) : [];
   const hasMine = !!currentUserId && tokens.some((t) => isMine(t));
 
   return (
-    <div className={`sq-pillar${far ? ' is-far' : ''}${solid ? ' is-3d' : ''}${intro ? ' is-intro' : ''}${dropOn ? ' can-drop' : ''}${carry?.phase === 'drag' ? ' is-carrying' : ''}`} data-testid="squad-pillar-stage" onMouseDownCapture={flushPinch} data-phase={playing ? 'play' : 'done'} data-side={view} data-zoom={z.toFixed(2)}>
+    <div className={`sq-pillar${far ? ' is-far' : ''}${solid ? ' is-3d' : ''}${intro ? ' is-intro' : ''}${dropOn ? ' can-drop' : ''}${editOn ? ' can-edit' : ''}${carry?.phase === 'drag' || shape ? ' is-carrying' : ''}`} data-testid="squad-pillar-stage" onMouseDownCapture={flushPinch} data-phase={playing ? 'play' : 'done'} data-side={view} data-zoom={z.toFixed(2)}>
       <div className="sq-pillar-head">
         <div className="sq-pillar-head-lead">
         {headStart}
@@ -1746,6 +1842,37 @@ export default function SquadPillarStage({
                 {dropMarks.ok.map((n) => <path key={n.id} data-drop-plate={n.squad.id} className={`sq-drop-plate${drop.overId === n.id ? ' is-over' : ''}`} d={roundPath(n.ax, n.ay, n.w, n.d, 8, n.top, proj.iso)} />)}
               </g>
             )}
+            {/* 다듬기(PW-3920) — 놓을 수 있는 판 윗면 초록 · 커서 아래 판(못 놓으면 빨간 테두리) · 판 머리 · 아래 가장자리 띠 */}
+            {editMarks && (
+              <g data-testid="stage-edit-marks">
+                <g pointerEvents="none" mask={solid ? `url(#${barMaskId})` : undefined}>
+                  {nodes.filter((n) => editMarks.ok.some((o) => o.n === n) || (overPlateId && plateIds.get(n.id) === overPlateId)).map((n) => {
+                    const hovered = !!overPlateId && plateIds.get(n.id) === overPlateId;
+                    const v = hovered ? editOver.verdict : null;
+                    const cls = !v ? ' is-fill' : !v.ok ? ' is-bad' : v.merge ? ' is-fill is-merge' : ' is-fill is-over';
+                    return <path key={n.id} data-edit-plate={plateIds.get(n.id)} data-edit-state={!v ? 'ok' : !v.ok ? 'bad' : v.merge ? 'merge' : 'over'} className={`sq-drop-plate${cls}`} d={roundPath(n.ax, n.ay, n.w, n.d, 8, n.top, proj.iso)} />;
+                  })}
+                </g>
+                {editMarks.zones.map(({ n, id, part }) => {
+                  const key = `${part}:${id}`;
+                  const v = overZone === key ? editOver.verdict : null;
+                  const y = part === 'head' ? n.ay + 3 : n.ay + n.d - 3 - EDIT_ZONE_D;
+                  return <path key={`${n.id}|${part}`} data-drop-zone={key} className={`sq-drop-zone${v ? (v.ok ? ' is-over' : ' is-bad') : ''}`} d={roundPath(n.ax + 6, y, n.w - 12, EDIT_ZONE_D, 5, n.top, proj.iso)} />;
+                })}
+              </g>
+            )}
+            {/* 에이전트 낮은 기둥(PW-3920) — 조직도 쪽에서만 · 사람 기둥 뒤 */}
+            {view === 'org' && model.agentTokens.length > 0 && (
+              <g data-testid="squad-pillar-agents" mask={solid ? `url(#${barMaskId})` : undefined} style={{ opacity: playing ? 0 : 1 }}>
+                {model.agentTokens.map((ag) => (
+                  <g key={ag.key} data-pillar-agent={ag.key} className="sq-pillar-agent" role="img" aria-label={ag.agent.name}
+                    transform={translate(ag.O.x, ag.O.y, ag.O.z, proj.iso)} style={{ opacity: editSelf === ag.agent.id && shape?.item.kind === 'agent' ? DROP_SELF_FADE : 1 }}>
+                    <AgentPillar ag={ag} kz={proj.kz} />
+                    <text className="sq-pillar-agent-name" x={0} y={(-ag.h * proj.kz - 6).toFixed(1)} textAnchor="middle">{`◆ ${ag.agent.name}`}</text>
+                  </g>
+                ))}
+              </g>
+            )}
             <g data-testid="squad-pillar-tokens">
               {drawn.map((t) => {
                 const p = at(t, view);
@@ -1759,7 +1886,7 @@ export default function SquadPillarStage({
                     data-mine={mine ? 'true' : undefined}
                     className={`sq-pillar-token${mine ? ' is-mine' : ''}`}
                     transform={playing ? playStartOf(t.key, p) : translate(p.x, p.y, p.z, proj.iso)}
-                    style={{ opacity: playing ? 1 : (dropMarks.tokens.get(t.key) ?? (matcher ? (on ? 1 : 0.13) : (t.a ? 1 : 0.6))) * (entityCtx?.dimOf(t.x.id) ? 0.4 : 1) }}
+                    style={{ opacity: playing ? 1 : (dropMarks.tokens.get(t.key) ?? (editSelf === t.x.id && shape?.item.kind === 'person' ? DROP_SELF_FADE : null) ?? (matcher ? (on ? 1 : 0.13) : (t.a ? 1 : 0.6))) * (entityCtx?.dimOf(t.x.id) ? 0.4 : 1) }}
                     role="button"
                     tabIndex={playing ? -1 : 0}
                     aria-label={mine ? L('squad.pillar.mineAria', { name: nameOf(t.x), squad: t.a.squad.name }) : nameOf(t.x)}
@@ -1835,6 +1962,16 @@ export default function SquadPillarStage({
           </svg>
           </div>
         </div>
+        {shapeStrips.length > 0 && (
+          <div className="sq-drop-strips" data-testid="stage-edit-strips">
+            {shapeStrips.map((st) => (
+              <div key={st.id} data-drop-strip={st.id} data-testid={`stage-edit-strip-${st.id}`}
+                className={`sq-drop-strip${st.tone === 'error' ? ' is-error' : ''}${editOver?.target.kind === 'strip' && editOver.target.id === st.id ? ' is-over' : ''}`}>
+                {st.text}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="sq-pillar-legend" data-testid="squad-iso-legend">
@@ -1881,6 +2018,16 @@ export default function SquadPillarStage({
           drop={drop} squads={squads} personById={personById} nameOf={nameOf} assign={assign} onGrow={onGrow}
           unitOf={(x) => x?.person?.unitName || unitName({ kind: x?.person?.unitKind })}
         />
+      )}
+      {shape && (
+        <div ref={shaping.labelRef} className="sq-drop-person" data-testid="stage-edit-ghost" aria-hidden>
+          <b>{shapeName}</b>
+          {shapeSub && <span>{shapeSub}</span>}
+          {shapeMode && <span className="sq-drop-mode" data-testid="stage-edit-mode">{shapeMode}</span>}
+          {editOver && (
+            <span className={`sq-drop-say ${editOver.verdict.ok ? 'is-ok' : 'is-bad'}`} data-testid="stage-edit-say">{editOver.verdict.text}</span>
+          )}
+        </div>
       )}
     </div>
   );
