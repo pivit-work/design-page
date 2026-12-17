@@ -725,8 +725,9 @@ function RefinementPanel({ memberId, memberName, L, load, onDecide, onRetry, rea
       const next = await fn();
       // PW-1848 — `{ notice }` 는 실패가 아니라 AI 를 부르지 않은 까닭(체험 AI 소진 결제 안내)이다.
       // 목록은 그대로 두고 그 안내만 띄운다.
+      // PW-3836 — 안내는 누른 리뷰 안(버튼 가까이)에 그린다(TC-EVAL-200 «각 버튼 가까이»). 칸 맨 위는 화면 밖일 수 있다.
       if (next?.notice) {
-        setNotice(next.notice);
+        setNotice({ answerId, node: next.notice });
         return;
       }
       if (next) setReview(next);
@@ -790,7 +791,6 @@ function RefinementPanel({ memberId, memberName, L, load, onDecide, onRetry, rea
         </p>
       )}
       {error && errorLine(error)}
-      {notice && <div data-testid={`evrr-refine-notice-${memberId}`}>{notice}</div>}
       {review.items.length === 0 ? (
         <p className="evrr-refine-note" data-testid={`evrr-refine-empty-${memberId}`}>
           {L.refineNone}
@@ -864,6 +864,9 @@ function RefinementPanel({ memberId, memberName, L, load, onDecide, onRetry, rea
                 </p>
               )}
 
+              {notice?.answerId === item.answerId && (
+                <div data-testid={`evrr-refine-notice-${memberId}`}>{notice.node}</div>
+              )}
               {failure?.answerId === item.answerId && (
                 <div data-testid={`evrr-refine-item-error-${item.answerId}`}>
                   {errorLine(failure.text)}
