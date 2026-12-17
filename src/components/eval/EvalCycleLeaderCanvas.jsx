@@ -863,6 +863,11 @@ export default function EvalCycleLeaderCanvas({
    * `onClose` 와 함께만 쓴다. 창이 좁아 왼쪽 칸이 본문에 닿으면 전체 폭을 고정하고 창 안에서 가로로 스크롤한다.
    */
   rail = null,
+  /**
+   * (pivit-work PW-3749 · member §3.1.1-A · leader §5.0-A «팝업 생김») 큰 창(`onClose`) 머리 한 줄(닫기 X 와 같은 줄) 왼쪽의
+   * `{ name, kind }` — 대상 이름 · 리뷰 종류(«동료 리뷰» 등). `ModalShell` `topTitle` 로 넘긴다. 안 주면 종전 모양.
+   */
+  sheetTitle = null,
   /** 머리 ← 버튼(시안 «← 박민준 · 하향 리뷰»). 주면 버튼과 사람 원을 그린다. */
   onBack,
   /** AI 초안 실행을 작성 칸 맨 위 상자 대신 머리 오른쪽 «AI 초안 ⓘ [AI 생성]» 으로(시안). 기본 false. */
@@ -1133,6 +1138,7 @@ export default function EvalCycleLeaderCanvas({
       topStatus={saveStatus?.kind === 'saved'
         ? <span data-testid="evl-autosaved"><CheckCircleIcon size={13} />{fillLabel(L.autoSaved, { time: hhmm(saveStatus.at) })}</span>
         : null}
+      topTitle={sheetTitle}
       testId="evl-sheet-modal"
     >
       <div className="evlr-sheet-split" data-testid="evl-sheet-split">

@@ -98,6 +98,34 @@
 .tl-group-modal-top-saved svg {
   color: var(--text-brand-tertiary);
 }
+/* (pivit-work PW-3749 · member §3.1.1-A · leader §5.0-A «팝업 생김» — «맨 위 머리 한 줄에 대상 이름 · 리뷰 종류 · 저장 상태 · 닫기»)
+   닫기 X 와 같은 줄 맨 왼쪽 제목. 이름은 디자이너 큰 창 제목(평가 사이클 만들기 .evc-wiz-shell .tl-group-modal-title — 20/28 · 굵게 · fg-primary · 이름 옆 글 간격 md),
+   종류는 그 옆 보조 글(Text sm · 600 · text-secondary). 긴 이름은 자르지 않고 줄을 넘긴다. */
+.tl-group-modal-top.has-title {
+  align-items: center;
+}
+.tl-group-modal-top-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: var(--spacing-md);
+}
+.tl-group-modal-top-name {
+  font-size: var(--font-size-text-xl);
+  line-height: 28px;
+  font-weight: 700;
+  color: var(--fg-primary);
+  overflow-wrap: anywhere;
+}
+.tl-group-modal-top-kind {
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
 
 /* Close button — Figma Buttons/close X: 44x44, r=14, pad 8,
    bg bgSecondary (#fcfcfd), icon fgSecondary (#687079). */

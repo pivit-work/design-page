@@ -280,6 +280,11 @@ export default function EvalUpwardReviewCanvas({
   // 창 모양 — 'pds' 면 셀프 · 동료 리뷰 작성 창과 같은 시안 모양(EvalCycleMemberCanvas `sheetLook`). 기본은 종전대로.
   sheetLook = 'default',
   rail = null,
+  /**
+   * (pivit-work PW-3749 · member §3.1.1-A · leader §5.0-A «팝업 생김») 큰 창(`onClose`) 머리 한 줄(닫기 X 와 같은 줄) 왼쪽의
+   * `{ name, kind }` — 대상 이름 · 리뷰 종류(«동료 리뷰» 등). `ModalShell` `topTitle` 로 넘긴다. 안 주면 종전 모양.
+   */
+  sheetTitle = null,
   onDirtyChange,
   // 익명 안내 목록 끝에 더할 줄(글자 배열) — «회사 대표는 이 평가의 내용을 볼 수 있습니다. …»(pivit-work PW-3583). 기본은 없음.
   noticeLines = null,
@@ -431,6 +436,7 @@ export default function EvalUpwardReviewCanvas({
       progressChips={progressChips}
       sheetLook={sheetLook}
       rail={rail}
+      sheetTitle={sheetTitle}
       onDirtyChange={onDirtyChange}
       // 항목별 공개 안내는 앱이 항목 설정으로 조립한 글(visibilityNote)이 있을 때만 그린다 — 없으면 그 줄은
       // 옛 항목 필드(visibleToRoles)를 읽어 「피평가자 본인에게도 공개됩니다」라고 적어 위 익명 안내와 반대로

@@ -26836,6 +26836,14 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
 .tl-group-modal.evm-sheet-shell > .tl-group-modal-top .tl-group-modal-top-saved {
   background: var(--bg-quaternary);
 }
+/* (pivit-work PW-3749 · member §3.1.1-A · leader §5.0-A «팝업 생김») 머리 줄에 대상 이름 · 리뷰 종류가 있으면 줄을 창 폭으로 편다.
+   X 자리(위 20 · 오른쪽 20)는 그대로, 왼쪽은 창 안 여백(3xl). 굴린 본문이 제목 아래로 비치지 않게 창 바탕색을 깐다.
+   본문 칸은 위 120 을 비워 두어 처음 화면에서 머리 줄과 겹치지 않는다. */
+.tl-group-modal.evm-sheet-shell > .tl-group-modal-top.has-title {
+  left: 0;
+  padding: var(--spacing-2xl) var(--spacing-2xl) var(--spacing-md) var(--spacing-3xl);
+  background: var(--bg-quaternary);
+}
 /* 머리 진행 막대 — 6px · 판 bg-primary · 채움 fg-tertiary · 둥글기 4 */
 .evm-sheet-shell.is-pds .evm-head-progress-bar {
   height: 6px;

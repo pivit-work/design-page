@@ -64,6 +64,8 @@ import { closeButtonLabel, useDistinctCloseName } from './closeButtonLabel.js';
  *                        설명이다. 비우면 종전 마크업 그대로다
  *   topStatus            (pivit-work PW-3749) 닫기 X 와 같은 머리 줄 왼쪽에 두는 짧은 상태 글(«저장됨 HH:MM»).
  *                        role="status" 로 읽힌다. 비우면 종전 마크업 그대로다
+ *   topTitle             (pivit-work PW-3749) 닫기 X 와 같은 머리 줄 맨 왼쪽의 제목 글(리뷰 큰 창의 «대상 이름 · 리뷰 종류»).
+ *                        `{ name, kind }` 를 주면 이름 · 종류 두 글로 그린다. 비우면 종전 마크업 그대로다
  */
 export default function ModalShell({
   title,
@@ -92,6 +94,7 @@ export default function ModalShell({
   closeTestId,
   topActions,
   topStatus,
+  topTitle,
   /**
    * (pivit-work PW-2496) false 면 닫기 X 를 그리지 않는다 — 동의하기 전에는 닫을 수 없는 창(베타 가입자 재동의 창).
    * 줄 높이는 그대로 두어 셸 모양이 바뀌지 않는다. Esc·막 클릭을 막는 것은 부르는 쪽(onClose·onOverlayClick)이다.
@@ -138,7 +141,13 @@ export default function ModalShell({
         onMouseDown={(e) => e.stopPropagation()}
         data-testid={testId}
       >
-        <div className="tl-group-modal-top">
+        <div className={topTitle ? 'tl-group-modal-top has-title' : 'tl-group-modal-top'}>
+          {topTitle ? (
+            <div className="tl-group-modal-top-title" data-testid={testId ? `${testId}-title` : undefined}>
+              {topTitle.name ? <span className="tl-group-modal-top-name">{topTitle.name}</span> : null}
+              {topTitle.kind ? <span className="tl-group-modal-top-kind">{topTitle.kind}</span> : null}
+            </div>
+          ) : null}
           {topStatus ? (
             <span className="tl-group-modal-top-saved" role="status" data-testid={testId ? `${testId}-status` : undefined}>
               {topStatus}

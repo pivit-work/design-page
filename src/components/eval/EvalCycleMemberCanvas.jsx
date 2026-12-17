@@ -674,6 +674,11 @@ export default function EvalCycleMemberCanvas({
    * 동료 목록 카드(`EvalPeerQueueCard`). 창 안에서 문항지와 함께 스크롤되지 않고 위에 붙어 있다.
    */
   rail = null,
+  /**
+   * (pivit-work PW-3749 · member §3.1.1-A · leader §5.0-A «팝업 생김») 큰 창(`onClose`) 머리 한 줄(닫기 X 와 같은 줄) 왼쪽의
+   * `{ name, kind }` — 대상 이름 · 리뷰 종류(«동료 리뷰» 등). `ModalShell` `topTitle` 로 넘긴다. 안 주면 종전 모양.
+   */
+  sheetTitle = null,
   /** rail 모양 머리 왼쪽 ← 단추. */
   onBack,
   /**
@@ -2315,7 +2320,7 @@ export default function EvalCycleMemberCanvas({
           onCancel={() => setKrAsk(false)}
           onConfirm={() => {
             setKrAsk(false);
-            submitNow();
+submitNow();
           }}
           testId="evm-kr-unfilled-confirm"
         />
@@ -2419,6 +2424,7 @@ export default function EvalCycleMemberCanvas({
         topStatus={!readOnly && autoSaveText ? (
           <span data-testid="evm-autosave">{!autoSaving && <CheckCircleIcon size={13} />}{autoSaveText}</span>
         ) : null}
+        topTitle={sheetTitle}
         className={pds ? 'evm-sheet-shell is-pds' : 'evm-sheet-shell'}
         bodyClassName="evm-root evm-sheet-scroll"
         testId="evm-sheet-modal"
