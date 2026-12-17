@@ -759,6 +759,8 @@ export default function EvalCycleMemberCanvas({
   // [PW-1520] 제출하면 스크롤이 폼 맨 아래에 남아 위에 그린 완료 화면이 안 보였다 — 완료 화면이 «새로»
   // 뜰 때만 그 자리로 올린다(처음부터 제출된 리뷰를 열 때는 이미 맨 위다).
   const doneRef = useRef(null);
+  // (pivit-work PW-3954) 달성률 확인 창에서 낸 제출을 기다리는 약속 — 그동안 [제출]이 새 제출을 내지 않게
+  const confirmSubmitRef = useRef(null);
   const showsDone = submitted && Boolean(doneSteps);
   const prevShowsDone = useRef(showsDone);
   useEffect(() => {
@@ -940,6 +942,9 @@ export default function EvalCycleMemberCanvas({
     try {
       await onKrProgressSave(inputs);
       setKrSaved(true);
+    } catch {
+      // (pivit-work PW-3954) 실패 알림은 앱이 이미 띄웠다 — 여기서 받아 두지 않으면 브라우저에 처리 안 된 오류가 남는다.
+      // «저장됨» 표시는 켜지 않는다(성공했을 때만).
     } finally {
       setKrBusy(false);
     }
@@ -1221,6 +1226,8 @@ export default function EvalCycleMemberCanvas({
     jumpToField(navFields[(at + 1) % navFields.length]);
   };
   const handleSubmitClick = () => {
+    // (pivit-work PW-3954) 달성률 확인 창에서 낸 제출을 기다리는 중이면 그 약속을 돌려준다 — [제출](Button)이 끝날 때까지 잠겨 두 번 나가지 않는다.
+    if (confirmSubmitRef.current) return confirmSubmitRef.current;
     // 빈 칸이 먼저다 — 다 채운 뒤에야 노란 칸(PW-1614)으로 안내한다.
     const inc = fields.find(isIncomplete) || fields.find(isAiPending);
     if (inc) {
@@ -2320,7 +2327,14 @@ export default function EvalCycleMemberCanvas({
           onCancel={() => setKrAsk(false)}
           onConfirm={() => {
             setKrAsk(false);
-submitNow();
+            // (pivit-work PW-3954) 제출이 거절되면 알림은 앱이, 빨강은 submitNow 가 이미 그렸다 — 버튼(Button)이 받아 주는
+            // [제출]과 달리 이 확인 창은 약속을 받는 곳이 없어, 여기서 받지 않으면 처리 안 된 오류로 남았다.
+            const pending = Promise.resolve(submitNow())
+              .catch(() => {})
+              .finally(() => {
+                confirmSubmitRef.current = null;
+              });
+            confirmSubmitRef.current = pending;
           }}
           testId="evm-kr-unfilled-confirm"
         />
