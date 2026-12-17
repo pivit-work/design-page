@@ -398,6 +398,7 @@ const DEFAULT_LABELS = {
   cwRoleIndividual: '개인기여자',
   cwFilterSquad: '스쿼드',
   cwFilterPrevGrade: '이전 등급',
+  cwFilterCalibrated: '위원회 조정 등급',
   /** 켜면 조직 층(회사가 정한 층 이름)마다 칸을 세운다. 층 이름은 데이터에서 온다. */
   cwFilterOrgLevels: true,
   cwEmploymentStatusLabels: { active: '재직', probation: '수습', on_leave: '휴직', terminated: '퇴사' },
@@ -2784,14 +2785,28 @@ function rangeHit(row, key, range) {
   if (range.to && d > range.to) return false;
   return true;
 }
-// 행에서 필터 필드값 추출. grade 는 유효등급(위원회 조정 우선).
-function calibFilterFields(rows, L, positionOrder) {
+// 행에서 필터 필드값 추출.
+// pivit-work PW-3753(spec-calibration §6.3 PW-3753 표) — 등급으로 거르는 축은 둘이다.
+// «현재 등급»(키 grade)은 1차 매니저 등급(하향 차수가 둘 이상이면 하향 등급 — 서버가 currentGrade 에 싣는다)이라
+// 위원회가 조정해도 결과가 바뀌지 않는다. 키를 그대로 두어 저장된 프리셋도 고치지 않고 1차 등급으로 거른다.
+// «위원회 조정 등급»(키 calibrated)은 조정한 사람(adjusted — 조정 등급이 있고 1차와 다름)만 걸린다.
+// 두 축의 값은 그 사이클 등급 체계 전부다 — 아무도 조정하지 않았어도 칩이 선다.
+// grade: { label: 열 머리글과 같은 이름, values: 등급 체계 라벨(위가 먼저) }
+function calibFilterFields(rows, L, positionOrder, grade = {}) {
+  const gradeValues = grade.values ?? [];
   const defs = [
     { key: 'team', label: L.cwColTeam, get: (r) => r.team },
     {
       key: 'grade',
-      label: L.cwColCurrent,
-      get: (r) => r.calibratedGradeLabel ?? r.currentGradeLabel,
+      label: grade.label ?? L.cwColCurrent,
+      get: (r) => r.currentGradeLabel ?? null,
+      values: gradeValues,
+    },
+    {
+      key: 'calibrated',
+      label: L.cwFilterCalibrated,
+      get: (r) => (r.adjusted ? r.calibratedGradeLabel ?? null : null),
+      values: gradeValues,
     },
     {
       key: 'promo',
@@ -2832,7 +2847,7 @@ function calibFilterFields(rows, L, positionOrder) {
   ];
   return defs
     .map((f) => {
-      const values = [...new Set(rows.flatMap((r) => f.get(r)).filter(Boolean))];
+      const values = [...new Set([...(f.values ?? []), ...rows.flatMap((r) => f.get(r)).filter(Boolean)])];
       return { ...f, values: hierarchyValueOrder(f.key, values, rows, positionOrder) };
     })
     .filter((f) => f.label && (!f.optional || f.values.length > 0));
@@ -3867,7 +3882,10 @@ export default function EvalCycleSummaryCanvas({
       ),
   ) || (activeRangeKeys(calibFilter.ranges).length > 0 && !colOn('joined'));
   /** 표·CSV·미리보기가 함께 쓰는 「지금 화면에 보이는 행」. */
-  const calibFields = calibFilterFields(calibTable?.rows ?? [], L, positionOrder);
+  const calibFields = calibFilterFields(calibTable?.rows ?? [], L, positionOrder, {
+    label: currentGradeColLabel,
+    values: (calibTable?.orderedGrades ?? []).map((g) => g.label).filter(Boolean),
+  });
   /**
    * §6.3 · §8 · §10.G.7 이해상충 — 처음에 숨기고 [이해상충 제외]를 눌러 다시 보인다. 세션을 바꾸면 다시 숨긴 채로 시작한다.
    * 숨기는 사람: ① 이 세션의 위원이기도 한 대상자(서버가 `committeeConflict` 로 표시 · PW-3362)
@@ -3905,13 +3923,23 @@ export default function EvalCycleSummaryCanvas({
   useEffect(() => () => rowHover.cancel(), [rowHover]);
   const expandCapped =
     expandCappedSession != null && expandCappedSession === selectedCalibSessionId && expandedCalib.ids.length > 0;
-  const calibShownRows = calibVisibleRows(
-    calibBaseRows,
-    calibFilter,
-    calibFields,
-    effectiveCalibSort,
-    calibTable?.orderedGrades ?? [],
-  );
+  // pivit-work PW-3753(spec-calibration §6.3 PW-3753 표 «위원회 조정 등급을 건 채 등급을 바꿈») — 비교 창이 열린 동안에는
+  // 다시 거르지 않는다. 연 때 걸린 사람을 묶어 두어 창에서 조정한 사람이 조건에서 벗어나도 열 · 분포 바에 남고(조정 해제할 수 있게),
+  // 닫으면 다시 걸러 빠진 사람은 useCalibCompare 가 선택에서 빼고 «필터에서 빠진 N명» 안내를 한 번 보인다.
+  const [cmpHeldIds, setCmpHeldIds] = useState(null);
+  const calibShownRows = cmpHeldIds
+    ? sortCalibRows(
+        calibBaseRows.filter((r) => cmpHeldIds.includes(r.memberId)),
+        effectiveCalibSort,
+        calibTable?.orderedGrades ?? [],
+      )
+    : calibVisibleRows(
+        calibBaseRows,
+        calibFilter,
+        calibFields,
+        effectiveCalibSort,
+        calibTable?.orderedGrades ?? [],
+      );
   // PW-3740 §4.6 상대 비교 — 표(필터 결과)에서 2 ~ 3명을 고른다. 세션을 바꾸면 비어서 시작한다.
   const calibCmp = useCalibCompare({
     sessionId: selectedCalibSessionId,
@@ -3920,6 +3948,8 @@ export default function EvalCycleSummaryCanvas({
     editable: !!calibTable && !calibTable.readOnly,
     onLoad: (ids) => onExpandCalibRows?.(ids),
   });
+  if (calibCmp.open && !cmpHeldIds) setCmpHeldIds(calibShownRows.map((r) => r.memberId));
+  else if (!calibCmp.open && cmpHeldIds) setCmpHeldIds(null);
   // PW-1882 차수 댓글의 등급 딱지 색 — 표의 등급 순서, 표가 없는 탭(리포트 검수)에서는 분포의 순서(위가 먼저).
   const roundGrades = calibTable?.orderedGrades?.length ? calibTable.orderedGrades : gradeDistribution;
   // R4b 프리셋 저장 입력
