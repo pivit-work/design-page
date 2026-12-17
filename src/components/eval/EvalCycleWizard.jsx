@@ -4047,7 +4047,8 @@ export default function EvalCycleWizard({
     // 칸 높이는 «스크롤 칸 높이 − 바 − 위아래 여백»을 넘지 않게 — 넘으면 맨 끝까지 내렸을 때 칸 위가 바 밑으로 들어간다.
     const scroller = el.closest('.evc-wiz-body');
     const measure = () => {
-      setTplCtxbarH(el.getBoundingClientRect().height + (parseFloat(window.getComputedStyle(el).top) || 0));
+      // 높이는 offsetHeight — 창이 뜨는 애니메이션(크기 변형) 중에 재도 실제 높이가 나온다(PW-3755 12-17 리뷰: 처음 열면 4px 튐).
+      setTplCtxbarH(el.offsetHeight + (parseFloat(window.getComputedStyle(el).top) || 0));
       // 칸이 설 수 있는 높이 = 스크롤 칸 아래 끝 − 바 아래 끝 − 스크롤 칸 아래 여백(맨 끝에서 칸 자리가 그만큼 일찍 끝난다).
       const box = scroller ? scroller.getBoundingClientRect() : { bottom: window.innerHeight };
       const padBottom = scroller ? parseFloat(window.getComputedStyle(scroller).paddingBottom) || 0 : 0;
@@ -4059,9 +4060,12 @@ export default function EvalCycleWizard({
     ro.observe(el);
     if (scroller) ro.observe(scroller);
     window.addEventListener('resize', measure);
+    // 창이 뜨는 애니메이션이 끝나면 다시 잰다 — 크기 변형은 ResizeObserver 를 부르지 않아 칸 높이(아래 끝 위치)가 애니메이션 도중 값으로 남는다.
+    document.addEventListener('animationend', measure, true);
     return () => {
       ro.disconnect();
       window.removeEventListener('resize', measure);
+      document.removeEventListener('animationend', measure, true);
     };
   }, [step]);
   /**
