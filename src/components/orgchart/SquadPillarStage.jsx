@@ -16,7 +16,7 @@ import Button from '../shared/Button.jsx';
 import { LIVE_COMMIT_MS } from '../shared/usePanZoom.js';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import SearchInput from '../shared/SearchInput.jsx';
-import { ArrowDownGlyph, ArrowUpGlyph, CloseGlyph, MinusGlyph, PlusGlyph } from '../shared/lineIcons.jsx';
+import { ArrowDownGlyph, ArrowRightGlyph, ArrowUpGlyph, CloseGlyph, MinusGlyph, PlusGlyph } from '../shared/lineIcons.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
 import { useOrgLabels } from './orgchart-labels.jsx';
 import { useOrgEntity } from './orgEntityContext.js';
@@ -1667,7 +1667,9 @@ export default function SquadPillarStage({
       shapeName = n ? nodeName(n) : '';
     }
   }
-  const shapeMode = shape ? edit.ghost?.(shape.item, { alt: shape.alt }) : null;
+  // 고스트 둘째 줄 — 글자만 주거나 { icon: 'move'(→) | 'add'(+), text }
+  const shapeModeRaw = shape ? edit.ghost?.(shape.item, { alt: shape.alt }) : null;
+  const shapeMode = typeof shapeModeRaw === 'string' ? { text: shapeModeRaw } : shapeModeRaw || null;
   const shapeStrips = shape ? (edit.strips || []).filter((st) => edit.judge(shape.item, { kind: 'strip', id: st.id }, { alt: shape.alt, heldMs: Infinity })) : [];
   const hasMine = !!currentUserId && tokens.some((t) => isMine(t));
 
@@ -2023,7 +2025,12 @@ export default function SquadPillarStage({
         <div ref={shaping.labelRef} className="sq-drop-person" data-testid="stage-edit-ghost" aria-hidden>
           <b>{shapeName}</b>
           {shapeSub && <span>{shapeSub}</span>}
-          {shapeMode && <span className="sq-drop-mode" data-testid="stage-edit-mode">{shapeMode}</span>}
+          {shapeMode && (
+            <span className="sq-drop-mode" data-testid="stage-edit-mode" data-icon={shapeMode.icon}>
+              {shapeMode.icon === 'add' ? <PlusGlyph size={14} /> : shapeMode.icon === 'move' ? <ArrowRightGlyph size={14} /> : null}
+              {shapeMode.text}
+            </span>
+          )}
           {editOver && (
             <span className={`sq-drop-say ${editOver.verdict.ok ? 'is-ok' : 'is-bad'}`} data-testid="stage-edit-say">{editOver.verdict.text}</span>
           )}

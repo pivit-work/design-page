@@ -2190,7 +2190,7 @@
 .sq-drop-plate.is-bad, .sq-drop-zone.is-bad { stroke: var(--utility-error-500); stroke-width: 3; fill: none; }
 .sq-drop-zone { fill: none; pointer-events: all; stroke: var(--border-brand); stroke-width: 1.5; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
 .sq-drop-zone.is-over { stroke-width: 3; stroke-dasharray: none; fill: var(--utility-brand-400); fill-opacity: 0.24; }
-.sq-drop-person .sq-drop-mode { font-weight: 600; color: var(--text-brand-secondary); }
+.sq-drop-person .sq-drop-mode { display: inline-flex; align-items: center; gap: var(--spacing-xs); font-weight: 600; color: var(--text-brand-secondary); }
 .sq-drop-person .sq-drop-say.is-ok { color: var(--text-brand-secondary); }
 .sq-drop-person .sq-drop-say.is-bad { color: var(--text-error-primary); }
 .sq-drop-strips { position: absolute; left: var(--spacing-lg); right: var(--spacing-lg); bottom: var(--spacing-lg); z-index: 4; display: flex; gap: var(--spacing-lg); }
