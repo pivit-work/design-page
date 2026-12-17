@@ -22082,6 +22082,19 @@ button.evmh-step:hover .evmh-step-action {
   flex: 1 1 0;
   min-width: 0;
 }
+/* (pivit-work PW-3798) 버튼 칸 안의 안내 글(«참고할 원온원·피드백 기록이 없어 초안을 만들 수 없습니다» · 불러오는 중 · 불러오지 못함 ·
+   다듬을 곳 없음)은 버튼 한 칸 폭에 한 줄로 갇혀 옆 [AI 전체 생성] 위로 넘쳤다. 이 줄의 «윗줄 글 · 아랫줄 같은 폭 버튼» 짜임대로
+   버튼 위 한 줄을 통째로 쓰고, 길면 줄을 넘긴다. 글 · 버튼 비활성은 그대로. */
+.evm-sheet-shell .tl-group-modal-actions > .evm-submit-bar > .evc-card-buttons:has(> .evm-autosave) {
+  flex-wrap: wrap;
+}
+.evm-sheet-shell .tl-group-modal-actions > .evm-submit-bar > .evc-card-buttons > .evm-autosave {
+  order: -1;
+  flex: 0 0 100%;
+  margin: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .evm-sheet-shell .tl-group-modal-actions > .evm-submit-bar > .evc-card-buttons :is(.evc-btn, .dp-btn, .ono-my-ai-btn) {
   width: 100%;
   box-sizing: border-box;
