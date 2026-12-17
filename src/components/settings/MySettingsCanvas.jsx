@@ -1990,6 +1990,16 @@ export default function MySettingsCanvas({
    * 비우면 칸을 그리지 않는다(예전 동작).
    */
   languageOptions = [],
+  /**
+   * 언어 칸을 [변경사항 저장] 과 따로 «고르자마자» 저장할 때 (pivit-work PW-3927 · screen-i18n-my-language.policy §3).
+   * 주면 칸 값은 draft 가 아니라 `languageValue` 이고, 고르면 `onLanguageChange(value)` 를 부른다 — 다른 칸의 draft 는 그대로다.
+   * `languageSaving` 이면 칸을 막고 칸 아래에 `labels.profile.languageSaving`(«저장 중…»),
+   * 아니고 `languageNoteShown` 이면 `labels.profile.languageNote` 한 줄. 안 주면 예전처럼 draft 의 `locale`.
+   */
+  languageValue,
+  onLanguageChange,
+  languageSaving = false,
+  languageNoteShown = false,
   photos = [],
   activePhotoId = null,
   maxPhotos = 5,
@@ -2179,13 +2189,25 @@ export default function MySettingsCanvas({
       </Select>
     </Field>
   );
+  const languageInstant = typeof onLanguageChange === 'function';
+  const languageNote = languageInstant
+    ? languageSaving
+      ? labels.profile.languageSaving
+      : languageNoteShown
+        ? labels.profile.languageNote
+        : null
+    : null;
   const languageField = (
     <Field label={labels.profile.language}>
       <Select
         className="admin-emp-input"
-        value={draft.locale || ''}
-        onChange={(e) => setField('locale')(e.target.value)}
+        value={(languageInstant ? languageValue : draft.locale) || ''}
+        onChange={(e) =>
+          languageInstant ? onLanguageChange(e.target.value) : setField('locale')(e.target.value)
+        }
+        disabled={languageInstant && languageSaving}
         aria-label={labels.profile.language}
+        aria-busy={languageInstant && languageSaving ? true : undefined}
         data-testid="profile-language-select"
       >
         {languageOptions.map((opt) => (
@@ -2194,6 +2216,11 @@ export default function MySettingsCanvas({
           </option>
         ))}
       </Select>
+      {languageNote ? (
+        <p className="msc-field-note" aria-live="polite" data-testid="profile-language-note">
+          {languageNote}
+        </p>
+      ) : null}
     </Field>
   );
 
