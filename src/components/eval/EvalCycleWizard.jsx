@@ -4065,6 +4065,25 @@ export default function EvalCycleWizard({
     };
   }, [step]);
   /**
+   * [PW-3755 12-17 «빠진 것 1»] 옆 칸이 걸칠 격자 줄 수 = 왼쪽에 실제로 선 칸 수. sticky 는 칸이 걸친 줄 안에서만 따라오므로
+   * 왼쪽 줄 전부에 걸쳐야 한다. 넉넉히 «span 40» 으로 두면 빈 줄 사이에도 줄 간격(26px)이 붙어 맨 끝까지 내렸을 때
+   * 왼쪽 아래가 약 800px 빈다(hr.policy §5.10 PW-3755 상자 «배치» — 오른쪽 칸은 칸 안에서 따로 스크롤, 페이지를 늘리지 않는다).
+   * 왼쪽 칸은 조건마다 생기고 사라지므로 그릴 때마다 센다(달라졌을 때만 다시 그림).
+   */
+  const [tplLeftRows, setTplLeftRows] = useState(0);
+  useLayoutEffect(() => {
+    const bar = tplCtxbarRef.current;
+    const panel = bar?.parentElement;
+    if (!panel) return;
+    let n = 0;
+    for (const child of panel.children) {
+      if (child === bar || child.classList.contains('evc-tpl-sheet')) continue;
+      if (window.getComputedStyle(child).display === 'none') continue;
+      n += 1;
+    }
+    if (n !== tplLeftRows) setTplLeftRows(n);
+  });
+  /**
    * PW-434 ⑤ 「전체 목록에서 찾기」 모달 · ② 상단 카드에서 «불러오기 전» 여는 전체 미리보기.
    * `tplPeek` 는 «남의 템플릿» 을 읽기 전용으로 보는 것이라 편집 버퍼(`tplPreview`)와
    * 상태를 나눈다 — 한 상태로 겸하면 미리보기가 편집 중인 항목을 덮어쓴 것처럼 보인다.
@@ -10135,14 +10154,15 @@ export default function EvalCycleWizard({
                   className="evc-tpl-sheet"
                   aria-label={L.tplSheetTitle}
                   data-testid="evc-tpl-sheet"
-                  style={
-                    tplCtxbarH
+                  style={{
+                    ...(tplLeftRows ? { gridRow: `2 / span ${tplLeftRows}` } : null),
+                    ...(tplCtxbarH
                       ? {
                           top: `calc(${Math.round(tplCtxbarH)}px + var(--spacing-xl))`,
                           maxHeight: `calc(${Math.floor(tplViewH)}px - 2 * var(--spacing-xl))`,
                         }
-                      : undefined
-                  }
+                      : null),
+                  }}
                 >
                   <div className="evc-tpl-sheet-head">
                     <span className="evc-tpl-sheet-title">{L.tplSheetTitle}</span>
