@@ -5185,9 +5185,12 @@ function EmployeesListView({
           ? <span className="oe-pick-label" title={m.legalEntity.name}><EntitySwatch color={m.legalEntity.color} />{m.legalEntity.shortName}</span>
           : <Dash />;
       case 'finalGrade': return <TextCell value={m.finalGrade} />;
-      case 'actions':
+      case 'actions': {
+        /* pivit-work PW-3941 — 함수로 주면 줄마다 가른다: 역할로 여는 사람이 «보기»로만 닿는 사람 줄.
+           그 줄에 남을 항목(비활성화)이 없으면 ⋯ 도 없다 */
+        const editOff = typeof rowEditHidden === 'function' ? !!rowEditHidden(m) : rowEditHidden;
         /* 고칠 수 없는 사람의 행 메뉴는 «수정 · 조직 배정»뿐이다(나머지 항목은 모두 canEdit 일 때만) — 그 둘을 빼면 ⋯ 도 없다 */
-        if (rowEditHidden && !canEdit) return <div className="admin-emp-actions-cell" />;
+        if (editOff && (!canEdit || !onDeactivate)) return <div className="admin-emp-actions-cell" />;
         return (
           <div className="admin-emp-actions-cell">
             <div className="admin-emp-actions">
@@ -5206,13 +5209,13 @@ function EmployeesListView({
                 labels={labels}
                 anchorSelector={`[data-testid="employees-list-rowmenu-${m.id}"]`}
                 canEdit={canEdit && !!onDeactivate}
-                editHidden={rowEditHidden}
+                editHidden={editOff}
                 onEdit={() => onOpenEdit(m)}
                 onChangeManager={() => onOpenEdit(m)}
-                onChangeRole={() => onOpenEdit(m)}
+                onChangeRole={editOff ? undefined : () => onOpenEdit(m)}
                 onDeactivate={() => onDeactivate?.(m)}
                 onCancelOffboarding={onCancelOffboarding ? () => onCancelOffboarding(m) : undefined}
-                onCancelRegistration={onCancelRegistration ? () => onCancelRegistration([m.id]) : undefined}
+                onCancelRegistration={onCancelRegistration && !editOff ? () => onCancelRegistration([m.id]) : undefined}
                 onInviteSend={onInviteMembers ? () => onInviteMembers([m.id]) : undefined}
                 onRehire={onRehireMember ? () => onRehireMember(m) : undefined}
                 member={m}
@@ -5226,6 +5229,7 @@ function EmployeesListView({
             )}
           </div>
         );
+      }
       default: return <Dash />;
     }
   }
