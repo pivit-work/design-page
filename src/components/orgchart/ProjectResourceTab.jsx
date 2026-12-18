@@ -25,7 +25,7 @@ import CustomSelect from '../timeline/CustomSelect.jsx';
 import { RsStackBar, RsStatCard } from '../okr/OkrResourcePieces.jsx';
 import { CheckIcon, CloseIcon, PlusIcon, SearchIcon, WarningIcon } from './squadIcons.jsx';
 import { avatarLabelLayout } from './squad-constants.js';
-import { failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
+import { appFailureText, failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 
 const clampPct = (v) => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
 const TOAST_MS = 3000;
@@ -267,7 +267,7 @@ export default function ProjectResourceTab({
         showToast(L('projectDetail.resource.requestForbidden'), 'error');
         onReload?.();
       } else {
-        showToast(L('projectDetail.resource.requestFailed'), 'error');
+        showToast(appFailureText(err, L('projectDetail.resource.requestFailed')), 'error');
       }
     } finally {
       setRequesting(null);

@@ -4,6 +4,7 @@ import TextArea from '../shared/TextArea.jsx';
 import { AlertIcon } from './evalIcons.jsx';
 import useLeaderCommentPolish from './useLeaderCommentPolish.js';
 import { LeaderCommentPolishUsed, LeaderCommentPolishResult } from './LeaderCommentPolish.jsx';
+import { appFailureText } from '../shared/notifiedFailure.js';
 
 /**
  * EvalTeamReportApproveModal — 리포트 승인 창(최종 코멘트 한 편을 확정한다).
@@ -31,8 +32,8 @@ export default function EvalTeamReportApproveModal({ row, L, commentMax = 500, o
     try {
       await onApprove?.(row.memberId, comment.trim() || null);
       onClose?.();
-    } catch {
-      setError(L.approveError);
+    } catch (e) {
+      setError(appFailureText(e, L.approveError));
     } finally {
       setBusy(false);
     }

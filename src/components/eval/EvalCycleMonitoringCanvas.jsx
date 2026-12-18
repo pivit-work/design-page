@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState } from 'react';
 import EvalProgressBar from './EvalProgressBar.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
-import { isNotifiedFailure } from '../shared/notifiedFailure.js';
+import { appFailureText } from '../shared/notifiedFailure.js';
 import DatePicker from '../shared/DatePicker.jsx';
 import { ChevronLeftIcon, InfoIcon, PauseIcon, StopIcon, TrashIcon, UndoIcon } from './evalIcons.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
@@ -578,17 +578,17 @@ export default function EvalCycleMonitoringCanvas({
   /* [PW-1461 · 정책 §6.5] 고른 날짜를 저장하는 동안 그 자리에 먼저 보인다. 실패하면 지운다(= 원래 날짜). */
   const [pendingDates, setPendingDates] = useState({});
   const [dateSaving, setDateSaving] = useState(false);
-  const [dateFailed, setDateFailed] = useState(false);
+  const [dateFailed, setDateFailed] = useState('');
   const changeStageDate = async (stageKey, field, iso) => {
     if (!onChangeStageDate || dateSaving) return;
-    setDateFailed(false);
+    setDateFailed('');
     setDateSaving(true);
     setPendingDates((p) => ({ ...p, [stageKey]: { ...(p[stageKey] ?? {}), [field]: iso } }));
     try {
       await onChangeStageDate(stageKey, field, iso);
     } catch (e) {
       // 앱이 이미 알린 실패(이용 정지 등)는 글을 겹쳐 쓰지 않는다(PW-2907).
-      if (!isNotifiedFailure(e)) setDateFailed(true);
+      setDateFailed(appFailureText(e, L.stageDateSaveFailed));
     } finally {
       // 성공하면 부르는 쪽이 새 기간을 내려준다. 실패하면 원래 날짜로 돌아간다 — 둘 다 지운다.
       setPendingDates((p) => {
@@ -1044,7 +1044,7 @@ export default function EvalCycleMonitoringCanvas({
           </div>
           {dateFailed && (
             <p className="evmon-stage-date-error" role="alert" data-testid="evmon-stage-date-failed">
-              {L.stageDateSaveFailed}
+              {dateFailed}
             </p>
           )}
         </section>

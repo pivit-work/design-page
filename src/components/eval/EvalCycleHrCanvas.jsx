@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import EvalShellHeadTools from './EvalShellHeadTools.jsx';
 import Toast from '../shared/Toast.jsx';
-import { isNotifiedFailure } from '../shared/notifiedFailure.js';
+import { appFailureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import DpStatusBadge from '../shared/StatusBadge.jsx';
 import EvalCycleWizard from './EvalCycleWizard.jsx';
 import EvalCycleListBoard from './EvalCycleListBoard.jsx';
@@ -804,7 +804,7 @@ function OpenConfirmModal({ cycle, labels: L, onCancel, onConfirm, onLoadImpact 
           ? err.userMessage.trim()
           : null;
       // 앱이 이미 알린 실패(이용 정지 등)는 창 안 실패 글을 겹쳐 쓰지 않는다(PW-2907).
-      if (!isNotifiedFailure(err)) setFailure({ reason });
+      if (!isNotifiedFailure(err)) setFailure({ reason, text: appFailureText(err, L.openConfirmFailed) });
       setSubmitting(false);
       inFlight.current = false;
     }
@@ -933,7 +933,7 @@ function OpenConfirmModal({ cycle, labels: L, onCancel, onConfirm, onLoadImpact 
 
           {failure && (
             <div className="evc-open-confirm-error" role="alert" data-testid="evc-open-confirm-error">
-              <div>{L.openConfirmFailed}</div>
+              <div>{failure.text}</div>
               {failure.reason && <div data-testid="evc-open-confirm-reason">{failure.reason}</div>}
             </div>
           )}
@@ -1075,7 +1075,7 @@ function ScheduleEditModal({
    * 종전에는 던져 놓고 바로 닫혀 고쳐 넣던 일시가 오류 뜨기 전에 이미 사라졌다.
    */
   const [saving, setSaving] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
+  const [saveFailed, setSaveFailed] = useState('');
   /* 🔴 단발 보장은 `saving` «상태»로는 못 한다. 한 틱 안에 들어온 두 번째 클릭은 아직
      리렌더 전이라 `saving` 이 false 로 보이고, 버튼의 `disabled` 도 아직 안 붙어 있다.
      즉시 값이 바뀌는 ref 로 잠근다. */
@@ -1100,7 +1100,7 @@ function ScheduleEditModal({
       onCancel();
       return;
     }
-    setSaveFailed(false);
+    setSaveFailed('');
     setConfirming(true);
   };
 
@@ -1112,7 +1112,7 @@ function ScheduleEditModal({
       schedule[id] = { start: rows[id].start || null, end: rows[id].end || null };
     }
     setSaving(true);
-    setSaveFailed(false);
+    setSaveFailed('');
     try {
       await onSave(cycle.id, schedule);
     } catch (e) {
@@ -1122,7 +1122,7 @@ function ScheduleEditModal({
       setRows(initialRows);
       setConfirming(false);
       // 앱이 이미 알린 실패(이용 정지 등)는 옆 글을 겹쳐 쓰지 않는다(PW-2907).
-      if (!isNotifiedFailure(e)) setSaveFailed(true);
+      setSaveFailed(appFailureText(e, L.scheduleSaveFailed ?? L.submitFailed));
       setSaving(false);
       inFlight.current = false;
     }
@@ -1310,7 +1310,7 @@ function ScheduleEditModal({
           {/* PW-614 — 실패 사유는 «누른 자리 옆»(버튼 바로 위)에 남긴다. 토스트는 스쳐 지나간다. */}
           {saveFailed && (
             <span className="evc-sched-modal-err" data-testid="evc-sched-save-failed">
-              {L.scheduleSaveFailed ?? L.submitFailed}
+              {saveFailed}
             </span>
           )}
     </div>
@@ -2048,7 +2048,7 @@ export default function EvalCycleHrCanvas({
         if (successMsg) showToast(successMsg);
       } catch (e) {
         // 앱이 이미 알린 실패(이용 정지 등)는 토스트를 겹쳐 띄우지 않는다(PW-2907).
-        if (!isNotifiedFailure(e)) showToast(errorMsg ?? L.toastError, 'error');
+        if (!isNotifiedFailure(e)) showToast(appFailureText(e, errorMsg ?? L.toastError), 'error');
       }
     },
     [showToast, L.toastError],
@@ -2082,7 +2082,8 @@ export default function EvalCycleHrCanvas({
         await onCreateCycle?.(payload);
       }
     } catch (err) {
-      if (!isNotifiedFailure(err)) showToast(L.toastError, 'error');
+      // 앱이 실은 글(failureText)은 창 안 «누른 자리 옆»에 뜬다 — 토스트로 겹쳐 알리지 않는다(PW-1008).
+      if (!isNotifiedFailure(err) && !err?.failureText) showToast(L.toastError, 'error');
       throw err;
     }
     closeWizard();
@@ -2302,7 +2303,8 @@ export default function EvalCycleHrCanvas({
     try {
       await onPatchSchedule?.(cycleId, schedule);
     } catch (err) {
-      if (!isNotifiedFailure(err)) showToast(L.toastError, 'error');
+      // 앱이 실은 글(failureText)은 창 안 «누른 자리 옆»에 뜬다 — 토스트로 겹쳐 알리지 않는다(PW-1008).
+      if (!isNotifiedFailure(err) && !err?.failureText) showToast(L.toastError, 'error');
       throw err;
     }
     setScheduleModal(null);
@@ -2349,7 +2351,8 @@ export default function EvalCycleHrCanvas({
     try {
       await onUpdateCycle?.(id, payload);
     } catch (err) {
-      if (!isNotifiedFailure(err)) showToast(L.toastError, 'error');
+      // 앱이 실은 글(failureText)은 창 안 «누른 자리 옆»에 뜬다 — 토스트로 겹쳐 알리지 않는다(PW-1008).
+      if (!isNotifiedFailure(err) && !err?.failureText) showToast(L.toastError, 'error');
       throw err;
     }
     setManageTarget(null);
@@ -2389,7 +2392,8 @@ export default function EvalCycleHrCanvas({
       // 앱이 이미 알린 거절(이용 정지 등)은 그대로 던진다 — null 로 바꾸면 마법사가 알린 실패인지 몰라
       // 창 아래에 «저장 실패»를 겹쳐 그린다(PW-2976 · 마법사 saveDraft 의 isNotifiedFailure 갈래).
       if (isNotifiedFailure(err)) throw err;
-      return null;
+      // 앱이 실은 실패 글이 있으면 넘긴다 — 초안 저장을 거치는 [확정] · 순서 옮기기가 그 글을 보인다(PW-1008).
+      return err?.failureText ? { failureText: err.failureText } : null;
     }
   };
 

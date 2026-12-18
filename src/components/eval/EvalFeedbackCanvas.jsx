@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import EvalPageEmpty from './EvalPageEmpty.jsx';
 import Toast from '../shared/Toast.jsx';
-import { isNotifiedFailure } from '../shared/notifiedFailure.js';
+import { appFailureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import Button from '../shared/Button.jsx';
 import TextArea from '../shared/TextArea.jsx';
 import Select from '../shared/Select.jsx';
@@ -1240,7 +1240,7 @@ export default function EvalFeedbackCanvas({
       showToast(L.toastSent);
     } catch (e) {
       // 앱이 이미 알린 실패(이용 정지 등)는 토스트를 겹쳐 띄우지 않는다(PW-2907).
-      if (!isNotifiedFailure(e)) showToast(L.toastError, 'error');
+      if (!isNotifiedFailure(e)) showToast(appFailureText(e, L.toastError), 'error');
       throw e;
     }
   };
@@ -1251,7 +1251,7 @@ export default function EvalFeedbackCanvas({
     } catch (e) {
       // 앱이 이미 알린 실패(이용 정지 등)는 토스트를 겹쳐 띄우지 않는다(PW-2907).
       // 앱이 `reason: 'alreadySent'` 로 거절하면 «이미 요청함» 안내 — 앱이 대화를 다시 불러와 칸이 사라진다(PW-2784).
-      if (!isNotifiedFailure(e)) showToast(e?.reason === 'alreadySent' ? L.requestAlreadySent : L.toastError, 'error');
+      if (!isNotifiedFailure(e)) showToast(e?.reason === 'alreadySent' ? L.requestAlreadySent : appFailureText(e, L.toastError), 'error');
       throw e;
     }
   };
@@ -1260,7 +1260,7 @@ export default function EvalFeedbackCanvas({
       await onSendIncoming?.(req, text);
       showToast(L.toastSent);
     } catch (e) {
-      if (!isNotifiedFailure(e)) showToast(L.toastError, 'error');
+      if (!isNotifiedFailure(e)) showToast(appFailureText(e, L.toastError), 'error');
       throw e;
     }
   };
@@ -1276,7 +1276,7 @@ export default function EvalFeedbackCanvas({
         ? L.requestAlreadyAnswered
         : e?.reason === 'closed'
           ? L.requestClosedError
-          : fallback,
+          : appFailureText(e, fallback),
       'error',
     );
   };

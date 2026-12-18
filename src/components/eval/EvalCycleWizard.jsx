@@ -1,7 +1,7 @@
 import { useAiDraftLifecycle } from '../shared/useAiDraftLifecycle.js';
 import Button from '../shared/Button.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
-import { isNotifiedFailure } from '../shared/notifiedFailure.js';
+import { appFailureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import useSelectAllOnClick from '../shared/useSelectAllOnClick.js';
@@ -4801,6 +4801,7 @@ export default function EvalCycleWizard({
     clearTestResult(key);
     let out = null;
     let quiet = false;
+    let failText = L.reminderTestFailed;
     try {
       out = await onTestSendMessage({
         phaseId: phaseBaseId(ph.id),
@@ -4813,6 +4814,7 @@ export default function EvalCycleWizard({
       // 🔴 보조 기능 실패가 위자드를 넘어뜨리지 않는다 — 그 자리에서만 말한다.
       // 앱이 이미 알린 실패(이용 정지 등)는 «보내지 못했다» 줄을 겹쳐 쓰지 않는다(pivit-work PW-2907).
       quiet = isNotifiedFailure(e);
+      failText = appFailureText(e, L.reminderTestFailed);
       out = null;
     } finally {
       markSet(setTestBusy, key, false);
@@ -4820,7 +4822,7 @@ export default function EvalCycleWizard({
     if (quiet) return;
     setTestResult((prev) => ({
       ...prev,
-      [key]: out && Array.isArray(out.lines) ? { lines: out.lines } : { failed: true },
+      [key]: out && Array.isArray(out.lines) ? { lines: out.lines } : { failed: failText },
     }));
   };
 
@@ -5500,7 +5502,7 @@ export default function EvalCycleWizard({
               data-testid={`evc-rm-test-result-${ph.id}-${i}`}
             >
               {testResult[testKey(ph.id, rm.id)].failed ? (
-                <p className="evc-rm-ai-error">{L.reminderTestFailed}</p>
+                <p className="evc-rm-ai-error">{testResult[testKey(ph.id, rm.id)].failed}</p>
               ) : (
                 testResult[testKey(ph.id, rm.id)].lines.map((ln) => (
                   <p
@@ -5774,6 +5776,7 @@ export default function EvalCycleWizard({
    * 순서를 저장하지 못해 되돌렸다) · null.
    */
   const [orderNotice, setOrderNotice] = useState(null);
+  const [orderFailText, setOrderFailText] = useState('');
   /** `dragId` 단계를 `targetId` 자리로 옮긴다. 옮긴 순서를, 못 옮기면 null 을 돌려준다. */
   const movePhase = (dragId, targetId) => {
     if (phaseOrderLocked) return null;
@@ -5797,10 +5800,13 @@ export default function EvalCycleWizard({
     if (draftEnabled) {
       // 그 사이 또 옮겼으면 그 순서를 덮지 않는다 — 실패한 «그 순서»일 때만 되돌린다.
       const revert = () => setPhaseOrder((cur) => (cur.join('|') === arr.join('|') ? prev : cur));
-      void saveDraft({ phaseOrder: arr }, undefined, { throwNotified: true }).then(
+      let failureText = '';
+      const onFailed = (text) => { failureText = text; };
+      void saveDraft({ phaseOrder: arr }, undefined, { throwNotified: true, onFailed }).then(
         (saved) => {
           if (saved) return;
           revert();
+          setOrderFailText(appFailureText({ failureText }, L.phaseOrderSaveFailed));
           setOrderNotice('saveFailed');
         },
         // 앱이 이미 알린 거절(이용 정지 등)은 순서만 되돌리고 문구는 겹쳐 띄우지 않는다(PW-2976).
@@ -7242,6 +7248,7 @@ export default function EvalCycleWizard({
   const [leaderConfirming, setLeaderConfirming] = useState(false);
   /** 섹션 토스트 — `'confirmFailed' | 'conflict'`. */
   const [leaderToast, setLeaderToast] = useState(null);
+  const [leaderFailText, setLeaderFailText] = useState('');
   /** 위자드가 아는 사이클 id — 관리 모드의 사이클 · 방금 저장한 초안. 확정·해제 요청에 싣는다. */
   const knownCycleIdRef = useRef(cycle?.id ?? draftCycleId ?? null);
   /** PW-1845 — 1단계 같은 이름 판정이 «자기 자신»을 빼려고 렌더에서 읽는 값(ref 는 렌더에서 못 읽는다). */
@@ -7543,8 +7550,10 @@ export default function EvalCycleWizard({
     try {
       let baseSavedAt = draftSavedAt ?? undefined;
       if (draftEnabled) {
-        const saved = await saveDraft(undefined, undefined, { throwNotified: true });
-        if (!saved) throw new Error('draft save failed');
+        let failureText = '';
+        const onFailed = (text) => { failureText = text; };
+        const saved = await saveDraft(undefined, undefined, { throwNotified: true, onFailed });
+        if (!saved) throw Object.assign(new Error('draft save failed'), { failureText });
         if (saved.cycleId) knownCycleIdRef.current = saved.cycleId;
         baseSavedAt = saved.savedAt ?? baseSavedAt;
       }
@@ -7577,6 +7586,7 @@ export default function EvalCycleWizard({
         // 화면으로 되돌리도록 알린다(PW-2976).
         return 'notified';
       } else {
+        setLeaderFailText(appFailureText(err, L.leaderAsgConfirmFailed));
         setLeaderToast('confirmFailed');
       }
     } finally {
@@ -8483,7 +8493,9 @@ export default function EvalCycleWizard({
     // 미뤄 둔 단계 이동 저장(`deferredStepSave`)은 이 저장이 대신한다 — 지금 화면을 그대로 싣는다.
     setDeferredStepSave(null);
     const payload = { ...collectDraft(), ...(overrides ?? {}) };
-    const failed = () => {
+    // 까닭 글은 초안 저장을 거치는 [확정] · 순서 옮기기에 `opts.onFailed` 로 넘긴다(PW-1008).
+    const failed = (text) => {
+      opts?.onFailed?.(text ?? '');
       setDraftError(true);
       setDraftFailStreak((n) => n + 1);
       return null;
@@ -8502,7 +8514,7 @@ export default function EvalCycleWizard({
           setDraftConflict(result.conflict);
           return failed();
         }
-        if (!result) return failed();
+        if (!result || result.failureText) return failed(result?.failureText);
         // PW-1845 — 방금 만든 초안이 목록에 같은 이름으로 다시 들어와도 «자기 자신»으로 알아본다.
         if (result.cycleId) setSelfCycleId(result.cycleId);
         setDraftSavedAt(result.savedAt ?? null);
@@ -8518,7 +8530,7 @@ export default function EvalCycleWizard({
           if (opts?.throwNotified) throw e;
           return null;
         }
-        return failed();
+        return failed(appFailureText(e, ''));
       } finally {
         setDraftSaving(false);
       }
@@ -8822,7 +8834,7 @@ export default function EvalCycleWizard({
    * 「실패 시 위자드 유지」로 정해 두었다.
    */
   const [submitting, setSubmitting] = useState(false);
-  const [submitFailed, setSubmitFailed] = useState(false);
+  const [submitFailed, setSubmitFailed] = useState('');
 
   const submit = async () => {
     if (submitting) return;
@@ -8964,7 +8976,7 @@ export default function EvalCycleWizard({
       /* PW-550 — 이 저장에서 지운 이미 저장된 위원회(카드)의 세션 id. */
       removedCommitteeIds: calibrationOn ? removedCommitteeIds : [],
     };
-    setSubmitFailed(false);
+    setSubmitFailed('');
     if (opensOnSubmit) {
       // 저장·오픈은 확인 창이 맡는다 — 창의 「오픈하기」를 눌러야 무엇이든 만들어진다.
       onSubmitOpen(payload);
@@ -8989,7 +9001,7 @@ export default function EvalCycleWizard({
     } catch (e) {
       // 소비 측이 실패를 던지면 창을 닫지 않는다 — 입력이 그대로 남아 다시 누를 수 있다.
       // 앱이 이미 알린 실패(이용 정지 등)는 창 안 글을 겹쳐 쓰지 않는다(PW-2907).
-      if (!isNotifiedFailure(e)) setSubmitFailed(true);
+      setSubmitFailed(appFailureText(e, L.submitFailed));
     } finally {
       setSubmitting(false);
     }
@@ -9037,11 +9049,11 @@ export default function EvalCycleWizard({
    */
   const [presetSavedName, setPresetSavedName] = useState('');
   const [presetSaving, setPresetSaving] = useState(false);
-  const [presetSaveFailed, setPresetSaveFailed] = useState(false);
+  const [presetSaveFailed, setPresetSaveFailed] = useState('');
   const handleSavePreset = async () => {
     const trimmed = presetName.trim();
     if (!onSavePreset || !trimmed || presetSaving) return;
-    setPresetSaveFailed(false);
+    setPresetSaveFailed('');
     setPresetSaving(true);
     try {
       await onSavePreset({
@@ -9089,7 +9101,7 @@ export default function EvalCycleWizard({
       setPresetName('');
     } catch (e) {
       // 앱이 이미 알린 실패(이용 정지 등)는 글을 겹쳐 쓰지 않는다(PW-2907).
-      if (!isNotifiedFailure(e)) setPresetSaveFailed(true);
+      setPresetSaveFailed(appFailureText(e, L.presetSaveFailed));
     } finally {
       setPresetSaving(false);
     }
@@ -9203,6 +9215,7 @@ export default function EvalCycleWizard({
   const [pendingDeletePreset, setPendingDeletePreset] = useState(null);
   const [presetDeleting, setPresetDeleting] = useState(false);
   const [presetDeleteFailedId, setPresetDeleteFailedId] = useState(null);
+  const [presetDeleteFailText, setPresetDeleteFailText] = useState('');
   const confirmDeletePreset = async () => {
     const target = pendingDeletePreset;
     if (!target || !onDeletePreset || presetDeleting) return;
@@ -9214,7 +9227,10 @@ export default function EvalCycleWizard({
       /* 마지막 하나를 지워도 창을 닫지 않는다(PW-1459 §5.9) — 창이 「이전 사이클이 없습니다…」
          안내로 바뀐다. 예전에는 빈 창을 숨긴 채 열려 있어 다음 저장 때 저절로 떴다. */
     } catch (e) {
-      if (!isNotifiedFailure(e)) setPresetDeleteFailedId(target.id);
+      if (!isNotifiedFailure(e)) {
+        setPresetDeleteFailText(appFailureText(e, L.presetDeleteFailed));
+        setPresetDeleteFailedId(target.id);
+      }
     } finally {
       setPresetDeleting(false);
       setPendingDeletePreset(null);
@@ -11149,7 +11165,7 @@ export default function EvalCycleWizard({
                     ? (phaseOrderLockedHint ?? L.phaseOrderLocked)
                     : orderNotice === 'calibrationAfterLeader'
                       ? L.phaseOrderCalibrationAfterLeader
-                      : L.phaseOrderSaveFailed}
+                      : orderFailText}
                 </p>
               )}
               {/* 화면 모양 — 원본 cycle-wizard-step3.html «단계 / 시작 / 종료 / 리마인더 / 받는 사람 / 사용» 한 표.
@@ -13434,7 +13450,7 @@ export default function EvalCycleWizard({
                       onChange={(e) => {
                         setPresetName(e.target.value);
                         setPresetSavedName('');
-                        setPresetSaveFailed(false);
+                        setPresetSaveFailed('');
                       }}
                       data-testid="evc-wiz-preset-name"
                     />
@@ -13458,7 +13474,7 @@ export default function EvalCycleWizard({
                       className="evc-wiz-preset-saved is-error"
                       data-testid="evc-wiz-preset-save-failed"
                     >
-                      {L.presetSaveFailed}
+                      {presetSaveFailed}
                     </span>
                   )}
                 </div>
@@ -13573,7 +13589,7 @@ export default function EvalCycleWizard({
                 className="evc-wiz-draft-state is-error"
                 data-testid="evc-wiz-submit-failed"
               >
-                {L.submitFailed}
+                {submitFailed}
               </span>
             )}
             {/* 화면 모양은 임시저장 자리가 «← 제목» 줄 오른쪽이다(시안 «저장됨 19:53 · 임시저장»). */}
@@ -14068,7 +14084,7 @@ export default function EvalCycleWizard({
                       role="alert"
                       data-testid={`evc-wiz-preset-delete-failed-${p.id}`}
                     >
-                      {L.presetDeleteFailed}
+                      {presetDeleteFailText}
                     </span>
                   )}
                 </div>
@@ -14308,7 +14324,7 @@ export default function EvalCycleWizard({
       {leaderToast && (
         <Toast
           tone="error"
-          message={leaderToast === 'conflict' ? L.leaderAsgConflict : L.leaderAsgConfirmFailed}
+          message={leaderToast === 'conflict' ? L.leaderAsgConflict : leaderFailText}
           onClose={() => setLeaderToast(null)}
           closeLabel={L.leaderAsgToastClose}
           data-testid={`evc-la-toast-${leaderToast}`}

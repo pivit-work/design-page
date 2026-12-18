@@ -54,7 +54,7 @@ import {
   CalibOpinionLoadFailed,
   CalibOpinionSummary,
 } from './CalibOpinionParts.jsx';
-import { failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
+import { appFailureText, failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import { highestFirst } from '../shared/hierarchyPickOrder.js';
 import EmptyPaper from '../shared/EmptyPaper.jsx';
 import EvalDashHeadCard from './EvalDashHeadCard.jsx';
@@ -3820,7 +3820,7 @@ export default function EvalCycleSummaryCanvas({
   const [compDraft, setCompDraft] = useState(null);
   const [compSearch, setCompSearch] = useState('');
   const [compSaving, setCompSaving] = useState(false);
-  const [compSaveError, setCompSaveError] = useState(false);
+  const [compSaveError, setCompSaveError] = useState('');
   const [compBannerClosed, setCompBannerClosed] = useState(false);
   /** 보는 사람 기준 보상 판정 — 없으면(구 응답) 보상 열·칸을 그리지 않는다. */
   const compView = calibTable?.compensation ?? null;
@@ -3857,7 +3857,7 @@ export default function EvalCycleSummaryCanvas({
   const [showLevelSettings, setShowLevelSettings] = useState(false);
   const [levelModeDraft, setLevelModeDraft] = useState(null);
   const [levelSettingsSaving, setLevelSettingsSaving] = useState(false);
-  const [levelSettingsError, setLevelSettingsError] = useState(false);
+  const [levelSettingsError, setLevelSettingsError] = useState('');
   const calibColCount =
     6 +
     ['lead', 'joined', 'trend', 'promo', ...(cwDetailModal ? [] : ['detail'])].filter(colOn).length +
@@ -3867,12 +3867,12 @@ export default function EvalCycleSummaryCanvas({
   const [showDisplay, setShowDisplay] = useState(false);
   const [displayDraft, setDisplayDraft] = useState(null);
   const [displaySaving, setDisplaySaving] = useState(false);
-  const [displaySaveError, setDisplaySaveError] = useState(false);
+  const [displaySaveError, setDisplaySaveError] = useState('');
   const openCompAccess = () => {
     setShowCompAccess(true);
     setCompDraft(null);
     setCompSearch('');
-    setCompSaveError(false);
+    setCompSaveError('');
     onOpenCompensationAccess?.();
   };
   // §6.3 R4 대상자 선별 필터
@@ -4156,6 +4156,12 @@ export default function EvalCycleSummaryCanvas({
   };
   // PW-3743 — «세션 정보» 저장 상태('' · 'saved' · 'failed')와 위원회 지우기 확인 창.
   const [infoState, setInfoState] = useState('');
+  const [infoFailText, setInfoFailText] = useState('');
+  const failInfo = (state, err, fallback) => {
+    const text = appFailureText(err, fallback);
+    setInfoFailText(text);
+    setInfoState(text ? state : '');
+  };
   const [infoSaving, setInfoSaving] = useState(false);
   const [deleteAsk, setDeleteAsk] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
@@ -4354,7 +4360,7 @@ export default function EvalCycleSummaryCanvas({
       onSaveSessionConfig?.(sessionCommittee.sessionId, sessionConfigOf(activeCommittee.map((m) => m.userId))),
     ).then(
       () => { setInfoSaving(false); setInfoState('saved'); },
-      () => { setInfoSaving(false); setInfoState('failed'); },
+      (err) => { setInfoSaving(false); failInfo('failed', err, L.cwInfoSaveFailed); },
     );
   };
   /**
@@ -4498,7 +4504,7 @@ export default function EvalCycleSummaryCanvas({
   const [remindBusy, setRemindBusy] = useState(false);
   // [PW-1054] { sent, skipped } — 토스트는 «고른 수»가 아니라 서버가 실제로 보낸 수를 적는다.
   const [remindToast, setRemindToast] = useState(null);
-  const [remindError, setRemindError] = useState(false); // TC-202 발송 실패 토스트
+  const [remindError, setRemindError] = useState(''); // TC-202 발송 실패 토스트
   // [PW-975] 서버가 «회사 전체에서 꺼져 있어» 보내지 않았다고 돌려줬다 — 0명 발송이 아니다.
   const [remindBlocked, setRemindBlocked] = useState(false);
   // 모달 오픈 시각(재발송 가드 기준) — 이벤트 핸들러에서 캡처(렌더 중 Date.now 회피).
@@ -4529,7 +4535,7 @@ export default function EvalCycleSummaryCanvas({
     const ids = [...selected];
     if (ids.length === 0 || !onSendReminders) return;
     setRemindBusy(true);
-    setRemindError(false);
+    setRemindError('');
     setRemindBlocked(false);
     setRemindToast(null);
     try {
@@ -4558,7 +4564,7 @@ export default function EvalCycleSummaryCanvas({
     } catch (e) {
       // TC-202 실패 시 전역 에러 대신 에러 토스트(선택 유지 → 재시도 가능).
       // 앱이 이미 알린 실패(이용 정지 등)는 토스트를 겹쳐 띄우지 않는다(PW-2907).
-      if (!isNotifiedFailure(e)) setRemindError(true);
+      setRemindError(appFailureText(e, L.remindErrorToast));
     } finally {
       setRemindBusy(false);
     }
@@ -7028,7 +7034,7 @@ export default function EvalCycleSummaryCanvas({
                         className="evs-cw-tool"
                         onClick={() => {
                           setDisplayDraft(null);
-                          setDisplaySaveError(false);
+                          setDisplaySaveError('');
                           setShowDisplay(true);
                         }}
                         data-testid="evs-cw-display-btn"
@@ -7046,7 +7052,7 @@ export default function EvalCycleSummaryCanvas({
                       className="evs-cw-tool"
                       onClick={() => {
                         setLevelModeDraft(null);
-                        setLevelSettingsError(false);
+                        setLevelSettingsError('');
                         setShowLevelSettings(true);
                       }}
                       data-testid="evs-cw-lvadj-settings-btn"
@@ -8736,7 +8742,7 @@ export default function EvalCycleSummaryCanvas({
                     disabled={displaySaving}
                     onClick={async () => {
                       setDisplaySaving(true);
-                      setDisplaySaveError(false);
+                      setDisplaySaveError('');
                       try {
                         await onSaveDisplaySettings?.({
                           columns: draft.columns,
@@ -8745,7 +8751,7 @@ export default function EvalCycleSummaryCanvas({
                         setShowDisplay(false);
                       } catch (e) {
                         // 앱이 이미 알린 실패(이용 정지 등)는 글을 겹쳐 쓰지 않는다(PW-2907).
-                        if (!isNotifiedFailure(e)) setDisplaySaveError(true);
+                        setDisplaySaveError(appFailureText(e, L.cwDisplaySaveFailed));
                       } finally {
                         setDisplaySaving(false);
                       }
@@ -8768,7 +8774,7 @@ export default function EvalCycleSummaryCanvas({
               </div>
               {displaySaveError && (
                 <div className="evs-cw-create-hint evs-cw-comp-access-error" role="alert">
-                  {L.cwDisplaySaveFailed}
+                  {displaySaveError}
                 </div>
               )}
             </div>
@@ -8807,13 +8813,13 @@ export default function EvalCycleSummaryCanvas({
                   disabled={levelSettingsSaving}
                   onClick={async () => {
                     setLevelSettingsSaving(true);
-                    setLevelSettingsError(false);
+                    setLevelSettingsError('');
                     let ok = false;
                     try {
                       ok = (await onSaveLevelAdjustSettings?.(mode)) === true;
-                      if (!ok) setLevelSettingsError(true);
+                      if (!ok) setLevelSettingsError(L.cwLevelSettingsFailed);
                     } catch (e) {
-                      if (!isNotifiedFailure(e)) setLevelSettingsError(true);
+                      setLevelSettingsError(appFailureText(e, L.cwLevelSettingsFailed));
                     } finally {
                       setLevelSettingsSaving(false);
                     }
@@ -8848,7 +8854,7 @@ export default function EvalCycleSummaryCanvas({
               <div className="evs-cw-display-note">{L.cwLevelSettingsNote}</div>
               {levelSettingsError && (
                 <div className="evs-cw-create-hint evs-cw-comp-access-error" role="alert" data-testid="evs-cw-lvadj-settings-error">
-                  {L.cwLevelSettingsFailed}
+                  {levelSettingsError}
                 </div>
               )}
             </div>
@@ -8885,14 +8891,14 @@ export default function EvalCycleSummaryCanvas({
                 onClick={async () => {
                   const next = compDraft ?? compensationAccess?.memberIds ?? [];
                   setCompSaving(true);
-                  setCompSaveError(false);
+                  setCompSaveError('');
                   try {
                     await onSaveCompensationAccess?.(next);
                     setShowCompAccess(false);
                     setCompBannerClosed(false);
                   } catch (e) {
                     // 앱이 이미 알린 실패(이용 정지 등)는 글을 겹쳐 쓰지 않는다(PW-2907).
-                    if (!isNotifiedFailure(e)) setCompSaveError(true);
+                    setCompSaveError(appFailureText(e, L.cwCompAccessSaveFailed));
                   } finally {
                     setCompSaving(false);
                   }
@@ -9002,7 +9008,7 @@ export default function EvalCycleSummaryCanvas({
                     </div>
                     {compSaveError && (
                       <div className="evs-cw-create-hint evs-cw-comp-access-error" role="alert">
-                        {L.cwCompAccessSaveFailed}
+                        {compSaveError}
                       </div>
                     )}
                   </>
@@ -9766,6 +9772,7 @@ export default function EvalCycleSummaryCanvas({
                 <CalibSessionInfoSave
                   L={L}
                   state={infoState}
+                  failText={infoFailText}
                   pending={infoSaving}
                   disabled={infoInvalid || committeeSaving}
                   onSave={saveSessionInfo}
@@ -10214,7 +10221,7 @@ export default function EvalCycleSummaryCanvas({
             setCommitteeError('');
             Promise.resolve(onDeleteSession?.(sessionCommittee.sessionId)).then(
               () => { setDeleteBusy(false); setDeleteAsk(false); closeCreateModal(); },
-              () => { setDeleteBusy(false); setDeleteAsk(false); setInfoState('deleteFailed'); },
+              (err) => { setDeleteBusy(false); setDeleteAsk(false); failInfo('deleteFailed', err, L.cwDeleteFailed); },
             );
           }}
         />
@@ -10337,7 +10344,7 @@ export default function EvalCycleSummaryCanvas({
                 role="alert"
                 data-testid="evs-remind-error"
               >
-                {L.remindErrorToast}
+                {remindError}
               </div>
             )}
 

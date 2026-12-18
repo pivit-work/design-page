@@ -21,17 +21,17 @@ export function CalibSessionInfoBox({ L, on, children }) {
 }
 
 /** [세션 정보 저장] 줄 — 저장했다 · 못 했다는 버튼 왼쪽에 한 줄로. */
-export function CalibSessionInfoSave({ L, state, pending, disabled, onSave }) {
+export function CalibSessionInfoSave({ L, state, failText, pending, disabled, onSave }) {
   return (
     <div className="evs-cw-info-foot">
       {state === 'saved' && (
         <span className="evs-cw-info-saved" role="status" data-testid="evs-cw-info-saved">{L.cwInfoSaved}</span>
       )}
       {state === 'failed' && (
-        <span className="evs-cw-info-error" role="alert" data-testid="evs-cw-info-error">{L.cwInfoSaveFailed}</span>
+        <span className="evs-cw-info-error" role="alert" data-testid="evs-cw-info-error">{failText || L.cwInfoSaveFailed}</span>
       )}
       {state === 'deleteFailed' && (
-        <span className="evs-cw-info-error" role="alert" data-testid="evs-cw-delete-error">{L.cwDeleteFailed}</span>
+        <span className="evs-cw-info-error" role="alert" data-testid="evs-cw-delete-error">{failText || L.cwDeleteFailed}</span>
       )}
       <Button
         variant="primary"

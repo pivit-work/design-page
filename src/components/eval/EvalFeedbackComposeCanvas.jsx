@@ -1,7 +1,7 @@
 import { useState, useMemo, useRef, useCallback, useEffect } from 'react';
 import EvalPageEmpty from './EvalPageEmpty.jsx';
 import Toast from '../shared/Toast.jsx';
-import { isNotifiedFailure } from '../shared/notifiedFailure.js';
+import { appFailureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import Button from '../shared/Button.jsx';
 import TextArea from '../shared/TextArea.jsx';
 import Select from '../shared/Select.jsx';
@@ -733,7 +733,7 @@ function FeedbackBubble({ item, member, L, canModify, onEdit, onDelete, targetLa
       setEditing(false);
     } catch (e) {
       // 앱이 이미 알린 실패(이용 정지 등)는 고치는 칸만 남긴다 — 안내가 둘이 되지 않게(PW-2907).
-      if (!isNotifiedFailure(e)) setError(L.feedbackEditError);
+      setError(appFailureText(e, L.feedbackEditError));
     } finally {
       setBusy(false);
     }
@@ -1378,7 +1378,7 @@ export default function EvalFeedbackComposeCanvas({
       await onSendFeedback?.(payload);
       showToast(L.toastSent);
     } catch (e) {
-      if (!isNotifiedFailure(e)) showToast(L.toastError, 'error');
+      if (!isNotifiedFailure(e)) showToast(appFailureText(e, L.toastError), 'error');
       throw e;
     }
   };
@@ -1388,7 +1388,7 @@ export default function EvalFeedbackComposeCanvas({
         try {
           await onDeleteFeedback(item);
         } catch (e) {
-          if (!isNotifiedFailure(e)) showToast(L.feedbackDeleteError, 'error');
+          if (!isNotifiedFailure(e)) showToast(appFailureText(e, L.feedbackDeleteError), 'error');
           throw e;
         }
       }

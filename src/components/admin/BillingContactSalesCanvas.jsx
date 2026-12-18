@@ -6,6 +6,7 @@ import { AlertTriangleGlyph, CheckGlyph, InfoGlyph } from '../shared/lineIcons.j
 import { Panel } from '../frames/index.js';
 import { BillingInlineNote, BillingNotice, BillingPage, BillingPageHead } from './kit/BillingSurface.jsx';
 import { BILLING_PAGE_WIDTH } from './kit/billingPageWidth.js';
+import { appFailureText } from '../shared/notifiedFailure.js';
 
 // ─────────────────────────────────────────────────────────────
 // 결제·구독 — 영업 문의 (BillingContactSalesCanvas)  /admin/billing/contact-sales
@@ -237,6 +238,7 @@ export default function BillingContactSalesCanvas({
   const shownInterestIds = INTEREST_IDS.filter((id) => !interestIds || interestIds.includes(id));
   const [interests, setInterests] = useState(() => (initialInterests ?? []).filter((id) => shownInterestIds.includes(id)));
   const [touched, setTouched] = useState({});
+  const [failText, setFailText] = useState('');
   const [state, setState] = useState('form'); // form | submitting | success | error
 
   if (role !== 'owner' && role !== 'billing_admin') {
@@ -274,8 +276,10 @@ export default function BillingContactSalesCanvas({
         message: f.message,
       });
       setState('success');
-    } catch {
-      setState('error');
+    } catch (e) {
+      const text = appFailureText(e, labels.submitError);
+      setFailText(text);
+      setState(text ? 'error' : 'form');
     }
   };
 
@@ -380,7 +384,7 @@ export default function BillingContactSalesCanvas({
             </Field>
 
             {state === 'error' && (
-              <BillingNotice tone="bad" testId="billing-contact-submit-error" icon={<AlertTriangleGlyph size={16} />} title={labels.submitError} />
+              <BillingNotice tone="bad" testId="billing-contact-submit-error" icon={<AlertTriangleGlyph size={16} />} title={failText} />
             )}
 
             <div>

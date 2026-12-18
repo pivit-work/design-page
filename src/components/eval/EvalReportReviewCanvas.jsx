@@ -6,7 +6,7 @@ import AiMark from '../shared/AiMark.jsx';
 import MemberAiButton from '../oneonone/MemberAiButton.jsx';
 import Toast from '../shared/Toast.jsx';
 import ConfirmModal from '../shared/ConfirmModal.jsx';
-import { failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
+import { appFailureText, failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import EvalSendChannelModal from './EvalSendChannelModal.jsx';
 import EvalReportReviewSplit from './EvalReportReviewSplit.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
@@ -460,7 +460,7 @@ function AiSummaryPanel({ memberId, L, load, onGenerate, onConfirm, readOnly = f
       const next = await onConfirm(memberId, itemId);
       if (next) setReview(next);
     } catch (e) {
-      if (!isNotifiedFailure(e)) setError(L.aisConfirmError);
+      setError(appFailureText(e, L.aisConfirmError) || null);
     } finally {
       setConfirming(null);
     }
@@ -604,20 +604,20 @@ function AiSummaryPanel({ memberId, L, load, onGenerate, onConfirm, readOnly = f
  */
 function SectionPanel({ row, L, sectionOrder, requiredSections, canEdit, onToggleSection }) {
   const [busyKey, setBusyKey] = useState(null);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
   const uid = useId();
   const locked = row.status === 'sent';
 
   const toggle = async (key) => {
     if (!canEdit || locked || busyKey) return;
     setBusyKey(key);
-    setError(false);
+    setError('');
     try {
       await onToggleSection(row.memberId, key, !(row.sections?.[key] !== false));
     } catch (e) {
       // 전역 오류 화면으로 튕기지 않는다 — 펼쳐 둔 목록이 통째로 사라진다.
       // 앱이 이미 알린 실패(이용 정지 등)는 글을 겹쳐 쓰지 않는다(PW-2907).
-      if (!isNotifiedFailure(e)) setError(true);
+      setError(appFailureText(e, L.sectionsError));
     } finally {
       setBusyKey(null);
     }
@@ -670,7 +670,7 @@ function SectionPanel({ row, L, sectionOrder, requiredSections, canEdit, onToggl
       ) : null}
       {error && (
         <p className="evrr-sections-error" role="alert" data-testid={`evrr-sections-error-${row.memberId}`}>
-          {L.sectionsError}
+          {error}
         </p>
       )}
     </div>
@@ -737,7 +737,7 @@ function RefinementPanel({ memberId, memberName, L, load, onDecide, onRetry, rea
       // 앱이 이미 알린 실패(이용 정지 등)는 겹쳐 적지 않는다.
       if (!isNotifiedFailure(e)) {
         const reason = typeof e?.userMessage === 'string' ? e.userMessage.trim() : '';
-        setFailure({ answerId, text: reason || L.refineError });
+        setFailure({ answerId, text: reason || appFailureText(e, L.refineError) });
       }
       // 거절은 대개 «화면이 낡았다»는 뜻이다(다른 창에서 이미 끝냄 · 이미 발송) — 칸을 서버 값으로 다시 그린다.
       // 다시 읽기마저 못 하면 지금 칸을 그대로 둔다. 쓰던 «직접 수정» 글은 건드리지 않는다.
@@ -1072,7 +1072,7 @@ const GOALS_LOCKED_FOR_LEADER = new Set(['leader_approved', 'exec_pending', 'hr_
 
 function NextGoalsPanel({ row, L, text, onText, mode, onSave }) {
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
   const lines = parseGoals(text);
   const invalid =
     lines.length > NEXT_GOALS_MAX || lines.some((l) => l.length > NEXT_GOAL_MAX_LENGTH);
@@ -1081,13 +1081,13 @@ function NextGoalsPanel({ row, L, text, onText, mode, onSave }) {
   const save = async () => {
     if (busy || invalid) return;
     setBusy(true);
-    setError(false);
+    setError('');
     try {
       await onSave(lines);
     } catch (e) {
       // 전역 오류 화면으로 튕기지 않는다 — 고치던 글이 사라진다.
       // 앱이 이미 알린 실패(이용 정지 등)는 글을 겹쳐 쓰지 않는다(PW-2907).
-      if (!isNotifiedFailure(e)) setError(true);
+      setError(appFailureText(e, L.nextGoalsError));
     } finally {
       setBusy(false);
     }
@@ -1152,7 +1152,7 @@ function NextGoalsPanel({ row, L, text, onText, mode, onSave }) {
       ) : null}
       {error && (
         <p className="evrr-sections-error" role="alert" data-testid={`evrr-goals-error-${row.memberId}`}>
-          {L.nextGoalsError}
+          {error}
         </p>
       )}
     </div>
@@ -2154,7 +2154,7 @@ export default function EvalReportReviewCanvas({
       await onPromote?.(memberId, seenStatus);
       showToast(L.toastPromoted);
     } catch (e) {
-      if (!isNotifiedFailure(e)) showToast(L.toastError, 'error');
+      if (!isNotifiedFailure(e)) showToast(appFailureText(e, L.toastError), 'error');
     }
   };
 
@@ -2179,7 +2179,7 @@ export default function EvalReportReviewCanvas({
     } catch (e) {
       // 창을 닫지 않는다 — 쓰던 사유가 남아야 다시 누를 수 있다.
       // 앱이 이미 알린 실패(이용 정지 등)는 창 안 글을 겹쳐 쓰지 않는다(PW-2907).
-      if (!isNotifiedFailure(e)) setRejectError(L.rejectError);
+      setRejectError(appFailureText(e, L.rejectError) || null);
     } finally {
       setRejectBusy(false);
     }
@@ -2240,7 +2240,7 @@ export default function EvalReportReviewCanvas({
         showToast(L.toastSent);
       }
     } catch (e) {
-      if (!isNotifiedFailure(e)) showToast(L.toastError, 'error');
+      if (!isNotifiedFailure(e)) showToast(appFailureText(e, L.toastError), 'error');
     }
   };
 

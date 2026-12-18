@@ -7,7 +7,7 @@ import Button from '../shared/Button.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import Spinner from '../shared/Spinner.jsx';
 import ConfirmModal from '../shared/ConfirmModal.jsx';
-import { isNotifiedFailure } from '../shared/notifiedFailure.js';
+import { appFailureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import OkrBoard from './OkrBoard.jsx';
 import OkrHistoryList from './OkrHistoryList.jsx';
 import rowKey from './rowKey.js';
@@ -164,7 +164,7 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
       // canEdit 을 내린다 — «잠시 후 다시 시도» 를 겹치지 않는다 (pivit-work PW-1508).
       // 앱이 이미 알린 실패(이용 정지 등 · `notified`)도 겹치지 않는다(PW-2907).
       if (!isNotifiedFailure(err) && err?.response?.status !== 403) {
-        setError({ rowId: null, message: L('strategy.saveFailed') });
+        setError({ rowId: null, message: appFailureText(err, L('strategy.saveFailed')) });
       }
       return false;
     } finally {
@@ -300,7 +300,7 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
         setDraft(next);
         setEditing(true);
         if (!isNotifiedFailure(err) && err?.response?.status !== 403) {
-          setError({ rowId: null, message: L('strategy.saveFailed') });
+          setError({ rowId: null, message: appFailureText(err, L('strategy.saveFailed')) });
         }
       } finally {
         setSaving(false);

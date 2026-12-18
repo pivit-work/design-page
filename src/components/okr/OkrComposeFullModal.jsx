@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { useAiClickGate } from './useAiClickGate.js';
 import AnchoredLayer from '../shared/AnchoredLayer.jsx';
 import Icon from '../shared/Icon.jsx';
-import { isNotifiedFailure } from '../shared/notifiedFailure.js';
+import { appFailureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import ModalShell from '../shared/ModalShell.jsx';
 import SearchSelect from '../shared/SearchSelect.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
@@ -821,7 +821,7 @@ export default function OkrComposeFullModal({
       .then((result) => { if (result === false) setSaving(false); else onClose(); })
       .catch((error) => {
         // 권한 거절(403)은 소비자가 토스트로 알리고 이 창을 readOnly 로 내린다 — 창 안 실패 문구를 겹쳐 띄우지 않는다.
-        if (!isForbidden(error)) setSaveError(L.saveFailed);
+        if (!isForbidden(error)) setSaveError(appFailureText(error, L.saveFailed));
         setSaving(false);
       });
   };

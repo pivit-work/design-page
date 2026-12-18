@@ -3,7 +3,7 @@ import SectionLabel from './SectionLabel.jsx';
 import ToneBadge from '../shared/StatusBadge.jsx';
 import TextArea from '../shared/TextArea.jsx';
 import Button from '../shared/Button.jsx';
-import { isNotifiedFailure } from '../shared/notifiedFailure.js';
+import { appFailureText } from '../shared/notifiedFailure.js';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import { NoteText, ReadonlyBox } from '../shared/SharedText.jsx';
 import { OFFBOARDING_TYPE_IDS } from './offboardingRules.js';
@@ -80,7 +80,7 @@ export default function OffboardingReasonSection({ state, typeOnly = false, onRe
   const [eType, setEType] = useState('');
   const [eNote, setENote] = useState('');
   const [saving, setSaving] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
+  const [saveFailed, setSaveFailed] = useState('');
 
   // 불러오지 못했으면 «칸 없음»으로 보이지 않게 제목과 한 줄을 둔다
   if (state?.status === 'error') {
@@ -121,7 +121,7 @@ export default function OffboardingReasonSection({ state, typeOnly = false, onRe
     // 미지정이면 아무것도 고르지 않은 채 연다 — 미리 골라 두면 세부 사유만 채워도 유형이 조용히 바뀐다
     setEType(summary.type);
     setENote(current);
-    setSaveFailed(false);
+    setSaveFailed('');
     setEditing(true);
   };
 
@@ -133,7 +133,7 @@ export default function OffboardingReasonSection({ state, typeOnly = false, onRe
       return;
     }
     setSaving(true);
-    setSaveFailed(false);
+    setSaveFailed('');
     try {
       const next = await onSave?.(summary.typeOnly ? { type: eType } : { type: eType, note: trimmed });
       if (next) setOverride(next);
@@ -142,7 +142,7 @@ export default function OffboardingReasonSection({ state, typeOnly = false, onRe
     } catch (e) {
       // 입력값은 그대로 둔다 — 다시 누르기만 하면 된다(정책 §6-A)
       // 앱이 이미 알린 실패(이용 정지 등)는 글을 겹쳐 쓰지 않는다(PW-2907).
-      if (!isNotifiedFailure(e)) setSaveFailed(true);
+      setSaveFailed(appFailureText(e, L.saveFailed));
     } finally {
       setSaving(false);
     }
@@ -250,7 +250,7 @@ export default function OffboardingReasonSection({ state, typeOnly = false, onRe
             )}
             {saveFailed && (
               <span className="admin-emp-status-date-note is-error" role="alert" data-testid="offboarding-reason-save-failed">
-                {L.saveFailed}
+                {saveFailed}
               </span>
             )}
             <div className="admin-emp-archived-actions">

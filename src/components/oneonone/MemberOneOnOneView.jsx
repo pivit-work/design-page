@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import Icon from '../shared/Icon.jsx';
-import { isNotifiedFailure } from '../shared/notifiedFailure.js';
+import { appFailureText } from '../shared/notifiedFailure.js';
 import Select from '../shared/Select.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import { ChevronLeftGlyph, CloseGlyph } from '../shared/lineIcons.jsx';
@@ -165,6 +165,7 @@ export default function MemberOneOnOneView({
   const [readySubmitting, setReadySubmitting] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveState, setSaveState] = useState(null);
+  const [failText, setFailText] = useState('');
   const submit = async (ready) => {
     if (saveLock.current) return;
     saveLock.current = true;
@@ -178,7 +179,9 @@ export default function MemberOneOnOneView({
       setSaveState(editRevision.current === submittedRevision ? 'saved' : null);
     } catch (e) {
       // 앱이 이미 알린 실패(이용 정지 등)는 실패 글을 겹쳐 쓰지 않는다(PW-2907).
-      if (!isNotifiedFailure(e)) setSaveState(ready ? 'readyFailed' : 'saveFailed');
+      const text = appFailureText(e, ready ? L.readyFailed : L.saveFailed);
+      setFailText(text);
+      setSaveState(text ? 'failed' : null);
     } finally {
       setSaving(false);
       saveLock.current = false;
@@ -666,7 +669,7 @@ export default function MemberOneOnOneView({
           </div>
 
           {saveState && (
-            <p className={`ono-my-save-state ${saveState === 'saved' ? 'ono-my-readiness-note' : 'ono-done-inline-error'}`} role={saveState === 'saved' ? 'status' : 'alert'} data-testid="ono-my-save-state">{L[saveState]}</p>
+            <p className={`ono-my-save-state ${saveState === 'saved' ? 'ono-my-readiness-note' : 'ono-done-inline-error'}`} role={saveState === 'saved' ? 'status' : 'alert'} data-testid="ono-my-save-state">{saveState === 'failed' ? failText : L[saveState]}</p>
           )}
           {footerNotice}
 

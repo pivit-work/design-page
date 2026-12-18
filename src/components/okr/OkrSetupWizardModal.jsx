@@ -9,7 +9,7 @@ import ModalShell from '../shared/ModalShell.jsx';
 import SearchSelect from '../shared/SearchSelect.jsx';
 import Button from '../shared/Button.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
-import { isNotifiedFailure } from '../shared/notifiedFailure.js';
+import { appFailureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import TextInput from '../shared/TextInput.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import OkrMemberPicker from './OkrMemberPicker.jsx';
@@ -438,7 +438,7 @@ export default function OkrSetupWizardModal({
     } catch (error) {
       // 권한 거절(403)은 소비자가 토스트로 알리고 창을 readOnly 로 내린다 — 실패 문구를 겹치지 않는다(pivit-work PW-1508).
       // 앱이 이미 알린 실패(이용 정지 등 · `notified`)도 겹치지 않는다(PW-2907).
-      if (!isNotifiedFailure(error) && error?.response?.status !== 403) setError(L.saveFailed);
+      if (!isNotifiedFailure(error) && error?.response?.status !== 403) setError(appFailureText(error, L.saveFailed));
       setSaving(false);
     }
   };

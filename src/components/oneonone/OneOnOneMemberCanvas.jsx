@@ -1,7 +1,7 @@
 import AiFailBox from '../shared/AiFailBox.jsx';
 import { useAiDraftLifecycle } from '../shared/useAiDraftLifecycle.js';
 import Button from '../shared/Button.jsx';
-import { isNotifiedFailure } from '../shared/notifiedFailure.js';
+import { appFailureText } from '../shared/notifiedFailure.js';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import DpStatusBadge from '../shared/StatusBadge.jsx';
 import DueBadge from '../shared/DueBadge.jsx';
@@ -1060,12 +1060,12 @@ function SelfAssessmentSection({ value, L, icons, baseUrl }) {
   const [upward, setUpward] = useState(value.upwardFeedback ?? '');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState('');
 
   const save = async () => {
     if (saving) return;
     setSaving(true);
-    setFailed(false);
+    setFailed('');
     try {
       await value.onSave({
         ...(value.okr.length > 0 && { okrSelf: okr }),
@@ -1075,7 +1075,7 @@ function SelfAssessmentSection({ value, L, icons, baseUrl }) {
     } catch (e) {
       setSaving(false);
       // 앱이 이미 알린 실패(이용 정지 등)는 실패 글을 겹쳐 쓰지 않는다(PW-2907).
-      if (!isNotifiedFailure(e)) setFailed(true);
+      setFailed(appFailureText(e, L.selfSaveFailed));
       return;
     }
     setSaving(false);
@@ -1159,7 +1159,7 @@ function SelfAssessmentSection({ value, L, icons, baseUrl }) {
 
       {failed && (
         <div className="ono-start-failbox" role="alert" data-testid="ono-self-save-error">
-          <span className="ono-start-failbox-title">{L.selfSaveFailed}</span>
+          <span className="ono-start-failbox-title">{failed}</span>
         </div>
       )}
       <div className="ono-mem-actions-end">
@@ -1205,7 +1205,7 @@ export function AiReportSection({ value, L, icons, baseUrl, readOnly = false }) 
   }] : []);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [saveFailed, setSaveFailed] = useState(false);
+  const [saveFailed, setSaveFailed] = useState('');
   const [confirming, setConfirming] = useState(false);
   // 생성·재생성·저장으로 서버 글이 바뀌면 입력란을 그 글로 맞춘다 (렌더 중 맞춤 — effect 로 하면 한 번 더 그린다).
   const [syncedText, setSyncedText] = useState(text ?? '');
@@ -1233,13 +1233,13 @@ export function AiReportSection({ value, L, icons, baseUrl, readOnly = false }) 
   const save = async () => {
     if (saving || !dirty) return;
     setSaving(true);
-    setSaveFailed(false);
+    setSaveFailed('');
     try {
       await onSave?.(draft);
     } catch (e) {
       setSaving(false);
       // 앱이 이미 알린 실패(이용 정지 등)는 실패 글을 겹쳐 쓰지 않는다(PW-2907).
-      if (!isNotifiedFailure(e)) setSaveFailed(true);
+      setSaveFailed(appFailureText(e, L.aiReportSaveFailed));
       return;
     }
     setSaving(false);
@@ -1340,7 +1340,7 @@ export function AiReportSection({ value, L, icons, baseUrl, readOnly = false }) 
 
       {saveFailed && (
         <div className="ono-start-failbox" role="alert" data-testid="ono-ai-report-save-error">
-          <span className="ono-start-failbox-title">{L.aiReportSaveFailed}</span>
+          <span className="ono-start-failbox-title">{saveFailed}</span>
         </div>
       )}
       <div className="ono-mem-actions-end">

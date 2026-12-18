@@ -2,7 +2,7 @@ import { ArrowRightIcon } from './evalIcons.jsx';
 import { useState } from 'react';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Button from '../shared/Button.jsx';
-import { isNotifiedFailure } from '../shared/notifiedFailure.js';
+import { appFailureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import Chip from '../shared/Chip.jsx';
 import FormField, { FieldError } from '../shared/FormField.jsx';
 import Radio from '../shared/Radio.jsx';
@@ -160,7 +160,7 @@ export function ObjectionOpinionInput({ onSubmit, maxLength, labels }) {
   const L = { ...OBJECTION_JUDGE_LABELS, ...labels };
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState('');
   return (
     <Stack gap="xs">
       <TextArea
@@ -173,20 +173,20 @@ export function ObjectionOpinionInput({ onSubmit, maxLength, labels }) {
         data-testid="evobj-opinion-input"
       />
       <NoteText tone="read">{L.opinionInputHint}</NoteText>
-      {failed ? <FieldError data-testid="evobj-opinion-error">{L.opinionFailed}</FieldError> : null}
+      {failed ? <FieldError data-testid="evobj-opinion-error">{failed}</FieldError> : null}
       <div className="evc-card-buttons">
         <Button
           className="evc-btn is-ghost"
           disabled={busy || !text.trim()}
           onClick={async () => {
             setBusy(true);
-            setFailed(false);
+            setFailed('');
             try {
               await onSubmit?.(text.trim());
               setText('');
             } catch (e) {
               // 앱이 이미 알린 실패(이용 정지 등)는 글을 겹쳐 쓰지 않는다(PW-2907).
-              if (!isNotifiedFailure(e)) setFailed(true);
+              setFailed(appFailureText(e, L.opinionFailed));
             } finally {
               setBusy(false);
             }
@@ -386,7 +386,7 @@ export function ObjectionDecisionForm({
               setConfirming(false);
             } catch (err) {
               // 앱이 이미 알린 실패(이용 정지 등)는 글을 겹쳐 쓰지 않는다(PW-2907).
-              if (!isNotifiedFailure(err)) setFailed(err?.objectionMessage || L.decideFailed);
+              if (!isNotifiedFailure(err)) setFailed(err?.objectionMessage || appFailureText(err, L.decideFailed));
             } finally {
               setBusy(false);
             }

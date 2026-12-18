@@ -12,6 +12,7 @@ import ModalShell from '../shared/ModalShell.jsx';
 import { NoteText, ReadonlyBox, MetaLabel } from '../shared/SharedText.jsx';
 import { resolveKoreanParticles } from '../shared/koreanParticle.js';
 import { OBJECTION_TARGETS, OBJECTION_STATUS_META, fillObjectionText as fill } from './evalObjectionLabels.js';
+import { appFailureText } from '../shared/notifiedFailure.js';
 
 /**
  * 내 평가 리포트 — 구성원 본인 이의 (pivit-work PW-2636 · member.policy §7.6-A · spec-eval-cycle §17.4-A · 2026-11-14 David 결정).
@@ -143,7 +144,7 @@ export function ObjectionPanel({
   const [confirmWithdraw, setConfirmWithdraw] = useState(false);
   const [withdrawBlockedLine, setWithdrawBlockedLine] = useState(null);
   const [widenRound, setWidenRound] = useState(null);
-  const [widenFailed, setWidenFailed] = useState(false);
+  const [widenFailed, setWidenFailed] = useState('');
   const fileInput = useRef(null);
   const fileSeq = useRef(0);
   const state = objection?.state;
@@ -477,7 +478,7 @@ export function ObjectionPanel({
                 size="sm"
                 className="evs-cw-review-status"
                 onClick={() => {
-                  setWidenFailed(false);
+                  setWidenFailed('');
                   setWidenRound(lower[lower.length - 1].round);
                 }}
                 disabled={busy}
@@ -504,7 +505,7 @@ export function ObjectionPanel({
               ))}
               <NoteText tone="read" data-testid="evr-objection-widen-body">{fill(L.objectionWidenBody, { names: newcomers })}</NoteText>
               {widenFailed ? (
-                <FieldError data-testid="evr-objection-widen-error">{L.objectionWidenFailed}</FieldError>
+                <FieldError data-testid="evr-objection-widen-error">{widenFailed}</FieldError>
               ) : null}
               <div className="evc-card-buttons">
                 <Button
@@ -519,10 +520,14 @@ export function ObjectionPanel({
                   className="evc-btn is-primary"
                   disabled={busy}
                   onClick={async () => {
-                    setWidenFailed(false);
-                    const ok = await onWiden?.(widenRound);
-                    if (ok === false) setWidenFailed(true);
-                    else setWidenRound(null);
+                    setWidenFailed('');
+                    try {
+                      const ok = await onWiden?.(widenRound);
+                      if (ok === false) setWidenFailed(L.objectionWidenFailed);
+                      else setWidenRound(null);
+                    } catch (e) {
+                      setWidenFailed(appFailureText(e, L.objectionWidenFailed));
+                    }
                   }}
                   data-testid="evr-objection-widen-submit"
                 >

@@ -15,3 +15,13 @@ export function failureText(err, fallback) {
   if (isNotifiedFailure(err)) return '';
   return (err && typeof err.message === 'string' && err.message) || fallback;
 }
+
+/**
+ * 앱이 실어 준 글(`failureText` · 거절 이유 / 서버 고장 / 연결 끊김)이 있으면 그 글, 없으면 부품의 문구 (pivit-work PW-1008).
+ * 앱이 이미 알린 실패면 빈 글(''). err.message 는 보지 않는다 — 원본 오류의 영어 문장이 화면에 새지 않게.
+ */
+export function appFailureText(err, fallback) {
+  if (isNotifiedFailure(err)) return '';
+  const text = err && typeof err === 'object' ? err.failureText : null;
+  return typeof text === 'string' && text.trim() ? text : fallback;
+}

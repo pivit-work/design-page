@@ -31,7 +31,7 @@ import LoadingState from '../shared/LoadingState.jsx';
 import Select from '../shared/Select.jsx';
 import { isMoneyCellText } from './inviteCsv.js';
 import { resolveKoreanParticles } from '../shared/koreanParticle.js';
-import { failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
+import { appFailureText, failureText } from '../shared/notifiedFailure.js';
 
 /* 시트에서 함께 옮겨 온 토큰 — 이 폴더의 다른 캔버스와 같은 값이다. */
 const T = {
@@ -1252,6 +1252,7 @@ export function HrProfileModal({
   // 신원 정보 편집 draft — onSaveIdentity 가 없으면 읽기 전용(기존 동작).
   const [identityDraft, setIdentityDraft] = useState(null);
   const [identityState, setIdentityState] = useState('idle');
+  const [identityFailText, setIdentityFailText] = useState('');
   // 계좌번호 [보기]로 받은 전체 번호 — 이 창이 열려 있는 동안만 들고 있다(PW-1622).
   const [bankRevealed, setBankRevealed] = useState(null);
   const [bankRevealState, setBankRevealState] = useState('idle');
@@ -1317,7 +1318,7 @@ export function HrProfileModal({
         }
         setIdentityState('saved');
       })
-      .catch(() => setIdentityState('error'));
+      .catch((e) => { const text = appFailureText(e, L.hrIdentitySaveError || '저장에 실패했습니다.'); setIdentityFailText(text); setIdentityState(text ? 'error' : 'idle'); });
   };
 
   const revealBankAccount = () => {
@@ -1497,7 +1498,7 @@ export function HrProfileModal({
                   <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 8, marginTop: 8 }}>
                     {identityState === 'error' && (
                       <span style={{ fontSize: 11, color: '#DC2626' }} role="alert">
-                        {L.hrIdentitySaveError || '저장에 실패했습니다.'}
+                        {identityFailText}
                       </span>
                     )}
                     {identityState === 'saved' && (
@@ -2389,7 +2390,7 @@ function HrTrainingsSection({ memberId, labels, onLoad, onAdd, onUpdate, onDelet
   const [form, setForm] = useState(EMPTY_TRAINING);
   const [editingId, setEditingId] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
 
   /* 저장 뒤 다시 불러올 때(reloadKey)는 지금 줄을 둔 채 받는다 — 다시 붙이면 «불러오는 중»으로 비었다(pivit-work PW-2924 7회차).
      받으면 «보냈지만 아직 못 받은 줄»(sent)을 부모가 비운다 — 같은 렌더에서 바뀌어 두 번 보이지 않는다 */
@@ -2407,7 +2408,7 @@ function HrTrainingsSection({ memberId, labels, onLoad, onAdd, onUpdate, onDelet
 
   const run = async (fn) => {
     setBusy(true);
-    setError(false);
+    setError('');
     try {
       forgetLoad(cacheScope, memberId);
       const next = await fn();
@@ -2415,7 +2416,7 @@ function HrTrainingsSection({ memberId, labels, onLoad, onAdd, onUpdate, onDelet
       return true;
     } catch (e) {
       // 앱이 이미 알린 실패(이용 정지 등)는 창 안 글을 겹쳐 쓰지 않는다(PW-2907).
-      if (!isNotifiedFailure(e)) setError(true);
+      setError(appFailureText(e, L.hrRecordSaveError || '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.'));
       return false;
     } finally {
       setBusy(false);
@@ -2441,7 +2442,7 @@ function HrTrainingsSection({ memberId, labels, onLoad, onAdd, onUpdate, onDelet
   const startEdit = (r) => {
     setEditingId(r.id);
     setForm({ courseName: r.courseName ?? '', provider: r.provider ?? '', completedAt: r.completedAt ?? '', note: r.note ?? '' });
-    setError(false);
+    setError('');
   };
   const cancelEdit = () => { setEditingId(null); setForm(EMPTY_TRAINING); };
 
@@ -2493,7 +2494,7 @@ function HrTrainingsSection({ memberId, labels, onLoad, onAdd, onUpdate, onDelet
         {canEdit && !loadError && (
           <HrAddCard
             title={editingId ? `${L.hrTrainings || '수료한 교육 과정'} ${L.hrRecordEdit || '고치기'}` : (L.hrTrainingAdd || '교육 과정 추가')}
-            error={error ? (L.hrRecordSaveError || '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.') : null}
+            error={error || null}
             actions={
               <>
                 {editingId && (
@@ -2619,17 +2620,17 @@ function HrRecordListSection({
   // 고치기 시작할 때의 규칙 칸 값 — 안 건드린 줄은 ruleError 로 막지 않는다
   const [editingRule, setEditingRule] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
 
   const run = async (fn) => {
     setBusy(true);
-    setError(false);
+    setError('');
     try {
       await fn();
       return true;
     } catch (e) {
       // 앱이 이미 알린 실패(이용 정지 등)는 창 안 글을 겹쳐 쓰지 않는다(PW-2907).
-      if (!isNotifiedFailure(e)) setError(true);
+      setError(appFailureText(e, L.hrRecordSaveError || '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.'));
       return false;
     } finally {
       setBusy(false);
@@ -2660,7 +2661,7 @@ function HrRecordListSection({
     // 서버는 «같은 연월이면 안 바뀜»으로 본다(옛 줄 2000.03 = 2000-03 · pivit-work PW-2942 2회차) — 연 때 값도 실려 갈 모양으로 적어 둔다
     setEditingRule(ruleKeys ? Object.fromEntries(ruleKeys.map((k) => [k, ruleValueOf ? ruleValueOf(k, next[k]) : String(next[k] ?? '')])) : null);
     setForm(normalize ? normalize(next) : next);
-    setError(false);
+    setError('');
   };
   const cancelEdit = () => { setEditingId(null); setEditingPeriod(null); setEditingRule(null); setForm(emptyForm(fields)); };
   const set = (key) => (v) => setForm((f) => {
@@ -2704,7 +2705,7 @@ function HrRecordListSection({
         {onSave && (
           <HrAddCard
             title={editingId ? `${title} ${L.hrRecordEdit || '고치기'}` : addLabel}
-            error={error ? (L.hrRecordSaveError || '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.') : null}
+            error={error || null}
             actions={
               <>
                 {editingId && (
@@ -2782,18 +2783,18 @@ function HrDocumentsSection({
   const [inputKey, setInputKey] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
   const typeLabel = (v) => docTypeOptions?.find((o) => o.value === v)?.label ?? v;
 
   const run = async (fn) => {
     setBusy(true);
-    setError(false);
+    setError('');
     try {
       await fn();
       return true;
     } catch (e) {
       // 앱이 이미 알린 실패(이용 정지 등)는 창 안 글을 겹쳐 쓰지 않는다(PW-2907).
-      if (!isNotifiedFailure(e)) setError(true);
+      setError(appFailureText(e, L.hrRecordSaveError || '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.'));
       return false;
     } finally {
       setBusy(false);
@@ -2840,7 +2841,7 @@ function HrDocumentsSection({
         {onUpload && (
           <HrAddCard
             title={L.hrDocUpload || '서류 올리기'}
-            error={error ? (L.hrRecordSaveError || '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.') : null}
+            error={error || null}
             actions={
               <Button variant="primary" data-testid="hr-documents-submit" onClick={upload} disabled={busy || !docType || !file}>
                 {L.hrDocUpload || '서류 올리기'}
@@ -2920,6 +2921,7 @@ function HrBenefitsSection({ memberId, labels, onLoad, onSave, onDraftChange, sa
   const [base, setBase] = useState(() => draft);
   const [loadError, setLoadError] = useState(false);
   const [state, setState] = useState('idle');
+  const [failText, setFailText] = useState('');
 
   useEffect(() => {
     let alive = true;
@@ -2968,7 +2970,7 @@ function HrBenefitsSection({ memberId, labels, onLoad, onSave, onDraftChange, sa
         setState('saved');
       })
       // 앱이 이미 알린 실패(이용 정지 등)는 옆 글을 겹쳐 쓰지 않는다 — 고친 값은 남아 다시 누를 수 있다(PW-2907).
-      .catch((e) => setState(isNotifiedFailure(e) ? 'idle' : 'error'));
+      .catch((e) => { const text = appFailureText(e, L.hrRecordSaveError || '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.'); setFailText(text); setState(text ? 'error' : 'idle'); });
   };
 
   const readOnly = !onSave;
@@ -2989,7 +2991,7 @@ function HrBenefitsSection({ memberId, labels, onLoad, onSave, onDraftChange, sa
           </>
         ) : (
           <HrAddCard
-            error={state === 'error' ? (L.hrRecordSaveError || '저장하지 못했습니다. 잠시 후 다시 시도해 주세요.') : null}
+            error={state === 'error' ? failText : null}
             status={!onDraftChange && state === 'saved' ? <span className="adm-hr-add-saved" role="status">{L.hrIdentitySaved || '저장됐습니다'}</span> : null}
             actions={onDraftChange ? null : (
               <Button
@@ -3110,7 +3112,7 @@ export function SalaryHistoryModal({ row, labels, onLoad, onAdd, onUpdate, onDel
   const [form, setForm] = useState(EMPTY_COMP_FORM);
   const [editingId, setEditingId] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [addError, setAddError] = useState(false);
+  const [addError, setAddError] = useState('');
   const [amountGrouped, setAmountGrouped] = useState(false);
   // Tab 으로 들어오면 브라우저가 칸 글을 통째로 고른다. 쉼표를 걷어 값이 바뀌면 그 고름이 풀려
   // 새로 친 숫자가 옛 값 뒤에 붙는다(70,000,000 → 5 → «700000005»). 다 골라 있던 칸이면 바뀐 값을 다시 고른다.
@@ -3188,7 +3190,7 @@ export function SalaryHistoryModal({ row, labels, onLoad, onAdd, onUpdate, onDel
   async function submit() {
     if (!canSubmit) return;
     setBusy(true);
-    setAddError(false);
+    setAddError('');
     const body = {
       compensationType: form.compensationType,
       effectiveDate: form.effectiveDate,
@@ -3215,7 +3217,7 @@ export function SalaryHistoryModal({ row, labels, onLoad, onAdd, onUpdate, onDel
       // 저장 실패를 삼키면 "눌렀는데 아무 일도 안 난다"가 된다. 전역 에러 화면으로
       // 튕기지 않고(입력이 날아간다) 폼 안에서 알린다 — 입력값은 그대로 남긴다.
       // 앱이 이미 알린 실패(이용 정지 등)는 글을 겹쳐 쓰지 않는다(PW-2907).
-      if (!isNotifiedFailure(e)) setAddError(true);
+      setAddError(appFailureText(e, L.salaryHistAddError || '보상 이력을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.'));
     } finally {
       setBusy(false);
     }
@@ -3230,7 +3232,7 @@ export function SalaryHistoryModal({ row, labels, onLoad, onAdd, onUpdate, onDel
       return;
     }
     setBusy(true);
-    setAddError(false);
+    setAddError('');
     try {
       const res = await onDelete(row.id, h.id);
       if (res?.history) setHistory(res.history);
@@ -3238,7 +3240,7 @@ export function SalaryHistoryModal({ row, labels, onLoad, onAdd, onUpdate, onDel
       if (res && 'salary' in res) onSalarySynced?.(res.salary, res.salaryCurrency ?? null);
       if (editingId === h.id) { setEditingId(null); setForm(EMPTY_COMP_FORM); }
     } catch (e) {
-      if (!isNotifiedFailure(e)) setAddError(true);
+      setAddError(appFailureText(e, L.salaryHistAddError || '보상 이력을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.'));
     } finally {
       setBusy(false);
     }
@@ -3247,7 +3249,7 @@ export function SalaryHistoryModal({ row, labels, onLoad, onAdd, onUpdate, onDel
   function startEdit(h) {
     setEditingId(h.id);
     setAmountGrouped(true);
-    setAddError(false);
+    setAddError('');
     setForm({
       compensationType: typeOf(h),
       effectiveDate: h.effectiveDate ?? '',
@@ -3503,7 +3505,7 @@ export function SalaryHistoryModal({ row, labels, onLoad, onAdd, onUpdate, onDel
           {addError && (
             <div className="admin-emp-sal-error" role="alert">
               <AlertCircleGlyph size={14} />
-              {L.salaryHistAddError || '보상 이력을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.'}
+              {addError}
             </div>
           )}
           <div className="admin-emp-sal-note">{L.salaryHistNote || '적용일은 발령/조정 효력 시작일입니다. 요청일과 다를 수 있습니다(effective-date 기준). 연봉 이력은 고치거나 지울 수 없어 새 이력으로 추가합니다.'}</div>

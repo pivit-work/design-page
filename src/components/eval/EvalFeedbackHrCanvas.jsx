@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef, useCallback, useEffect } from 'react';
 import Toast from '../shared/Toast.jsx';
-import { isNotifiedFailure } from '../shared/notifiedFailure.js';
+import { appFailureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import Button from '../shared/Button.jsx';
 import Checkbox from '../shared/Checkbox.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
@@ -927,7 +927,7 @@ export default function EvalFeedbackHrCanvas({
       setBulkResult({ ...res, chLabel: chLabelOf(selected) });
       if (res.sent.length) showToast(fmtLabel(L.toastSentBulk, { m: res.sent.length, channels: chLabelOf(selected) }));
     } catch (e) {
-      if (!isNotifiedFailure(e)) showToast(L.toastError, 'error');
+      if (!isNotifiedFailure(e)) showToast(appFailureText(e, L.toastError), 'error');
     } finally {
       setNudgeTarget(null);
     }
@@ -980,7 +980,7 @@ export default function EvalFeedbackHrCanvas({
       }
     } catch (e) {
       // 앱이 이미 알린 실패(이용 정지 등)는 토스트를 겹쳐 띄우지 않는다(PW-2907).
-      if (!isNotifiedFailure(e)) showToast(L.toastError, 'error');
+      if (!isNotifiedFailure(e)) showToast(appFailureText(e, L.toastError), 'error');
     } finally {
       setNudgeTarget(null);
     }
