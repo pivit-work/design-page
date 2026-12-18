@@ -24,8 +24,7 @@ import { EntityBadge, EntityCountBadge } from './EntityParts.jsx';
 import { LeadTag, UserIcon, WarningIcon } from './squadIcons.jsx';
 import { GAUGE_SCALE, OVER_HATCH, gaugeSegWidth, gaugeSegs } from './squad-constants.js';
 import Tooltip from '../shared/Tooltip.jsx';
-import { useFillToBottom, useHoldInPlace, isAutoCentered, isOrgChromeMoving, ORG_CHROME_SHIFT_EVENT } from './orgChrome.js';
-import { isWheelTakenByChrome } from '../shared/pageOnlyWheel.js';
+import { useFillToBottom, useHoldInPlace, isAutoCentered, ORG_CHROME_SHIFT_EVENT, ORG_GLANCE_STAGE_ATTR } from './orgChrome.js';
 import SquadPillarScene3D from './SquadPillarScene3D.jsx';
 import useSquadDrop from './useSquadDrop.js';
 import SquadDropLayer from './SquadDropLayer.jsx';
@@ -1231,12 +1230,11 @@ export default function SquadPillarStage({
     const el = scrollRef.current;
     if (!el) return undefined;
     const onWheel = (e) => {
-      // 창 먼저, 그다음 확대(조직도 탭 트리와 같다) — 머리 · 탭 줄을 접고 편 휠(창이 먼저 받아 막아 둔다)과 접히고 펴지는 0.28초 동안의
-      // 휠로는 확대하지 않는다. 집기 · Ctrl + 휠은 창을 움직이지 않으므로 늘 확대한다
-      // 0.28초 뒤 페이지 스크롤만 막은 휠(머리 줄 접힘 뒤 0.45초 · 되돌리는 동안)은 창을 움직이지 않았으므로 확대한다(PW-3454 기획서 리뷰)
-      const chromeFirst = !e.ctrlKey && (isWheelTakenByChrome(e) || isOrgChromeMoving());
+      // 무대 위 휠은 늘 확대 · 축소다 — 창(머리 · 탭 줄 · 소개 줄)이 보이면 그 휠이 창을 함께 접고(useOrgChrome · ORG_GLANCE_STAGE_ATTR),
+      // 접히는 동안에도 확대 · 축소한다. 접힌 뒤 무대 휠은 창을 펴지 않는다(pivit-work PW-4031 · 기획 §5.1 «대상» 2026-12-18 ·
+      // 종전 PW-3454: 창을 접고 편 휠과 그 뒤 0.28초는 확대하지 않음)
       e.preventDefault();
-      if (chromeFirst || playingRef.current) return;
+      if (playingRef.current) return;
       flyRef.current++;
       const unit = e.deltaMode === 1 ? 16 : 1; const rate = e.ctrlKey ? 0.01 : 0.0015;
       const next = Math.min(PILLAR_ZOOM_MAX, Math.max(PILLAR_ZOOM_MIN, zRef.current * Math.exp(-e.deltaY * unit * rate)));
@@ -1815,6 +1813,7 @@ export default function SquadPillarStage({
           ref={scrollRef}
           className="sq-pillar-scroll"
           data-testid="squad-iso-scroll"
+          {...{ [ORG_GLANCE_STAGE_ATTR]: '' }}
           onMouseDown={onDown}
           onMouseMove={onMove}
           onMouseUp={onUp}

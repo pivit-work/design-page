@@ -86,7 +86,8 @@ import { todayIsoInZone } from '../shared/calendarDate.js';
 import { clampToToday } from './squadEffectiveDate.js';
 import LoadingState from '../shared/LoadingState.jsx';
 import Skeleton from '../shared/Skeleton.jsx';
-import { ORG_VIEW_ATTR, forgetOrgChromePageScroll, useOrgChrome, usePinPageX } from './orgChrome.js';
+import { ORG_VIEW_ATTR, forgetOrgChromePageScroll, useOrgChrome, useOrgChromeEdgeReveal, useOrgChromeHidden, usePinPageX } from './orgChrome.js';
+import { FoldToggleGlyph } from '../shared/lineIcons.jsx';
 
 /** 나간 사람 — 새 리드로 세울 수 없다(서버 `rejectResignedAssignees` 와 같다). */
 const LEFT = new Set(['terminated']);
@@ -1286,6 +1287,9 @@ export default function SquadCanvas({
   // 열 때 머리 · 탭 줄이 보이는 채로 열고, 본문 휠로 접고 편다 — 조직도 탭과 같다(useOrgChrome · 2026-12-07 디자이너 요청).
   // «한눈에» 무대 안 휠은 «창 먼저, 그다음 확대»(SquadPillarStage onWheel)
   useOrgChrome();
+  // «한눈에» 전체 화면 — 창이 접혀 있으면 화면 위 가장자리에 «메뉴» 손잡이 띠를 둔다(아래 sq-menu-edge · PW-4031)
+  const chromeHidden = useOrgChromeHidden();
+  const edgeReveal = useOrgChromeEdgeReveal();
 
   const tabStrip = (
     <OrgTabNav active="squad" onSubTabChange={onTopTab} showProjectTab={showProjectTab} L={L} help={titleHelp} />
@@ -1312,6 +1316,16 @@ export default function SquadCanvas({
   return (
     <OrgLabelsContext.Provider value={L}>
     <div className="content-area pj-content-area org-view-page" data-testid="squad-canvas" {...{ [ORG_VIEW_ATTR]: '' }}>
+      {/* «한눈에» 전체 화면에서 메뉴 꺼내기 — 창이 접힌 동안만, 화면 위 가장자리 높이 16 띠. 마우스를 0.15초 두면 창이 내려온다
+          (스쳐 지나가면 안 내려온다). 누르는 단추가 아니라 머무는 자리다(pivit-work PW-4031 · 기획 §5.1 «대상» · 시안 glance-menu-edge).
+          모양은 부서 카드 접기 손잡이(.dept-toggle)를 따른다 */}
+      {showStage && chromeHidden && (
+        <div className="sq-menu-edge-anchor">
+          <div className="sq-menu-edge" data-testid="glance-menu-edge" aria-label={L('squad.pillar.menuEdgeLabel')} {...edgeReveal}>
+            <span className="sq-menu-edge-tab" aria-hidden><span className="sq-menu-edge-glyph"><FoldToggleGlyph /></span>{L('squad.pillar.menuEdge')}</span>
+          </div>
+        </div>
+      )}
       <div className="content-canvas">
         {/* 머리 줄(Figma 17590:23957) — 탭·인원수는 왼쪽, 「스쿼드 만들기」는 오른쪽 아래 맞춤.
             인원수는 탭 오른쪽 같은 줄(기획 §5.1 «제목 줄» · PW-3314) · 휠을 내리면 줄째 위로 접힌다 */}

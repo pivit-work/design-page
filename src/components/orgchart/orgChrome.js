@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { markPageOnlyWheel } from '../shared/pageOnlyWheel.js';
 
 /**
@@ -192,6 +192,21 @@ export function useOrgChromeHidden() {
   return useSyncExternalStore(subscribeOrgChrome, isOrgChromeHidden, () => false);
 }
 
+/**
+ * 위 가장자리 손잡이 — 마우스가 들어와 ORG_CHROME_EDGE_DWELL_MS 머물면 창을 편다. 나가면 취소(스쳐 지나감).
+ * 반환값을 손잡이 띠에 펼쳐 붙인다(onMouseEnter · onMouseLeave).
+ */
+export function useOrgChromeEdgeReveal() {
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const onMouseEnter = useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setOrgChromeHidden(false), ORG_CHROME_EDGE_DWELL_MS);
+  }, []);
+  const onMouseLeave = useCallback(() => clearTimeout(timer.current), []);
+  return { onMouseEnter, onMouseLeave };
+}
+
 /** 이 휠이 창을 움직일 만한가 — 세로 방향이고 아주 작지 않다. */
 export function isChromeWheel(e) {
   const dy = Math.abs(e.deltaY || 0);
@@ -202,6 +217,14 @@ export function isChromeWheel(e) {
 export const ORG_TREE_CANVAS_ATTR = 'data-org-tree-canvas';
 /** 조직도 본문(머리 · 보기 · 여백) 표지 — 이 안에서 굴린 휠만 창을 움직인다. 창(모달) · 왼쪽 메뉴는 밖이다. */
 export const ORG_VIEW_ATTR = 'data-org-view';
+/**
+ * 스쿼드 «한눈에» 무대 표지 — 이 안의 휠은 늘 확대 · 축소다(무대가 맡는다). 창이 보이면 그 휠이 창을 함께 접고(전체 화면),
+ * 접힌 뒤에는 방향과 상관없이 창을 펴지 않는다 — 창은 위 가장자리 «메뉴» 손잡이(useOrgChromeEdgeReveal)로만 내려온다
+ * (pivit-work PW-4031 · 기획 §5.1 «대상» 2026-12-18 · 종전 PW-3454 «창 먼저, 그다음 확대»를 걷음).
+ */
+export const ORG_GLANCE_STAGE_ATTR = 'data-org-glance-stage';
+/** 위 가장자리 손잡이에 마우스를 이만큼 두면 창이 내려온다 — 스쳐 지나가는 마우스로는 안 내려온다(기획 §5.1 «0.15초»). */
+export const ORG_CHROME_EDGE_DWELL_MS = 150;
 
 /**
  * 이 휠이 «조직도 본문»에서 굴린 것인가 — 머리 · 탭 줄 · 보기 · 둘레 여백(§5.1 «캔버스 밖(탭 줄 · 여백)»).
@@ -253,6 +276,11 @@ export function useOrgChrome(enabled = true) {
       const t = e.target;
       if (!t || typeof t.closest !== 'function') return;
       if (!isOrgBodyWheelTarget(t)) return;
+      // «한눈에» 무대 — 휠은 무대가 확대 · 축소로 쓴다(막지 않는다). 창이 보이면 함께 접기만 하고, 펴지는 않는다
+      if (t.closest(`[${ORG_GLANCE_STAGE_ATTR}]`)) {
+        if (!hidden) setOrgChromeHidden(true);
+        return;
+      }
       const want = e.deltaY > 0;
       // 접히고 펴진 뒤 그림 제자리가 판을 세는 0.45초(ORG_CHROME_SETTLE_MS) 동안 이어 오는 휠(트랙패드 관성 · 연속 노치)은 페이지를 굴리지 않는다 —
       // 굴리면 그림 제자리(useChromeShiftRect)가 그 몫을 «사용자 굴림»으로 빼거나(되돌린 스크롤만큼 그림이 밀림) 부드러운 스크롤 끝자락을

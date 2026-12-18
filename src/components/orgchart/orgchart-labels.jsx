@@ -490,6 +490,8 @@ export const ORGCHART_LABELS = {
   'squad.pillar.searchPlaceholder': '사람, 팀, 스쿼드, 프로젝트 찾기',
   'squad.pillar.searchLabel': '찾기',
   'squad.pillar.searchTip': '초성으로도 찾습니다 (예: ㄱㅅㅇ)',
+  'squad.pillar.menuEdge': '메뉴',
+  'squad.pillar.menuEdgeLabel': '메뉴 꺼내기 — 마우스를 올려 두면 메뉴가 내려옵니다',
   'squad.pillar.noResult': '찾는 결과가 없습니다. 이름이나 팀 이름을 다시 확인해 주세요.',
   'squad.pillar.resultSquad': '스쿼드 · {{count}}명',
   'squad.pillar.resultLayer': '{{layer}} · {{count}}명',
