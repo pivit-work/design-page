@@ -100,6 +100,7 @@ function RouteBadge({ item, L }) {
 /** 버튼 하나의 보내는 중 · 실패 상태. run(fn) 이 던지면 실패 문구를 남긴다(입력은 호출한 쪽이 지우지 않는다). */
 function useSend() {
   const [busy, setBusy] = useState(false);
+  // 실패 글 — 앱이 실어 보낸 문구(objectionMessage)가 있으면 그 글, 없으면 true(부품의 기본 글)
   const [failed, setFailed] = useState(false);
   const run = async (fn) => {
     setBusy(true);
@@ -109,7 +110,7 @@ function useSend() {
       return true;
     } catch (e) {
       // 앱이 이미 알린 실패(이용 정지 등)는 글을 겹쳐 쓰지 않는다(PW-2907).
-      if (!isNotifiedFailure(e)) setFailed(true);
+      if (!isNotifiedFailure(e)) setFailed(e?.objectionMessage || true);
       return false;
     } finally {
       setBusy(false);
@@ -140,7 +141,7 @@ function NudgeButton({ item, onNudge, onToast, fmtTime, L }) {
               : L.nudge}
         </Button>
       </div>
-      {send.failed ? <FieldError data-testid="evrr-obj-nudge-error">{L.sendFailed}</FieldError> : null}
+      {send.failed ? <FieldError data-testid="evrr-obj-nudge-error">{send.failed === true ? L.sendFailed : send.failed}</FieldError> : null}
     </Stack>
   );
 }
@@ -161,7 +162,7 @@ function InterimBox({ item, onSendInterim, maxLength, L }) {
           aria-label={L.interimTitle}
           data-testid="evrr-obj-interim"
         />
-        {send.failed ? <FieldError data-testid="evrr-obj-interim-error">{L.sendFailed}</FieldError> : null}
+        {send.failed ? <FieldError data-testid="evrr-obj-interim-error">{send.failed === true ? L.sendFailed : send.failed}</FieldError> : null}
         <div className="evc-card-buttons">
           <Button
             className="evc-btn"
@@ -225,7 +226,7 @@ function AssignJudge({ item, onAssignJudge, onToast, L }) {
           {send.busy ? L.sending : L.assignJudge}
         </Button>
       </div>
-      {send.failed ? <FieldError data-testid="evrr-obj-assign-error">{L.sendFailed}</FieldError> : null}
+      {send.failed ? <FieldError data-testid="evrr-obj-assign-error">{send.failed === true ? L.sendFailed : send.failed}</FieldError> : null}
       {open && step === 'pick' ? (
         <ConfirmModal
           title={L.assignTitle}
@@ -526,7 +527,7 @@ function Panel({
                         return;
                       }
                       const e = new Error('decide failed');
-                      e.objectionMessage = kind === 'withdrawn' ? L.withdrawnConflict : L.sendFailed;
+                      e.objectionMessage = kind === 'withdrawn' ? L.withdrawnConflict : err?.objectionMessage || L.sendFailed;
                       throw e;
                     }
                   }}
