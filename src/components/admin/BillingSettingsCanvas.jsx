@@ -191,7 +191,8 @@ function FormField({ meta, value, error, disabled, onChange, onBlur, hint, maxLe
       <label htmlFor={inputId} style={FIELD_LABEL_STYLE}>
         {meta.label}
         {meta.required && (
-          <span style={FIELD_REQUIRED_STYLE}>*</span>
+          // 필수 표시는 보이기만 — 칸 이름은 «사업자명»(공용 FormField 와 같다 · PW-3897)
+          <span style={FIELD_REQUIRED_STYLE} aria-hidden="true">*</span>
         )}
       </label>
       <input

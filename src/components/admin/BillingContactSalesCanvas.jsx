@@ -148,7 +148,7 @@ const FIELD_ERROR_STYLE = {
  */
 function Field({ label, required, error, group = false, children }) {
   const id = useId();
-  const mark = required && <span style={{ color: 'var(--colors-text-textErrorPrimary)' }}> *</span>;
+  const mark = required && <span style={{ color: 'var(--colors-text-textErrorPrimary)' }} aria-hidden="true"> *</span>;
   if (group) {
     return (
       <div role="group" aria-labelledby={id}>

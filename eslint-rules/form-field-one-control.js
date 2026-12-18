@@ -140,10 +140,11 @@ export default {
         if (!FIELD_FRAMES.has(nameOf(node))) return
         const open = node.openingElement
         if (open.attributes.some((a) => a.type === 'JSXSpreadAttribute')) return
-        if (attr(open, 'group') || attr(open, 'id') || !attr(open, 'label')) return
+        if (attr(open, 'group') || !attr(open, 'label')) return
         const { hooked, unknown } = node.children.reduce((acc, c) => census(c, acc), { hooked: 0, unknown: false })
         if (hooked >= 2) context.report({ node: open, messageId: 'many', data: { n: hooked } })
-        else if (hooked === 0 && !unknown && node.children.some((c) => c.type !== 'JSXText'))
+        // id 를 준 FormField 는 훅을 안 쓰는 칸에 같은 id 를 직접 줬을 수 있어 «0개»로는 치지 않는다(«2개 이상»은 그대로 잰다)
+        else if (hooked === 0 && !attr(open, 'id') && !unknown && node.children.some((c) => c.type !== 'JSXText'))
           context.report({ node: open, messageId: 'none' })
       },
     }
