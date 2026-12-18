@@ -45,6 +45,7 @@ import {
   placeTagBoxes,
   fitPlateLabel,
   plateLabelBoxes,
+  plateLabelFrame,
   plateLabelRooms,
   mixWhite,
   normQuery,
@@ -57,6 +58,7 @@ import {
   PILLAR_PITCH_MAX,
   PILLAR_TOP_PITCH,
   PILLAR_TOP_YAW,
+  PILLAR_FRONT_YAW,
   isFlatProj,
   pillarTagAnchor,
   pillarScreenBox,
@@ -218,13 +220,9 @@ const AgentPillar = memo(function AgentPillar({ ag, kz = 1 }) {
 /** 판 앞 글자 — 이름만(스쿼드는 색 상자 + 이름 · 받침은 층 이름 + 이름). 판이 놓인 바닥에 판과 같은 방향으로 눕는다 */
 const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ0, part = 'all', room = Infinity, fade, note, noteTitle }) {
   const barId = `pl-bar-${useId().replace(/:/g, '')}`;
-  // 글자의 가로는 바닥 x 축, 세로는 바닥 y 축 — 세워진 옆면이 아니라 바닥에 누운 글자다.
-  // 카메라를 돌려 x 축이 화면 왼쪽을 향하면 글자가 뒤집히므로, 맞은편 가장자리로 옮겨 반 바퀴 돌려 놓는다
-  const flip = proj.ux[0] < 0;
-  const sg = flip ? -1 : 1;
-  // 판 가장자리에서 조금 띄운 바닥 자리
-  const [lx, ly] = flip ? proj.iso(n.ax + n.w - 2, n.ay - 5, n.z) : proj.iso(n.ax + 2, n.ay + n.d + 5, n.z);
-  const tf = `matrix(${(sg * proj.ux[0]).toFixed(4)} ${(sg * proj.ux[1]).toFixed(4)} ${(sg * proj.uy[0]).toFixed(4)} ${(sg * proj.uy[1]).toFixed(4)} ${lx.toFixed(1)} ${ly.toFixed(1)})`;
+  // 글자의 가로는 바닥 x 축, 세로는 바닥 y 축 — 세워진 옆면이 아니라 바닥에 누운 글자다(뒤집힘 · 정면 세움은 plateLabelFrame)
+  const { lx, ly, m } = plateLabelFrame(n, proj);
+  const tf = `matrix(${m.map((v) => v.toFixed(4)).join(' ')} ${lx.toFixed(1)} ${ly.toFixed(1)})`;
   // 3D 바닥에 누운 글자에는 흰 테두리를 두르지 않는다 — 테두리는 평면 그림에서 판 옆면과 겹칠 때 읽히라고 둔 것이다
   const halo = ghost ? null : { paintOrder: 'stroke', stroke: 'var(--alpha-white-90)', strokeWidth: 3.5, strokeLinejoin: 'round' };
   // 3D 무대 — 주 프로젝트 달성률 막대를 이름 아래 바닥에 눕힌다(평면 그림에서는 판 앞면에 그린다): 흰 길 위에 스쿼드 색이 달성률만큼 찬다
@@ -652,6 +650,8 @@ export default function SquadPillarStage({
   useEffect(() => { introTimer.current = window.setTimeout(() => setIntro(false), 4000); }, []);
   useEffect(() => () => window.clearTimeout(introTimer.current), []);
   const [angle, setAngle] = useState(null);
+  // 정면 보기(pivit-work PW-3639 · 정책 §5-7) — 켜면 좌우만 정면으로 돌고 판 밑 이름이 선다. 남기지 않는다(새로 열면 꺼짐)
+  const [front, setFront] = useState(false);
   // 보는 방식(2D · 3D) — dimension 을 주면 바깥이 쥔다
   const [dimOwn, setDimOwn] = useState(defaultDimension);
   const dim = dimension ?? dimOwn;
@@ -696,7 +696,7 @@ export default function SquadPillarStage({
   const labelRooms = useMemo(() => new Map([...plateLabelRooms(model.sTree), ...plateLabelRooms(model.oTree)]), [model]);
   // 카메라 각도 — 3D 로 그릴 때만 오른쪽 끌기로 바꾼다(재생 중에는 기본 각). null = 기본 각
   const proj = useMemo(
-    () => (solid && !playing && angle ? pillarProjector(angle.yaw, angle.pitch) : PILLAR_PROJ0),
+    () => (solid && !playing && angle ? pillarProjector(angle.yaw, angle.pitch, angle.up || 0) : PILLAR_PROJ0),
     [solid, playing, angle],
   );
   const projRef = useRef(proj);
@@ -1387,12 +1387,14 @@ export default function SquadPillarStage({
       const svg = svgRef.current; if (!svg) return;
       e.preventDefault();
       flyRef.current++;
+      // 돌던 중(정면으로 · 정면에서)이면 도착할 좌우 각으로 — 끌기는 위아래만 바꾼다. 멈추기 전에 읽는다
+      const aim = turnAim(proj);
       stopTilt(); // 버튼으로 가던 기울기는 끌기가 이어받는다
       const sr = svg.getBoundingClientRect(); const er = el.getBoundingClientRect();
       const cx = er.left + er.width / 2; const cy = er.top + er.height / 2;
       const s = sr.width / VB.w;
       orbit.current = {
-        x: e.clientX, y: e.clientY, yaw: proj.yaw, pitch: proj.pitch, cx, cy,
+        x: e.clientX, y: e.clientY, ...aim, pitch: proj.pitch, cx, cy,
         pivot: proj.ground(VB.x + (cx - sr.left) / s, VB.y + (cy - sr.top) / s), raf: 0, next: null,
       };
       return;
@@ -1408,15 +1410,22 @@ export default function SquadPillarStage({
   // 넘어가는 중에 또 누르면 가던 목표에 한 걸음을 더한다. 움직임을 줄이라고 한 사람에게는 곧바로 바꾼다
   const tilt = useRef(null);
   const stopTilt = () => { if (tilt.current) { cancelAnimationFrame(tilt.current.raf); tilt.current = null; } };
+  // 좌우 각 · 이름 세움의 도착 값 — 정면으로(또는 정면에서) 돌던 중이면 그 도착 값, 아니면 지금 값
+  const turnAim = (p) => {
+    const t = tilt.current;
+    return t && t.yawTo != null ? { yaw: t.yawTo, up: t.upTo } : { yaw: p.yaw, up: p.up || 0 };
+  };
   useEffect(() => stopTilt, []);
   const tiltBy = (d) => {
     hideCard();
     recenter.current = false;
     const clamp = (v) => Math.min(PILLAR_PITCH_MAX, Math.max(PILLAR_PITCH_MIN, v));
-    const yaw = proj.yaw; const from = proj.pitch;
+    // 좌우 각 · 이름 세움은 그대로 — 정면으로 돌던 중이면 도착할 값까지 함께 간다(정면은 기울여도 풀리지 않는다 · 엣지 163)
+    const yaw0 = proj.yaw; const up0 = proj.up || 0; const aim = turnAim(proj);
+    const from = proj.pitch;
     const to = clamp((tilt.current ? tilt.current.to : from) + d);
     stopTilt();
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setAngle({ yaw, pitch: to }); return; }
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setAngle({ yaw: aim.yaw, pitch: to, up: aim.up }); return; }
     const t0 = performance.now();
     // 축 — 끌어 기울일 때와 같다: 화면 가운데가 가리키던 바닥 자리가 가운데에 그대로 남는다. 이어 누르면 처음 축을 그대로 쓴다
     const el = scrollRef.current; const svg = svgRef.current;
@@ -1426,22 +1435,24 @@ export default function SquadPillarStage({
       const cx = er.left + er.width / 2; const cy = er.top + er.height / 2; const s = sr.width / VB.w;
       axis = { cx, cy, pivot: proj.ground(VB.x + (cx - sr.left) / s, VB.y + (cy - sr.top) / s) };
     }
-    const run = { to, raf: 0, done: false, ...axis };
+    const run = { to, yawTo: aim.yaw, upTo: aim.up, raf: 0, done: false, ...axis };
     const step = (now) => {
       const k = Math.min(1, Math.max(0, (now - t0) / PILLAR_TILT_MS));
       const e = 1 - (1 - k) ** 3; // 빨리 떠나 천천히 멈춘다
-      setAngle({ yaw, pitch: from + (to - from) * e });
+      setAngle({ yaw: yaw0 + (aim.yaw - yaw0) * e, pitch: from + (to - from) * e, up: up0 + (aim.up - up0) * e });
       if (k < 1) run.raf = requestAnimationFrame(step); else run.done = true; // 마지막 그림까지 축을 맞춘 뒤 아래 effect 가 치운다
     };
     tilt.current = run;
     run.raf = requestAnimationFrame(step);
   };
-  // 보는 방식 전환 — 카메라가 그 각(2D = 바로 위 · 3D = 기본 각)으로 PILLAR_TURN_MS 동안 돌아간다. 축은 기울이기와 같다
-  const turnTo = (yaw, pitch) => {
+  // 보는 방식 전환 · 정면 보기 — 카메라가 그 각(2D = 바로 위 · 3D = 기본 각 · 정면)으로 PILLAR_TURN_MS 동안 돌아간다. 축은 기울이기와 같다.
+  // up = 판 밑 이름을 세운 정도(정면 1 · 그 밖 0) — 각과 같은 걸음으로 일어서고 눕는다
+  const turnTo = (yaw, pitch, up = 0) => {
     hideCard();
     const from = projRef.current;
+    const up0 = from.up || 0;
     stopTilt();
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setAngle({ yaw, pitch }); return; }
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setAngle({ yaw, pitch, up }); return; }
     const el = scrollRef.current; const svg = svgRef.current;
     let axis = null;
     if (el && svg) {
@@ -1450,11 +1461,11 @@ export default function SquadPillarStage({
       axis = { cx, cy, pivot: from.ground(VB.x + (cx - sr.left) / s, VB.y + (cy - sr.top) / s) };
     }
     const t0 = performance.now();
-    const run = { to: pitch, raf: 0, done: false, ...axis };
+    const run = { to: pitch, yawTo: yaw, upTo: up, raf: 0, done: false, ...axis };
     const step = (now) => {
       const u = Math.min(1, Math.max(0, (now - t0) / PILLAR_TURN_MS));
       const e = easeInOut(u);
-      setAngle({ yaw: from.yaw + (yaw - from.yaw) * e, pitch: from.pitch + (pitch - from.pitch) * e });
+      setAngle({ yaw: from.yaw + (yaw - from.yaw) * e, pitch: from.pitch + (pitch - from.pitch) * e, up: up0 + (up - up0) * e });
       if (u < 1) run.raf = requestAnimationFrame(step); else run.done = true;
     };
     tilt.current = run;
@@ -1468,9 +1479,20 @@ export default function SquadPillarStage({
     if (!solid || playing || dimShown.current === dim) return;
     const prev = dimShown.current;
     dimShown.current = dim;
+    // 정면은 2D 를 다녀오면 풀린다 — 3D 로 돌아오면 기본 각(엣지 162)
+    setFront(false);
     if (dim === '2d') turnRef.current(PILLAR_TOP_YAW, PILLAR_TOP_PITCH);
     else if (prev === '2d') turnRef.current(0, PILLAR_PITCH0);
   }, [dim, solid, playing]);
+  // 정면 단추 — 지금 기울기는 그대로 두고 좌우만 정면으로 · 다시 누르면 기본 좌우 각으로(기울기는 그대로 · [맞춤]은 기울기까지 기본)
+  const toggleFront = () => {
+    if (playing) return;
+    recenter.current = false;
+    const on = !front;
+    const pitch = tilt.current ? tilt.current.to : proj.pitch;
+    setFront(on);
+    turnTo(on ? PILLAR_FRONT_YAW : 0, pitch, on ? 1 : 0);
+  };
 
   const onMove = (e) => {
     const o = orbit.current;
@@ -1480,6 +1502,7 @@ export default function SquadPillarStage({
       o.next = {
         // 좌우로는 돌리지 않는다 — 위아래 기울기만
         yaw: o.yaw,
+        up: o.up,
         pitch: Math.min(PILLAR_PITCH_MAX, Math.max(PILLAR_PITCH_MIN, o.pitch + (e.clientY - o.y) * 0.005)),
       };
       // 한 프레임에 한 번만 다시 그린다
@@ -1813,11 +1836,13 @@ export default function SquadPillarStage({
               <>
                 <Button type="button" className="org-tool-btn" disabled={playing || proj.pitch <= PILLAR_PITCH_MIN} onClick={() => tiltBy(-PILLAR_TILT_STEP)} title={L('squad.pillar.tiltUp')} aria-label={L('squad.pillar.tiltUp')} data-action="tilt-up"><ArrowUpGlyph size={20} /></Button>
                 <Button type="button" className="org-tool-btn" disabled={playing || proj.pitch >= PILLAR_PITCH_MAX} onClick={() => tiltBy(PILLAR_TILT_STEP)} title={L('squad.pillar.tiltDown')} aria-label={L('squad.pillar.tiltDown')} data-action="tilt-down"><ArrowDownGlyph size={20} /></Button>
+                {/* 정면 보기(pivit-work PW-3639 · 정책 §5-7) — 같은 줄 [맞춤]과 같은 글자 단추. 눌림 색은 같은 무대 «살펴보기» 칩의 눌림 값(org_squad.css) */}
+                <Button type="button" className="org-tool-btn has-label sq-pillar-front" aria-pressed={front} disabled={playing} onClick={toggleFront} title={L('squad.pillar.frontTip')} data-action="front" data-testid="squad-pillar-front"><span>{L('squad.pillar.front')}</span></Button>
               </>
             )}
             <Button type="button" className="org-tool-btn" onClick={() => zoomAtView(1)} title={L('org.zoomIn')} aria-label={L('org.zoomIn')} data-action="zoom-in"><PlusGlyph size={20} /></Button>
             <Button type="button" className="org-tool-btn" onClick={() => zoomAtView(-1)} title={L('org.zoomOut')} aria-label={L('org.zoomOut')} data-action="zoom-out"><MinusGlyph size={20} /></Button>
-            <Button type="button" className="org-tool-btn has-label" onClick={() => { stopTilt(); setAngle(dim === '2d' ? { yaw: PILLAR_TOP_YAW, pitch: PILLAR_TOP_PITCH } : null); setZoomCentered(null); }} title={L('squad.iso.zoomFitTip')} data-action="zoom-fit"><span>{L('squad.graph.zoomFit')}</span></Button>
+            <Button type="button" className="org-tool-btn has-label" onClick={() => { stopTilt(); setFront(false); setAngle(dim === '2d' ? { yaw: PILLAR_TOP_YAW, pitch: PILLAR_TOP_PITCH } : null); setZoomCentered(null); }} title={L('squad.iso.zoomFitTip')} data-action="zoom-fit"><span>{L('squad.graph.zoomFit')}</span></Button>
           </div>
         </div>
         <div className="sq-pillar-dock" hidden={!dock} data-testid="squad-pillar-dock">

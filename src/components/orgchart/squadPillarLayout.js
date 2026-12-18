@@ -50,12 +50,13 @@ export const PILLAR_PITCH_MAX = 1.4;
 /**
  * 카메라 각도에 맞춘 투영 — 바닥을 원점 둘레로 yaw 만큼 돌리고, 기울기 pitch 로 내려다본다.
  * 기본값(yaw 0 · pitch PILLAR_PITCH0)이면 `pillarIso` 와 같다. 배치(판·기둥 자리)는 각도와 무관하다 — 보는 각만 바뀐다.
+ * up(0~1) — 판 밑 이름을 바닥에서 일으켜 세운 정도(정면 보기 · pivit-work PW-3639). 그림의 투영은 바꾸지 않고 `plateLabelFrame` 만 읽는다.
  * @returns {{ yaw, pitch, iso: (x, y, z?) => [sx, sy], kz: number, ux: [number, number], uy: [number, number],
  *   depth: (x, y) => number, ground: (sx, sy) => [x, y] }}
  *   kz = 높이 1 이 화면에서 차지하는 길이 · ux/uy = 바닥 x·y 축 한 칸의 화면 방향 · depth = 클수록 카메라에 가깝다 ·
  *   ground = 화면 점이 가리키는 바닥(z = 0) 자리
  */
-export function pillarProjector(yaw = 0, pitch = PILLAR_PITCH0) {
+export function pillarProjector(yaw = 0, pitch = PILLAR_PITCH0, up = 0) {
   const c = Math.cos(yaw); const s = Math.sin(yaw);
   const ky = COS * Math.sin(pitch);
   const kz = Math.sqrt(1.5) * Math.cos(pitch);
@@ -63,7 +64,7 @@ export function pillarProjector(yaw = 0, pitch = PILLAR_PITCH0) {
   const ay = (c + s) * ky; const by = (c - s) * ky;
   const det = ax * by - bx * ay;
   return {
-    yaw, pitch, kz, ux: [ax, ay], uy: [bx, by],
+    yaw, pitch, up, kz, ux: [ax, ay], uy: [bx, by],
     iso: (x, y, z = 0) => [ax * x + bx * y, ay * x + by * y - z * kz],
     depth: (x, y) => (c + s) * x + (c - s) * y,
     ground: (sx, sy) => [(sx * by - bx * sy) / det, (ax * sy - ay * sx) / det],
@@ -77,6 +78,29 @@ export const PILLAR_PROJ0 = pillarProjector();
  */
 export const PILLAR_TOP_YAW = -Math.PI / 4;
 export const PILLAR_TOP_PITCH = Math.PI / 2 - 0.002;
+/**
+ * 정면 보기(pivit-work PW-3639 · 정책 §5-7 «정면 보기») — 바닥 x 축이 화면 가로와 나란한 좌우 각. 2D 와 같은 좌우 각이고 기울기는 그대로 둔다.
+ * 기획서의 «정면 0°»가 이 각이다(이 투영의 yaw 0 은 기본 비스듬한 각).
+ */
+export const PILLAR_FRONT_YAW = PILLAR_TOP_YAW;
+
+/**
+ * 판 밑 이름(판 이름 · 받침 이름)의 자리와 모양 — 판 가장자리 바닥 자리(lx, ly)와 글자 좌표를 화면으로 옮기는 2×2 행렬 m.
+ * 평소엔 바닥에 누운 글자(가로 = 바닥 x 축 · 세로 = 바닥 y 축). 카메라를 돌려 x 축이 화면 왼쪽을 향하면 글자가 뒤집히므로
+ * 맞은편 가장자리로 옮겨 반 바퀴 돌린다. proj.up 만큼 화면과 나란히 선 글자(바닥 x 축 길이 그대로의 배율)로 옮긴다 —
+ * 정면에서 글자가 위아래로 눌리지 않고 가로로 똑바로 선다. «PlateLabel» 과 «plateLabelBoxes» 가 함께 쓴다(그림 · 자리 재기가 같아야 한다).
+ */
+export function plateLabelFrame(n, proj = PILLAR_PROJ0) {
+  const flip = proj.ux[0] < 0;
+  const sg = flip ? -1 : 1;
+  const [lx, ly] = flip ? proj.iso(n.ax + n.w - 2, n.ay - 5, n.z) : proj.iso(n.ax + 2, n.ay + n.d + 5, n.z);
+  const floor = [sg * proj.ux[0], sg * proj.ux[1], sg * proj.uy[0], sg * proj.uy[1]];
+  const up = Math.min(1, Math.max(0, proj.up || 0));
+  if (!up) return { lx, ly, m: floor };
+  const sc = Math.hypot(proj.ux[0], proj.ux[1]);
+  const stand = [sc, 0, 0, sc];
+  return { lx, ly, m: floor.map((v, i) => v + (stand[i] - v) * up) };
+}
 /** 높이가 화면에서 거의 사라진 각(위에서 내려다봄) — 기둥 대신 윗면 + 캐파 숫자로 그린다 */
 export const isFlatProj = (proj) => proj.kz < 0.05;
 /** 평면 그림에서 이름표가 서는 자리 — 기둥 윗면(사각 반 폭 10 · 리드 원기둥 고리 반지름 약 17) 위 끝에서 조금 띄운다 */
@@ -883,14 +907,12 @@ export function plateLabelRooms(root) {
 /**
  * 판 밑 이름이 화면에서 차지하는 자리 — 바닥에 비스듬히 누운 글자 띠(글자 폭 × 글자 높이)를 화면 네모(poly)로 낸다.
  * 감싼 사각형(x = 가운데 · top · w · h)은 빠른 거름용이고, 겹침은 poly 로 정확히 본다 — 사각형으로 막으면 빈 모서리까지 막혀
- * 앞줄 기둥 이름표가 괜히 접혔다(적대적 리뷰 1회차 · 70스쿼드에서 1/3). 자리 잡는 법은 «PlateLabel» 과 같다(flip 포함).
+ * 앞줄 기둥 이름표가 괜히 접혔다(적대적 리뷰 1회차 · 70스쿼드에서 1/3). 자리 잡는 법은 «PlateLabel» 과 같다(plateLabelFrame — flip · 정면 세움 포함).
  */
 export function plateLabelBoxes(n, fit, proj = PILLAR_PROJ0) {
   if (!fit.w) return [];
-  const flip = proj.ux[0] < 0;
-  const sg = flip ? -1 : 1;
-  const [lx, ly] = flip ? proj.iso(n.ax + n.w - 2, n.ay - 5, n.z) : proj.iso(n.ax + 2, n.ay + n.d + 5, n.z);
-  const at = (u, v) => [lx + sg * (proj.ux[0] * u + proj.uy[0] * v), ly + sg * (proj.ux[1] * u + proj.uy[1] * v)];
+  const { lx, ly, m } = plateLabelFrame(n, proj);
+  const at = (u, v) => [lx + m[0] * u + m[2] * v, ly + m[1] * u + m[3] * v];
   const v0 = fit.v0 ?? 0; const v1 = fit.v1 ?? fit.h;
   const poly = [at(0, v0), at(fit.w, v0), at(fit.w, v1), at(0, v1)];
   const xs = poly.map((q) => q[0]); const ys = poly.map((q) => q[1]);

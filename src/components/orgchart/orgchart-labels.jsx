@@ -465,6 +465,8 @@ export const ORGCHART_LABELS = {
   'squad.iso.zoomFitTip': '무대 전체가 판에 들어오게 줄입니다',
   'squad.pillar.tiltUp': '위로 기울이기',
   'squad.pillar.tiltDown': '아래로 기울이기',
+  'squad.pillar.front': '정면',
+  'squad.pillar.frontTip': '정면으로 돌려 이름을 똑바로 봅니다 · 다시 누르면 비스듬히',
   'squad.pillar.dim.label': '보는 방식',
   'squad.pillar.dim.2d': '2D',
   'squad.pillar.dim.3d': '3D',

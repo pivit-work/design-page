@@ -2307,3 +2307,6 @@
   box-shadow: var(--popover-shadow-dark);
 }
 
+/* 정면 보기 단추(pivit-work PW-3639) — 틀은 같은 줄 [맞춤](.org-tool-btn.has-label) 그대로, 눌림은 같은 무대 «살펴보기» 칩 눌림(.sq-pillar-chip[aria-pressed]) 값 */
+.org-tool-btn.sq-pillar-front[aria-pressed='true'],
+.org-tool-btn.sq-pillar-front[aria-pressed='true']:hover { background: var(--bg-brand-solid); color: var(--text-white); }
