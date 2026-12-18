@@ -820,6 +820,9 @@ export default function SquadPillarStage({
     box.style.transform = '';
     box.style.transformOrigin = '';
   }
+  const liveStyle = (barsClear && barsH) || slack
+    ? { ...(barsClear && barsH ? { paddingTop: barsH } : null), ...(slack ? { marginTop: 0, marginBottom: 0 } : null) }
+    : undefined;
   useHoldInPlace(scrollRef, (dy) => {
     const s = svgRef.current;
     if (!s) return;
@@ -1820,7 +1823,9 @@ export default function SquadPillarStage({
           onMouseLeave={onUp}
           onContextMenu={(e) => { if (solid || drop.active()) e.preventDefault(); }}
         >
-          <div ref={pinchBox} className="sq-pillar-live" style={barsClear && barsH ? { paddingTop: barsH } : undefined}>
+          {/* 휠 확대 · 축소가 둘레 여백(slack)을 붙였으면 상자를 판 위에 붙인다(세로 margin auto 를 끈다) — 그림 제자리 판정(isAutoCentered)은 여백이 있으면
+              «가운데가 아니다»로 보는데, 창이 접혀 판이 커지면 상자가 다시 가운데로 가 그림이 높이 변화의 절반(32px)만큼 밀렸다(pivit-work PW-4031 로컬 확인 13) */}
+          <div ref={pinchBox} className="sq-pillar-live" style={liveStyle}>
           <svg
             ref={svgRef}
             className="sq-pillar-svg"
