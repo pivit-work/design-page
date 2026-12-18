@@ -1349,6 +1349,10 @@
   cursor: pointer;
 }
 .admin-emp-select-check:hover { background: var(--bg-secondary); }
+/* 거르기 목록 맨 아래 체크 한 줄 — 위 선택지와 선으로 가른다(«겸직 법인 포함» · pivit-work PW-3940) */
+.admin-emp-select-foot { margin-top: var(--spacing-xs); border-top: 1px solid var(--border-secondary); border-radius: 0; white-space: nowrap; }
+/* «주 법인» 값 뒤 회색 한 마디(«소속 조직 따라» · «따로 정함») — 꼭 읽을 글이라 --text-secondary */
+.admin-emp-entity-source { margin-left: var(--spacing-md); font-weight: 500; color: var(--text-secondary); }
 
 /* ── 구성원 리스트 (카드-행) — design-page report/meetings 행 패턴 ──
  * <table> 가로 스크롤·1px 그리드 줄·mono 폰트를 버리고, 2px 간격 flex 카드-행으로.

@@ -47,6 +47,7 @@ import { ARCHIVED_RECORDS_DEFAULT_LABELS } from './archivedRecordsLabels.js';
 import Select from '../shared/Select.jsx';
 import Radio from '../shared/Radio.jsx';
 import Checkbox from '../shared/Checkbox.jsx';
+import { EntitySwatch } from '../orgchart/EntityParts.jsx';
 import SearchInput from '../shared/SearchInput.jsx';
 import {
   parseAddedAtRange, inAddedAtRange, rangeFromDates, datesOfRange, formatAddedAtRange,
@@ -186,6 +187,10 @@ const DEFAULT_LABELS = {
     hireDate: '입사일',
     /* 내부 추천인(pivit-work PW-3618 · admin-spec §3.1-G-2) — 담당 HRBP 와 같은 «전체 · 값 없음» */
     referrer: '내부 추천인',
+    /* 법인 거르기(pivit-work PW-3940 · admin-spec §3.2-F) */
+    legalEntity: '법인',
+    legalEntityAll: '전체 법인',
+    legalEntityConcurrent: '겸직 법인 포함',
   },
   addedAtFilter: {
     start: '시작일',
@@ -375,6 +380,7 @@ const DEFAULT_LABELS = {
       nameEn: '영문명',
       /* 내부 추천인 — ⚙ 기본 숨김 · 영문명 뒤 (pivit-work PW-3618 · admin-spec §3.1) */
       referrer: '내부 추천인',
+      legalEntity: '주 법인',
       finalGrade: '확정등급',
     },
   },
@@ -431,6 +437,11 @@ const DEFAULT_LABELS = {
     hrbp: '담당 HRBP',
     /* 내부 추천인 (pivit-work PW-3618 · admin-spec §3.2.2 «내부 추천인» · 상세 정책 E26~E28) */
     referrer: '내부 추천인',
+    legalEntity: '주 법인',
+    legalEntityConcurrent: '겸직 법인',
+    legalEntityFollows: '소속 조직 따라',
+    legalEntityPinned: '따로 정함',
+    legalEntityFollow: '소속 조직 따라 ({name})',
     referrerHint: '이 사람을 회사에 추천한 동료입니다. 보고 라인 · 조직도와 무관합니다',
     referrerResigned: ' · 퇴사',
     referrerUnknown: '알 수 없는 구성원',
@@ -1615,7 +1626,7 @@ function UnassignedTab({
  * 백지가 됐다. 스타일(admin-emp-select*)은 admin.css 에 그대로 있어, 원래
  * 정의를 되살려 붙인다.
  * ------------------------------------------------------------ */
-function FilterDropdown({ testId, label, value, options, onChange, searchable = false, searchLabels }) {
+function FilterDropdown({ testId, label, value, options, onChange, searchable = false, searchLabels, footer = null }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const close = () => setOpen(false);
@@ -1649,6 +1660,7 @@ function FilterDropdown({ testId, label, value, options, onChange, searchable = 
             searchable={searchable}
             searchLabels={searchLabels}
           />
+          {footer}
         </div>
       )}
     </div>
@@ -2116,6 +2128,8 @@ const NO_OPTIONAL_FIELDS = {};
 
 const LIST_OPTIONAL_COLS = [
   { id: 'employeeCode', width: 100 },
+  /** 주 법인 — 법인이 둘 이상인 회사만 · 기본 숨김(pivit-work PW-3940 · admin-spec §3.2-F «목록 열») */
+  { id: 'legalEntity', width: 120 },
   /* 닉네임은 여기 없다 — 목록 열이 아니라 «전체 구성원» 반출 열이다(admin-spec §3.1 [L]
      2026-08-22 · TC-ADM-128). 고치는 자리는 편집 패널 › 기본 정보뿐이다(PW-2028). */
   { id: 'displayName', width: 130 },
@@ -3228,6 +3242,8 @@ function EmployeesListView({
   /* pivit-work PW-3583 — 행 ⋯ «수정 · 조직 배정»을 빼고, 고칠 수 없어(`canEdit` 거짓) 남는 항목이 없으면 ⋯ 를 그리지 않는다 */
   rowEditHidden = false,
   members, orgUnits, labels, canEdit, pageSize, renderAvatar, jobAxis, valueLabels,
+  /* 법인(pivit-work PW-3940 · admin-spec §3.2-F) — `{ list: [{ id, name, shortName, color }], hqId, unitEntity }` · 하나뿐이면 null · 아직 모르면 undefined */
+  legalEntities,
   canViewSalary, referrerHidden = false, managerCandidates, optCols: providedOptCols, onOptColsChange,
   /* pivit-work PW-3747 — 출퇴근 상품이 켜진 회사면 ⚙ 에 «출근 시간(최근)»이 생긴다(값은 행의 `clockInLast`) */
   clockInColumn = false,
@@ -3341,6 +3357,8 @@ function EmployeesListView({
   const [nameEnF, setNameEnF] = useState(initialFilters['nameEn'] ?? LIST_ALL);
   const [hireDateF, setHireDateF] = useState(initialFilters['hireDate'] ?? LIST_ALL);
   const [referrerF, setReferrerF] = useState(initialFilters['referrer'] ?? LIST_ALL);
+  const [entityF, setEntityF] = useState(initialFilters['legalEntity'] ?? LIST_ALL);
+  const [entityConcurrent, setEntityConcurrent] = useState(initialFilters['legalEntityConcurrent'] === '1');
   // ALL 은 `'all'` 이다 — 라벨을 sentinel 로 쓰면(옛 `'전체'`) 로케일을 바꾸는 순간
   // 「필터 안 걸림」 판정이 깨진다.
   const [mgrFilter, setMgrFilter] = useState(
@@ -3643,6 +3661,8 @@ function EmployeesListView({
           } else if (!matchesOrgSubtree(deptIdsOf(m), dept, orgTree)) return false;
         } else if (!names.includes(dept)) return false;
       }
+      if (entityF !== LIST_ALL && m.legalEntity?.id !== entityF
+        && !(entityConcurrent && (m.legalEntity?.concurrent || []).some((e) => e.id === entityF))) return false;
       if (mgrFilter === 'assigned' && !m.managerName) return false;
       // 대표는 상급자를 가질 수 없으므로 「매니저 미배정」 대상이 아니다 — 넣으면
       // 영원히 처리되지 않는 한 건이 목록에 남는다.
@@ -3909,7 +3929,8 @@ function EmployeesListView({
     || empType !== LIST_ALL || mgrFilter !== 'all' || status !== STATUS_WORKING
     || roleFilter !== LIST_ALL || addedRange !== null
     || jobRankF !== LIST_ALL || scheduleF !== LIST_ALL || fteF !== LIST_ALL
-    || hrbpF !== LIST_ALL || nameEnF !== LIST_ALL || hireDateF !== LIST_ALL || referrerF !== LIST_ALL;
+    || hrbpF !== LIST_ALL || nameEnF !== LIST_ALL || hireDateF !== LIST_ALL || referrerF !== LIST_ALL
+    || entityF !== LIST_ALL;
 
   /* 선택 적용을 끈 항목의 거르기는 함께 푼다 (PW-3188 · admin-spec §3.1-G-2 E19). 끄면 열 · ⚙ 항목 · 깔때기가
      사라지는데 값만 남으면 «보이지 않는 거르기»로 목록이 좁혀진 채 이유가 안 보인다. 직종도 같은 꼴이라 함께 본다.
@@ -3918,6 +3939,11 @@ function EmployeesListView({
   // 렌더 중에 맞춘다(효과 안 setState 는 한 번 더 그린다) — 같은 컴포넌트의 조건부 setState 라 React 가 곧바로 다시 그린다.
   if (optionalFields.business_title === false && bizTitle !== LIST_ALL) setBizTitle(LIST_ALL);
   if (optionalFields.job_category === false && category !== LIST_ALL) setCategory(LIST_ALL);
+  // 법인이 다시 하나가 됐거나 고른 법인이 지워졌으면 거르기를 푼다 — 아직 못 받았으면(undefined) 둔다
+  if (legalEntities !== undefined && entityF !== LIST_ALL && !legalEntities?.list.some((e) => e.id === entityF)) {
+    setEntityF(LIST_ALL);
+    setEntityConcurrent(false);
+  }
 
   function resetFilters() {
     setQ(''); setDept(LIST_ALL); setSquad(LIST_ALL); setPosition(LIST_ALL); setLevel(LIST_ALL);
@@ -3928,6 +3954,7 @@ function EmployeesListView({
     setRoleFilter(LIST_ALL); setAddedAt(LIST_ALL); setPage(1);
     setJobRankF(LIST_ALL); setScheduleF(LIST_ALL); setFteF(LIST_ALL);
     setHrbpF(LIST_ALL); setNameEnF(LIST_ALL); setHireDateF(LIST_ALL); setReferrerF(LIST_ALL);
+    setEntityF(LIST_ALL); setEntityConcurrent(false);
     setLadderCleared(false);
   }
 
@@ -3970,6 +3997,7 @@ function EmployeesListView({
     // 내부 추천인은 어드민(HR)만(pivit-work PW-3618 · §3.2.2 «누가 보나») — 앱이 후보를 null 로 주면 열도 없다
     if (id === 'referrer' && referrerHidden) return false;
     if (id === 'clockInLast' && !clockInColumn) return false;
+    if (id === 'legalEntity' && !legalEntities) return false;
     const field = LIST_OPTIONAL_COLS.find((c) => c.id === id)?.optionalField;
     return !field || optionalFields[field] === true;
   };
@@ -3984,6 +4012,7 @@ function EmployeesListView({
     // 🔴 「부서」 가 아니라 「소속(기능조직)」 이다 — 스쿼드와 나란히 두면 두 축이 같은
     //    것처럼 읽힌다(SQ1). 시트 뷰의 같은 열도 같은 이름을 쓴다.
     { id: 'dept', label: cl.dept, width: 180 },
+    ...(optOn('legalEntity') ? [{ id: 'legalEntity', label: cl.legalEntity, width: 120 }] : []),
     { id: 'squads', label: cl.squads, width: 150 },
     /* 🔴 인사 분류 8열은 «두 덩어리» 순서다 (PW-547 · 2026-08-30 정기미팅 §7 ·
        David 확정). ① 직종 → 직군 → 직렬 → 직무 «일의 분류» 다음에
@@ -4774,6 +4803,7 @@ function EmployeesListView({
     (c) =>
       (c.id !== 'salary' || canViewSalary) &&
       (c.id !== 'referrer' || !referrerHidden) &&
+      (c.id !== 'legalEntity' || legalEntities) &&
       (c.id !== 'clockInLast' || clockInColumn) &&
       (!c.optionalField || optionalFields[c.optionalField] === true),
   );
@@ -4826,6 +4856,10 @@ function EmployeesListView({
   if (nameEnF !== LIST_ALL) exportFilters.nameEn = nameEnF;
   if (hireDateF !== LIST_ALL) exportFilters.hireDate = hireDateF;
   if (referrerF !== LIST_ALL) exportFilters.referrer = referrerF;
+  if (entityF !== LIST_ALL) {
+    exportFilters.legalEntity = entityF;
+    if (entityConcurrent) exportFilters.legalEntityConcurrent = '1';
+  }
   // «전체»는 거르지 않는다 · «재직 중»(처음 값)은 서버도 퇴사자를 뺀다(`working` · PW-3628 — 내보내기 ① 이 보이는 목록과 같게).
   if (status !== 'all') exportFilters.employmentStatus = status;
   // 매니저는 사람 이름이 아니라 **상태 2종**이다(PW-300). 시트와 같은 sentinel 을 써야
@@ -5146,6 +5180,10 @@ function EmployeesListView({
       case 'hrbp': return <TextCell value={m.hrbpName} />;
       case 'nameEn': return <TextCell value={m.nameEn} />;
       case 'referrer': return <ReferrerCell m={m} labels={labels.panel} />;
+      case 'legalEntity':
+        return m.legalEntity
+          ? <span className="oe-pick-label" title={m.legalEntity.name}><EntitySwatch color={m.legalEntity.color} />{m.legalEntity.shortName}</span>
+          : <Dash />;
       case 'finalGrade': return <TextCell value={m.finalGrade} />;
       case 'actions':
         /* 고칠 수 없는 사람의 행 메뉴는 «수정 · 조직 배정»뿐이다(나머지 항목은 모두 canEdit 일 때만) — 그 둘을 빼면 ⋯ 도 없다 */
@@ -5237,6 +5275,35 @@ function EmployeesListView({
           )}
         </div>
         <div className="admin-emp-toolbar-actions">
+          {/* 법인 — 고른 법인을 주 법인으로 둔 사람만 · 아래 체크로 겸직까지(pivit-work PW-3940 · admin-spec §3.2-F «전체 구성원 목록 필터») */}
+          {legalEntities && (
+            <FilterDropdown
+              testId="list-filter-legalEntity"
+              label={labels.filters.legalEntity}
+              value={entityF === LIST_ALL ? ALL : entityF}
+              options={[
+                { id: ALL, label: labels.filters.legalEntityAll },
+                ...legalEntities.list.map((e) => ({ id: e.id, label: e.name })),
+              ]}
+              onChange={(v) => {
+                setEntityF(v === ALL ? LIST_ALL : v);
+                if (v === ALL) setEntityConcurrent(false);
+                setPage(1);
+              }}
+              searchable={legalEntities.list.length >= 10}
+              searchLabels={filterSearch}
+              footer={(
+                <Checkbox
+                  className="admin-emp-select-check admin-emp-select-foot"
+                  checked={entityConcurrent}
+                  disabled={entityF === LIST_ALL}
+                  onChange={(e) => { setEntityConcurrent(e.target.checked); setPage(1); }}
+                  label={labels.filters.legalEntityConcurrent}
+                  data-testid="list-filter-legalEntity-concurrent"
+                />
+              )}
+            />
+          )}
           {/* 「일괄 처리 (N)」 은 표 바로 위 선택 바로 옮겼다 (PW-3188 · §3.1-G-2 «일괄 처리»). */}
           <ColumnMenu cols={optionalForMenu} value={optCols} onChange={setOptCols} labels={labels} filterableIds={filterableColIds} />
           {/* 「⚙ 컬럼」 과 「CSV 업로드」 **사이**다(정책 §2-1) — 업로드와 방향이
@@ -5863,6 +5930,8 @@ const PANEL_PATCH_FIELDS = [
   'middleName', 'nameEn', 'workDesk', 'officePhone', 'hrbpId',
   // pivit-work PW-3618 — 내부 추천인(admin-spec §3.2.2)
   'referrerId',
+  // pivit-work PW-3940 — 주 법인(admin-spec §3.2-F) · 빈 값은 «소속 조직 따라»
+  'primaryLegalEntityId',
   // PW-2600 — 층 · 자리 유형 (admin-spec §3.2.5)
   'workFloor', 'seatType',
 ];
@@ -5886,7 +5955,7 @@ const PANEL_ROLE_OPTIONS = ['admin', 'member'];
  */
 const APPOINTMENT_PANEL_FIELDS = [
   'jobFamily', 'jobTitle', 'jobDuty', 'jobPosition', 'jobLevel', 'jobRank',
-  'employmentType', 'workCountry', 'workLocation', 'ftePercent', 'jobCategory',
+  'employmentType', 'workCountry', 'workLocation', 'ftePercent', 'jobCategory', 'primaryLegalEntityId',
   // 직함은 뺐다 — 발령 칸이 아니라 고치면 바로 바뀐다(PW-3189 · admin-spec §3.1-G-3 «구성원 상세»).
 ];
 
@@ -6667,6 +6736,8 @@ function EmployeesEditPanel({
   hrbpOptions,
   /* 내부 추천인 후보 `[{ value, label, disabled? }]` (pivit-work PW-3618) — 담당 HRBP 와 같은 모양. `disabled` 는 퇴사자이고
      후보에 서지 않는다(지금 값일 때만 그 이름으로 남는다). `referrerOptionsFailed` 면 칸을 잠그고 [다시 시도](E27). */
+  /* 법인(pivit-work PW-3940) — `AdminEmployeesCanvas` 의 `legalEntities` 그대로 */
+  legalEntities,
   referrerOptions, referrerOptionsFailed = false, onRetryReferrerOptions,
   canViewSalary, onLoadSalaryHistory, onAddSalaryHistory,
   /* 회사 «기본 통화» — 보상 이력 창 통화 칸의 시작값 (W69). 미주입이면 KRW. */
@@ -6755,7 +6826,9 @@ function EmployeesEditPanel({
   /* 팝업에서 고른 소속 — [저장] 전까지 보류한다. 묶음이 꺼져 있으면 쓰지 않는다(팝업이 바로 저장). */
   const [pendingAffil, setPendingAffil] = useState(null);
   /* 묶음 입력 — 창을 닫을 때까지 남는다(정책서 §구성원 창). 칸을 되돌려 묶음이 사라져도 지우지 않는다. */
-  const [apptDate, setApptDate] = useState(today || '');
+  /* 발령의 «오늘» — 그 사람 주 법인 시각의 날짜(pivit-work PW-3940 · admin-spec §3.2-F «적용일»). 법인이 하나면 종전 값 */
+  const apptToday = member?.appointmentToday || today;
+  const [apptDate, setApptDate] = useState(apptToday || '');
   const [apptType, setApptType] = useState('');
   const [apptReason, setApptReason] = useState('');
   /* 불러온 발령안의 토큰과 «임시저장한 뒤 바뀐» 칸 (PW-2349 · §6-4) */
@@ -6882,7 +6955,7 @@ function EmployeesEditPanel({
     setDraft(member);
     setPickerOpen(false);
     setPendingAffil(null);
-    setApptDate(today || '');
+    setApptDate(apptToday || '');
     setApptType('');
     setApptReason('');
     setIdentity(null);
@@ -7329,6 +7402,22 @@ function EmployeesEditPanel({
   const retainedIds = retainedOrgIds(member, pickerSelectedIds);
   const primaryEntry = primaryUnitId ? findOrgEntry(orgTree, primaryUnitId) : null;
 
+  /* 주 법인(pivit-work PW-3940 · admin-spec §3.2-F) — 법인이 하나뿐인 회사에는 칸도 줄도 없다.
+     고른 소속이 아직 저장 전이면 그 소속의 법인을 따라간다. */
+  const entityOn = Boolean(legalEntities && member.legalEntity);
+  const entityOfUnit = (id) => (id && legalEntities?.unitEntity?.[id]) || legalEntities?.hqId;
+  const entityName = (id) => legalEntities?.list.find((e) => e.id === id)?.name ?? '';
+  const entityPick = draft.primaryLegalEntityId || '';
+  const entityPickChanged = entityOn && entityPick !== (member.primaryLegalEntityId || '');
+  const unitEntityId = entityOn && affilChanged ? entityOfUnit(primaryUnitId) : member.legalEntity?.unitEntityId;
+  const entityAfterId = entityPick || unitEntityId;
+  /* 법인이 실제로 바뀔 때만 발령이다 — «따로 정함» 표시만 붙거나 풀리면 그냥 저장한다 */
+  const entityChanged = entityOn && entityAfterId !== member.legalEntity.id;
+  const entityFollowed = entityChanged && affilChanged && !entityPickChanged;
+  const concurrentEntityNames = !entityOn ? [] : [...new Set(
+    selectedIds.filter((id) => id !== primaryUnitId).map(entityOfUnit),
+  )].filter((id) => id !== entityAfterId).map(entityName).filter(Boolean);
+
   /* 지금 고른 상태가 데리고 오는 날짜 칸 (§3.2.1). `active` 는 빈 배열이라 아무것도
      안 뜬다 — 「추가 필드 없음」 이 그 상태의 규정이다. */
   const dateFields = (STATUS_DATE_FIELDS[draft.employmentStatus] || []).filter(
@@ -7554,10 +7643,11 @@ function EmployeesEditPanel({
 
   /* 「발령으로 남습니다」 묶음 (PW-2034) — 발령 칸이 저장값과 다를 때만 뜬다. */
   const fieldLabelKey = (key) =>
-    PANEL_FIELD_GROUPS.flatMap((g) => g.fields).find((f) => f.key === key)?.labelKey;
+    key === 'primaryLegalEntityId' ? 'legalEntity' : PANEL_FIELD_GROUPS.flatMap((g) => g.fields).find((f) => f.key === key)?.labelKey;
   const apptChanges = appointmentWired
     ? APPOINTMENT_PANEL_FIELDS
       .filter((f) => String(draft[f] ?? '') !== String(member[f] ?? ''))
+      .filter((f) => f !== 'primaryLegalEntityId' || entityChanged)
       .map((f) => ({ field: f, before: member[f] ?? '', after: draft[f] ?? '' }))
     : [];
   const showAppointment = appointmentWired && (apptChanges.length > 0 || affilChanged);
@@ -7574,11 +7664,12 @@ function EmployeesEditPanel({
   const autoApptType = apptChanges.length > 0 && !firstLevelFill ? (inferAppointmentType?.(apptChanges) ?? '') : '';
   const effectiveApptType = affilOnly ? 'transfer' : (apptType || autoApptType);
   const apptTypeMissing = showAppointment && !affilOnly && !firstLevelFill && !effectiveApptType;
-  const apptScheduled = Boolean(today) && apptDate > today;
+  const apptScheduled = Boolean(apptToday) && apptDate > apptToday;
   const unitNames = (ids) => ids.map((id) => findOrgEntry(orgTree, id)?.name || id);
   const affilBeforeText = savedSelectedIds.length > 0 ? unitNames(savedSelectedIds).join(' · ') : labels.panel.appointment.unassigned;
   const affilAfterText = selectedIds.length > 0 ? unitNames(selectedIds).join(' · ') : labels.panel.appointment.unassigned;
-  const apptValueText = (field, v) => {
+  const apptValueText = (field, v, after = false) => {
+    if (field === 'primaryLegalEntityId') return entityName(v || (after ? unitEntityId : member.legalEntity?.unitEntityId));
     if (v === '' || v == null) return labels.panel.none;
     // 이름이 없는 값은 그대로 — 직군 «미분류»·이름을 바꾼 선택지만 바뀐다
     return axisValueLabel(valueLabels, field, v) ?? String(v);
@@ -7620,8 +7711,11 @@ function EmployeesEditPanel({
       field: c.field,
       label: labels.panel[fieldLabelKey(c.field)] || c.field,
       before: apptValueText(c.field, c.before),
-      after: apptValueText(c.field, c.after),
+      after: apptValueText(c.field, c.after, true),
     })),
+    ...(entityFollowed
+      ? [{ field: 'primaryLegalEntityId', label: labels.panel.legalEntity, before: member.legalEntity.name, after: entityName(entityAfterId) }]
+      : []),
   ];
 
   /* «수정» — 소속을 먼저, 그다음 칸. 거절은 되던져 확인 창이 사유를 보인다(정책 §4 «수정 실패»). */
@@ -7950,6 +8044,15 @@ function EmployeesEditPanel({
         </span>
       )}
     </DetailReadField>
+    {entityOn && (
+      <DetailReadField label={labels.panel.legalEntity} full testId="employees-panel-legalEntity">
+        {member.legalEntity.name}
+        <span className="admin-emp-entity-source">{member.legalEntity.pinned ? labels.panel.legalEntityPinned : labels.panel.legalEntityFollows}</span>
+      </DetailReadField>
+    )}
+    {concurrentEntityNames.length > 0 && (
+      <DetailReadField label={labels.panel.legalEntityConcurrent} full testId="employees-panel-legalEntity-concurrent" value={concurrentEntityNames.join(', ')} />
+    )}
   </div>
   </>) : (<>
   <SectionLabel>{labels.panel.orgAssign}</SectionLabel>
@@ -7993,6 +8096,25 @@ function EmployeesEditPanel({
       />
     )}
   </div>
+  {entityOn && (
+    <FormField className="admin-emp-field" labelClassName="admin-emp-field-label" label={labels.panel.legalEntity}>
+      <Select
+        className="admin-emp-input"
+        value={entityPick}
+        disabled={!canEdit}
+        onChange={(e) => set('primaryLegalEntityId', e.target.value)}
+        data-testid="employees-panel-legalEntity"
+      >
+        <option value="">{fill(labels.panel.legalEntityFollow, { name: entityName(unitEntityId) })}</option>
+        {legalEntities.list.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
+      </Select>
+      {concurrentEntityNames.length > 0 && (
+        <span className="admin-emp-manager-note" data-testid="employees-panel-legalEntity-concurrent">
+          {labels.panel.legalEntityConcurrent} {concurrentEntityNames.join(', ')}
+        </span>
+      )}
+    </FormField>
+  )}
   </>);
 
   const squadCell = Array.isArray(squadOptions) && (
@@ -9292,7 +9414,7 @@ function EmployeesEditPanel({
                   {labels.panel[fieldLabelKey(c.field)] || c.field}{' '}
                   <span className="admin-emp-hist-before">{apptValueText(c.field, c.before)}</span>
                   {' → '}
-                  <span className="admin-emp-hist-after">{apptValueText(c.field, c.after)}</span>
+                  <span className="admin-emp-hist-after">{apptValueText(c.field, c.after, true)}</span>
                   {staleNotes[c.field] != null && (
                     <div className="admin-emp-panel-appointment-warn" data-testid={`employees-panel-draft-stale-${c.field}`}>
                       {labels.panel.appointment.staleAfterDraft(apptValueText(c.field, staleNotes[c.field]))}
@@ -9300,6 +9422,15 @@ function EmployeesEditPanel({
                   )}
                 </div>
               ))}
+              {/* 소속을 따라 주 법인도 바뀐다 — 따로 낸 발령이 아니라 이 소속이동에 함께 적힌다(pivit-work PW-3940) */}
+              {entityFollowed && (
+                <div data-testid="employees-panel-appointment-legalEntity">
+                  {labels.panel.legalEntity}{' '}
+                  <span className="admin-emp-hist-before">{member.legalEntity.name}</span>
+                  {' → '}
+                  <span className="admin-emp-hist-after">{entityName(entityAfterId)}</span>
+                </div>
+              )}
             </div>
             <div className="admin-emp-field-group">
               <FormField className="admin-emp-field" labelClassName="admin-emp-field-label" label={labels.panel.appointment.effectiveDate}>
@@ -9747,6 +9878,7 @@ export default function AdminEmployeesCanvas({
   /** 담당 HRBP 후보 `[{ value: userId, label, disabled? }]` — 편집 패널의 «담당 HRBP» 칸 (PW-1345). */
   hrbpOptions,
   /** 내부 추천인 후보 · 불러오기 실패 · [다시 시도] — 편집 패널의 «내부 추천인» 칸 (pivit-work PW-3618). */
+  legalEntities,
   referrerOptions,
   referrerOptionsFailed,
   onRetryReferrerOptions,
@@ -10158,6 +10290,7 @@ export default function AdminEmployeesCanvas({
             buildingOptions={buildingOptions ?? EMPTY_ARRAY}
             workLocationOptions={fieldOptions?.workLocation ?? EMPTY_ARRAY}
             hrbpOptions={hrbpOptions ?? EMPTY_ARRAY}
+            legalEntities={legalEntities}
             referrerOptions={referrerOptions === null ? null : referrerOptions ?? EMPTY_ARRAY}
             referrerOptionsFailed={!!referrerOptionsFailed}
             onRetryReferrerOptions={onRetryReferrerOptions}
@@ -10255,6 +10388,7 @@ export default function AdminEmployeesCanvas({
             jobAxis={jobAxis}
             valueLabels={valueLabels}
             canViewSalary={canViewSalary}
+            legalEntities={legalEntities}
             referrerHidden={referrerOptions === null}
             clockInColumn={clockInColumn}
             managerCandidates={managerCandidates}

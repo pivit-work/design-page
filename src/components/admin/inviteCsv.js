@@ -61,7 +61,7 @@ export const INVITE_CSV_MAX_ROWS = 500;
  *  · `masked`  🔒 표에서 값을 가린다(연봉 — 기획서 탭 4 T3 규칙)
  *  · `sticky`  표 왼쪽에 고정(이메일·이름 — 가로로 밀어도 누구 줄인지 보이게)
  *  · `width`   표 칸 폭(px)
- *  · `conditional: 'jobCategory'` 직종을 켠 회사만 받는다(PW-644)
+ *  · `conditional: 'jobCategory'` 직종을 켠 회사만 받는다(PW-644) · `'legalEntity'` 법인이 둘 이상인 회사만(PW-3940)
  */
 export const INVITE_CSV_COLUMNS = [
   // 신원
@@ -107,6 +107,8 @@ export const INVITE_CSV_COLUMNS = [
   // 조직 — «조직»·«조직장 여부»는 다른 인사 서비스(플렉스) 내보내기 열 이름이다(pivit-work PW-3675)
   { key: 'orgPath', labelKey: 'csvColOrgPath', width: 220, aliases: ['team', '팀', '소속팀', '조직'], legacyHeaders: ['조직경로', 'Team path'] },
   { key: 'primaryPath', labelKey: 'csvColPrimaryPath', width: 160 },
+  // 주 법인(pivit-work PW-3940 · admin-spec §3.2-F) — 법인이 둘 이상인 회사의 구성원 CSV 업로드만 받는다(초대 CSV 는 받지 않는다)
+  { key: 'legalEntity', labelKey: 'csvColLegalEntity', conditional: 'legalEntity', width: 140 },
   { key: 'squad', labelKey: 'csvColSquad', kind: 'list', width: 140 },
   { key: 'hrbpEmail', labelKey: 'csvColHrbp', kind: 'email', width: 190 },
   // 내부 추천인(pivit-work PW-3618 · 초대 정책 탭 4 «⑦ 더한 1열») — 틀린 값은 그 칸만 빼고 행은 보낸다(`inviteCsvNotes`)
@@ -185,11 +187,12 @@ export const INVITE_CSV_COLUMNS = [
  * 이 회사가 받는 열 — 직종을 끈 회사는 직종 열이 없다(PW-644).
  * 층 · 자리 유형은 앱이 회사 자산을 켠 곳에서만 받는다(`seatFieldsEnabled` · pivit-work PW-2834). 기본은 받는다.
  */
-export function inviteCsvColumns({ jobCategoryEnabled = false, seatFieldsEnabled = true } = {}) {
+export function inviteCsvColumns({ jobCategoryEnabled = false, seatFieldsEnabled = true, legalEntitiesEnabled = false } = {}) {
   return INVITE_CSV_COLUMNS.filter(
     (c) =>
       (c.conditional !== 'jobCategory' || jobCategoryEnabled) &&
-      (c.conditional !== 'seat' || seatFieldsEnabled),
+      (c.conditional !== 'seat' || seatFieldsEnabled) &&
+      (c.conditional !== 'legalEntity' || legalEntitiesEnabled),
   );
 }
 
@@ -358,6 +361,7 @@ export const INVITE_CSV_DEFAULT_LABELS = {
   csvColJobPosition: '직책',
   csvColOrgPath: '소속',
   csvColPrimaryPath: '주소속',
+  csvColLegalEntity: '주 법인',
   csvColSquad: '스쿼드',
   csvColManager: '상급자(이메일)',
   csvColLeader: '조직장(예약)',
