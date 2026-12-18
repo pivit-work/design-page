@@ -32,6 +32,8 @@ import assetUrl from '../shared/assetUrl.js';
  *   formError   칸 하나에 묶이지 않는 오류(회사 정지·안내 메일 링크 거절 등) — 비밀번호 칸 아래, 칸 오류와 같은 글씨
  *   warning     남은 시도 횟수 같은 경고 한 줄 — formError 아래
  *   disabled    잠긴 동안 칸·[로그인]·[Google로 로그인]을 끈다
+ *   fluid       true 면 휴대폰 폭에서도 화면에 맞춘다(LoginShell fluid 그대로 — 1280 이상 · 480 이상은 같다).
+ *               안드로이드 앱이 처음 여는 로그인 화면에서 칸·[로그인]이 화면 밖으로 밀렸다(pivit-work PW-3428)
  */
 const DEFAULT_LABELS = {
   modeLogin: '로그인',
@@ -72,6 +74,7 @@ export default function LoginCanvas({
   formError,
   warning,
   disabled = false,
+  fluid = false,
   /**
    * 1단계(이메일·비밀번호) 대신 카드에 그릴 몸통 — 2단계 인증 코드 입력처럼 카드 내용만 바뀌는 단계
    * (pivit-work PW-682 · 로그인 정책 §2 «카드 내용이 바뀐다»). 주면 1단계 아래 링크 줄도 감춘다(§2 «1단계일 때»).
@@ -82,6 +85,7 @@ export default function LoginCanvas({
 
   return (
     <LoginShell
+      fluid={fluid}
       baseUrl={baseUrl}
       mode={mode}
       onModeChange={onModeChange}
