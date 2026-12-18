@@ -1036,6 +1036,14 @@
   /* 20행이 이 높이보다 짧으면 세로 막대는 아예 안 생긴다 — 늘 잘리는 게 아니다. */
   min-height: 200px;
 }
+/* 맥 크롬에서도 늘 보이는 10px 막대 — 명단 표(roster-table.css)는 줄 수로 높이를 맞춘 표의 마지막 줄이 잘려 scroll="both" 전체에는 걸지 않는다.
+   이 표는 높이를 화면에 맞추므로 막대가 줄을 가리지 않는다 (pivit-work PW-3900). */
+@supports selector(::-webkit-scrollbar) {
+  .rt-scroll.is-scroll-both.admin-emp-table-wrap {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+}
 /* 행 선택 체크박스 (PW-608). 칸이 40px 이라 좌우 여백을 줄여 체크박스가 이름 칸을
    밀지 않게 한다. 소속 셀이 겸직으로 두꺼워져도 체크박스는 **첫 줄**에 붙는다 —
    다른 셀의 `vertical-align: top` 규칙과 같은 이유다(§3.1 겸직 표기). */

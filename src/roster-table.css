@@ -52,7 +52,7 @@
    (밀 때만 잠깐 뜨는 두께 0 막대)로 돌아간다 — 위 Firefox 짝 줄과 전역 `*` 의 thin 이 «늘 보이게»를 지웠다.
    ::-webkit-scrollbar 를 그리는 브라우저에서는 두 값을 auto 로 되돌려 10px 막대를 살린다(PW-3492 연차 정책 목록 — 표 아래 막대 0px).
    Firefox 는 이 선택자를 몰라 위 thin 그대로다. 세로로도 넘기는 틀(is-scroll-both)은 넣지 않는다 — 10px 막대가 늘 자리를 먹어
-   줄 수로 높이를 맞춘 표(FrameTable)의 마지막 줄이 잘린다. */
+   줄 수로 높이를 맞춘 표(FrameTable)의 마지막 줄이 잘린다. 높이를 화면에 맞추는 구성원 목록만 admin.css 가 따로 건다(PW-3900). */
 @supports selector(::-webkit-scrollbar) {
   .rt-scroll.is-scroll-x {
     scrollbar-width: auto;
