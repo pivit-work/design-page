@@ -1251,6 +1251,12 @@ export default function BillingPlansCanvas({
    * (재직 · 수습 · 연간만 + 잡아 둔 초대)을 넘긴다. 스테퍼가 결제할 좌석 수가 되고 [−]는 이 값에서 꺼진다. null 이면 종전 미리보기.
    */
   seatFloor = null,
+  /**
+   * 좌석을 세는 청구 주기(pivit-work PW-4018 · spec-billing §2.2-C (9)) — 결제할 수 있는 협의 견적이 있으면 앱이 **견적의 청구 주기**를
+   * 넘긴다. 좌석 칸 안내 띠 · 툴팁 문장(«첫 달 요금» / «연간 결제»)이 토글 대신 이 주기를 따른다. 좌석 수(seatFloor · seats)는 앱이
+   * 같은 주기로 세어 넘긴다 — 견적 카드 «결제 시 N좌석» · 예상 청구액 · 상한 초과가 한 값이 된다. 토글은 정가 카드 가격만 바꾼다. null 이면 토글 주기.
+   */
+  seatInterval = null,
   onIntervalChange,
   onSeatsChange,
   onSelectPlanUpgrade = () => {},
@@ -1421,7 +1427,7 @@ export default function BillingPlansCanvas({
   // 새 결제(pivit-work PW-3731 · spec-billing §2.2-C) — 앱이 하한(등록 좌석)을 넘기면
   // 이 값은 미리보기가 아니라 결제할 좌석 수다. 하한 아래로는 고를 수 없고, 비교 기준도 재직 인원이 아니라 등록 좌석이다.
   const seatPick = seatFloor != null;
-  const pickMonthly = interval === 'monthly';
+  const pickMonthly = (seatInterval ?? interval) === 'monthly';
   const seatMin = seatPick ? Math.max(1, seatFloor) : 1;
   const seatBase = seatPick ? seatMin : activeSeats;
   const seats = Math.max(seatMin, onSeatsChange ? (seatsProp ?? seatBase) : seatsState);
