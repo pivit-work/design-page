@@ -7160,7 +7160,7 @@ export default function EvalCycleWizard({
     e.exclusionType === 'manual'
       ? L.targetManualExclude
       : e.exclusionType === 'employment_type'
-        ? fill(L.targetReasonEmploymentType, { value: e.exclFieldValue ?? '' })
+        ? fill(L.targetReasonEmploymentType, { value: optionName('employmentType', e.exclFieldValue ?? '') })
         : (L[`exclusionType_${e.exclusionType}`] ?? e.exclusionType);
   /* [PW-1872] 되돌린 사람의 원래 제외 사유 — 배지에 마우스를 올리면 보인다. 규칙이 바뀌어 더는
      걸리지 않으면 사유가 없으므로 말풍선도 달지 않는다. */
@@ -7875,7 +7875,7 @@ export default function EvalCycleWizard({
     [c.jobLevel, c.employmentType]
       .filter(Boolean)
       .map((v, i) => {
-        if (i !== 0) return v;
+        if (v === c.employmentType && i === (c.jobLevel ? 1 : 0)) return optionName('employmentType', v);
         const name = optionName('jobLevel', v);
         return isInactiveValue('jobLevel', v) ? `${name} ${L.targetInactiveSuffix}` : name;
       })
@@ -11995,7 +11995,7 @@ export default function EvalCycleWizard({
                               key={v}
                               checked={employmentTypeValues.includes(v)}
                               disabled={targetAddLocked}
-                              label={v}
+                              label={optionName('employmentType', v)}
                               onChange={() =>
                                 setEmploymentTypeValues((prev) =>
                                   prev.includes(v)
