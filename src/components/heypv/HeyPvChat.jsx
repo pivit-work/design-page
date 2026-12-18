@@ -16,7 +16,7 @@ import useDismissLayer from '../shared/useDismissLayer.js';
  *       card: { header, sections: [{ title, rows: [{ label, sub, value, bar }], text }], cannot: [{ what, why }], docs: [{ name, uploadedAt }] }
  *     answer.secure: { mark } — 얼굴 확인 뒤 보인 연봉 · 평가(§4-2) — 카드 위에 «{대표 이름} · {날짜 시각}»을 옅게 깐다(spec CA40)
  *     turn.hidden — 10초가 지나 secret 값을 «가려짐»으로 · [다시 보기]는 onReveal(turn.id)
- *     card.links: [{ label, path }] — 카드 맨 아래 [{화면}에서 보기](chat.policy §4-7 ⑥ · E14 · E17) · 누르면 onOpenLink(path)
+ *     PALBIT 웹 화면으로 넘어가는 [{화면}에서 보기]는 카드에 두지 않는다(spec CA41 ② · PW-4021)
  *   listening: null | { transcript }  — 듣기 창(§2-2)
  *   verify: null | { state: 'ask' | 'checking' | 'no_passkey' } — 얼굴 확인 창(§2-3 · E21)
  *     onVerify · onVerifyCancel · onRegisterPasskey
@@ -148,9 +148,8 @@ function SecureMark({ mark }) {
   );
 }
 
-function Card({ card, labels, secure = null, hidden = false, onReveal = () => {}, onOpenLink = () => {} }) {
+function Card({ card, labels, secure = null, hidden = false, onReveal = () => {} }) {
   const sections = card.sections || [];
-  const links = card.links || [];
   const hasSecret = sections.some((s) => s.secret || (s.rows || []).some((r) => r.secret));
   const cannot = card.cannot || [];
   const docs = card.docs || [];
@@ -192,18 +191,11 @@ function Card({ card, labels, secure = null, hidden = false, onReveal = () => {}
           ))}
         </section>
       )}
-      {links.length > 0 && (
-        <section data-testid="heypv-card-links" style={{ ...sec, display: 'flex', flexWrap: 'wrap', gap: 'var(--spacing-sm)' }}>
-          {links.map((l) => (
-            <Button key={l.path} variant="secondary" size="sm" onClick={() => onOpenLink(l.path)}>{l.label}</Button>
-          ))}
-        </section>
-      )}
     </div>
   );
 }
 
-function Turn({ turn, labels, onFollowUp, onPick, onRetry, onReveal, onOpenLink }) {
+function Turn({ turn, labels, onFollowUp, onPick, onRetry, onReveal }) {
   const shown = turn.reveal == null ? turn.question : turn.question.slice(0, turn.reveal);
   const a = turn.answer;
   return (
@@ -236,7 +228,7 @@ function Turn({ turn, labels, onFollowUp, onPick, onRetry, onReveal, onOpenLink 
               ))}
             </div>
           )}
-          {a.card && <Card card={a.card} labels={labels} secure={a.secure || null} hidden={!!turn.hidden} onReveal={() => onReveal(turn.id)} onOpenLink={onOpenLink} />}
+          {a.card && <Card card={a.card} labels={labels} secure={a.secure || null} hidden={!!turn.hidden} onReveal={() => onReveal(turn.id)} />}
           {a.sources && a.sources.length > 0 && (
             <div data-testid="heypv-sources" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--spacing-xs)', marginTop: 'var(--spacing-md)', fontSize: 'var(--font-size-text-xs)', color: 'var(--text-secondary)' }}>
               {a.sources.map((s) => (
@@ -282,7 +274,6 @@ export default function HeyPvChat({
   onRetry = () => {},
   onMode = () => {},
   onReveal = () => {},
-  onOpenLink = () => {},
   onVerify = () => {},
   onVerifyCancel = () => {},
   onRegisterPasskey = () => {},
@@ -330,7 +321,7 @@ export default function HeyPvChat({
       )}
       <main ref={bodyRef} data-testid="heypv-chat-body" style={{ flex: 1, overflowY: 'auto', padding: '0 var(--spacing-xl)' }}>
         {turns.map((turn) => (
-          <Turn key={turn.id} turn={turn} labels={labels} onFollowUp={onFollowUp} onPick={onPick} onRetry={onRetry} onReveal={onReveal} onOpenLink={onOpenLink} />
+          <Turn key={turn.id} turn={turn} labels={labels} onFollowUp={onFollowUp} onPick={onPick} onRetry={onRetry} onReveal={onReveal} />
         ))}
       </main>
       <footer style={{ padding: 'var(--spacing-md) var(--spacing-xl) var(--spacing-xl)', borderTop: '1px solid var(--border-secondary)' }}>

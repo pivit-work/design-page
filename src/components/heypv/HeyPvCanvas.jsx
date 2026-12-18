@@ -13,10 +13,19 @@ import HeyPvChat from './HeyPvChat.jsx';
  * 화면 갈래(`view`):
  *   loading · failed(불러오기 실패 → [다시 시도]) · notCeo(대표가 아님) · notContracted(계약에 없음 · 끝남 · 동의 전)
  *   · impersonated(운영자 «대신 로그인» — 대표 한 명만 · CA2) · home(첫 화면) · chat(대화 · HeyPvChat) · settings(설정)
+ *   · enroll(로그인 때 2단계 인증을 등록해야 함 — [패스키 등록] · [로그아웃]) · enrollUnsupported(패스키를 못 쓰는 기기 — [로그아웃]만)
+ *   · appOnly(앱이 없는 기기에서 알림톡 버튼 — 안내 한 줄만)  — 셋 다 spec CA41 ④ ⑤ · PW-4021
+ * 앱 안에는 PALBIT 웹 화면으로 넘어가는 버튼을 두지 않는다(CA41) — 대표가 아님 · 쓰지 않는 회사의 버튼은 [로그아웃].
  */
 const HEY_PV_DEFAULT_LABELS = {
   loading: 'Hey, PV 를 여는 중입니다',
   backToPivit: '피빗으로 돌아가기',
+  logout: '로그아웃',
+  enrollTitle: '2단계 인증을 등록해야 합니다',
+  enrollSub: '이 기기에 패스키를 등록하면 Hey, PV 를 쓸 수 있습니다.',
+  enrollAction: '패스키 등록',
+  enrollUnsupported: '이 기기에서는 패스키를 쓸 수 없습니다. PC 의 PALBIT 내 설정 › 보안에서 인증 앱이나 패스키를 등록한 뒤 다시 로그인해 주세요.',
+  appOnly: '이 알림은 Hey, PV 앱에서 엽니다. 앱이 설치된 휴대폰에서 눌러 주세요.',
   failedTitle: 'Hey, PV 를 열지 못했습니다',
   failedSub: '잠시 뒤 다시 시도해 주세요.',
   retry: '다시 시도',
@@ -94,7 +103,7 @@ function GearIcon() {
 }
 
 /** 열 수 없을 때의 한 화면 — 자물쇠 · 제목 · 설명 · 버튼 하나(home.policy §6). */
-function Locked({ testId, title, sub, actionLabel, onAction }) {
+function Locked({ testId, title, sub, actionLabel, onAction, pending = false, secondaryLabel = null, onSecondary = () => {}, secondaryPending = false, error = null }) {
   return (
     <div data-testid={testId} style={CENTER}>
       <div
@@ -117,8 +126,14 @@ function Locked({ testId, title, sub, actionLabel, onAction }) {
       </h1>
       {sub && <p style={{ ...SUB_TEXT, marginTop: 'var(--spacing-md)' }}>{sub}</p>}
       <div style={{ marginTop: 'var(--spacing-4xl)' }}>
-        <Button variant="primary" onClick={onAction}>{actionLabel}</Button>
+        <Button variant="primary" pending={pending} onClick={onAction}>{actionLabel}</Button>
       </div>
+      {secondaryLabel && (
+        <div style={{ marginTop: 'var(--spacing-md)' }}>
+          <Button variant="ghost" pending={secondaryPending} onClick={onSecondary}>{secondaryLabel}</Button>
+        </div>
+      )}
+      {error && <p role="alert" data-testid="heypv-locked-error" style={{ ...SUB_TEXT, marginTop: 'var(--spacing-md)' }}>{error}</p>}
     </div>
   );
 }
@@ -282,6 +297,10 @@ export default function HeyPvCanvas({
   onRetrySettings = () => {},
   onRetry = () => {},
   onBackToPivit = () => {},
+  onLogout = () => {},
+  logoutPending = false,
+  logoutError = null,
+  onEnroll = () => {},
   onSpeak = () => {},
   onOpenType = () => {},
   chat = {},
@@ -296,13 +315,22 @@ export default function HeyPvCanvas({
         <Locked testId="heypv-failed" title={labels.failedTitle} sub={labels.failedSub} actionLabel={labels.retry} onAction={onRetry} />
       )}
       {view === 'notCeo' && (
-        <Locked testId="heypv-not-ceo" title={labels.notCeoTitle} sub={labels.notCeoSub} actionLabel={labels.backToPivit} onAction={onBackToPivit} />
+        <Locked testId="heypv-not-ceo" title={labels.notCeoTitle} sub={labels.notCeoSub} actionLabel={labels.logout} onAction={onLogout} pending={logoutPending} error={logoutError} />
       )}
       {view === 'impersonated' && (
         <Locked testId="heypv-impersonated" title={labels.notCeoTitle} sub={labels.impersonatedSub} actionLabel={labels.backToPivit} onAction={onBackToPivit} />
       )}
       {view === 'notContracted' && (
-        <Locked testId="heypv-not-contracted" title={labels.notContractedTitle} actionLabel={labels.backToPivit} onAction={onBackToPivit} />
+        <Locked testId="heypv-not-contracted" title={labels.notContractedTitle} actionLabel={labels.logout} onAction={onLogout} pending={logoutPending} error={logoutError} />
+      )}
+      {view === 'enroll' && (
+        <Locked testId="heypv-enroll-required" title={labels.enrollTitle} sub={labels.enrollSub} actionLabel={labels.enrollAction} onAction={onEnroll} secondaryLabel={labels.logout} onSecondary={onLogout} secondaryPending={logoutPending} error={logoutError} />
+      )}
+      {view === 'enrollUnsupported' && (
+        <Locked testId="heypv-enroll-unsupported" title={labels.enrollTitle} sub={labels.enrollUnsupported} actionLabel={labels.logout} onAction={onLogout} pending={logoutPending} error={logoutError} />
+      )}
+      {view === 'appOnly' && (
+        <p data-testid="heypv-app-only" style={{ ...SUB_TEXT, margin: 'auto', padding: '0 var(--spacing-4xl)', textAlign: 'center', color: 'var(--text-primary)', fontSize: 'var(--font-size-text-md)' }}>{labels.appOnly}</p>
       )}
       {view === 'home' && (
         <Home
