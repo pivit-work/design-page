@@ -68,8 +68,8 @@
 /* 법인 지도 — 층 사이 32(.op-grid 4xl) · 카드 사이 10(.op-cities) · 머리 선 → 카드 12 · 넘치면 판 안 가로 스크롤(§7-2) */
 .oe-map-scroll {
   position: relative;
-  /* 안쪽 2 — 고른 판의 2px 테두리가 스크롤 칸 가장자리에서 잘리지 않게. 위는 머리와의 12 를 안팎으로 나눈 값 */
-  margin-top: calc(var(--spacing-lg) - var(--spacing-xxs));
+  /* 안쪽 2 — 고른 판의 2px 테두리가 스크롤 칸 가장자리에서 잘리지 않게. 그만큼 밖으로 당겨 판은 머리 글과 같은 줄에 선다 */
+  margin: calc(var(--spacing-lg) - var(--spacing-xxs)) calc(-1 * var(--spacing-xxs)) 0;
   display: flex; flex-direction: column; gap: var(--spacing-4xl);
   overflow-x: auto;
   padding: var(--spacing-xxs);

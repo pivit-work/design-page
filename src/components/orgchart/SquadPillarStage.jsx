@@ -1364,7 +1364,10 @@ export default function SquadPillarStage({
     const plates = new Set(nodes.filter((n) => !okIds.has(n.id)).map((n) => n.id));
     return { ok, plates, tokens: new Map([...tokens.filter((t) => plates.has(t.squadPlateId)).map((t) => [t.key, DROP_PLATE_FADE]), ...self]) };
   }, [carry, drop.ask, drop.squadById, nodes, tokens, assign]);
-  const fades = [...[...dropMarks.plates].map((id) => `n\t${id}\t${DROP_PLATE_FADE}`), ...[...dropMarks.tokens].map(([key, o]) => `t\t${key}\t${o}`)].join('\n');
+  // 법인을 골랐을 때 다른 법인 사람 .4(정책 §5) — 3D 몸은 SVG 기둥이 아니라 이 값으로 옅어진다
+  const tokenFades = new Map(dropMarks.tokens);
+  if (entityCtx) tokens.forEach((t) => { if (entityCtx.dimOf(t.x.id)) tokenFades.set(t.key, (tokenFades.get(t.key) ?? 1) * 0.4); });
+  const fades = [...[...dropMarks.plates].map((id) => `n\t${id}\t${DROP_PLATE_FADE}`), ...[...tokenFades].map(([key, o]) => `t\t${key}\t${o}`)].join('\n');
 
   // ── 끌기 — 끌어서 옮긴 것은 누른 것으로 치지 않는다 ──
   // 창이 펴지며 그림을 «제자리» 이동으로 올려 둔 채면 스크롤이 0 이어도 그림 위쪽이 판 밖이라 끌어내려도 안 나왔다(PW-3864 리뷰) —
@@ -2005,7 +2008,7 @@ export default function SquadPillarStage({
                       className={`sq-pillar-tag${lead || mine ? '' : ' is-name'}${on ? ' is-lit' : ''}${folded.has(t.key) ? ' is-folded' : ''}${!mine && currentUserId && t.x.id === currentUserId ? ' is-me' : ''}`}
                       data-pillar-tag={t.key}
                       transform={`translate(0 ${(-(lifts.get(t.key) || 0)).toFixed(1)}) scale(${tagK.toFixed(3)})`}
-                      style={{ opacity: (dropMarks.tokens.get(t.key) ?? (matcher ? (on ? 1 : 0.1) : 1)) * (dimOf?.(t.x.id) ? 0.4 : 1), pointerEvents: 'auto' }}
+                      style={{ opacity: (dropMarks.tokens.get(t.key) ?? (matcher ? (on ? 1 : 0.1) : 1)) * (entityCtx?.dimOf(t.x.id) || dimOf?.(t.x.id) ? 0.4 : 1), pointerEvents: 'auto' }}
                     >
                       <Tag tk={t} side={view} name={nameOf(t.x)} mine={mine} L={L} picked={sel?.type === 'person' && sel.id === t.x.id} pickFill={`url(#${pickGradId})`} flat={flat} />
                     </g>

@@ -652,7 +652,7 @@ export default function SquadCanvas({
               className="sq-add-item"
               onClick={() => assign(sq.id, it.userId)}
             >
-              {addItemAvatar(n)}
+              {addItemAvatar(n, entityCtx ? 32 : undefined)}
               {/* 법인이 둘 이상인 회사는 아래 후보 줄처럼 이름 · 설명을 두 줄로 — 딱지가 붙으면 설명이 중간에서 꺾인다 */}
               <div className={entityCtx ? 'sq-add-text' : undefined}>
                 {entityCtx?.badgeOf(it.userId) ? (
