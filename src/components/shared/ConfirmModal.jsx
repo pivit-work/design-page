@@ -101,7 +101,8 @@ export default function ConfirmModal({
       if (all[all.length - 1] !== overlayRef.current) return;
       if (isEnterKey(e)) {
         // 여는 버튼에서 Enter 를 누른 채 되풀이되면(e.repeat) 처음 초점인 [취소] 가 바로 눌려 창이 열리자마자 닫힌다 (pivit-work PW-3952)
-        if (e.repeat) { e.preventDefault(); e.stopImmediatePropagation(); }
+        // 초점이 창 안 단추일 때만 — 글칸에서 Enter 를 누른 채 줄을 여럿 넣는 것은 막지 않는다
+        if (e.repeat && document.activeElement?.tagName === 'BUTTON') { e.preventDefault(); e.stopImmediatePropagation(); }
         return;
       }
       if (e.key === 'Tab') {
@@ -130,7 +131,7 @@ export default function ConfirmModal({
 
   // 창 안 버튼도 연달아 누른 두 번째(detail ≥ 2)는 받지 않는다 — 창을 연 버튼 자리에 창 안 [삭제]·[취소] 가 오면 두 번째 누름이
   // 그 버튼을 바로 눌러 버린다 (pivit-work PW-3952). 첫 누름(detail 1)과 키보드(detail 0)는 그대로다.
-  const once = (fn) => (e) => { if (e.detail > 1) return; fn?.(e); };
+  const once = (fn) => (e) => (e.detail > 1 ? undefined : fn?.(e));
 
   return createPortal(
     <div
@@ -141,6 +142,8 @@ export default function ConfirmModal({
         // 창을 여는 버튼을 빠르게 두 번 누르면 첫 누름에 열린 막이 두 번째 누름을 받는다 — 연달아 누른 두 번째부터(detail ≥ 2)는
         // 막 누르기로 치지 않는다. 안 그러면 창이 열리자마자 닫힌다 (pivit-work PW-3952 · 보상 기준표 [CSV 내려받기])
         if (e.detail > 1) return;
+        // 확인이 처리되는 동안(busy)에는 막으로도 닫지 않는다 — 닫기 X·[취소]·Esc 와 같다. 닫혀도 일은 끝까지 가서 «취소한 줄» 알게 된다 (PW-3952)
+        if (live.current.busy) return;
         onCancel?.(e);
       }}
       data-testid="confirm-dialog-overlay"
