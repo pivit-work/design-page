@@ -26,9 +26,11 @@ const NOT_HOOKED = new Set([
   'FieldError', 'StatusBadge', 'Tooltip', 'Fragment',
   'SignupChoices', 'MonthWheelField', // 버튼 묶음 · 버튼으로 여는 달 고르기
 ])
+// 안에 칸을 여럿 그리는 묶음 부품 — 둘로 센다
+const MANY = new Set(['StudioCondRows', 'ApprovalFormEditorItems'])
 const HTML_FIELD = new Set(['input', 'textarea', 'select'])
 // FormField 와 그것을 그대로 감싼 틀(label·group 을 넘긴다) — 틀 안쪽은 {children} 이라 부르는 자리에서 센다
-const FIELD_FRAMES = new Set(['FormField', 'SignupField', 'RecordField'])
+const FIELD_FRAMES = new Set(['FormField', 'SignupField', 'RecordField', 'MRow'])
 
 const nameOf = (el) => {
   const n = el.openingElement.name
@@ -65,6 +67,8 @@ function census(node, acc = { hooked: 0, unknown: false }) {
       if (HOOKED.has(name)) {
         // 자기 id 를 직접 받은 칸은 FormField 의 id 를 쓰지 않는다
         if (!attr(open, 'id')) acc.hooked += 1
+      } else if (MANY.has(name)) {
+        acc.hooked += 2
       } else if (HTML_FIELD.has(name)) {
         const type = attr(open, 'type')
         const hidden = type && type.value && type.value.type === 'Literal' && ['hidden', 'file'].includes(type.value.value)

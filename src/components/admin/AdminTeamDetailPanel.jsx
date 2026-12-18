@@ -302,7 +302,12 @@ export default function AdminTeamDetailPanel({
 
       {/* 설명 */}
       <div className="tm-section">
-        <label className="tm-section-label" htmlFor={descriptionId}>{labels.description}</label>
+        {/* 고치는 칸은 커서를 잃으면 저장하고 닫힌다 — 이름표를 눌러도 커서를 잃지 않게 막는다 (PW-3897) */}
+        <label
+          className="tm-section-label"
+          htmlFor={descriptionId}
+          onMouseDown={(e) => { if (editingDescription) e.preventDefault(); }}
+        >{labels.description}</label>
         {editingDescription ? (
           <textarea
             id={descriptionId}

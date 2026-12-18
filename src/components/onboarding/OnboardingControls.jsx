@@ -1,4 +1,4 @@
-import { forwardRef, useLayoutEffect, useRef, useState } from 'react';
+import { forwardRef, useLayoutEffect, useRef, useState, useId } from 'react';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import { OnbCloseIcon, OnbGoogleLogo, OnbSpinner } from './onboardingIcons.jsx';
 import Select from '../shared/Select.jsx';
@@ -44,18 +44,24 @@ export function OnbField({
   testId,
 }) {
   const look = useOnbLoginLook();
+  // htmlFor 가 없으면 칸 하나가 아니라 고르기 묶음(카드·칩·시각 두 칸)이다 — 이름표를 같은 class 의 묶음 이름으로 단다 (PW-3897)
+  const groupLabelId = useId();
+  const isGroup = !!label && !htmlFor;
+  const LabelTag = isGroup ? 'span' : 'label';
+  const labelProps = isGroup ? { id: groupLabelId } : { htmlFor };
+  const groupProps = isGroup ? { role: 'group', 'aria-labelledby': groupLabelId } : {};
   if (look) {
     const labelNode = label && (
-      <label className="login-label" htmlFor={htmlFor}>
+      <LabelTag className="login-label" {...labelProps}>
         {label}
         {required && <span className="dp-field-required" aria-hidden>*</span>}
         {optionalLabel && <span className="onb-label-opt">{optionalLabel}</span>}
-      </label>
+      </LabelTag>
     );
     // 디자이너 로그인 틀 안 — 디자이너 회원가입 칸 묶음(SignupField: 이름표 12/600 · 아래 12 · 칸 · 칸 오류/안내)의 클래스로 (PW-1815).
     // 안내 글씨 중 경고·성공 색은 디자이너 회원가입에 없어 예전 색 그대로 둔다.
     return (
-      <div className="login-field" data-testid={testId}>
+      <div className="login-field" data-testid={testId} {...groupProps}>
         {/* 이름표 줄 오른쪽 — 디자이너 인증 단계의 [코드 재전송] 자리(SignupField labelExtra · PW-1815). */}
         {labelNode && labelExtra ? <div className="dp-field-label-row">{labelNode}{labelExtra}</div> : labelNode}
         {children}
@@ -74,14 +80,14 @@ export function OnbField({
     );
   }
   const onbLabel = (
-    <label className="onb-label" htmlFor={htmlFor}>
+    <LabelTag className="onb-label" {...labelProps}>
       {label}
       {required && <span className="onb-label-req">*</span>}
       {optionalLabel && <span className="onb-label-opt">{optionalLabel}</span>}
-    </label>
+    </LabelTag>
   );
   return (
-    <div className="onb-field" data-testid={testId}>
+    <div className="onb-field" data-testid={testId} {...groupProps}>
       {label && labelExtra ? (
         <div className="dp-field-label-row">
           {onbLabel}
