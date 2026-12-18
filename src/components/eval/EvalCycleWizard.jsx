@@ -1780,7 +1780,10 @@ function TemplatePreviewModal({ questions, grades, focus, onClose, labels: L, di
  *      「무엇이 들었는지 확인」 목적에는 무겁다.
  * 여기서는 읽기 전용 목록만 보여 준다 (policy §5.10.1 「불러오기 전 미리보기」).
  */
-function TemplateBriefPreview({ tpl, labels: L }) {
+/* 보이는 글자를 바꾸는 함수(`displayText`)가 없으면 글자 그대로(pivit-work PW-3926) */
+const keepPeekText = (_kind, text) => text;
+
+function TemplateBriefPreview({ tpl, labels: L, displayText = keepPeekText }) {
   const groups = [];
   (tpl.questions || []).forEach((q) => {
     // PW-2683 — 옛 이름(«성과 (What)»)은 한국어로 묶어 그린다.
@@ -1808,7 +1811,7 @@ function TemplateBriefPreview({ tpl, labels: L }) {
                   className="evc-tpl-peek-dot"
                   style={{ background: sectionColor(g.sec) }}
                 />
-                <span className="evc-tpl-peek-sec-name">{g.sec}</span>
+                <span className="evc-tpl-peek-sec-name">{displayText('evalSection', g.sec)}</span>
                 {/* [PW-602 ④ 불변식 ②] 「항목 N개」는 «물어보는» 항목의 수다.
                     계수는 자리마다 따로 세어지므로 세는 자리마다 이 함수를 거친다. */}
                 <span className="evc-tpl-peek-sec-count">{questionItems(g.items).length}</span>
@@ -1825,7 +1828,7 @@ function TemplateBriefPreview({ tpl, labels: L }) {
                             .split('\n')
                             .find((l) => l.trim()) ||
                           L.noteEmptyBody
-                        : q.text}
+                        : displayText('evalQuestion', q.text)}
                     </span>
                     <span className="evc-tpl-peek-item-type">
                       {isNoteItem(q)
@@ -1848,7 +1851,7 @@ function TemplateBriefPreview({ tpl, labels: L }) {
         <div className="evc-preview-gradechips">
           {(tpl.grades || []).map((g, i) => (
             <StatusBadge key={i} className="evc-tpl-peek-grade" title={g.desc || undefined}>
-              {g.label}
+              {displayText('grade', g.label)}
               {!tpl.absolute && ` ${g.ratio}%`}
             </StatusBadge>
           ))}
@@ -1876,6 +1879,8 @@ function TemplatePickerModal({
   onClose,
   onOpenTemplateLibrary,
   labels: L,
+  /* 펼친 미리보기(`TemplateBriefPreview`)의 보이는 글자 — 없으면 그대로(pivit-work PW-3926) */
+  displayText,
 }) {
   const [q, setQ] = useState('');
   const [allTypes, setAllTypes] = useState(false);
@@ -2063,7 +2068,7 @@ function TemplatePickerModal({
                                   </Tooltip>
                                 </div>
                               </div>
-                              {open && <TemplateBriefPreview tpl={t} labels={L} />}
+                              {open && <TemplateBriefPreview tpl={t} labels={L} displayText={displayText} />}
                             </div>
                           );
                         })}
@@ -10994,6 +10999,7 @@ export default function EvalCycleWizard({
                   onClose={() => setTplPickerOpen(false)}
                   onOpenTemplateLibrary={onOpenTemplateLibrary}
                   labels={L}
+                  displayText={displayText}
                 />
               )}
             </div>
