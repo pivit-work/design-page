@@ -99,7 +99,8 @@ const SidePanelShell = forwardRef(function SidePanelShell(
         <div
           className={`pw-side-panel-scrim ${scrimClassName}`.trim()}
           role="presentation"
-          onClick={onClose}
+          // 서랍을 여는 버튼을 빠르게 두 번 누르면 막이 두 번째 누름을 받는다 — 연달아 누른 두 번째부터는 닫지 않는다 (pivit-work PW-3952)
+          onClick={(e) => { if (e.detail <= 1) onClose?.(e); }}
           data-testid="side-panel-scrim"
         />
       )}

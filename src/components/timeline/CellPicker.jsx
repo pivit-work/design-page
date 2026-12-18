@@ -67,7 +67,7 @@ export default function CellPicker({
   return (
     <>
       {createPortal(
-        <div className="tl-cell-picker-overlay" onClick={onClose} />,
+        <div className="tl-cell-picker-overlay" onClick={(e) => { if (e.detail <= 1) onClose?.(e); }} />,
         document.body,
       )}
       <AnchoredLayer

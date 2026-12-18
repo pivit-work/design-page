@@ -30,7 +30,8 @@ import { createPortal } from 'react-dom';
  *                          (확인 문구를 「저장 중…」으로 바꾸는 것도 호스트가 confirmLabel 로 한다)
  *   confirmDisabled        확인 버튼만 잠근다(취소는 그대로) — 이름을 똑같이 쳐야 지울 수 있는 확인처럼
  *                          조건이 맞을 때까지 확인을 막는 창 (PW-836 — 조직도 스쿼드 삭제)
- *   onConfirm, onCancel    막을 눌러도, 닫기 X 를 눌러도 onCancel
+ *   onConfirm, onCancel    막을 눌러도, 닫기 X 를 눌러도 onCancel. 막을 연달아 누른 두 번째부터(click detail ≥ 2)는 닫지 않는다 —
+ *                          창을 여는 버튼을 두 번 눌러도 창이 남게 (pivit-work PW-3952)
  *   closeLabel             닫기 X 의 읽어 주는 이름 (기본 '닫기')
  *   cancelRef, confirmRef  호스트가 초점을 줄 버튼 ref
  *   hideClose              닫기 X 를 그리지 않는다 — 닫을 수 없는 안내(새 버전 안내처럼 onCancel 이 아무것도 안 하는 창).
@@ -126,7 +127,12 @@ export default function ConfirmModal({
       ref={overlayRef}
       className="pw-confirm-overlay"
       style={zIndex != null ? { zIndex } : undefined}
-      onClick={onCancel}
+      onClick={(e) => {
+        // 창을 여는 버튼을 빠르게 두 번 누르면 첫 누름에 열린 막이 두 번째 누름을 받는다 — 연달아 누른 두 번째부터(detail ≥ 2)는
+        // 막 누르기로 치지 않는다. 안 그러면 창이 열리자마자 닫힌다 (pivit-work PW-3952 · 보상 기준표 [CSV 내려받기])
+        if (e.detail > 1) return;
+        onCancel?.(e);
+      }}
       data-testid="confirm-dialog-overlay"
     >
       <div

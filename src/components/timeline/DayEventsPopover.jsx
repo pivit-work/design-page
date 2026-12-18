@@ -72,7 +72,7 @@ export default function DayEventsPopover({
   // Portal 로 body 에 렌더 — content-area(position:fixed)의 stacking context
   // 에서 탈출해 사이드바/탑네비 위로 올라오도록.
   return createPortal(
-    <div className="tl-day-popover-overlay" onClick={onClose}>
+    <div className="tl-day-popover-overlay" onClick={(e) => { if (e.detail <= 1) onClose?.(e); }}>
       <div
         ref={popoverRef}
         className="tl-day-popover"

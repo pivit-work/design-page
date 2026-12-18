@@ -586,7 +586,7 @@ function ExportMenu({ labels, onExportRoster, onExportSummary, summaryDisabledHi
       </Button>
       {open && (
         <>
-          <div className="admin-snap-export-backdrop" onClick={() => setOpen(false)} />
+          <div className="admin-snap-export-backdrop" onClick={(e) => { if (e.detail <= 1) setOpen(false); }} />
           <div className="admin-snap-export-menu" role="menu">
             <button
               type="button"

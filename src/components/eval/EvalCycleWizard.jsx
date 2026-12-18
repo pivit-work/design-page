@@ -1334,7 +1334,7 @@ function ReviewFilterPopover({ labels: L, applied, valuesOf, labelOf, countsOf, 
       {/* 밖 클릭 감지막 — 팝오버보다 아래에 깔린다. */}
       <div
         className="evc-filter-scrim"
-        onClick={onClose}
+        onClick={(e) => { if (e.detail <= 1) onClose(); }}
         data-testid="evc-wiz-filter-scrim"
       />
       <div className="evc-filter-pop" data-testid="evc-wiz-filter-pop">

@@ -1901,7 +1901,7 @@ export default function SquadCanvas({
                                  누르거나 Escape 면 닫는다. */
                               <div
                                 className="sq-add-cover" data-testid={`squad-add-overlay-${sq.id}`}
-                                onClick={(e) => { if (e.target === e.currentTarget) closeAddMember(); }}
+                                onClick={(e) => { if (e.target === e.currentTarget && e.detail <= 1) closeAddMember(); }}
                               >
                                 <div
                                   className="sq-add-dialog" role="group" aria-label={L('squad.card.addMember')}
