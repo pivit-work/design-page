@@ -29,6 +29,7 @@ import assetUrl from '../shared/assetUrl.js';
  *
  * 앱이 기능을 잇는 자리(시안에 없는 상태 — 안 넘기면 시안 그대로다):
  *   notice      카드 맨 위에 끼우는 것(계정 잠김 안내 등)
+ *   above       카드 바로 «위»에 두는 안내 — 60분 미사용 로그아웃 안내(login.policy §2 «유휴 만료 안내» · pivit-work PW-3932)
  *   formError   칸 하나에 묶이지 않는 오류(회사 정지·안내 메일 링크 거절 등) — 비밀번호 칸 아래, 칸 오류와 같은 글씨
  *   warning     남은 시도 횟수 같은 경고 한 줄 — formError 아래
  *   disabled    잠긴 동안 칸·[로그인]·[Google로 로그인]을 끈다
@@ -71,6 +72,7 @@ export default function LoginCanvas({
   labels: labelsProp,
   testIds = {},
   notice,
+  above,
   formError,
   warning,
   disabled = false,
@@ -92,6 +94,7 @@ export default function LoginCanvas({
       modeLabels={{ login: l.modeLogin, signup: l.modeSignup }}
       title={l.title}
       subtitle={l.subtitle}
+      above={above && <div className="login-above">{above}</div>}
       foot={
         stepBody ? null : <>
           <Button className="login-link" onClick={onForgotPassword}>{l.forgot}</Button>

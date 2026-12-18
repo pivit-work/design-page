@@ -101,6 +101,8 @@
 .login-foot-note { margin: 0; color: var(--text-tertiary); }
 .login-link { padding: 0; border: none; background: none; font-family: inherit; font-size: 12px; font-weight: 400; line-height: 18px; color: var(--text-brand-tertiary); cursor: pointer; }
 .login-link:hover { text-decoration: underline; }
+/* 개발 추가(pivit-work PW-3932) — 로그인 카드 바로 위 안내. 카드와의 사이는 카드 안 줄 사이와 같은 16 */
+.login-above { margin-bottom: var(--spacing-xl); }
 /* 개발 추가(pivit-work PW-3932) — 언어 바꾸기 줄 «한국어 · English». 글씨 · 사이는 바로 위 아래 안내 줄(.login-foot-row ·
    .login-link) 그대로이고, 자리만 안내 묶음 아래에 따로 둔다 — 안내 묶음(바닥 57 · 온보딩 64)과 사이 16(=--spacing-xl), 줄 높이 18.
    안내 묶음 안에 넣으면 디자이너가 정한 링크 · [뒤로] 자리가 위로 밀린다 */
