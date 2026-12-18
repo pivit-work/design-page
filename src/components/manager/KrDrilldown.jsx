@@ -56,6 +56,7 @@ const DEFAULT_LABELS = {
   krCountBadge: (count) => `KR ${count}개`,
   objectiveMore: (count) => `더 보기 +${count}`,
   objectiveLess: '접기',
+  // detail — 오른쪽 기여 상세 패널(KrContributionDetail)의 labels 로 그대로 내려간다 (pivit-work PW-3926)
 };
 
 /** 상태 표시 — 체크 아이콘 10 + 글자. 색은 tone(success·warning·error·muted)이 정한다. */
@@ -307,7 +308,7 @@ export default function KrDrilldown({
               />
             ))}
           </div>
-          {selectedMember && <KrContributionDetail key={selectedMember.id} member={selectedMember} />}
+          {selectedMember && <KrContributionDetail key={selectedMember.id} member={selectedMember} labels={l.detail} />}
         </div>
       )}
     </div>

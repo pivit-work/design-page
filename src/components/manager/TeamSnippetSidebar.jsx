@@ -18,10 +18,15 @@ import Icon from '../shared/Icon.jsx';
  *
  * 팀원 줄 오른쪽(안 쓴 사람): `statusNote` 가 있으면 그 글(«—»·«휴가»), 없고 `missing` 이 참이면 회색 점 «미제출»
  * (`missingLabel` 이 말풍선·화면 읽기 이름). 못 불러온 사람처럼 모르는 줄은 `missing` 을 안 넘겨 비워 둔다 (pivit-work PW-3318).
+ *
+ * labels: { all, weekHealth, aiSummary } — 안 넘기면 한국어 기본값 (pivit-work PW-3926).
  */
+const DEFAULT_LABELS = { all: '전체', weekHealth: '이번 주 헬스', aiSummary: 'AI 팀 요약' };
+
 const memberKey = (member) => member.id ?? member.name;
 
-export default function TeamSnippetSidebar({ members, weekHealth, aiSummary, selectedMember, onSelectMember, icons, baseUrl = '', missingLabel = '미제출' }) {
+export default function TeamSnippetSidebar({ members, weekHealth, aiSummary, selectedMember, onSelectMember, icons, baseUrl = '', missingLabel = '미제출', labels }) {
+  const l = { ...DEFAULT_LABELS, ...labels };
   return (
     <div className="mgr-ts-side">
       <div className="mgr-ts-roster">
@@ -29,7 +34,7 @@ export default function TeamSnippetSidebar({ members, weekHealth, aiSummary, sel
           className={`mgr-ts-roster-row is-all${selectedMember == null ? ' is-selected' : ''}`}
           onClick={() => onSelectMember(null)}
         >
-          <span className="mgr-ts-roster-name">전체</span>
+          <span className="mgr-ts-roster-name">{l.all}</span>
         </div>
         {members.map((member) => (
           <div
@@ -63,7 +68,7 @@ export default function TeamSnippetSidebar({ members, weekHealth, aiSummary, sel
       </div>
 
       <div className="mgr-ts-health">
-        <div className="mgr-ts-health-head">이번 주 헬스</div>
+        <div className="mgr-ts-health-head">{l.weekHealth}</div>
         {weekHealth.map((row) => (
           <div className="mgr-ts-health-row" key={memberKey(row)}>
             <img src={row.avatar} alt={row.name} draggable={false} />
@@ -85,7 +90,7 @@ export default function TeamSnippetSidebar({ members, weekHealth, aiSummary, sel
         <div className="mgr-ts-ai">
           <p className="mgr-ts-ai-label">
             <Icon src={icons.aiChat} size={12} color="var(--utility-purple-500)" baseUrl={baseUrl} />
-            <span>AI 팀 요약</span>
+            <span>{l.aiSummary}</span>
           </p>
           <p className="mgr-ts-ai-text">{aiSummary}</p>
         </div>

@@ -12,14 +12,19 @@ import Tabs from '../shared/Tabs.jsx';
  *   jira:     [{ key, title, status: { label, tone } }],
  *   actionsEmpty?: string,  // 액션이 0건일 때 목록 자리에 보일 한 줄(예: «액션 없음»). 없으면 빈 칸 그대로
  * }
+ *
+ * labels: { title(name), snippets, actions } — 안 넘기면 한국어 기본값 (pivit-work PW-3926).
  */
-const DETAIL_TABS = [
-  { key: 'snippets', label: '스니핏' },
-  { key: 'actions', label: '액션' },
-  { key: 'jira', label: 'Jira' },
-];
+const DETAIL_TABS = ['snippets', 'actions', 'jira'];
+const DEFAULT_LABELS = {
+  title: (name) => `${name}의 기여 상세`,
+  snippets: '스니핏',
+  actions: '액션',
+  jira: 'Jira',
+};
 
-export default function KrContributionDetail({ member }) {
+export default function KrContributionDetail({ member, labels }) {
+  const l = { ...DEFAULT_LABELS, ...labels };
   const [tab, setTab] = useState('snippets');
   const detail = member.detail ?? {};
   // 빈 상태 글은 같은 KR 화면의 디자이너 빈 상태(`.mgr-kr-empty`, KrDrilldown «연결된 팀원이 없습니다»)를 그대로 쓴다.
@@ -30,7 +35,7 @@ export default function KrContributionDetail({ member }) {
       <div className="mgr-krd-head">
         <img className="mgr-krd-avatar" src={member.avatar} alt={member.name} draggable={false} />
         <div className="mgr-krd-title-wrap">
-          <p className="mgr-krd-title">{member.name}의 기여 상세</p>
+          <p className="mgr-krd-title">{l.title(member.name)}</p>
           <p className="mgr-krd-role">{member.role}</p>
         </div>
         <span className="mgr-krd-percent">{member.percent}%</span>
@@ -38,7 +43,7 @@ export default function KrContributionDetail({ member }) {
 
       <div className="tl-tabs-row mgr-krd-tabs-row">
         <Tabs
-          items={DETAIL_TABS.map((t) => ({ value: t.key, label: t.label }))}
+          items={DETAIL_TABS.map((key) => ({ value: key, label: l[key] }))}
           value={tab}
           onChange={setTab}
         />

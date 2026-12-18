@@ -33,6 +33,7 @@ import LoadingState from '../shared/LoadingState.jsx';
  *   submittedNote 가 있으면 «done / total» 대신 «done» 옆에 그 글을 작게 둔다 — 토·일요일 «주말에는 세지 않아요»
  *   (pivit-work PW-2296 · 기획 manager-view §3-3).
  *   missing — 팀원 줄 회색 점(`members[].missing`)의 말풍선·화면 읽기 이름. 기본 «미제출» (pivit-work PW-3318).
+ *   sidebar · feed — 왼쪽 칸(TeamSnippetSidebar)과 피드(TeamSnippetFeed)의 labels 로 그대로 내려간다 (pivit-work PW-3926).
  * showSubmittedBar  true 면 평일(submittedNote 없음)에 «done / total명» 옆 같은 줄에 진행 바(done ÷ total)를 둔다.
  *   모양은 같은 탭 «기여 KR» 바(.mgr-ts-kr-track · .mgr-ts-kr-fill.is-good) 그대로. total 0 이면 빈 트랙.
  *   주말(submittedNote)·조회 실패(submittedNotice)에는 바가 없다 (pivit-work PW-3888 · 기획 manager-view §3-3).
@@ -154,6 +155,7 @@ export default function TeamSnippets({
             icons={icons}
             baseUrl={baseUrl}
             missingLabel={labels.missing}
+            labels={labels.sidebar}
           />
           <div className="mgr-ts-feedcol">
             {feedNotice}
@@ -172,6 +174,7 @@ export default function TeamSnippets({
               emptyLabel={emptyLabel}
               teamEmpty={teamEmpty}
               emptyTestId={testIds.empty}
+              labels={labels.feed}
             />
           </div>
         </div>

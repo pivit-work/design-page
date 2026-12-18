@@ -40,7 +40,21 @@ import ManagerTeamEmpty from './ManagerTeamEmpty.jsx';
  * teamEmpty: 담당 팀원이 0명일 때 피드 자리에 그리는 팀 레벨 빈 상태(`ManagerTeamEmpty`). 넘기면 emptyLabel 대신 그린다.
  * emptyLabel: 걸러진 결과가 0건일 때 피드 안에 띄우는 문구(매니저 시안 「해당하는 스니핏이
  * 없습니다」). 안 넘기면 아무것도 그리지 않는다 — 조회 실패 중에는 「없다」고 말하면 안 된다.
+ *
+ * labels: { byDate, byKr, filter, redFlag, filterCount(n), contributingKr, suggestOneOnOne, snippetCount(n) } —
+ * 수가 든 둘은 수를 받아 글을 돌려주는 함수다(영어는 1건·여러 건의 꼴이 다르다). 안 넘기면 한국어 기본값 (pivit-work PW-3926).
  */
+const DEFAULT_LABELS = {
+  byDate: '날짜별',
+  byKr: 'KR별',
+  filter: '필터 :',
+  redFlag: '레드플래그',
+  filterCount: (n) => `${n}건`,
+  contributingKr: '기여 KR',
+  suggestOneOnOne: '1on1 제안',
+  snippetCount: (n) => `스니핏 ${n}건`,
+};
+
 function ScoreChip({ score, tone }) {
   if (score == null) return <span className="mgr-ts-score" style={{ border: '1px solid transparent' }}>{'\u00a0'}</span>;
   return <span className={`mgr-ts-score is-${tone}`}>{score}</span>;
@@ -67,7 +81,8 @@ const openProps = (onOpen, item) =>
 const matchesMember = (item, memberFilter) =>
   !memberFilter || item.memberId === memberFilter || item.member === memberFilter;
 
-export default function TeamSnippetFeed({ teamEmpty, byDate, byKr, memberFilter, memberFilterLabel, redFlagOnly, onClearMember, onClearRedFlag, onOneOnOne, onOpenSnippet, icons, baseUrl = '', emptyLabel, emptyTestId }) {
+export default function TeamSnippetFeed({ teamEmpty, byDate, byKr, memberFilter, memberFilterLabel, redFlagOnly, onClearMember, onClearRedFlag, onOneOnOne, onOpenSnippet, icons, baseUrl = '', emptyLabel, emptyTestId, labels }) {
+  const l = { ...DEFAULT_LABELS, ...labels };
   const [tab, setTab] = useState('date');
 
   const dateGroups = byDate
@@ -96,8 +111,8 @@ export default function TeamSnippetFeed({ teamEmpty, byDate, byKr, memberFilter,
       <div className="tl-tabs-row mgr-ts-feed-tabs-row">
         <Tabs
           items={[
-            { value: 'date', label: '날짜별' },
-            { value: 'kr', label: 'KR별' },
+            { value: 'date', label: l.byDate },
+            { value: 'kr', label: l.byKr },
           ]}
           value={tab}
           onChange={setTab}
@@ -106,14 +121,14 @@ export default function TeamSnippetFeed({ teamEmpty, byDate, byKr, memberFilter,
 
       {hasFilter && (
         <div className="mgr-ts-filterbar">
-          <span>필터 :</span>
+          <span>{l.filter}</span>
           {memberFilter && (
             <StatusBadge className="mgr-ts-filter-chip is-member" onClick={onClearMember}>{memberFilterLabel ?? memberFilter} ×</StatusBadge>
           )}
           {redFlagOnly && (
-            <StatusBadge className="mgr-ts-filter-chip is-flag" onClick={onClearRedFlag}>레드플래그 ×</StatusBadge>
+            <StatusBadge className="mgr-ts-filter-chip is-flag" onClick={onClearRedFlag}>{l.redFlag} ×</StatusBadge>
           )}
-          <span className="mgr-ts-filterbar-count">{filterCount}건</span>
+          <span className="mgr-ts-filterbar-count">{l.filterCount(filterCount)}</span>
         </div>
       )}
 
@@ -153,7 +168,7 @@ export default function TeamSnippetFeed({ teamEmpty, byDate, byKr, memberFilter,
                 </div>
                 {item.kr && (
                   <div className="mgr-ts-kr">
-                    <p className="mgr-ts-kr-label">기여 KR</p>
+                    <p className="mgr-ts-kr-label">{l.contributingKr}</p>
                     <div className="mgr-ts-kr-row">
                       <span className="mgr-ts-kr-name">{item.kr.name}</span>
                       {/* percentHidden: 요금제로 OKR 이 잠겨 달성률을 가린다 — 숫자 자리는 빈칸, 막대 없음 (PW-2487 · pivit-work PW-3481). */}
@@ -168,7 +183,7 @@ export default function TeamSnippetFeed({ teamEmpty, byDate, byKr, memberFilter,
                 )}
                 {/* 뷰어가 이 팀원의 조직장이 아니면 소비자가 `canOneOnOne: false` 를 싣는다 (pivit-work PW-2486). */}
                 {item.canOneOnOne !== false && (
-                  <button type="button" className="mgr-ts-oneonone" onClick={(e) => { e.stopPropagation(); onOneOnOne?.(item); }}>1on1 제안</button>
+                  <button type="button" className="mgr-ts-oneonone" onClick={(e) => { e.stopPropagation(); onOneOnOne?.(item); }}>{l.suggestOneOnOne}</button>
                 )}
               </div>
             ))}
@@ -195,7 +210,7 @@ export default function TeamSnippetFeed({ teamEmpty, byDate, byKr, memberFilter,
                   {group.avatars.map((src, i) => <img key={i} src={src} alt="" draggable={false} />)}
                 </span>
                 <span className="mgr-ts-krgroup-members">{group.members}</span>
-                <span>스니핏 {group.snippets.length}건</span>
+                <span>{l.snippetCount(group.snippets.length)}</span>
               </div>
             </div>
             <div className="mgr-ts-krgroup-list">
