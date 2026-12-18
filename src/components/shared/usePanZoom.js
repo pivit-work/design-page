@@ -141,7 +141,9 @@ export default function usePanZoom({ ignoreSelector, minScale = 0.2, maxScale = 
   useEffect(() => { holdRef.current = wheelHold; plainRef.current = plainWheelScroll; });
   const handleWheel = useCallback((e) => {
     if (plainRef.current && !e.ctrlKey) {
-      if (holdRef.current?.(e)) e.preventDefault();
+      // 가로가 큰 휠도 막는다 — 판은 스스로 스크롤이 없어, 그대로 두면 맥 크롬의 «뒤로 가기» 쓸기 몸짓으로 넘어간다(PW-3454 리뷰 1회차)
+      const sideways = Math.abs(e.deltaY || 0) < Math.abs(e.deltaX || 0);
+      if (sideways || holdRef.current?.(e)) e.preventDefault();
       return;
     }
     // 바깥(조직도 · 스쿼드 탭의 머리 · 탭 줄 접기)이 먼저 받아 막아 둔 휠 · 부르는 쪽이 «지금은 쉬라»고 한 동안의 휠로는 확대하지 않는다.

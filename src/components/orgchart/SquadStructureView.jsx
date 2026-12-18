@@ -697,6 +697,8 @@ function StructureCanvas({
         onMouseMove={onMove}
         onMouseUp={onUp}
         onMouseLeave={onUp}
+        // 일반 휠이 판을 스크롤하게 되면서(PW-3454) 왼쪽 · 오른쪽 끝에 닿은 가로 쓸기가 페이지로 넘어가 맥 크롬 «뒤로 가기»가 걸리지 않게 한다(리뷰 1회차)
+        style={{ overscrollBehaviorX: 'contain' }}
       >
         <div ref={sizerRef} className="sq-struct-sizer" style={{ width: Math.round(size.w * zoom), height: Math.round(size.h * zoom) }}>
           <div
