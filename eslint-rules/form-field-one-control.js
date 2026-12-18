@@ -27,7 +27,11 @@ const NOT_HOOKED = new Set([
   'SignupChoices', 'MonthWheelField', // 버튼 묶음 · 버튼으로 여는 달 고르기
 ])
 // 안에 칸을 여럿 그리는 묶음 부품 — 둘로 센다
-const MANY = new Set(['StudioCondRows', 'ApprovalFormEditorItems'])
+const MANY = new Set(['StudioCondRows', 'ApprovalFormEditorItems', 'EventBasisFields'])
+// 이름표가 가리킬 수 없는 고르기 — 이것이 들어 있으면 옆에 칸이 더 있어도(때에 따라 나오는 일수 칸) 묶음이다
+const PICKERS = new Set(['SegmentedControl', 'Switch'])
+// 화면 안에서 칸 하나를 그리는 함수 — daysInput(…) · personSelect(…)
+const CONTROL_CALLS = /^[a-z]\w*(Input|Select)$/
 const HTML_FIELD = new Set(['input', 'textarea', 'select'])
 // FormField 와 그것을 그대로 감싼 틀(label·group 을 넘긴다) — 틀 안쪽은 {children} 이라 부르는 자리에서 센다
 const FIELD_FRAMES = new Set(['FormField', 'SignupField', 'RecordField', 'MRow'])
@@ -58,12 +62,13 @@ const attr = (open, name) => open.attributes.find((a) => a.type === 'JSXAttribut
  *   - `.map(…)` 안의 칸은 여럿으로 그려지니 둘로 센다.
  *   - `{children}`·`{field}` 처럼 JSX 가 아닌 값은 무엇이 들지 몰라 «모름».
  */
-function census(node, acc = { hooked: 0, unknown: false }) {
+function census(node, acc = { hooked: 0, unknown: false, picker: false }) {
   if (!node || typeof node !== 'object') return acc
   switch (node.type) {
     case 'JSXElement': {
       const name = nameOf(node)
       const open = node.openingElement
+      if (PICKERS.has(name)) acc.picker = true
       if (HOOKED.has(name)) {
         // 자기 id 를 직접 받은 칸은 FormField 의 id 를 쓰지 않는다
         if (!attr(open, 'id')) acc.hooked += 1
@@ -94,22 +99,28 @@ function census(node, acc = { hooked: 0, unknown: false }) {
       return acc
     case 'Identifier': case 'MemberExpression': case 'CallExpression': {
       if (node.type === 'CallExpression' && node.callee.type === 'MemberExpression' && node.callee.property.name === 'map') {
-        const inner = census(node.arguments[0], { hooked: 0, unknown: false })
+        const inner = census(node.arguments[0], { hooked: 0, unknown: false, picker: false })
         acc.hooked += inner.hooked * 2
         acc.unknown = acc.unknown || inner.unknown
+        acc.picker = acc.picker || inner.picker
         return acc
       }
       // 글자를 만드는 부름(t('…') · fmt(…) · 날짜 글)은 칸이 아니다
       if (node.type === 'CallExpression' && isTextCall(node.callee)) return acc
+      if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && CONTROL_CALLS.test(node.callee.name)) {
+        acc.hooked += 1
+        return acc
+      }
       if (node.type === 'CallExpression') { for (const a of node.arguments) census(a, acc) }
       acc.unknown = true
       return acc
     }
     case 'ConditionalExpression': {
-      const a = census(node.consequent, { hooked: 0, unknown: false })
-      const b = census(node.alternate, { hooked: 0, unknown: false })
+      const a = census(node.consequent, { hooked: 0, unknown: false, picker: false })
+      const b = census(node.alternate, { hooked: 0, unknown: false, picker: false })
       acc.hooked += Math.max(a.hooked, b.hooked)
       acc.unknown = acc.unknown || a.unknown || b.unknown
+      acc.picker = acc.picker || a.picker || b.picker
       return acc
     }
     case 'LogicalExpression':
@@ -145,10 +156,10 @@ export default {
         const open = node.openingElement
         if (open.attributes.some((a) => a.type === 'JSXSpreadAttribute')) return
         if (attr(open, 'group') || !attr(open, 'label')) return
-        const { hooked, unknown } = node.children.reduce((acc, c) => census(c, acc), { hooked: 0, unknown: false })
+        const { hooked, unknown, picker } = node.children.reduce((acc, c) => census(c, acc), { hooked: 0, unknown: false, picker: false })
         if (hooked >= 2) context.report({ node: open, messageId: 'many', data: { n: hooked } })
         // id 를 준 FormField 는 훅을 안 쓰는 칸에 같은 id 를 직접 줬을 수 있어 «0개»로는 치지 않는다(«2개 이상»은 그대로 잰다)
-        else if (hooked === 0 && !attr(open, 'id') && !unknown && node.children.some((c) => c.type !== 'JSXText'))
+        else if (!attr(open, 'id') && (picker || (hooked === 0 && !unknown)) && node.children.some((c) => c.type !== 'JSXText'))
           context.report({ node: open, messageId: 'none' })
       },
     }
