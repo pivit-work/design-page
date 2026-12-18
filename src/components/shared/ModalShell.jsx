@@ -212,21 +212,24 @@ export default function ModalShell({
             >
               {cancelLabel}
             </button>
-            <button
-              type="submit"
-              className={`tl-group-modal-btn tl-group-modal-btn-primary${submitSpinner && busy ? ' dp-busy-center' : ''}`}
-              disabled={!canSubmit || busy}
-              aria-busy={(submitSpinner && busy) || undefined}
-            >
-              {submitSpinner && busy ? (
-                <>
-                  <span className="dp-busy-center__label">{submitLabel}</span>
-                  <Spinner className="dp-busy-center__spinner" />
-                </>
-              ) : (
-                submitLabel
-              )}
-            </button>
+            {/* 확인 문구가 없으면 [취소] 하나만 — 글자 없는 확인 칸을 남기지 않는다(pivit-work PW-3428 Hey, PV 패스키 등록 창의 «불러오는 중» 단계) */}
+            {submitLabel ? (
+              <button
+                type="submit"
+                className={`tl-group-modal-btn tl-group-modal-btn-primary${submitSpinner && busy ? ' dp-busy-center' : ''}`}
+                disabled={!canSubmit || busy}
+                aria-busy={(submitSpinner && busy) || undefined}
+              >
+                {submitSpinner && busy ? (
+                  <>
+                    <span className="dp-busy-center__label">{submitLabel}</span>
+                    <Spinner className="dp-busy-center__spinner" />
+                  </>
+                ) : (
+                  submitLabel
+                )}
+              </button>
+            ) : null}
           </div>
         ) : null) : footer ? (
           <div className="tl-group-modal-actions">{footer}</div>
