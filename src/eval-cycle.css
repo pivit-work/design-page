@@ -19088,6 +19088,13 @@ button.evm-ai-source {
   width: 100%;
   box-sizing: border-box;
 }
+/* 줄 높이는 예전(PW-2685) 세기 그대로 둔다 — 팝업이 아닌 셀프 리뷰 화면(PDS 아님)은 1.5, PDS 창은 뒤의 시안 줄 높이가 이긴다. */
+.evm-2pane .evl-evidence .evm-kr-idx {
+  line-height: 1.5;
+}
+.evm-2pane .evl-evidence .evm-kr-title {
+  line-height: 1.5;
+}
 .evm-root .evm-activity-item {
   color: var(--text-subtle);
 }
