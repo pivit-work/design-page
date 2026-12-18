@@ -248,6 +248,7 @@ export default function ManagerCanvas({
         teamSnippetsSlot || (
           <TeamSnippets
             data={teamSnippets}
+            showSubmittedBar
             onOneOnOne={onTeamSnippetOneOnOne}
             icons={icons}
             baseUrl={baseUrl}

@@ -674,6 +674,10 @@
 .mgr-ts-submit { display: flex; flex-direction: column; gap: 7px; }
 .mgr-ts-submit-label { font-size: 14px; font-weight: 700; line-height: 20px; color: var(--text-secondary); }
 .mgr-ts-submit-count { font-size: 36px; font-weight: 700; line-height: 44px; letter-spacing: -0.02em; color: var(--text-primary); }
+/* 숫자 · «/ N명» · 평일 진행 바를 한 줄에(pivit-work PW-3888 · 기획 manager-view §3-3) — 바는 아래 사이드바 폭까지만, 모양은 «기여 KR» 바 그대로 */
+.mgr-ts-submit-row { display: flex; align-items: center; gap: var(--spacing-lg); width: 370px; max-width: 100%; }
+.mgr-ts-submit-row > .mgr-ts-submit-count { white-space: nowrap; }
+.mgr-ts-submit-row > .mgr-ts-kr-track { flex: 1; min-width: 0; overflow: hidden; }
 
 .mgr-ts-body { display: flex; gap: 10px; align-items: flex-start; }
 

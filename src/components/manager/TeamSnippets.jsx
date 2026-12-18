@@ -33,13 +33,19 @@ import LoadingState from '../shared/LoadingState.jsx';
  *   submittedNote 가 있으면 «done / total» 대신 «done» 옆에 그 글을 작게 둔다 — 토·일요일 «주말에는 세지 않아요»
  *   (pivit-work PW-2296 · 기획 manager-view §3-3).
  *   missing — 팀원 줄 회색 점(`members[].missing`)의 말풍선·화면 읽기 이름. 기본 «미제출» (pivit-work PW-3318).
- * testIds: { redFlag, submitted, empty } — 소비자 테스트가 잡는 자리.
+ * showSubmittedBar  true 면 평일(submittedNote 없음)에 «done / total명» 옆 같은 줄에 진행 바(done ÷ total)를 둔다.
+ *   모양은 같은 탭 «기여 KR» 바(.mgr-ts-kr-track · .mgr-ts-kr-fill.is-good) 그대로. total 0 이면 빈 트랙.
+ *   주말(submittedNote)·조회 실패(submittedNotice)에는 바가 없다 (pivit-work PW-3888 · 기획 manager-view §3-3).
+ * testIds: { redFlag, submitted, submittedBar, empty } — 소비자 테스트가 잡는 자리.
  */
 const DEFAULT_LABELS = {
   redFlag: '레드 플래그',
   todayStatus: '오늘 제출 현황',
   missing: '미제출',
 };
+
+const submittedPercent = ({ done, total }) =>
+  total > 0 ? Math.min(100, Math.max(0, Math.round((done / total) * 100))) : 0;
 
 const periodId = (p) => (typeof p === 'string' ? p : p.id);
 const periodLabel = (p) => (typeof p === 'string' ? p : p.label);
@@ -59,6 +65,7 @@ export default function TeamSnippets({
   loading = false,
   feedNotice = null,
   submittedNotice = null,
+  showSubmittedBar = false,
   emptyLabel,
   teamEmpty,
   labels: labelsProp,
@@ -115,14 +122,22 @@ export default function TeamSnippets({
       <div className="mgr-ts-submit" data-testid={testIds.submitted}>
         <p className="mgr-ts-submit-label">{labels.todayStatus}</p>
         {submittedNotice ?? (
-          <p className="mgr-ts-submit-count">
-            {labels.submittedNote ? (
-              // 토·일요일 — 숫자는 쓴 사람 그대로, «/ N명» 자리에 안내 한 줄 (pivit-work PW-2296)
-              <>{data.submitted.done} <span className="mgr-ts-note">{labels.submittedNote}</span></>
-            ) : (
-              <>{data.submitted.done} / {labels.submittedTotal ?? `${data.submitted.total}명`}</>
+          <div className="mgr-ts-submit-row">
+            <p className="mgr-ts-submit-count">
+              {labels.submittedNote ? (
+                // 토·일요일 — 숫자는 쓴 사람 그대로, «/ N명» 자리에 안내 한 줄 (pivit-work PW-2296)
+                <>{data.submitted.done} <span className="mgr-ts-note">{labels.submittedNote}</span></>
+              ) : (
+                <>{data.submitted.done} / {labels.submittedTotal ?? `${data.submitted.total}명`}</>
+              )}
+            </p>
+            {showSubmittedBar && !labels.submittedNote && (
+              // 평일 진행 바 = done ÷ total — 분모 0 이면 빈 트랙 (pivit-work PW-3888 · manager-view §3-3 W2)
+              <div className="mgr-ts-kr-track" data-testid={testIds.submittedBar} aria-hidden="true">
+                <div className="mgr-ts-kr-fill is-good" style={{ width: `${submittedPercent(data.submitted)}%` }} />
+              </div>
             )}
-          </p>
+          </div>
         )}
       </div>
 
