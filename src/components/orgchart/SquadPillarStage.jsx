@@ -834,7 +834,8 @@ export default function SquadPillarStage({
   }, {
     // 판보다 작으면 가운데에 놓여 높이 변화의 절반만큼도 움직인다 — 휠 확대 · 축소가 둘레 여백(slack)을 붙인 뒤엔 가운데가 아니다
     // 떠 있는 줄 몫의 위 여백까지 더해 판보다 크면 가운데가 아니라 위에 붙는다
-    center: () => isAutoCentered(svgRef.current, scrollRef.current) && pinchBox.current.getBoundingClientRect().height <= scrollRef.current.clientHeight,
+    // 상자 높이는 자리 잡은 높이로 잰다(isAutoCentered 셋째 값 · PW-4031 리뷰 1회차 1)
+    center: () => isAutoCentered(svgRef.current, scrollRef.current, pinchBox.current),
   });
 
   // ── 재생: 기둥이 떠올라 포물선으로 날아 도착 판에 내려앉는다 ──
@@ -1762,7 +1763,8 @@ export default function SquadPillarStage({
         </div>
       )}
 
-      <div className="sq-pillar-wrap">
+      {/* 무대 표지는 무대 위에 얹힌 칩 줄 · 왼쪽 카드 · 확대 단추까지 감싼다 — 그 위 휠도 «무대 안»이라 접힌 메뉴를 펴지 않는다(PW-4031 리뷰 1회차 2) */}
+      <div className="sq-pillar-wrap" {...{ [ORG_GLANCE_STAGE_ATTR]: '' }}>
         {/* 살펴보기 칩 + 알림 — 캔버스 왼쪽 위에 얹는다 (Figma 17946:81144) */}
         {/* 왼쪽 카드가 뜨면 그 자리의 칩 줄은 물러난다(겹치지 않게) — 카드를 닫으면 돌아온다 */}
         <div ref={chipsRef} className={`sq-pillar-tools${dock ? ' is-away' : ''}`} inert={dock ? true : undefined} data-testid="squad-pillar-chips" role="group" aria-label={L('squad.pillar.chipsLabel')}>
@@ -1816,7 +1818,6 @@ export default function SquadPillarStage({
           ref={scrollRef}
           className="sq-pillar-scroll"
           data-testid="squad-iso-scroll"
-          {...{ [ORG_GLANCE_STAGE_ATTR]: '' }}
           onMouseDown={onDown}
           onMouseMove={onMove}
           onMouseUp={onUp}

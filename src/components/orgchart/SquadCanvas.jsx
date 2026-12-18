@@ -1321,7 +1321,7 @@ export default function SquadCanvas({
           모양은 부서 카드 접기 손잡이(.dept-toggle)를 따른다 */}
       {showStage && chromeHidden && (
         <div className="sq-menu-edge-anchor">
-          <div className="sq-menu-edge" data-testid="glance-menu-edge" aria-label={L('squad.pillar.menuEdgeLabel')} {...edgeReveal}>
+          <div className="sq-menu-edge" data-testid="glance-menu-edge" role="button" tabIndex={0} aria-label={L('squad.pillar.menuEdgeLabel')} {...edgeReveal}>
             <span className="sq-menu-edge-tab" aria-hidden><span className="sq-menu-edge-glyph"><FoldToggleGlyph /></span>{L('squad.pillar.menuEdge')}</span>
           </div>
         </div>

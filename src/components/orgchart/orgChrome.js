@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { markPageOnlyWheel } from '../shared/pageOnlyWheel.js';
+import { isEnterKey } from '../shared/enterKey.js';
 
 /**
  * 조직도 · 스쿼드 탭의 «창» — 상단 머리 줄(내 프로필 · 알림 · 검색) · 제목 줄(탭 + 서브라인) · 본문 위 여백 8.
@@ -199,12 +200,19 @@ export function useOrgChromeHidden() {
 export function useOrgChromeEdgeReveal() {
   const timer = useRef(0);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const onMouseEnter = useCallback(() => {
+  const onMouseEnter = useCallback((e) => {
     clearTimeout(timer.current);
+    // 무대를 끌거나 사람을 끌어 옮기는 중(단추를 누른 채)에 스친 것은 꺼내기가 아니다(PW-4031 리뷰 1회차 4)
+    if (e && e.buttons) return;
     timer.current = setTimeout(() => setOrgChromeHidden(false), ORG_CHROME_EDGE_DWELL_MS);
   }, []);
   const onMouseLeave = useCallback(() => clearTimeout(timer.current), []);
-  return { onMouseEnter, onMouseLeave };
+  // 마우스를 못 쓰는 사람 — 띠에 포커스를 두고 Enter · Space 를 누르거나, 띠를 누르면 바로 편다(PW-4031 리뷰 1회차 3)
+  const reveal = useCallback(() => { clearTimeout(timer.current); setOrgChromeHidden(false); }, []);
+  const onKeyDown = useCallback((e) => {
+    if (isEnterKey(e) || e.key === ' ') { e.preventDefault(); reveal(); }
+  }, [reveal]);
+  return { onMouseEnter, onMouseLeave, onClick: reveal, onKeyDown };
 }
 
 /** 이 휠이 창을 움직일 만한가 — 세로 방향이고 아주 작지 않다. */
@@ -317,9 +325,12 @@ function scrollParent(el) {
  * 휠 확대 · 축소가 둘레 여백을 px 로 붙이면(inline margin) 그림은 판 위에 붙는다 — 그때 «가운데»로 보면
  * 창을 펼 때 판 높이 변화의 절반만큼 덜 되돌려 그림이 밀렸다(pivit-work PW-3454 David 12-10 QA: 접고 축소한 뒤 펴면 47.5px).
  */
-export function isAutoCentered(child, board) {
+export function isAutoCentered(child, board, box) {
   if (!child || !board) return false;
   if (child.style.marginTop) return false;
+  // box — 그림을 감싸 가운데에 놓이는 상자. 주면 그 상자의 자리 잡은 높이(offsetHeight)로 잰다: 화면 크기(getBoundingClientRect)에는 집는 동안
+  // 덧건 배율이 들어가, 확대하며 접을 때 아직 가운데인 상자를 «가운데 아님»으로 읽었다(pivit-work PW-4031 리뷰 1회차 1 · 32px 밀림)
+  if (box) return box.offsetHeight <= board.clientHeight;
   return child.getBoundingClientRect().height <= board.clientHeight;
 }
 
