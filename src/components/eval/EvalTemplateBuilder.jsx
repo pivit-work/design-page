@@ -365,6 +365,8 @@ export function EvalTemplateAddRow({
  * `leading`·`trailing` 은 화면마다 다른 것을 넣는 자리다 — 마법사는 드래그 손잡이와
  * 항목별 미리보기·피평가자 숨김을, 라이브러리는 이름 입력을 넣는다.
  */
+const keepRowText = (_kind, text) => text;
+
 export function EvalTemplateItemRow({
   q,
   labels: L,
@@ -408,6 +410,8 @@ export function EvalTemplateItemRow({
   textInput = null,
   settingsIcon,
   testId,
+  /** 보이는 글자를 바꾸는 함수 `(kind, text) => text` — 구역 딱지 · 항목 이름 글자만(pivit-work PW-3926). 입력칸 값은 그대로, 안 주면 글자 그대로 */
+  displayText = keepRowText,
 }) {
   return (
     <div
@@ -418,7 +422,7 @@ export function EvalTemplateItemRow({
       {leading}
       {showSection && q.section && (
         // [PW-1886] 구분별 색은 기획 시안의 것이라 디자이너 근거가 없다 — 매니저 KR 상세 회색 태그로 그린다.
-        <span className="evc-tpl-item-section">{sectionDisplayName(q.section)}</span>
+        <span className="evc-tpl-item-section">{displayText('evalSection', sectionDisplayName(q.section))}</span>
       )}
       {textInput && (
         <input
@@ -432,7 +436,7 @@ export function EvalTemplateItemRow({
       )}
       {showText && !textInput && (
         <span className={`evc-tpl-item-text${isNoteItem(q) && !q.text ? ' is-muted' : ''}`}>
-          {isNoteItem(q) ? noteRowText(q, L) : q.text}
+          {isNoteItem(q) ? noteRowText(q, L) : displayText('evalQuestion', q.text)}
         </span>
       )}
       {/* [PW-602 ④] 설명은 응답 «유형»이 없다 — 다른 축(itemKind)이라 배지도 따로 찍는다. */}

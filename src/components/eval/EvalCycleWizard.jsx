@@ -10754,6 +10754,7 @@ export default function EvalCycleWizard({
                     key={q.id}
                     q={q}
                     labels={L}
+                    displayText={displayText}
                     reviewType={tplType}
                     open={tplEditingId === q.id}
                     onToggleSettings={() =>
