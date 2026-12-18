@@ -231,6 +231,9 @@ export const ORG_VIEW_ATTR = 'data-org-view';
  * (pivit-work PW-4031 · 기획 §5.1 «대상» 2026-12-18 · 종전 PW-3454 «창 먼저, 그다음 확대»를 걷음).
  */
 export const ORG_GLANCE_STAGE_ATTR = 'data-org-glance-stage';
+/** 무대 표지 안에서 휠로 확대 · 축소하는 칸(무대 스크롤 칸) — 이 위 휠만 «접으면서 확대»이고, 무대 위에 얹힌 칩 줄 · 왼쪽 카드 · 확대 단추는
+ *  접기는 본문 휠과 같고(내림 = 막고 접음) 펴지만 않는다(PW-4031 리뷰 2회차 1 · 2) */
+export const ORG_GLANCE_ZOOM_ATTR = 'data-org-glance-zoom';
 /** 위 가장자리 손잡이에 마우스를 이만큼 두면 창이 내려온다 — 스쳐 지나가는 마우스로는 안 내려온다(기획 §5.1 «0.15초»). */
 export const ORG_CHROME_EDGE_DWELL_MS = 150;
 
@@ -286,8 +289,12 @@ export function useOrgChrome(enabled = true) {
       if (!isOrgBodyWheelTarget(t)) return;
       // «한눈에» 무대 — 휠은 무대가 확대 · 축소로 쓴다(막지 않는다). 창이 보이면 함께 접기만 하고, 펴지는 않는다
       if (t.closest(`[${ORG_GLANCE_STAGE_ATTR}]`)) {
-        if (!hidden) setOrgChromeHidden(true);
-        return;
+        if (t.closest(`[${ORG_GLANCE_ZOOM_ATTR}]`)) {
+          if (!hidden) setOrgChromeHidden(true);
+          return;
+        }
+        // 무대 위에 얹힌 부품 — 올리는 휠은 창을 펴지 않는다(제 스크롤 · 아무 일 없음). 내리는 휠은 아래 본문 규칙 그대로
+        if (e.deltaY < 0) return;
       }
       const want = e.deltaY > 0;
       // 접히고 펴진 뒤 그림 제자리가 판을 세는 0.45초(ORG_CHROME_SETTLE_MS) 동안 이어 오는 휠(트랙패드 관성 · 연속 노치)은 페이지를 굴리지 않는다 —

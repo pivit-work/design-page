@@ -24,7 +24,7 @@ import { EntityBadge, EntityCountBadge } from './EntityParts.jsx';
 import { LeadTag, UserIcon, WarningIcon } from './squadIcons.jsx';
 import { GAUGE_SCALE, OVER_HATCH, gaugeSegWidth, gaugeSegs } from './squad-constants.js';
 import Tooltip from '../shared/Tooltip.jsx';
-import { useFillToBottom, useHoldInPlace, isAutoCentered, ORG_CHROME_SHIFT_EVENT, ORG_GLANCE_STAGE_ATTR } from './orgChrome.js';
+import { useFillToBottom, useHoldInPlace, isAutoCentered, ORG_CHROME_SHIFT_EVENT, ORG_GLANCE_STAGE_ATTR, ORG_GLANCE_ZOOM_ATTR } from './orgChrome.js';
 import SquadPillarScene3D from './SquadPillarScene3D.jsx';
 import useSquadDrop from './useSquadDrop.js';
 import SquadDropLayer from './SquadDropLayer.jsx';
@@ -1818,6 +1818,7 @@ export default function SquadPillarStage({
           ref={scrollRef}
           className="sq-pillar-scroll"
           data-testid="squad-iso-scroll"
+          {...{ [ORG_GLANCE_ZOOM_ATTR]: '' }}
           onMouseDown={onDown}
           onMouseMove={onMove}
           onMouseUp={onUp}
