@@ -1047,11 +1047,13 @@ function RowActionMenu({
      - 그 밖: «비활성화»
      미가입 구성원(`member.unjoined` · PW-1351)은 넷보다 먼저 «등록 취소» 하나만 뜬다 — 가입 전인
      사람을 퇴사 처리로 내보내지 않는다(admin-spec §3.1-D 「표면」). */
+  // 위에 «수정 · 조직 배정»이 없으면 구분선도 없다
+  const divider = editHidden ? null : <div className="admin-emp-row-menu-divider" />;
   const renderDestructive = () => {
     if (member.unjoined && onCancelRegistration) {
       return (
         <>
-          <div className="admin-emp-row-menu-divider" />
+          {divider}
           <button
             type="button"
             className="admin-emp-row-menu-item is-danger"
@@ -1069,7 +1071,7 @@ function RowActionMenu({
       if (!onCancelOffboarding || member.offboardHidden) return null;
       return (
         <>
-          <div className="admin-emp-row-menu-divider" />
+          {divider}
           <Tooltip content={fill(labels.menu.cancelOffboardingTip, { date: member.offboardingScheduledDate || '' })}>
             <button
               type="button"
@@ -1092,7 +1094,7 @@ function RowActionMenu({
     if (blockedTip) {
       return (
         <>
-          <div className="admin-emp-row-menu-divider" />
+          {divider}
           <Tooltip content={blockedTip}>
             <button
               type="button"
@@ -1108,7 +1110,7 @@ function RowActionMenu({
     }
     return (
       <>
-        <div className="admin-emp-row-menu-divider" />
+        {divider}
         <button type="button" className="admin-emp-row-menu-item is-danger" onClick={() => { onDeactivate(); onClose(); }}>
           {labels.menu.deactivate}
         </button>
@@ -5187,10 +5189,15 @@ function EmployeesListView({
       case 'finalGrade': return <TextCell value={m.finalGrade} />;
       case 'actions': {
         /* pivit-work PW-3941 — 함수로 주면 줄마다 가른다: 역할로 여는 사람이 «보기»로만 닿는 사람 줄.
-           그 줄에 남을 항목(비활성화)이 없으면 ⋯ 도 없다 */
+           그 줄에 남을 항목(퇴사 처리 · 초대 · 재입사)이 없으면 ⋯ 도 없다 — 빈 메뉴가 뜨지 않게 */
         const editOff = typeof rowEditHidden === 'function' ? !!rowEditHidden(m) : rowEditHidden;
         /* 고칠 수 없는 사람의 행 메뉴는 «수정 · 조직 배정»뿐이다(나머지 항목은 모두 canEdit 일 때만) — 그 둘을 빼면 ⋯ 도 없다 */
-        if (editOff && (!canEdit || !onDeactivate)) return <div className="admin-emp-actions-cell" />;
+        const resigned = m.employmentStatus === 'terminated';
+        const keepsItem =
+          (!!onDeactivate && !resigned && !m.offboardHidden && (!m.offboardingScheduled || !!onCancelOffboarding)) ||
+          (!!onInviteMembers && !!m.unjoined && m.inviteBlock === null) ||
+          (!!onRehireMember && resigned && !m.emailPurged);
+        if (editOff && (!canEdit || !keepsItem)) return <div className="admin-emp-actions-cell" />;
         return (
           <div className="admin-emp-actions-cell">
             <div className="admin-emp-actions">
