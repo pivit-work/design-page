@@ -19057,35 +19057,32 @@ button.evm-ai-source {
   color: var(--text-tertiary);
 }
 
-/* KR 직접 입력 — 근거 칸은 폭이 좁아(1440 기준 안쪽 약 280) 번호·이름·달성률·메모 네 칸이
-   한 줄에 안 들어간다. 한 줄에 네 칸을 두면 이름 칸이 0 에 가깝게 눌려 한 글자씩 쪼개지고
-   메모 칸이 상자를 밀어 옆 카드까지 잘렸다(PW-2685 dev 확인). 윗줄 «KR1 이름», 둘째 줄 달성률,
-   셋째 줄 메모 — 메모를 달성률 옆에 두면 칸이 약 145px 라 안내 글 «…(선택)»이 잘린다. */
-.evm-2pane .evl-evidence .evm-kr-row {
-  grid-template-columns: auto minmax(0, 1fr);
+/* KR 직접 입력 — 근거 칸(340)은 안쪽이 약 290 이라 번호·이름·달성률·메모 네 칸이 한 줄에 안 들어간다.
+   윗줄 «KR1 · 이름 · 달성률», 아랫줄 메모(전체 폭 — 좁으면 안내 글 «…(선택)»이 잘린다).
+   [pivit-work PW-3991] 큰 창 시안 규칙(.evm-root .evm-sheet .evm-kr-* · .evm-sheet-shell.is-pds .evm-kr-*)은 넓은 문항 칸용 한 줄이라,
+   여기에 이기면 이름 칸이 0 으로 눌리고 메모 242 가 상자를 넘는다 — 그 둘보다 센 선택자로 배치만 정한다(색·글자·여백은 시안 그대로). */
+.evm-root .evm-sheet .evm-2pane .evl-evidence .evm-kr-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
-    'idx title'
-    'pct pct'
-    'memo memo';
-  align-items: start;
+    'idx title pct'
+    'memo memo memo';
   row-gap: var(--spacing-sm);
-  padding: var(--spacing-md);
 }
-.evm-2pane .evl-evidence .evm-kr-idx {
+.evm-root .evm-sheet .evm-2pane .evl-evidence .evm-kr-idx {
   grid-area: idx;
-  line-height: 1.5;
 }
-.evm-2pane .evl-evidence .evm-kr-title {
+.evm-root .evm-sheet .evm-2pane .evl-evidence .evm-kr-title {
   grid-area: title;
-  line-height: 1.5;
+  overflow: visible;
+  white-space: normal;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
-.evm-2pane .evl-evidence .evm-kr-pct {
+.evm-root .evm-sheet .evm-2pane .evl-evidence .evm-kr-pct {
   grid-area: pct;
-  justify-self: start;
 }
-.evm-2pane .evl-evidence .evm-kr-memo {
+.evm-root .evm-sheet .evm-2pane .evl-evidence .evm-kr-memo {
   grid-area: memo;
   min-width: 0;
   width: 100%;
