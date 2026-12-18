@@ -1047,8 +1047,9 @@ function RowActionMenu({
      - 그 밖: «비활성화»
      미가입 구성원(`member.unjoined` · PW-1351)은 넷보다 먼저 «등록 취소» 하나만 뜬다 — 가입 전인
      사람을 퇴사 처리로 내보내지 않는다(admin-spec §3.1-D 「표면」). */
-  // 위에 «수정 · 조직 배정»이 없으면 구분선도 없다
-  const divider = editHidden ? null : <div className="admin-emp-row-menu-divider" />;
+  // 위에 선 항목(«수정 · 조직 배정» · «초대 보내기»)이 없으면 구분선도 없다
+  const invitable = !!onInviteSend && !!member.unjoined && member.inviteBlock === null;
+  const divider = editHidden && !invitable ? null : <div className="admin-emp-row-menu-divider" />;
   const renderDestructive = () => {
     if (member.unjoined && onCancelRegistration) {
       return (
@@ -1191,7 +1192,7 @@ function RowActionMenu({
         </button>
       ))}
       {/* 미가입 구성원 한 명에게 초대 (PW-1352). 퇴사자는 보낼 대상이 아니라(`inviteBlock`) 그리지 않는다. */}
-      {onInviteSend && member.unjoined && member.inviteBlock === null && (
+      {invitable && (
         <button
           type="button"
           className="admin-emp-row-menu-item"
@@ -5189,11 +5190,13 @@ function EmployeesListView({
       case 'finalGrade': return <TextCell value={m.finalGrade} />;
       case 'actions': {
         /* pivit-work PW-3941 — 함수로 주면 줄마다 가른다: 역할로 여는 사람이 «보기»로만 닿는 사람 줄.
-           그 줄에 남을 항목(퇴사 처리 · 초대 · 재입사)이 없으면 ⋯ 도 없다 — 빈 메뉴가 뜨지 않게 */
+           그 줄에 남을 항목(퇴사 처리 · 초대 · 재입사)이 없으면 ⋯ 도 없다 — 빈 메뉴가 뜨지 않게.
+           «등록 취소»는 구성원 설정이 아니라 초대 권한이라 이 줄에도 남는다 */
         const editOff = typeof rowEditHidden === 'function' ? !!rowEditHidden(m) : rowEditHidden;
         /* 고칠 수 없는 사람의 행 메뉴는 «수정 · 조직 배정»뿐이다(나머지 항목은 모두 canEdit 일 때만) — 그 둘을 빼면 ⋯ 도 없다 */
         const resigned = m.employmentStatus === 'terminated';
         const keepsItem =
+          (!!onDeactivate && !!m.unjoined && !!onCancelRegistration) ||
           (!!onDeactivate && !resigned && !m.offboardHidden && (!m.offboardingScheduled || !!onCancelOffboarding)) ||
           (!!onInviteMembers && !!m.unjoined && m.inviteBlock === null) ||
           (!!onRehireMember && resigned && !m.emailPurged);
@@ -5222,7 +5225,7 @@ function EmployeesListView({
                 onChangeRole={editOff ? undefined : () => onOpenEdit(m)}
                 onDeactivate={() => onDeactivate?.(m)}
                 onCancelOffboarding={onCancelOffboarding ? () => onCancelOffboarding(m) : undefined}
-                onCancelRegistration={onCancelRegistration && !editOff ? () => onCancelRegistration([m.id]) : undefined}
+                onCancelRegistration={onCancelRegistration ? () => onCancelRegistration([m.id]) : undefined}
                 onInviteSend={onInviteMembers ? () => onInviteMembers([m.id]) : undefined}
                 onRehire={onRehireMember ? () => onRehireMember(m) : undefined}
                 member={m}
