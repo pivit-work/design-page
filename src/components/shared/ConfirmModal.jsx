@@ -146,6 +146,8 @@ export default function ConfirmModal({
         if (live.current.busy) return;
         onCancel?.(e);
       }}
+      // 두 번째 누름의 mousedown 이 막에 떨어지면 초점이 창 밖(바탕)으로 빠져 처음 초점 [취소] 를 잃는다 — 그 mousedown 만 기본 동작을 막는다 (pivit-work PW-3952)
+      onMouseDown={(e) => { if (e.detail > 1 && e.target === e.currentTarget) e.preventDefault(); }}
       data-testid="confirm-dialog-overlay"
     >
       <div

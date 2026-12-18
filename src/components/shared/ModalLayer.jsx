@@ -95,7 +95,7 @@ export default function ModalLayer({
     // 트리로만 이어진 것도 target 이 막이 아니라서 여기서 걸러진다.
     if (e.target !== e.currentTarget) return;
     // 창을 여는 버튼을 빠르게 두 번 누르면 첫 누름에 열린 막이 두 번째 누름을 받는다 — 연달아 누른 두 번째부터(detail ≥ 2)는 닫지 않는다 (pivit-work PW-3952)
-    if (e.detail > 1) return;
+    if (e.detail > 1) { e.preventDefault(); return; } // 초점도 창 밖으로 빼앗기지 않게
     if (onOverlayClick === null || busy) return;
     if (onOverlayClick) onOverlayClick();
     else onClose?.();
