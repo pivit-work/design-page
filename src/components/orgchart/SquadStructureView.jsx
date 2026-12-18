@@ -324,6 +324,13 @@ function StructureCanvas({
     if (!el) return undefined;
     const onWheel = (e) => {
       if (!expanded && !e.ctrlKey) {
+        // 창이 보이는 채 대각선으로 쓸면(가로가 큼 · 세로 내림) 가로만 판이 옮기고 세로는 막는다 — 창보다 판이 먼저 내려가지 않게(«창 먼저» · PW-3454 리뷰 2회차)
+        const dy = e.deltaY || 0;
+        if (Math.abs(dy) < Math.abs(e.deltaX || 0) && isBoardWheelHeldByChrome({ deltaY: dy, deltaX: 0 })) {
+          e.preventDefault();
+          el.scrollLeft += e.deltaX;
+          return;
+        }
         if (isBoardWheelHeldByChrome(e)) e.preventDefault();
         return;
       }

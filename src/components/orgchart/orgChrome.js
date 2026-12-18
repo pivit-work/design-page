@@ -167,7 +167,7 @@ export function isOrgChromeHidden() {
 export function isBoardWheelHeldByChrome(e) {
   if (!e || e.ctrlKey) return false;
   if (isWheelTakenByChrome(e) || isOrgChromeMoving()) return true;
-  // 가로가 큰 휠(트랙패드 가로 쓸기)은 창이 받지 않는다 — 판이 가로로 스크롤한다(트리 treeWheelAction 과 같다 · §5.1 «가로 휠 … 무시»)
+  // 가로가 큰 휠(트랙패드 가로 쓸기)은 창이 받지 않는다(§5.1 «가로 휠 … 무시» · 창이 접히지 않는 것은 트리 treeWheelAction 과 같다). 판이 가로로만 옮기는 것은 부르는 쪽이 맡는다
   const dy = e.deltaY || 0;
   if (Math.abs(dy) < Math.abs(e.deltaX || 0)) return false;
   return owners > 0 && !hidden && dy > 0;

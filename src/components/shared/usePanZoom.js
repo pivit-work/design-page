@@ -16,8 +16,8 @@ import { isWheelTakenByChrome } from './pageOnlyWheel.js';
  * 휠이 페이지 스크롤이어야 하는 곳이 쓴다 — 휠을 줌에 쓰면 판 위에서 페이지가 안 내려간다
  * (pivit-work 스쿼드 그림 보기 · screen-org-chart-squad.policy.md §5-6).
  *
- * `plainWheelScroll` — 집기(Ctrl + 휠)만 확대하고 일반 휠은 가로채지 않는다(판 · 페이지가 스크롤). `wheelHold` 가 «쉬라»고 한 일반 휠은
- * 막기만 한다 — 스쿼드 «그림» «연결» 판의 «창 먼저, 그다음 판 · 페이지 스크롤»(기획 §5.1 «대상» · pivit-work PW-3454 12-17).
+ * `plainWheelScroll` — 집기(Ctrl + 휠)만 확대하고 세로가 큰 일반 휠은 가로채지 않는다(페이지가 스크롤). 가로가 큰 휠과 `wheelHold` 가 «쉬라»고 한
+ * 일반 휠은 막기만 한다(판에 스크롤이 없어 가로 쓸기가 맥 «뒤로 가기»로 새지 않게) — 스쿼드 «그림» «연결» 판의 «창 먼저, 그다음 판 · 페이지 스크롤»(기획 §5.1 «대상» · pivit-work PW-3454 12-17).
  *
  * `anchorSelector` — 판 안의 카드. 집다가 멎을 때 집은 자리에서 가장 가까운 카드를 화면 제자리에 붙든다(안 주면 판 안 그림의 왼쪽 위).
  */
