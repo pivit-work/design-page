@@ -1395,7 +1395,10 @@ function UnassignedTab({
   /* 줄 빈 곳을 누르면 구성원 상세(admin-spec §7.1-A «소속 미지정 탭은 구성원 목록과 같이 나» · PW-2797 · PW-3451).
      (member, rows) — 구성원 목록 이름 버튼과 같은 길. 없으면 줄은 눌리지 않는다. */
   onOpenMember,
+  /* pivit-work PW-3941 — 이 줄의 사람을 고칠 수 없으면 [조직 배정]을 세우지 않는다(목록 행 ⋯ 와 같은 값) */
+  rowEditHidden = false,
 }) {
+  const isEditOff = (m) => (typeof rowEditHidden === 'function' ? !!rowEditHidden(m) : !!rowEditHidden);
   const [pickerFor, setPickerFor] = useState(null);
   const orgTree = useMemo(() => buildOrgTree(orgUnits), [orgUnits]);
 
@@ -1463,7 +1466,7 @@ function UnassignedTab({
                 <StatusCell member={m} labels={labels} />
                 {/* 배정할 길(`onChangeAffiliations` · `onAssignOrgUnit`)이 둘 다 없으면 [조직 배정]과 칸을 세우지 않는다 —
                     읽기만 하는 사람(어드민이 아닌 대표 · pivit-work PW-3583)에게 눌리는데 저장되지 않는 버튼이 서던 자리. */}
-                {(onChangeAffiliations || onAssignOrgUnit) && (
+                {(onChangeAffiliations || onAssignOrgUnit) && !isEditOff(m) && (
                 <div className="admin-emp-unassigned-action">
                   <button type="button" className="admin-emp-btn is-primary is-sm" onClick={() => setPickerFor(pickerFor === m.id ? null : m.id)}>
                     <IconPlus size={13} />{labels.unassigned.assignOrg}
@@ -10502,6 +10505,7 @@ export default function AdminEmployeesCanvas({
           leaderlessCounts={leaderlessCounts}
           onGoAssignLeader={canEdit ? onGoAssignLeader : undefined}
           goOrgUnitsBlockedTip={goOrgUnitsBlockedTip}
+          rowEditHidden={rowEditHidden}
           onOpenMember={openMemberFromList}
           /* 대표는 전체 구성원 행 메뉴에서 지정한다 — 그 메뉴가 서는 조건과 같게 건다. */
           onGoAssignCeo={canEdit && onAssignCeo && onReleaseCeo ? () => goTab('members') : undefined}
