@@ -1742,7 +1742,7 @@ function AddQuestionRow({ onAdd, reviewType, labels: L }) {
  */
 
 // 템플릿 미리보기 모달 — 구성원이 보게 될 형태로 항목을 렌더(입력 비활성). 단일/전체 모드.
-function TemplatePreviewModal({ questions, grades, focus, onClose, labels: L }) {
+function TemplatePreviewModal({ questions, grades, focus, onClose, labels: L, displayText }) {
   const focusQ =
     focus && focus.questionId
       ? questions.find((q) => q.id === focus.questionId)
@@ -1763,7 +1763,7 @@ function TemplatePreviewModal({ questions, grades, focus, onClose, labels: L }) 
         <div className="evc-preview-body">
           {/* [PW-527 ③] 본문은 「평가 템플릿」 화면의 미리보기와 **같은 부품**이다.
               형태가 갈리면 어드민이 미리보기에서 본 것과 구성원이 받는 평가지가 달라진다. */}
-          <EvalSheetBody items={items} grades={grades} labels={L} />
+          <EvalSheetBody items={items} grades={grades} labels={L} displayText={displayText} />
         </div>
       </div>
     </ModalShell>
@@ -3550,6 +3550,11 @@ export default function EvalCycleWizard({
    * 있는 연 사이클에서만 «리뷰 & 조정» 아래에 그린다. 안 넘기면 지금처럼 아무것도 그리지 않는다.
    */
   openedLeaderAssignments,
+  /**
+   * 평가지 미리보기(`EvalSheetBody`)의 보이는 글자를 바꾸는 함수 `(kind, text) => text` — 영어 화면에서
+   * PALBIT 기본 구역 · 문항 · 등급 이름을 영어로(pivit-work PW-3926). 편집 칸 값 · 저장 값에는 쓰지 않는다. 안 주면 글자 그대로.
+   */
+  displayText,
 }) {
   /** 저장값 → 보이는 이름. 그리는 자리·검색에서만 쓴다(`valueLabels` 참조). */
   const optionName = (key, v) => axisValueLabel(valueLabels, key, v);
@@ -10216,6 +10221,7 @@ export default function EvalCycleWizard({
                         grades={tplGrades}
                         labels={L}
                         interactive
+                        displayText={displayText}
                       />
                     )}
                   </div>
@@ -10964,6 +10970,7 @@ export default function EvalCycleWizard({
                   focus={tplPreview === 'all' ? null : tplPreview}
                   onClose={() => setTplPreview(null)}
                   labels={L}
+                  displayText={displayText}
                 />
               )}
               {/* PW-434 ② 상단 카드에서 여는 «남의 템플릿» 미리보기. 읽기만 한다 — 불러오기
@@ -10975,6 +10982,7 @@ export default function EvalCycleWizard({
                   focus={null}
                   onClose={() => setTplPeek(null)}
                   labels={L}
+                  displayText={displayText}
                 />
               )}
               {tplPickerOpen && (

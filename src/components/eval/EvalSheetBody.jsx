@@ -16,7 +16,7 @@ import {
  * 기본 파란 네모·동그라미). 공용 `Radio` 는 고른 표시를 `checked` 로만 그리므로, 마법사에서
  * 눌러 볼 수 있게(`interactive`) 고른 것을 이 안에서만 들고 있는다 — 저장하는 경로는 없다.
  */
-function PreviewOptionChoices({ options, multiple, disabled }) {
+function PreviewOptionChoices({ options, multiple, disabled, show = keepText }) {
   const [picked, setPicked] = useState([]);
   const pick = (id) =>
     setPicked((cur) => {
@@ -32,7 +32,7 @@ function PreviewOptionChoices({ options, multiple, disabled }) {
         checked={picked.includes(o.id)}
         disabled={disabled}
         onChange={() => pick(o.id)}
-        label={<span>{o.label}</span>}
+        label={<span>{show('evalOption', o.label)}</span>}
       />
     ) : (
       <Radio
@@ -41,11 +41,14 @@ function PreviewOptionChoices({ options, multiple, disabled }) {
         checked={picked.includes(o.id)}
         disabled={disabled}
         onChange={() => pick(o.id)}
-        label={o.label}
+        label={show('evalOption', o.label)}
       />
     ),
   );
 }
+
+/** 보이는 글자 그대로 — `displayText` 를 안 주면 이것이다. */
+const keepText = (_kind, text) => text;
 
 /**
  * 평가지 본문 — **구성원이 실제로 받는 화면 그대로** 그린다. 입력 위젯은 그리되 비활성이다.
@@ -82,8 +85,15 @@ export default function EvalSheetBody({
   itemsTitle = null,
   showGrades = false,
   gradesTitle = null,
+  /**
+   * 보이는 글자를 바꾸는 함수 `(kind, text) => text` (pivit-work PW-3926 — 영어 화면에서 PALBIT 기본 구역 · 문항 ·
+   * 선택지 · 등급 이름을 영어로). kind 는 'evalSection' · 'evalQuestion' · 'evalOption' · 'grade'.
+   * 묶는 열쇠 · 값에는 쓰지 않는다. 안 주면 글자 그대로.
+   */
+  displayText = keepText,
 }) {
   const sections = groupBySection(items);
+  const show = displayText;
   const dis = !interactive;
   return (
     <>
@@ -110,7 +120,7 @@ export default function EvalSheetBody({
           {/* [PW-2105] 구역 제목은 색 글자 없이 18px 검정 — 구역마다 다른 색이 오류·상태처럼 읽혔다. */}
           {s.sec && (
             <div className="evc-preview-sec-title">
-              {s.sec}
+              {show('evalSection', s.sec)}
             </div>
           )}
           {s.items.map((q) =>
@@ -122,7 +132,7 @@ export default function EvalSheetBody({
             ) : (
             <div key={q.id} className="evc-preview-q" data-testid={`evc-sheet-q-${q.id}`}>
               <div className="evc-preview-q-text">
-                {q.text}
+                {show('evalQuestion', q.text)}
                 {/* PW-433 ⑥ 가이드 문구를 어떻게 보여줄지는 설계자가 정한다. */}
                 {q.description && (q.descriptionDisplay || 'tooltip') === 'tooltip' && (
                   <Tooltip content={q.description}>
@@ -183,7 +193,7 @@ export default function EvalSheetBody({
               {q.type === 'grade' && (
                 // PW-1892 — 보기 전용이라 누를 것 같은 칩이 아니라 글자로 잇는다.
                 <p className="evc-preview-gradetext" data-testid={`evc-preview-gradetext-${q.id}`}>
-                  {grades.map((g) => g.label).join(' · ')}
+                  {grades.map((g) => show('grade', g.label)).join(' · ')}
                 </p>
               )}
               {/* PW-433 ③ 제목 하나가 체크박스가 되던 구조 → 제목 + 선택지 N개.
@@ -191,7 +201,7 @@ export default function EvalSheetBody({
               {q.type === 'checkbox' &&
                 (filledOptions(q).length > 0 ? (
                   <div className="evc-preview-options">
-                    <PreviewOptionChoices options={filledOptions(q)} multiple={!!q.allowMultiple} disabled={dis} />
+                    <PreviewOptionChoices options={filledOptions(q)} multiple={!!q.allowMultiple} disabled={dis} show={show} />
                     <span className="evc-preview-scale-of">
                       {q.allowMultiple ? L.optionsMultiHint : L.optionsSingleHint}
                     </span>
@@ -203,7 +213,7 @@ export default function EvalSheetBody({
                     disabled={dis}
                     label={
                       <>
-                        <span>{q.text}</span>
+                        <span>{show('evalQuestion', q.text)}</span>
                         <span className="evc-preview-scale-of" data-testid={`evc-preview-nooptions-${q.id}`}>
                           {L.optionsUnset}
                         </span>
@@ -222,7 +232,7 @@ export default function EvalSheetBody({
           <div className="evc-preview-gradechips" data-testid="evc-sheet-grades">
             {grades.map((g, i) => (
               <StatusBadge key={g.gradeKey ?? i} className="evc-mode-badge">
-                {g.label}
+                {show('grade', g.label)}
                 {/* numeric(5,2) 이 "15.00" 으로 와서 그대로 그리면 배지가 지저분하다. */}
                 {g.ratio != null ? ` ${Number(g.ratio)}%` : ''}
               </StatusBadge>

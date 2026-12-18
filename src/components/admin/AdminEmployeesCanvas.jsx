@@ -3504,7 +3504,7 @@ function EmployeesListView({
   const bizTitles = useMemo(() => labeledOptions(optionsOf(optionRows, (m) => m.businessTitle, allLabel), valueLabels, 'businessTitle'), [optionRows, allLabel, valueLabels]);
   const countries = useMemo(() => labeledOptions(optionsOf(optionRows, (m) => m.workCountry, allLabel), valueLabels, 'workCountry'), [optionRows, allLabel, valueLabels]);
   const buildings = useMemo(() => labeledOptions(optionsOf(optionRows, (m) => m.workBuilding, allLabel), valueLabels, 'workBuilding'), [optionRows, allLabel, valueLabels]);
-  const empTypes = useMemo(() => optionsOf(optionRows, (m) => m.employmentType, allLabel), [optionRows, allLabel]);
+  const empTypes = useMemo(() => labeledOptions(optionsOf(optionRows, (m) => m.employmentType, allLabel), valueLabels, 'employmentType'), [optionRows, allLabel, valueLabels]);
 
   /* 직군 → 직렬 → 직무 3단. 카탈로그(`jobAxis`)가 있으면 그걸 쓰고, 없으면 구성원이
      실제로 가진 값에서 모은다 — 카탈로그가 비어도 필터가 사라지지는 않게. */
@@ -4219,7 +4219,7 @@ function EmployeesListView({
       case 'employmentStatus': return s(labels.status[m.employmentStatus] || labels.status.other);
       case 'manager': return s(m.managerName);
       case 'jobPosition': case 'jobLevel': case 'jobRank': case 'jobFamily': case 'workLocation':
-      case 'jobCategory': case 'businessTitle': case 'workCountry': case 'workBuilding':
+      case 'jobCategory': case 'businessTitle': case 'workCountry': case 'workBuilding': case 'employmentType':
         return s(axisValueLabel(valueLabels, colId, m[colId]));
       case 'ftePercent': return m.ftePercent === null || m.ftePercent === undefined ? '' : `${m.ftePercent}%`;
       case 'hireDate': case 'terminationDate': return s(m[colId]).slice(0, 10);
@@ -5114,7 +5114,8 @@ function EmployeesListView({
         return <AxisPairCell value={m.jobTitle} parent={m.jobFamily} parentLabel={axisValueLabel(valueLabels, 'jobFamily', m.jobFamily)} map={axis.laddersByFamily} labels={labels} testId={`list-unregistered-ladder-${m.id}`} />;
       case 'jobDuty':
         return <AxisPairCell value={m.jobDuty} parent={m.jobTitle} map={axis.dutiesByLadder} labels={labels} testId={`list-unregistered-duty-${m.id}`} />;
-      case 'employmentType': return <TextCell value={m.employmentType} />;
+      /* 고용형태 — 보이는 글자만 앱이 준 이름표로(영어 화면의 기본 이름 · pivit-work PW-3926). 거르기 · 저장은 저장값 그대로 */
+      case 'employmentType': return <TextCell value={axisValueLabel(valueLabels, 'employmentType', m.employmentType)} />;
       /* 미입력(`null`)은 «—» 다 — 0% 가 아니다. `value || ''` 로 쓰면 나중에 0 이
          허용될 때 미입력과 같은 모양이 되어 조용히 틀린다. */
       case 'ftePercent': return <TextCell value={m.ftePercent === null || m.ftePercent === undefined ? '' : `${m.ftePercent}%`} />;
@@ -9132,6 +9133,7 @@ function EmployeesEditPanel({
               onWrote={() => { wroteRef.current = true; }}
               row={draft}
               labels={labels.records}
+              valueLabels={valueLabels}
               archived={archivedNow}
               onLoad={onLoadHrProfile}
               today={today}

@@ -20,6 +20,7 @@ import { certExpiresBeforeIssued } from '../shared/certificationPeriod.js';
 import { educationRuleError, educationFormatError, normalizeEducationForm, educationSentValue, EDUCATION_RULE_KEYS } from './educationRecordRules.js';
 import { IconLock } from './employeeExport.jsx';
 import { IconChevronRight } from './employeesIcons.jsx';
+import { axisValueLabel } from './jobAxis.js';
 import ModalShell from '../shared/ModalShell.jsx';
 import Button from '../shared/Button.jsx';
 import { CsvDropZone } from './kit/CsvImportParts.jsx';
@@ -1233,6 +1234,9 @@ export function HrProfileModal({
   // 퇴사가 확정돼 법정 보존분을 따로 보관한 사람인가 (PW-1429). 참이면 옮긴 칸(인적 사항·계약·급여·계좌·학력)
   // 자리에 입력창 대신 «따로 보관 중» 한 줄을 둔다. 값은 이미 원래 자리에 없다.
   archived = false,
+  // 저장 값 → 화면 글자 표(`{ nationality: { 대한민국: 'South Korea' } }` · 구성원 목록의 `valueLabels` 와 같은 꼴).
+  // 읽기 줄의 보이는 글자에만 쓴다 — 입력칸 값은 저장 값 그대로(pivit-work PW-3926). 안 주면 저장 값 그대로.
+  valueLabels,
 }) {
   const L = labels || {};
   const todayIso = today || todayIsoInZone();
@@ -1522,7 +1526,7 @@ export function HrProfileModal({
                     <HrPair k={L.hrGender || '성별'} v={(L.hrGenderOptions || []).find((o) => o.value === identity.gender)?.label ?? identity.gender} />
                   ))}
                   {kept(L.hrNationality || '국적', (
-                    <HrPair k={L.hrNationality || '국적'} v={identity.nationality} />
+                    <HrPair k={L.hrNationality || '국적'} v={axisValueLabel(valueLabels, 'nationality', identity.nationality)} />
                   ))}
                   {kept(L.hrAddress || '주소', (
                     <HrPair k={L.hrAddress || '주소'} v={joinAddressLine(identity.address)} />
@@ -1752,6 +1756,8 @@ export function HrProfileInline({
   archived = false,
   renderNames, namesTail, phone,
   dailyWork, onInvalidChange,
+  /* 저장 값 → 화면 글자 표(`HrProfileModal` 과 같은 꼴) — 읽기 줄의 보이는 글자에만(pivit-work PW-3926). 안 주면 저장 값 그대로 */
+  valueLabels,
 }) {
   const L = labels || {};
   const memberId = row?.id;
@@ -2090,7 +2096,7 @@ export function HrProfileInline({
         {field('personalEmail', L.hrPersonalEmail || '개인 이메일', { edit: { type: 'email' } })}
         {kept(L.hrBirthDate || '생년월일', field('birthDate', L.hrBirthDate || '생년월일', { edit: { date: true, startView: 'year', max: todayIso, today: todayIso } }), 'birthDate')}
         {kept(L.hrGender || '성별', field('gender', L.hrGender || '성별', { show: (v) => optionText(genderOptions, v), edit: { options: genderOptions } }))}
-        {kept(L.hrNationality || '국적', field('nationality', L.hrNationality || '국적'))}
+        {kept(L.hrNationality || '국적', field('nationality', L.hrNationality || '국적', { show: (v) => axisValueLabel(valueLabels, 'nationality', v) }))}
         {archived ? (
           <HrArchivedPair k={L.hrAddress || '주소'} text={archivedText} />
         ) : editable ? (

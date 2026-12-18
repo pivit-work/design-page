@@ -2006,6 +2006,8 @@ export default function EvalCycleHrCanvas({
   initialDialog = null,
   /** 단계별 일정 수정 창 모양 — 'grid' 면 «단계 / 시작 / 종료» 격자 표(평가 시안). 기본 'cards' 는 종전 그대로. */
   scheduleEditLayout = 'cards',
+  /** 마법사 평가지 미리보기의 보이는 글자를 바꾸는 함수 — `EvalCycleWizard` 의 `displayText` 로 그대로 넘긴다(pivit-work PW-3926). 안 주면 글자 그대로. */
+  displayText,
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
   const pageWizard = !!wizardPage && !readOnly;
@@ -2788,6 +2790,7 @@ export default function EvalCycleHrCanvas({
       {!readOnly && (showCreate || pageWizard) && (
         <EvalCycleWizard
           titleHelp={wizardTitleHelp}
+          displayText={displayText}
           existingCycles={cycles}
           draftCycleId={draftSession?.cycleId ?? null}
           key={wizardKey}
@@ -2895,6 +2898,7 @@ export default function EvalCycleHrCanvas({
       {manageTarget && (
         <EvalCycleWizard
           existingCycles={cycles}
+          displayText={displayText}
           labels={L}
           candidates={candidates}
           orgUnits={orgUnits}
