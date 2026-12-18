@@ -245,7 +245,7 @@ function EntityCard({ card, onPick, L }) {
           <span className="dept-name oe-card-name">
             <EntityFlag country={card.country} />
             <span className="oe-card-label">{card.name}</span>
-            {card.isHq && <StatusBadge className="role-badge role-badge-self">{L('entity.hqPill')}</StatusBadge>}
+            {card.isHq && <span className="oe-card-pill"><StatusBadge className="role-badge role-badge-self">{L('entity.hqPill')}</StatusBadge></span>}
           </span>
           <span className="dept-meta op-city-count">
             {L('entity.cardCount', { count: card.count })}

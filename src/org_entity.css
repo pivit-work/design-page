@@ -35,6 +35,11 @@
   background: var(--bg-secondary); color: var(--text-secondary);
 }
 
+/* «전체 법인 ▾» 자리 — 보기 전환과의 사이 8(.org-toolbar-left 와 같다). 고른 때 둘레 링 4px 가 판 왼쪽에서 잘리지 않게 왼쪽을 그만큼 비운다 */
+.oe-picker-row { display: inline-flex; flex: none; padding-right: var(--spacing-md); }
+.sq-view-row > .oe-picker-row,
+.oe-picker-head { display: inline-flex; flex: none; padding-left: var(--spacing-xs); }
+
 .oe-pick-label { display: inline-flex; align-items: center; gap: var(--spacing-sm); }
 
 /* 법인을 골랐을 때 다른 법인 사람(정책 §5 스쿼드 «흐리게 .4») */
@@ -61,10 +66,11 @@
 /* 법인 지도 — 층 사이 32(.op-grid 4xl) · 카드 사이 10(.op-cities) · 머리 선 → 카드 12 · 넘치면 판 안 가로 스크롤(§7-2) */
 .oe-map-scroll {
   position: relative;
-  margin-top: var(--spacing-lg);
+  /* 안쪽 2 — 고른 판의 2px 테두리가 스크롤 칸 가장자리에서 잘리지 않게. 위는 머리와의 12 를 안팎으로 나눈 값 */
+  margin-top: calc(var(--spacing-lg) - var(--spacing-xxs));
   display: flex; flex-direction: column; gap: var(--spacing-4xl);
   overflow-x: auto;
-  padding-bottom: var(--spacing-xxs);
+  padding: var(--spacing-xxs);
 }
 .oe-map-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .oe-map-lines path { fill: none; stroke: var(--border-primary); stroke-width: 2; }
@@ -120,5 +126,7 @@
 .oe-card .op-city-title { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--spacing-md); min-width: 0; }
 .oe-card .oe-card-name { flex: 1 1 0; align-items: flex-start; }
 .oe-card .oe-card-name > .oe-flag { margin-top: var(--spacing-md); }
+/* «본사» 딱지 — 이름 첫 줄(28)의 세로 가운데 */
+.oe-card-pill { display: inline-flex; align-items: center; flex: none; height: 28px; }
 .oe-card .op-city-count { flex: none; white-space: nowrap; }
 .oe-card .oe-card-label { white-space: normal; }

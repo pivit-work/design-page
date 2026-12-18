@@ -269,7 +269,7 @@ export default function OrgChartCanvas({ orgData: initialOrgData, icons, statIco
       {view === 'iso' && renderIso ? (
         // 입체 보기 — 기둥 무대의 조직도 쪽(보기 전용). 트리·리스트와 같은 카드 자리(.canvas-area 고정 자리)에 선다
         <div className="canvas-area is-iso org-view-canvas" data-testid="org-canvas-iso" {...orgView}>
-          <div className="org-toolbar ol-toolbar org-iso-toolbar">{entityPicker}{viewSwitch}</div>
+          <div className="org-toolbar ol-toolbar org-iso-toolbar">{entityPicker && <span className="oe-picker-row">{entityPicker}</span>}{viewSwitch}</div>
           {renderIso(viewSwitch)}
         </div>
       ) : (

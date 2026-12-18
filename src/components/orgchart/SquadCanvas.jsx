@@ -653,8 +653,14 @@ export default function SquadCanvas({
               onClick={() => assign(sq.id, it.userId)}
             >
               {addItemAvatar(n)}
-              <div>
-                <span className="sq-add-name">{n.name}</span>{' '}
+              {/* 법인이 둘 이상인 회사는 아래 후보 줄처럼 이름 · 설명을 두 줄로 — 딱지가 붙으면 설명이 중간에서 꺾인다 */}
+              <div className={entityCtx ? 'sq-add-text' : undefined}>
+                {entityCtx?.badgeOf(it.userId) ? (
+                  <span className="oe-name-row">
+                    <span className="sq-add-name">{n.name}</span>
+                    {entityBadgeOf(it.userId)}
+                  </span>
+                ) : <span className="sq-add-name">{n.name}</span>}{' '}
                 <span className="sq-add-meta">
                   {L('squad.suggest.caption', { epics: it.epics, comments: it.comments, repos: it.repos, reviews: it.reviews })}
                 </span>
@@ -1439,7 +1445,7 @@ export default function SquadCanvas({
           </div>
           {/* 보기 전환 — 설명 아래 줄 왼쪽. «한눈에»에서는 무대 머리줄(요약 글 앞)이 같은 자리에 세운다 (Figma 17946:81178) */}
           {/* 법인 고르기 — 보기 전환 앞(pivit-work PW-3939 · 정책 §5). 고른 법인 스쿼드가 0개여도 남아야 «전체 법인»으로 돌아간다 */}
-          {!showStage && (viewSwitch || entityPicker) && <div className="sq-view-row">{entityPicker}{viewSwitch}</div>}
+          {!showStage && (viewSwitch || entityPicker) && <div className="sq-view-row">{entityPicker && <span className="oe-picker-row">{entityPicker}</span>}{viewSwitch}</div>}
 
           {/* ── 「내 캐파」 요약 배너 (§5-3.7 · §4 배너 행 v3.48) ──
               캐파의 소유자는 본인이므로, 본인이 자기 값을 어디서 정하는지가 화면에 늘 보여야 한다.
@@ -1569,7 +1575,7 @@ export default function SquadCanvas({
                 <SquadPillarStage
                   fill
                   key={`squad-${stageRun}`}
-                  headStart={entityPicker ? <>{entityPicker}{viewSwitch}</> : viewSwitch}
+                  headStart={entityPicker ? <><span className="oe-picker-head">{entityPicker}</span>{viewSwitch}</> : viewSwitch}
                   renderAvatar={personAvatar}
                   /* 완료 전환 넛지 — «한눈에»에서는 캔버스 위 칩 줄에 한 줄로 선다(누구인지 · 안내는 풍선말) (Figma 17945:80677) */
                   notice={overdueSquads.length > 0 ? (

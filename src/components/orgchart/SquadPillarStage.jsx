@@ -216,7 +216,7 @@ const AgentPillar = memo(function AgentPillar({ ag, kz = 1 }) {
 });
 
 /** 판 앞 글자 — 이름만(스쿼드는 색 상자 + 이름 · 받침은 층 이름 + 이름). 판이 놓인 바닥에 판과 같은 방향으로 눕는다 */
-const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ0, part = 'all', room = Infinity, fade, note }) {
+const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ0, part = 'all', room = Infinity, fade, note, noteTitle }) {
   const barId = `pl-bar-${useId().replace(/:/g, '')}`;
   // 글자의 가로는 바닥 x 축, 세로는 바닥 y 축 — 세워진 옆면이 아니라 바닥에 누운 글자다.
   // 카메라를 돌려 x 축이 화면 왼쪽을 향하면 글자가 뒤집히므로, 맞은편 가장자리로 옮겨 반 바퀴 돌려 놓는다
@@ -267,7 +267,7 @@ const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ
         <rect x={2} y={7} width={9} height={9} rx={2} style={{ fill: n.squad.color }} />
         <text x={16} y={18} fontSize={15} fontWeight={700} style={{ ...halo, fill: C.ink }}>
           {fit.text}
-          {note && <tspan dx={8} fontSize={12} fontWeight={600} style={{ fill: 'var(--text-secondary)' }} data-pillar-entity-count="">{note}</tspan>}
+          {note && <tspan dx={8} fontSize={12} fontWeight={600} style={{ fill: 'var(--text-secondary)' }} data-pillar-entity-count="" data-pillar-note-node={noteTitle ? n.id : undefined} pointerEvents={noteTitle ? 'auto' : undefined}>{noteTitle && <title>{noteTitle}</title>}{note}</tspan>}
         </text>
         {bar}
       </>
@@ -596,7 +596,9 @@ export default function SquadPillarStage({
   const entityNote = (n) => {
     if (!entityCtx || !n.squad) return undefined;
     const mix = entityCtx.mixOf((n.people || []).map((x) => x.id));
-    return mix.length >= 2 ? L('entity.countBadge', { count: mix.length }) : undefined;
+    if (mix.length < 2) return undefined;
+    // 마우스를 올리면 «한국 4 · 독일 2 · 미국 1»(정책 §4) — 카드 보기 딱지와 같은 글
+    return { text: L('entity.countBadge', { count: mix.length }), detail: mix.map((m) => `${m.shortName} ${m.count}`).join(' · ') };
   };
   const L = useOrgLabels();
   const uid = useId().replace(/:/g, '');
@@ -1506,6 +1508,11 @@ export default function SquadPillarStage({
       || target?.closest?.('[data-pillar-tag]')?.getAttribute('data-pillar-tag');
     return key ? tokens.find((t) => t.key === key) : null;
   };
+  // «법인 N곳» 글은 마우스를 받으므로(법인별 인원) 그 스쿼드 판과 같게 다룬다
+  const nodeAt = (target) => {
+    const el = target?.closest?.('[data-pillar-node], [data-pillar-note-node]');
+    return el ? el.getAttribute('data-pillar-node') ?? el.getAttribute('data-pillar-note-node') : null;
+  };
   const onOver = (e) => {
     if (playing || drag.current?.moved || pinch.current || drop.active() || shaping.active()) return; // 집는 동안 그림이 마우스 밑을 지나가도 다시 그리지 않는다
     const tk = tokenAt(e.target);
@@ -1515,7 +1522,7 @@ export default function SquadPillarStage({
       if (cardRef.current) { cardRef.current.style.display = 'block'; moveCard(e); }
     } else hideCard();
     // 떠오르기 — 스쿼드판(또는 그 위 기둥·이름표)에 올리면 곧바로
-    const nd = tk ? null : e.target.closest?.('[data-pillar-node]')?.getAttribute('data-pillar-node');
+    const nd = tk ? null : nodeAt(e.target);
     armLift(view === 'squad' && solid ? (tk ? squadPlates.byId.get(tk.a?.squad?.id) : squadPlates.ids.has(nd) ? nd : null) || null : null);
   };
   const onLeave = () => { setHov(null); hideCard(); armLift(null); };
@@ -1527,7 +1534,7 @@ export default function SquadPillarStage({
       selectPerson(tk.x.id);
       return;
     }
-    const nd = e.target.closest?.('[data-pillar-node]')?.getAttribute('data-pillar-node');
+    const nd = nodeAt(e.target);
     if (nd) selectNode(nd); else setSel(null);
   };
   const onKeyDown = (e) => {
@@ -1950,7 +1957,7 @@ export default function SquadPillarStage({
             </g>
             {['org', 'squad'].map((s) => (
               <g key={s} className="sq-pillar-labels" style={{ opacity: platesUp === s ? 1 : 0 }}>
-                {flattenNodes(s === 'squad' ? model.sTree : model.oTree).map((n) => <PlateLabel key={n.id} n={n} name={nodeName(n)} ghost={solid} proj={proj} part={solid ? 'text' : 'all'} room={labelRooms.get(n.id)} fade={s === 'squad' && dropMarks.plates.has(n.id) ? DROP_PLATE_FADE : undefined} note={s === 'squad' ? entityNote(n) : n.team?.unitId ? plateNoteOf?.(n.team.unitId) || undefined : undefined} />)}
+                {flattenNodes(s === 'squad' ? model.sTree : model.oTree).map((n) => <PlateLabel key={n.id} n={n} name={nodeName(n)} ghost={solid} proj={proj} part={solid ? 'text' : 'all'} room={labelRooms.get(n.id)} fade={s === 'squad' && dropMarks.plates.has(n.id) ? DROP_PLATE_FADE : undefined} noteTitle={s === 'squad' && platesUp === s && !playing ? entityNote(n)?.detail : undefined} note={s === 'squad' ? entityNote(n)?.text : n.team?.unitId ? plateNoteOf?.(n.team.unitId) || undefined : undefined} />)}
               </g>
             ))}
             {/* 3D 무대의 달성률 막대 — 바닥에 누운 것이라 앞 판에 선 기둥이 가린다(막대가 기둥을 덮지 않는다) */}
