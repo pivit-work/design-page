@@ -16,6 +16,7 @@
  *   4. 표본 검사 — eslint-rules/fixtures/no-raw-enter-key.pw2157.jsx 의 맨 Enter 비교를 잡는지 본다 (PW-2157)
  *   5. 표본 검사 — eslint-rules/fixtures/label-has-control.pw3897.jsx 의 칸과 안 이어진 이름표를 잡는지 본다 (PW-3897)
  *   6. 표본 검사 — eslint-rules/fixtures/form-field-one-control.pw3897.jsx 의 칸 둘 든 FormField 를 잡는지 본다 (PW-3897)
+ *   7. 표본 검사 — eslint-rules/fixtures/no-old-service-name.pw3953.jsx 의 옛 서비스 이름 셋만 잡는지 본다 (PW-3953)
  *
  * 실행: npm run check:lint  (lefthook pre-push · publish CI 에서 자동 실행)
  */
@@ -113,6 +114,21 @@ if (ffHits.length === 1) {
   console.error(`✗ 표본 검사: ${FF_FIXTURE} 에서 pivit-a11y/form-field-one-control 오류 1건을 기대했는데 받은 것:`);
   for (const m of ffProbe.messages) console.error(`  ${m.line}:${m.column} ${m.ruleId ?? '(parse)'} ${m.message}`);
   console.error('  → eslint.config.js 에서 form-field-one-control 이 빠졌거나 error 가 아니다.');
+  failed = true;
+}
+
+// 표본 6 — 부품 기본 글자의 옛 서비스 이름 금지(PW-3953). 회사 이름·주소·파일 이름까지 잡으면 실패.
+const NAME_FIXTURE = 'eslint-rules/fixtures/no-old-service-name.pw3953.jsx';
+const [nameProbe] = await eslint.lintText(readFileSync(resolve(root, NAME_FIXTURE), 'utf8'), {
+  filePath: resolve(root, 'src/components/__probe__/NoOldServiceName.jsx'),
+});
+const nameHits = nameProbe.messages.filter((m) => m.ruleId === 'pivit-name/no-old-service-name' && m.severity === 2);
+if (nameHits.length === 3) {
+  console.log('✓ 표본 검사: 옛 서비스 이름 셋을 오류로 잡고 회사 이름은 통과시킨다');
+} else {
+  console.error(`✗ 표본 검사: ${NAME_FIXTURE} 에서 pivit-name/no-old-service-name 오류 3건을 기대했는데 받은 것:`);
+  for (const m of nameProbe.messages) console.error(`  ${m.line}:${m.column} ${m.ruleId ?? '(parse)'} ${m.message}`);
+  console.error('  → eslint.config.js 에서 규칙이 빠졌거나, COMPANY 예외가 너무 넓거나 좁다.');
   failed = true;
 }
 

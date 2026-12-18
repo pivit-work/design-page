@@ -161,7 +161,7 @@ const BASE_LABELS = {
     modalDescription: 'Slack 프로필 메일을 회사 메일과 같게 맞추면 다음 발송부터 받습니다. 그때까지 필수 알림은 메일로 갑니다.',
     colName: '이름',
     colOrg: '소속',
-    colEmail: 'Pivit 메일',
+    colEmail: 'PALBIT 메일',
     colReason: '사유',
     reasonNoEmailMatch: 'Slack 에서 같은 메일을 찾지 못함',
     loadFailed: '목록을 불러오지 못했습니다',

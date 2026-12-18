@@ -35,7 +35,7 @@ const DEFAULT_LABELS = {
   emptyBody: '외부 도구(레몬베이스 등)에서 내보낸 CSV/XLSX 파일을 업로드하세요',
   settingsTitle: '연동 설정',
   matchKeyLabel: '구성원 식별 키값',
-  matchKeyNote: '업로드 파일과 Pivit 구성원 매칭 기준',
+  matchKeyNote: '업로드 파일과 PALBIT 구성원 매칭 기준',
   nameFormatLabel: '구성원 표시 이름 형식',
   nameFormatNote: '목록·대시보드 표시명',
 };

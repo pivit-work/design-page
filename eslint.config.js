@@ -8,6 +8,7 @@ import noLiteralFontFamily from './eslint-rules/no-literal-font-family.js'
 import noRawEnterKey from './eslint-rules/no-raw-enter-key.js'
 import labelHasControl from './eslint-rules/label-has-control.js'
 import formFieldOneControl from './eslint-rules/form-field-one-control.js'
+import noOldServiceName from './eslint-rules/no-old-service-name.js'
 
 export default [
   // eslint-rules/fixtures/ 는 규칙이 무는지 재는 일부러 틀린 표본이다 (scripts/check-lint.mjs).
@@ -73,6 +74,16 @@ export default [
       'pivit-a11y/label-has-control': 'error',
       // 공용 FormField 의 이름표도 칸 하나에만 — 칸이 여럿이거나 없으면 group (PW-3897)
       'pivit-a11y/form-field-one-control': 'error',
+    },
+  },
+  {
+    // 부품 기본 글자의 서비스 이름은 PALBIT — 옛 이름은 회사를 가리킬 때만 (pivit-work PW-3953).
+    // 데모 화면(src/*Page.jsx · src/eval-demo)은 보지 않는다. 표본: eslint-rules/fixtures/no-old-service-name.pw3953.jsx
+    files: ['src/components/**/*.{js,jsx}'],
+    ignores: ['src/**/*.test.{js,jsx}'],
+    plugins: { 'pivit-name': { rules: { 'no-old-service-name': noOldServiceName } } },
+    rules: {
+      'pivit-name/no-old-service-name': 'error',
     },
   },
   {

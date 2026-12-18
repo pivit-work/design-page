@@ -405,7 +405,7 @@ const DEFAULT_LABELS = {
       '회사는 회원님이 동의하시는 경우에만 회원님의 선호·성향 정보를 받아, AI 가 피드백 초안·1on1 준비 자료·AI Chat 답변을 회원님께 맞추는 데 씁니다.',
     consentSharedPrefix: '이 정보는 ',
     consentShared: '회원님의 매니저나 평가자가 회원님에 대한 AI 초안을 만들 때에도 참고',
-    consentSharedSuffix: '됩니다. PIVIT.WORK 는 회사의 위탁을 받아 이 정보를 보관·처리합니다.',
+    consentSharedSuffix: '됩니다. PALBIT 은 회사의 위탁을 받아 이 정보를 보관·처리합니다.',
     consentNoPenalty:
       '동의하지 않거나 입력하지 않으셔도 아무 불이익이 없고 모든 기능을 그대로 쓰실 수 있으며, 내 설정에서 언제든 고치거나 지우실 수 있습니다.',
     consentCheckbox: '[선택] 위 내용으로 선호·성향 정보의 수집·이용에 동의합니다.',

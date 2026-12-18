@@ -97,7 +97,7 @@ const DEFAULT_LABELS = {
   stepAlignment: '정합성 확인',
   stepAlignmentDesc: '팀장',
   // 1단계 구술 칸 예시 — 진입 단위마다 다르다
-  narrativePlaceholderIndividual: '12월 31일, 나는 피빗 프론트엔드의 메인 컨트리뷰터로 자리잡았고,\n주요 화면 12개의 성능 점수를 90점 이상으로 끌어올렸다.',
+  narrativePlaceholderIndividual: '12월 31일, 나는 PALBIT 프론트엔드의 메인 컨트리뷰터로 자리잡았고,\n주요 화면 12개의 성능 점수를 90점 이상으로 끌어올렸다.',
   narrativePlaceholderTeam: '12월 31일, 우리 팀은 고객 …개사·매출 …억을 달성했고, NRR …%를 유지한다.',
   narrativePlaceholderCompany: '12월 31일, 우리 회사는 ARR …억·고객 …개사를 확보하고 시리즈 A 를 마무리했다.',
   // 실패

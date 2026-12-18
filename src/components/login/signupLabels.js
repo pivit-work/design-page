@@ -23,7 +23,7 @@ export const SIGNUP_LABELS = {
   noticeTitle: '개인정보 처리 안내',
   noticeShow: '자세히 보기',
   noticeHide: '접기',
-  noticeLead: 'PIVIT.WORK 는 회원 가입과 서비스 제공(계약의 이행)을 위해 아래 정보를 처리합니다.',
+  noticeLead: 'PALBIT 은 회원 가입과 서비스 제공(계약의 이행)을 위해 아래 정보를 처리합니다.',
   noticeBasis: '이 정보는 「개인정보 보호법」 제15조 제1항 제4호에 따라 별도 동의 없이 처리됩니다.',
   noticeItems: '· 처리 항목: 이메일, 비밀번호(이메일 가입 시) 또는 소셜 식별자(Google SSO 시), 이름(한글/영문)',
   noticePurpose: '· 처리 목적: 가입 의사 확인, 본인 식별·인증, 회원자격 유지·관리, 부정이용 방지',
@@ -43,7 +43,7 @@ export const SIGNUP_LABELS = {
   changeEmail: '이메일 변경',
   // 3 계정(이름)
   nameOnlyTitle: '이름 입력',
-  nameOnlyDescription: 'Pivit에서 사용할 이름을 알려주세요.',
+  nameOnlyDescription: 'PALBIT에서 사용할 이름을 알려주세요.',
   verifiedEmailLabel: '인증 이메일',
   nameLabel: '이름',
   namePlaceholder: '홍길동',
@@ -150,10 +150,10 @@ export const SIGNUP_LABELS = {
   personalitySkip: '건너뛰기',
   // 10 완료
   completeTitle: '준비 완료!',
-  completeDescription: '모든 설정이 완료되었습니다. Pivit을 시작해보세요.',
+  completeDescription: '모든 설정이 완료되었습니다. PALBIT을 시작해보세요.',
   completeSummaryInvited: '구성원 {{count}}명에게 초대 발송 예정',
   completeSummaryConnected: '연동 {{count}}개 설정됨',
-  startPivit: 'Pivit 시작하기',
+  startPivit: 'PALBIT 시작하기',
 };
 
 /** `{{name}}` 자리를 값으로 바꾼다. */

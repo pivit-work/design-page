@@ -96,14 +96,14 @@ const DEFAULT_LABELS = {
   voidNote: '취소됨',
   // 상태 칸 머리 ⓘ — 같은 문장이 줄마다 되풀이되던 환불 안내를 한 번만 (admin-spec §7.1-A «결제 › 청구 내역» · PW-3451). 두 문장 · 120자 안
   statusHeadInfo:
-    '환불 승인은 PIVIT 운영팀이 승인한 환불로, [환불 받기]를 누르면 원 결제수단으로 돌려드립니다. 환불 실패는 자동 재시도가 끝난 환불이며 운영팀이 연락드립니다.',
+    '환불 승인은 PALBIT 운영팀이 승인한 환불로, [환불 받기]를 누르면 원 결제수단으로 돌려드립니다. 환불 실패는 자동 재시도가 끝난 환불이며 운영팀이 연락드립니다.',
   headInfoLabel: (name) => `${name} 설명`,
   // 상태 칸 배지가 둘을 넘을 때 «외 N» (말풍선에 나머지 배지와 사유)
   moreBadges: (n) => `외 ${n}`,
 
   // 운영자가 승인한 예외 환불·오결제 정정 — 받기 전 «환불 승인» 줄 (pivit-work PW-2525 · history policy §2·§4·§5 · cancellation-refund-policy §7-A)
   refundApprovalLabel: '환불 승인',
-  refundApprovalNote: 'PIVIT 운영팀이 승인한 환불입니다. 받으면 원 결제수단으로 돌려드립니다.',
+  refundApprovalNote: 'PALBIT 운영팀이 승인한 환불입니다. 받으면 원 결제수단으로 돌려드립니다.',
   refundApprovalInquiry: (no) => `· 문의 #${no}`,
   refundApprovalAmount: (amount) => `돌려받을 금액 −${won(amount)}`,
   receiveRefundButton: '환불 받기',

@@ -20,7 +20,7 @@ import HeyPvChat from './HeyPvChat.jsx';
  */
 const HEY_PV_DEFAULT_LABELS = {
   loading: 'Hey, PV 를 여는 중입니다',
-  backToPivit: '피빗으로 돌아가기',
+  backToPivit: 'PALBIT으로 돌아가기',
   logout: '로그아웃',
   enrollTitle: '2단계 인증을 등록해야 합니다',
   enrollSub: '이 기기에 패스키를 등록하면 Hey, PV 를 쓸 수 있습니다.',

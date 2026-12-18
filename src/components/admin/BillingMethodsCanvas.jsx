@@ -41,7 +41,7 @@ const DEFAULT_LABELS = {
   pageTitle: '결제수단 관리',
   addCard: '+ 카드 추가',
   pageSubtitle:
-    '등록된 결제수단을 관리합니다. 카드 정보는 포트원 보안 결제를 통해 처리되며 PIVIT에 저장되지 않습니다.',
+    '등록된 결제수단을 관리합니다. 카드 정보는 포트원 보안 결제를 통해 처리되며 PALBIT에 저장되지 않습니다.',
 
   pastDueTitle: '결제 실패',
   pastDueDesc: '새 카드를 등록하면 결제되지 않은 청구서 1건이 바로 결제되고, 결제한 날이 새 청구일이 됩니다. 결제 미완료 시 유료 기능이 잠금됩니다.',
@@ -64,7 +64,7 @@ const DEFAULT_LABELS = {
   deleteBlockedTitle: '결제수단이 최소 1개 필요합니다. 새 카드를 먼저 등록하세요',
 
   securityNote:
-    '포트원 보안 결제 · 카드 원본번호는 PIVIT에 저장되지 않습니다 (PG 토큰만 보관)',
+    '포트원 보안 결제 · 카드 원본번호는 PALBIT에 저장되지 않습니다 (PG 토큰만 보관)',
 
   deleteModalTitle: '결제수단을 삭제할까요?',
   deleteModalDesc:

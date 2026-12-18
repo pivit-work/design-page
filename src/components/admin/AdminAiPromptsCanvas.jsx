@@ -56,15 +56,15 @@ const DEFAULT_LABELS = {
   version: 'v{{version}}',
   activeToggle: '사용',
   comingSoonNotice:
-    '이 칸을 쓰는 AI 기능이 아직 Pivit 에 없습니다. 저장해 둘 수는 있지만 지금은 어디에도 쓰이지 않습니다.',
+    '이 칸을 쓰는 AI 기능이 아직 PALBIT 에 없습니다. 저장해 둘 수는 있지만 지금은 어디에도 쓰이지 않습니다.',
   noCustom: '커스텀 프롬프트가 없습니다. 기본 프롬프트가 사용됩니다.',
   usingDefault: '기본 프롬프트 사용 중',
   contextVariables: '사용 가능한 컨텍스트 변수',
-  defaultPrompt: 'Pivit 기본 프롬프트',
+  defaultPrompt: 'PALBIT 기본 프롬프트',
   readOnly: '읽기 전용',
   defaultPromptHelp: '기본 프롬프트란?',
   defaultPromptHelpText:
-    'Pivit 이 모든 회사에 똑같이 쓰는 AI 지시문입니다. 커스텀 프롬프트는 이 지시문 뒤에 덧붙거나(추가) 이 지시문을 대신합니다(전체 대체).',
+    'PALBIT 이 모든 회사에 똑같이 쓰는 AI 지시문입니다. 커스텀 프롬프트는 이 지시문 뒤에 덧붙거나(추가) 이 지시문을 대신합니다(전체 대체).',
   expand: '펼치기',
   collapse: '접기',
   customPrompt: '커스텀 프롬프트',
