@@ -15571,8 +15571,11 @@ button.evm-ai-source {
 .evmon-la .rt-scroll::-webkit-scrollbar-corner {
   background: transparent;
 }
-.evmon-la .rt-scroll.is-scroll-x {
-  scrollbar-color: rgba(0, 0, 0, 0.28) transparent;
+/* Firefox 에만 — 크롬에 주면 위 10px 막대 그림이 버려져 밀 때만 뜬다(roster-table.css 와 같은 까닭 · pivit-work PW-3900). */
+@supports not selector(::-webkit-scrollbar) {
+  .evmon-la .rt-scroll.is-scroll-x {
+    scrollbar-color: rgba(0, 0, 0, 0.28) transparent;
+  }
 }
 .evc-la-cell.is-static {
   cursor: default;
