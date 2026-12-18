@@ -3687,7 +3687,7 @@ function EmployeesListView({
       return true;
     },
     // eslint 이 못 보는 의존: `orgTree` 가 소속 판정을 바꾼다.
-    [q, dept, mgrFilter, status, roleFilter, addedRange, isOrgLeader, orgTree, squadNamesOf, labels.unassignedPill],
+    [q, dept, entityF, entityConcurrent, mgrFilter, status, roleFilter, addedRange, isOrgLeader, orgTree, squadNamesOf, labels.unassignedPill],
   );
   const filtered = useMemo(
     () => (serverList ? EMPTY_ARRAY : members.filter((m) => passesBase(m) && valueAxes.every((ax) => axisPasses(ax, m)))),
@@ -7650,6 +7650,11 @@ function EmployeesEditPanel({
       .filter((f) => f !== 'primaryLegalEntityId' || entityChanged)
       .map((f) => ({ field: f, before: member[f] ?? '', after: draft[f] ?? '' }))
     : [];
+  /* 소속을 옮기며 주 법인은 지금 법인으로 정하면 바뀌는 값이 없어 줄로는 안 보이지만, 소속과 한 번에 가야 한다 —
+     따로 저장하면 승인 대기인 소속보다 먼저 바뀌고 이력도 둘로 갈린다(pivit-work PW-3940) */
+  const sentChanges = appointmentWired && affilChanged && entityPickChanged && !entityChanged
+    ? [...apptChanges, { field: 'primaryLegalEntityId', before: member.primaryLegalEntityId ?? '', after: draft.primaryLegalEntityId ?? '' }]
+    : apptChanges;
   const showAppointment = appointmentWired && (apptChanges.length > 0 || affilChanged);
   /* 직급만 빈 칸에서 처음 들어갔나(다른 발령 칸 그대로) — 아래 `firstLevelFill` · 소속도 바뀌었으면 그 칸(소속이동)으로 유형이 정해진다(PW-3299). */
   const onlyFirstLevel = apptChanges.length === 1 && apptChanges[0].field === 'jobLevel'
@@ -7680,7 +7685,7 @@ function EmployeesEditPanel({
         appointmentType: apptChanges.length > 0 ? effectiveApptType : undefined,
         reason: apptReason.trim() || undefined,
         scheduled: apptScheduled,
-        changes: apptChanges,
+        changes: sentChanges,
       }
     : undefined;
 
@@ -7769,7 +7774,7 @@ function EmployeesEditPanel({
   }
 
   async function submitCorrectionInner(reason) {
-    const payload = { correction: { reason }, changes: apptChanges };
+    const payload = { correction: { reason }, changes: sentChanges };
     forgetHrProfile(onLoadHrProfile, member?.id);
     if (identityDirty && onSaveIdentity) {
       await onSaveIdentity(member.id, identityPatch);
@@ -7814,7 +7819,7 @@ function EmployeesEditPanel({
     setSaveError(null);
     try {
       await appointmentFlow.onSaveDraft(member.id, {
-        changes: apptChanges,
+        changes: sentChanges,
         affiliation: affilChanged ? pendingAffil : null,
         effectiveDate: apptDate,
         appointmentType: apptChanges.length > 0 ? effectiveApptType || undefined : undefined,
@@ -7936,7 +7941,7 @@ function EmployeesEditPanel({
       if (Object.keys(patch).length > 1) {
         try {
           /* 묶음이 없는 저장은 종전과 같은 한 인자 호출이다 — 시트·목록 저장과 같은 계약. */
-          if (apptChanges.length > 0 && appointmentPayload) await onSave([patch], appointmentPayload);
+          if (sentChanges.length > 0 && appointmentPayload) await onSave([patch], appointmentPayload);
           else await onSave([patch]);
           wroteOnce();
         } catch (e) {

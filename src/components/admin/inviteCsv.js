@@ -106,9 +106,9 @@ export const INVITE_CSV_COLUMNS = [
   { key: 'jobPosition', labelKey: 'csvColJobPosition', option: 'jobPosition', width: 100 },
   // 조직 — «조직»·«조직장 여부»는 다른 인사 서비스(플렉스) 내보내기 열 이름이다(pivit-work PW-3675)
   { key: 'orgPath', labelKey: 'csvColOrgPath', width: 220, aliases: ['team', '팀', '소속팀', '조직'], legacyHeaders: ['조직경로', 'Team path'] },
-  { key: 'primaryPath', labelKey: 'csvColPrimaryPath', width: 160 },
   // 주 법인(pivit-work PW-3940 · admin-spec §3.2-F) — 법인이 둘 이상인 회사의 구성원 CSV 업로드만 받는다(초대 CSV 는 받지 않는다)
   { key: 'legalEntity', labelKey: 'csvColLegalEntity', conditional: 'legalEntity', width: 140 },
+  { key: 'primaryPath', labelKey: 'csvColPrimaryPath', width: 160 },
   { key: 'squad', labelKey: 'csvColSquad', kind: 'list', width: 140 },
   { key: 'hrbpEmail', labelKey: 'csvColHrbp', kind: 'email', width: 190 },
   // 내부 추천인(pivit-work PW-3618 · 초대 정책 탭 4 «⑦ 더한 1열») — 틀린 값은 그 칸만 빼고 행은 보낸다(`inviteCsvNotes`)
