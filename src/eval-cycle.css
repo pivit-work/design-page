@@ -13327,7 +13327,12 @@ button.evm-ai-source {
 }
 .evnav-groups.is-joined {
   align-items: center;
-  gap: 0;
+  /* 판이 화면보다 넓으면(영어 1280 폭 어드민) 묶음째 다음 줄로 내린다 — 한 줄로 두면 끝 탭이 화면 밖이라 못 누른다.
+     한 줄에 들어가면 전과 같은 모양이다 (pivit-work PW-3926) */
+  flex-wrap: wrap;
+  flex-shrink: 1;
+  min-width: 0;
+  gap: var(--spacing-xs) 0;
   padding: var(--spacing-xs);
   border-radius: var(--radius-sm);
   background: var(--componentColors-alpha-alphaBlack3);
