@@ -1,4 +1,5 @@
 import Button from '../shared/Button.jsx';
+import { FieldError } from '../shared/FormField.jsx';
 import { KeyboardGlyph, MicGlyph } from '../shared/lineIcons.jsx';
 import HeyPvChat from './HeyPvChat.jsx';
 
@@ -133,7 +134,11 @@ function Locked({ testId, title, sub, actionLabel, onAction, pending = false, se
           <Button variant="ghost" pending={secondaryPending} onClick={onSecondary}>{secondaryLabel}</Button>
         </div>
       )}
-      {error && <p role="alert" data-testid="heypv-locked-error" style={{ ...SUB_TEXT, marginTop: 'var(--spacing-md)' }}>{error}</p>}
+      {error && (
+        <div style={{ marginTop: 'var(--spacing-md)' }}>
+          <FieldError data-testid="heypv-locked-error">{error}</FieldError>
+        </div>
+      )}
     </div>
   );
 }
