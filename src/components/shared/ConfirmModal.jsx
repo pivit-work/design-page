@@ -2,6 +2,7 @@ import Button from './Button.jsx';
 import Spinner from './Spinner.jsx';
 import { CloseGlyph } from './lineIcons.jsx';
 import { closeButtonLabel } from './closeButtonLabel.js';
+import { isEnterKey } from './enterKey.js';
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -95,9 +96,14 @@ export default function ConfirmModal({
   // (둘 다 닫히거나 onCancel 이 두 번 불리지 않게). 확인 창이 겹쳐 있으면 맨 위(나중에 붙은) 것만 닫는다.
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key !== 'Escape' && e.key !== 'Tab') return;
+      if (e.key !== 'Escape' && e.key !== 'Tab' && !isEnterKey(e)) return;
       const all = document.querySelectorAll('.pw-confirm-overlay');
       if (all[all.length - 1] !== overlayRef.current) return;
+      if (isEnterKey(e)) {
+        // 여는 버튼에서 Enter 를 누른 채 되풀이되면(e.repeat) 처음 초점인 [취소] 가 바로 눌려 창이 열리자마자 닫힌다 (pivit-work PW-3952)
+        if (e.repeat) { e.preventDefault(); e.stopImmediatePropagation(); }
+        return;
+      }
       if (e.key === 'Tab') {
         // Tab 은 창 안에서 돈다 — 창 밖(막 밑의 화면)으로 초점이 나가지 않게 (aria-modal).
         const items = [...overlayRef.current.querySelectorAll('button, input, textarea, select, a[href], [tabindex]:not([tabindex="-1"])')]
@@ -121,6 +127,10 @@ export default function ConfirmModal({
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
   }, []);
+
+  // 창 안 버튼도 연달아 누른 두 번째(detail ≥ 2)는 받지 않는다 — 창을 연 버튼 자리에 창 안 [삭제]·[취소] 가 오면 두 번째 누름이
+  // 그 버튼을 바로 눌러 버린다 (pivit-work PW-3952). 첫 누름(detail 1)과 키보드(detail 0)는 그대로다.
+  const once = (fn) => (e) => { if (e.detail > 1) return; fn?.(e); };
 
   return createPortal(
     <div
@@ -149,7 +159,7 @@ export default function ConfirmModal({
             className="tl-group-modal-close"
             aria-label={closeButtonLabel(closeLabel, [hideCancel ? undefined : cancelLabel, extraLabel, confirmLabel])}
             data-testid={`${testId}-close`}
-            onClick={onCancel}
+            onClick={once(onCancel)}
             disabled={busy}
           >
             <CloseGlyph size={20} />
@@ -170,7 +180,7 @@ export default function ConfirmModal({
               ref={cancelRef}
               className="pw-confirm-btn is-ghost"
               data-testid={cancelTestId}
-              onClick={onCancel}
+              onClick={once(onCancel)}
               disabled={busy}
             >
               {cancelLabel}
@@ -180,7 +190,7 @@ export default function ConfirmModal({
             <Button
               className="pw-confirm-btn is-ghost"
               data-testid={extraTestId}
-              onClick={onExtra}
+              onClick={once(onExtra)}
               disabled={busy}
             >
               {extraLabel}
@@ -192,7 +202,7 @@ export default function ConfirmModal({
             ref={confirmRef}
             className={`pw-confirm-btn ${danger ? 'is-danger' : 'is-primary'}${busy && busySpinner ? ' dp-btn is-pending' : ''}`}
             data-testid={confirmTestId}
-            onClick={onConfirm}
+            onClick={once(onConfirm)}
             disabled={busy || confirmDisabled}
             aria-busy={(busy && busySpinner) || undefined}
           >

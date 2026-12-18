@@ -564,7 +564,7 @@ function AddPeopleDialog({ L, candidates, squads, onAdd, onClose }) {
   const ready = ids.length > 0 && ids.every((id) => picked[id]);
   return (
     <div className="sq-add-cover pd-resource-cover" data-testid="project-resource-add-dialog"
-      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      onClick={(e) => { if (e.target === e.currentTarget && e.detail <= 1) onClose(); }}>
       <div className="sq-add-dialog" role="group" aria-label={L('projectDetail.resource.add')}
         onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}>
         <p className="sq-add-title">{L('projectDetail.resource.add')}</p>

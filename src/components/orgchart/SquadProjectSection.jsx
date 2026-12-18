@@ -125,7 +125,7 @@ function ProjectPicker({
     return (
       <div
         className="sq-add-cover" data-testid={`squad-project-picker-${squad.id}`}
-        onClick={(e) => { if (e.target === e.currentTarget) closeIfIdle(); }}
+        onClick={(e) => { if (e.target === e.currentTarget && e.detail <= 1) closeIfIdle(); }}
       >
       <div
         className="sq-add-dialog" role="group" aria-label={L('squad.project.createOpen')}
@@ -186,7 +186,7 @@ function ProjectPicker({
   return (
     <div
       className="sq-add-cover" data-testid={`squad-project-picker-${squad.id}`}
-      onClick={(e) => { if (e.target === e.currentTarget) closeIfIdle(); }}
+      onClick={(e) => { if (e.target === e.currentTarget && e.detail <= 1) closeIfIdle(); }}
     >
     <div
       className="sq-add-dialog" role="group" aria-label={L('squad.project.add')}
