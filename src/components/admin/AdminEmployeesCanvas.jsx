@@ -3776,6 +3776,8 @@ function EmployeesListView({
    * 아무 데도 닿지 않는다.
    * -------------------------------------------------------------------------- */
   const selectable = canEdit === true;
+  /* pivit-work PW-3941 — 이 줄의 사람을 고칠 수 없나(«보기»로만 닿는 사람) — 행 ⋯ 와 소속 · 스쿼드 · 매니저 칸이 같이 본다 */
+  const isEditOff = (m) => (typeof rowEditHidden === 'function' ? !!rowEditHidden(m) : !!rowEditHidden);
   /* 고른 사람 중 **아직 명부에 있는 사람**만 센다. 필터로 화면에서 사라진 사람은 그대로
      세지만(정책 §9 E5), 명부에서 아예 없어진 사람(퇴사 처리·삭제)까지 세면 화면의 N 과
      파일의 행 수가 갈린다. */
@@ -5102,7 +5104,7 @@ function EmployeesListView({
         );
         // 팝업을 여는 경로는 소속을 **고칠 수 있을 때만** 연다 — 못 고치는 사람에게
         // 눌리는 셀을 주면 눌러 보고 아무 일도 안 일어나는 자리가 된다.
-        if (!canEdit || !onChangeAffiliations) return label;
+        if (!canEdit || !onChangeAffiliations || isEditOff(m)) return label;
         return (
           <button
             type="button"
@@ -5131,7 +5133,7 @@ function EmployeesListView({
            규칙이다. 못 고치는 사람에게 눌리는 셀을 주면 다시 죽은 자리가 된다.
            `SquadCell` 자체의 `onClick` 대신 `<button>` 으로 감싸는 이유는 키보드로도
            닿아야 하기 때문이다(div 클릭은 Tab 으로 도달하지 않는다). */
-        if (!canEdit || !onChangeSquads || squadOptions.length === 0) return chips;
+        if (!canEdit || !onChangeSquads || squadOptions.length === 0 || isEditOff(m)) return chips;
         return (
           <Tooltip content={squadPickerLabels.cellHint} wrap={false}>
             <button
@@ -5170,7 +5172,7 @@ function EmployeesListView({
             member={m}
             labels={labels}
             candidates={managerCandidates}
-            onAssignManager={canEdit ? onAssignManager : undefined}
+            onAssignManager={canEdit && !isEditOff(m) ? onAssignManager : undefined}
             renderAvatar={renderAvatar}
             managerRow={m.managerId ? memberById.get(m.managerId) : undefined}
           />
@@ -5194,7 +5196,7 @@ function EmployeesListView({
         /* pivit-work PW-3941 — 함수로 주면 줄마다 가른다: 역할로 여는 사람이 «보기»로만 닿는 사람 줄.
            그 줄에 남을 항목(퇴사 처리 · 초대 · 재입사)이 없으면 ⋯ 도 없다 — 빈 메뉴가 뜨지 않게.
            «등록 취소»는 구성원 설정이 아니라 초대 권한이라 이 줄에도 남는다 */
-        const editOff = typeof rowEditHidden === 'function' ? !!rowEditHidden(m) : rowEditHidden;
+        const editOff = isEditOff(m);
         /* 고칠 수 없는 사람의 행 메뉴는 «수정 · 조직 배정»뿐이다(나머지 항목은 모두 canEdit 일 때만) — 그 둘을 빼면 ⋯ 도 없다 */
         const resigned = m.employmentStatus === 'terminated';
         const cancelsRegistration = !!m.unjoined && !!onCancelRegistration;
