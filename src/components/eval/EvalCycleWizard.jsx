@@ -6049,33 +6049,13 @@ export default function EvalCycleWizard({
   const bufferFingerprint = (questions, grades) =>
     stableStringify({ q: normalizeQuestions(questions), g: grades ?? DEFAULT_GRADES });
   /**
-   * [PW-3755 · 12-11 기획 확인 «빠진 것 2-나»] 확정 «수정 중» 지문 — 항목 · 등급 체계에 «직급별 구분»(켬/끔과 직급마다 고른 버전)을 더한다.
-   * 직급별 버전은 템플릿이 아니라 사이클 설정에 저장되지만 2단계 왼쪽 편집 구역의 한 칸이라(§5.10 PW-3755 «배치»),
-   * 확정한 뒤 바꾸면 «확정 · 수정 중»이다(§5.10-D). 기본 버전(중간형)은 고르지 않은 것과 같게 센다.
-   * 불러온 저장본과 견주는 `bufferFingerprint`(«저장본에서 수정함»)에는 넣지 않는다 — 저장본에는 직급별 버전이 없다.
+   * [PW-3755] 지문이 확정 때와 같은가 — 항목과 등급 체계만 견준다. «직급별 구분»과 직급마다 고른 버전은 템플릿이 아니라
+   * 사이클 설정이라 바꿔도 «수정 중»이 아니다(hr.policy §5.10-D 상태 3종 · §5.10.2 PW-1368 ① 상자 ③ «이미 확정된 행은 그대로 둔다»).
+   * 12-14 ~ 12-18 판은 초안 지문 끝에 직급 부분(`|role:…`)을 붙여 남겼다 — 그 초안을 열 때는 떼고 견준다.
    */
-  const roleStamp = () =>
-    roleMode === 'by_role'
-      ? stableStringify(Object.fromEntries(Object.entries(roleVersions).filter(([, v]) => v && v !== 'standard')))
-      : 'uniform';
-  const confirmFingerprint = (questions, grades) => `${bufferFingerprint(questions, grades)}|role:${roleStamp()}`;
-  /** 지문이 확정 때와 같은가. 이 변경 전에 초안에 남긴 지문(직급 부분 없음)은 항목 · 등급만 견준다 — 모르는 것을 «수정 중»으로 말하지 않는다. */
-  const ROLE_PART = /\|role:[^|]*$/;
+  const LEGACY_ROLE_PART = /\|role:(?:uniform|\{[^}]*\})$/;
   const sameConfirmed = (snapshot, questions, grades) =>
-    ROLE_PART.test(snapshot)
-      ? snapshot === confirmFingerprint(questions, grades)
-      : snapshot === bufferFingerprint(questions, grades);
-  /**
-   * 확정본을 버퍼에 다시 올리며 지문을 새로 찍을 때, 앞 지문의 직급 부분은 그대로 둔다 — 지금 직급 설정으로 찍으면
-   * 확정 뒤 바꾼 직급 설정이 «고친 것»에서 빠진다(정거장을 연 순서에 따라 «확정»/«수정 중»이 갈렸다 · 적대적 리뷰 2회차).
-   * 앞 지문이 직급 부분 없는 옛 지문이면 직급 부분 없이 둔다(그때 직급 설정을 모른다).
-   */
-  const keepRolePart = (prev, stamp) => {
-    if (prev === undefined) return stamp;
-    const base = stamp.replace(ROLE_PART, '');
-    const prevRole = prev.match(ROLE_PART);
-    return prevRole ? `${base}${prevRole[0]}` : base;
-  };
+    snapshot.replace(LEGACY_ROLE_PART, '') === bufferFingerprint(questions, grades);
   /** [PW-2076 §5.1-D W1] 불러온 저장본의 지문 — 항목과 등급 체계 둘 다. */
   const loadedSnapshotOf = (tpl) => bufferFingerprint(tpl.questions ?? [], tpl.grades);
   // 불러온 뒤 고쳤는가 — 📎 칩의 «저장본 그대로 / 저장본에서 수정함» 판정 (policy §5.1-D W1).
@@ -6147,13 +6127,10 @@ export default function EvalCycleWizard({
     const dirty =
       confirmed &&
       snapshot !== undefined &&
+      // 아직 열지 않은 종류(버퍼 없음)는 확정본 그대로다.
       (editing
         ? !sameConfirmed(snapshot, tplQuestions, tplGrades)
-        : parked
-          ? !sameConfirmed(snapshot, parked.questions, parked.grades)
-          : // [PW-3755] 아직 열지 않은 종류(버퍼 없음) — 항목은 확정본 그대로지만 직급 설정은 모든 종류에 걸린다.
-            // 확정 때 직급 부분과 지금이 다르면 «수정 중» — 열기 전과 연 뒤가 갈리지 않게(기획 · 디자이너 리뷰 애매 1).
-            (snapshot.match(ROLE_PART)?.[0] ?? `|role:${roleStamp()}`) !== `|role:${roleStamp()}`);
+        : !!parked && !sameConfirmed(snapshot, parked.questions, parked.grades));
     return {
       type: key,
       baseType: rt.id,
@@ -6235,7 +6212,7 @@ export default function EvalCycleWizard({
   const confirmTemplateFor = (type, tpl, apply, bufferQuestions, bufferGrades) => {
     if (!tpl?.id) return;
     const prevId = phaseTemplateMap[type];
-    const snapshot = confirmFingerprint(bufferQuestions ?? tpl.questions, bufferGrades ?? tpl.grades);
+    const snapshot = bufferFingerprint(bufferQuestions ?? tpl.questions, bufferGrades ?? tpl.grades);
     const run = () => {
       apply?.();
       setPhaseTemplateMap((m) => ({ ...m, [type]: tpl.id }));
@@ -6326,10 +6303,7 @@ export default function EvalCycleWizard({
   };
   const stampConfirmed = (stamps) => {
     if (Object.keys(stamps).length > 0)
-      setConfirmSnapshot((m) => ({
-        ...m,
-        ...Object.fromEntries(Object.entries(stamps).map(([k, v]) => [k, keepRolePart(m[k], v)])),
-      }));
+      setConfirmSnapshot((m) => ({ ...m, ...stamps }));
   };
   /** 빈 차수 — 시작 방식을 고르기 전에는 항목이 없다(§5.13.2 「빈 차수에서 시작하기」). */
   const emptyRoundBuffer = () => ({
@@ -6387,7 +6361,7 @@ export default function EvalCycleWizard({
       typeBufs[tplType] = { ...base, confirmedId: phaseTemplateMap[tplType] || null };
       const slot = typeFirstSlot(typeBufs, type);
       first = slot.buffer;
-      if (slot.fromConfirmed) stamps[type] = confirmFingerprint(first.questions, first.grades);
+      if (slot.fromConfirmed) stamps[type] = bufferFingerprint(first.questions, first.grades);
       delete typeBufs[type];
     }
     // ③ 가려는 칸을 올린다.
@@ -6396,7 +6370,7 @@ export default function EvalCycleWizard({
       let roundBuf = buffers[k];
       if (!roundBuf) {
         roundBuf = confirmedRoundBuffer(k);
-        if (roundBuf) stamps[leaderPhaseId(k)] = confirmFingerprint(roundBuf.questions, roundBuf.grades);
+        if (roundBuf) stamps[leaderPhaseId(k)] = bufferFingerprint(roundBuf.questions, roundBuf.grades);
       }
       applyTplBuffer(roundBuf ?? emptyRoundBuffer());
       delete buffers[k];
@@ -6498,7 +6472,7 @@ export default function EvalCycleWizard({
     for (const type of [...new Set(gradeShareRows.map((r) => r.baseType))]) {
       const slot = typeFirstSlot(typeBufs, type);
       if (slot.fromConfirmed) {
-        stamps[type] = confirmFingerprint(slot.buffer.questions, slot.buffer.grades);
+        stamps[type] = bufferFingerprint(slot.buffer.questions, slot.buffer.grades);
       }
       typeBufs[type] = { ...withGrades(slot.buffer), confirmedId: phaseTemplateMap[type] || null };
     }
@@ -6507,7 +6481,7 @@ export default function EvalCycleWizard({
       let b = buffers[r.round];
       if (!b) {
         b = confirmedRoundBuffer(r.round);
-        if (b) stamps[r.type] = confirmFingerprint(b.questions, b.grades);
+        if (b) stamps[r.type] = bufferFingerprint(b.questions, b.grades);
       }
       buffers[r.round] = withGrades(b ?? emptyRoundBuffer());
     }
