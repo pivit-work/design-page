@@ -1066,6 +1066,8 @@ function RowActionMenu({
         </>
       );
     }
+    // 가입 전인 사람에게는 «퇴사 처리»를 두지 않는다 — 초대 권한이 없으면 «등록 취소»도 없다(admin-spec §3.1-D · pivit-work PW-3941)
+    if (member.unjoined) return null;
     if (member.employmentStatus === 'terminated') return null;
     if (member.offboardingScheduled) {
       /* 이 행을 퇴사 처리할 수 없는 사람(`offboardHidden`)에게는 «퇴사 예약 취소»도 없다 — 예약 · 처리 · 취소가 한 권한(pivit-work PW-3429). */
@@ -5195,9 +5197,10 @@ function EmployeesListView({
         const editOff = typeof rowEditHidden === 'function' ? !!rowEditHidden(m) : rowEditHidden;
         /* 고칠 수 없는 사람의 행 메뉴는 «수정 · 조직 배정»뿐이다(나머지 항목은 모두 canEdit 일 때만) — 그 둘을 빼면 ⋯ 도 없다 */
         const resigned = m.employmentStatus === 'terminated';
+        const cancelsRegistration = !!m.unjoined && !!onCancelRegistration;
         const keepsItem =
-          (!!onDeactivate && !!m.unjoined && !!onCancelRegistration) ||
-          (!!onDeactivate && !resigned && !m.offboardHidden && (!m.offboardingScheduled || !!onCancelOffboarding)) ||
+          cancelsRegistration ||
+          (!!onDeactivate && !m.unjoined && !resigned && !m.offboardHidden && (!m.offboardingScheduled || !!onCancelOffboarding)) ||
           (!!onInviteMembers && !!m.unjoined && m.inviteBlock === null) ||
           (!!onRehireMember && resigned && !m.emailPurged);
         if (editOff && (!canEdit || !keepsItem)) return <div className="admin-emp-actions-cell" />;
@@ -5218,11 +5221,11 @@ function EmployeesListView({
               <RowActionMenu
                 labels={labels}
                 anchorSelector={`[data-testid="employees-list-rowmenu-${m.id}"]`}
-                canEdit={canEdit && !!onDeactivate}
+                canEdit={canEdit && (!!onDeactivate || cancelsRegistration)}
                 editHidden={editOff}
                 onEdit={() => onOpenEdit(m)}
                 onChangeManager={() => onOpenEdit(m)}
-                onChangeRole={editOff ? undefined : () => onOpenEdit(m)}
+                onChangeRole={editOff || !onDeactivate ? undefined : () => onOpenEdit(m)}
                 onDeactivate={() => onDeactivate?.(m)}
                 onCancelOffboarding={onCancelOffboarding ? () => onCancelOffboarding(m) : undefined}
                 onCancelRegistration={onCancelRegistration ? () => onCancelRegistration([m.id]) : undefined}
