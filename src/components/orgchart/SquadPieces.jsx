@@ -17,6 +17,7 @@ import {
   CAPACITY,
   HIST_LIST_MAX_H,
   POP_MIN_H,
+  POP_ANCHOR_GAP,
   POP_BELOW_GAP,
   POP_W,
   SQUAD_BASE,
@@ -286,9 +287,11 @@ function measureAssignPopover({ pos, anchorSelector, anchorRect, topBoundarySele
   const followed = live && anchorRect
     ? { x: pos.x + (live.left - anchorRect.left), y: pos.y + (live.top - anchorRect.top) }
     : pos;
-  // 아래로 열 때 창 위 끝은 누른 자리가 아니라 칸 아래 끝 + 8 보다 위로 오지 않는다 — «카드» 표 칸 위쪽을 누르면 누른 자리 + 8 이
-  // 칸 안이라 창이 칸 아래쪽 22px 를 덮었다(pivit-work PW-3454 dev 확인 12-09). «한눈에» · 띠 · 주소로 연 창(칸 아래 끝 + 8)과 같은 자리
-  const origin = live ? { x: followed.x, y: Math.max(followed.y, live.bottom + POP_BELOW_GAP) } : followed;
+  // 누른 자리로 연 창(«카드» 표 칸 · 사람 칩 · 리소스 «내 스쿼드 캐파» 행 — pos.atClick)은 창 위 끝을 누른 자리에 붙이고, 위로 뒤집을 때는
+  // 창 아래 끝을 누른 자리에 붙인다(§5-3.8 규칙 1 · 2 · A26 — David QA 결정 2026-12-17 «정본 유지» · pivit-work PW-3454).
+  // 누른 자리가 없는 창(«한눈에» 기둥 · «내 캐파» 띠 · 주소 · 키보드로 연 창)은 종전대로 칸 아래 끝 + 8 · 칸 위 끝 − 10
+  const atClick = !!pos.atClick;
+  const origin = live && !atClick ? { x: followed.x, y: Math.max(followed.y, live.bottom + POP_BELOW_GAP) } : followed;
 
   // 위쪽 경계 — sticky 머리 줄(제목·탭)의 아랫변. 머리 줄도 셀렉터로 매번 다시 찾는다(앵커와 같은 이유).
   const boundaryEl = topBoundarySelector ? document.querySelector(topBoundarySelector) : null;
@@ -312,10 +315,11 @@ function measureAssignPopover({ pos, anchorSelector, anchorRect, topBoundarySele
   // 따라가는 중에도 매번 다시 계산해야 한다 — 안 그러면 따라가다 화면 밖으로 나간다.
   // 위로 뒤집을 때 붙일 선은 판이 있든 없든 칸 위 끝이다 — 카드 보기가 기준점(칸 아래 끝 + 8)을 넘겨 머리 줄이 펴져 칸이
   // 내려가면 창이 칸을 덮었다(pivit-work PW-3454 dev 확인 12-08)
-  const flipTop = live ? live.top : origin.y;
+  const flipTop = live && !atClick ? live.top : origin.y;
+  const flipGap = atClick ? 0 : POP_ANCHOR_GAP;
   let vert = bounds
-    ? assignPopoverVerticalIn(origin.y, window.innerHeight, topLimit, bounds, flipTop, minH)
-    : assignPopoverVertical(origin.y, window.innerHeight, topLimit, window.innerHeight, flipTop, minH);
+    ? assignPopoverVerticalIn(origin.y, window.innerHeight, topLimit, bounds, flipTop, minH, flipGap)
+    : assignPopoverVertical(origin.y, window.innerHeight, topLimit, window.innerHeight, flipTop, minH, flipGap);
   // 창 전체 높이로 연 창(띠 · 주소)이 칸이 연 자리를 떠난 뒤에도 창 전체로 재면, 아래 · 위 어디에도 다 안 들어갈 때 화면에 맞추느라
   // 칸을 덮었다 — 휠로 머리 줄이 펴져 칸이 160 내려가도 창은 화면 위에 남았다(pivit-work PW-3526 dev 확인 12-08).
   // 칸이 움직인 뒤(한 번 움직였으면 돌아와도)에는 창 전체 자리가 칸을 덮을 때만 칸을 눌러 연 창과 같은 240 으로 다시 재 칸을 따라간다
@@ -326,7 +330,7 @@ function measureAssignPopover({ pos, anchorSelector, anchorRect, topBoundarySele
     const h = Math.min(minH, vert.maxHeight);
     const top = vert.top != null ? vert.top : window.innerHeight - vert.bottom - h;
     if (top < live.bottom && top + h > live.top) {
-      vert = assignPopoverVertical(origin.y, window.innerHeight, topLimit, window.innerHeight, flipTop, POP_MIN_H);
+      vert = assignPopoverVertical(origin.y, window.innerHeight, topLimit, window.innerHeight, flipTop, POP_MIN_H, flipGap);
     }
   }
   return { anchorGone, x, vert, moved };

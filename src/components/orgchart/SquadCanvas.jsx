@@ -431,8 +431,10 @@ export default function SquadCanvas({
    *
    * `anchorEl` 은 배경 스크롤을 따라가기 위한 실측 대상이다.
    */
-  const openAssignPopover = useCallback((squadId, userId, e, dx = 0, dy = 10) => {
+  const openAssignPopover = useCallback((squadId, userId, e, dx = 0) => {
     const el = e.currentTarget;
+    // 누른 자리(클릭 지점)에 창을 붙인다 — 창 위 끝 = 누른 y, 위로 뒤집으면 창 아래 끝 = 누른 y(§5-3.8 규칙 1 · 2 · pivit-work PW-3454 12-17).
+    // 키보드(Enter · Space)로 누르면 좌표가 없어(0, 0) 칸 아래 끝 + 8 · 칸 위 끝 − 10 으로 연다(누른 자리 없음)
     // 기준 좌표는 여는 순간 여기서 잰다 — 팝오버가 렌더 중 ref 를 읽지 않게 한다.
     const anchorRect = el.getBoundingClientRect();
     // 노드가 아니라 **셀렉터**를 넘긴다 — 값을 저장하면 이 셀이 다시 그려져 노드가
@@ -440,7 +442,9 @@ export default function SquadCanvas({
     const anchorSelector = el.dataset.testid ? `[data-testid="${el.dataset.testid}"]` : null;
     setPopover((cur) => (cur && cur.squadId === squadId && cur.userId === userId
       ? null
-      : { squadId, userId, x: e.clientX + dx, y: e.clientY + dy, anchorSelector, anchorRect }));
+      : !e.clientX && !e.clientY
+        ? { squadId, userId, x: anchorRect.left + 8, y: anchorRect.bottom + 8, anchorSelector, anchorRect }
+        : { squadId, userId, x: e.clientX + dx, y: e.clientY, anchorSelector, anchorRect, atClick: true }));
   }, []);
 
   const moreMenuRef = useRef(null);
@@ -1868,7 +1872,7 @@ export default function SquadCanvas({
                                     className={`sq-chip ${editable ? 'is-clickable' : 'is-locked'}${entityDimOf(mm.userId)}`}
                                     data-lead={mm.role === 'lead' ? 'true' : undefined}
                                     data-squad-popover-anchor="assign"
-                                    onClick={(e) => editable && openAssignPopover(sq.id, mm.userId, e, 0, 10)}
+                                    onClick={(e) => editable && openAssignPopover(sq.id, mm.userId, e, 0)}
                                     title={`${L('squad.tip.memberSummary', { name: nameOf(mm.userId), share: mm.sharePct || 0, capacity: capText(mm) })}${isCapacityIdle(mm) ? `\n${idleHint}` : ''}${editable ? `\n${L('squad.tip.clickEditAll')}` : `\n${lockReason()}`}`}
                                   >
                                     {personAvatar(p || { name: nameOf(mm.userId) }, 32)}
@@ -2179,7 +2183,7 @@ export default function SquadCanvas({
                               capUnset ? 'is-cap-unset' : '',
                             ].filter(Boolean).join(' ')}
                             data-squad-popover-anchor="assign"
-                            onClick={(e) => editable && openAssignPopover(sq.id, userId, e, 8, 8)}
+                            onClick={(e) => editable && openAssignPopover(sq.id, userId, e, 8)}
                             style={capUnset ? undefined : { background: `${sq.color}14` }}
                           >
                             {/* 윗줄 = 캐파 사용(합계의 재료) · 아랫줄 = 스쿼드 내 비중(합계 밖).
