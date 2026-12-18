@@ -23,6 +23,7 @@ import { fill } from './signupLabels.js';
  * 앱이 기능을 잇는 자리(시안에 없는 상태 — 안 넘기면 시안 그대로다, pivit-work PW-2243):
  *   formError       칸 하나에 묶이지 않는 오류(요청 실패 · 만료되거나 이미 쓴 링크) — 큰 버튼 바로 위, 칸 오류와 같은 글씨
  *   submitDisabled  큰 버튼을 끈다(forgot 에서 이메일이 비었을 때)
+ *   fluid           true 면 휴대폰 폭에서도 화면에 맞춘다(LoginShell fluid 그대로 · pivit-work PW-3428 — 로그인 화면과 같은 까닭)
  */
 const DEFAULT_LABELS = {
   modeLogin: '로그인',
@@ -51,6 +52,7 @@ const DEFAULT_LABELS = {
 };
 
 export default function PasswordResetCanvas({
+  fluid = false,
   baseUrl = '',
   onModeChange,
   stage = 'forgot',
@@ -88,6 +90,7 @@ export default function PasswordResetCanvas({
 
   return (
     <LoginShell
+      fluid={fluid}
       baseUrl={baseUrl}
       mode="login"
       onModeChange={onModeChange}
