@@ -76,7 +76,8 @@
 }
 .oe-map-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .oe-map-lines path { fill: none; stroke: var(--border-primary); stroke-width: 2; }
-.oe-map-row { position: relative; display: flex; gap: calc(var(--spacing-md) + var(--spacing-xxs)); align-items: flex-start; }
+/* 줄 폭 = 판들의 폭 — 넘칠 때 스크롤 칸 오른쪽 안쪽 여백도 끝에 남아 맨 끝 판 테두리가 안 잘린다 */
+.oe-map-row { position: relative; display: flex; width: max-content; gap: calc(var(--spacing-md) + var(--spacing-xxs)); align-items: flex-start; }
 .oe-card { position: relative; flex: 0 0 280px; }
 .oe-card .op-city-head { position: relative; }
 .op-city.oe-card.is-open { box-shadow: 0 0 0 2px var(--border-brand); }
