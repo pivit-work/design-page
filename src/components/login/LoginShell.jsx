@@ -1,5 +1,6 @@
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import assetUrl from '../shared/assetUrl.js';
+import LoginLanguageRow from './LoginLanguageRow.jsx';
 
 /**
  * LoginShell — 로그인 화면(Figma 17767:40732)의 틀. 로그인·회원가입(온보딩 진입)이 같이 쓴다.
@@ -65,6 +66,7 @@ export default function LoginShell({
       </div>
 
       {foot && <div className="login-foot">{foot}</div>}
+      <LoginLanguageRow baseUrl={baseUrl} />
       </div>
     </div>
   );

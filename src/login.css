@@ -101,6 +101,13 @@
 .login-foot-note { margin: 0; color: var(--text-tertiary); }
 .login-link { padding: 0; border: none; background: none; font-family: inherit; font-size: 12px; font-weight: 400; line-height: 18px; color: var(--text-brand-tertiary); cursor: pointer; }
 .login-link:hover { text-decoration: underline; }
+/* 개발 추가(pivit-work PW-3932) — 언어 바꾸기 줄 «한국어 · English». 글씨 · 사이는 바로 위 아래 안내 줄(.login-foot-row ·
+   .login-link) 그대로이고, 자리만 안내 묶음 아래에 따로 둔다 — 안내 묶음(바닥 57 · 온보딩 64)과 사이 16(=--spacing-xl), 줄 높이 18.
+   안내 묶음 안에 넣으면 디자이너가 정한 링크 · [뒤로] 자리가 위로 밀린다 */
+.login-lang { position: absolute; bottom: calc(57px - var(--spacing-xl) - 18px); left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 400; line-height: 18px; white-space: nowrap; }
+.login-body.is-top .login-lang { bottom: calc(64px - var(--spacing-xl) - 18px); }
+.login-lang-icon { display: inline-flex; }
+.login-lang-current { font-weight: 600; color: var(--text-primary); }
 /* 개발 추가(pivit-work PW-2243) — 남은 시도 횟수 경고. 시안에 없는 상태라 칸 오류 문구(form-field.css p.dp-field-error)의
    글씨 크기·줄 높이를 그대로 쓰고 색만 경고 토큰으로 둔다. 카드 gap 이 위 간격을 띄운다 */
 .login-warning { margin: 0; font-size: var(--font-size-text-xs, 12px); font-weight: 400; line-height: 16px; color: var(--text-warning-primary); }
