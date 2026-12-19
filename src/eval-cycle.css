@@ -9472,6 +9472,19 @@ button.evm-ai-source {
   color: var(--utility-brand-600);
   border-color: var(--utility-brand-300);
 }
+/* PW-3752 · §10.G.13 표 위 안내 한 줄(위원 시점 · 확정 뒤) — 모양은 .ono-filter-notice / .evs-cw-mode 그대로, 자리만 표 위 한 줄. */
+.evs-cw-table-note {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin: 0 0 var(--spacing-md);
+}
+.evs-cw-table-note.ono-filter-notice {
+  gap: var(--spacing-md);
+}
+.evs-cw-table-note > svg {
+  flex: none;
+}
 .evs-cw-filter-active {
   display: flex;
   align-items: center;

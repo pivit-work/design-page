@@ -7621,7 +7621,11 @@ export default function EvalCycleSummaryCanvas({
                                       {dirTag}
                                     </>
                                   ) : (
-                                    <span className="evs-cw-muted">{L.cwAdjustNone}</span>
+                                    /* PW-3752 · §10.G.13 «조정 등급» 칸 — 조회 전용이면 «조정 없음»(패널 요약과 같은 글).
+                                       옛 표(단계 열 없음)는 PW-3479 대로 빈 칸. */
+                                    <span className="evs-cw-muted" data-testid="evs-cw-adjust-none">
+                                      {stageCols ? L.cwHistAdjustNone : L.cwAdjustNone}
+                                    </span>
                                   )
                                 ) : (
                                   <>
@@ -7970,6 +7974,18 @@ export default function EvalCycleSummaryCanvas({
                             </span>
                           )}
                         </div>
+                      )}
+                      {/* PW-3752 · §10.G.13 표 위 안내 — 위원 시점(원온원 «보는 범위» 줄 .ono-filter-notice · 눈 아이콘),
+                          확정 뒤 위원장 · HR 표(세션 머리 «조회 전용»과 같은 .evs-cw-mode · 자물쇠). */}
+                      {stageCols && calibOpinions && calibOpinions.view !== 'all' && (
+                        <p className="ono-filter-notice evs-cw-table-note" data-testid="evs-cw-member-note">
+                          <EyeIcon size={16} /> {L.cwHistMemberNote}
+                        </p>
+                      )}
+                      {historyOn && calibTable.session?.status === 'closed' && (
+                        <p className="evs-cw-mode evs-cw-table-note" data-testid="evs-cw-closed-note">
+                          <LockIcon size={12} /> {L.cwHistDoneNote}
+                        </p>
                       )}
                       {/* §15 헤더 고정 — 머리 행은 세로로 스크롤하는 틀 안에서만 붙는다(roster-table.css). */}
                       <RosterTable

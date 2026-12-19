@@ -39,7 +39,10 @@ export const CALIB_HISTORY_TEXT = {
   cwHistTitle: '{name} · 변경 이력',
   cwHistClose: '닫기',
   cwHistDone: '확정 완료',
+  // §10.G.13 «확정 뒤» — 표 위 안내(패널 안에는 머리 «확정 완료» 딱지만).
   cwHistDoneNote: '확정 완료 · 조회 전용 — 이력은 그대로 남아 볼 수 있습니다.',
+  // §10.G.13 «위원 시점» — 표 위 안내.
+  cwHistMemberNote: '위원은 «내 의견» 칸에서 자기 의견 등급만 고르고 봅니다 — 다른 위원의 의견과 변경 이력은 보이지 않습니다. 최종 등급은 위원장이 고릅니다.',
   cwHistLoading: '변경 이력 불러오는 중',
   cwHistFailed: '변경 이력을 불러오지 못했습니다.',
   cwHistRetry: '다시 시도',
@@ -347,11 +350,6 @@ export function CalibChangeHistoryPanel({
           {T(L, 'cwHistClose')}
         </Button>
       </div>
-      {closed && (
-        <div className="evs-cw-mode" data-testid="evs-cw-history-closed-note">
-          <LockIcon size={12} /> {T(L, 'cwHistDoneNote')}
-        </div>
-      )}
       {body}
     </div>
   );
