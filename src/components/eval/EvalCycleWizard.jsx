@@ -8131,6 +8131,14 @@ export default function EvalCycleWizard({
     if (targetEntity.gone) setEntityIds([]);
     setEntityMode(mode);
     setOrgFocus(null);
+    // 고르기로 바꾸면 켜 둔 칩이 돌아온다 — 그 칩 밖 법인 필터가 남으면 끌 자리 없이 명단이 빈다(칩을 바꿀 때와 같다).
+    const back = mode === 'pick' && !targetEntity.gone ? new Set(entityIds) : null;
+    if (back) {
+      setReviewFilters((prev) => ({
+        ...prev,
+        [ENTITY_AXIS.key]: (prev[ENTITY_AXIS.key] ?? []).filter((x) => back.size > 1 && back.has(x)),
+      }));
+    }
   };
   const toggleEntity = (id) => {
     const on = new Set(targetEntity.picked);
@@ -8579,8 +8587,9 @@ export default function EvalCycleWizard({
     },
     orgIds: [...orgSel],
     // PW-3945 — 대상 법인. 손대지 않았으면 싣지 않는다(아래 PW-1594 와 같은 까닭).
-    legalEntityMode: entityMode === 'pick' ? 'pick' : undefined,
-    legalEntityIds: entityIds.length > 0 ? entityIds : undefined,
+    // 고른 법인이 모두 지워졌으면(OE2) 전체 법인으로 싣는다 — 어느 저장으로 나가든 다시 열 때 안내가 또 뜨지 않는다.
+    legalEntityMode: entityMode === 'pick' && !targetEntity.gone ? 'pick' : undefined,
+    legalEntityIds: entityIds.length > 0 && !targetEntity.gone ? entityIds : undefined,
     manualExclude: manualExcludedIds,
     manualInclude: keptIds,
     // 5단계 — 캘리브레이션 카드(PW-1460). 화면용 key 는 싣지 않는다.
