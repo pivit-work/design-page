@@ -1785,10 +1785,7 @@
   gap: var(--spacing-md);
   min-width: 0;
 }
-.msc-proj-row-text .msc-intg-sub-label {
-  color: var(--text-primary);
-  overflow-wrap: anywhere;
-}
+.msc-proj-row-text .msc-intg-sub-label { overflow-wrap: anywhere; }
 .msc-proj-row-end {
   display: flex;
   align-items: center;
