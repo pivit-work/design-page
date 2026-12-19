@@ -2722,6 +2722,10 @@
       "background": "rgba(20, 24, 31, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
       "color": "#858b95"
     },
+  "admin-kit.css|.admin-emp-absence-row .admin-pill.dp-badge--tone-neutral": {
+      "background": "rgba(20, 24, 31, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
+      "color": "#858b95"
+    },
     "onboarding.css|.onb-tag.is-error": {
       "background": "--onb-error-bg",
       "color": "--onb-error",

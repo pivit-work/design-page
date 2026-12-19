@@ -4,6 +4,7 @@ import Button from '../shared/Button.jsx';
 import Stack from '../shared/Stack.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
+import { failureText } from '../shared/notifiedFailure.js';
 import FormField from '../shared/FormField.jsx';
 import DateInput from '../shared/DateInput.jsx';
 import Select from '../shared/Select.jsx';
@@ -155,7 +156,7 @@ export default function MemberAbsenceHistorySection({
         setEditing(null);
       } catch (e) {
         if (e?.stale) reload();
-        setPrompt((p) => p && { ...p, pending: false, error: e?.message || L.saveError });
+        setPrompt((p) => p && { ...p, pending: false, error: failureText(e, L.saveError) || null });
       }
     };
     setPrompt({ ...base, onSubmit: submit });
