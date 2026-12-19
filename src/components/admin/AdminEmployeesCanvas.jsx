@@ -1045,78 +1045,80 @@ function RowActionMenu({
      - 퇴사 예약 행: «퇴사 예약 취소» — 예약을 또 거는 «비활성화»는 숨긴다
      - 대표 행: «비활성화»를 흐리게 두고 이유를 풍선으로 — 대표 지정부터 풀어야 한다
      - 그 밖: «비활성화»
-     미가입 구성원(`member.unjoined` · PW-1351)은 넷보다 먼저 «등록 취소» 하나만 뜬다 — 가입 전인
-     사람을 퇴사 처리로 내보내지 않는다(admin-spec §3.1-D 「표면」). */
+     미가입 구성원(`member.unjoined` · PW-1351)은 그 아래에 «등록 취소»가 더 붙는다 — «비활성화»가 «등록 취소» 바로 위에
+     늘 있다. 연결된 기록 때문에 등록 취소가 건너뛴 사람을 이 메뉴로 퇴사 처리한다(admin-spec §3.1-D «표면» · pivit-work PW-4017). */
   // 위에 선 항목(«수정 · 조직 배정» · «초대 보내기»)이 없으면 구분선도 없다
   const invitable = !!onInviteSend && !!member.unjoined && member.inviteBlock === null;
   const divider = editHidden && !invitable ? null : <div className="admin-emp-row-menu-divider" />;
-  const renderDestructive = () => {
-    if (member.unjoined && onCancelRegistration) {
-      return (
-        <>
-          {divider}
-          <button
-            type="button"
-            className="admin-emp-row-menu-item is-danger"
-            data-testid="employees-row-cancel-registration"
-            onClick={() => { onCancelRegistration(); onClose(); }}
-          >
-            {labels.menu.cancelRegistration}
-          </button>
-        </>
-      );
-    }
-    // 가입 전인 사람에게는 «퇴사 처리»를 두지 않는다 — 초대 권한이 없으면 «등록 취소»도 없다(admin-spec §3.1-D · pivit-work PW-3941)
-    if (member.unjoined) return null;
+  /* «비활성화» 자리 — 가입한 행과 미가입 행이 같은 규칙이다(pivit-work PW-4017 · admin-spec §3.1-D «표면»). */
+  const deactivateItem = () => {
     if (member.employmentStatus === 'terminated') return null;
     if (member.offboardingScheduled) {
       /* 이 행을 퇴사 처리할 수 없는 사람(`offboardHidden`)에게는 «퇴사 예약 취소»도 없다 — 예약 · 처리 · 취소가 한 권한(pivit-work PW-3429). */
       if (!onCancelOffboarding || member.offboardHidden) return null;
       return (
-        <>
-          {divider}
-          <Tooltip content={fill(labels.menu.cancelOffboardingTip, { date: member.offboardingScheduledDate || '' })}>
-            <button
-              type="button"
-              className="admin-emp-row-menu-item is-danger"
-              data-testid="employees-row-cancel-offboarding"
-              onClick={() => { onCancelOffboarding(); onClose(); }}
-            >
-              {labels.menu.cancelOffboarding}
-            </button>
-          </Tooltip>
-        </>
+        <Tooltip content={fill(labels.menu.cancelOffboardingTip, { date: member.offboardingScheduledDate || '' })}>
+          <button
+            type="button"
+            className="admin-emp-row-menu-item is-danger"
+            data-testid="employees-row-cancel-offboarding"
+            onClick={() => { onCancelOffboarding(); onClose(); }}
+          >
+            {labels.menu.cancelOffboarding}
+          </button>
+        </Tooltip>
       );
     }
     /* 보는 사람이 이 행을 퇴사 처리할 수 없으면(역할 보유자의 «퇴사 처리» 대상 범위 밖 · pivit-work PW-3429)
-       항목과 구분선을 아예 뺀다 — 흐림 + 사유는 아래 `adminGuard.offboard`. */
+       항목을 아예 뺀다 — 흐림 + 사유는 아래 `adminGuard.offboard`. */
     if (member.offboardHidden) return null;
     /* 본인 · 마지막 어드민(admin-spec §3.2-C S1·S2 · pivit-work PW-2492) — 대표 행과 같은 모양.
        대표이기도 하면 위 대표 문구가 먼저다. 사유 문구는 부르는 쪽이 판정해 `member.adminGuard.offboard` 로 준다. */
     const blockedTip = member.isCeo ? labels.menu.deactivateCeoBlocked : member.adminGuard?.offboard;
     if (blockedTip) {
       return (
-        <>
-          {divider}
-          <Tooltip content={blockedTip}>
-            <button
-              type="button"
-              className="admin-emp-row-menu-item is-danger is-disabled"
-              aria-disabled="true"
-              data-testid="employees-row-deactivate-blocked"
-            >
-              {labels.menu.deactivate}
-            </button>
-          </Tooltip>
-        </>
+        <Tooltip content={blockedTip}>
+          <button
+            type="button"
+            className="admin-emp-row-menu-item is-danger is-disabled"
+            aria-disabled="true"
+            data-testid="employees-row-deactivate-blocked"
+          >
+            {labels.menu.deactivate}
+          </button>
+        </Tooltip>
       );
     }
     return (
+      <button
+        type="button"
+        className="admin-emp-row-menu-item is-danger"
+        data-testid="employees-row-deactivate"
+        onClick={() => { onDeactivate(); onClose(); }}
+      >
+        {labels.menu.deactivate}
+      </button>
+    );
+  };
+  const renderDestructive = () => {
+    const deactivate = deactivateItem();
+    // 초대 권한이 없으면 «등록 취소»는 없다(admin-spec §3.1-D · pivit-work PW-3941)
+    const cancelRegistration = member.unjoined && onCancelRegistration ? (
+      <button
+        type="button"
+        className="admin-emp-row-menu-item is-danger"
+        data-testid="employees-row-cancel-registration"
+        onClick={() => { onCancelRegistration(); onClose(); }}
+      >
+        {labels.menu.cancelRegistration}
+      </button>
+    ) : null;
+    if (!deactivate && !cancelRegistration) return null;
+    return (
       <>
         {divider}
-        <button type="button" className="admin-emp-row-menu-item is-danger" onClick={() => { onDeactivate(); onClose(); }}>
-          {labels.menu.deactivate}
-        </button>
+        {deactivate}
+        {cancelRegistration}
       </>
     );
   };
@@ -9768,7 +9770,7 @@ export default function AdminEmployeesCanvas({
        · `confirmLeave()` → Promise<boolean> — 다른 탭으로 옮기기 전에 묻는다(«고친 칸 N개가 사라져요»). */
   tableEdit,
   /* 「등록 취소」 (PW-1351 · admin-spec §3.1-D) — `onCancelRegistration(memberIds)`. 일괄 처리 맨 아래와
-     미가입 행(`member.unjoined`)의 ⋯ 메뉴(«비활성화» 대신)에 뜬다. 가입한 사람을 거르는 판정·확인 창은
+     미가입 행(`member.unjoined`)의 ⋯ 메뉴(«비활성화» 바로 아래 · pivit-work PW-4017)에 뜬다. 가입한 사람을 거르는 판정·확인 창은
      부르는 쪽이 한다. 미주입이면 두 자리 모두 없다. */
   onCancelRegistration,
   /* 구성원 상세 «로그인 보안» 2단계 인증 [초기화] (pivit-work PW-2320) — `(memberId, reason) => Promise` */
