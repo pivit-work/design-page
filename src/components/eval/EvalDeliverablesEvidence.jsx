@@ -3,8 +3,10 @@
  * (pivit-work PW-4001 · spec-eval-cycle §4.4-F R-1~R-11 · O-1~O-12).
  *
  * 디자이너 원본 없음 — 같은 근거 칸의 디자이너 모양을 따른 개발 추가 영역(design-review).
- *  - 셀프(`variant="member"`): 바로 위 «OKR 달성 현황» 상자와 같은 `.evm-activity-block` · `-block-title` ·
- *    빈 줄 `.evm-activity-item.is-empty`. 줄은 `.evm-activity-item`.
+ *  - 셀프 시안 모양(`variant="member-pds"` · 앱 셀프 리뷰 팝업): 이웃 근거 묶음(1:1 미팅 · 받은 피드백 · 스니핏)과 같은
+ *    `.evm-activity-group` > 제목 `.evm-activity-group-title`(상자 밖 위) + 상자 `.evm-activity-block`.
+ *  - 셀프 옛 모양(`variant="member"`): «OKR 달성 현황» 상자와 같은 `.evm-activity-block` · `-block-title`(상자 안).
+ *    두 모양 모두 빈 줄 `.evm-activity-item.is-empty` · 줄 `.evm-activity-item` (같은 LOOK).
  *  - 하향(`variant="leader"`): 바로 위 «과거 평가 추이» 칸과 같은 `.evlr-ev-blk` · 제목 `.evc-card-name` ·
  *    빈 글 `.evc-empty-sub`. 묶음은 근거 칸 항목 줄 `.evl-evi-item`.
  *  - 하향 form-first(`variant="leader-sec"`): 같은 근거 칸의 `.evlr-ev-sec` · `-sec-title` · `.evlr-ev-muted`.
@@ -15,7 +17,7 @@
  * @param {{ status: 'loading'|'error'|'ready', groups?: Array<{ id, name, projectName, expectedCount: number|null,
  *   doneCount: number, items: Array<{ id, name, doneAt, aiAssisted, participants: Array<{ userId, name }> }> }>,
  *   onRetry?: () => void }} deliverables  없으면(undefined·null) 아무것도 그리지 않는다.
- * @param {'member'|'leader'|'leader-sec'} variant 어느 캔버스의 이웃 블록 모양을 쓰나
+ * @param {'member'|'member-pds'|'leader'|'leader-sec'} variant 어느 캔버스의 이웃 블록 모양을 쓰나
  * @param {object} L 캔버스 문구 — `DELIVERABLES_LABELS` 키
  */
 import Button from '../shared/Button.jsx';
@@ -38,13 +40,6 @@ const LOOK = {
     rowClass: 'evl-evi-text evx-dlv-row',
     emptyClass: 'evc-empty-sub',
   },
-  // [PW-4001 12-20 되돌림] 시안 모양(pds) 셀프 리뷰 — 이웃 근거 묶음(1:1 미팅 등)처럼 제목은 상자 밖 위
-  'member-pds': {
-    groupClass: 'evm-activity-item evx-dlv-group',
-    headClass: 'evx-dlv-head',
-    rowClass: 'evx-dlv-row',
-    emptyClass: 'evm-activity-item is-empty',
-  },
   'leader-sec': {
     groupClass: 'evx-dlv-group',
     headClass: 'evx-dlv-head evlr-ev-text',
@@ -52,6 +47,8 @@ const LOOK = {
     emptyClass: 'evlr-ev-muted',
   },
 };
+// [PW-4001 12-20 되돌림] 시안 모양 셀프 블록은 줄 모양이 옛 모양과 같고 바깥 감싸기만 다르다
+LOOK['member-pds'] = LOOK.member;
 
 function Body({ deliverables, look, L }) {
   const status = deliverables.status || 'ready';
