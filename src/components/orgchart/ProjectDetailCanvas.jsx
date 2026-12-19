@@ -315,7 +315,7 @@ export default function ProjectDetailCanvas({
     }
     setFormError('');
     try {
-      await onSave({
+      const saved = await onSave({
         name,
         description: draft.description.trim(),
         startDate: draft.startDate || null,
@@ -323,6 +323,8 @@ export default function ProjectDetailCanvas({
         color: draft.color,
         progress: clampProgress(draft.progress),
       });
+      // 호스트가 저장하지 않았다고 알리면(false — 확인 창 [취소] 등) 폼과 입력을 그대로 둔다
+      if (saved === false) return;
       setDraft(null);
     } catch (err) {
       setFormError(messageOf(err, L('projectDetail.form.saveFailed')));

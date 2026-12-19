@@ -111,8 +111,12 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
     const body = { name: v.name, expectedCount: v.expectedCount };
     return (async () => {
       try {
-        if (groupForm.id) await d.onUpdateGroup(groupForm.id, body);
-        else await d.onOpenGroup(body);
+        const saved = groupForm.id ? await d.onUpdateGroup(groupForm.id, body) : await d.onOpenGroup(body);
+        // 호스트가 저장하지 않았다고 알리면(false — 확인 창 [취소] 등) 폼과 입력을 그대로 둔다
+        if (saved === false) {
+          setGroupForm((f) => (f ? { ...f, busy: false } : f));
+          return;
+        }
         setGroupForm(null);
       } catch (err) {
         setGroupForm((f) => (f ? { ...f, busy: false, error: failed(err) } : f));
