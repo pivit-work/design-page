@@ -8,7 +8,7 @@ import TextInput from '../shared/TextInput.jsx';
  *
  * kind:
  *   'code'   — 인증 앱 6자리(mode='app') 또는 백업 코드(mode='backup') · [확인] · 바꾸기 링크 · [처음으로]
- *   'enroll' — 등록 강제 안내 + [2단계 인증 등록하기]
+ *   'enroll' — 등록 강제 안내 + [2단계 인증 등록하기] · labels.enrollMethods 가 있으면 버튼 아래 작은 글자로 등록 수단 안내(로그인 정책 §2-A ⑥ · pivit-work PW-3985)
  * children: 'code' 의 입력칸·오류 아래 · [확인] 위 자리 — 체크 «이 기기에서 30일 동안 묻지 않기»(로그인 정책 §2-A ① · pivit-work PW-3538).
  * ⚠️ 디자이너 원본이 없다 — 로그인 카드가 이미 쓰는 조각(`login-label` · `login-field` · `login-input` · `login-submit` ·
  * `login-link` · `login-warning` · `login-foot-text`)만 조합했다(design-review).
@@ -44,6 +44,11 @@ export default function LoginTwoFactorBody({
         <Button className="login-submit" onClick={onEnroll} data-testid="login-two-factor-enroll-start">
           {l.enrollCta}
         </Button>
+        {l.enrollMethods ? (
+          <p className="login-foot-text" style={DESC} data-testid="login-two-factor-enroll-methods">
+            {l.enrollMethods}
+          </p>
+        ) : null}
       </div>
     );
   }
