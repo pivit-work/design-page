@@ -1380,7 +1380,7 @@ export default function EvalCycleMemberCanvas({
             }))
           : allBlocks.filter((b) => Array.isArray(b.items) && b.items.length > 0);
         const deliverablesBlock = selfReview ? (
-          <EvalDeliverablesEvidence deliverables={deliverables} variant="member" L={L} />
+          <EvalDeliverablesEvidence deliverables={deliverables} variant={pds ? 'member-pds' : 'member'} L={L} />
         ) : null;
         if (blocks.length === 0 && krList.length === 0) return null;
         return (

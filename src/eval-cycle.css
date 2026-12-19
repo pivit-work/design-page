@@ -28820,7 +28820,8 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
 /* ── 근거 칸 «결과물» 블록 (pivit-work PW-4001 · spec-eval-cycle §4.4-F) ──
    디자이너 원본 없음 — 같은 근거 칸의 디자이너 블록(셀프 `.evm-activity-block` · 하향 `.evlr-ev-blk`/`.evlr-ev-sec`)을
    그대로 쓰고, 여기는 묶음 줄 · 건 줄의 배치만 둔다. 색은 기존 보조 회색 토큰만, 진행 막대·강조 색 없음(R-6). */
-.evm-activity-block.evx-dlv { grid-column: 1 / -1; } /* KR 상자(.evm-kr)처럼 근거 칸 폭 전체 */
+.evm-activity-block.evx-dlv,
+.evm-activity-group.evx-dlv { grid-column: 1 / -1; } /* KR 상자(.evm-kr)처럼 근거 칸 폭 전체 */
 .evx-dlv-group {
   display: flex;
   flex-direction: column;

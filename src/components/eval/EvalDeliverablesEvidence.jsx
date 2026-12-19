@@ -38,6 +38,13 @@ const LOOK = {
     rowClass: 'evl-evi-text evx-dlv-row',
     emptyClass: 'evc-empty-sub',
   },
+  // [PW-4001 12-20 되돌림] 시안 모양(pds) 셀프 리뷰 — 이웃 근거 묶음(1:1 미팅 등)처럼 제목은 상자 밖 위
+  'member-pds': {
+    groupClass: 'evm-activity-item evx-dlv-group',
+    headClass: 'evx-dlv-head',
+    rowClass: 'evx-dlv-row',
+    emptyClass: 'evm-activity-item is-empty',
+  },
   'leader-sec': {
     groupClass: 'evx-dlv-group',
     headClass: 'evx-dlv-head evlr-ev-text',
@@ -123,6 +130,15 @@ export default function EvalDeliverablesEvidence({ deliverables, variant = 'memb
         </div>
         {body}
       </section>
+    );
+  }
+  if (variant === 'member-pds') {
+    // EvalCycleMemberCanvas 의 pds 근거 묶음과 같은 짜임 — .evm-activity-group > 제목 + 테두리 상자
+    return (
+      <div className="evm-activity-group evx-dlv" data-testid="eval-deliverables">
+        <div className="evm-activity-group-title">{L.actDeliverablesTitle}</div>
+        <div className="evm-activity-block">{body}</div>
+      </div>
     );
   }
   return (
