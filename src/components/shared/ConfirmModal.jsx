@@ -3,7 +3,8 @@ import Spinner from './Spinner.jsx';
 import { CloseGlyph } from './lineIcons.jsx';
 import { closeButtonLabel } from './closeButtonLabel.js';
 import { isEnterKey } from './enterKey.js';
-import { useEffect, useRef } from 'react';
+import { rememberOpener, returnFocus } from './modalFocus.js';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 /**
@@ -83,6 +84,29 @@ export default function ConfirmModal({
   useEffect(() => {
     live.current = { onCancel, busy, closeOnEscape, hideCancel };
   });
+
+  // 닫히면 초점을 연 단추로 돌려준다(pivit-work PW-4024 · arch-design-tokens §6 «닫히면 연 단추로») — 보통 창 안에서 연 확인 창을
+  // [계속 고치기]로 닫으면 초점이 창 밖 바탕으로 빠졌다. 처음 초점은 종전 그대로([취소]).
+  // 연 단추는 [취소]에 초점을 주는 효과(아래 useEffect)보다 먼저 잡는다.
+  // 개발 모드(StrictMode)는 효과를 걸었다 풀었다 다시 건다 — 푼 쪽의 돌려주기가 다시 건 창의 [취소] 초점을 빼앗지 않게 센다.
+  const mounted = useRef(0);
+  useLayoutEffect(() => {
+    const overlay = overlayRef.current;
+    const at = document.activeElement;
+    const back = at && at !== document.body && !overlay?.contains(at) ? at : null;
+    const memo = rememberOpener(back, overlay);
+    mounted.current += 1;
+    return () => {
+      mounted.current -= 1;
+      queueMicrotask(() => {
+        if (mounted.current > 0) return;
+        const now = document.activeElement;
+        const lost = !now || now === document.body || !now.isConnected || overlay?.contains(now);
+        // 메뉴 항목으로 연 확인 창이면 항목은 사라졌다 — 메뉴를 연 단추(⋮)로
+        if (lost) returnFocus(back, memo, overlay);
+      });
+    };
+  }, []);
 
   // 처음 초점 — [취소], 없으면 확인. 칸이 autoFocus 로 가져갔으면 그대로 둔다. 호스트가 뒤에서 다른 곳에 줘도 그것이 이긴다.
   useEffect(() => {

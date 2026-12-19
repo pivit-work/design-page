@@ -98,9 +98,10 @@ function useSummaryDraft({ summary, onSave, summaryMaxLength }) {
   );
 
   // 바깥 값이 바뀌었다 — 고치는 중이 아니면 따라간다 (render 중 갱신 — effect 안 setState 를 피한다).
+  // «고치는 중» = 칸에 초점이 있고 글을 바꿨을 때. 창이 열리며 칸에 초점만 간 것(pivit-work PW-4024)이면 새 요약을 따른다.
   if (summary !== prevSummary) {
     setPrevSummary(summary);
-    if (!focused) setDraft(summary);
+    if (!focused || draft === prevSummary) setDraft(summary);
   }
 
   // 한도는 입력칸 maxLength 가 막는다 — 한글 조합 중에도 깨지지 않고, 붙여 넣은 긴 글은 잘라 넣고,

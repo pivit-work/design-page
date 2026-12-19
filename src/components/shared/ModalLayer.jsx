@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { confirmOpen, isTopLayer, pushLayer } from './dismissStack.js';
+import { useModalFocus } from './modalFocus.js';
 
 /**
  * ModalLayer — 창의 **바탕**: 뒤를 덮는 어두운 막과 닫히는 동작만 갖는다 (PW-1013).
@@ -16,6 +17,8 @@ import { confirmOpen, isTopLayer, pushLayer } from './dismissStack.js';
  *   - Esc 로 닫는다 — 단 **맨 위 층일 때만**(`dismissStack.js`). 창 안에서 연 메뉴가 있으면
  *     그 메뉴가 먼저 닫힌다. 공용 확인 창이 위에 떠 있으면 받지 않는다.
  *   - 떠 있는 동안 `body` 스크롤을 잠근다.
+ *   - 키보드 초점(pivit-work PW-4024 · 기획서 arch-design-tokens §6) — 열리면 창 안 첫 입력칸(없으면 창 자체),
+ *     Tab 은 창 안에서만(맨 위 층일 때만 · 확인 창이 떠 있으면 확인 창 몫), 닫히면 연 단추로. `modalFocus.js`.
  *   - **나중에 연 창이 위에 뜬다.** 막은 모두 같은 겹침 순서(CSS)라 문서 순서가 위아래를 정한다.
  *     미리 그려 두는 창(`keepMounted`)은 먼저 문서에 붙어 있어서 나중에 열어도 밑에 깔리므로
  *     (조직 스냅숏의 명단 창 위 프로필 창), 열 때 막을 body 맨 뒤로 옮긴다. 겹침 순서 숫자를
@@ -87,6 +90,10 @@ export default function ModalLayer({
       document.body.style.overflow = prevOverflow;
     };
   }, [open]);
+
+  // Tab 가두기는 «확인 창이 없고 이 막 뒤에 다른 창 막이 없을 때». 창 안에서 연 펼침 목록이 맨 위 층이어도 가둔다 —
+  // 목록은 body 맨 끝에 붙어 있어 안 가두면 창의 마지막 칸에서 Tab 이 브라우저 주소창으로 나간다(적대적 리뷰 12-20).
+  useModalFocus(overlayRef, open, { busy, isTop: () => !confirmOpen() });
 
   if (!open && !keepMounted) return null;
 
