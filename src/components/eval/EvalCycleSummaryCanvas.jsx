@@ -7996,6 +7996,8 @@ export default function EvalCycleSummaryCanvas({
                               <SortTh sortKey="level" label={L.cwColLevel} sort={effectiveCalibSort} onSort={setCalibSort} />
                               {colOn('lead') && <SortTh sortKey="leader" label={L.cwColLeader} sort={effectiveCalibSort} onSort={setCalibSort} />}
                               {colOn('joined') && <SortTh sortKey="hireDate" label={L.cwColDates} sort={effectiveCalibSort} onSort={setCalibSort} />}
+                              {/* §7.6.1 «셀프 · 1차 · 2차 · 위원 의견 · 조정 등급 순으로 나란히» — 차수 열이 서면 추이는 셀프 앞(칸도 같은 자리). */}
+                              {stageCols && colOn('trend') && <RosterTable.HeadCell>{L.cwColTrend}</RosterTable.HeadCell>}
                               {stageCols ? (
                                 <>
                                   {/* PW-3752 · §10.G.13 표 머리 — 셀프(점수 · 만점) · 하향 차수(1차 보조 «조직장»). */}
@@ -8017,7 +8019,7 @@ export default function EvalCycleSummaryCanvas({
                               ) : (
                                 <SortTh sortKey="current" label={currentGradeColLabel} sort={effectiveCalibSort} onSort={setCalibSort} />
                               )}
-                              {colOn('trend') && <RosterTable.HeadCell>{L.cwColTrend}</RosterTable.HeadCell>}
+                              {!stageCols && colOn('trend') && <RosterTable.HeadCell>{L.cwColTrend}</RosterTable.HeadCell>}
                               {calibOpinions && (
                                 <RosterTable.HeadCell data-testid="evs-cw-opinion-head">
                                   {calibOpinions.view === 'all' ? L.cwColOpinions : L.cwColMyOpinion}
@@ -8208,6 +8210,11 @@ export default function EvalCycleSummaryCanvas({
                                   </div>
                                 </RosterTable.Cell>
                                 )}
+                                {stageCols && colOn('trend') && (
+                                <RosterTable.Cell className="evs-cw-nowrap">
+                                  {cwCell.trend(row)}
+                                </RosterTable.Cell>
+                                )}
                                 {stageCols ? (
                                   <>
                                     <RosterTable.Cell data-testid="evs-cw-self-cell">
@@ -8235,7 +8242,7 @@ export default function EvalCycleSummaryCanvas({
                                   {cwCell.current(row)}
                                 </RosterTable.Cell>
                                 )}
-                                {colOn('trend') && (
+                                {!stageCols && colOn('trend') && (
                                 <RosterTable.Cell className="evs-cw-nowrap">
                                   {cwCell.trend(row)}
                                 </RosterTable.Cell>
