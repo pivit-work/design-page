@@ -3880,7 +3880,7 @@ export default function EvalCycleSummaryCanvas({
   const [levelModeDraft, setLevelModeDraft] = useState(null);
   const [levelSettingsSaving, setLevelSettingsSaving] = useState(false);
   const [levelSettingsError, setLevelSettingsError] = useState('');
-  // PW-3752 · §7.6.1 — 새 표 응답이면 «현재 등급» 한 칸 대신 셀프 · 하향 차수 칸들, 위원장 · HR 이면 끝에 «변경 이력».
+  // PW-3752 · §7.6.1 — 새 표 응답이면 «현재 등급» 한 칸 대신 셀프 · 하향 차수 칸들, 위원장 · HR 이면 표 맨 끝(승진 · 레벨 · 보상 뒤 · 펼침 단추 앞)에 «변경 이력».
   const stageCols = hasStageColumns(calibTable);
   const stageRounds = stageCols ? calibTable.leaderRounds : [];
   const historyOn = stageCols && !!calibTable.canSeeHistory;
@@ -8046,7 +8046,6 @@ export default function EvalCycleSummaryCanvas({
                               ) : (
                                 <SortTh sortKey="adjust" label={L.cwColAdjust} sort={effectiveCalibSort} onSort={setCalibSort} />
                               )}
-                              {historyOn && <RosterTable.HeadCell data-testid="evs-cw-history-head">{L.cwColHistory}</RosterTable.HeadCell>}
                               {colOn('promo') && <RosterTable.HeadCell>{L.cwColPromo}</RosterTable.HeadCell>}
                               {levelOn && (
                                 <RosterTable.HeadCell data-testid="evs-cw-lvadj-head">
@@ -8063,6 +8062,7 @@ export default function EvalCycleSummaryCanvas({
                                 </RosterTable.HeadCell>
                               )}
                               {showCompCol && <RosterTable.HeadCell>{L.cwColComp}</RosterTable.HeadCell>}
+                              {historyOn && <RosterTable.HeadCell data-testid="evs-cw-history-head">{L.cwColHistory}</RosterTable.HeadCell>}
                               {colOn('detail') && !cwDetailModal && <RosterTable.HeadCell aria-label="expand"></RosterTable.HeadCell>}
                             </RosterTable.Head>
                           <RosterTable.Body>
@@ -8248,21 +8248,6 @@ export default function EvalCycleSummaryCanvas({
                                 <RosterTable.Cell>
                                   {cwCell.adjust(row)}
                                 </RosterTable.Cell>
-                                {historyOn && (
-                                  <RosterTable.Cell data-testid="evs-cw-history-cell">
-                                    <CalibHistoryCell
-                                      L={L}
-                                      row={row}
-                                      open={calibHistory?.memberId === row.memberId}
-                                      onOpen={(memberId) => {
-                                        // 패널 자리는 하나 — 어필 패널이 열려 있으면 닫고 이력을 연다.
-                                        if (panelAppeal) closeAppeal();
-                                        if (calibHistory?.memberId === memberId) onCloseCalibHistory?.();
-                                        else onOpenCalibHistory?.(memberId);
-                                      }}
-                                    />
-                                  </RosterTable.Cell>
-                                )}
                                 {colOn('promo') && (
                                 <RosterTable.Cell>
                                   {cwCell.promo(row)}
@@ -8279,6 +8264,21 @@ export default function EvalCycleSummaryCanvas({
                                 {showCompCol && (
                                   <RosterTable.Cell data-testid="evs-cw-comp-cell">
                                     {cwCell.comp(row)}
+                                  </RosterTable.Cell>
+                                )}
+                                {historyOn && (
+                                  <RosterTable.Cell data-testid="evs-cw-history-cell">
+                                    <CalibHistoryCell
+                                      L={L}
+                                      row={row}
+                                      open={calibHistory?.memberId === row.memberId}
+                                      onOpen={(memberId) => {
+                                        // 패널 자리는 하나 — 어필 패널이 열려 있으면 닫고 이력을 연다.
+                                        if (panelAppeal) closeAppeal();
+                                        if (calibHistory?.memberId === memberId) onCloseCalibHistory?.();
+                                        else onOpenCalibHistory?.(memberId);
+                                      }}
+                                    />
                                   </RosterTable.Cell>
                                 )}
                                 {colOn('detail') && !cwDetailModal && (
