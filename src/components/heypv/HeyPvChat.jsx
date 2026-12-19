@@ -118,12 +118,14 @@ function Row({ row, hidden, labels }) {
   return (
     <div style={{ padding: 'var(--spacing-xs) 0' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 'var(--spacing-lg)', fontSize: 'var(--font-size-text-md)' }}>
-        <span style={{ minWidth: 0, wordBreak: 'keep-all' }}>
+        {/* 이름 칸은 남는 폭을 다 쓰되 30% 아래로 눌리지 않고, 값 칸은 60% 를 넘으면 줄을 바꾼다 — 긴 값이 오면
+            이름이 한 글자 폭으로 눌려 «송근/호»처럼 꺾였다(2026-12-19 · 아이폰). 짧은 값은 예전과 같은 모양. */}
+        <span style={{ flex: '1 1 0%', minWidth: '30%', wordBreak: 'keep-all' }}>
           {row.label}
           {row.sub && <small style={{ ...SUB, display: 'block' }}>{row.sub}</small>}
         </span>
         {row.value != null && (
-          <span data-secret={row.secret ? (masked ? 'hidden' : 'shown') : undefined} style={{ flex: 'none', fontWeight: 600, fontVariantNumeric: 'tabular-nums', textAlign: 'right', ...(masked ? { color: 'var(--text-secondary)', fontWeight: 400 } : null) }}>
+          <span data-secret={row.secret ? (masked ? 'hidden' : 'shown') : undefined} style={{ flex: '0 1 auto', maxWidth: '60%', minWidth: 0, fontWeight: 600, fontVariantNumeric: 'tabular-nums', textAlign: 'right', ...(masked ? { color: 'var(--text-secondary)', fontWeight: 400 } : null) }}>
             {masked ? labels.masked : row.value}
           </span>
         )}
