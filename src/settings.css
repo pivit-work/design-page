@@ -1762,3 +1762,37 @@
   height: 36px;
   padding: 0;
 }
+
+/* ── 기본 정보 «진행 중 프로젝트» (pivit-work PW-1074 · 내 설정 spec §4.2-A) ──
+   디자이너 원본 없음 — 같은 화면 «개인 연동» 카드 문법을 그대로 쓴다: 카드 머리 .msc-intg-name + .msc-intg-badge ·
+   줄 .msc-row + .msc-intg-sub-label + Switch · 보조 글 .msc-intg-account-sub · 안내 .msc-row-sub.
+   새로 그리는 것은 소스 카드 테두리 상자 하나(내 설정 카드 .msc-card 의 테두리 색 · 모서리)뿐이다. */
+.msc-proj-source {
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-lg);
+}
+.msc-proj-source.is-disabled .msc-intg-name,
+.msc-proj-source.is-disabled .msc-row-sub { color: var(--text-disabled); }
+.msc-proj-source-head {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+.msc-proj-row-text {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-md);
+  min-width: 0;
+}
+.msc-proj-row-text .msc-intg-sub-label {
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.msc-proj-row-end {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  flex-shrink: 0;
+}
+.msc-proj-add .admin-emp-input { flex: 1; min-width: 0; }

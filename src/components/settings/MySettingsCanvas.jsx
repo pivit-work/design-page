@@ -2058,6 +2058,9 @@ export default function MySettingsCanvas({
   notifFooter,
   // 개인 연동 탭 맨 끝에 호스트가 끼우는 카드(pivit-work PW-3498 «AI 가 쓴 글 반영 방식»). notifFooter 와 같은 자리 꼴.
   integrationsFooter,
+  // 기본 정보 카드 «위치» 아래에 호스트가 끼우는 «진행 중 프로젝트» 칸(pivit-work PW-1074 · 내 설정 spec §4.2-A).
+  // 줄 노출·직접 추가는 누르는 즉시 앱이 저장하므로 칸째 받는다 — 「변경사항 저장」과 무관.
+  profileProjects,
   /* 개인 연동 */
   integrations = [],
   integrationsLoading = false,
@@ -2799,6 +2802,7 @@ export default function MySettingsCanvas({
                     aria-label={labels.profile.location}
                   />
                 </Field>
+                {profileProjects}
               </Card>
 
               <Card testId="profile-work-card">
