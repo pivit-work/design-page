@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import SectionLabel from './SectionLabel.jsx';
 import Button from '../shared/Button.jsx';
 import Stack from '../shared/Stack.jsx';
@@ -100,9 +100,10 @@ function AbsenceEditModal({ period, periods, labels, reasonLabels, reasonKeys, r
  *   onSave: (memberId: string, period: object, next: object, reason: string) => Promise<Array>,
  *   onRemove: (memberId: string, period: object, reason: string) => Promise<Array>, labels: object }} props.absences
  * @param {(prompt: object) => import('react').ReactNode} props.renderReason 변경 사유 창을 그린다(구성원 창의 창 그대로)
+ * @param {string|null} [props.reloadKey] 패널 [저장]으로 재직 상태 · 휴직 칸이 바뀌면 달라지는 값 — 바뀌면 다시 읽는다(처음 null → 값은 빼고)
  */
 export default function MemberAbsenceHistorySection({
-  memberId, absences, reasonLabels, reasonKeys = [], reasonNone, today, canEdit = true, renderReason,
+  memberId, absences, reasonLabels, reasonKeys = [], reasonNone, today, canEdit = true, renderReason, reloadKey = null,
 }) {
   const L = absences?.labels || {};
   const [state, setState] = useState({ status: 'loading', periods: [] });
@@ -119,6 +120,23 @@ export default function MemberAbsenceHistorySection({
   }, [state.status, load, memberId]);
   const reload = () => setState((s) => ({ status: 'loading', periods: s.periods }));
   const periods = state.periods;
+  const lastKey = useRef(reloadKey);
+  useEffect(() => {
+    const prev = lastKey.current;
+    lastKey.current = reloadKey;
+    if (prev !== null && reloadKey !== null && prev !== reloadKey) reload();
+  }, [reloadKey]);
+  // 서버가 아직 맞추지 않은 줄(`pending:` — 방금 «재직» · 휴직을 저장함)은 잠깐 뒤 다시 읽어 [고치기] · [지우기]를 연다
+  const isPending = (p) => String(p.id).startsWith('pending:');
+  const pendingTries = useRef(0);
+  const hasPending = state.status === 'ready' && periods.some(isPending);
+  useEffect(() => {
+    if (!hasPending) { pendingTries.current = 0; return undefined; }
+    if (pendingTries.current >= 20) return undefined;
+    pendingTries.current += 1;
+    const t = setTimeout(reload, 3000);
+    return () => clearTimeout(t);
+  }, [hasPending, periods]);
 
   /** 변경 사유 창 — 보내는 동안 잠그고(`pending`), 실패하면 창을 연 채 안내(`error`) · 줄이 바뀐 실패면 목록도 다시 읽는다 */
   const ask = ({ period, after, extra, send }) => {
@@ -198,7 +216,7 @@ export default function MemberAbsenceHistorySection({
                     </Button>
                   </span>
                 )
-              ) : (
+              ) : isPending(p) ? null : (
                 <span className="admin-emp-manager-note admin-emp-perf-side" data-testid={`member-absence-row-${p.id}-ongoing`}>{L.ongoing}</span>
               )}
             </div>
