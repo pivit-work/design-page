@@ -1673,7 +1673,8 @@ export default function DoneOneOnOneView({
    * `skippedNotice`(노드)를 주면 AI 횟수 소진으로 건너뛴 것이다 — 띠를 그리지 않고 요약 카드의
    * 요약 자리에 그 노드(결제 안내 + [다시 시도])를 둔다. 요약이 오면 무시한다 (PW-3780).
    * `idle` 이면 요약을 지금 만들고 있지 않다 — «대화 내용이 확인되지 않음» 띠가 «만들고 있습니다» 돌림표를
-   * 그리지 않는다(PW-4011 · 1on1 policy §10.7.6-A PW-4011 덧붙임). 문구는 호스트가 `labels` 로 준다.
+   * 그리지 않고, `skippedNotice` 가 있어도 받아쓰기 실패 · 대화 확인 안 됨 띠는 남긴다(PW-4011 · 1on1 policy
+   * §10.7.6-A PW-4011 덧붙임). 문구는 호스트가 `labels` 로 준다.
    */
   summary,
   /**
@@ -1830,7 +1831,13 @@ export default function DoneOneOnOneView({
   const rawBannerState = doneBannerState(session);
   // 한도로 건너뛴 요약(`summary.skippedNotice`)은 요약이 오기 전까지 띠 대신 요약 자리가 말한다 (PW-3780).
   const summarySkipped = !!summary?.skippedNotice && isDonePending(rawBannerState);
-  const bannerState = summarySkipped
+  // 만들고 있지 않은 회차(`summary.idle`)라도 받아쓰기 실패 · 대화 확인 안 됨 띠는 남긴다 — 그 띠가 [다시 시도](다시 받아쓰기) ·
+  // [직접 입력]을 든다. 요약 자리 안내는 그대로 요약 카드에 둔다 (PW-4011).
+  const bannerKept =
+    summarySkipped && !!summary?.idle && (rawBannerState === 'failed' || rawBannerState === 'skipped-summarizing');
+  const bannerState = bannerKept
+    ? rawBannerState
+    : summarySkipped
     ? 'summary-skipped'
     : // 「직접 입력」 저장 뒤 다시 만드는 요약이 끝내 안 오면(회차 상태는 `skipped` 그대로) 같은 실패 띠와
       // [다시 시도]로 바꾼다 — 안 그러면 «만들고 있습니다…»가 영원히 남는다 (PW-3738 로컬 확인 113).
