@@ -147,12 +147,12 @@ export default function MemberAbsenceHistorySection({
       period: p,
       after: L.removed,
       extra: (
-        <span className="admin-emp-manager-note" data-testid="member-absence-remove-confirm">
+        <div className="admin-emp-manager-note admin-emp-absence-confirm" data-testid="member-absence-remove-confirm">
           {fill(L.removeConfirm, { range: absenceRange(p) })}
           {p.source === 'leave_request' && p.leave
             ? fill(L.removeLeaveSuffix, { type: p.leave.typeName || '', start: p.leave.start, end: p.leave.end })
             : ''}
-        </span>
+        </div>
       ),
       send: (reason) => absences.onRemove(memberId, p, reason),
     });
@@ -177,7 +177,7 @@ export default function MemberAbsenceHistorySection({
         {periods.map((p) => {
           const reason = p.reason ? reasonLabels?.[p.reason] ?? '' : '';
           return (
-            <div key={p.id} className="admin-emp-manager-readonly" data-testid={`member-absence-row-${p.id}`}>
+            <div key={p.id} className="admin-emp-manager-readonly admin-emp-absence-row" data-testid={`member-absence-row-${p.id}`}>
               <span className="admin-emp-ceo-text admin-emp-perf-text">
                 <span className="admin-emp-manager-name" data-testid={`member-absence-row-${p.id}-range`}>{absenceRange(p)}</span>
                 <span className="admin-emp-manager-note">

@@ -4588,6 +4588,8 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
   border-radius: var(--radius-sm, 8px);
   background: var(--bg-secondary);
 }
+/* 변경 사유 창 안 «휴직 이력» 지우기 확인 문장 — 위 바뀌는 값 상자와 같은 아래 여백(pivit-work PW-3811) */
+.admin-emp-absence-confirm { margin: 0 0 12px; }
 .admin-emp-reason-change { display: flex; gap: 12px; font-size: 12px; min-width: 0; }
 .admin-emp-reason-change-label { flex: 0 0 96px; color: var(--text-secondary); overflow-wrap: anywhere; }
 .admin-emp-reason-change-values { flex: 1; min-width: 0; color: var(--text-primary); overflow-wrap: anywhere; }

@@ -836,7 +836,9 @@
 /* 딱지는 둘레 글의 줄 높이를 물려받지 않고 한 높이(22 — 디자이너 팀 관리 «활성» 딱지와 같음)로 (PW-2998 리뷰) */
 .admin-offb .admin-pill { line-height: normal; }
 /* 회색 상자 위 회색 딱지는 바탕이 상자와 같아 사라진다 — 시안 회색 딱지(옅은 검정 바탕 · text-subtle)로 */
-.admin-offb-graybox .admin-pill.dp-badge--tone-neutral {
+.admin-offb-graybox .admin-pill.dp-badge--tone-neutral,
+/* 구성원 상세 «휴직 이력» 줄(회색 읽기 전용 칸)의 출처 딱지도 같은 까닭 (pivit-work PW-3811) */
+.admin-emp-absence-row .admin-pill.dp-badge--tone-neutral {
   background: var(--componentColors-alpha-alphaBlack3);
   color: var(--text-subtle);
 }
