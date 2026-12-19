@@ -279,6 +279,25 @@ function labelsFor(round) {
   };
 }
 
+/** PW-4001 · spec-eval-cycle §4.4-F — 근거 칸 맨 아래 «결과물» 칸(평가 기간 안에 끝낸 건만 · 끝낸 건 많은 순). */
+const DELIVERABLES_M1 = {
+  status: 'ready',
+  groups: [
+    {
+      id: 'g1', name: '고객 제안서', projectName: 'PIVIT 개편', expectedCount: 5, doneCount: 2,
+      items: [
+        { id: 'd1', name: '국민카드 제안서', doneAt: '2026-03-10T01:00:00Z', aiAssisted: true, participants: [{ userId: 'm1', name: '박민준' }, { userId: 'm2', name: '이서연' }] },
+        { id: 'd2', name: '신한 제안서', doneAt: '2026-04-02T01:00:00Z', aiAssisted: false, participants: [{ userId: 'm1', name: '박민준' }] },
+      ],
+    },
+    {
+      id: 'g2', name: '월간 릴리스', projectName: '결제 개편', expectedCount: null, doneCount: 1,
+      items: [{ id: 'd3', name: '4월 릴리스 노트', doneAt: '2026-04-30T01:00:00Z', aiAssisted: false, participants: [{ userId: 'm1', name: '박민준' }] }],
+    },
+  ],
+  onRetry: () => {},
+};
+
 const STATE_KNOB = {
   key: 'downwardState',
   label: '하향 리뷰 상태',
@@ -290,6 +309,7 @@ const STATE_KNOB = {
     { value: 'ai-confirmed', label: 'AI 초안 확인' },
     { value: 'align-partial', label: '정합성 검토 · 부분 부합' },
     { value: 'peer-summary-done', label: '동료 피드백 요약' },
+    { value: 'deliverables', label: '근거 칸 결과물 (PW-4001)' },
     { value: 'ai-exhausted-trial', label: '체험 AI 한도 소진' },
     { value: 'self-not-submitted', label: '셀프 미제출 (이준혁)' },
     { value: 'round2', label: '2차 (윤서진)' },
@@ -399,6 +419,7 @@ function DownwardReviewDemo({ k, go, closeProps = {} }) {
         closeLabel={closeProps.closeLabel}
         rail={rail}
         layout="form-first"
+        deliverables={s === 'deliverables' ? DELIVERABLES_M1 : undefined}
         onBack={back}
         aiInHeader
         fieldVisibility={false}

@@ -28767,3 +28767,33 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
 .tl-group-modal-btn.evs-cw-info-delete:not(:disabled) {
   color: var(--text-error-primary);
 }
+
+/* ── 근거 칸 «결과물» 블록 (pivit-work PW-4001 · spec-eval-cycle §4.4-F) ──
+   디자이너 원본 없음 — 같은 근거 칸의 디자이너 블록(셀프 `.evm-activity-block` · 하향 `.evlr-ev-blk`/`.evlr-ev-sec`)을
+   그대로 쓰고, 여기는 묶음 줄 · 건 줄의 배치만 둔다. 색은 기존 보조 회색 토큰만, 진행 막대·강조 색 없음(R-6). */
+.evm-activity-block.evx-dlv { grid-column: 1 / -1; } /* KR 상자(.evm-kr)처럼 근거 칸 폭 전체 */
+.evx-dlv-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+.evx-dlv-group:not(.evl-evi-item) + .evx-dlv-group { margin-top: var(--spacing-md); }
+.evx-dlv-head,
+.evx-dlv-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-sm);
+  min-width: 0;
+  margin: 0;
+}
+.evx-dlv-name { font-weight: 700; color: var(--text-primary); overflow-wrap: anywhere; }
+.evx-dlv-project { color: var(--text-tertiary); overflow-wrap: anywhere; }
+.evx-dlv-count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+.evx-dlv-item-name { color: var(--text-primary); overflow-wrap: anywhere; }

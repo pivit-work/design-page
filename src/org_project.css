@@ -700,3 +700,21 @@
 /* 새 탭을 처음 받는 중 — 앞 탭 본문 바로 위 여백에. 높이 0 자리(여백이 뚫고 지나가지 않게 flow-root) */
 .pd-tab-progress-slot { position: relative; display: flow-root; height: 0; }
 .pd-tab-progress-slot > .pd-tab-progress { bottom: var(--spacing-md); }
+
+/* ── 결과물 탭 (pivit-work PW-4001 · 정책 §4-4) ──
+   디자이너 원본 없음 — 같은 화면 디자이너 모양을 따른 개발 추가 영역(design-review). 묶음 카드는 개요 탭 카드(.pd-card),
+   ⋯ 메뉴는 머리 메뉴(.pd-menu), 폼은 수정 폼(.pd-form · .pd-input), 건 줄은 연결 스쿼드 줄(.pd-squad-row)을 그대로 쓴다.
+   아래는 그 조합의 자리 · 줄바꿈만이며 색은 기존 보조 회색 토큰만 쓴다(진행 막대 · 강조 색 없음). */
+.pd-dlv-caption { margin: 0 0 var(--spacing-xl); font-size: var(--font-size-text-xs); line-height: var(--line-height-text-xs); }
+.pd-dlv-open { margin-bottom: var(--spacing-xl); }
+.pd-dlv-head { flex-wrap: wrap; }
+.pd-dlv-row { flex-wrap: wrap; }
+.pd-dlv-meta {
+  min-width: 0;
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+/* 건 줄 아래 펼친 폼(담당·참여 · 결과물 추가 · 묶음 수정) — 줄과 다음 줄 사이에 */
+.pd-dlv-sub { padding-bottom: var(--spacing-xl); }

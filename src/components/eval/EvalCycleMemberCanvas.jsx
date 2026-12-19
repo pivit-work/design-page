@@ -32,6 +32,8 @@ import AiMark from '../shared/AiMark.jsx';
 import { EyeOffGlyph, LockGlyph } from '../shared/lineIcons.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import { LeaderCommentPolishResult, LeaderCommentPolishUsed } from './LeaderCommentPolish.jsx';
+import EvalDeliverablesEvidence from './EvalDeliverablesEvidence.jsx';
+import { DELIVERABLES_LABELS } from './evalDeliverablesText.js';
 
 /**
  * EvalCycleMemberCanvas — 멤버 셀프 리뷰 작성 화면.
@@ -91,6 +93,8 @@ const DEFAULT_LABELS = {
   actOkrTitle: 'OKR 달성 현황',
   // 불러오지 못한 칸은 «없다»로 말하지 않는다.
   actLoadFailed: '불러오지 못했습니다',
+  // [PW-4001] 근거 칸 «결과물» 블록(셀프 리뷰 · `deliverables` 를 줄 때만) — EvalDeliverablesEvidence.jsx
+  ...DELIVERABLES_LABELS,
   // §4.4a — 활동 데이터가 하나도 없으면 박스에 안내하고 AI 초안 단추를 끈다.
   actNoData: '해당 기간 데이터가 없습니다',
   // §4.2.0 — 참고 영역과 작성 영역 사이 구분선.
@@ -713,6 +717,11 @@ export default function EvalCycleMemberCanvas({
    * 기본 'default' 는 종전 모양이다.
    */
   sheetLook = 'default',
+  /**
+   * [PW-4001 · spec-eval-cycle §4.4-F] 셀프 리뷰 근거 칸 «결과물» 블록 — `{ status: 'loading'|'error'|'ready', groups, onRetry }`.
+   * OKR 달성 현황 바로 아래. 안 주면(undefined) 그리지 않는다(동료·상향 화면은 안 넘긴다). 근거 칸 제목은 바꾸지 않는다.
+   */
+  deliverables = undefined,
 }) {
   const pds = sheetLook === 'pds';
   const pageMode = rail != null && !onClose;
@@ -1356,6 +1365,9 @@ export default function EvalCycleMemberCanvas({
               emptyText: failed[b.key] ? L.actLoadFailed : b.emptyText,
             }))
           : allBlocks.filter((b) => Array.isArray(b.items) && b.items.length > 0);
+        const deliverablesBlock = selfReview ? (
+          <EvalDeliverablesEvidence deliverables={deliverables} variant="member" L={L} />
+        ) : null;
         if (blocks.length === 0 && krList.length === 0) return null;
         return (
             <section className="evm-activity" data-testid="evm-activity">
@@ -1416,6 +1428,8 @@ export default function EvalCycleMemberCanvas({
                 )}
                 {/* KR 달성률 상자 — krPlacement="first-item" 이면 근거 칸이 아니라 첫 구획 첫 문항 아래에 그린다 */}
                 {krPlacement !== 'first-item' && krBlock}
+                {/* [PW-4001] 결과물 — OKR 달성 현황 바로 아래. 이웃 블록처럼 활동 요약이 있을 때 · 제출 전에만 */}
+                {deliverablesBlock}
               </div>
               {/* PW-2654 — 셀프 리뷰는 맨 위 «데이터가 부족하여…» 줄 하나가 말하고, 기간 안내는 제목 옆 ⓘ 로 갔다. */}
               {!selfReview && L.actPeriodNote && (

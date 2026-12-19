@@ -7,6 +7,7 @@
  * 시안에서 옮기지 않은 것 (이 카드 범위 밖 — 뒤 카드가 붙인다):
  *  - 데모 계정 고르기(기획 데모 전용).
  *  - (리소스 탭은 PW-2319 에서 `ProjectResourceTab` 으로 붙였다 — `resource` 를 주면 고를 수 있다.)
+ *  - (결과물 탭은 PW-4001 에서 `ProjectDeliverablesTab` 으로 붙였다 — `deliverables` 를 줄 때만 탭 줄에 보인다.)
  *
  * 탭 줄과 이력 탭은 PW-1865 에서 붙였다 (§4-0 · §4-3 · §5-4 · 시안 `TABS` · `HistoryTab`).
  * 탭 줄은 시안의 흰 알약 모양 그대로인 공용 `SegmentedControl` 이다. 이력 한 줄은 시안처럼
@@ -51,6 +52,7 @@ import { projectStatusCode, projectStatusText, projectStatusTone } from './proje
 import { SQUAD_MENU_Z, SQUAD_MODAL_Z, SQUAD_PALETTE } from './squad-constants.js';
 import { RsStatCard } from '../okr/OkrResourcePieces.jsx';
 import ProjectResourceTab from './ProjectResourceTab.jsx';
+import ProjectDeliverablesTab from './ProjectDeliverablesTab.jsx';
 import { failureText } from '../shared/notifiedFailure.js';
 
 /** 허용 전이 (§6-1). `→ planned` · `planned → done` 은 없다 — 메뉴에 비활성으로도 그리지 않는다. */
@@ -75,8 +77,11 @@ const HISTORY_ICON = {
   assignment_removed: CloseGlyph,
 };
 
-/** 탭 (§1 `?tab=overview|resource|history`). 리소스는 호스트가 `resource` 를 줄 때만 고를 수 있다(PW-2319). */
-const TAB_KEYS = ['overview', 'resource', 'history'];
+/**
+ * 탭 (§1 `?tab=overview|resource|history|deliverables`). 리소스는 호스트가 `resource` 를 줄 때만 고를 수 있다(PW-2319).
+ * 결과물(넷째 · PW-4001)은 호스트가 `deliverables` 를 줄 때만 탭 줄에 보인다 — 안 주는 앱 화면은 지금과 같다.
+ */
+const TAB_KEYS = ['overview', 'resource', 'history', 'deliverables'];
 
 const clampProgress = (v) => Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
 
@@ -192,6 +197,15 @@ export default function ProjectDetailCanvas({
   onRequestCapacity,
   onReloadResource,
   onOpenMyCapacity,
+  /**
+   * 결과물 탭 (PW-4001 · §4-4) — 주면 넷째 탭 «결과물»이 생긴다.
+   * `{ status: 'loading'|'error'|'ready', data: GET /projects/:id/deliverables 응답 | null, meUserId,
+   *    onRetry(), onOpenGroup({ name, expectedCount }), onUpdateGroup(groupId, { name, expectedCount }), onDeleteGroup(groupId),
+   *    onAddItem(groupId, { name, ownerId }), onUpdatePeople(itemId, { ownerId, participantIds }),
+   *    onToggleDone(itemId, done, aiAssisted), onToggleAi(itemId, aiAssisted), onDeleteItem(itemId) }`
+   * 콜백은 Promise — 거절하면 `error.message` 를 그 자리(폼 안 · 탭 위 띠)에 띄운다. 자세한 약속은 `ProjectDeliverablesTab`.
+   */
+  deliverables = null,
   /** 화면 문구 — `SquadCanvas` 와 같은 계약(`orgchart-labels.jsx`). */
   labels,
 }) {
@@ -222,16 +236,26 @@ export default function ProjectDetailCanvas({
   const deleteBlocked = deleteBlockedReason != null || !onDelete;
   const showTabs = typeof onChangeTab === 'function';
   const hasResource = resource != null;
-  const pickTab = (t) => (showTabs && (t === 'history' || (t === 'resource' && hasResource)) ? t : 'overview');
+  const hasDeliverables = deliverables != null;
+  const pickTab = (t) => (showTabs && (t === 'history' || (t === 'resource' && hasResource) || (t === 'deliverables' && hasDeliverables))
+    ? t
+    : 'overview');
   const activeTab = pickTab(tab);
   // 본문 탭 — 새 탭을 불러오는 동안은 앞 탭(§9). 머리 딱지도 보이는 본문을 따른다.
   const shownTab = bodyTab ? pickTab(bodyTab) : activeTab;
   // 리소스 탭에서 고칠 수 있나 — 서버가 준 자격 스쿼드별 편집 가능(완료 프로젝트면 없음).
   const resourceEditable = !!resource?.data && !resource.data.closed
     && (resource.data.squads || []).some((s) => s.canEdit);
+  // 결과물 탭에서 고칠 수 있나 — 묶음을 열거나 건을 더할 수 있으면(완료 프로젝트면 없음 · §4-4).
+  const deliverablesData = deliverables?.data;
+  const deliverablesEditable = !!deliverablesData && !deliverablesData.closed
+    && (!!deliverablesData.canOpenGroup || (deliverablesData.groups || []).some((g) => g.canAddItem));
   // 머리의 딱지는 탭마다 — 이력은 누구에게나 조회 전용이다(§5-1 「탭별 편집 권한에 따라 전환」).
-  const modeEditable = shownTab === 'overview' ? editable : shownTab === 'resource' ? resourceEditable : false;
-  const tabItems = TAB_KEYS.map((key) => ({
+  const modeEditable = shownTab === 'overview' ? editable
+    : shownTab === 'resource' ? resourceEditable
+      : shownTab === 'deliverables' ? deliverablesEditable
+        : false;
+  const tabItems = TAB_KEYS.filter((key) => key !== 'deliverables' || hasDeliverables).map((key) => ({
     value: key,
     label: L(`projectDetail.tabs.${key}`),
     testId: `project-detail-tab-${key}`,
@@ -638,6 +662,10 @@ export default function ProjectDetailCanvas({
               onOpenMyCapacity={onOpenMyCapacity}
               onOpenSquads={onOpenSquad ? () => onOpenSquad(null) : undefined}
             />
+          )}
+
+          {shownTab === 'deliverables' && (
+            <ProjectDeliverablesTab L={L} deliverables={deliverables} />
           )}
 
           {shownTab === 'history' && (

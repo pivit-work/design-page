@@ -37,6 +37,8 @@ import EvalLeaderSelfReviewModal from './EvalLeaderSelfReviewModal.jsx';
 import EvalLeaderObjectionConfirmModal from './EvalLeaderObjectionConfirmModal.jsx';
 import EvalLeaderPeerOriginalModal from './EvalLeaderPeerOriginalModal.jsx';
 import EvalLeaderSubmittedReviewPanel from './EvalLeaderSubmittedReviewPanel.jsx';
+import EvalDeliverablesEvidence from './EvalDeliverablesEvidence.jsx';
+import { DELIVERABLES_LABELS } from './evalDeliverablesText.js';
 import { CheckGlyph, ChevronDownGlyph } from '../shared/lineIcons.jsx';
 
 /**
@@ -247,6 +249,8 @@ const DEFAULT_LABELS = {
   // PW-1461 leader §5.1.2 · spec §4.4-B — 지난 사이클 최종 등급 추이(최근 4회)
   historyTitle: '과거 평가 추이',
   historyEmpty: '없음',
+  // [PW-4001] 근거 칸 맨 아래 «결과물» 칸(`deliverables` 를 줄 때만) — EvalDeliverablesEvidence.jsx
+  ...DELIVERABLES_LABELS,
   // PW-1214 근거 넷 (TC-EVAL-020)
   signalsPeriod: '평가 기간',
   signalsLoadFailed: '불러오지 못했습니다.',
@@ -902,6 +906,11 @@ export default function EvalCycleLeaderCanvas({
   peerOriginalModal = null,
   submittedReview = null,
   showGradeMissing = false,
+  /**
+   * [PW-4001 · spec-eval-cycle §4.4-F] 근거 칸 맨 아래(과거 평가 추이 다음) «결과물» 칸 —
+   * `{ status: 'loading'|'error'|'ready', groups, onRetry }`. 안 주면(undefined) 그리지 않는다(HR·위원 화면은 안 넘긴다).
+   */
+  deliverables = undefined,
 }) {
   const formFirst = layout === 'form-first';
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
@@ -1922,6 +1931,7 @@ export default function EvalCycleLeaderCanvas({
             <PastGradeTrend points={pastGrades} L={L} />
           )}
         </section>
+        <EvalDeliverablesEvidence deliverables={deliverables} variant="leader-sec" L={L} />
       </div>
     ) : (
     <>
@@ -2004,6 +2014,7 @@ export default function EvalCycleLeaderCanvas({
       <PastGradeTrend points={pastGrades} L={L} />
     )}
     </div>
+    <EvalDeliverablesEvidence deliverables={deliverables} variant="leader" L={L} />
     </>
     )}
   </aside>
