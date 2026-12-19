@@ -715,7 +715,9 @@ export default function BillingCheckoutCanvas({
                         && quote.recordHoursPerSeat > quote.planRecordHoursPerSeat,
                     ),
                     heyPvMonthly > 0 && labels.negotiatedHeyPv(heyPvMonthly),
-                    quote.minSeats > 1 && labels.negotiatedMinSeatsNote(quote.minSeats),
+                    // 결제 좌석 = 약정 최소일 때만(pivit-work PW-4022 · checkout 정책 §2 «약정 최소 좌석 고지» ⇒ 2026-12-19).
+                    // 더 많이 결제하면 «N명 기준»이 금액과 어긋나 숨기고, 하한 안내는 산정 문장이 맡는다
+                    quote.minSeats > 1 && billedSeats === quote.minSeats && labels.negotiatedMinSeatsNote(quote.minSeats),
                   ]}
                 />
               )}
