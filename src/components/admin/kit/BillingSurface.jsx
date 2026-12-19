@@ -275,7 +275,8 @@ const INLINE_NOTE_ICON_STYLE = { display: 'flex', flex: 'none', color: 'var(--te
 export function BillingLoading({ title, width = BILLING_PAGE_WIDTH.overview, ariaLabel, testId }) {
   return (
     <BillingPage width={width} testId={testId}>
-      <PageHead title={title} />
+      {/* 머리 없이 겹쳐 그리는 둘째 장부터는 제목을 주지 않는다(pivit-work PW-3970 · 입금 안내 카드 여러 장) */}
+      {title != null && <PageHead title={title} />}
       <div aria-busy="true" aria-label={ariaLabel} role="status">
         <Panel>
           <Skeleton width="40%" height={20} radius={6} />

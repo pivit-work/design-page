@@ -388,15 +388,20 @@ export default function BillingDepositCanvas({
   onSubmitRefund,
   onCancelRefund,
   testId = 'billing-deposit',
+  /**
+   * 머리(제목) 없이 청구서 카드만 — 입금을 기다리는 청구서가 둘 이상일 때 둘째 장부터 같은 화면 아래에 겹쳐 그린다
+   * (pivit-work PW-3970 · screen-billing-deposit.policy §1 «상태» ⇒ «청구서 카드를 여러 장»).
+   */
+  hideHead = false,
 }) {
   const L = mergeLabels(providedLabels);
   const [confirmCancel, setConfirmCancel] = useState(false);
 
   if (view === 'loading') {
-    return <BillingLoading title={L.title} width={BILLING_PAGE_WIDTH.checkout} ariaLabel={L.loadingAria} testId={`${testId}-loading`} />;
+    return <BillingLoading title={hideHead ? null : L.title} width={BILLING_PAGE_WIDTH.checkout} ariaLabel={L.loadingAria} testId={`${testId}-loading`} />;
   }
 
-  const head = <BillingPageHead title={L.title} />;
+  const head = hideHead ? null : <BillingPageHead title={L.title} />;
 
   if (view === 'error') {
     return (
