@@ -62,6 +62,8 @@ const DEFAULT_LABELS = {
   manageIntegrations: '연동 설정',
   connected: '연결됨',
   connectAction: '연결',
+  integrationsLoadFailed: '외부 연동을 불러오지 못했어요',
+  integrationsRetry: '다시 시도',
   activitySectionTitle: '오늘 활동 로그',
   activityCount: '0건',
   emptyActivity: '오늘 활동 기록이 없습니다',
@@ -96,6 +98,11 @@ export default function AdminDashboardCanvas({
      주면 칸 맨 위에 이것만 그리고 목록·빈 문구는 그리지 않는다(실패 때만 줄 것) — 실패를 «기록 없음»으로 보이지 않게
      (arch-nav-routing-policy §3-4 (3)). 없으면 지금 모양 그대로. */
   activityNotice = null,
+  /* pivit-work PW-4014 — 연동 목록을 못 불러왔을 때 참. 카드 제목 · [연동 설정]은 그대로 두고 본문은 서비스 줄 대신
+     «외부 연동을 불러오지 못했어요» + [다시 시도] 한 줄(시작 점검 카드의 «불러오지 못했어요» 줄과 같은 모양) —
+     실제로 연결된 회사가 «연결 안 됨»으로 읽히지 않게(admin-spec §2.4 «불러오기 · 실패»). 안 주면 지금 모양 그대로. */
+  integrationsFailed = false,
+  onRetryIntegrations,
   labels: providedLabels,
   baseUrl = '',
   onInvite,
@@ -264,6 +271,12 @@ export default function AdminDashboardCanvas({
                 <LinkButton onClick={onManageIntegrations}>{labels.manageIntegrations}</LinkButton>
               )}
             </div>
+            {integrationsFailed ? (
+              <div className="admin-start-check-failed" role="status" data-testid="admin-integrations-failed">
+                <span>{labels.integrationsLoadFailed}</span>
+                <LinkButton onClick={onRetryIntegrations} data-testid="admin-integrations-retry">{labels.integrationsRetry}</LinkButton>
+              </div>
+            ) : (
             <div className="admin-integration-list">
               {integrations.map((intg) => (
                 <AdminIntegrationRow
@@ -276,6 +289,7 @@ export default function AdminDashboardCanvas({
                 />
               ))}
             </div>
+            )}
           </Card>
           )}
         </div>
