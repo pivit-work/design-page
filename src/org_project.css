@@ -708,6 +708,8 @@
 .pd-dlv-caption { margin: 0 0 var(--spacing-xl); font-size: var(--font-size-text-xs); line-height: var(--line-height-text-xs); color: var(--text-secondary); }
 .pd-dlv-open { margin-bottom: var(--spacing-xl); }
 .pd-dlv-head { flex-wrap: wrap; }
+/* 카드 머리의 리드 · «끝낸 n건 / 예상 m건» — 꼭 읽을 글이라 건 줄 보조 글(.pd-dlv-meta)과 같은 12px 보조색(시안도 보조색) */
+.pd-dlv-head .pd-dlv-headmeta { font-size: var(--font-size-text-xs); line-height: var(--line-height-text-xs); color: var(--text-secondary); }
 .pd-dlv-row { flex-wrap: wrap; }
 .pd-dlv-meta {
   min-width: 0;

@@ -467,11 +467,11 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
       <section key={g.id} className="pd-card" data-testid={`project-detail-deliverables-group-${g.id}`}>
         <div className="pd-card-head pd-dlv-head">
           <span className="pd-card-title">{g.name}</span>
-          <span className="pd-hist-meta" data-testid={`project-detail-deliverables-lead-${g.id}`}>
+          <span className="pd-hist-meta pd-dlv-headmeta" data-testid={`project-detail-deliverables-lead-${g.id}`}>
             {t('lead', { name: g.lead?.name ?? '' })}
             {g.lead?.unassigned && <span className="pd-hist-resigned"> {t('unassigned')}</span>}
           </span>
-          <span className="pd-card-action pd-hist-meta pd-mono" data-testid={`project-detail-deliverables-count-${g.id}`}>
+          <span className="pd-card-action pd-hist-meta pd-dlv-headmeta pd-mono" data-testid={`project-detail-deliverables-count-${g.id}`}>
             {t('done', { n: g.doneCount ?? 0 })}
             {' / '}
             {g.expectedCount == null ? t('expectedUnset') : t('expected', { m: g.expectedCount })}

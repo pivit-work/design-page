@@ -28793,7 +28793,7 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
 .evx-dlv-count {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
-  color: var(--text-tertiary);
+  color: var(--text-secondary); /* 옆 OKR 블록 숫자(.evm-kr-pct)와 같은 보조색 — 꼭 읽을 숫자 */
   white-space: nowrap;
 }
 .evx-dlv-item-name { color: var(--text-primary); overflow-wrap: anywhere; }
