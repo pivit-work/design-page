@@ -8,7 +8,7 @@
  *  - ⋯ 메뉴 = 머리 ⋯ 메뉴 `.pd-more` · `.sq-menu.pd-menu` · `.pd-menu-item(.is-disabled/.is-danger)` · `.pd-menu-hint`
  *  - 폼 = 개요 탭 수정 폼 `.pd-form` · `.sq-form-field` · `.sq-field-label` · `.pd-input`, 칸 아래 문구 `.sq-field-error`
  *  - 건 줄 = 연결 스쿼드 줄 `.pd-squad-row` · `.pd-squad-name` · `.pd-squad-actions`, 보조 글은 이력 줄 `.pd-hist-meta`
- *  - 캡션 `.pd-subline-muted` · 저장 실패 `.sq-banner.sq-banner-error` · 빈·실패 `EmptyState` · 꼬리표 중성 `StatusBadge`
+ *  - 캡션 `.pd-dlv-caption`(꼭 읽을 안내라 흐린 회색이 아닌 본문 보조색) · 저장 실패 `.sq-banner.sq-banner-error` · 빈·실패 `EmptyState` · 꼬리표 중성 `StatusBadge`
  *
  * 일부러 그리지 않는 것(§4-4 «탭 열람»): 진행 막대 · 달성률 % · 초과·미달 색 · 사람별 건수 집계.
  * 권한 없는 컨트롤은 그리지 않는다(§2) — 끝냄 체크박스는 담당자 본인(`canCheck`)에게만.
@@ -34,7 +34,7 @@ import useDismissLayer from '../shared/useDismissLayer.js';
 import { failureText } from '../shared/notifiedFailure.js';
 import { CloseIcon, MoreIcon } from './squadIcons.jsx';
 import { SQUAD_MENU_Z } from './squad-constants.js';
-import { GROUP_NAME_MAX, ITEM_NAME_MAX, doneDateText, validateGroupForm } from './projectDeliverablesRules.js';
+import { ITEM_NAME_MAX, doneDateText, validateGroupForm } from './projectDeliverablesRules.js';
 
 const K = 'projectDetail.deliverables';
 function without(map, key) {
@@ -106,6 +106,7 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
     if (!groupForm || groupForm.busy) return undefined;
     const v = validateGroupForm(groupForm, groups);
     if (!v.ok) { setGroupForm((f) => ({ ...f, errors: v.errors, error: '' })); return undefined; }
+    setBanner('');
     setGroupForm((f) => ({ ...f, errors: v.errors, error: '', busy: true }));
     const body = { name: v.name, expectedCount: v.expectedCount };
     return (async () => {
@@ -127,7 +128,6 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
             autoFocus
             className="pd-input"
             value={groupForm.name}
-            maxLength={GROUP_NAME_MAX}
             aria-label={t('form.name')}
             aria-invalid={groupForm.errors.name ? true : undefined}
             placeholder={t('form.namePlaceholder')}
@@ -231,14 +231,16 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
   const openPeople = (it) => {
     setPeople({
       itemId: it.id,
-      ownerId: it.owner.userId,
+      // 지금 담당이 배정 해제·퇴사면 후보(배정 구성원)에 없다 — 리드가 새 담당을 고른다(§4-4)
+      ownerId: it.owner.unassigned ? '' : it.owner.userId,
       participantIds: (it.participants || []).map((p) => p.userId),
       error: '',
       busy: false,
     });
   };
   const savePeople = async () => {
-    if (!people || people.busy) return;
+    if (!people || people.busy || !people.ownerId) return;
+    setBanner('');
     setPeople((p) => ({ ...p, busy: true, error: '' }));
     try {
       await d.onUpdatePeople(people.itemId, { ownerId: people.ownerId, participantIds: people.participantIds });
@@ -251,12 +253,8 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
     const nameOf = (id) => memberName(id)
       ?? (it.owner.userId === id ? it.owner.name : (it.participants || []).find((p) => p.userId === id)?.name)
       ?? '';
-    const ownerOptions = [
-      ...(members.some((m) => m.userId === it.owner.userId)
-        ? []
-        : [{ value: it.owner.userId, label: `${it.owner.name} ${t('unassigned')}` }]),
-      ...members.map((m) => ({ value: m.userId, label: m.name })),
-    ];
+    // 후보 = 이 프로젝트의 배정 구성원뿐(§4-4 · TC-PRJ-035)
+    const ownerOptions = members.map((m) => ({ value: m.userId, label: m.name }));
     const addable = members.filter((m) => !people.participantIds.includes(m.userId));
     return (
       <div className="pd-form pd-dlv-sub" data-testid={`project-detail-deliverables-people-${it.id}`}>
@@ -312,6 +310,7 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
           <Button
             className="sq-btn sq-btn-sm sq-btn-primary"
             pending={people.busy}
+            disabled={!people.ownerId}
             data-testid="project-detail-deliverables-people-save"
             onClick={savePeople}
           >{t('form.save')}</Button>
@@ -332,6 +331,7 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
       setItemForm((f) => ({ ...f, nameError: true, error: '' }));
       return undefined;
     }
+    setBanner('');
     setItemForm((f) => ({ ...f, nameError: false, error: '', busy: true }));
     return (async () => {
       try {
@@ -351,7 +351,6 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
             autoFocus
             className="pd-input"
             value={itemForm.name}
-            maxLength={ITEM_NAME_MAX}
             aria-label={t('itemForm.name')}
             aria-invalid={itemForm.nameError ? true : undefined}
             placeholder={t('itemForm.namePlaceholder')}
@@ -413,6 +412,7 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
           <span className="pd-squad-name">{it.name}</span>
           <span className="pd-dlv-meta">
             {t('item.owner', { name: it.owner.name })}
+            {it.owner.unassigned && <span className="pd-hist-resigned"> {t('unassigned')}</span>}
             {participantNames ? ` · ${t('item.participants', { names: participantNames })}` : ''}
           </span>
           {it.canCheck ? (
@@ -564,7 +564,7 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
           <div className="sq-banner-title">{banner}</div>
         </div>
       )}
-      <p className="pd-dlv-caption pd-subline-muted" data-testid="project-detail-deliverables-caption">
+      <p className="pd-dlv-caption" data-testid="project-detail-deliverables-caption">
         {t(data.closed ? 'closedCaption' : 'caption')}
       </p>
       {body}

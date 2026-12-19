@@ -705,7 +705,7 @@
    디자이너 원본 없음 — 같은 화면 디자이너 모양을 따른 개발 추가 영역(design-review). 묶음 카드는 개요 탭 카드(.pd-card),
    ⋯ 메뉴는 머리 메뉴(.pd-menu), 폼은 수정 폼(.pd-form · .pd-input), 건 줄은 연결 스쿼드 줄(.pd-squad-row)을 그대로 쓴다.
    아래는 그 조합의 자리 · 줄바꿈만이며 색은 기존 보조 회색 토큰만 쓴다(진행 막대 · 강조 색 없음). */
-.pd-dlv-caption { margin: 0 0 var(--spacing-xl); font-size: var(--font-size-text-xs); line-height: var(--line-height-text-xs); }
+.pd-dlv-caption { margin: 0 0 var(--spacing-xl); font-size: var(--font-size-text-xs); line-height: var(--line-height-text-xs); color: var(--text-secondary); }
 .pd-dlv-open { margin-bottom: var(--spacing-xl); }
 .pd-dlv-head { flex-wrap: wrap; }
 .pd-dlv-row { flex-wrap: wrap; }
