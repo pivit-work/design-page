@@ -605,7 +605,7 @@ export function SummaryFigures({ figures, label, testid = 'ono-done-figures' }) 
   );
 }
 
-function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer, skippedNotice }) {
+function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer, skippedNotice, skippedHint }) {
   // 「접기」 (16954:15137) — 접힌 동안도 카드 머리는 남아 다시 펼 수 있다.
   const [open, setOpen] = useState(true);
   const summary = session.aiSummary ?? '';
@@ -649,6 +649,10 @@ function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer, ski
           {!summary && skippedNotice ? (
             // 요약 자리에 호스트의 결제 안내(+ [다시 시도])를 그대로 둔다 (PW-3780).
             <div className="ono-done-item" data-testid="ono-done-summary-skipped">
+              {/* «요약이 없다»는 안내는 요약이 아직일 때와 같은 글씨로 — 호스트가 `summary.hint` 로 켠다 (PW-4011). */}
+              {skippedHint && (
+                <span className="ono-mem-hint" data-testid="ono-done-summary-none">{L.summaryPending}</span>
+              )}
               {skippedNotice}
             </div>
           ) : (
@@ -1672,6 +1676,7 @@ export default function DoneOneOnOneView({
    * `disabled` 면 [다시 시도]를 흐리게 잠근다(읽기 전용 회차 · `transcription` 도 같다).
    * `skippedNotice`(노드)를 주면 AI 횟수 소진으로 건너뛴 것이다 — 띠를 그리지 않고 요약 카드의
    * 요약 자리에 그 노드(결제 안내 + [다시 시도])를 둔다. 요약이 오면 무시한다 (PW-3780).
+   * `hint` 면 `skippedNotice` 앞에 `L.summaryPending` 을 «요약이 아직» 글과 같은 글씨로 둔다(PW-4011 — 호스트는 «요약 없음» 문구를 준다).
    * `idle` 이면 요약을 지금 만들고 있지 않다 — «대화 내용이 확인되지 않음» 띠가 «만들고 있습니다» 돌림표를
    * 그리지 않고, `skippedNotice` 가 있어도 받아쓰기 실패 · 대화 확인 안 됨 띠는 남긴다(PW-4011 · 1on1 policy
    * §10.7.6-A PW-4011 덧붙임). 문구는 호스트가 `labels` 로 준다.
@@ -1913,6 +1918,7 @@ export default function DoneOneOnOneView({
         pending={!summarySkipped && isDonePending(bannerState)}
         recordingPlayer={recordingPlayer}
         skippedNotice={summarySkipped ? summary.skippedNotice : null}
+        skippedHint={summarySkipped && !!summary?.hint}
       />
 
       <OkrSelfCard rows={okrSelf} L={L} icons={I} baseUrl={baseUrl} />
