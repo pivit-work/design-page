@@ -129,8 +129,10 @@ export default function OkrMemberPicker({
     if (open) { setOpen(false); return; }
     reposition();
     setOpen(true);
-    // 서버 검색은 한 창의 여러 담당자 칸이 함께 쓴다 — 열 때 이 칸의 검색어로 맞춘다 (PW-1137)
-    onQueryChange?.(q);
+    // 열 때마다 검색어를 비운다 — 시안 okr-app.jsx PicDropdown 과 같고, 고른 사람이 ✓ 로 다시 보인다(okr-spec §3.8A ·
+    // pivit-work PW-3966). 서버 검색은 한 창의 여러 담당자 칸이 함께 쓰므로 빈 검색어로 맞춘다 (PW-1137)
+    setQ('');
+    onQueryChange?.('');
   };
   useLayoutEffect(() => {
     if (!open) return;
