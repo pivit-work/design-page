@@ -90,14 +90,19 @@ export default function OkrMemberPicker({
     members.find((m) => m.id === value) || (serverSearch ? results.find((m) => m.id === value) : null) || null;
 
   const shown = useMemo(() => {
-    if (serverSearch) return results;
+    if (serverSearch) {
+      // 검색어가 없을 때 고른 사람이 서버의 첫 쪽 밖이면 맨 위에 끼운다 — 다시 열어도 ✓ 가 보여야 한다
+      // (okr-spec §3.8A «재오픈 시에도 유지» · TC-OKR-076 6단계 · pivit-work PW-3966). 검색어가 있으면 서버 결과 그대로.
+      if (q.trim() || !selected || results.some((m) => m.id === selected.id)) return results;
+      return [selected, ...results];
+    }
     const ql = q.trim().toLowerCase();
     if (!ql) return members;
-    // 검색 대상은 이름과 역할 두 필드 (§3.8A "검색 필터 대상 필드: name, role").
+    // 검색 대상은 이름과 둘째 줄(소속 · 직책) 글자 — 권한으로는 찾지 않는다 (okr-spec §3.8A · pivit-work PW-3966).
     return members.filter(
       (m) => `${m.name || ''} ${m.role || ''}`.toLowerCase().includes(ql),
     );
-  }, [members, q, serverSearch, results]);
+  }, [members, q, serverSearch, results, selected]);
   const sentinelRef = useRef(null);
   const loadMoreRef = useRef(onLoadMore);
   useEffect(() => {
