@@ -2154,6 +2154,11 @@ function AppointmentHistoryView({
     () => rows.filter((r) => r.approvalPending).length,
     [rows],
   );
+  // 상세 안 링크로 다른 발령을 연다 — 묶음 줄이면 그 사람이 든 묶음(pivit-work PW-3854). 필터에 가려도 전체 목록에서 찾는다
+  const openRecord = (id) => {
+    const row = rows.find((r) => r.id === id || (r.members ?? []).some((m) => m.id === id));
+    if (row) setSelected(row);
+  };
   // 링크로 연 발령 — 목록이 들어온 뒤 한 번 펼친다(렌더 중 상태 맞추기 · 효과 없이)
   const [focusedId, setFocusedId] = useState(null);
   if (focusRecordId && focusedId !== focusRecordId) {
@@ -2487,7 +2492,7 @@ function AppointmentHistoryView({
                           <span className="admin-snap-hist-detaillink">{'\u00a0·\u00a0'}</span>
                         </>
                       )}
-                      {(rec.scheduled || rec.approvalPending) && !rec.reservation && !rec.members && onCancelScheduled && (
+                      {(rec.scheduled || rec.approvalPending) && !rec.reservation && !rec.members && !rec.boundToLeader && onCancelScheduled && (
                         <>
                           <button
                             type="button"
@@ -2534,7 +2539,8 @@ function AppointmentHistoryView({
                       {m.name || ''}
                       {m.scheduled && <> · {labels.historyScheduled}</>}
                       {/* 승인 대기 사람도 발효 전 취소할 수 있다 — 사람 줄(scheduled || approvalPending)과 같게(pivit-work PW-2597) */}
-                      {(m.scheduled || m.approvalPending) && onCancelScheduled && (
+                      {/* 조직장 줄에 묶인 사람은 혼자 취소하지 않는다 — 조직장 줄을 취소하면 함께 취소된다(pivit-work PW-3854 · E59) */}
+                      {(m.scheduled || m.approvalPending) && !m.boundToLeader && onCancelScheduled && (
                         <button
                           type="button"
                           className="admin-snap-hist-detaillink admin-snap-hist-cancel"
@@ -2547,7 +2553,7 @@ function AppointmentHistoryView({
                       )}
                     </div>
                     <HistoryChangesTable changes={m.changes} labels={labels} />
-                    <HistoryApprovalBlock rec={m} onApprovalAction={onApprovalAction} />
+                    <HistoryApprovalBlock rec={m} onApprovalAction={onApprovalAction} onOpenRecord={openRecord} />
                   </div>
                 ))
               ) : (
@@ -2568,7 +2574,7 @@ function AppointmentHistoryView({
                   <div className="admin-snap-hist-reason">{selected.reason}</div>
                 </>
               )}
-              <HistoryApprovalBlock rec={selected} onApprovalAction={onApprovalAction} />
+              <HistoryApprovalBlock rec={selected} onApprovalAction={onApprovalAction} onOpenRecord={openRecord} />
               {/* «퇴직» 상세: 퇴사 유형 한 줄 + 세부 사유는 구성원 상세에서 — 앱이 `offboardTypeLabel` 을 실어 줄 때만
                   (p003 어드민). 위 «사유»에는 퇴사 사유를 싣지 않는다 (pivit-work PW-1693 · org-snapshot-spec §4) */}
               {selected.typeKey === 'retire' && selected.offboardTypeLabel && (
@@ -3344,7 +3350,7 @@ export default function OrgSnapshotCanvas({
  * 버튼(다시 알림 · 승인 없이 확정)은 앱이 넘긴 것만 — 조직 스냅샷 서브탭(읽기 전용)은 넘기지 않는다.
  * 대량 발령 묶음 상세는 사람마다 그린다 — 버튼은 그 사람의 발령으로 간다(묶음 줄 번호로 보내면 서버가 못 찾는다).
  */
-function HistoryApprovalBlock({ rec, onApprovalAction }) {
+function HistoryApprovalBlock({ rec, onApprovalAction, onOpenRecord }) {
   if (!rec.approvalBlock) return null;
   return (
     <div className="admin-snap-hist-approval" data-testid="snap-hist-approval-block">
@@ -3354,6 +3360,18 @@ function HistoryApprovalBlock({ rec, onApprovalAction }) {
           <div key={line}>{line}</div>
         ))}
       </div>
+      {/* 조직장 줄에 묶인 줄 — 그 조직장 줄로 가는 링크(pivit-work PW-3854 · 발령 정책 E59). 같은 묶음이면 그 묶음이 이미 열려 있다 */}
+      {onOpenRecord && (rec.approvalBlock.links ?? []).map((l) => (
+        <button
+          key={l.id}
+          type="button"
+          className="admin-snap-hist-detaillink"
+          onClick={() => onOpenRecord(l.id)}
+          data-testid={`snap-hist-approval-link-${l.id}`}
+        >
+          {l.label}
+        </button>
+      ))}
       {rec.approvalBlock.hint && (
         <div className="admin-snap-hist-processed">{rec.approvalBlock.hint}</div>
       )}
