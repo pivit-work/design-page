@@ -443,8 +443,9 @@ function AnalysisBanner({ state, L, icons, baseUrl, retry, summaryRetry, replay,
     // 회차에는 옛 요약이 아직 남아 있어 상태 판정만으로는 `skipped` 와 구별되지
     // 않는다 — 그대로 두면 저장한 매니저에게 아무 일도 안 일어난 화면이 된다.
     // 문구는 이미 있는 것을 쓴다(`skipped-summarizing` 과 같은 말) — 새로 짓지 않는다.
+    // 호스트가 «지금 만들고 있지 않다»(`summary.idle`)고 하면 요약이 없어도 돌리지 않는다 (PW-4011).
     const summarizing =
-      state === 'skipped-summarizing' || !!manualEntry?.regenerating;
+      (state === 'skipped-summarizing' && !summaryRetry?.idle) || !!manualEntry?.regenerating;
     return (
       <div
         className="ono-done-banner"
@@ -1671,6 +1672,8 @@ export default function DoneOneOnOneView({
    * `disabled` 면 [다시 시도]를 흐리게 잠근다(읽기 전용 회차 · `transcription` 도 같다).
    * `skippedNotice`(노드)를 주면 AI 횟수 소진으로 건너뛴 것이다 — 띠를 그리지 않고 요약 카드의
    * 요약 자리에 그 노드(결제 안내 + [다시 시도])를 둔다. 요약이 오면 무시한다 (PW-3780).
+   * `idle` 이면 요약을 지금 만들고 있지 않다 — «대화 내용이 확인되지 않음» 띠가 «만들고 있습니다» 돌림표를
+   * 그리지 않는다(PW-4011 · 1on1 policy §10.7.6-A PW-4011 덧붙임). 문구는 호스트가 `labels` 로 준다.
    */
   summary,
   /**
