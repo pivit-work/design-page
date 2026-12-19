@@ -552,6 +552,18 @@ const DEFAULT_LABELS = {
   tplVanished: '이 단계의 템플릿이 라이브러리에서 사라졌습니다',
   staleDraftsToggle: '오래된 초안 {{count}}건',
   targetOrgLoadError: '조직 정보를 불러오지 못했습니다',
+  targetAxisLegalEntity: '법인',
+  targetEntityLabel: '대상 법인',
+  targetEntityAll: '전체 법인',
+  targetEntityPick: '법인 고르기',
+  targetEntityCount: '{{count}}명',
+  targetEntityPickOne: '법인을 한 곳 이상 고르세요',
+  targetEntityNoMember: '고른 법인에 구성원이 없습니다',
+  targetEntityGone: '대상 법인이 지워져 전체 법인으로 바꿨습니다',
+  targetEntityLocked: '오픈 뒤 바꿀 수 없음',
+  targetEntityLockedHint: '오픈한 사이클의 대상 법인은 바꿀 수 없습니다',
+  targetEntityLoadError: '법인 목록을 불러오지 못했습니다.',
+  targetEntitySummaryAll: '전체',
   targetCandidatesLoadError: '구성원 명단을 불러오지 못했습니다',
   targetInactiveSuffix: '(비활성)',
   exclusionEmploymentTypeSuffix: '에 해당하면 제외',
@@ -1776,6 +1788,11 @@ export default function EvalCycleHrCanvas({
   orgUnitsLoading = false,
   orgUnitsError = false,
   onReloadOrgUnits,
+  /* pivit-work PW-3945 — 대상 법인(법인이 여럿인 회사). 위자드에 그대로 넘긴다. */
+  legalEntities = null,
+  legalEntitiesLoading = false,
+  legalEntitiesError = false,
+  onReloadLegalEntities,
   fieldOptions = null,
   fieldOptionsAll = null,
   /** 선택지 이름표 `{ 칸 키: { 저장값: 이름 } }`(조직 설정 정책 §4-4 · E9). 위자드에 그대로 넘긴다. */
@@ -2812,6 +2829,10 @@ export default function EvalCycleHrCanvas({
           orgUnitsLoading={orgUnitsLoading}
           orgUnitsError={orgUnitsError}
           onReloadOrgUnits={onReloadOrgUnits}
+          legalEntities={legalEntities}
+          legalEntitiesLoading={legalEntitiesLoading}
+          legalEntitiesError={legalEntitiesError}
+          onReloadLegalEntities={onReloadLegalEntities}
           fieldOptions={fieldOptions}
           fieldOptionsAll={fieldOptionsAll}
           valueLabels={valueLabels}
@@ -2917,6 +2938,10 @@ export default function EvalCycleHrCanvas({
           orgUnitsLoading={orgUnitsLoading}
           orgUnitsError={orgUnitsError}
           onReloadOrgUnits={onReloadOrgUnits}
+          legalEntities={legalEntities}
+          legalEntitiesLoading={legalEntitiesLoading}
+          legalEntitiesError={legalEntitiesError}
+          onReloadLegalEntities={onReloadLegalEntities}
           fieldOptions={fieldOptions}
           fieldOptionsAll={fieldOptionsAll}
           valueLabels={valueLabels}

@@ -25966,6 +25966,28 @@ button.evtcx-row:hover {
   background: var(--utility-brand-50);
 }
 
+/* 대상 법인 줄 (pivit-work PW-3945) — 카드 틀은 제외 조건과 같고, 안은 라디오 두 개 → 법인 칩 → 안내 한 줄 */
+.evc-tgt-panel .evc-excl-block.evc-tgt-entity { display: flex; flex-flow: column nowrap; align-items: flex-start; gap: var(--spacing-lg); }
+.evc-tgt-entity > :is(p, .evc-wiz-committee-error) { margin: 0; }
+.evc-tgt-entity-modes,
+.evc-tgt-entity-chips { display: flex; flex-wrap: wrap; gap: var(--spacing-md) var(--spacing-2xl); }
+.evc-tgt-entity-chips { gap: var(--spacing-md); }
+.evc-tgt-entity-locked { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-xs) var(--spacing-lg); font-size: var(--font-size-text-sm); color: var(--text-primary); }
+.evc-tgt-entity-locked > b { font-weight: 600; }
+.evc-tgt-entity-locked > span { display: inline-flex; align-items: center; gap: var(--spacing-xs); font-size: var(--font-size-text-xs); color: var(--text-secondary); }
+/* 조직 트리 법인 줄 — 부서 · 팀은 한 칸씩 더 들어간다 */
+.evc-org-row.is-entity { padding-left: var(--spacing-xl); }
+/* 법인 이름은 앞 글자가 같은 일이 많아(○○ Inc. · ○○ GmbH) «…»로 자르지 않고 다음 줄로 흐른다 */
+.evc-org-row.is-entity { height: auto; min-height: 34px; }
+.evc-org-row.is-entity .evc-org-name { font-weight: 700; white-space: normal; overflow-wrap: anywhere; }
+.evc-org-entity .evc-org-row.is-dept { padding-left: var(--spacing-3xl); }
+.evc-org-entity .evc-org-row.is-team { padding-left: calc(var(--spacing-5xl) + var(--spacing-lg)); }
+/* 공용 Button 이 글을 한 번 더 감싼다 — 긴 조직 이름이 «…»로 줄게 줄 안 글로 둔다 */
+.evc-org-name-btn > .dp-btn__label { display: inline; }
+.evc-org-row.is-off :is(.evc-org-name, .evc-org-n) { color: var(--text-tertiary); }
+.evc-org-row.is-off .oe-swatch { opacity: 0.5; }
+.evc-roster-entity { margin-left: var(--spacing-sm); vertical-align: middle; }
+
 /* 4단계 화면 본문 — 원본 cycle-wizard-step4.html 순서: «리뷰 & 조정»(요약 수치 · 왼쪽 부서 트리+제외 명단 | 오른쪽 대상 명단) → 제외 조건 → 하향 평가자 */
 .evc-wiz.is-page .evc-tgt-panel {
   display: flex;
@@ -25977,6 +25999,9 @@ button.evtcx-row:hover {
 }
 .evc-wiz.is-page .evc-tgt-panel > .evc-excl-block {
   order: 2;
+}
+.evc-wiz.is-page .evc-tgt-panel > .evc-tgt-entity {
+  order: 0;
 }
 .evc-wiz.is-page .evc-tgt-panel > * {
   order: 3;

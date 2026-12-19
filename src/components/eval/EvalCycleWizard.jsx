@@ -161,6 +161,15 @@ import { CalibAdjustmentModeField } from './CalibOpinionParts.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
 import Spinner from '../shared/Spinner.jsx';
 import { highestFirst, pickOrder } from '../shared/hierarchyPickOrder.js';
+import { EntityBadge, EntitySwatch } from '../orgchart/EntityParts.jsx';
+import EvalTargetEntityRow from './EvalTargetEntityRow.jsx';
+import {
+  ENTITY_AXIS,
+  countByEntity,
+  entityFocusId,
+  populationOf,
+  resolveTargetEntities,
+} from './evalTargetEntities.js';
 
 // 고정 단계 자물쇠 아이콘 — design-page 정본 lock-keyhole-square.
 // 두 곳 이상 쓰는 그림은 design-page `shared/lineIcons.jsx` 한 벌을 부른다(PW-1011).
@@ -1202,7 +1211,9 @@ function MissingTargetsNote({ count, summary, onlyLabel, on, onToggle }) {
  * `orgUnits` 를 안 넘기면 후보의 `department` 문자열로 1계층 트리를 만든다(폴백).
  * 반환: [{ id, name, selfSelectable, teams: [{ id, name }] }]
  */
-function buildOrgTree(orgUnits, candidates) {
+function buildOrgTree(orgUnits, candidates, entityOfUnit) {
+  // 법인이 여럿이면(PW-3945) 부모와 법인이 다른 조직은 그 법인 아래 부서로 따로 선다.
+  const entityOf = (id) => entityOfUnit?.(id) ?? null;
   const holders = new Set(
     candidates.map((c) => c.orgUnitId).filter((v) => v != null && v !== ''),
   );
@@ -1228,10 +1239,15 @@ function buildOrgTree(orgUnits, candidates) {
         companyRoot: true,
       });
     }
-    roots.forEach((root) => {
+    const addRoot = (root) => {
       const teams = [];
+      const others = [];
       const walk = (unit, prefix) => {
         childrenOf(unit.id).forEach((kid) => {
+          if (entityOf(kid.id) !== entityOf(root.id)) {
+            others.push(kid);
+            return;
+          }
           const label = prefix ? `${prefix} · ${kid.name}` : kid.name;
           if (holders.has(kid.id)) teams.push({ id: kid.id, name: label });
           walk(kid, label);
@@ -1244,8 +1260,11 @@ function buildOrgTree(orgUnits, candidates) {
         // 부서가 직접 인원을 갖거나, 하위 팀이 하나도 없으면 부서 행 자체가 고르는 단위다.
         selfSelectable: holders.has(root.id) || teams.length === 0,
         teams,
+        ...(entityOfUnit ? { entityId: entityOf(root.id) } : {}),
       });
-    });
+      others.forEach(addRoot);
+    };
+    roots.forEach(addRoot);
   } else {
     // 폴백 — 단위 목록이 없으면 소속 이름만으로 1계층을 만든다.
     const seen = [];
@@ -1304,10 +1323,10 @@ function TriCheck({ state, label, onToggle, disabled = false }) {
  * 축을 만질 때마다 뒤 명단이 다시 그려지면 그 자체가 「동적 요소」라서 그렇다.
  * 팝오버 밖 클릭은 **적용하지 않고 닫는다** — 되돌아갈 곳이 없으면 「적용」이 뜻을 잃는다.
  */
-function ReviewFilterPopover({ labels: L, applied, valuesOf, labelOf, countsOf, onApply, onClose }) {
+function ReviewFilterPopover({ labels: L, axes, applied, valuesOf, labelOf, countsOf, onApply, onClose }) {
   const [draft, setDraft] = useState(() => {
     const d = emptyAxisSel();
-    REVIEW_AXIS_KEYS.forEach((k) => {
+    axes.forEach(({ key: k }) => {
       d[k] = [...(applied[k] ?? [])];
     });
     return d;
@@ -1341,7 +1360,7 @@ function ReviewFilterPopover({ labels: L, applied, valuesOf, labelOf, countsOf, 
       />
       <div className="evc-filter-pop" data-testid="evc-wiz-filter-pop">
         <div className="evc-filter-axes">
-          {REVIEW_AXES.map((a) => {
+          {axes.map((a) => {
             const n = (draft[a.key] ?? []).length;
             return (
               <button
@@ -3103,6 +3122,14 @@ export default function EvalCycleWizard({
   orgUnitsError = false,
   onReloadOrgUnits,
   /**
+   * pivit-work PW-3945 — 법인이 여럿인 회사의 법인 목록 `{ list: [{ id, name, shortName, color }], unitEntity }`.
+   * 법인이 하나면 `null`. 후보의 `legalEntity` 는 그 사람의 주 법인이다.
+   */
+  legalEntities = null,
+  legalEntitiesLoading = false,
+  legalEntitiesError = false,
+  onReloadLegalEntities,
+  /**
    * PW-1459 §5.9 — 「이전 설정에서 시작하기」의 완료·회수 사이클 `[{ id, name, endDate }]` 과
    * 그 설정 읽기(프리셋과 같은 칸 + `sourceCycleName`). 실패는 던진다(창 안에 적는다).
    */
@@ -3855,6 +3882,14 @@ export default function EvalCycleWizard({
     if (D?.orgIds) return new Set(D.orgIds);
     return cycle?.targetScope?.orgIds ? new Set(cycle.targetScope.orgIds) : null;
   });
+  /* PW-3945 — 대상 법인. «전체 법인»으로 돌려도 고른 칩은 남겨 둔다(다시 «법인 고르기»를 누르면 돌아온다). */
+  const [entityIds, setEntityIds] = useState(
+    () => (D ? D.legalEntityIds : cycle?.targetScope?.legalEntityIds) ?? [],
+  );
+  const [entityMode, setEntityMode] = useState(() =>
+    (D ? D.legalEntityMode === 'pick' : entityIds.length > 0) ? 'pick' : 'all',
+  );
+  const entityRadioName = useId();
   const [orgSelTouched, setOrgSelTouched] = useState(false); // [PW-1591 J-4] 이 화면에서 조직 선택을 고쳤나
   const [treeCollapsed, setTreeCollapsed] = useState(() => new Set());
   // PW-2683 — 4단계 조직 트리 «부서 찾기» 검색어.
@@ -6907,7 +6942,30 @@ export default function EvalCycleWizard({
      구 「대상 범위」 모드 분기(전체/부서/축/개별)는 사라졌다. 모집단을 정하는 손잡이는
      조직 트리 하나이고, 축(직급·고용형태·직렬·직군·직책)은 **표시만** 거르는 필터다. */
   const hasOrgUnits = Array.isArray(orgUnits) && orgUnits.length > 0;
-  const orgTree = buildOrgTree(orgUnits, candidates);
+  /* PW-3945 — 대상 법인이 모집단을 먼저 좁힌다. 조직 선택·수동 제외/포함 기록은 손대지 않고 계산에서만 뺀다. */
+  const targetEntity = resolveTargetEntities({
+    legalEntities,
+    loading: legalEntitiesLoading,
+    error: legalEntitiesError,
+    candidates,
+    mode: entityMode,
+    ids: entityIds,
+  });
+  const population = populationOf(
+    candidates,
+    targetEntity.targetIds,
+    openedManage ? new Set(participants.map((p) => p.memberId)) : null,
+  );
+  const entityNameOf = (id) => targetEntity.list.find((e) => e.id === id)?.name ?? '';
+  const unitEntity = targetEntity.on && targetEntity.known ? legalEntities?.unitEntity : null;
+  const builtOrgTree = buildOrgTree(orgUnits, candidates, unitEntity ? (id) => unitEntity[id] : undefined);
+  // 법인 순서(본사 먼저)로 세운다 — 트리와 가운데 명단의 묶음 순서가 같다.
+  const orgTree = unitEntity
+    ? [
+        ...builtOrgTree.filter((d) => !d.entityId),
+        ...targetEntity.list.flatMap((e) => builtOrgTree.filter((d) => d.entityId === e.id)),
+      ]
+    : builtOrgTree;
   const targetsLoading = candidatesLoading || orgUnitsLoading;
   const unitKeyOf = (c) => orgUnitKeyOf(c, hasOrgUnits);
   /** 트리가 아는 단위 id 전체 — 여기 없는 소속은 「미지정」으로 모은다. */
@@ -6921,9 +6979,7 @@ export default function EvalCycleWizard({
     const key = unitKeyOf(c);
     return knownUnitIds.has(key) ? key : UNASSIGNED_ORG_ID;
   };
-  const unassignedCount = candidates.filter(
-    (c) => bucketOf(c) === UNASSIGNED_ORG_ID,
-  ).length;
+  const hasUnassigned = candidates.some((c) => bucketOf(c) === UNASSIGNED_ORG_ID);
   /** 부서 행이 한 번에 켜고 끄는 단위들. */
   const unitsOfDeptRaw = (d) => [
     ...(d.selfSelectable ? [d.id] : []),
@@ -6932,7 +6988,7 @@ export default function EvalCycleWizard({
   /** 트리가 아는 단위 전부 — 「전체」 체크와 초기 전체 선택(규칙 10)이 이걸 쓴다. */
   const allUnitIdsRaw = [
     ...orgTree.flatMap(unitsOfDeptRaw),
-    ...(unassignedCount > 0 ? [UNASSIGNED_ORG_ID] : []),
+    ...(hasUnassigned ? [UNASSIGNED_ORG_ID] : []),
   ];
 
   /**
@@ -7002,7 +7058,26 @@ export default function EvalCycleWizard({
   const setKeptIds = (next) =>
     setKeptEdit(typeof next === 'function' ? next(keptIds) : next);
   const unitsOfDept = unitsOfDeptRaw;
-  const scopedCandidates = candidates.filter((c) => orgSel.has(bucketOf(c)));
+  const scopedCandidates = population.filter((c) => orgSel.has(bucketOf(c)));
+  const unitCounts = population.reduce((acc, c) => {
+    const id = bucketOf(c);
+    return acc.set(id, (acc.get(id) ?? 0) + 1);
+  }, new Map());
+  const countOfUnit = (unitId) => unitCounts.get(unitId) ?? 0;
+  /** PW-3945 — 대상 법인 밖 조직은 고를 수 없다. 파견자가 있는 조직만 그 사람 몫으로 열린다(O-5). */
+  const hqEntityId = targetEntity.list[0]?.id;
+  const unitLocked = (unitId) =>
+    !!unitEntity &&
+    !!targetEntity.targetIds &&
+    countOfUnit(unitId) === 0 &&
+    !targetEntity.targetIds.has(unitEntity[unitId] ?? hqEntityId);
+  const openUnitsOf = (ids) => ids.filter((id) => !unitLocked(id));
+  /** 화면이 «고른 조직»으로 그릴 것 — 잠긴 조직은 고른 기록이 남아 있어도 빼고 그린다. */
+  const orgSelShown = targetEntity.targetIds ? new Set(openUnitsOf([...orgSel])) : orgSel;
+  /** 골랐는데 사람이 없는 것과 아직 안 고른 것을 가른다 — 경고는 앞의 것만(OE5). */
+  const entityEmpty = !!targetEntity.targetIds && targetEntity.picked.length > 0 && population.length === 0;
+  const entityUnpicked = !!targetEntity.targetIds && targetEntity.picked.length === 0;
+  const targetZeroWarn = (n) => n === 0 && (scopedCandidates.length > 0 || entityEmpty);
 
   // 발령 이력 근거 — "이 사람의 이 필드가 언제 바뀌었나". 현재 값(candidates)만으로는
   // 알 수 없어 소비 측이 appointmentChanges 로 넣어 준다. 비어 있으면 규칙이 아무도 못 잡는다.
@@ -7839,7 +7914,17 @@ export default function EvalCycleWizard({
           .map((c) => c.jobFamily),
       ),
     ];
+  const reviewAxes =
+    targetEntity.on && (targetEntity.isAll || targetEntity.picked.length > 1)
+      ? [...REVIEW_AXES, ENTITY_AXIS]
+      : REVIEW_AXES;
+  const reviewAxisKeys = reviewAxes.map((a) => a.key);
+  const axisValueOf = (c, axisKey) => (axisKey === ENTITY_AXIS.key ? c.legalEntity?.id : c[axisKey]);
+  const axisValueName = (axisKey, v) => (axisKey === ENTITY_AXIS.key ? entityNameOf(v) : optionName(axisKey, v));
   const axisValuesFor = (axisKey, sel) => {
+    if (axisKey === ENTITY_AXIS.key) {
+      return targetEntity.list.map((e) => e.id).filter((id) => targetEntity.targetIds?.has(id) ?? true);
+    }
     // PW-1459 §5.5.2 — 고용유형은 고정 4종, 나머지는 조직 설정의 «지금 고를 수 있는» 값(설정 순서).
     // 직급 · 직책은 [조직 설정] 탭과 같게 높은 자리가 위(pivit-work PW-3560 · §5.5.2 «우 — 값 목록»).
     if (axisKey === 'employmentType') return EMPLOYMENT_TYPES;
@@ -7859,7 +7944,7 @@ export default function EvalCycleWizard({
   };
   /** PW-1459 §5.5.2 — 직군을 안 골랐으면 직렬 값에 `직군 › 직렬` 을 병기한다. */
   const axisLabelFor = (axisKey, value, sel) => {
-    const name = optionName(axisKey, value);
+    const name = axisValueName(axisKey, value);
     if (axisKey !== 'jobTitle' || (sel.jobFamily ?? []).length > 0) return name;
     const fams = familiesOfLadder(value).map((f) => optionName('jobFamily', f));
     return fams.length > 0 ? `${fams.join(' · ')} › ${name}` : name;
@@ -7891,14 +7976,14 @@ export default function EvalCycleWizard({
   /** 값별 인원수 — 「지금 조직 선택 안에서」 센다. */
   const axisCountsFor = (axisKey) =>
     scopedCandidates.reduce((acc, c) => {
-      const v = c[axisKey];
+      const v = axisValueOf(c, axisKey);
       if (!v) return acc;
       return { ...acc, [v]: (acc[v] ?? 0) + 1 };
     }, {});
   const axisHit = (c) =>
-    REVIEW_AXIS_KEYS.every((k) => {
+    reviewAxisKeys.every((k) => {
       const sel = reviewFilters[k] ?? [];
-      return sel.length === 0 || sel.includes(c[k]);
+      return sel.length === 0 || sel.includes(axisValueOf(c, k));
     });
   const nameHit = (c) => {
     const q = reviewQuery.trim().toLowerCase();
@@ -7909,6 +7994,10 @@ export default function EvalCycleWizard({
      부서에 초점을 두면 그 아래 팀까지 함께 보인다(트리에서 부서를 고른 것과 같은 범위). */
   const focusUnitIds = (() => {
     if (!orgFocus) return null;
+    const entity = targetEntity.list.find((e) => entityFocusId(e.id) === orgFocus);
+    if (entity) {
+      return new Set(orgTree.filter((d) => d.entityId === entity.id).flatMap((d) => unitsOfDept(d)));
+    }
     const dept = orgTree.find((d) => d.id === orgFocus);
     return new Set(dept ? unitsOfDept(dept) : [orgFocus]);
   })();
@@ -7917,6 +8006,8 @@ export default function EvalCycleWizard({
   const focusName = (() => {
     if (!orgFocus) return '';
     if (orgFocus === UNASSIGNED_ORG_ID) return L.targetOrgUnassigned;
+    const entity = targetEntity.list.find((e) => entityFocusId(e.id) === orgFocus);
+    if (entity) return entity.name;
     const dept = orgTree.find((d) => d.id === orgFocus);
     if (dept) return dept.name;
     for (const d of orgTree) {
@@ -7928,7 +8019,8 @@ export default function EvalCycleWizard({
   /* E16 — 체크 안 한 조직에 초점을 두면 「대상 조직이 아닙니다」다. 「필터 결과 0명」과
      문구를 가른다 — 원인이 다르고, 처방도 다르다(초기화 vs 대상에 포함). */
   const focusOffTarget =
-    !!orgFocus && !!focusUnitIds && ![...focusUnitIds].some((id) => orgSel.has(id));
+    !!orgFocus && !!focusUnitIds && ![...focusUnitIds].some((id) => orgSelShown.has(id));
+  const focusOpenUnits = focusUnitIds ? openUnitsOf([...focusUnitIds]) : [];
   /* PW-2716 — [N명만 보기]는 가운데 명단에만 건다. 빈 사람이 다 빠지면(안내 줄이 사라지면) 저절로 풀린 셈이다 —
      켜진 채 남으면 끌 단추 없이 명단이 비어 버린다. 제외 칸은 거르지 않는다(시안 (다) — 뺀 사람이 그대로 보인다). */
   const missingOnlyOn = missingOnly && missingTargets.length > 0;
@@ -7953,7 +8045,7 @@ export default function EvalCycleWizard({
   const orgCheckBlocked = (unitIds) => {
     if (!targetAddLocked) return false;
     const adding = new Set(unitIds.filter((id) => !orgSel.has(id)));
-    return candidates.some(
+    return population.some(
       (c) =>
         adding.has(bucketOf(c)) &&
         !savedTargetIdSet.has(c.id) &&
@@ -7968,7 +8060,7 @@ export default function EvalCycleWizard({
       !restoreBlocked(c.id),
   );
   const hiddenExcludedCount = excludedMembers.length - visibleExcluded.length;
-  const activeFilterCount = REVIEW_AXIS_KEYS.reduce(
+  const activeFilterCount = reviewAxisKeys.reduce(
     (n, k) => n + (reviewFilters[k] ?? []).length,
     0,
   );
@@ -7986,7 +8078,7 @@ export default function EvalCycleWizard({
   const toggleOrgFocus = (unitId) =>
     setOrgFocus((prev) => (prev === unitId ? null : unitId));
   /** 활성 필터 칩 — 축마다 하나. 값이 여럿이면 `직급 · 책임 외 1` 로 접는다. */
-  const filterChips = REVIEW_AXES.filter(
+  const filterChips = reviewAxes.filter(
     (a) => (reviewFilters[a.key] ?? []).length > 0,
   ).map((a) => {
     const vs = reviewFilters[a.key];
@@ -7996,31 +8088,61 @@ export default function EvalCycleWizard({
         vs.length > 1
           ? fill(L.targetFilterChipMore, {
               axis: L[a.labelKey],
-              value: optionName(a.key, vs[0]),
+              value: axisValueName(a.key, vs[0]),
               rest: vs.length - 1,
             })
-          : fill(L.targetFilterChip, { axis: L[a.labelKey], value: optionName(a.key, vs[0]) }),
+          : fill(L.targetFilterChip, { axis: L[a.labelKey], value: axisValueName(a.key, vs[0]) }),
     };
   });
 
   /* ── 조직 트리 조작 ──────────────────────────────────────────────────────── */
-  const countOfUnit = (unitId) =>
-    candidates.filter((c) => bucketOf(c) === unitId).length;
   const deptCount = (d) =>
     unitsOfDept(d).reduce((n, id) => n + countOfUnit(id), 0);
-  const deptState = (d) => {
-    const ids = unitsOfDept(d);
-    const on = ids.filter((id) => orgSel.has(id)).length;
+  const unitsState = (ids) => {
+    const open = openUnitsOf(ids);
+    const on = open.filter((id) => orgSel.has(id)).length;
     if (on === 0) return 'off';
-    return on === ids.length ? 'on' : 'partial';
+    return on === open.length ? 'on' : 'partial';
   };
-  const allUnitIds = allUnitIdsRaw;
+  const deptState = (d) => unitsState(unitsOfDept(d));
+  const unitsLocked = (ids) => ids.length > 0 && openUnitsOf(ids).length === 0;
+  const allUnitIds = openUnitsOf(allUnitIdsRaw);
   const rootState =
-    orgSel.size === 0
+    orgSelShown.size === 0
       ? 'off'
       : allUnitIds.every((id) => orgSel.has(id))
         ? 'on'
         : 'partial';
+  /* PW-3945 — 트리 맨 위 법인 줄. 법인 하나의 부서들을 묶는다. 대상 밖 법인은 파견자가 있어도 0명이다. */
+  const entityNodes = unitEntity
+    ? targetEntity.list.map((entity) => {
+        const depts = orgTree.filter((d) => d.entityId === entity.id);
+        const off = !!targetEntity.targetIds && !targetEntity.targetIds.has(entity.id);
+        return {
+          entity,
+          units: depts.flatMap((d) => unitsOfDept(d)),
+          off,
+          count: off ? 0 : depts.reduce((n, d) => n + deptCount(d), 0),
+        };
+      })
+    : null;
+  const pickEntityMode = (mode) => {
+    if (targetEntity.gone) setEntityIds([]);
+    setEntityMode(mode);
+    setOrgFocus(null);
+  };
+  const toggleEntity = (id) => {
+    const on = new Set(targetEntity.picked);
+    if (!on.delete(id)) on.add(id);
+    const next = targetEntity.list.map((e) => e.id).filter((x) => on.has(x));
+    setEntityIds(next);
+    setOrgFocus(null);
+    // 축에서 사라질 법인을 고른 채 두면 끌 자리 없이 명단이 빈다.
+    setReviewFilters((prev) => ({
+      ...prev,
+      [ENTITY_AXIS.key]: (prev[ENTITY_AXIS.key] ?? []).filter((x) => next.length > 1 && on.has(x)),
+    }));
+  };
   const toggleUnits = (ids, turnOn) => {
     /* E15 — 초점을 둔 조직을 대상에서 빼면 초점도 함께 푼다. 남겨 두면 «대상도 아닌
        조직만 보는» 빈 화면이 된다. 반대로 «미체크 조직 이름을 누른» 경우(E16)는
@@ -8031,7 +8153,7 @@ export default function EvalCycleWizard({
     }
     setOrgSel((prev) => {
       const next = new Set(prev);
-      ids.forEach((id) => (turnOn ? next.add(id) : next.delete(id)));
+      openUnitsOf(ids).forEach((id) => (turnOn ? next.add(id) : next.delete(id)));
       return next;
     });
   };
@@ -8103,6 +8225,9 @@ export default function EvalCycleWizard({
               {L.targetMissingHireDate}
             </span>
           )}
+          {targetEntity.on && c.legalEntity && (
+            <EntityBadge entity={c.legalEntity} className="evc-roster-entity" />
+          )}
         </span>
       </div>
       {keptIds.includes(c.id) && (
@@ -8127,6 +8252,141 @@ export default function EvalCycleWizard({
       </Tooltip>
     </div>
   );
+
+  const shownOrgTree = filterOrgTree(orgTree, orgTreeQuery);
+  const renderOrgDept = ({ dept: d, teams: shownTeams }) => {
+    const state = deptState(d);
+    const open = !!orgTreeQuery.trim() || !treeCollapsed.has(d.id);
+    return (
+      <div key={d.id}>
+        <div className={`evc-org-row is-dept${state === 'on' ? ' is-on' : ''}${unitsLocked(unitsOfDept(d)) ? ' is-off' : ''}`}>
+          {d.teams.length > 0 ? (
+            <Button
+              className="evc-org-caret"
+              onClick={() =>
+                setTreeCollapsed((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(d.id)) next.delete(d.id);
+                  else next.add(d.id);
+                  return next;
+                })
+              }
+              aria-label={fill(L.targetToggleNode, {
+                name: d.name,
+              })}
+              aria-expanded={open}
+              data-testid={`evc-wiz-org-caret-${d.id}`}
+            >
+              <CaretIcon size={12} open={open} />
+            </Button>
+          ) : (
+            <span className="evc-org-caret" />
+          )}
+          <TriCheck
+            state={state}
+            label={d.name}
+            disabled={unitsLocked(unitsOfDept(d)) || orgCheckBlocked(unitsOfDept(d))}
+            onToggle={() =>
+              toggleUnits(unitsOfDept(d), state !== 'on')
+            }
+          />
+          {/* 규칙 11 — 이름은 «그 조직만 보기». 체크는 안 건드린다. */}
+          <Tooltip content={fill(L.targetOrgFocusHint, { name: d.name })}>
+            <Button
+              className={`evc-org-name evc-org-name-btn${
+                orgFocus === d.id ? ' is-focused' : ''
+              }`}
+              aria-pressed={orgFocus === d.id}
+              onClick={() => toggleOrgFocus(d.id)}
+              data-testid={`evc-wiz-org-focus-${d.id}`}
+            >
+              {d.name}
+            </Button>
+          </Tooltip>
+          <span className="evc-org-n">{deptCount(d)}</span>
+        </div>
+        {open &&
+          shownTeams.map((t) => (
+            <div key={t.id} className={`evc-org-row is-team${unitLocked(t.id) ? ' is-off' : ''}`}>
+              <span className="evc-org-caret" />
+              <TriCheck
+                state={orgSelShown.has(t.id) ? 'on' : 'off'}
+                label={t.name}
+                disabled={unitLocked(t.id) || orgCheckBlocked([t.id])}
+                onToggle={() =>
+                  toggleUnits([t.id], !orgSel.has(t.id))
+                }
+              />
+              <Tooltip content={fill(L.targetOrgFocusHint, { name: t.name })}>
+                <Button
+                  className={`evc-org-name evc-org-name-btn${
+                    orgFocus === t.id ? ' is-focused' : ''
+                  }`}
+                  aria-pressed={orgFocus === t.id}
+                  onClick={() => toggleOrgFocus(t.id)}
+                  data-testid={`evc-wiz-org-focus-${t.id}`}
+                >
+                  {t.name}
+                </Button>
+              </Tooltip>
+              <span className="evc-org-n">{countOfUnit(t.id)}</span>
+            </div>
+          ))}
+      </div>
+    );
+};
+  const renderEntityNode = ({ entity, units, off, count }) => {
+    const shown = shownOrgTree.filter(({ dept }) => dept.entityId === entity.id);
+    const searching = !!orgTreeQuery.trim();
+    if (searching && shown.length === 0) return null;
+    const nodeId = entityFocusId(entity.id);
+    const open = searching || !treeCollapsed.has(nodeId);
+    const state = off ? 'off' : unitsState(units);
+    return (
+      <div key={nodeId} className="evc-org-entity" data-testid={`evc-wiz-org-entity-${entity.id}`}>
+        <div className={`evc-org-row is-entity${off ? ' is-off' : ''}`}>
+          {units.length > 0 ? (
+            <Button
+              className="evc-org-caret"
+              onClick={() =>
+                setTreeCollapsed((prev) => {
+                  const next = new Set(prev);
+                  if (!next.delete(nodeId)) next.add(nodeId);
+                  return next;
+                })
+              }
+              aria-label={fill(L.targetToggleNode, { name: entity.name })}
+              aria-expanded={open}
+              data-testid={`evc-wiz-org-caret-${nodeId}`}
+            >
+              <CaretIcon size={12} open={open} />
+            </Button>
+          ) : (
+            <span className="evc-org-caret" />
+          )}
+          <TriCheck
+            state={state}
+            label={entity.name}
+            disabled={off || units.length === 0 || orgCheckBlocked(openUnitsOf(units))}
+            onToggle={() => toggleUnits(units, state !== 'on')}
+          />
+          <EntitySwatch color={entity.color} />
+          <Tooltip content={fill(L.targetOrgFocusHint, { name: entity.name })}>
+            <Button
+              className={`evc-org-name evc-org-name-btn${orgFocus === nodeId ? ' is-focused' : ''}`}
+              aria-pressed={orgFocus === nodeId}
+              onClick={() => toggleOrgFocus(nodeId)}
+              data-testid={`evc-wiz-org-focus-${nodeId}`}
+            >
+              {entity.name}
+            </Button>
+          </Tooltip>
+          <span className="evc-org-n">{count}</span>
+        </div>
+        {open && shown.map(renderOrgDept)}
+      </div>
+    );
+  };
 
   /** 여럿을 한 번에 옮긴다 — 되돌리기 1회를 위해 직전 상태를 스냅샷으로 남긴다. */
   const moveMany = (list, toExcluded) => {
@@ -8206,6 +8466,16 @@ export default function EvalCycleWizard({
     reviewTypes.length > 0 &&
     (!hasPeer || peerAssignModes.length > 0);
   const targetsValid = targetCount > 0;
+  /* PW-3945 — 저장할 대상 법인. 법인이 하나로 줄었거나 목록을 못 받았으면 고른 값을 그대로 남긴다. */
+  const savedEntityIds = (() => {
+    if (entityMode !== 'pick' || targetEntity.gone) return null;
+    const ids = targetEntity.on ? targetEntity.picked : entityIds;
+    return ids.length > 0 ? ids : null;
+  })();
+  /** 대상 법인 밖 사람의 수동 제외·포함 기록은 지우지 않는다 — 고른 조직 밖 기록만 종전대로 뺀다. */
+  const populationIds = new Set(population.map((c) => c.id));
+  const inSavedScope = (id) =>
+    candidates.some((c) => c.id === id && (orgSel.has(bucketOf(c)) || !populationIds.has(id)));
   /**
    * [PW-435 ④] 캘리브레이션 단계를 끄면 위원회 단계 자체를 건너뛰므로 **진행 차단을
    * 해제**한다. 안 그러면 «하지 않는 단계» 때문에 사이클을 만들 수 없다.
@@ -8307,6 +8577,9 @@ export default function EvalCycleWizard({
       employmentTypeValues,
     },
     orgIds: [...orgSel],
+    // PW-3945 — 대상 법인. 손대지 않았으면 싣지 않는다(아래 PW-1594 와 같은 까닭).
+    legalEntityMode: entityMode === 'pick' ? 'pick' : undefined,
+    legalEntityIds: entityIds.length > 0 ? entityIds : undefined,
     manualExclude: manualExcludedIds,
     manualInclude: keptIds,
     // 5단계 — 캘리브레이션 카드(PW-1460). 화면용 key 는 싣지 않는다.
@@ -8587,10 +8860,17 @@ export default function EvalCycleWizard({
     if (target > step) setAiUnconfirmedSteps((prev) => prev.filter((s) => s !== step));
     setStep(target);
     onStepChange?.(target);
+    // PW-3945 OE2 — 고른 법인이 모두 지워져 «전체 법인»으로 바뀐 안내는 한 번만. 안내가 보이는 4단계를 떠날 때 바뀐 값으로 굳힌다(그 전에 굳히면 안내를 못 본다).
+    const entityGone = targetEntity.gone && step === 3 && target !== step;
+    const entityReset = entityGone ? { legalEntityMode: undefined, legalEntityIds: undefined } : {};
+    if (entityGone) {
+      setEntityMode('all');
+      setEntityIds([]);
+    }
     // 이동한 «최종» 단계를 담는다 — `step` 은 이 렌더의 값이라 아직 예전 단계다.
     if (!draftEnabled) return;
-    if (orgScopeProvisional) setDeferredStepSave({ step: target });
-    else void saveDraft({ step: target });
+    if (orgScopeProvisional) setDeferredStepSave({ step: target, ...entityReset });
+    else void saveDraft({ step: target, ...entityReset });
   };
   /* 미룬 단계 이동 저장 — 대상 조직이 제값이 된 렌더에서 그때의 화면(`collectDraft()`)으로 보낸다. 그 사이 고친 것도 함께 실린다.
      미룬 표시는 `saveDraft` 가 지운다 — 어느 저장이든 그때 화면을 싣으니 미룬 저장을 대신한다. */
@@ -8907,16 +9187,16 @@ export default function EvalCycleWizard({
       // 필터·검색은 담지 않는다 — 보기 조건이지 대상자 정의가 아니다.
       targetScope: {
         orgIds: [...orgSel],
+        // PW-3945 — 없으면 «전체 법인».
+        ...(savedEntityIds ? { legalEntityIds: savedEntityIds } : {}),
         /* PW-700 — 오픈 뒤 대상자 탭이 «오픈 때 쓴 조건»을 그대로 보이려면 조건이 사이클에
            남아 있어야 한다. 초안에만 두면 오픈과 함께 사라진다. */
         exclusionRules: exclusionRulesNow,
         // [PW-2076 W3-a] 규칙으로 빠진 사람은 수동 제외 명단에서 빼고 저장한다.
         manualExclude: manualExcludedIds.filter(
-          (id) => !ruleExcludedIdSet.has(id) && scopedCandidates.some((c) => c.id === id),
+          (id) => !ruleExcludedIdSet.has(id) && inSavedScope(id),
         ),
-        manualInclude: keptIds.filter((id) =>
-          scopedCandidates.some((c) => c.id === id),
-        ),
+        manualInclude: keptIds.filter(inSavedScope),
       },
       memberIds: targetIds,
       // §4.1.1 제외 조건 필터 결과 — 소비 측이 생성 후 eval_cycle_exclusions 로 영속한다.
@@ -9057,6 +9337,7 @@ export default function EvalCycleWizard({
           peerFallback: peerFallbackValue,
           // 대상자 «조건» 은 이제 조직 선택이다. 프리셋은 사이클 설정의 복제라 함께 담는다.
           orgIds: [...orgSel],
+          ...(savedEntityIds ? { legalEntityIds: savedEntityIds } : {}),
           exclusionRules: {
             onLeave: excludeOnLeave,
             hireDate: excludeHireDate,
@@ -9090,6 +9371,9 @@ export default function EvalCycleWizard({
     setPeerFallback(cfg.peerFallback === 'org_chart' ? 'org_chart' : 'manual');
     // A4: 대상자 조건(범위 축·제외 규칙)도 함께 복원한다.
     if (Array.isArray(cfg.orgIds)) setOrgSel(new Set(cfg.orgIds));
+    const presetEntityIds = Array.isArray(cfg.legalEntityIds) ? cfg.legalEntityIds : [];
+    setEntityIds(presetEntityIds);
+    setEntityMode(presetEntityIds.length > 0 ? 'pick' : 'all');
     const ex = cfg.exclusionRules || {};
     // PW-1459 §5.9 — 이 위자드가 모르는 조건은 버리지 않고 «지원하지 않는 조건»으로 보여 준다.
     setUnsupportedRules(
@@ -9173,7 +9457,8 @@ export default function EvalCycleWizard({
        체크로 열리므로(규칙 10) `orgSel.size > 0` 은 손대지 않아도 늘 참이고, 그러면
        **빈 마법사에서 「이전 설정에서 시작」을 눌러도 「작성 중인 내용이 덮어씌워집니다」**
        를 묻는다. 사람이 손댔는지는 편집 상태가 안다 — `null` = 손대지 않음. */
-    orgSelEdit !== null;
+    orgSelEdit !== null ||
+    entityMode === 'pick';
 
   const loadPresetById = async (presetId) => {
     if (!presetId || !onLoadPreset) return;
@@ -11769,6 +12054,23 @@ export default function EvalCycleWizard({
                   하나이고, 직급·직렬·직군·직책은 그 위의 필터가 흡수한다. 탭은 고를
                   때마다 아래 UI 를 통째로 갈아 끼우는, 이 화면에서 가장 동적인 부품이었다. */}
               {/* 제외 조건 필터 — 조직 트리가 정한 모집단 위에서 언제나 돈다. */}
+                {targetEntity.on && (
+                  <EvalTargetEntityRow
+                    labels={L}
+                    name={entityRadioName}
+                    list={targetEntity.list}
+                    counts={countByEntity(candidates.filter((c) => !isResignedStatus(c.employmentStatus)))}
+                    isAll={targetEntity.isAll}
+                    pickedIds={targetEntity.picked}
+                    gone={targetEntity.gone && !openedManage}
+                    locked={openedManage}
+                    loading={legalEntitiesLoading}
+                    error={legalEntitiesError}
+                    onReload={onReloadLegalEntities}
+                    onModeChange={pickEntityMode}
+                    onToggle={toggleEntity}
+                  />
+                )}
                 <div className="evc-excl-block" data-testid="evc-wiz-exclusions">
                   <span className="evc-field-label">{L.exclusionLabel}</span>
                   <p className="evc-wiz-hint">{L.exclusionHint}</p>
@@ -12068,7 +12370,7 @@ export default function EvalCycleWizard({
                       아직 아무것도 정하지 않은 상태이지 잘못된 상태가 아니다. */}
                   <span
                     className={`evc-review-counter${
-                      targetCount === 0 && scopedCandidates.length > 0 ? ' is-warn' : ''
+                      targetZeroWarn(targetCount) ? ' is-warn' : ''
                     }`}
                     data-testid="evc-wiz-target-summary"
                   >
@@ -12102,7 +12404,7 @@ export default function EvalCycleWizard({
                     )}
                   </div>
                 )}
-                {targetCount === 0 && scopedCandidates.length > 0 && (
+                {targetZeroWarn(targetCount) && (
                   <p className="evc-wiz-warn" data-testid="evc-wiz-target-zero">
                     {L.targetMinOne}
                   </p>
@@ -12157,6 +12459,7 @@ export default function EvalCycleWizard({
                     {filterOpen && (
                       <ReviewFilterPopover
                         labels={L}
+                        axes={reviewAxes}
                         applied={reviewFilters}
                         valuesOf={axisValuesFor}
                         labelOf={axisLabelFor}
@@ -12273,7 +12576,7 @@ export default function EvalCycleWizard({
                         <TriCheck
                           state={rootState}
                           label={L.targetOrgAll}
-                          disabled={orgCheckBlocked(allUnitIds)}
+                          disabled={allUnitIds.length === 0 || orgCheckBlocked(allUnitIds)}
                           onToggle={() => toggleUnits(allUnitIds, rootState !== 'on')}
                         />
                         <button
@@ -12284,106 +12587,28 @@ export default function EvalCycleWizard({
                         >
                           {L.targetOrgAll}
                         </button>
-                        <span className="evc-org-n">{candidates.length}</span>
+                        <span className="evc-org-n">{population.length}</span>
                       </div>
-                      {filterOrgTree(orgTree, orgTreeQuery).map(({ dept: d, teams: shownTeams }) => {
-                        const state = deptState(d);
-                        const open = !!orgTreeQuery.trim() || !treeCollapsed.has(d.id);
-                        return (
-                          <div key={d.id}>
-                            <div className={`evc-org-row is-dept${state === 'on' ? ' is-on' : ''}`}>
-                              {d.teams.length > 0 ? (
-                                <button
-                                  type="button"
-                                  className="evc-org-caret"
-                                  onClick={() =>
-                                    setTreeCollapsed((prev) => {
-                                      const next = new Set(prev);
-                                      if (next.has(d.id)) next.delete(d.id);
-                                      else next.add(d.id);
-                                      return next;
-                                    })
-                                  }
-                                  aria-label={fill(L.targetToggleNode, {
-                                    name: d.name,
-                                  })}
-                                  aria-expanded={open}
-                                  data-testid={`evc-wiz-org-caret-${d.id}`}
-                                >
-                                  <CaretIcon size={12} open={open} />
-                                </button>
-                              ) : (
-                                <span className="evc-org-caret" />
-                              )}
-                              <TriCheck
-                                state={state}
-                                label={d.name}
-                                disabled={orgCheckBlocked(unitsOfDept(d))}
-                                onToggle={() =>
-                                  toggleUnits(unitsOfDept(d), state !== 'on')
-                                }
-                              />
-                              {/* 규칙 11 — 이름은 «그 조직만 보기». 체크는 안 건드린다. */}
-                              <Tooltip content={fill(L.targetOrgFocusHint, { name: d.name })}>
-                                <button
-                                  type="button"
-                                  className={`evc-org-name evc-org-name-btn${
-                                    orgFocus === d.id ? ' is-focused' : ''
-                                  }`}
-                                  aria-pressed={orgFocus === d.id}
-                                  onClick={() => toggleOrgFocus(d.id)}
-                                  data-testid={`evc-wiz-org-focus-${d.id}`}
-                                >
-                                  {d.name}
-                                </button>
-                              </Tooltip>
-                              <span className="evc-org-n">{deptCount(d)}</span>
-                            </div>
-                            {open &&
-                              shownTeams.map((t) => (
-                                <div key={t.id} className="evc-org-row is-team">
-                                  <span className="evc-org-caret" />
-                                  <TriCheck
-                                    state={orgSel.has(t.id) ? 'on' : 'off'}
-                                    label={t.name}
-                                    disabled={orgCheckBlocked([t.id])}
-                                    onToggle={() =>
-                                      toggleUnits([t.id], !orgSel.has(t.id))
-                                    }
-                                  />
-                                  <Tooltip content={fill(L.targetOrgFocusHint, { name: t.name })}>
-                                    <button
-                                      type="button"
-                                      className={`evc-org-name evc-org-name-btn${
-                                        orgFocus === t.id ? ' is-focused' : ''
-                                      }`}
-                                      aria-pressed={orgFocus === t.id}
-                                      onClick={() => toggleOrgFocus(t.id)}
-                                      data-testid={`evc-wiz-org-focus-${t.id}`}
-                                    >
-                                      {t.name}
-                                    </button>
-                                  </Tooltip>
-                                  <span className="evc-org-n">{countOfUnit(t.id)}</span>
-                                </div>
-                              ))}
-                          </div>
-                        );
-                      })}
+                      {entityNodes
+                        ? [
+                            ...shownOrgTree.filter(({ dept }) => !dept.entityId).map(renderOrgDept),
+                            ...entityNodes.map(renderEntityNode),
+                          ]
+                        : shownOrgTree.map(renderOrgDept)}
                       {/* 소속이 없는 사람도 고를 수 있어야 한다 — 노드가 없으면
                           그 사람은 어떤 조직에도 안 걸려 대상이 될 방법 자체가 없다. */}
-                      {orgTreeQuery.trim() && filterOrgTree(orgTree, orgTreeQuery).length === 0 && (
+                      {orgTreeQuery.trim() && shownOrgTree.length === 0 && (
                         <p className="evc-review-empty" data-testid="evc-wiz-org-search-empty">
                           {fill(L.wizardValueSearchEmpty ?? '', { query: orgTreeQuery.trim() })}
                         </p>
                       )}
-                      {unassignedCount > 0 && !orgTreeQuery.trim() && (
-                        <div className="evc-org-row is-dept" data-testid="evc-wiz-org-unassigned">
+                      {hasUnassigned && !orgTreeQuery.trim() && (
+                        <div className={`evc-org-row is-dept${unitLocked(UNASSIGNED_ORG_ID) ? ' is-off' : ''}`} data-testid="evc-wiz-org-unassigned">
                           <span className="evc-org-caret" />
                           <TriCheck
-                            state={orgSel.has(UNASSIGNED_ORG_ID) ? 'on' : 'off'}
+                            state={orgSelShown.has(UNASSIGNED_ORG_ID) ? 'on' : 'off'}
                             label={L.targetOrgUnassigned}
-                            disabled={orgCheckBlocked([UNASSIGNED_ORG_ID])}
+                            disabled={unitLocked(UNASSIGNED_ORG_ID) || orgCheckBlocked([UNASSIGNED_ORG_ID])}
                             onToggle={() =>
                               toggleUnits(
                                 [UNASSIGNED_ORG_ID],
@@ -12406,7 +12631,7 @@ export default function EvalCycleWizard({
                               {L.targetOrgUnassigned}
                             </button>
                           </Tooltip>
-                          <span className="evc-org-n">{unassignedCount}</span>
+                          <span className="evc-org-n">{countOfUnit(UNASSIGNED_ORG_ID)}</span>
                         </div>
                       )}
                       </>
@@ -12414,7 +12639,7 @@ export default function EvalCycleWizard({
                     </div>
                     <div className="evc-review-pane-foot" data-testid="evc-wiz-org-summary">
                       {fill(L.targetOrgSelected, {
-                        orgs: orgSel.size,
+                        orgs: orgSelShown.size,
                         count: scopedCandidates.length,
                       })}
                     </div>
@@ -12494,6 +12719,14 @@ export default function EvalCycleWizard({
                             </button>
                           )}
                         </div>
+                      ) : entityUnpicked ? (
+                        <p className="evc-review-empty" data-testid="evc-wiz-pick-entity">
+                          {L.targetEntityPickOne}
+                        </p>
+                      ) : entityEmpty ? (
+                        <p className="evc-review-empty" data-testid="evc-wiz-entity-no-member">
+                          {L.targetEntityNoMember}
+                        </p>
                       ) : focusOffTarget ? (
                         /* E16 — 「필터 결과 0명」과 문구를 가른다. 원인이 다르고
                            처방도 다르다(초기화가 아니라 「대상에 포함」이다). */
@@ -12502,14 +12735,16 @@ export default function EvalCycleWizard({
                           data-testid="evc-wiz-focus-off-target"
                         >
                           <p>{fill(L.targetFocusOffTarget, { name: focusName })}</p>
-                          <button
-                            type="button"
-                            className="evc-filter-reset"
-                            onClick={() => toggleUnits([...focusUnitIds], true)}
-                            data-testid="evc-wiz-focus-include"
-                          >
-                            {L.targetFocusInclude}
-                          </button>
+                          {/* PW-3945 — 대상 법인 밖 조직은 넣을 수 없어 단추를 두지 않는다. */}
+                          {focusOpenUnits.length > 0 && (
+                            <Button
+                              className="evc-filter-reset"
+                              onClick={() => toggleUnits(focusOpenUnits, true)}
+                              data-testid="evc-wiz-focus-include"
+                            >
+                              {L.targetFocusInclude}
+                            </Button>
+                          )}
                         </div>
                       ) : orgUnitsError && scopedCandidates.length === 0 ? (
                         /* PW-1459 — 조직을 못 불러와 고른 조직을 맞출 수 없다. 「조직을 선택하세요」는
@@ -12718,6 +12953,9 @@ export default function EvalCycleWizard({
                               )}
                               {missingOf(c).hireDate && (
                                 <span className="evc-roster-missing">{' '}{L.targetMissingHireDate}</span>
+                              )}
+                              {targetEntity.on && c.legalEntity && (
+                                <EntityBadge entity={c.legalEntity} className="evc-roster-entity" />
                               )}
                             </span>
                             {/* 사유는 되돌려도 지우지 않는다 — 사라지면 다음 사람이
@@ -13218,6 +13456,16 @@ export default function EvalCycleWizard({
                   <div className="evc-summary-row" data-testid="evc-summary-peer-fallback">
                     <span>{L.peerFallbackLabel}</span>
                     <b>{peerFallback === 'org_chart' ? L.peerFallbackOrgChart : L.peerFallbackManualShort}</b>
+                  </div>
+                )}
+                {targetEntity.on && (
+                  <div className="evc-summary-row" data-testid="evc-summary-entity">
+                    <span>{L.targetEntityLabel}</span>
+                    <b>
+                      {targetEntity.isAll
+                        ? L.targetEntitySummaryAll
+                        : targetEntity.picked.map(entityNameOf).filter(Boolean).join(' · ')}
+                    </b>
                   </div>
                 )}
                 <div className="evc-summary-row">
