@@ -3362,15 +3362,14 @@ function HistoryApprovalBlock({ rec, onApprovalAction, onOpenRecord }) {
       </div>
       {/* 조직장 줄에 묶인 줄 — 그 조직장 줄로 가는 링크(pivit-work PW-3854 · 발령 정책 E59). 같은 묶음이면 그 묶음이 이미 열려 있다 */}
       {onOpenRecord && (rec.approvalBlock.links ?? []).map((l) => (
-        <button
+        <Button
           key={l.id}
-          type="button"
           className="admin-snap-hist-detaillink admin-snap-hist-cancel"
           onClick={() => onOpenRecord(l.id)}
           data-testid={`snap-hist-approval-link-${l.id}`}
         >
           {l.label}
-        </button>
+        </Button>
       ))}
       {rec.approvalBlock.hint && (
         <div className="admin-snap-hist-processed">{rec.approvalBlock.hint}</div>
