@@ -42,6 +42,8 @@ import ArchivedRecordsSection, { ArchivedNote } from './ArchivedRecordsSection.j
 import MemberAssetsSection, { SeatLockedBox } from './MemberAssetsSection.jsx';
 import MemberPerformanceSection from './MemberPerformanceSection.jsx';
 import MemberLeaveSection from './MemberLeaveSection.jsx';
+import MemberAbsenceHistorySection from './MemberAbsenceHistorySection.jsx';
+import { todayIsoInZone } from '../shared/calendarDate.js';
 import OffboardingReasonSection from './OffboardingReasonSection.jsx';
 import { ARCHIVED_RECORDS_DEFAULT_LABELS } from './archivedRecordsLabels.js';
 import Select from '../shared/Select.jsx';
@@ -9097,6 +9099,22 @@ function EmployeesEditPanel({
               )}
           </div>
           </>)}
+
+          {/* «휴직 이력» — 재직 상태 아래(pivit-work PW-3811 · admin-spec §3.2.1 «PW-3811» ①). 휴가 애드온이 켜진 회사에서 호스트가
+              «근태·휴가» 연결에 실어 보낸다. 읽기 · 수정 모두 같은 모습이고 고치기 · 지우기는 패널 [저장]과 따로 바로 저장된다. */}
+          {page && memberId && memberLeave?.absences && (
+            <MemberAbsenceHistorySection
+              key={memberId}
+              memberId={memberId}
+              absences={memberLeave.absences}
+              reasonLabels={labels.panel.leaveReasons}
+              reasonKeys={LEAVE_REASONS.map((r) => r.key)}
+              reasonNone={labels.panel.leaveReasonNone}
+              today={todayIsoInZone()}
+              canEdit={canEdit}
+              renderReason={(prompt) => <ChangeReasonModal key={prompt.seq} prompt={prompt} labels={labels} />}
+            />
+          )}
 
           {offboardingReason && member.employmentStatus === 'terminated' && (
             <OffboardingReasonSection
