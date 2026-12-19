@@ -39,10 +39,12 @@ import StatusBadge from '../shared/StatusBadge.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import {
   ArrowRightGlyph,
+  CheckGlyph,
   CloseGlyph,
   PencilGlyph,
   PlusGlyph,
   UserGlyph,
+  TrashGlyph,
   UsersGlyph,
 } from '../shared/lineIcons.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
@@ -75,6 +77,13 @@ const HISTORY_ICON = {
   assignment_added: UserGlyph,
   assignment_updated: PencilGlyph,
   assignment_removed: CloseGlyph,
+  // 결과물 사건 6종(pivit-work PW-4001 · 정책 §4-3 «☑ 결과물 끝냄»)
+  deliverable_group_opened: PlusGlyph,
+  deliverable_group_updated: PencilGlyph,
+  deliverable_group_deleted: TrashGlyph,
+  deliverable_done: CheckGlyph,
+  deliverable_undone: CloseGlyph,
+  deliverable_deleted: TrashGlyph,
 };
 
 /**
