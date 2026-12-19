@@ -3365,7 +3365,7 @@ function HistoryApprovalBlock({ rec, onApprovalAction, onOpenRecord }) {
         <button
           key={l.id}
           type="button"
-          className="admin-snap-hist-detaillink"
+          className="admin-snap-hist-detaillink admin-snap-hist-cancel"
           onClick={() => onOpenRecord(l.id)}
           data-testid={`snap-hist-approval-link-${l.id}`}
         >
