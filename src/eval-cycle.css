@@ -25974,7 +25974,8 @@ button.evtcx-row:hover {
 .evc-tgt-entity-chips { gap: var(--spacing-md); }
 .evc-tgt-entity-locked { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-xs) var(--spacing-lg); font-size: var(--font-size-text-sm); color: var(--text-primary); }
 .evc-tgt-entity-locked > b { font-weight: 600; }
-.evc-tgt-entity-locked > span { display: inline-flex; align-items: center; gap: var(--spacing-xs); font-size: var(--font-size-text-xs); color: var(--text-secondary); }
+.evc-tgt-entity-locked > span { display: inline-flex; align-items: center; gap: var(--spacing-xs); font-size: var(--font-size-text-xs); color: var(--text-subtle); }
+/* ↑ 같은 패널 «항상 제외» 잠금 글(.evc-excl-fixed-lock)과 같은 값 */
 /* 조직 트리 법인 줄 — 부서 · 팀은 한 칸씩 더 들어간다 */
 .evc-org-row.is-entity { padding-left: var(--spacing-xl); }
 /* 법인 이름은 앞 글자가 같은 일이 많아(○○ Inc. · ○○ GmbH) «…»로 자르지 않고 다음 줄로 흐른다 */

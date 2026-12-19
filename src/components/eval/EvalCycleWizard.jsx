@@ -6960,11 +6960,12 @@ export default function EvalCycleWizard({
   const unitEntity = targetEntity.on && targetEntity.known ? legalEntities?.unitEntity : null;
   const builtOrgTree = buildOrgTree(orgUnits, candidates, unitEntity ? (id) => unitEntity[id] : undefined);
   // 법인 순서(본사 먼저)로 세운다 — 트리와 가운데 명단의 묶음 순서가 같다.
-  const orgTree = unitEntity
-    ? [
-        ...builtOrgTree.filter((d) => !d.entityId),
-        ...targetEntity.list.flatMap((e) => builtOrgTree.filter((d) => d.entityId === e.id)),
-      ]
+  // 회사에 바로 붙은 사람(대표)의 줄은 본사 법인 아래에 선다 — 소속 조직이 없는 사람은 본사 법인으로 센다(OE4).
+  const entityTree = unitEntity
+    ? builtOrgTree.map((d) => (d.entityId ? d : { ...d, entityId: legalEntities.hqId }))
+    : null;
+  const orgTree = entityTree
+    ? targetEntity.list.flatMap((e) => entityTree.filter((d) => d.entityId === e.id))
     : builtOrgTree;
   const targetsLoading = candidatesLoading || orgUnitsLoading;
   const unitKeyOf = (c) => orgUnitKeyOf(c, hasOrgUnits);
@@ -12590,10 +12591,7 @@ export default function EvalCycleWizard({
                         <span className="evc-org-n">{population.length}</span>
                       </div>
                       {entityNodes
-                        ? [
-                            ...shownOrgTree.filter(({ dept }) => !dept.entityId).map(renderOrgDept),
-                            ...entityNodes.map(renderEntityNode),
-                          ]
+                        ? entityNodes.map(renderEntityNode)
                         : shownOrgTree.map(renderOrgDept)}
                       {/* 소속이 없는 사람도 고를 수 있어야 한다 — 노드가 없으면
                           그 사람은 어떤 조직에도 안 걸려 대상이 될 방법 자체가 없다. */}
