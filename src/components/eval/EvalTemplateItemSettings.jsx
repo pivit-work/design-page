@@ -3,11 +3,13 @@ import Checkbox from '../shared/Checkbox.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import EvalNoteBlock from './EvalNoteBlock.jsx';
 import { AlertIcon } from './evalIcons.jsx';
+import Button from '../shared/Button.jsx';
 import {
   CHECK_MAX_OPTIONS,
   CHECK_MIN_OPTIONS,
   DEFAULT_MIN_RESPONSES,
   DISCLOSURE_AUDIENCES,
+  SELF_DISCLOSURE_AUDIENCES,
   GROWTH_TYPE_OPTIONS,
   GUIDE_DISPLAYS,
   identityOptionsFor,
@@ -60,7 +62,7 @@ export default function EvalTemplateItemSettings({
   onToggleAudience,
   /**
    * [PW-1831 J-9 · HR §5.10-E] 이 항목의 공개 범위를 평가지의 다른 질문 항목에도 복사한다(확인은 호출부가 받는다).
-   * 안 주면 버튼이 없다 — 셀프 평가지(공개 범위 블록 자체가 없다)·다른 질문 항목이 없을 때·라이브러리 창.
+   * 안 주면 버튼이 없다 — 다른 질문 항목이 없을 때·라이브러리 창. [PW-3752] 셀프 평가지에도 있다(공개 대상 둘의 켬·끔만 복사).
    */
   onApplyDisclosureToAll,
   onClose,
@@ -326,6 +328,34 @@ export default function EvalTemplateItemSettings({
             <p className="evc-tpl-set-help" data-testid={`evc-tpl-disclosure-self-${q.id}`}>
               {L.disclosureSelfNote}
             </p>
+            {/* [PW-3752 · HR §5.12.2] 셀프 평가지는 공개 대상 축만 연다 — «HR»·«캘리브레이션 위원회» 둘, 기본 꺼짐.
+                작성자 표기·최소 응답 인원·AI 요약 대체는 두지 않는다(작성자가 피평가자 1명). 값은 호출부가
+                `onToggleAudience` 로 바꾼다 — 끈 대상만 남으면 공개 범위가 비워진다(null). */}
+            {onToggleAudience && (
+              <div className="evc-tpl-set-checks" role="group" aria-label={L.disclosureTitle}>
+                {SELF_DISCLOSURE_AUDIENCES.map((a) => (
+                  <Checkbox
+                    key={a.id}
+                    checked={(disclosure?.audience || []).includes(a.id)}
+                    onChange={() => onToggleAudience(q, a.id)}
+                    data-testid={`evc-tpl-audience-${q.id}-${a.id}`}
+                    label={L[a.labelKey]}
+                  />
+                ))}
+              </div>
+            )}
+            {onApplyDisclosureToAll && !phaseLocked && (
+              <div>
+                {/* 하향 · 동료 쪽 같은 단추(아래 «evc-btn is-ghost»)와 같은 모양 — 공용 Button 에 그 모양을 넘긴다. */}
+                <Button
+                  className="evc-btn is-ghost"
+                  onClick={onApplyDisclosureToAll}
+                  data-testid={`evc-tpl-share-disclosure-${q.id}`}
+                >
+                  {L.tplShareDisclosure}
+                </Button>
+              </div>
+            )}
             {/* [PW-1262 ③] 셀프 답은 피평가자 공개가 성립하지 않지만, 동료 리뷰 작성자에게
                 «참고로» 보일지는 질문마다 고른다. 처음엔 꺼져 있다(2026-10-06 커트 결정). */}
             {supportsPeerVisible(q, reviewType) && (

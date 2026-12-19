@@ -575,6 +575,9 @@ export {
 export { default as EvalNoteBlock, EvalMarkdownLite } from './eval/EvalNoteBlock.jsx';
 export {
   DEFAULT_DISCLOSURE,
+  SELF_DISCLOSURE_AUDIENCE_IDS,
+  selfDisclosureFrom,
+  toggleSelfAudience,
   DEFAULT_SCALE_MAX,
   NOTE_KIND,
   QUESTION_KIND,

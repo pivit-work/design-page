@@ -148,6 +148,26 @@ export const DISCLOSURE_AUDIENCES = [
   { id: 'hr', labelKey: 'audienceHr' },
   { id: 'calibration_committee', labelKey: 'audienceCommittee' },
 ];
+/**
+ * [PW-3752 · HR §5.12.2 · §5.12.3] 셀프 평가지가 고를 수 있는 공개 대상 — «HR»·«캘리브레이션 위원회» 둘뿐이다.
+ * 피평가자는 작성자 본인이고, 조직장이 팀원 셀프를 보는 길은 따로 있다(하향 근거 칸). 기본은 둘 다 꺼짐(`DEFAULT_DISCLOSURE.self` = null).
+ */
+export const SELF_DISCLOSURE_AUDIENCE_IDS = ['hr', 'calibration_committee'];
+export const SELF_DISCLOSURE_AUDIENCES = DISCLOSURE_AUDIENCES.filter((a) => SELF_DISCLOSURE_AUDIENCE_IDS.includes(a.id));
+/**
+ * [PW-3752] 셀프 항목의 공개 범위 — 공개 대상 둘만 남기고 나머지 축은 고정(실명 · 최소 인원 없음 · AI 요약 대체 꺼짐).
+ * 켜진 대상이 없으면 null(서버가 받는 «비공개» 값). 순서는 HR → 캘리브레이션 위원회.
+ */
+export function selfDisclosureFrom(audience) {
+  const picked = SELF_DISCLOSURE_AUDIENCE_IDS.filter((id) => (audience || []).includes(id));
+  if (picked.length === 0) return null;
+  return { audience: picked, identity: 'named', minResponses: null, aiSummaryOnly: false };
+}
+/** [PW-3752] 셀프 항목 공개 대상 하나를 켜고 끈 결과(위 규칙대로 null 이 될 수 있다). */
+export function toggleSelfAudience(disclosure, id) {
+  const cur = disclosure?.audience || [];
+  return selfDisclosureFrom(cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]);
+}
 export const IDENTITY_OPTIONS = [
   { id: 'named', labelKey: 'identityNamed', descKey: 'identityNamedDesc' },
   { id: 'role_only', labelKey: 'identityRoleOnly', descKey: 'identityRoleOnlyDesc' },
@@ -168,7 +188,8 @@ export function shownIdentity(identity, reviewType) {
 export const DEFAULT_MIN_RESPONSES = 3;
 /**
  * 리뷰 유형별 기본값 (policy §5.12.3).
- * - 셀프는 작성자=피평가자라 설정 자체가 성립하지 않는다 → null(블록 미표시)
+ * - 셀프는 null = 공개 대상 둘(HR·캘리브레이션 위원회) 다 꺼짐. [PW-3752] 예전엔 «블록 미표시»였다 —
+ *   이제 블록에 공개 대상 칩 둘만 선다. null 을 다른 유형(하향) 기본값으로 메우지 않는다.
  * - 동료에 「피평가자」가 없는 이유: 공개는 조직이 준비됐을 때 **켜는 것**이지 기본값이 아니다
  * - 상향에 「차상위 조직장」이 없는 이유: 「아무에게도 공개 안 함」이 기본인 회사가 있다
  *   (David 확정 2026-08-23 — 초안 ON 에서 뒤집힘)

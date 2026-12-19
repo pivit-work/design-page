@@ -13,7 +13,8 @@ import Chip from '../shared/Chip.jsx';
 import { FieldVisibility, FieldAuthorNote } from './evalFieldMeta.jsx';
 import EvalHintTip from './EvalHintTip.jsx';
 import EvalNoteBlock, { EvalMarkdownLite } from './EvalNoteBlock.jsx';
-import { isNoteItem, categoryKind, sectionDisplayName } from './evalTemplateItemModel.js';
+import { isNoteItem, categoryKind, sectionDisplayName, SELF_DISCLOSURE_AUDIENCE_IDS } from './evalTemplateItemModel.js';
+
 import {
   TrendIcon,
   TargetIcon,
@@ -159,6 +160,10 @@ const DEFAULT_LABELS = {
   // [2026-12-09 원본 peer-review.html] 본문 페이지(rail) 모양 — 뒤로 단추 이름 · 오른쪽 «작성 진행» 칸 · 선택 문항 표시 · 문항지 맨 위 안내
   back: '뒤로',
   railOptional: '선택',
+  // [PW-3752 · member §4.12] 셀프 항목 공개 대상 안내 — {{targets}} 는 켜진 것만 «인사담당자 · 캘리브레이션 위원회» 순으로 잇는다.
+  selfVisibleNotice: '이 항목의 답은 {{targets}}도 볼 수 있습니다.',
+  selfVisibleHr: '인사담당자',
+  selfVisibleCommittee: '캘리브레이션 위원회',
   pageNotice: '',
   missingCount: '작성하지 않은 항목이 {{count}}개 있습니다',
   allDone: '모든 항목 작성 완료 — 제출 가능합니다',
@@ -309,6 +314,8 @@ function buildFields(template, L, noScore = false) {
           authorNote: it.authorNote ?? null,
           // [PW-2426] 앱이 항목 설정으로 조립한 공개 범위 안내({ text, toEvaluatee }). 없으면 visibleToRoles 로 고른다.
           visibilityNote: it.visibilityNote ?? null,
+          // [PW-3752] 셀프 항목의 공개 대상(HR · 캘리브레이션 위원회) — 셀프 작성 화면 항목 아래 안내 한 줄.
+          selfVisibleTo: Array.isArray(it.selfVisibleTo) ? it.selfVisibleTo : null,
           // [2026-12-09 원본 peer-review.html] 문항 아래 피평가자 셀프 참조 `{ title, label, text }`(없으면 안 그린다)
           selfReference: it.selfReference ?? null,
           // [2026-12-09 원본 peer-review.html · upward-review.html] 서버가 초안을 미리 만들어 둔 문항 — `{ sources: string[] }`.
@@ -470,6 +477,13 @@ function mergeLabels(base, provided) {
   }
   return out;
 }
+/** [PW-3752 · member §4.12] 셀프 항목 공개 대상 안내 글 — 켜진 것이 없으면 ''(줄 없음). */
+function selfVisibleText(selfVisibleTo, L) {
+  const names = { hr: L.selfVisibleHr, calibration_committee: L.selfVisibleCommittee };
+  const on = SELF_DISCLOSURE_AUDIENCE_IDS.filter((id) => (selfVisibleTo || []).includes(id)).map((id) => names[id]);
+  return on.length ? fill(L.selfVisibleNotice, { targets: on.join(' · ') }) : '';
+}
+
 const fill = (s, vars) => {
   let out = s == null ? '' : String(s);
   for (const k of Object.keys(vars)) out = out.replace(`{{${k}}}`, vars[k]);
@@ -1627,6 +1641,14 @@ export default function EvalCycleMemberCanvas({
                       visibleToRoles={f.visibleToRoles}
                       labels={L}
                       note={f.visibilityNote}
+                    />
+                  )}
+                  {/* [PW-3752 · member §4.12] 셀프 항목 — 켜진 공개 대상만 «이 항목의 답은 …도 볼 수 있습니다.»
+                      둘 다 꺼졌으면 줄을 두지 않는다(«아무에게도 공개되지 않습니다»라고 쓰지 않는다). */}
+                  {selfReview && !showVisibility && selfVisibleText(f.selfVisibleTo, L) && (
+                    <FieldVisibility
+                      labels={L}
+                      note={{ text: selfVisibleText(f.selfVisibleTo, L), toEvaluatee: true }}
                     />
                   )}
                   {f.description && (f.descriptionDisplay || 'tooltip') === 'inline' && (

@@ -28415,6 +28415,42 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
 .evs-cw-opinion-text {
   color: var(--text-primary);
 }
+/* PW-3752 · spec-calibration §7.6.1 — 셀프 점수 «3.8 / 5»: 숫자는 등급 딱지와 같은 12/700 진한 글, « / 5»는 .evs-cw-num(12 · 보조 글). */
+.evs-cw-self-score {
+  font-size: var(--font-size-text-xs);
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* PW-3752 — 변경 이력 기록: 기존 .evs-cw-timeline-item(왼쪽 2px 선 · 12px)을 세 줄(누가 · 움직임 · 사유)로 세운다. */
+.evs-cw-timeline-list.is-hist {
+  gap: var(--spacing-xl);
+  margin-top: 0;
+}
+.evs-cw-timeline-item.is-hist {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--spacing-sm);
+}
+.evs-cw-hist-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+.evs-cw-hist-head .evs-cw-myrole {
+  margin-left: 0;
+}
+.evs-cw-hist-head .evs-cw-timeline-at {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.evs-cw-hist-move {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
 /* PW-3691 — 위자드 캘리브레이션 카드의 «조정 방식»: ② 참여 위원 목록 아래, 카드 안 묶음 사이(①→②)와 같은 간격. */
 .evc-wiz-calib-mode {
   margin-top: var(--spacing-xl);

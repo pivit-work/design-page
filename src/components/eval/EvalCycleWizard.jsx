@@ -95,6 +95,8 @@ import {
   CHECK_MIN_OPTIONS,
   DEFAULT_CHECK_OPTIONS,
   DEFAULT_DISCLOSURE,
+  selfDisclosureFrom,
+  toggleSelfAudience,
   DEFAULT_MIN_RESPONSES,
   NOTE_KIND,
   QUESTION_TYPES,
@@ -6596,13 +6598,20 @@ export default function EvalCycleWizard({
     patchQuestion(q.id, { options: cur.filter((o) => o.id !== oid) });
   };
 
-  // 셀프 템플릿은 작성자=피평가자라 「피평가자 공개」가 성립하지 않는다.
+  // 셀프 템플릿은 작성자=피평가자라 「피평가자 공개」가 성립하지 않는다 — 4축 대신 공개 대상 둘(HR·위원회)만 고른다(PW-3752).
   const disclosureSupported = tplType !== 'self';
+  // [PW-3752] 셀프 기본값(null = 둘 다 꺼짐)을 하향 기본값으로 메우지 않는다 — 메우면 셀프 답이 «피평가자·HR·위원회 공개»로 읽혔다.
   const disclosureOf = (q) =>
-    q.disclosure || DEFAULT_DISCLOSURE[tplType] || DEFAULT_DISCLOSURE.leader;
+    tplType === 'self'
+      ? selfDisclosureFrom(q.disclosure?.audience) ?? { audience: [] }
+      : q.disclosure || DEFAULT_DISCLOSURE[tplType] || DEFAULT_DISCLOSURE.leader;
   const patchDisclosure = (q, patch) =>
     patchQuestion(q.id, { disclosure: { ...disclosureOf(q), ...patch } });
   const toggleAudience = (q, aid) => {
+    if (tplType === 'self') {
+      patchQuestion(q.id, { disclosure: toggleSelfAudience(q.disclosure, aid) });
+      return;
+    }
     const cur = disclosureOf(q).audience || [];
     patchDisclosure(q, {
       audience: cur.includes(aid) ? cur.filter((x) => x !== aid) : [...cur, aid],
@@ -6617,12 +6626,13 @@ export default function EvalCycleWizard({
     const src = tplQuestions.find((x) => x.id === id);
     if (!src) return;
     const d = disclosureOf(src);
+    // [PW-3752 · HR J-9] 셀프 평가지는 공개 대상 둘의 켬·끔만 옮긴다(다 꺼졌으면 null).
+    const next = () =>
+      tplType === 'self'
+        ? selfDisclosureFrom(d.audience)
+        : { ...d, audience: [...(d.audience || [])] };
     setTplQuestions((qs) =>
-      qs.map((x) =>
-        isNoteItem(x)
-          ? x
-          : { ...x, disclosure: { ...d, audience: [...(d.audience || [])] } },
-      ),
+      qs.map((x) => (isNoteItem(x) ? x : { ...x, disclosure: next() })),
     );
   };
   /** [PW-1831 J-13] 「최종 등급 결정」 섹션의 등급 항목 수. 섹션 밖의 등급 항목(OKR 달성도 등)은 세지 않는다. */
@@ -6801,7 +6811,7 @@ export default function EvalCycleWizard({
       reviewType: tplType,
       version: tplVersion,
       // [PW-1050] 피평가자 공개 여부는 항목의 결과 공개 범위(`disclosure`)에 있다. 셀프는
-      // 그 블록이 성립하지 않고, 저장 쪽(서버)이 셀프 항목의 공개 범위를 다룬다.
+      // 공개 대상 둘(HR·위원회)만 들고 다 꺼지면 null 이다(PW-3752).
       questions: tplQuestions,
       grades: tplGrades,
       absolute: tplAbsolute,
@@ -11062,7 +11072,7 @@ export default function EvalCycleWizard({
                     onPatchDisclosure={patchDisclosure}
                     onToggleAudience={toggleAudience}
                     onApplyDisclosureToAll={
-                      disclosureSupported && otherQuestionCount(q) > 0
+                      otherQuestionCount(q) > 0
                         ? () => setPendingDisclosureShare({ id: q.id, count: otherQuestionCount(q) })
                         : undefined
                     }

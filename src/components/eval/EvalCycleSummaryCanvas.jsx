@@ -54,6 +54,15 @@ import {
   CalibOpinionLoadFailed,
   CalibOpinionSummary,
 } from './CalibOpinionParts.jsx';
+import {
+  CALIB_HISTORY_TEXT,
+  CalibChangeHistoryPanel,
+  CalibHistoryCell,
+  CalibRoundGrade,
+  CalibSelfScore,
+  hasStageColumns,
+  selfScoreMax,
+} from './CalibChangeHistory.jsx';
 import { appFailureText, failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import { highestFirst } from '../shared/hierarchyPickOrder.js';
 import EmptyPaper from '../shared/EmptyPaper.jsx';
@@ -598,6 +607,8 @@ const DEFAULT_LABELS = {
   cwModeSaving: '조정 방식 저장 중',
   cwColOpinions: '위원 의견',
   cwColMyOpinion: '내 의견',
+  // PW-3752 · §7.6.1 단계별 등급 열 · 변경 이력 패널 — 기본 글은 CalibChangeHistory.jsx 한 곳.
+  ...CALIB_HISTORY_TEXT,
   cwOpinionHelp: '위원마다 고른 의견 등급입니다. 최종 등급은 위원장이 정합니다.',
   cwOpinionCount: '의견 {picked}/{eligible}',
   cwOpinionSplit: '의견 갈림',
@@ -2450,7 +2461,7 @@ function NameSortTh({ L, showJob, showTeam, sort, onSort }) {
   );
 }
 
-function SortTh({ sortKey, label, sort, onSort }) {
+function SortTh({ sortKey, label, sort, onSort, sub = null }) {
   const active = sort.key === sortKey;
   const arrow = active ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : '';
   return (
@@ -2468,6 +2479,8 @@ function SortTh({ sortKey, label, sort, onSort }) {
     >
       {label}
       <span className="evs-cw-th-arrow">{arrow}</span>
+      {/* PW-3752 — 머리 아래 보조 줄(«위원장 결정»). 이름 칸 보조 줄과 같은 모양. */}
+      {sub && <div className="evs-cw-th-name-sub">{sub}</div>}
     </RosterTable.HeadCell>
   );
 }
@@ -3546,6 +3559,15 @@ export default function EvalCycleSummaryCanvas({
   opinionPendingIds = [],
   /** 의견만 못 읽었을 때 «다시 시도» — 표를 다시 읽는다. */
   onRetryOpinions,
+  /**
+   * PW-3752 · spec-calibration §7.6.1 — 위원장 · 인사 담당자의 «변경 이력» 패널. 표에 `canSeeHistory` 가 참일 때만 칸이 선다.
+   * `calibHistory` = `{ memberId, loading, failed, entries, readOnly }`(열린 줄 하나 · 없으면 닫힘).
+   * [이력 N] → `onOpenCalibHistory(memberId)` · [닫기] → `onCloseCalibHistory()` · 실패 [다시 시도] → `onRetryCalibHistory()`.
+   */
+  calibHistory = null,
+  onOpenCalibHistory,
+  onCloseCalibHistory,
+  onRetryCalibHistory,
   /** PW-3691 — 위원장이 «위원 관리» 창에서 조정 방식을 바꾼다(바로 저장). */
   onChangeAdjustmentMode,
   adjustmentModePending = false,
@@ -3858,8 +3880,14 @@ export default function EvalCycleSummaryCanvas({
   const [levelModeDraft, setLevelModeDraft] = useState(null);
   const [levelSettingsSaving, setLevelSettingsSaving] = useState(false);
   const [levelSettingsError, setLevelSettingsError] = useState('');
+  // PW-3752 · §7.6.1 — 새 표 응답이면 «현재 등급» 한 칸 대신 셀프 · 하향 차수 칸들, 위원장 · HR 이면 끝에 «변경 이력».
+  const stageCols = hasStageColumns(calibTable);
+  const stageRounds = stageCols ? calibTable.leaderRounds : [];
+  const historyOn = stageCols && !!calibTable.canSeeHistory;
   const calibColCount =
     6 +
+    (stageCols ? stageRounds.length : 0) +
+    (historyOn ? 1 : 0) +
     ['lead', 'joined', 'trend', 'promo', ...(cwDetailModal ? [] : ['detail'])].filter(colOn).length +
     (showCompCol ? 1 : 0) +
     (calibOpinions ? 1 : 0) +
@@ -5155,6 +5183,28 @@ export default function EvalCycleSummaryCanvas({
           .filter((a) => !isAppealDecided(a.status) && !isObjectionWithdrawn(a) && a.sessionId === sid)
           .sort((x, y) => String(y.createdAt ?? '').localeCompare(String(x.createdAt ?? '')))
       : [];
+  // PW-3752 · §7.6.1 — «변경 이력» 옆 패널(어필 옆 패널과 같은 자리 · 같은 폭). 표에 그 줄이 없으면(필터·세션 바뀜) 그리지 않는다.
+  const renderHistoryPanel = () => {
+    if (!historyOn || !calibHistory?.memberId) return null;
+    const row = (calibTable?.rows ?? []).find((r) => r.memberId === calibHistory.memberId);
+    if (!row) return null;
+    const og = calibTable.orderedGrades ?? [];
+    return (
+      <CalibChangeHistoryPanel
+        L={L}
+        row={row}
+        history={calibHistory}
+        opinion={calibOpinions?.view === 'all' && !calibOpinions.failed ? calibOpinions.rows?.[row.memberId] : null}
+        showOpinion={!!calibOpinions}
+        hrView={calibTable.session?.myRole !== 'chair'}
+        closed={calibTable.session?.status === 'closed'}
+        toneOf={(k) => gradeTone(k, og)}
+        adjustKey={adjustedKey(row)}
+        onClose={() => onCloseCalibHistory?.()}
+        onRetry={() => onRetryCalibHistory?.()}
+      />
+    );
+  };
   const panelAppeal =
     cwAppealInSession && selectedAppealId
       ? gradeAppeals.find((a) => a.id === selectedAppealId && a.sessionId === selectedCalibSessionId) ?? null
@@ -7202,7 +7252,7 @@ export default function EvalCycleSummaryCanvas({
                     )}
                   </section>
                 )}
-                <CwAppealSplit panel={panelAppeal ? renderAppealReview() : null}>
+                <CwAppealSplit panel={panelAppeal ? renderAppealReview() : renderHistoryPanel()}>
                 {calibTableLoading || !calibTable ? (
                   <div className="evs-cw-empty">
                     <div className="evs-cw-empty-sub">{L.cwLoadingTable}</div>
@@ -7583,7 +7633,7 @@ export default function EvalCycleSummaryCanvas({
                                     <Select
                                       className={`evs-cw-adjust-select${changed ? ' is-changed' : ''}`}
                                       data-testid="evs-cw-adjust-select"
-                                      aria-label={`${row.name} ${L.cwColAdjust}`}
+                                      aria-label={`${row.name} ${stageCols ? L.cwColAdjustGrade : L.cwColAdjust}`}
                                       value={adjustedKey(row)}
                                       onChange={(e) =>
                                         onAdjustGrade?.(row.memberId, e.target.value)
@@ -7946,7 +7996,27 @@ export default function EvalCycleSummaryCanvas({
                               <SortTh sortKey="level" label={L.cwColLevel} sort={effectiveCalibSort} onSort={setCalibSort} />
                               {colOn('lead') && <SortTh sortKey="leader" label={L.cwColLeader} sort={effectiveCalibSort} onSort={setCalibSort} />}
                               {colOn('joined') && <SortTh sortKey="hireDate" label={L.cwColDates} sort={effectiveCalibSort} onSort={setCalibSort} />}
-                              <SortTh sortKey="current" label={currentGradeColLabel} sort={effectiveCalibSort} onSort={setCalibSort} />
+                              {stageCols ? (
+                                <>
+                                  {/* PW-3752 · §10.G.13 표 머리 — 셀프(점수 · 만점) · 하향 차수(1차 보조 «조직장»). */}
+                                  <RosterTable.HeadCell data-testid="evs-cw-self-head">
+                                    {L.cwColSelf}
+                                    <div className="evs-cw-th-name-sub">
+                                      {selfScoreMax(calibTable?.rows) != null
+                                        ? fmt(L.cwColSelfSub, { max: selfScoreMax(calibTable?.rows) })
+                                        : L.cwColSelfSubNoMax}
+                                    </div>
+                                  </RosterTable.HeadCell>
+                                  {stageRounds.map((n) => (
+                                    <RosterTable.HeadCell key={n} data-testid="evs-cw-round-head">
+                                      {fmt(L.cwColRound, { n })}
+                                      {n === 1 && <div className="evs-cw-th-name-sub">{L.cwColRoundFirstSub}</div>}
+                                    </RosterTable.HeadCell>
+                                  ))}
+                                </>
+                              ) : (
+                                <SortTh sortKey="current" label={currentGradeColLabel} sort={effectiveCalibSort} onSort={setCalibSort} />
+                              )}
                               {colOn('trend') && <RosterTable.HeadCell>{L.cwColTrend}</RosterTable.HeadCell>}
                               {calibOpinions && (
                                 <RosterTable.HeadCell data-testid="evs-cw-opinion-head">
@@ -7954,7 +8024,29 @@ export default function EvalCycleSummaryCanvas({
                                   <FieldInfo description={L.cwOpinionHelp} />
                                 </RosterTable.HeadCell>
                               )}
-                              <SortTh sortKey="adjust" label={L.cwColAdjust} sort={effectiveCalibSort} onSort={setCalibSort} />
+                              {stageCols ? (
+                                <SortTh
+                                  sortKey="adjust"
+                                  label={
+                                    <span className="evs-cw-lvadj-head">
+                                      {L.cwColAdjustGrade}
+                                      {calibTable.readOnly && (
+                                        <span className="evs-cw-lvadj-ro" data-testid="evs-cw-adjust-view-only">
+                                          <LockIcon size={12} />
+                                          {L.cwAdjustViewOnly}
+                                          <FieldInfo description={L.cwAdjustViewOnlyHint} />
+                                        </span>
+                                      )}
+                                    </span>
+                                  }
+                                  sub={L.cwColAdjustGradeSub}
+                                  sort={effectiveCalibSort}
+                                  onSort={setCalibSort}
+                                />
+                              ) : (
+                                <SortTh sortKey="adjust" label={L.cwColAdjust} sort={effectiveCalibSort} onSort={setCalibSort} />
+                              )}
+                              {historyOn && <RosterTable.HeadCell data-testid="evs-cw-history-head">{L.cwColHistory}</RosterTable.HeadCell>}
                               {colOn('promo') && <RosterTable.HeadCell>{L.cwColPromo}</RosterTable.HeadCell>}
                               {levelOn && (
                                 <RosterTable.HeadCell data-testid="evs-cw-lvadj-head">
@@ -8049,7 +8141,11 @@ export default function EvalCycleSummaryCanvas({
                               >
                               <RosterTable.Row
                                 data-testid="evs-cw-row"
-                                tone={panelAppeal && panelAppeal.memberId === row.memberId ? 'selected' : undefined}
+                                tone={
+                                  (panelAppeal ? panelAppeal.memberId === row.memberId : calibHistory?.memberId === row.memberId)
+                                    ? 'selected'
+                                    : undefined
+                                }
                                 onMouseEnter={() => rowHover.start(() => onPreviewCalibRow?.(row.memberId))}
                                 onMouseLeave={() => rowHover.cancel()}
                                 {...(openRowDetail
@@ -8112,9 +8208,33 @@ export default function EvalCycleSummaryCanvas({
                                   </div>
                                 </RosterTable.Cell>
                                 )}
+                                {stageCols ? (
+                                  <>
+                                    <RosterTable.Cell data-testid="evs-cw-self-cell">
+                                      <CalibSelfScore L={L} value={row.selfScore} />
+                                    </RosterTable.Cell>
+                                    {stageRounds.map((n, ri) => (
+                                      <RosterTable.Cell key={n} data-testid="evs-cw-round-cell">
+                                        <CalibRoundGrade
+                                          L={L}
+                                          grade={(row.roundGrades ?? []).find((g) => g.round === n)}
+                                          toneOf={(k) => gradeTone(k, og)}
+                                        />
+                                        {/* §7.6.1 «하향 차수 열» — 겸직한 대상자는 §20.1 그대로 칸 아래 작은 글씨 한 줄(첫 차수 칸). */}
+                                        {ri === 0 &&
+                                          concurrentLeaderLines(row.concurrentLeaderGrades, L).map((x) => (
+                                            <div key={x.key} className="evs-cw-name-sub" data-testid="evs-cw-concurrent-grade" title={x.text}>
+                                              {x.text}
+                                            </div>
+                                          ))}
+                                      </RosterTable.Cell>
+                                    ))}
+                                  </>
+                                ) : (
                                 <RosterTable.Cell>
                                   {cwCell.current(row)}
                                 </RosterTable.Cell>
+                                )}
                                 {colOn('trend') && (
                                 <RosterTable.Cell className="evs-cw-nowrap">
                                   {cwCell.trend(row)}
@@ -8128,6 +8248,21 @@ export default function EvalCycleSummaryCanvas({
                                 <RosterTable.Cell>
                                   {cwCell.adjust(row)}
                                 </RosterTable.Cell>
+                                {historyOn && (
+                                  <RosterTable.Cell data-testid="evs-cw-history-cell">
+                                    <CalibHistoryCell
+                                      L={L}
+                                      row={row}
+                                      open={calibHistory?.memberId === row.memberId}
+                                      onOpen={(memberId) => {
+                                        // 패널 자리는 하나 — 어필 패널이 열려 있으면 닫고 이력을 연다.
+                                        if (panelAppeal) closeAppeal();
+                                        if (calibHistory?.memberId === memberId) onCloseCalibHistory?.();
+                                        else onOpenCalibHistory?.(memberId);
+                                      }}
+                                    />
+                                  </RosterTable.Cell>
+                                )}
                                 {colOn('promo') && (
                                 <RosterTable.Cell>
                                   {cwCell.promo(row)}
