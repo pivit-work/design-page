@@ -309,6 +309,9 @@ const DEFAULT_LABELS = {
     `활성 좌석(${seats}명)이 약정 최소 좌석보다 적어 ${min}명 기준으로 청구됩니다. 구성원을 줄여도 청구 금액은 이 하한 아래로 내려가지 않습니다.`,
   contractRenewSoonNotice: (days) =>
     `계약 종료까지 D-${days} 입니다. 별도 조치가 없으면 현재 협의 단가 그대로 자동 갱신됩니다. 구독이 끊기지 않습니다. 조건을 다시 협의하려면 영업팀에 문의해 주세요.`,
+  // 갱신 견적에 동의한 회사(pivit-work PW-3852 · overview 정책 §2 «계약 만료 임박 안내» ⇒ 2026-12-19)
+  contractRenewAgreedNotice: (days, start) =>
+    `D-${days} · 갱신 조건에 동의하셨습니다. ${start}부터 새 조건으로 갱신되며 구독이 끊기지 않습니다.`,
   contractContactSales: '영업팀 문의',
 
   // ── 베타 출시 혜택 · 요금 인상 동의 (pivit-work PW-2360 · spec-billing §2.7.3-A · §3.2-D) ──
@@ -569,7 +572,8 @@ export default function BillingOverviewCanvas({
    * 「견적은 결제가 아니다」 불변식이 화면에서 깨진다.
    *
    * `{ seatPrice, minSeats, maxSeats, overageSeatPrice, contractStart, contractEnd,
-   *    billedSeats, overageSeats, daysUntilContractEnd }`
+   *    billedSeats, overageSeats, daysUntilContractEnd, renewalAgreedStart }`
+   * `renewalAgreedStart` — 갱신 견적에 동의해 계약 종료일 다음 날 시작하는 새 계약의 시작일(PW-3852). 없으면 종전 만료 임박 문구.
    */
   contract = null,
   /**
@@ -1286,7 +1290,10 @@ export default function BillingOverviewCanvas({
             {contractRenewSoon && (
               <div style={ROW}>
                 <BillingInlineNote icon={<InfoGlyph size={14} />}>
-                  {labels.contractRenewSoonNotice(Math.max(0, contract.daysUntilContractEnd))}
+                  {/* 갱신 견적에 동의했으면 새 조건 시작일을 보인다(PW-3852). 카드로 갱신 청구서를 낸 뒤 동의한 회사(PW-3870)는 시작일이 오지 않아 종전 문구 */}
+                  {contract.renewalAgreedStart
+                    ? labels.contractRenewAgreedNotice(Math.max(0, contract.daysUntilContractEnd), contract.renewalAgreedStart)
+                    : labels.contractRenewSoonNotice(Math.max(0, contract.daysUntilContractEnd))}
                 </BillingInlineNote>
                 <span style={PUSH_RIGHT}>
                   <LinkButton onClick={onNavigateContactSales} disabled={!canEdit}>{labels.contractContactSales}</LinkButton>

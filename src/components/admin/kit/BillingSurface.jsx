@@ -242,7 +242,7 @@ const NOTICE_ACTIONS_STYLE = { flex: 'none', display: 'flex', alignItems: 'cente
 
 /**
  * 바탕 없는 안내 한 줄 («결제 준비 중» 등) — 원온원 «보는 범위» 안내(`.ono-filter-notice`)처럼 바탕 · 선 없이
- * 아이콘 14 + 12/18 흐린 글. 시안 `.bl-ready`.
+ * 아이콘 14 + 12/18 글(secondary — 꼭 읽을 안내라 흐리게 칠하지 않는다). 시안 `.bl-ready`.
  */
 export function BillingInlineNote({ icon, children, testId, role }) {
   return (
@@ -260,7 +260,8 @@ const INLINE_NOTE_STYLE = {
   margin: 0,
   fontSize: 'var(--font-size-text-xs)',
   lineHeight: 'var(--line-height-text-xs)',
-  color: 'var(--text-tertiary)',
+  // 꼭 읽을 안내 문장 — 흐린 회색(tertiary)이 아니라 secondary(frontend-traps «꼭 읽을 글을 흐린 회색으로 칠하지 않는다» · pivit-work PW-3852)
+  color: 'var(--text-secondary)',
 };
 const INLINE_NOTE_ICON_STYLE = { display: 'flex', flex: 'none', color: 'var(--text-tertiary)' };
 
