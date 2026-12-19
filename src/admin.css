@@ -508,6 +508,10 @@
   font-weight: 600;
   color: var(--utility-green-600);
 }
+/* 오류 연동 — 연결됨 초록과 같은 자리 · 같은 글자, 색만 오류 빨강(pivit-work PW-4014 admin-spec §2.4). */
+.admin-integration-status.is-error {
+  color: var(--text-error-primary);
+}
 /* 준비 중(미구현) 연동 — 연결됨 초록이 아니라 중립 회색. */
 .admin-integration-status.is-muted {
   color: var(--text-secondary);

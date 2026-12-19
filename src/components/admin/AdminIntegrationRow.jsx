@@ -10,11 +10,13 @@ import assetUrl from '../shared/assetUrl.js';
  * 아이콘: 정식 브랜드 로고(public/icons-brand/*.svg)를 화이트 타일에 올린다.
  * 로고가 없는 연동은 브랜드 색 모노그램 타일로 폴백.
  *
- * integration: { name, color?, connected?, lastSync?, logo?, comingSoonLabel? }
+ * error=true → 빨간 "오류" 상태 표시(버튼 아님 · pivit-work PW-4014 admin-spec §2.4 «오류 = 빨간»). 고치는 길은 [연동 설정].
+ *
+ * integration: { name, color?, connected?, error?, lastSync?, logo?, comingSoonLabel? }
  *   - logo: 명시 src(예: '/icons-brand/slack.svg'). 없으면 name 으로 자동 매칭.
  *   - comingSoonLabel: 아직 구현되지 않은 연동. 주면 '연결' 버튼 대신 이 문구를
  *     비활성 상태 텍스트로 보인다 — 연동 설정 화면의 '준비 중' 과 같은 표기(PW-22).
- * labels: { connected, connectAction }
+ * labels: { connected, connectAction, error? }
  */
 
 // 내장 브랜드 로고 — name(대소문자 무시) 기준 자동 매칭.
@@ -48,6 +50,11 @@ export default function AdminIntegrationRow({ integration, labels, baseUrl = '',
       <span className="admin-integration-name">{integration.name}</span>
       {integration.comingSoonLabel ? (
         <span className="admin-integration-status is-muted">{integration.comingSoonLabel}</span>
+      ) : integration.error ? (
+        <span className="admin-integration-status is-error">
+          <Icon src="/icons-solid/alert-circle.svg" size={13} color="currentColor" baseUrl={baseUrl} />
+          {labels.error}
+        </span>
       ) : integration.connected ? (
         <>
           {integration.lastSync && <span className="admin-integration-sync">{integration.lastSync}</span>}

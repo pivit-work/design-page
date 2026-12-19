@@ -62,6 +62,7 @@ const DEFAULT_LABELS = {
   manageIntegrations: '연동 설정',
   connected: '연결됨',
   connectAction: '연결',
+  integrationError: '오류',
   integrationsLoadFailed: '외부 연동을 불러오지 못했어요',
   integrationsRetry: '다시 시도',
   activitySectionTitle: '오늘 활동 로그',
@@ -282,7 +283,7 @@ export default function AdminDashboardCanvas({
                 <AdminIntegrationRow
                   key={intg.name}
                   integration={intg}
-                  labels={{ connected: labels.connected, connectAction: labels.connectAction }}
+                  labels={{ connected: labels.connected, connectAction: labels.connectAction, error: labels.integrationError }}
                   baseUrl={baseUrl}
                   onConnect={onConnectIntegration}
                   readOnly={!canManageIntegrations}
