@@ -434,7 +434,7 @@ export default function BillingCheckoutCanvas({
   failAction = null,
   /**
    * 입금을 기다리는 청구서가 있음 (PW-3272 · checkout policy 엣지 258행) — 결제 UI 대신 안내 판.
-   * `{ prepay, receivedAmount, cancelBusy }` + onViewDeposit · onCancelDeposit(약속을 돌려주면 끝난 뒤 창을 닫는다)
+   * `{ prepay, receivedAmount, cancelBusy, cancelable? }` + onViewDeposit · onCancelDeposit(약속을 돌려주면 끝난 뒤 창을 닫는다)
    */
   pendingDeposit = null,
   onViewDeposit,
@@ -573,10 +573,13 @@ export default function BillingCheckoutCanvas({
               actions={(
                 <>
                   <Button variant="primary" size="sm" onClick={onViewDeposit}>{labels.pendingDepositView}</Button>
-                  <Button variant="secondary" size="sm" onClick={() => setConfirmCancelDeposit(true)}
-                    data-testid="billing-checkout-pending-cancel">
-                    {labels.pendingDepositCancel}
-                  </Button>
+                  {/* 갱신 · 좌석 추가 청구서는 취소할 수 없다 — 앱이 cancelable: false 를 넘기면 버튼을 그리지 않는다(pivit-work PW-3970) */}
+                  {pendingDeposit.cancelable !== false && (
+                    <Button variant="secondary" size="sm" onClick={() => setConfirmCancelDeposit(true)}
+                      data-testid="billing-checkout-pending-cancel">
+                      {labels.pendingDepositCancel}
+                    </Button>
+                  )}
                 </>
               )}
             />
