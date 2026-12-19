@@ -253,57 +253,61 @@
 }
 
 /* ── 토스트 (Toast) ─────────────────────────────────────────────────────
- * 기획서 어드민 시안 `Toast` 의 값. 겹침 순서만 «창 위»로 올렸다(Toast.jsx 주석).
+ * 자리 · 모양 — 기획서 arch-design-tokens §6 «저장 알림 (토스트)» (pivit-work PW-3977 · David 2026-12-19).
+ * 자리는 화면 아래 가운데 · 아래 여백 24(그대로). 카드는 디자이너 «캘린더 동기화» 알림(`meetings.css` `.meeting-sync-toast`,
+ * Figma 17420:29469)의 값을 그대로 옮겼다 — 바탕 · 테두리 · 모서리 12 · 그림자 · 여백 16 · 아이콘과 글 사이 12 · 폭 430 · 글 14/600/20.
+ * 톤은 아이콘 색만 가른다(Toast.jsx). 겹침 순서만 «창 위»(Toast.jsx 주석).
  */
 .pw-toast {
   position: fixed;
   bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
-  color: #fff;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-lg);
+  width: 430px;
+  max-width: calc(100vw - 48px);
+  box-sizing: border-box;
+  padding: var(--spacing-xl);
+  background: var(--bg-quaternary);
+  border: 1px solid var(--border-secondary-alt);
+  border-radius: 12px;
+  box-shadow: var(--shadows-shadow3xl);
+  color: var(--text-primary);
   font-family: var(--font-family-body);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
-  padding: 10px 18px;
-  border-radius: 10px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  line-height: 20px;
   /* 창(.tl-modal-overlay · 2147483000) 을 연 채 뜬 토스트도 창 위에 보인다 — 10000 이면 창 뒤에 깔렸다
      (PW-2392 스니핏 작성 창 태그 8개 토스트). search-select 와 같은 층, 말풍선(2147483600)보다는 아래. */
   z-index: 2147483100;
 }
 
-.pw-toast--success {
-  background: var(--colors-text-textSuccessPrimary, #079455);
+.pw-toast__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  /* .meeting-sync-toast-icon 의 위 1px 과 같은 자리 — 간격 토큰에 1px 이 없어 자리만 내린다 */
+  position: relative;
+  top: 1px;
 }
 
-.pw-toast--info {
-  background: var(--colors-background-bgBrandSolid, #2dbd82);
+.pw-toast__text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.pw-toast--error {
-  background: var(--colors-text-textErrorPrimary, #d92d20);
-}
-
-/* 닫기(×) 버튼이 붙은 토스트 (PW-1010) */
-.pw-toast--closable {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
+/* 닫기(×) — 캘린더 동기화 알림의 닫기와 같은 그림 · 색(x-close 20 · --text-tertiary, Toast.jsx) (PW-1010) */
 .pw-toast__close {
   display: inline-flex;
-  /* 누르는 칸만 넓힌다(13px → 25px) — 모양은 그대로(바깥 여백으로 상쇄). PW-2623 */
+  flex-shrink: 0;
+  /* 누르는 칸만 넓힌다 — 모양은 그대로(바깥 여백으로 상쇄). PW-2623 */
   padding: var(--spacing-sm);
   margin: calc(-1 * var(--spacing-sm));
   border: none;
   background: none;
-  color: inherit;
   cursor: pointer;
-}
-
-/* 주의 — 됐지만 한 번 봐야 하는 것(일부만 됨 등). 어드민 직원 관리가 따로 칠하던 색 (PW-1010) */
-.pw-toast--warning {
-  background: var(--colors-text-textWarningPrimary, #dc6803);
 }
 
 /* ── 대신 로그인 띠 (ImpersonationBanner) ───────────────────────────────
