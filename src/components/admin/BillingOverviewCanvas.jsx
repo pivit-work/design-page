@@ -237,7 +237,7 @@ const DEFAULT_LABELS = {
   // 해지 방식 선택 · 청약철회 확정 창 첫 줄. purchased 는 연간 «이용 중»에만 오는 구매한 좌석 — 오면 활성 구성원 수 대신 그 값(pivit-work PW-4085)
   cancelModalSub: (planLabel, seats, interval, purchased = null) =>
     purchased != null && interval === 'annual'
-      ? `${planLabel} · 구매한 좌석 ${purchased} · 연간 결제`
+      ? `${planLabel} · 구매한 좌석 ${seatNum(purchased)} · 연간 결제`
       : `${planLabel} · ${seatNum(seats)}좌석 · ${interval === 'annual' ? '연간 결제' : '월간 결제'}`,
   periodEndTitle: '기간말 해지',
   periodEndBadge: '(권장·환불 없음)',
@@ -333,7 +333,7 @@ const DEFAULT_LABELS = {
   // 정가 인상 동의 창 첫 줄 — 해지 창 첫 줄에서 요금제만 뺀 모양(pivit-work PW-4085)
   priceChangeModalSub: (seats, interval, purchased = null) =>
     purchased != null && interval === 'annual'
-      ? `구매한 좌석 ${purchased} · 연간 결제`
+      ? `구매한 좌석 ${seatNum(purchased)} · 연간 결제`
       : `${seatNum(seats)}좌석 · ${interval === 'annual' ? '연간 결제' : '월간 결제'}`,
   priceChangeWhenLabel: '적용 시점',
   priceChangeWhenValue: (chargeDate) => `${chargeDate} 정기결제부터`,
@@ -1217,11 +1217,11 @@ export default function BillingOverviewCanvas({
               <>
                 <div data-testid="billing-annual-seats" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(120px,1fr))', gap: 'var(--spacing-lg)' }}>
                   {[
-                    [labels.annualSeatsPurchased, annualSeats.purchased],
-                    [labels.annualSeatsUsed, annualSeats.used],
+                    [labels.annualSeatsPurchased, seatNum(annualSeats.purchased)],
+                    [labels.annualSeatsUsed, seatNum(annualSeats.used)],
                     [labels.annualSeatsVacant, annualSeats.pendingInvites > 0
                       ? labels.annualSeatsVacantWithPending(annualSeats.vacant, annualSeats.pendingInvites)
-                      : annualSeats.vacant],
+                      : seatNum(annualSeats.vacant)],
                     [labels.annualSeatsContractEnd, annualSeats.contractEnd],
                   ].map(([k, v]) => (
                     <div key={k} style={COL}>
