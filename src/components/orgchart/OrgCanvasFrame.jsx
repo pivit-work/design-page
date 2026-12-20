@@ -44,7 +44,16 @@ function innerZoomStyle(scale) {
   const rest = scale / zoom;
   return Math.abs(rest - 1) < 1e-9
     ? { zoom, position: 'relative', transition: 'none' }
-    : { zoom, position: 'relative', transition: 'none', transform: `scale(${rest})`, transformOrigin: '0 0' };
+    : {
+        zoom,
+        position: 'relative',
+        transition: 'none',
+        transform: `scale(${rest})`,
+        transformOrigin: '0 0',
+        // `.canvas-inner { min-width: 100% }`(판 폭 · 트리를 그 가운데에 둠)도 남는 몫만큼 화면에서 넓어진다 — 0.2배 판 1000px 에서
+        // 가운데 카드가 33px 오른쪽으로 가 [화면 맞춤] · 첫 화면 · 단추 확대의 «회사 카드 가운데»가 어긋났다. 화면 폭이 판 폭 그대로이게 나눈다.
+        minWidth: `calc(100% / ${rest})`,
+      };
 }
 
 export default function OrgCanvasFrame({
