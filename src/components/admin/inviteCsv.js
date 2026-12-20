@@ -236,8 +236,8 @@ export const EMPLOYMENT_TYPE_EN = { 정규직: 'Full-time', 계약직: 'Contract
 export const employmentTypeOfEnglish = (value) =>
   Object.keys(EMPLOYMENT_TYPE_EN).find((k) => fold(EMPLOYMENT_TYPE_EN[k]) === fold(value)) ?? null;
 
-const optionCellValue = (col, value) =>
-  col.option === 'employmentType' ? (employmentTypeOfEnglish(value) ?? value) : value;
+const optionCellValue = (col, value, ctx) => col.option === 'employmentType' ? (employmentTypeOfEnglish(value) ?? value)
+  : optionKnown(value, ctx?.fieldOptions?.[col.option]) ? value : (Object.entries(ctx?.valueLabels?.[col.key] ?? {}).find(([, n]) => fold(n) === fold(value))?.[0] ?? value);
 
 /** 자리 유형 칸 글자 → 코드. 화면 이름·코드 둘 다 받는다(대소문자·공백 무시 · 서버와 같다). 못 읽으면 `null`. */
 export function parseSeatTypeCell(value) {
@@ -1091,7 +1091,7 @@ export function buildInviteCsvContext(rows, {
   jobCategoryEnabled = false, seatFieldsEnabled = true, squadNames = null, memberEmails = [], supervisorEmails = null,
   pendingEmails = [], resendEmails = [], terminatedEmails = [], referrerBlockedEmails = [], rehireEmails = [], headTeamIds = [], teamHeads = {}, labels = {},
   emailValid = emailOk, nameMaxLength = null, fieldLimits = {}, resolveOrgPath = null,
-  blockedEmploymentStatuses = [], employeeCodeOwners = null,
+  blockedEmploymentStatuses = [], employeeCodeOwners = null, valueLabels = null,
 } = {}) {
   const l = withDefaults(labels);
   const index = buildOrgPathIndex(orgTree);
@@ -1103,7 +1103,7 @@ export function buildInviteCsvContext(rows, {
   const ctx = {
     labels: l,
     index,
-    fieldOptions,
+    fieldOptions, valueLabels,
     laddersByFamily,
     dutiesByLadder,
     jobCategoryEnabled,
@@ -1252,11 +1252,11 @@ export function inviteCsvIssues(row, ctx) {
       }
       continue;
     }
-    if (col.option && !optionKnown(optionCellValue(col, v[col.key]), ctx.fieldOptions[col.option])) {
+    if (col.option && !optionKnown(optionCellValue(col, v[col.key], ctx), ctx.fieldOptions[col.option])) {
       const list = ctx.fieldOptions[col.option];
       if (col.option === 'employmentType' && Array.isArray(list) && list.length > 0) {
         const en = l.csvChoiceLang === 'en';
-        const names = list.map((c) => (en ? (EMPLOYMENT_TYPE_EN[c] ?? c) : c));
+        const names = [...new Set(list.map((c) => (en ? (EMPLOYMENT_TYPE_EN[c] ?? c) : c)))];
         add(col.key, fmtCsv(l.csvErrEmploymentType, { choices: names.join(en ? ', ' : '·') }));
         continue;
       }
@@ -1468,7 +1468,7 @@ export function inviteCsvPayload(row, ctx) {
     const raw = normalize(v[col.key]);
     if (!raw) continue;
     if (col.codes) { put(col.key, resolveCodeCell(col.codes, raw, ctx.labels)); continue; }
-    if (col.option) { put(col.key, canonicalOption(optionCellValue(col, raw), ctx.fieldOptions[col.option])); continue; }
+    if (col.option) { put(col.key, canonicalOption(optionCellValue(col, raw, ctx), ctx.fieldOptions[col.option])); continue; }
     /*
       여러 값 칸은 `|` 로 나눠 **목록으로** 보낸다 — 서버가 목록으로 받는다(PW-920 재작업).
       자격증만 나누고 기타 복리후생·수료한 교육 과정은 글자 한 덩이로 보내던 때는

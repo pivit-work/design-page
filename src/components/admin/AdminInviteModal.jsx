@@ -809,8 +809,8 @@ export default function AdminInviteModal({
    */
   fieldOptions = {},
   /**
-   * 선택지 이름표 `{ 칸 키: { 저장값: 이름 } }`(조직 설정 정책 §4-4 · E9). 지금은 CSV 양식 예시 줄만 쓴다 —
-   * 이름만 바꾼 선택지(«팀원» → «CEO»)를 예시 줄에 지금 이름으로 적는다.
+   * 선택지 이름표 `{ 칸 키: { 저장값: 이름 } }`(조직 설정 정책 §4-4 · E9). CSV 양식 예시 줄과 CSV 읽기가 쓴다 —
+   * 예시 줄은 지금 이름(«CEO» · 영어 화면 «Assistant manager»)으로 적고, 올린 파일의 그 이름은 저장값으로 읽는다(spec-i18n §4-2).
    */
   valueLabels = null,
   /**
@@ -1171,7 +1171,7 @@ export default function AdminInviteModal({
     orgTree: tree, fieldOptions: csvFieldOptions, laddersByFamily, dutiesByLadder, jobCategoryEnabled, seatFieldsEnabled,
     squadNames, memberEmails: existingEmails, supervisorEmails, pendingEmails, resendEmails, terminatedEmails, referrerBlockedEmails, rehireEmails: rehireMembers.map((m) => m.email), headTeamIds, teamHeads, labels,
     emailValid, nameMaxLength, fieldLimits: csvFieldLimits, resolveOrgPath,
-    blockedEmploymentStatuses: csvBlockedEmploymentStatuses, employeeCodeOwners: csvEmployeeCodeOwners,
+    blockedEmploymentStatuses: csvBlockedEmploymentStatuses, employeeCodeOwners: csvEmployeeCodeOwners, valueLabels,
   });
   const csvIssuesByKey = {};
   const csvNotesByKey = {};

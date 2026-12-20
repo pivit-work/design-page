@@ -1509,7 +1509,7 @@ function AffiliationChangeLines({ row, labels }) {
 
 function AppointmentBulkView({
   members, bulkFields, labels, onSubmit, defaultDate = '',
-  parseUpload, onFixPrimary, onRowAction, affiliationTemplate,
+  parseUpload, onFixPrimary, onRowAction, affiliationTemplate, fieldValueText = (f, v) => v,
   /* 구성원 설정에서 연 대량 발령의 [← 발령 이력] (PW-2034). 넘기면 머리 줄이 생긴다 — 조직 현황 머리와 같은 모양 */
   onBack,
   /* 발령 충돌 얼럿 자리 (PW-2349 · org-snapshot-spec §6-7 · 발령 이력 정책 v1.5 §3) — ③ 요약 아래·«발령 확정» 위.
@@ -1932,9 +1932,9 @@ function AppointmentBulkView({
                               </RosterTable.Cell>
                             </>
                           )}
-                          {previewFields.map((f) => <RosterTable.Cell key={`b-${f}`} className="admin-snap-pv-before">{changes[f] ? (changes[f].before || labels.valueNone) : ''}</RosterTable.Cell>)}
+                          {previewFields.map((f) => <RosterTable.Cell key={`b-${f}`} className="admin-snap-pv-before">{changes[f] ? (fieldValueText(f, changes[f].before) || labels.valueNone) : ''}</RosterTable.Cell>)}
                           {previewFields.length > 0 && <RosterTable.Cell className="admin-snap-ba-arrow">→</RosterTable.Cell>}
-                          {previewFields.map((f) => <RosterTable.Cell key={`a-${f}`} className="admin-snap-pv-after">{changes[f] ? (changes[f].after || labels.valueNone) : ''}</RosterTable.Cell>)}
+                          {previewFields.map((f) => <RosterTable.Cell key={`a-${f}`} className="admin-snap-pv-after">{changes[f] ? (fieldValueText(f, changes[f].after) || labels.valueNone) : ''}</RosterTable.Cell>)}
                           <RosterTable.Cell>
                             {row.status === 'ok' && (
                               <StatusBadge className="admin-snap-pv-status-ok"><StatusIcon tone="ok" /> {labels.statusOk}</StatusBadge>
