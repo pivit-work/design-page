@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Button from '../shared/Button.jsx';
+import Stack from '../shared/Stack.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import DueBadge from '../shared/DueBadge.jsx';
 import Icon from '../shared/Icon.jsx';
@@ -605,7 +606,7 @@ export function SummaryFigures({ figures, label, testid = 'ono-done-figures' }) 
   );
 }
 
-function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer, skippedNotice, skippedHint }) {
+function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer, skippedNotice, skippedHint, headerAction, notice }) {
   // 「접기」 (16954:15137) — 접힌 동안도 카드 머리는 남아 다시 펼 수 있다.
   const [open, setOpen] = useState(true);
   const summary = session.aiSummary ?? '';
@@ -623,6 +624,17 @@ function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer, ski
   ) {
     return null;
   }
+  const fold = (
+    <button
+      type="button"
+      className="ono-done-ai-fold"
+      onClick={() => setOpen((v) => !v)}
+      aria-expanded={open}
+      data-testid="ono-done-summary-fold"
+    >
+      {open ? L.summaryCollapse : L.summaryExpand}
+    </button>
+  );
   return (
     <section className="ono-done-ai" data-testid="ono-done-summary-card">
       <div className="ono-done-ai-head">
@@ -632,20 +644,20 @@ function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer, ski
           {/* AI 가 만든 요약임을 밝힌다 (spec §4-4) — 같은 화면 할 일의 「AI」 딱지와 같은 모양. */}
           <StatusBadge tone="ai" className="ono-done-badge" data-testid="ono-done-summary-ai-tag">{L.summaryAiTag}</StatusBadge>
         </span>
-        <button
-          type="button"
-          className="ono-done-ai-fold"
-          onClick={() => setOpen((v) => !v)}
-          aria-expanded={open}
-          data-testid="ono-done-summary-fold"
-        >
-          {open ? L.summaryCollapse : L.summaryExpand}
-        </button>
+        {headerAction ? (
+          <Stack direction="row" gap="md">
+            {headerAction}
+            {fold}
+          </Stack>
+        ) : (
+          fold
+        )}
       </div>
 
       {open && (
         <>
           {recordingPlayer}
+          {summary && notice}
           {!summary && skippedNotice ? (
             // 요약 자리에 호스트의 결제 안내(+ [다시 시도])를 그대로 둔다 (PW-3780).
             <div className="ono-done-item" data-testid="ono-done-summary-skipped">
@@ -1683,6 +1695,12 @@ export default function DoneOneOnOneView({
    */
   summary,
   /**
+   * `{ action, notice }` — AI 미팅 요약 카드의 [번역] (pivit-work PW-4033 · 1on1 session §7.7.2). `action` 은 카드 머리
+   * 오른쪽([접기] 앞)에, `notice`(원문 바뀜 · 실패 · 한도 줄)는 요약 본문 바로 위에 선다. 번역문은 앱이 `session` 의
+   * 글을 바꿔 넘긴다. 주지 않으면 종전 그대로다.
+   */
+  summaryTranslate,
+  /**
    * `{ pendingIndex, error, onToggle(index) }` — 대화 원문 화자 고치기 (PW-1486). 안 넘기면
    * 화자 이름이 글자로만 남는다.
    */
@@ -1919,6 +1937,8 @@ export default function DoneOneOnOneView({
         recordingPlayer={recordingPlayer}
         skippedNotice={summarySkipped ? summary.skippedNotice : null}
         skippedHint={summarySkipped && !!summary?.hint}
+        headerAction={summaryTranslate?.action}
+        notice={summaryTranslate?.notice}
       />
 
       <OkrSelfCard rows={okrSelf} L={L} icons={I} baseUrl={baseUrl} />

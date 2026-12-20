@@ -350,6 +350,10 @@ export default function StartOneOnOneView({
   onGenerateBriefing,
   briefingGenerated = false,
   briefingBusy = false,
+  // AI 브리핑 카드의 [번역] (pivit-work PW-4033 · 1on1 session §7.7.2) — `{ action, notice }`. action 은 머리 오른쪽 버튼 묶음
+  // 맨 앞에, notice(원문 바뀜 · 실패 · 한도 줄)는 브리핑 본문 바로 위에 선다. 번역문은 앱이 `data.briefing` 을 바꿔 넘긴다.
+  // 주지 않으면 종전 그대로다.
+  briefingTranslate = null,
   initialPerspective = null,
   onPerspectiveChange,
   onBack,
@@ -834,6 +838,7 @@ export default function StartOneOnOneView({
                 {L.briefingTitle}
               </span>
               <span className="ono-start-field-actions">
+                {briefing && briefingTranslate?.action}
                 {onGenerateBriefing && (
                   <button
                     type="button"
@@ -882,6 +887,7 @@ export default function StartOneOnOneView({
 
             {briefingOpen && briefing && (
               <>
+                {briefingTranslate?.notice}
                 <div className="ono-start-briefing-block">
                   <div className="ono-start-briefing-text-box">
                     <p className="ono-start-briefing-text">{briefing.summary}</p>

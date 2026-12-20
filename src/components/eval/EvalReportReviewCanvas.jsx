@@ -236,6 +236,11 @@ const DEFAULT_LABELS = {
   aiFailed: '생성 실패',
   aiRegenerate: '재생성',
   aiWaitingPeer: '동료 리뷰 검수가 끝나면 만들어집니다',
+  // pivit-work PW-4033 · TC-EVAL-566 — 줄 메뉴 «종합 요약 보기» → 줄 아래 «종합 요약»(AI 인사이트) 칸(hr §9.3-A)
+  insightMenu: '종합 요약 보기',
+  insightTitle: '종합 요약',
+  insightNone: '아직 만들지 않았습니다',
+  insightLoadError: '종합 요약을 불러오지 못했습니다.',
   aiPeerChanged: '요약을 만든 뒤 동료 글이 바뀌었습니다',
   // PW-3228 — 앞 요약이 있는 사람의 다시 만들기 실패(요약 정책 §8.5 «생성 실패» — 앞 요약과 그 상태는 그대로).
   aiRegenFailed: '요약을 다시 만들지 못했습니다',
@@ -386,7 +391,14 @@ const REFINE_META = {
  * [요약 만들기]는 디자이너 1on1 AI 버튼(`MemberAiButton`)을 «AI» 글자 없이 쓴다 — 버튼 글은 기획서 그대로.
  */
 // `readOnly` — 만들기 · 다시 만들기 · 확인 버튼 없이 읽기만(회사 대표 «보기» · pivit-work PW-3583). 기본 false.
-function AiSummaryPanel({ memberId, L, load, onGenerate, onConfirm, readOnly = false }) {
+// `Translate` — pivit-work PW-4033 · eval §5.3.2: 블록마다 [번역]을 붙이는 호스트 컴포넌트
+// `({ memberId, block, children }) => children(tr)`, `tr` = `{ action, notice, text(key, original), showing }`.
+// `action` 은 블록 머리 오른쪽 끝, `notice` 는 요약 글 바로 위. 번역문이 보이는 동안(`showing`) [확인]은 그리지 않는다
+// — 확인은 원문에서만(노랑·초록 바탕과 발송 막힘은 원문 상태 그대로). 주지 않으면 종전 그대로.
+function PassTranslate({ children }) {
+  return children(null);
+}
+function AiSummaryPanel({ memberId, L, load, onGenerate, onConfirm, readOnly = false, Translate = PassTranslate }) {
   const [review, setReview] = useState(null);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -495,9 +507,10 @@ function AiSummaryPanel({ memberId, L, load, onGenerate, onConfirm, readOnly = f
         const shown = st === 'draft' || st === 'confirmed';
         const rowBusy = locked || busy;
         return (
+          <Translate key={b.templateItemId} memberId={memberId} block={shown ? b : { ...b, summary: null }}>
+            {(tr) => (
           <section
             className="evrr-refine-item"
-            key={b.templateItemId}
             data-testid={`evrr-ais-block-${b.templateItemId}`}
             data-state={st}
           >
@@ -524,14 +537,17 @@ function AiSummaryPanel({ memberId, L, load, onGenerate, onConfirm, readOnly = f
                   {L.aisConfirmedBadge}
                 </StatusBadge>
               )}
+              {/* [번역]은 머리 줄 오른쪽 끝 — 같은 화면 «종합 요약» 칸과 같은 자리 (pivit-work PW-4033 · 틀 §2 · eval §5.3.2) */}
+              {shown && tr?.action && <span style={{ marginLeft: 'auto' }}>{tr.action}</span>}
             </header>
 
+            {shown && tr?.notice}
             {shown && (
               <p
                 className={`ono-my-readbox evrr-refine-text ${st === 'draft' ? 'is-ai-draft' : 'is-ai-confirmed'}`}
                 data-testid={`evrr-ais-text-${b.templateItemId}`}
               >
-                {b.summary}
+                {tr?.text ? tr.text('summary', b.summary) : b.summary}
               </p>
             )}
             {st === 'none' && (
@@ -574,7 +590,7 @@ function AiSummaryPanel({ memberId, L, load, onGenerate, onConfirm, readOnly = f
                   >
                     {L.aisRemake}
                   </Button>
-                  {st === 'draft' && (
+                  {st === 'draft' && !tr?.showing && (
                     <Button
                       variant="primary"
                       size="sm"
@@ -590,6 +606,8 @@ function AiSummaryPanel({ memberId, L, load, onGenerate, onConfirm, readOnly = f
               </div>
             )}
           </section>
+            )}
+          </Translate>
         );
       })}
     </div>
@@ -602,6 +620,122 @@ function AiSummaryPanel({ memberId, L, load, onGenerate, onConfirm, readOnly = f
  * 사이클 전체 구성은 「리포트」 탭에 있다. 한 컨트롤로 두면 한 사람을 검수하다 전원
  * 리포트가 바뀌므로 자리를 가른 것이고, 여기서는 **그 사람만** 바뀐다.
  */
+/**
+ * pivit-work PW-4033 · TC-EVAL-566 — 줄 아래 «종합 요약»(AI 인사이트) 칸. 읽기만 한다(만들기 · 다시 만들기는 줄의 [재생성]).
+ * `load(memberId)` → `{ state, insight, contentLocale }` — `state` 는 줄의 `aiInsightState` 와 같은 값이다.
+ * 상태 글은 hr §9.3-A 그대로: 만드는 중 · «동료 리뷰 검수가 끝나면 만들어집니다» · 만들지 못함.
+ * `Translate` — 호스트가 [번역]을 붙인다 `({ memberId, insight, children }) => children(tr)`
+ * (`AiSummaryPanel` 과 같은 `tr` 모양). `action` 은 블록 머리 오른쪽 끝, `notice` 는 글 바로 위. 글이 없으면 `insight` 를 null 로 넘긴다.
+ */
+/*
+ * `trialNotice` · `regenerate` (pivit-work PW-4033 · hr §9.3-A «AI 사용 한도를 다 씀» → §9.4 ①) — 체험 AI 횟수를 다 써서 만들지 못한
+ * 칸에는 «생성 실패» 대신 줄과 같은 결제 안내(`trialAiNotice`)와 줄과 같은 [재생성](`evrr-regen-link`)을 그대로 세운다.
+ * `regenerate` 는 `{ busy, run }` — 줄의 [재생성]과 같은 동작 · 같은 잠금이다. 둘 다 없으면 종전 «생성 실패» 줄이다.
+ */
+function InsightPanel({ memberId, L, load, Translate = PassTranslate, trialNotice = null, regenerate = null }) {
+  const [view, setView] = useState(null);
+  const [error, setError] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    Promise.resolve(load(memberId))
+      .then((v) => {
+        if (alive) setView(v);
+      })
+      .catch(() => {
+        if (alive) setError(L.insightLoadError);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [memberId, load, L.insightLoadError]);
+
+  if (error && !view) {
+    return (
+      <div className="evrr-refine" data-testid={`evrr-insight-${memberId}`}>
+        <p className="evl-lcp-line is-error evrr-refine-error" role="alert">
+          <AlertIcon size={16} />
+          <span className="evl-lcp-line-text">{error}</span>
+        </p>
+      </div>
+    );
+  }
+  if (!view) return null;
+  const st = view.state ?? 'none';
+  const text = typeof view.insight === 'string' && view.insight.trim() !== '' ? view.insight : null;
+  return (
+    <div className="evrr-refine" data-testid={`evrr-insight-${memberId}`}>
+      <Translate memberId={memberId} insight={text ? view : { ...view, insight: null }}>
+        {(tr) => (
+          <section className="evrr-refine-item" data-state={st}>
+            <header className="evrr-refine-head">
+              <span className="evrr-refine-who">{L.insightTitle}</span>
+              {text && (
+                <StatusBadge className="ons-ai-tag evr-my-ai-tag">
+                  <AiMark size={12} />
+                  <span>{L.aiBadge}</span>
+                </StatusBadge>
+              )}
+              {text && tr?.action && (
+                <span style={{ marginLeft: 'auto' }} data-testid={`evrr-insight-translate-${memberId}`}>
+                  {tr.action}
+                </span>
+              )}
+            </header>
+            {text && tr?.notice}
+            {text && (
+              <p className="ono-my-readbox evrr-refine-text is-ai-confirmed" data-testid={`evrr-insight-text-${memberId}`}>
+                {tr?.text ? tr.text('summary', text) : text}
+              </p>
+            )}
+            {st === 'generating' && (
+              <p className="evl-lcp-line is-muted" aria-busy="true" data-testid={`evrr-insight-generating-${memberId}`}>
+                <Spinner size={16} />
+                <span className="evl-lcp-line-text">{L.aiGenerating}</span>
+              </p>
+            )}
+            {st === 'waiting_peer_review' && (
+              <p className="evl-lcp-line is-muted" data-testid={`evrr-insight-waiting-${memberId}`}>
+                <InfoIcon size={16} />
+                <span className="evl-lcp-line-text">{L.aiWaitingPeer}</span>
+              </p>
+            )}
+            {(st === 'failed' || (st === 'trial_exhausted' && !trialNotice && !regenerate)) && !text && (
+              <p className="evl-lcp-line is-error" data-testid={`evrr-insight-failed-${memberId}`}>
+                <AlertIcon size={16} />
+                <span className="evl-lcp-line-text">{L.aiFailed}</span>
+              </p>
+            )}
+            {st === 'trial_exhausted' && !text && (trialNotice || regenerate) && (
+              <>
+                {trialNotice && <div data-testid={`evrr-insight-trial-${memberId}`}>{trialNotice}</div>}
+                {regenerate && (
+                  <span className="evrr-ai-state">
+                    <button
+                      type="button"
+                      className="evc-link-btn evrr-regen-link"
+                      disabled={regenerate.busy}
+                      onClick={regenerate.run}
+                      data-testid={`evrr-insight-regenerate-${memberId}`}
+                    >
+                      {L.aiRegenerate}
+                    </button>
+                  </span>
+                )}
+              </>
+            )}
+            {st === 'none' && !text && (
+              <p className="evl-lcp-line is-muted" data-testid={`evrr-insight-none-${memberId}`}>
+                <InfoIcon size={16} />
+                <span className="evl-lcp-line-text">{L.insightNone}</span>
+              </p>
+            )}
+          </section>
+        )}
+      </Translate>
+    </div>
+  );
+}
+
 function SectionPanel({ row, L, sectionOrder, requiredSections, canEdit, onToggleSection }) {
   const [busyKey, setBusyKey] = useState(null);
   const [error, setError] = useState('');
@@ -1325,6 +1459,7 @@ function ReviewRow({
   onToggleSection,
   refinement,
   aiSummaries,
+  insights = null,
   canReject,
   onAskReject,
   onRegenerate,
@@ -1348,6 +1483,7 @@ function ReviewRow({
   const [open, setOpen] = useState(false);
   const [refineOpen, setRefineOpen] = useState(false);
   const [aisOpen, setAisOpen] = useState(false);
+  const [insightOpen, setInsightOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [approveAsk, setApproveAsk] = useState(false);
   // 승인 창 안 실패 글 — 서버가 준 이유(없으면 고정 문구). 빈 글이면 그리지 않는다 (pivit-work PW-3024).
@@ -1375,6 +1511,8 @@ function ReviewRow({
     (aiState === 'trial_exhausted' || row.peerRefinementTrialSkipped === true)
       ? trialAiNotice
       : null;
+  // 펼친 «종합 요약 보기» 칸이 같은 결제 안내를 그 칸 안에 세운다(hr §9.3-A → §9.4 ①) — 줄 아래 같은 안내를 겹쳐 두지 않는다.
+  const insightCarriesTrial = insightOpen && !!insights && aiState === 'trial_exhausted' && row.peerRefinementTrialSkipped !== true;
   const meta = excluded
     ? EXCLUDED_META
     : (STATUS_META[row.status] ?? STATUS_META.pending);
@@ -1469,6 +1607,12 @@ function ReviewRow({
       label: L.refineMenu,
       onClick: () => setRefineOpen((v) => !v),
       testId: `evrr-refine-toggle-${row.memberId}`,
+    },
+    insights && !excluded && {
+      key: 'insight',
+      label: L.insightMenu,
+      onClick: () => setInsightOpen((v) => !v),
+      testId: `evrr-insight-toggle-${row.memberId}`,
     },
     aiSummaries && aiTargets > 0 && !excluded && {
       key: 'ais',
@@ -1770,7 +1914,7 @@ function ReviewRow({
         )}
       </ModalShell>
     )}
-    {trialRowNotice && (
+    {trialRowNotice && !insightCarriesTrial && (
       <div data-testid={`evrr-trial-notice-${row.memberId}`}>{trialRowNotice}</div>
     )}
     {/* PW-3054 — «동료 글이 바뀜»·«검수 대기» 줄의 [재생성]도 같은 안내를 받는다(서버는 줄 상태를 바꾸기 전에 409 로 거절한다). */}
@@ -1797,6 +1941,17 @@ function ReviewRow({
         onToggleSection={onToggleSection}
       />
     )}
+    {insightOpen && insights && (
+      <InsightPanel
+        key={row.aiInsightState ?? 'none'}
+        memberId={row.memberId}
+        L={L}
+        load={insights.load}
+        Translate={insights.Translate}
+        trialNotice={!excluded && aiState === 'trial_exhausted' ? trialAiNotice ?? null : null}
+        regenerate={!excluded && canReject && onRegenerate ? { busy: regenBusy, run: regenerate } : null}
+      />
+    )}
     {aisOpen && aiSummaries && (
       <AiSummaryPanel
         memberId={row.memberId}
@@ -1805,6 +1960,7 @@ function ReviewRow({
         onGenerate={aiSummaries.generate}
         onConfirm={aiSummaries.confirm}
         readOnly={aiSummaries.readOnly === true}
+        Translate={aiSummaries.Translate}
       />
     )}
     {refineOpen && refinement && (
@@ -1882,8 +2038,14 @@ export default function EvalReportReviewCanvas({
    * 인사담당자만 넘긴다(hr §9.2-A-1 — 조직장 리포트 검수에는 이 칸이 없다). 안 넘기면 칸·메뉴·막힘 링크를 그리지 않는다.
    * `generate` 가 `{ notice }` 를 돌려주면 AI 를 부르지 않은 까닭(체험·유료 AI 소진) 안내를 칸 안에 띄운다.
    * `readOnly: true` 면 만들기 · 다시 만들기 · 확인 버튼 없이 읽기만 한다(회사 대표 «보기» · pivit-work PW-3583).
+   * `Translate` 를 함께 주면 블록마다 [번역]을 붙인다(pivit-work PW-4033 — `AiSummaryPanel` 주석). 주지 않으면 종전 그대로.
    */
   aiSummaries = null,
+  /**
+   * pivit-work PW-4033 · TC-EVAL-566 — `{ load(memberId), Translate? }`. 주면 줄 메뉴에 «종합 요약 보기»가 서고, 누르면 줄 아래에
+   * «종합 요약»(AI 인사이트) 글 · 상태 칸을 편다(읽기만). 안 주면 종전 그대로.
+   */
+  insights = null,
   /**
    * PW-1228 — 발송 채널 선택 (정책 §8.3·§8.4). `{ options: [{ id, label, locked? }], defaults }`.
    * 주면 [발송]을 누를 때 채널 창을 먼저 띄우고 `onSend(ids, channels)` 로 넘긴다.
@@ -2622,6 +2784,7 @@ export default function EvalReportReviewCanvas({
                 onToggleSection={onToggleSection}
                 refinement={refinement}
                 aiSummaries={aiSummaries}
+                insights={insights}
                 canReject={canReject}
                 onAskReject={onReject ? askReject : null}
                 onRegenerate={onRegenerate ? handleRegenerate : null}

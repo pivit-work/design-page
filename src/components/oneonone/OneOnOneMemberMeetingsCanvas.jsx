@@ -576,6 +576,7 @@ function RecordScreen({
   renderRecordingPlayer,
   recordEdit,
   deadlineOf,
+  recordTranslate = null,
 }) {
   const host = hostOf(session, { name: managerName });
   const actions = session.actionItems ?? [];
@@ -622,6 +623,7 @@ function RecordScreen({
         icons={icons}
         baseUrl={baseUrl}
         recordingPlayer={renderRecordingPlayer?.(session)}
+        translate={recordTranslate}
       />
 
       <RecurringPatterns session={session} L={L} icons={icons} baseUrl={baseUrl} />
@@ -829,6 +831,8 @@ export default function OneOnOneMemberMeetingsCanvas({
    * 고치지 않는다(기획 §14-4 열람 전용). 기간 판정은 소비처가 하고, 지났으면 안 넘긴다.
    */
   recordEdit,
+  /** 지난 회의록 «회의록»(AI 미팅 요약)의 [번역] `{ action, notice, session }` (pivit-work PW-4033 · session §7.7.2). 없으면 종전 그대로. */
+  recordTranslate = null,
   /** 액션아이템 마감 배지 `(item) => ({ label, tone })` — 액션 아이템 화면과 같은 배지 (PW-2471). 없으면 마감 칸을 그리지 않는다. */
   deadlineOf,
   /**
@@ -892,6 +896,7 @@ export default function OneOnOneMemberMeetingsCanvas({
           transcription={transcription}
           onBackToList={onBackToList}
           renderRecordingPlayer={renderRecordingPlayer}
+          recordTranslate={recordTranslate}
         />
       ) : screen === 'analysis' ? (
         <AnalysisScreen

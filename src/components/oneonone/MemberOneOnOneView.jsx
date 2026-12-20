@@ -148,6 +148,8 @@ export default function MemberOneOnOneView({
   reportEditor = null,
   reportActions = null,
   reportFeedback = null,
+  /** AI 보고서의 [번역] `{ action, notice }` (pivit-work PW-4033) — MemberReportCard 로 그대로 넘긴다. 없으면 종전 그대로. */
+  reportTranslate = null,
   widget = null,
   /** 「‹ 목록으로」(Figma 17733:20287) — 넘기면 카드 위에 그린다. 진행 중에도 지난 회차 목록으로 갈 수 있게
    *  하고, 목록은 진행 중인 회차를 맨 위에 「현재 진행 중」으로 둔다(`OneOnOnePastSessionList.current`). */
@@ -467,6 +469,7 @@ export default function MemberOneOnOneView({
               upwardFeedbackPrev={upwardFeedbackPrev}
               L={L}
               baseUrl={baseUrl}
+              translate={reportTranslate}
             />
 
             {/* 성장 & 커리어 목표 (Figma 17416:28032) */}

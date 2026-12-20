@@ -133,6 +133,9 @@ export default function LiveGuideCard({
   onGenerate,
   labels: labelsProp,
   baseUrl = '',
+  // 진행 스크립트의 [번역] (pivit-work PW-4033 · 1on1 session §7.7.2) — `{ action, notice }`. action 은 머리 오른쪽 버튼 묶음
+  // 맨 앞, notice 는 머리 바로 아래에 선다. 번역문은 앱이 `guide` 를 바꿔 넘긴다(재생성 횟수는 그대로). 없으면 종전 그대로.
+  translate = null,
 }) {
   const L = useMemo(() => ({ ...DEFAULT_LABELS, ...(labelsProp ?? {}) }), [labelsProp]);
   const stages = guide?.stages ?? [];
@@ -254,6 +257,7 @@ export default function LiveGuideCard({
           )}
           {generated && !loading && (
             <div className="ono-guide-head-right">
+              {translate?.action}
               <Tooltip content={regenLeft <= 0 ? L.regenExhaustedTitle : undefined}>
                 <button
                   type="button"
@@ -278,6 +282,8 @@ export default function LiveGuideCard({
             </div>
           )}
         </div>
+
+        {generated && !loading && translate?.notice}
 
         {/* ── 실패 (§7.5.3) — 전역 오류 페이지로 튕기지 않고 카드 안에서 말한다.
                기존 가이드가 있으면 덮어쓰지 않고 위에 얹기만 한다 (§7.5.2). ── */}

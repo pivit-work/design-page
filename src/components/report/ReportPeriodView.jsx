@@ -1,4 +1,5 @@
 import Icon from '../shared/Icon.jsx';
+import Stack from '../shared/Stack.jsx';
 
 /**
  * ReportPeriodView — 월간·분기·반기·연간 리포트 상세 창의 본문 (pivit-work PW-2399).
@@ -9,7 +10,9 @@ import Icon from '../shared/Icon.jsx';
  * 기간 줄은 요약을 3줄로 자르므로, 끝까지 읽는 자리가 이 창이다. 창 틀은 `ReportViewerModal` 이 갖는다.
  *
  * Props:
- *   report  { title, dateRange, summary, stats: [{ label, value, note }] } — 문구는 소비처가 언어에 맞춰 넘긴다
+ *   report  { title, dateRange, summary, stats: [{ label, value, note }], translate? } — 문구는 소비처가 언어에 맞춰 넘긴다
+ *   report.translate  { action, notice } — AI 요약 [번역] (pivit-work PW-4033). `action` 은 제목 줄 오른쪽 끝, `notice` 는
+ *                     머리 맨 아래(요약 바로 위). 번역문은 앱이 `summary` 를 바꿔 넘긴다. 주지 않으면 종전 그대로
  */
 export default function ReportPeriodView({ report, baseUrl = '' }) {
   const stats = report?.stats ?? [];
@@ -19,7 +22,14 @@ export default function ReportPeriodView({ report, baseUrl = '' }) {
         <div className="tl-weekly-card-inner">
           <div className="tl-weekly-intro">
             <header className="tl-weekly-report-head">
-              <h2 className="tl-weekly-report-title">{report?.title}</h2>
+              {report?.translate?.action ? (
+                <Stack direction="row" gap="md">
+                  <h2 className="tl-weekly-report-title">{report.title}</h2>
+                  {report.translate.action}
+                </Stack>
+              ) : (
+                <h2 className="tl-weekly-report-title">{report?.title}</h2>
+              )}
               {report?.dateRange && (
                 <div className="tl-weekly-report-meta">
                   <span className="tl-weekly-meta-item">
@@ -28,6 +38,7 @@ export default function ReportPeriodView({ report, baseUrl = '' }) {
                   </span>
                 </div>
               )}
+              {report?.translate?.notice}
             </header>
             <p className="tl-weekly-summary">{report?.summary}</p>
           </div>
