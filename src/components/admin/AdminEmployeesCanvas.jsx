@@ -70,7 +70,7 @@ import Spinner from '../shared/Spinner.jsx';
 import Stack from '../shared/Stack.jsx';
 import { NoteText } from '../shared/SharedText.jsx';
 import { resolveKoreanParticles } from '../shared/koreanParticle.js';
-import { won } from '../shared/money.js';
+import { won, seatNum } from '../shared/money.js';
 import { highestFirst, pickOrder } from '../shared/hierarchyPickOrder.js';
 
 /**
@@ -94,12 +94,12 @@ const DEFAULT_LABELS = {
   /** 협의 단가 계약 좌석 안내 (PW-344 ⑤) — **차단이 아니라 과금**이라는 사실을 문구가 밝힌다. */
   contract: {
     seatsLabel: '계약 좌석',
-    seatsValue: (min, max) => (max == null ? `${min}명 이상` : `${min}~${max}명`),
+    seatsValue: (min, max) => (max == null ? `${seatNum(min)}명 이상` : `${seatNum(min)}~${seatNum(max)}명`),
     billedLabel: '청구 좌석',
-    billedValue: (seats) => `${seats}명`,
-    underMinReason: (min) => `(약정 하한 ${min}좌석으로 청구)`,
+    billedValue: (seats) => `${seatNum(seats)}명`,
+    underMinReason: (min) => `(약정 하한 ${seatNum(min)}좌석으로 청구)`,
     overMax: (max, unit) =>
-      `계약 좌석 범위(${max}명)를 초과했습니다. 구성원 추가는 계속 가능하며, 초과분은 ${won(unit)} 단가로 청구되고 영업팀에 통지됩니다.`,
+      `계약 좌석 범위(${seatNum(max)}명)를 초과했습니다. 구성원 추가는 계속 가능하며, 초과분은 ${won(unit)} 단가로 청구되고 영업팀에 통지됩니다.`,
   },
   /**
    * 목록 위 좌석·청구 요약 (admin-spec §3.1·§3.7·§3.7-A). 좌석 증감이 언제 청구되는지를
