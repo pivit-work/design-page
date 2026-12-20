@@ -46,7 +46,7 @@
 .pw-side-panel-root.is-centered {
   justify-content: center;
   align-items: center;
-  padding: 24px calc(24px + var(--pw-modal-avoid-right, 0px)) 24px 24px; /* TODO: token 없음 — 화면 가장자리와 창 사이(modal-shell 과 같은 24) */
+  padding: var(--spacing-3xl) calc(var(--spacing-3xl) + var(--pw-modal-avoid-right, 0px)) var(--spacing-3xl) var(--spacing-3xl); /* 화면 가장자리와 창 사이(modal-shell 과 같은 24) */
 }
 .pw-side-panel.is-centered {
   height: auto;

@@ -2049,16 +2049,16 @@ export default function AdminInviteModal({
                     />
                     {r.ai === 'pending' && r.aiAlt && ai?.labels?.alt && (
                       <span className="admin-inv-hint">
-                        <button
-                          type="button"
-                          className="admin-kit-link"
-                          style={{ maxWidth: '100%', textAlign: 'left', overflowWrap: 'anywhere' }}
+                        <Button
+                          className="admin-kit-link is-shrink"
                           disabled={sending}
                           onClick={() => aiSwapName(r.key)}
                           data-testid="admin-invite-ai-alt"
                         >
-                          {fmt(ai.labels.alt, { name: r.aiAlt.name, source: r.aiAlt.source })}
-                        </button>
+                          <span style={{ display: 'block', textAlign: 'left', overflowWrap: 'anywhere' }}>
+                            {fmt(ai.labels.alt, { name: r.aiAlt.name, source: r.aiAlt.source })}
+                          </span>
+                        </Button>
                       </span>
                     )}
                   </div>
