@@ -709,6 +709,11 @@ function sendFailureBanner(e, labels) {
   return code === 'SEAT_LIMIT_EXCEEDED' ? labels.seatNone : labels.sendError;
 }
 
+/** AI 사람 카드 → 바깥(`ai.onLeft` · `ai.onHeld`)에 돌려줄 사람 */
+const aiPersonOf = (r) => ({
+  name: r.name, email: r.email, teamId: r.primaryTeamId || r.teamIds[0] || null, source: r.aiSource ?? '', alt: r.aiAlt ?? null,
+});
+
 export default function AdminInviteModal({
   open = false,
   onClose,
@@ -1005,6 +1010,11 @@ export default function AdminInviteModal({
   useEffect(() => {
     if (aiSeen.size > 0) aiOnTaken?.([...aiSeen]);
   }, [aiSeen, aiOnTaken]);
+  /* 창을 연 채 화면이 사라질 수 있다(브라우저 뒤로 가기) — 지금 확인 안 한 사람을 늘 바깥에 알려 둔다 (PW-3956) */
+  const aiOnHeld = ai?.onHeld;
+  useEffect(() => {
+    aiOnHeld?.(rows.filter((r) => r.ai === 'pending').map(aiPersonOf));
+  }, [rows, aiOnHeld]);
   const aiConfirm = (key) => setRows((rs) => rs.map((r) => (r.key === key && r.ai === 'pending' ? { ...r, ai: 'done' } : r)));
   /* PW-3956 E4 — `다른 값`을 누르면 이름을 맞바꾼다. 어느 쪽이 맞는지는 아직 ✓ 로 확인한다(노랑 그대로) */
   const aiSwapName = (key) => setRows((rs) => rs.map((r) => (r.key === key && r.aiAlt
@@ -1223,9 +1233,7 @@ export default function AdminInviteModal({
   const close = () => {
     // 0명이어도 알린다 — 하나씩 뺀 사람이 바깥에서 되살아나지 않게
     if (ai?.onLeft) {
-      ai.onLeft(aiLeft.map((r) => ({
-        name: r.name, email: r.email, teamId: r.primaryTeamId || r.teamIds[0] || null, source: r.aiSource ?? '', alt: r.aiAlt ?? null,
-      })));
+      ai.onLeft(aiLeft.map(aiPersonOf));
     }
     onClose?.();
   };
