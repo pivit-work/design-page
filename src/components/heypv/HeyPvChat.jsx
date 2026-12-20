@@ -18,6 +18,8 @@ import useDismissLayer from '../shared/useDismissLayer.js';
  *     turn.hidden — 10초가 지나 secret 값을 «가려짐»으로 · [다시 보기]는 onReveal(turn.id)
  *     PALBIT 웹 화면으로 넘어가는 [{화면}에서 보기]는 카드에 두지 않는다(spec CA41 ② · PW-4021)
  *   listening: null | { transcript }  — 듣기 창(§2-2)
+ *   getListeningLevel — 듣는 동안 마이크 소리 크기(0~1)를 돌려주는 함수. 주면 파형이 그 크기를 따라 움직인다(없으면 늘 같은 움직임)
+ *   speaking · onStopSpeaking — 답을 소리로 읽는 동안 아래 줄 위에 [그만 읽기]
  *   verify: null | { state: 'ask' | 'checking' | 'no_passkey' } — 얼굴 확인 창(§2-3 · E21)
  *     onVerify · onVerifyCancel · onRegisterPasskey
  *   typeOpen · draft — 글자 입력 칸
@@ -35,6 +37,7 @@ export const HEY_PV_CHAT_DEFAULT_LABELS = {
   asOf: '기준',
   listening: '듣고 있습니다',
   stopListening: '그만 듣기',
+  stopSpeaking: '그만 읽기',
   typeAria: '글자로 묻기',
   typePlaceholder: '글자로 물어보기',
   ask: '묻기',
@@ -74,15 +77,42 @@ function BackIcon() {
   );
 }
 
-/** 소리 파형 — 움직임을 줄이는 설정이면 멈춘 막대(시연판 .wave 자리). */
-function Wave() {
-  const bars = [10, 22, 34, 18, 40, 26, 14, 30, 20, 36, 16, 24];
+const WAVE_BARS = [10, 22, 34, 18, 40, 26, 14, 30, 20, 36, 16, 24];
+
+/** 마이크 소리 크기(0~1)에 맞춘 막대 하나의 세로 배율 — 조용하면 납작(0.15), 크게 말하면 원래 높이까지. 막대마다 조금씩 엇갈리게 흔든다. */
+export function waveScale(level, i, t) {
+  const lv = Math.max(0, Math.min(1, Number(level) || 0));
+  const wobble = 0.75 + 0.25 * Math.sin(t / 90 + i * 1.7);
+  return 0.15 + 0.85 * lv * wobble;
+}
+
+/** 소리 파형 — getLevel 을 주면 마이크 소리 크기를 따라, 없으면 늘 같은 움직임. 움직임을 줄이는 설정이면 늘 같은 움직임만 멈춘다(시연판 .wave 자리). */
+function Wave({ getLevel }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!getLevel || typeof requestAnimationFrame !== 'function') return undefined;
+    let raf = 0;
+    const tick = (t) => {
+      const bars = ref.current ? ref.current.querySelectorAll('i') : [];
+      const level = getLevel();
+      bars.forEach((b, i) => {
+        b.style.transform = `scaleY(${waveScale(level, i, t).toFixed(3)})`;
+      });
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [getLevel]);
   return (
-    <div aria-hidden="true" data-testid="heypv-wave" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--spacing-xs)', height: 64 }}>
-      {bars.map((h, i) => (
+    <div ref={ref} aria-hidden="true" data-testid="heypv-wave" data-live={getLevel ? 'level' : undefined} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 'var(--spacing-xs)', height: 64 }}>
+      {WAVE_BARS.map((h, i) => (
         <i
           key={i}
-          style={{ width: 4, height: h, borderRadius: 2, background: 'var(--text-primary)', opacity: 0.7, animation: `heypv-wave 1s ease-in-out ${i * 0.08}s infinite alternate` }}
+          style={
+            getLevel
+              ? { width: 4, height: h, borderRadius: 2, background: 'var(--text-primary)', opacity: 0.7, transform: 'scaleY(0.15)', transition: 'transform 80ms linear' }
+              : { width: 4, height: h, borderRadius: 2, background: 'var(--text-primary)', opacity: 0.7, animation: `heypv-wave 1s ease-in-out ${i * 0.08}s infinite alternate` }
+          }
         />
       ))}
       <style>{'@keyframes heypv-wave{from{transform:scaleY(.4)}to{transform:scaleY(1)}}@media (prefers-reduced-motion:reduce){[data-testid="heypv-wave"]>i{animation:none!important}}'}</style>
@@ -256,6 +286,8 @@ export default function HeyPvChat({
   labels: labelsIn = {},
   turns = [],
   listening = null,
+  getListeningLevel,
+  speaking = false,
   verify = null,
   typeOpen = false,
   draft = '',
@@ -267,6 +299,7 @@ export default function HeyPvChat({
   onBack = () => {},
   onSpeak = () => {},
   onStopListening = () => {},
+  onStopSpeaking = () => {},
   onOpenType = () => {},
   onCloseType = () => {},
   onDraftChange = () => {},
@@ -353,6 +386,11 @@ export default function HeyPvChat({
             <Button variant="primary" type="submit" disabled={!draft.trim()}>{labels.ask}</Button>
           </form>
         )}
+        {speaking && !listening && (
+          <div data-testid="heypv-speaking" style={{ display: 'flex', justifyContent: 'center', marginBottom: 'var(--spacing-md)' }}>
+            <Button variant="ghost" onClick={onStopSpeaking}>{labels.stopSpeaking}</Button>
+          </div>
+        )}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center' }}>
           <span style={{ justifySelf: 'start' }}>
             <Button variant="ghost" aria-label={labels.typeAria} onClick={onOpenType} style={FOOT_BTN}>
@@ -370,7 +408,7 @@ export default function HeyPvChat({
       {listening && (
         <div data-testid="heypv-listening" role="dialog" aria-label={labels.listening} style={{ position: 'absolute', inset: 0, zIndex: 8, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', background: SCRIM }}>
           <div style={{ padding: 'var(--spacing-2xl) var(--spacing-2xl) var(--spacing-3xl)', borderRadius: '22px 22px 0 0', borderTop: '1px solid var(--border-secondary)', background: 'var(--bg-secondary)' }}>
-            <Wave />
+            <Wave getLevel={getListeningLevel} />
             <p data-testid="heypv-listening-text" style={{ margin: '0 0 var(--spacing-md)', minHeight: 29, textAlign: 'center', fontSize: 'var(--font-size-text-lg)', fontWeight: 600 }}>
               {listening.transcript || labels.listening}
             </p>
