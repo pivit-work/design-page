@@ -150,7 +150,7 @@ export default function TimelineWeeklyView({
 
         <div className="tl-weekly-intro">
           <header className="tl-weekly-report-head">
-            <h2 className="tl-weekly-report-title">AI Weekly Report</h2>
+            <h2 className="tl-weekly-report-title">AI 주간 리포트</h2>
             <div className="tl-weekly-report-meta">
               <span className="tl-weekly-meta-item">
                 <Icon src="/icons/calendar.svg" size={14} color="var(--text-tertiary)" baseUrl={baseUrl} />
