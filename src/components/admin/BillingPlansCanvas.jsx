@@ -21,7 +21,7 @@ import { billingReadableHeads } from './kit/billingReadableHeads.jsx';
 import { noticeSentences } from './kit/noticeSentences.js';
 import { BILLING_PAGE_WIDTH } from './kit/billingPageWidth.js';
 import { failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
-import { won, moneyHidden } from '../shared/money.js';
+import { won, moneyHidden, seatNum } from '../shared/money.js';
 import { resolveKoreanParticles as kp } from '../shared/koreanParticle.js';
 
 // ─────────────────────────────────────────────────────────────
@@ -111,9 +111,9 @@ const DEFAULT_LABELS = {
   seatDecreaseAria: '좌석 감소',
   seatIncreaseAria: '좌석 증가',
   seatUnit: '명',
-  currentActiveSeats: (n) => `현재 재직 구성원 ${n}명`,
-  seatDelta: (sel, diff) => `· 선택 ${sel}명 (${diff > 0 ? '+' : ''}${diff})`,
-  matchActiveSeats: (n) => `재직 인원(${n}명)으로 맞추기`,
+  currentActiveSeats: (n) => `현재 재직 구성원 ${seatNum(n)}명`,
+  seatDelta: (sel, diff) => `· 선택 ${seatNum(sel)}명 (${diff > 0 ? '+' : ''}${seatNum(diff)})`,
+  matchActiveSeats: (n) => `재직 인원(${seatNum(n)}명)으로 맞추기`,
   prorationPre: '위 좌석 수는 ',
   prorationStrong1: '예상 비용 미리보기',
   prorationMid: '입니다. 실제 청구는 ',
@@ -122,20 +122,20 @@ const DEFAULT_LABELS = {
   manageMembers: '구성원 관리',
   estimateTitle: '예상 청구액',
   estimateTitleUpgrade: (label) => `${label} 업그레이드 시 예상 청구액`,
-  estimateSubnote: (seats) => `(선택 ${seats}명 기준 미리보기 · 실제 청구는 재직 좌석 · 확정 단가)`,
+  estimateSubnote: (seats) => `(선택 ${seatNum(seats)}명 기준 미리보기 · 실제 청구는 재직 좌석 · 확정 단가)`,
   // 새 결제(pivit-work PW-3731 · spec-billing §2.2-C) — 스테퍼가 결제할 좌석 수일 때의 문구. Monthly 는 (5-1)
-  estimateSubnotePick: (seats) => `(고른 좌석 ${seats}석 기준 · 확정 단가)`,
+  estimateSubnotePick: (seats) => `(고른 좌석 ${seatNum(seats)}석 기준 · 확정 단가)`,
   seatTooltipPickMonthly: '결제할 좌석(인원) 수입니다. 기본값은 현재 재직 구성원 수이며 직접 조정할 수 있습니다.',
   seatPickStrongMonthly: '고른 좌석 수만큼 첫 달 요금을 결제합니다',
   seatPickRestMonthly: ' · 첫 결제 주기에는 이 인원까지 추가 결제가 없고, 다음 결제부터는 결제일 인원으로 다시 셉니다. 결제 화면에서도 바꿀 수 있습니다.',
   seatTooltipPick: '연간으로 결제할 좌석 수입니다. 처음 값은 등록 좌석(재직 · 수습 구성원 + 자리를 잡아 둔 이메일 초대) 수이며 그 아래로는 고를 수 없습니다. 고른 좌석 수만큼 1년분을 결제하고, 남는 좌석은 빈 자리로 두어 새 입사자가 추가 결제 없이 씁니다.',
-  registeredSeatsLine: (n) => `등록 좌석 ${n}석`,
-  matchRegisteredSeats: (n) => `등록 좌석(${n}석)으로 맞추기`,
-  seatFloorNote: (n) => `등록 좌석 ${n}석 아래로는 고를 수 없습니다`,
+  registeredSeatsLine: (n) => `등록 좌석 ${seatNum(n)}석`,
+  matchRegisteredSeats: (n) => `등록 좌석(${seatNum(n)}석)으로 맞추기`,
+  seatFloorNote: (n) => `등록 좌석 ${seatNum(n)}석 아래로는 고를 수 없습니다`,
   seatPickStrong: '고른 좌석 수만큼 연간 결제합니다',
   seatPickRest: ' · 남는 좌석은 빈 자리로 두고 새 입사자가 추가 결제 없이 씁니다',
   estimateLineItem: (seats, unit, months = 1) =>
-    `${seats}좌석 × ${won(unit)} / 좌석 / 월${months > 1 ? ` × ${months}개월` : ''}`,
+    `${seatNum(seats)}좌석 × ${won(unit)} / 좌석 / 월${months > 1 ? ` × ${months}개월` : ''}`,
   vatLabel: '부가세 (10%)',
   monthlyTotalLabel: '월 예상 합계',
   // 연간은 1년분을 선결제한다 — 합계도 1년분이다 (PW-757, 결제하기 화면 합계와 같은 금액).
@@ -143,13 +143,13 @@ const DEFAULT_LABELS = {
   annualEstimateNote: '연간 체감 단가 적용 기준: 연 35% 할인(확정)',
   // 협의 단가 견적의 예상 청구액 (PW-1620 · screen-billing-plans §2 「협의 단가 좌석 라인」·§7)
   estimateQuoteLineItem: (seats, unit, months = 1) =>
-    `${seats}좌석 × ${won(unit)} / 좌석 / 월${months > 1 ? ` × ${months}개월` : ''} · 협의 단가`,
+    `${seatNum(seats)}좌석 × ${won(unit)} / 좌석 / 월${months > 1 ? ` × ${months}개월` : ''} · 협의 단가`,
   estimateOverageLineItem: (seats, unit, months = 1) =>
-    `계약 범위 초과 ${seats}좌석 × ${won(unit)} / 좌석 / 월${months > 1 ? ` × ${months}개월` : ''}`,
+    `계약 범위 초과 ${seatNum(seats)}좌석 × ${won(unit)} / 좌석 / 월${months > 1 ? ` × ${months}개월` : ''}`,
   // 계약에 넣은 Hey, PV (pivit-work PW-3786) — 좌석 줄과 따로 한 줄
   estimateHeyPvLineItem: (monthly, months = 1) =>
     `Hey, PV 월 ${won(monthly)}${months > 1 ? ` × ${months}개월` : ''}`,
-  estimateMinSeatsNote: (min) => `약정 최소 좌석 ${min}명 기준으로 청구됩니다.`,
+  estimateMinSeatsNote: (min) => `약정 최소 좌석 ${seatNum(min)}명 기준으로 청구됩니다.`,
   estimateQuoteLoading: '협의 단가로 계산하는 중입니다…',
   estimateQuoteFailed: '예상 청구액을 불러오지 못했습니다.',
   estimateQuoteRetry: '다시 시도',
@@ -170,7 +170,7 @@ const DEFAULT_LABELS = {
   // 주기 변경 예약(pivit-work PW-3509 · plans §2-D · §4) — 앱이 `cycleReservedNote` · `confirmReservedCancel` 를
   // `(reservedInterval: 'monthly'|'annual') => string` 로 넘긴다(토글 옆 한 줄 · 확인 창 끝 «예약 취소» 줄). 안 넘기면 그리지 않는다.
   seatOverLimitTitle: '좌석 한도 초과 안내',
-  seatOverLimitPre: (seats, limit) => `현재 활성 구성원(${seats}명)이 Free 한도(${limit}명)를 초과합니다. 다운그레이드 후 `,
+  seatOverLimitPre: (seats, limit) => `현재 활성 구성원(${seatNum(seats)}명)이 Free 한도(${seatNum(limit)}명)를 초과합니다. 다운그레이드 후 `,
   seatOverLimitStrong: '신규 구성원 추가가 차단',
   seatOverLimitPost: '되며, 기존 구성원은 유지됩니다.',
   seatOverLimitConfirm: '위 내용을 확인했습니다.',
@@ -199,7 +199,7 @@ const DEFAULT_LABELS = {
   currentPlanUnknown: '',
   // 수락된 계약의 상한을 지금 활성 구성원이 넘었을 때(screen-billing-plans §2).
   contractOverMaxNotice: (max, price) =>
-    `계약 좌석 범위(${max}명)를 초과했습니다. 초과분은 ${won(price)} 단가로 청구되며 영업팀에 통지됩니다.`,
+    `계약 좌석 범위(${seatNum(max)}명)를 초과했습니다. 초과분은 ${won(price)} 단가로 청구되며 영업팀에 통지됩니다.`,
 
   // ── 협의 단가 견적 (PW-344) ──────────────────────────────
   quoteExpiredTitle: '견적이 만료되었습니다',
@@ -218,8 +218,8 @@ const DEFAULT_LABELS = {
   quoteNegotiatedTag: '협의 단가 적용',
   quoteContractSeats: '계약 좌석',
   quoteContractSeatsValue: (min, max) =>
-    max == null ? `${min}명 이상` : `${min}~${max}명`,
-  quoteMinSeatsNote: (min) => `최소 ${min}명은 청구 하한`,
+    max == null ? `${seatNum(min)}명 이상` : `${seatNum(min)}~${seatNum(max)}명`,
+  quoteMinSeatsNote: (min) => `최소 ${seatNum(min)}명은 청구 하한`,
   quoteContractPeriod: '계약 기간',
   quoteContractPeriodNote: '종료 시 동일 단가 자동 갱신',
   quoteInterval: '청구 주기',
@@ -236,11 +236,11 @@ const DEFAULT_LABELS = {
   quoteHeyPvOpensNote: '동의하신 날부터 대표 앱 Hey, PV 가 열립니다. 월 금액은 다음 계약 기간부터 청구됩니다.',
   quoteHeyPvClosesNote: (date) => `Hey, PV 는 다음 계약 기간 시작일(${date})에 닫힙니다.`,
   quoteOverMaxNotice: (max, price) =>
-    `계약 좌석 범위(${max}명)를 초과했습니다. 구성원 추가는 차단되지 않으며, 초과분은 ${won(price)} 단가로 청구되고 영업팀에 통지됩니다.`,
+    `계약 좌석 범위(${seatNum(max)}명)를 초과했습니다. 구성원 추가는 차단되지 않으며, 초과분은 ${won(price)} 단가로 청구되고 영업팀에 통지됩니다.`,
   quoteRenewalNote:
     '동의하면 다음 계약 기간부터 위 조건이 적용됩니다. 현재 기간에는 소급되지 않습니다.',
   quotePayNote: (seats) =>
-    `결제 시 ${seats}좌석 기준으로 청구됩니다. 결제 전까지 유료 기능은 열리지 않습니다.`,
+    `결제 시 ${seatNum(seats)}좌석 기준으로 청구됩니다. 결제 전까지 유료 기능은 열리지 않습니다.`,
   quotePayCta: '결제하기',
   quoteAcceptRenewalCta: '갱신 조건에 동의',
   // 즉시 해지·환불이 끝나지 않은 동안 (pivit-work PW-2476 · screen-billing-plans §2 «갱신 견적» 행)
@@ -258,7 +258,7 @@ const DEFAULT_LABELS = {
   addonDesc: '전자결재 · 워크플로우 + 휴가 · 연차: 함께 켜고 함께 끕니다',
   addonPrice: (price) => `좌석당 ${won(price)} / 월`,
   addonAnnualDiscount: '연 30% 할인',
-  addonSeatsNote: (n) => `좌석 수는 요금제와 같습니다 · 지금 ${n}좌석`,
+  addonSeatsNote: (n) => `좌석 수는 요금제와 같습니다 · 지금 ${seatNum(n)}좌석`,
   addonBadgeTrial: (date) => `체험 중 · ${date}까지`,
   addonBadgeActive: '사용 중',
   addonBadgeCancelScheduled: (date) => `해지 예정 · ${date}까지`,
@@ -285,12 +285,12 @@ const DEFAULT_LABELS = {
   addonBuyLoadFailed: '결제 금액을 불러오지 못했습니다',
   addonBuyTodayLabel: '오늘 결제',
   addonBuyTodayDetail: (lastDay, days, periodDays, seats, unit, months = 1) =>
-    `오늘 ~ ${lastDay} ${days}일분 · ${seats}좌석 × ${won(unit)}${months > 1 ? ` × ${months}개월` : ''} × ${days}/${periodDays}일`,
+    `오늘 ~ ${lastDay} ${days}일분 · ${seatNum(seats)}좌석 × ${won(unit)}${months > 1 ? ` × ${months}개월` : ''} × ${days}/${periodDays}일`,
   addonBuyVat: (vat) => `부가세 ${won(vat)}`,
   addonBuyCarry: '다음 청구일에 함께 청구됩니다',
   addonBuyNextLabel: (date) => `${date}부터 매 주기`,
   addonBuyNextDetail: (seats, unit, months = 1) =>
-    `${seats}좌석 × ${won(unit)}${months > 1 ? ` × ${months}개월` : ''} · 지금 좌석 기준 예상 · 부가세 별도`,
+    `${seatNum(seats)}좌석 × ${won(unit)}${months > 1 ? ` × ${months}개월` : ''} · 지금 좌석 기준 예상 · 부가세 별도`,
   addonBuyCardLabel: '결제 카드',
   addonBuyCard: (brand, last4) => `${brand ?? ''} ···· ${last4}`,
   addonBuyCancelNote: '언제든 해지할 수 있고, 해지하면 이번 청구 기간 끝까지 쓸 수 있습니다',

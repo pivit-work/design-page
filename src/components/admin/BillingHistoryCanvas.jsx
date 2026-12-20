@@ -10,7 +10,7 @@ import { FrameTable, NoticeLines, Panel, StatStrip } from '../frames/index.js';
 import { BillingPage, BillingPageHead } from './kit/BillingSurface.jsx';
 import { billingReadableHeads } from './kit/billingReadableHeads.jsx';
 import { BILLING_PAGE_WIDTH } from './kit/billingPageWidth.js';
-import { won } from '../shared/money.js';
+import { won, seatNum } from '../shared/money.js';
 import { BadgeCap, HeadInfo } from '../shared/RowBadgeCap.jsx';
 
 // ─────────────────────────────────────────────────────────────
@@ -142,7 +142,7 @@ const DEFAULT_LABELS = {
     status: '상태',
     receipt: '영수증',
   },
-  seatsUnit: (n) => `${n}명`,
+  seatsUnit: (n) => `${seatNum(n)}명`,
   receiptButton: '영수증',
   receiptDownloading: '다운로드 중…',
   pgReceiptLink: '카드사 전표',

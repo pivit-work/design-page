@@ -5,6 +5,7 @@ import { AlertTriangleGlyph, InfoGlyph } from '../shared/lineIcons.jsx';
 import { Panel, SaveBar } from '../frames/index.js';
 import { BillingCheckoutSteps, BillingNotice, BillingPage, BillingPageHead } from './kit/BillingSurface.jsx';
 import { BILLING_PAGE_WIDTH } from './kit/billingPageWidth.js';
+import { seatNum } from '../shared/money.js';
 
 // ─────────────────────────────────────────────────────────────
 // 결제·구독 — 청구 정보 (BillingSettingsCanvas)  /admin/billing/settings
@@ -54,7 +55,7 @@ const DEFAULT_LABELS = {
   checkoutSteps: ['플랜 선택', '청구 정보', '카드 등록·결제'],
   checkoutBannerTitle: (t) => `${t.planLabel} · ${t.intervalLabel} 결제를 위해 청구 정보를 입력해 주세요.`,
   checkoutBannerDesc: (t) =>
-    `등록 구성원 ${t.seats}명 기준 · 저장하면 바로 카드 등록·결제 단계로 넘어갑니다. 사업자명·사업자등록번호는 필수입니다.`,
+    `등록 구성원 ${seatNum(t.seats)}명 기준 · 저장하면 바로 카드 등록·결제 단계로 넘어갑니다. 사업자명·사업자등록번호는 필수입니다.`,
   // 결제 대상(고른 요금제)이 사라졌다 — 30분 경과 등
   checkoutTargetLostTitle: '결제할 요금제 정보가 만료되었습니다.',
   checkoutTargetLostDesc: '저장한 뒤 요금제를 다시 고르면 결제로 이어집니다. 사업자명·사업자등록번호는 필수입니다.',

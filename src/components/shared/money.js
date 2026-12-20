@@ -16,3 +16,8 @@ export function won(n) {
 export function moneyHidden() {
   return formatter != null;
 }
+
+/** 좌석 · 인원 수 표기 — 네 자리부터 쉼표(«1,600석» · pivit-work PW-3632). 숫자가 아니면 받은 그대로 둔다. */
+export function seatNum(n) {
+  return typeof n === 'number' && Number.isFinite(n) ? n.toLocaleString('ko-KR') : n;
+}

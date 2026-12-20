@@ -12,7 +12,7 @@ import Spinner from '../shared/Spinner.jsx';
 import Button from '../shared/Button.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import ConfirmModal from '../shared/ConfirmModal.jsx';
-import { won } from '../shared/money.js';
+import { won, seatNum } from '../shared/money.js';
 import { resolveKoreanParticles as kp } from '../shared/koreanParticle.js';
 
 // ─────────────────────────────────────────────────────────────
@@ -48,7 +48,7 @@ const DEFAULT_LABELS = {
 
   successTitleRenewal: '구독이 재활성화되었습니다',
   successTitleNew: '구독이 시작되었습니다',
-  successSummary: (planLabel, seats, total) => `${planLabel} · ${seats}좌석 · ${won(total)} 결제 완료`,
+  successSummary: (planLabel, seats, total) => `${planLabel} · ${seatNum(seats)}좌석 · ${won(total)} 결제 완료`,
   successReconciled: ' · 결제되지 않은 청구서 결제 완료 · 오늘이 새 청구일입니다',
   successReceiptNote: '영수증(카드매출전표)은 결제 완료 후 청구 내역에서 다운로드할 수 있습니다.',
   successGoOverview: '구독 현황으로',
@@ -57,16 +57,16 @@ const DEFAULT_LABELS = {
 
   orderSummary: '주문 요약',
   seatPriceLine: (planLabel, unitPrice) => `${planLabel} · 좌석당 ${won(unitPrice)} / 월`,
-  registeredSeats: (n) => `등록 구성원 ${n}좌석`,
+  registeredSeats: (n) => `등록 구성원 ${seatNum(n)}좌석`,
   // 새 결제 좌석 스테퍼 (pivit-work PW-3731 · checkout §2 «결제 좌석 수» · §4 [카드 등록·결제]) — Monthly 는 월간 새 결제
   seatDecreaseAria: '좌석 감소',
   seatIncreaseAria: '좌석 증가',
   seatPickAria: '결제 좌석 수',
   seatPickUnit: '좌석',
-  seatFloorNote: (n) => `등록 좌석 ${n}석 아래로는 고를 수 없습니다`,
+  seatFloorNote: (n) => `등록 좌석 ${seatNum(n)}석 아래로는 고를 수 없습니다`,
   seatPickHint: '고른 좌석 수만큼 연간 결제합니다 · 남는 좌석은 빈 자리로 두고 새 입사자가 추가 결제 없이 씁니다',
   seatPickHintMonthly: '고른 좌석 수만큼 첫 달 요금을 결제합니다 · 첫 결제 주기에는 이 인원까지 추가 결제가 없고, 다음 결제부터는 결제일 인원으로 다시 셉니다',
-  seatAdjusted: (n) => `등록 좌석이 ${n}석으로 늘어 좌석 수를 맞췄습니다`,
+  seatAdjusted: (n) => `등록 좌석이 ${seatNum(n)}석으로 늘어 좌석 수를 맞췄습니다`,
   subtotal: '소계',
   vat: (rate) => `부가세 (${Math.round(rate * 100)}%)`,
   payNow: '지금 결제',
@@ -75,8 +75,8 @@ const DEFAULT_LABELS = {
   intervalNoteMonthly: '월간 결제: 1개월분을 선결제하며, 다음 청구일부터 매월 자동 결제됩니다.',
   seatBasisNote: '금액은 결제일 기준 활성 좌석 수로 산정됩니다.',
   // 새 결제 — 고른 좌석 n. min 은 협의 견적의 약정 최소 좌석(없으면 null)
-  seatBasisPickAnnual: (n, min) => `금액은 고른 좌석 ${n}석으로 산정됩니다. 갱신 때는 갱신일 등록 좌석으로 다시 ${min == null ? '셉니다.' : `세되, 약정 최소 좌석(${min}명) 아래로는 내려가지 않습니다.`}`,
-  seatBasisPickMonthly: (n, min) => `금액은 고른 좌석 ${n}석으로 산정됩니다. 다음 결제부터는 결제일 등록 좌석으로 다시 ${min == null ? '셉니다.' : `세되, 약정 최소 좌석(${min}명) 아래로는 내려가지 않습니다.`}`,
+  seatBasisPickAnnual: (n, min) => `금액은 고른 좌석 ${seatNum(n)}석으로 산정됩니다. 갱신 때는 갱신일 등록 좌석으로 다시 ${min == null ? '셉니다.' : `세되, 약정 최소 좌석(${seatNum(min)}명) 아래로는 내려가지 않습니다.`}`,
+  seatBasisPickMonthly: (n, min) => `금액은 고른 좌석 ${seatNum(n)}석으로 산정됩니다. 다음 결제부터는 결제일 등록 좌석으로 다시 ${min == null ? '셉니다.' : `세되, 약정 최소 좌석(${seatNum(min)}명) 아래로는 내려가지 않습니다.`}`,
 
   billingInfo: '청구 정보',
   billingInfoDisplay: (companyName, bizRegNo) => `${companyName} · ${bizRegNo}`,
@@ -173,17 +173,17 @@ const DEFAULT_LABELS = {
   // ── 협의 단가 (PW-344 ④) ────────────────────────────────
   negotiatedTag: '협의 단가 적용',
   negotiatedContract: (start, end, min, max, validUntil) =>
-    `계약 기간 ${start} ~ ${end} · 계약 좌석 ${max == null ? `${min}명 이상` : `${min}~${max}명`} · 견적 유효기간 ${validUntil}`,
-  negotiatedMinSeatsNote: (min) => `약정 최소 좌석 ${min}명 기준으로 청구됩니다.`,
+    `계약 기간 ${start} ~ ${end} · 계약 좌석 ${max == null ? `${seatNum(min)}명 이상` : `${seatNum(min)}~${seatNum(max)}명`} · 견적 유효기간 ${validUntil}`,
+  negotiatedMinSeatsNote: (min) => `약정 최소 좌석 ${seatNum(min)}명 기준으로 청구됩니다.`,
   // PW-2473 — 계약 요약의 녹음 «좌석당 월 {n}시간». 요금제 기본값보다 크면 «계약으로 늘린 시간»을 덧붙인다.
   negotiatedRecording: (hours, extended) =>
     `녹음 좌석당 월 ${hours}시간${extended ? ' · 계약으로 늘린 시간' : ''}`,
-  negotiatedOverageLine: (seats, unit) => `계약 범위 초과 ${seats}좌석 × ${won(unit)}`,
+  negotiatedOverageLine: (seats, unit) => `계약 범위 초과 ${seatNum(seats)}좌석 × ${won(unit)}`,
   // 계약에 넣은 Hey, PV (pivit-work PW-3786) — 계약 요약 한 줄 · 결제 금액의 좌석과 따로 한 줄
   negotiatedHeyPv: (monthly) => `Hey, PV 포함 · 월 ${won(monthly)}(부가세 별도)`,
   heyPvLine: (monthly, months) => `Hey, PV 월 ${won(monthly)}${months > 1 ? ` × ${months}개월` : ''}`,
   negotiatedSeatBasisNote: (min) =>
-    `금액은 결제일 기준 활성 좌석 수로 산정하되, 약정 최소 좌석(${min}명) 아래로는 내려가지 않습니다.`,
+    `금액은 결제일 기준 활성 좌석 수로 산정하되, 약정 최소 좌석(${seatNum(min)}명) 아래로는 내려가지 않습니다.`,
   negotiatedSuccessNote: ' · 협의 단가 적용',
   // 베타 출시 혜택 (pivit-work PW-2360 · spec-billing §2.7.3-A 4 · screen-billing-checkout «(출시 혜택)» 행)
   launchBenefitTag: (until) => `베타 출시 혜택 · ${until}까지 월간도 연간 단가`,
@@ -203,7 +203,7 @@ const DEFAULT_LABELS = {
   // 변경된 견적의 새 조건 요약 (screen-billing-checkout.policy.md 「견적 변경 재확인 카드」).
   quoteNewTermsTitle: '새 조건',
   quoteNewTerms: (seatPrice, min, max, validUntil) =>
-    `좌석당 ${won(seatPrice)} / 월 · 계약 좌석 ${max == null ? `${min}명 이상` : `${min}~${max}명`} · 견적 유효기간 ${validUntil}`,
+    `좌석당 ${won(seatPrice)} / 월 · 계약 좌석 ${max == null ? `${seatNum(min)}명 이상` : `${seatNum(min)}~${seatNum(max)}명`} · 견적 유효기간 ${validUntil}`,
   quoteRetryWithNewTerms: '새 조건으로 다시 결제',
   quoteContactSales: '영업팀 문의',
 
@@ -218,7 +218,7 @@ const DEFAULT_LABELS = {
     <>첫 결제 후 {day}일까지 구성원을 추가하면 <b style={{ color: T.text }}>남은 기간분이 즉시 추가 청구</b>됩니다(일할). 2주기부터는 다음 청구일에 반영됩니다.</>
   ),
   firstCycleNotePick: (day, n) => (
-    <>첫 결제 주기(다음 달 {day}일 전까지)에는 구성원 <b style={{ color: T.text }}>{n}명까지 추가 결제가 없고</b>, 넘는 인원만 남은 기간분이 즉시 추가 청구됩니다(일할). 2주기부터는 다음 청구일에 반영됩니다.</>
+    <>첫 결제 주기(다음 달 {day}일 전까지)에는 구성원 <b style={{ color: T.text }}>{seatNum(n)}명까지 추가 결제가 없고</b>, 넘는 인원만 남은 기간분이 즉시 추가 청구됩니다(일할). 2주기부터는 다음 청구일에 반영됩니다.</>
   ),
 
   // ── 결제 조건 요약 (법무 D2 · D25-8 · screen-billing-checkout §2) ──
@@ -231,11 +231,11 @@ const DEFAULT_LABELS = {
     `오늘 ${won(total)}이 결제되고, 이후 매년 ${month}월 ${day}일에 자동 결제됩니다(그 날짜가 없는 해는 말일).`,
   termsAmount: '매 결제 금액은 결제일의 활성 구성원 수 × 좌석 단가입니다. 구성원이 늘면 금액이 늘어납니다.',
   termsAmountNegotiated: (min) =>
-    `매 결제 금액은 결제일의 활성 구성원 수 × 좌석 단가입니다. 약정 최소 좌석(${min}명) 아래로는 내려가지 않습니다.`,
+    `매 결제 금액은 결제일의 활성 구성원 수 × 좌석 단가입니다. 약정 최소 좌석(${seatNum(min)}명) 아래로는 내려가지 않습니다.`,
   termsAmountHeyPv: (monthly) => `Hey, PV 월 ${won(monthly)}(부가세 별도)은 좌석 수와 상관없이 매 결제에 더해집니다(연간은 12개월분).`,
-  termsAmountPickAnnual: (n, min) => `오늘 금액은 고른 좌석 ${n}석 × 좌석 단가 × 12개월이고, 갱신 금액은 갱신일의 활성 구성원 수 × 좌석 단가입니다.${min == null ? '' : ` 약정 최소 좌석(${min}명) 아래로는 내려가지 않습니다.`}`,
-  termsAmountPickMonthly: (n, min) => `오늘 금액은 고른 좌석 ${n}석 × 좌석 단가이고, 다음 결제부터는 결제일의 활성 구성원 수 × 좌석 단가입니다.${min == null ? '' : ` 약정 최소 좌석(${min}명) 아래로는 내려가지 않습니다.`}`,
-  termsFirstCyclePick: (n) => `첫 결제 주기 안에는 구성원 ${n}명까지 추가 결제가 없고, 넘는 인원만 남은 기간만큼 바로 추가 결제됩니다.`,
+  termsAmountPickAnnual: (n, min) => `오늘 금액은 고른 좌석 ${seatNum(n)}석 × 좌석 단가 × 12개월이고, 갱신 금액은 갱신일의 활성 구성원 수 × 좌석 단가입니다.${min == null ? '' : ` 약정 최소 좌석(${seatNum(min)}명) 아래로는 내려가지 않습니다.`}`,
+  termsAmountPickMonthly: (n, min) => `오늘 금액은 고른 좌석 ${seatNum(n)}석 × 좌석 단가이고, 다음 결제부터는 결제일의 활성 구성원 수 × 좌석 단가입니다.${min == null ? '' : ` 약정 최소 좌석(${seatNum(min)}명) 아래로는 내려가지 않습니다.`}`,
+  termsFirstCyclePick: (n) => `첫 결제 주기 안에는 구성원 ${seatNum(n)}명까지 추가 결제가 없고, 넘는 인원만 남은 기간만큼 바로 추가 결제됩니다.`,
   termsFirstCycle: '첫 결제 주기 안에 구성원이 늘면 남은 기간만큼 바로 추가 결제됩니다.',
   termsFirstCycleAnnual: '연간은 구매한 좌석을 계약 끝까지 유지합니다. 인원이 줄어도 금액은 줄지 않고, 좌석을 늘리려면 [좌석 추가]에서 신청한 달을 뺀 남은 달 몫을 한 번에 결제합니다.',
   termsCancel: '해지는 구독 현황에서 언제든 할 수 있고, 해지해도 이번 주기 끝까지 이용하신 뒤 무료 플랜으로 바뀝니다.',
@@ -251,14 +251,14 @@ const DEFAULT_LABELS = {
   planChangeDiffLine: (fromLabel, toLabel, lastDay, days) => `${fromLabel} → ${toLabel} 차액 · 오늘 ~ ${lastDay} ${days}일분`,
   // 사 둔 패키지가 그날 끝나면 그 보유 단가도 뺀다(pivit-work PW-3295 · spec-billing §2.4-F ⑥) — 없으면 종전 글 그대로
   planChangeFormula: (seats, toUnit, fromUnit, months, days, periodDays, addonUnit) =>
-    `${seats}좌석 × (${won(toUnit)} − ${won(fromUnit)}${addonUnit ? ` − ${won(addonUnit)}` : ''})${months > 1 ? ` × ${months}개월` : ''} × ${days}/${periodDays}`,
+    `${seatNum(seats)}좌석 × (${won(toUnit)} − ${won(fromUnit)}${addonUnit ? ` − ${won(addonUnit)}` : ''})${months > 1 ? ` × ${months}개월` : ''} × ${days}/${periodDays}`,
   planChangeCarryNote: (diff) => `오늘 결제 없음 · 차액 ${won(diff)}은 다음 청구일에 함께 청구됩니다`,
   planChangeNoneNote: '오늘 결제 없음 · 낼 차액이 없어 결제 없이 바뀝니다',
   planChangeNextMonthly: (date, seats, unit, day) => (
-    <>다음 청구일({date})부터 {seats}좌석 × {won(unit)}로 자동 결제됩니다. 청구 기준일은 그대로 <b style={{ color: T.text }}>매월 {day}일</b>입니다.</>
+    <>다음 청구일({date})부터 {seatNum(seats)}좌석 × {won(unit)}로 자동 결제됩니다. 청구 기준일은 그대로 <b style={{ color: T.text }}>매월 {day}일</b>입니다.</>
   ),
   planChangeNextAnnual: (date, seats, unit, month, day) => (
-    <>다음 청구일({date})부터 {seats}좌석 × {won(unit)}로 자동 결제됩니다. 청구 기준일은 그대로 <b style={{ color: T.text }}>매년 {month}월 {day}일</b>입니다.</>
+    <>다음 청구일({date})부터 {seatNum(seats)}좌석 × {won(unit)}로 자동 결제됩니다. 청구 기준일은 그대로 <b style={{ color: T.text }}>매년 {month}월 {day}일</b>입니다.</>
   ),
   planChangeIntervalSwitch: (toAnnual) =>
     `청구 주기는 다음 청구일부터 ${toAnnual ? '연간' : '월간'}으로 바뀝니다. 오늘 차액은 지금 주기 기준입니다.`,

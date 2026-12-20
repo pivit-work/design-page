@@ -7,6 +7,7 @@ import { Panel } from '../frames/index.js';
 import { BillingInlineNote, BillingNotice, BillingPage, BillingPageHead } from './kit/BillingSurface.jsx';
 import { BILLING_PAGE_WIDTH } from './kit/billingPageWidth.js';
 import { appFailureText } from '../shared/notifiedFailure.js';
+import { seatNum } from '../shared/money.js';
 
 // ─────────────────────────────────────────────────────────────
 // 결제·구독 — 영업 문의 (BillingContactSalesCanvas)  /admin/billing/contact-sales
@@ -76,7 +77,7 @@ const DEFAULT_LABELS = {
     '100인+ 조직·엔터프라이즈 요건(SSO(출시 예정)·전용 AI 한도·약정 할인)에 맞춰 커스텀 견적을 제공합니다. 아래 정보를 남겨주시면 영업팀이 연락드립니다.',
 
   wsContext: (name, seats) => (
-    <>회사 <b style={{ color: 'var(--text-primary)' }}>{name}</b> · 현재 활성 좌석 <b style={{ color: 'var(--text-primary)' }}>{seats}명</b></>
+    <>회사 <b style={{ color: 'var(--text-primary)' }}>{name}</b> · 현재 활성 좌석 <b style={{ color: 'var(--text-primary)' }}>{seatNum(seats)}명</b></>
   ),
 
   contactNameLabel: '담당자명',

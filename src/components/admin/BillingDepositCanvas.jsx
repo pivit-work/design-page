@@ -10,7 +10,7 @@ import { AlertCircleGlyph, AlertTriangleGlyph, CheckGlyph } from '../shared/line
 import { NoticeLines, Panel } from '../frames/index.js';
 import { BillingLoading, BillingNotice, BillingPage, BillingPageHead } from './kit/BillingSurface.jsx';
 import { BILLING_PAGE_WIDTH } from './kit/billingPageWidth.js';
-import { won } from '../shared/money.js';
+import { won, seatNum } from '../shared/money.js';
 import { resolveKoreanParticles as kp } from '../shared/koreanParticle.js';
 
 // ─────────────────────────────────────────────────────────────
@@ -95,8 +95,8 @@ const DEFAULT_LABELS = {
     seatAddCard: '카드를 등록하시면 다음부터 구성원이 늘 때 카드로 바로 결제됩니다.',
     // 연간 좌석 추가 청구서 (pivit-work PW-3506 · checkout policy §2-F «입금이 확인된 순간 열림 · 기한(7일)이 지나면 청구서만 만료»)
     annualSeatsSplit: '나눠 보내셔도 합계가 같아지면 확인됩니다. 전액이 확인된 뒤에 좌석이 열립니다.',
-    annualSeatsOpens: (n) => `송금하시면 보통 30분 안에 자동으로 확인되어 바로 ${n}석이 열리고 메일을 보내 드립니다. 은행 점검 시간에는 늦어질 수 있습니다.`,
-    annualSeatsPartial: (n) => `남은 금액을 보내 주시면 자동으로 확인되어 바로 ${n}석이 열립니다.`,
+    annualSeatsOpens: (n) => `송금하시면 보통 30분 안에 자동으로 확인되어 바로 ${seatNum(n)}석이 열리고 메일을 보내 드립니다. 은행 점검 시간에는 늦어질 수 있습니다.`,
+    annualSeatsPartial: (n) => `남은 금액을 보내 주시면 자동으로 확인되어 바로 ${seatNum(n)}석이 열립니다.`,
     annualSeatsExpires: '기한이 지나면 이 청구서만 만료되고 구매한 좌석은 그대로입니다.',
   },
   renewalWarnTitle: (date) => `${date}에 구독이 갱신됩니다.`,

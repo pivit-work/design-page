@@ -9,7 +9,7 @@ import { AlertCircleGlyph, CheckGlyph, InfoGlyph } from '../shared/lineIcons.jsx
 import { Panel } from '../frames/index.js';
 import { BillingNotice, BillingPage, BillingPageHead } from './kit/BillingSurface.jsx';
 import { BILLING_PAGE_WIDTH } from './kit/billingPageWidth.js';
-import { won } from '../shared/money.js';
+import { won, seatNum } from '../shared/money.js';
 
 /**
  * 결제하기 «좌석 추가» 모드 (pivit-work PW-3506 · screen-billing-checkout.policy.md §2-F · spec-billing.md §2.2-B (0-1)).
@@ -26,8 +26,8 @@ const DEFAULT_LABELS = {
   backToOverview: '구독 현황으로',
   pageTitle: '좌석 추가',
   statusLine: (q) =>
-    `구매한 좌석 ${q.purchased} · 쓰는 중 ${q.used} · 빈 자리 ${
-      q.pendingInvites > 0 ? `${q.vacant}(초대 대기 ${q.pendingInvites}명 포함)` : q.vacant
+    `구매한 좌석 ${seatNum(q.purchased)} · 쓰는 중 ${seatNum(q.used)} · 빈 자리 ${
+      q.pendingInvites > 0 ? `${seatNum(q.vacant)}(초대 대기 ${seatNum(q.pendingInvites)}명 포함)` : seatNum(q.vacant)
     } · 계약 끝 ${q.contractEnd}`,
   addTitle: '추가할 좌석',
   addAria: '추가할 좌석 수',
@@ -35,12 +35,12 @@ const DEFAULT_LABELS = {
   addIncreaseAria: '좌석 한 개 늘리기',
   seatUnit: '석',
   calcLine: (q) => {
-    const terms = q.parts.map((p) => `${p.seats}석 × ${won(p.unitPrice)} × ${q.months}개월`).join(' + ');
+    const terms = q.parts.map((p) => `${seatNum(p.seats)}석 × ${won(p.unitPrice)} × ${q.months}개월`).join(' + ');
     return `${terms}(${q.startMonth}월 ~ ${q.endMonth}월) = ${won(q.subtotal)} · 부가세 ${won(q.vat)} · 합계 ${won(q.total)}`;
   },
-  calcNote: (q) => `이번 달(${q.applyMonth}월)은 무료입니다. 결제가 끝나면 바로 ${q.add}석이 열립니다.`,
+  calcNote: (q) => `이번 달(${q.applyMonth}월)은 무료입니다. 결제가 끝나면 바로 ${seatNum(q.add)}석이 열립니다.`,
   calcNoteFirstMonth: (q) =>
-    `계약 첫 달이라 이번 달(${q.applyMonth}월)부터 12개월분을 결제합니다. 결제가 끝나면 바로 ${q.add}석이 열립니다.`,
+    `계약 첫 달이라 이번 달(${q.applyMonth}월)부터 12개월분을 결제합니다. 결제가 끝나면 바로 ${seatNum(q.add)}석이 열립니다.`,
   calcLastMonth: '계약 마지막 달이라 결제 없이 바로 열립니다',
   calcUpdating: '계산하는 중…',
   payMethodsTitle: '결제 방법',
@@ -52,7 +52,7 @@ const DEFAULT_LABELS = {
   wireRecommended: '권장',
   overLimitTitle: '세금계산서를 받고 회사 통장으로 송금하시길 권합니다',
   overLimitWhy: '한 번에 결제되고 전자세금계산서가 나옵니다.',
-  wireNote: (email, add) => `입금이 확인되면 ${email} 주소로 전자세금계산서를 보내 드립니다. 송금하시면 보통 30분 안에 자동으로 확인되어 바로 ${add}석이 열립니다.`,
+  wireNote: (email, add) => `입금이 확인되면 ${email} 주소로 전자세금계산서를 보내 드립니다. 송금하시면 보통 30분 안에 자동으로 확인되어 바로 ${seatNum(add)}석이 열립니다.`,
   termsTitle: '좌석 추가 결제 조건',
   terms1: (q) => `오늘 결제하는 금액은 ${q.startMonth}월부터 계약 끝(${q.contractEnd})까지의 몫입니다. 신청한 달은 무료입니다.`,
   terms1FirstMonth: (q) => `오늘 결제하는 금액은 ${q.startMonth}월부터 계약 끝(${q.contractEnd})까지의 몫입니다.`,
@@ -64,14 +64,14 @@ const DEFAULT_LABELS = {
   agreeRefundStrong: '해지·환불 정책',
   agreeRefundHint: '해지·환불 정책에 동의해 주세요',
   humanNote: '결제 버튼은 결제 권한자가 직접 누릅니다. AI 가 화면을 채워도 저절로 결제하지 않습니다.',
-  payCard: (add, total) => `좌석 ${add}개 추가 · ${won(total)} 결제`,
-  payWire: (add, total) => `좌석 ${add}개 추가 청구서 받기 · ${won(total)}`,
-  payFree: (add) => `좌석 ${add}개 바로 열기`,
+  payCard: (add, total) => `좌석 ${seatNum(add)}개 추가 · ${won(total)} 결제`,
+  payWire: (add, total) => `좌석 ${seatNum(add)}개 추가 청구서 받기 · ${won(total)}`,
+  payFree: (add) => `좌석 ${seatNum(add)}개 바로 열기`,
   payProcessing: '결제하는 중…',
   payFailTitle: '결제되지 않아 좌석이 열리지 않았습니다',
-  payFailKept: (purchased) => `구매한 좌석은 ${purchased} 그대로입니다. 다른 카드로 다시 결제하거나 회사 통장 송금을 골라 주세요.`,
+  payFailKept: (purchased) => `구매한 좌석은 ${seatNum(purchased)} 그대로입니다. 다른 카드로 다시 결제하거나 회사 통장 송금을 골라 주세요.`,
   payRetry: '다시 결제',
-  successTitle: (add, purchased) => `${add}석이 열렸습니다 · 구매한 좌석 ${purchased}`,
+  successTitle: (add, purchased) => `${seatNum(add)}석이 열렸습니다 · 구매한 좌석 ${seatNum(purchased)}`,
   successPaid: (total) => `결제 금액(부가세 포함) ${won(total)}`,
   successFree: '계약 마지막 달 · 결제 없음',
   successReceipt: '카드매출전표는 청구 내역에서 봅니다.',
