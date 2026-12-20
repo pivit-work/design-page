@@ -236,8 +236,8 @@ export const EMPLOYMENT_TYPE_EN = { 정규직: 'Full-time', 계약직: 'Contract
 export const employmentTypeOfEnglish = (value) =>
   Object.keys(EMPLOYMENT_TYPE_EN).find((k) => fold(EMPLOYMENT_TYPE_EN[k]) === fold(value)) ?? null;
 
-const optionCellValue = (col, value, ctx) => optionKnown(value, ctx?.fieldOptions?.[col.option]) ? value
-  : col.option === 'employmentType' ? (employmentTypeOfEnglish(value) ?? value) : (Object.entries(ctx?.valueLabels?.[col.key] ?? {}).find(([, n]) => fold(n) === fold(value))?.[0] ?? value);
+const optionCellValue = (col, value, ctx) => col.option === 'employmentType' ? (employmentTypeOfEnglish(value) ?? value)
+  : optionKnown(value, ctx?.fieldOptions?.[col.option]) ? value : (Object.entries(ctx?.valueLabels?.[col.key] ?? {}).find(([, n]) => fold(n) === fold(value))?.[0] ?? value);
 
 /** 자리 유형 칸 글자 → 코드. 화면 이름·코드 둘 다 받는다(대소문자·공백 무시 · 서버와 같다). 못 읽으면 `null`. */
 export function parseSeatTypeCell(value) {
