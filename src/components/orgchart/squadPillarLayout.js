@@ -84,22 +84,32 @@ export const PILLAR_TOP_PITCH = Math.PI / 2 - 0.002;
  */
 export const PILLAR_FRONT_YAW = PILLAR_TOP_YAW;
 
+/** 세운 이름의 글자 위 끝을 판 앞변 가까이로 올려 두는 여백(바닥 단위) */
+const STAND_TOP = 2;
+/** 누운 달성률 막대의 위 끝(판 밑 이름 좌표) — 세운 이름은 그 위에서 끝난다 */
+export const PLATE_BAR_TOP = 26;
 /**
- * 판 밑 이름(판 이름 · 받침 이름)의 자리와 모양 — 판 가장자리 바닥 자리(lx, ly)와 글자 좌표를 화면으로 옮기는 2×2 행렬 m.
+ * 판 밑 이름(판 이름 · 받침 이름)의 자리와 모양 — 바닥 자리(lx, ly)와 글자 좌표를 화면으로 옮기는 2×2 행렬 m.
  * 평소엔 바닥에 누운 글자(가로 = 바닥 x 축 · 세로 = 바닥 y 축). 카메라를 돌려 x 축이 화면 왼쪽을 향하면 글자가 뒤집히므로
- * 맞은편 가장자리로 옮겨 반 바퀴 돌린다. proj.up 만큼 화면과 나란히 선 글자(바닥 x 축 길이 그대로의 배율)로 옮긴다 —
- * 정면에서 글자가 위아래로 눌리지 않고 가로로 똑바로 선다. «PlateLabel» 과 «plateLabelBoxes» 가 함께 쓴다(그림 · 자리 재기가 같아야 한다).
+ * 맞은편 가장자리로 옮겨 반 바퀴 돌린다. proj.up 만큼 화면과 나란히 선 글자로 옮긴다 — 크기는 기본 각의 글자와 같다(배율 1).
+ * 선 글자는 앞줄 판 · 막대를 덮기 쉽다: 글자 위 빈칸만큼 올리고, 그래도 자리(room)를 넘거나 기울기를 낮춰 바닥이 눌리면 세로만 줄인다.
+ * «PlateLabel» 과 «plateLabelBoxes» 가 함께 쓴다(그림 · 자리 재기가 같아야 한다).
+ * @param fit  fitPlateLabel 결과(v0 · v1 = 글자가 차지하는 세로) · room = 아래로 쓸 수 있는 자리(plateLabelRooms)
  */
-export function plateLabelFrame(n, proj = PILLAR_PROJ0) {
+export function plateLabelFrame(n, proj = PILLAR_PROJ0, fit = null, room = Infinity) {
   const flip = proj.ux[0] < 0;
   const sg = flip ? -1 : 1;
   const [lx, ly] = flip ? proj.iso(n.ax + n.w - 2, n.ay - 5, n.z) : proj.iso(n.ax + 2, n.ay + n.d + 5, n.z);
   const floor = [sg * proj.ux[0], sg * proj.ux[1], sg * proj.uy[0], sg * proj.uy[1]];
   const up = Math.min(1, Math.max(0, proj.up || 0));
   if (!up) return { lx, ly, m: floor };
-  const sc = Math.hypot(proj.ux[0], proj.ux[1]);
-  const stand = [sc, 0, 0, sc];
-  return { lx, ly, m: floor.map((v, i) => v + (stand[i] - v) * up) };
+  const v0 = fit?.v0 ?? STAND_TOP; const v1 = fit?.v1 ?? fit?.h ?? 22;
+  const lift = Math.max(0, v0 - STAND_TOP);
+  const sink = Math.hypot(proj.uy[0], proj.uy[1]);
+  const limit = n.squad && n.info?.project ? Math.min(room, PLATE_BAR_TOP) : room;
+  const sy = Math.min(1, Math.sin(proj.pitch) / Math.sin(PILLAR_PITCH0), (Math.max(0, limit) * sink) / (v1 - lift));
+  const stand = [1, 0, 0, sy];
+  return { lx, ly: ly - lift * sy * up, m: floor.map((v, i) => v + (stand[i] - v) * up) };
 }
 /** 높이가 화면에서 거의 사라진 각(위에서 내려다봄) — 기둥 대신 윗면 + 캐파 숫자로 그린다 */
 export const isFlatProj = (proj) => proj.kz < 0.05;
@@ -160,7 +170,7 @@ export function tagAvoidPillars(tokens, tagList, side, { far = false, keep = () 
   };
 }
 
-export const pillarPts = (list) => list.map(([x, y, z]) => pillarIso(x, y, z).map((v) => v.toFixed(1)).join(',')).join(' ');
+export const pillarPts = (list, iso = pillarIso) => list.map(([x, y, z]) => iso(x, y, z).map((v) => v.toFixed(1)).join(',')).join(' ');
 
 /** 흰색과 섞기 — pct 100 이면 원색. c 는 토큰(var)이나 스쿼드 색(데이터)이다. SVG 에서는 style 로만 칠한다(속성은 var 를 못 푼다). */
 export const mixWhite = (c, pct) => `color-mix(in srgb, ${c} ${pct}%, white)`;
@@ -909,9 +919,9 @@ export function plateLabelRooms(root) {
  * 감싼 사각형(x = 가운데 · top · w · h)은 빠른 거름용이고, 겹침은 poly 로 정확히 본다 — 사각형으로 막으면 빈 모서리까지 막혀
  * 앞줄 기둥 이름표가 괜히 접혔다(적대적 리뷰 1회차 · 70스쿼드에서 1/3). 자리 잡는 법은 «PlateLabel» 과 같다(plateLabelFrame — flip · 정면 세움 포함).
  */
-export function plateLabelBoxes(n, fit, proj = PILLAR_PROJ0) {
+export function plateLabelBoxes(n, fit, proj = PILLAR_PROJ0, room = Infinity) {
   if (!fit.w) return [];
-  const { lx, ly, m } = plateLabelFrame(n, proj);
+  const { lx, ly, m } = plateLabelFrame(n, proj, fit, room);
   const at = (u, v) => [lx + m[0] * u + m[2] * v, ly + m[1] * u + m[3] * v];
   const v0 = fit.v0 ?? 0; const v1 = fit.v1 ?? fit.h;
   const poly = [at(0, v0), at(fit.w, v0), at(fit.w, v1), at(0, v1)];
