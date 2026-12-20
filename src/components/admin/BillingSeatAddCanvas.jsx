@@ -93,7 +93,7 @@ const CALC_LINE_STYLE = {
   fontVariantNumeric: 'tabular-nums',
 };
 const CALC_NOTE_STYLE = { fontSize: 'var(--font-size-text-xs)', lineHeight: 'var(--line-height-text-xs)', color: 'var(--text-secondary)' };
-const SEAT_INPUT_STYLE = { width: 'calc(10ch + 32px)' /* 좌석 칸 기술 한도 10자리까지 잘리지 않게 (pivit-work PW-3632) */, textAlign: 'center', fontVariantNumeric: 'tabular-nums', fontWeight: 600 };
+const SEAT_INPUT_STYLE = { width: 'calc(10ch + 60px)' /* 좌석 칸 기술 한도 10자리 + 칸 안 위아래 화살표까지 잘리지 않게 (pivit-work PW-3632) */, textAlign: 'center', fontVariantNumeric: 'tabular-nums', fontWeight: 600 };
 const SEAT_UNIT_STYLE = { fontSize: 'var(--font-size-text-sm)', color: 'var(--text-secondary)', fontWeight: 600 };
 const TERMS_LIST_STYLE = {
   margin: 0,
