@@ -189,7 +189,6 @@ const DEFAULT_LABELS = {
   launchBenefitUnknownNote: (date) =>
     `이 청구는 요금 변경에 동의하신 경우에만 결제됩니다. 동의하지 않으시면 이 청구는 없고 ${date}부터 서비스 이용이 정지됩니다`,
   refundBusy: '처리하는 중...',
-  cancelBusy: '처리하는 중...',
   refundLineSubscription: '구독 결제',
   refundLinePlanChange: '요금제 변경 차액 결제',
   // 함께 돌려주는 «전자결재 · 휴가 패키지» 결제분 (pivit-work PW-2782 · 해지·환불 정책 §2-A «기본 구독 해지» 행)
@@ -395,9 +394,9 @@ function mergeLabels(provided) {
 const fireOnly = (onClick) => (onClick ? (e) => { onClick(e); } : undefined);
 // 이 화면의 버튼은 모두 공용 Button(디자이너 어드민 버튼과 같은 값)으로 그린다 (pivit-work PW-2938).
 // kind 가 곧 variant — 되돌릴 수 있는 위험 자리는 'danger-ghost', 확인 창의 마지막 단추만 'danger'.
-function Btn({ children, onClick, kind = 'primary', size, disabled }) {
+function Btn({ children, onClick, kind = 'primary', size, disabled, pending, pendingLabel }) {
   return (
-    <Button variant={kind} size={size} onClick={fireOnly(onClick)} disabled={disabled}>
+    <Button variant={kind} size={size} onClick={fireOnly(onClick)} disabled={disabled} pending={pending} pendingLabel={pendingLabel}>
       {children}
     </Button>
   );
@@ -1519,7 +1518,7 @@ export default function BillingOverviewCanvas({
                 <span style={OPTION_TAG}>{labels.pastDueCancelBadge}</span>
               </div>
               <NoticeLines lines={sentences(labels.pastDueCancelDesc(plan.label))} />
-              <Btn kind="danger" onClick={() => void handlePastDue()} disabled={anyCancelBusy}>{cancelBusy ? labels.cancelBusy : labels.pastDueCancelAction}</Btn>
+              <Btn kind="danger" onClick={() => void handlePastDue()} disabled={anyCancelBusy && !cancelBusy} pending={cancelBusy} pendingLabel={labels.refundBusy}>{labels.pastDueCancelAction}</Btn>
             </div>
           ) : (
             <Stack gap="3xl">
@@ -1536,7 +1535,7 @@ export default function BillingOverviewCanvas({
                     <span style={OPTION_TAG}>{labels.periodEndBadge}</span>
                   </div>
                   <NoticeLines lines={sentences(labels.periodEndDesc(sub.nextBillingAt, plan.label))} />
-                  <Btn kind="secondary" onClick={() => void handlePeriodEnd()} disabled={anyCancelBusy}>{cancelBusy ? labels.cancelBusy : labels.periodEndAction}</Btn>
+                  <Btn kind="secondary" onClick={() => void handlePeriodEnd()} disabled={anyCancelBusy && !cancelBusy} pending={cancelBusy} pendingLabel={labels.refundBusy}>{labels.periodEndAction}</Btn>
                 </div>
               )}
 
@@ -1570,8 +1569,8 @@ export default function BillingOverviewCanvas({
                     <span style={{ fontSize: 'var(--font-size-text-lg)', fontWeight: 700, color: TONE_COLOR.ok }}>{won(quote.amount)}</span>
                   </div>
                   <NoticeLines tone="muted" lines={sentences(labels.refundNote)} />
-                  <Btn kind="danger" onClick={() => void handleRefund()} disabled={anyCancelBusy}>
-                    {refundBusy ? labels.refundBusy : labels.refundAction(quote.amount)}
+                  <Btn kind="danger" onClick={() => void handleRefund()} disabled={anyCancelBusy && !refundBusy} pending={refundBusy} pendingLabel={labels.refundBusy}>
+                    {labels.refundAction(quote.amount)}
                   </Btn>
                 </div>
               ) : quote.reason === 'annual_no_refund' ? (
@@ -1609,10 +1608,8 @@ export default function BillingOverviewCanvas({
                       : labels.withdrawDescCarried(withdrawQuote.carriedAmount, withdrawQuote.fromPlanName))
                     + labels.withdrawDescTail(withdrawQuote.nextBillingDate ?? sub.nextBillingAt),
                   ]} />
-                  <Btn kind="secondary" onClick={() => void handleWithdraw()} disabled={anyCancelBusy}>
-                    {withdrawBusy
-                      ? labels.withdrawBusy
-                      : withdrawQuote.paid ? labels.withdrawActionPaid(withdrawQuote.amount) : labels.withdrawAction}
+                  <Btn kind="secondary" onClick={() => void handleWithdraw()} disabled={anyCancelBusy && !withdrawBusy} pending={withdrawBusy} pendingLabel={labels.withdrawBusy}>
+                    {withdrawQuote.paid ? labels.withdrawActionPaid(withdrawQuote.amount) : labels.withdrawAction}
                   </Btn>
                 </div>
               ) : null}
