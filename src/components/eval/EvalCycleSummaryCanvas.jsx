@@ -443,6 +443,7 @@ const DEFAULT_LABELS = {
   cwInboxTitle: '어필 재검토 인박스',
   cwInboxEmpty: '재검토 대기 어필 없음',
   cwAppealPending: '재검토 대기',
+  cwAppealNoDecider: '접수',
   // PW-1612 — 위원이 1인 재검토 화면을 연 뒤의 이의(기획서 이의 상태 reviewing).
   cwAppealReviewing: '재검토 중',
   cwAppealReviewCta: '재검토',
@@ -756,6 +757,7 @@ const DEFAULT_LABELS = {
   cwAppealPanelCloseCta: '패널 닫기',
   cwStatusWithdrawn: '철회됨',
   cwReviewOnlyNoteSubstitute: '조회 전용입니다. 위원장 본인 등급에 걸린 어필이라 수용·반려는 위원장 승계 순서의 첫 위원이 합니다.',
+  cwReviewOnlyNoteNoDecider: '지금 결정할 수 있는 사람이 없습니다.',
   // PW-3740 §4.6 상대 비교 뷰
   cwCmpHead: '비교할 사람 고르기',
   cwCmpPick: '{name} 비교에 넣기',
@@ -1450,7 +1452,9 @@ function appealDecidedText(a, L) {
   return a.source === 'member_objection' ? L.cwStatusObjectionRejected : L.cwStatusRejected;
 }
 
-function appealWaitingText(status, L) {
+function appealWaitingText(status, L, noDecider = false) {
+  // pivit-work PW-3877 후속 — 위원장이 퇴사했는데 지금 아무도 정할 수 없는 건은 «접수»(서버 `noDecider` · 기획 화면 appeal-decider)
+  if (noDecider && L.cwAppealNoDecider) return L.cwAppealNoDecider;
   return status === 'reviewing' ? L.cwAppealReviewing : L.cwAppealPending;
 }
 
@@ -4852,7 +4856,7 @@ export default function EvalCycleSummaryCanvas({
                           data-testid="evs-cw-appeal"
                         >
                           <StatusBadge className="evs-cw-appeal-badge" data-status={a.status}>
-                            {appealWaitingText(a.status, L)}
+                            {appealWaitingText(a.status, L, a.noDecider)}
                           </StatusBadge>
                           <AppealSourceBadge source={a.source} L={L} />
                           <div className="evs-cw-appeal-main">
@@ -4931,7 +4935,7 @@ export default function EvalCycleSummaryCanvas({
                   ? appealDecidedText(appeal, L)
                   : withdrawn
                     ? L.cwStatusWithdrawn
-                    : appealWaitingText(appeal.status, L);
+                    : appealWaitingText(appeal.status, L, appeal.noDecider);
                 return (
                   <div className="evs-cw-review" data-testid="evs-cw-review">
                     <div className="evs-cw-review-head">
@@ -5192,7 +5196,11 @@ export default function EvalCycleSummaryCanvas({
                       ) : (
                         <div className="evs-cw-review-readonly">
                           {/* pivit-work PW-3674 — 위원장 본인 등급에 걸린 매니저 어필은 승계 순서 첫 위원이 정한다(서버 `substituteDecider`) */}
-                          {appeal.substituteDecider ? L.cwReviewOnlyNoteSubstitute : L.cwReviewOnlyNote}
+                          {appeal.noDecider && L.cwReviewOnlyNoteNoDecider
+                            ? L.cwReviewOnlyNoteNoDecider
+                            : appeal.substituteDecider
+                              ? L.cwReviewOnlyNoteSubstitute
+                              : L.cwReviewOnlyNote}
                         </div>
                       )}
                     </div>
