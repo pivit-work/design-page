@@ -25,6 +25,28 @@ import { useOrgLabels } from './orgchart-labels.jsx';
  * - `toolbarLeft` · `toolbarRight` — 안쪽 위 16px 의 왼쪽·오른쪽 줄. 없으면 그 줄을 그리지 않는다.
  * - `children` — 트리. 점 무늬와 함께 움직이고 커진다.
  */
+// (pivit-work PW-3726) `zoom` 이 1/64 의 배수가 아니면 Chrome 은 판 안 길이(카드 키 · 줄 · 여백)를 하나하나 1/64px 아래로 잘라 둔다 —
+// 사람 5명 카드 1배 261px 가 0.2배에서 260.08px(배율로 나눈 값). 집기를 멈추고 손을 떼면 집은 자리 카드만 붙드니, 그 아래로
+// 세로 줄이 길게 쌓인 카드일수록 1px 넘게 튀었다(사람이 만든 팀이 붙은 판 «[확인1117e] 팀» 1.08px). 1/64 의 배수 배율에서는
+// 잘리는 것이 없다(261 · 229 · 176px 그대로 · 화면 배율 2 도 같음). 그래서 `zoom` 은 1/64 배수로 내려 걸고, 남는 만큼(1 이상 ·
+// 0.2배에서 1.07 이 가장 큼)을 같은 상자의 `scale` 로 채운다 — 화면 크기는 `scale` 값 그대로이고, 남는 몫이 1 이상이라 연결선
+// «화면 2px» 아래로 가지 않는다. 남는 몫은 고정된 2D 변환이라 브라우저가 그 크기로 글자를 다시 그린다(흐려지지 않는다).
+// 배율을 읽는 쪽은 `style.zoom` 이 아니라 `data-zoom`(= `scale`)을 읽는다.
+const ZOOM_GRID = 64;
+function layoutZoom(scale) {
+  const q = Math.floor(scale * ZOOM_GRID + 1e-6) / ZOOM_GRID;
+  return q > 0 ? q : scale;
+}
+// org_chart.css 의 `.canvas-inner { transition: transform 0.05s }` 는 이 상자에 transform 을 걸지 않던 때의 것이라 아무 일도 안 했다 —
+// 남는 몫이 0.05초에 걸쳐 바뀌면 손 뗄 때 붙든 카드 자리를 재는 순간(usePanZoom)과 어긋나 판이 50px 남짓 밀린다. 이 상자에서만 끈다.
+function innerZoomStyle(scale) {
+  const zoom = layoutZoom(scale);
+  const rest = scale / zoom;
+  return Math.abs(rest - 1) < 1e-9
+    ? { zoom, position: 'relative', transition: 'none' }
+    : { zoom, position: 'relative', transition: 'none', transform: `scale(${rest})`, transformOrigin: '0 0' };
+}
+
 export default function OrgCanvasFrame({
   canvasRef,
   canvasProps,
@@ -56,7 +78,7 @@ export default function OrgCanvasFrame({
         data-scale={scale}
         style={{ transform: `translate(${translate.x}px, ${translate.y}px)` }}
       >
-        <div className="canvas-inner" ref={innerRef} data-testid={innerTestId} style={{ zoom: scale, position: 'relative' }}>
+        <div className="canvas-inner" ref={innerRef} data-testid={innerTestId} data-zoom={scale} style={innerZoomStyle(scale)}>
           {children}
         </div>
       </div>
