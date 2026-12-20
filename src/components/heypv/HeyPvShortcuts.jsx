@@ -141,7 +141,7 @@ export default function HeyPvShortcuts({
         {state === 'failed' && (
           <div role="alert" data-testid="heypv-shortcuts-failed" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--spacing-md)', margin: 'var(--spacing-sm) 0 var(--spacing-lg)' }}>
             <p style={{ ...SUB, color: 'var(--text-primary)' }}>{labels.shortcutsFailed}</p>
-            <Button variant="secondary" size="sm" onClick={onRetry}>{labels.shortcutsRetry}</Button>
+            <Button variant="secondary" size="sm" onClick={onRetry} {...pressProps()}>{labels.shortcutsRetry}</Button>
           </div>
         )}
         {state === 'offline' && (

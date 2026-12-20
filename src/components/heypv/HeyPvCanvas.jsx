@@ -326,15 +326,20 @@ export default function HeyPvCanvas({
   offlineNote = null,
   shortcuts = null,
   gesture = {},
+  // 누르는 동안 짧은 딸깍 소리(home.policy §5 · PW-4075) — 소리를 내는 것은 앱이 한다
+  onPress = null,
 }) {
   const labels = { ...HEY_PV_DEFAULT_LABELS, ...labelsIn };
   return (
     <div
       data-testid="heypv-app"
       {...(view === 'home' ? gesture : {})}
+      onPointerDownCapture={onPress ? (e) => { if (e.target instanceof Element && e.target.closest('button')) onPress(); } : undefined}
       // 첫 화면은 세로 넘김만 브라우저에 맡기고 가로 밀기는 앱이 받는다(home.policy §3 · E4)
       style={view === 'chat' ? { ...FRAME, height: '100dvh' } : view === 'home' ? { ...FRAME, touchAction: 'pan-y' } : FRAME}
     >
+      {/* 버튼을 길게 눌러도 글자 선택 · 휴대폰 메뉴 없이 그냥 누름(home.policy §5) — 답 글은 그대로 고를 수 있다 */}
+      {(view === 'home' || view === 'chat') && <style>{'[data-testid="heypv-app"] button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'}</style>}
       {view === 'loading' && (
         <div role="status" style={{ ...CENTER, ...SUB_TEXT }}>{labels.loading}</div>
       )}
