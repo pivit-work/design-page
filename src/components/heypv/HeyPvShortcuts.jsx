@@ -115,6 +115,10 @@ export default function HeyPvShortcuts({
         visibility: open ? 'visible' : 'hidden',
         transition: 'transform 0.34s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.34s',
         touchAction: 'pan-y',
+        // 길게 눌러도 글자 선택 · 휴대폰 메뉴 없이 누름으로(home.policy §5)
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
+        WebkitTouchCallout: 'none',
       }}
     >
       <style>{`
