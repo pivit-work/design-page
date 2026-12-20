@@ -306,30 +306,49 @@ function isFilledRow(r) {
 
 /**
  * pivit-work PW-3661 «AI와 함께 설정하기» — 바깥이 넣은 사람(`{ key, name, email, teamId }`)을 직접 입력 사람 카드로 더한다.
- * 빈 카드는 대신하고, 이미 같은 이메일 카드가 있으면 건너뛰고, 상한(maxRows)을 넘는 사람은 넣지 않는다.
+ * 빈 카드는 대신하고, 상한(maxRows)을 넘는 사람은 넣지 않는다.
+ * 같은 이메일 카드가 이미 있으면 한 사람으로 본다(PW-3956 E4) — 그 카드가 아직 미확인이고 이름이 다르면 나중 이름을 넣고
+ * 앞 이름은 이름 칸 아래 `다른 값`(`aiAlt`)으로 남긴다. 확인했거나 손으로 적은 카드는 그대로 둔다.
  * 권한은 처음 값 그대로(EMPTY_BULK). 더한 카드는 `ai: 'pending'`(미확인)이다 — 확인하기 전에는 보내지 않는다.
  */
 function mergeAiRows(rows, aiRows, maxRows) {
   const next = rows.filter(isFilledRow);
-  const seen = new Set(next.map((r) => normEmail(r.email)).filter(Boolean));
-  let added = 0;
+  let changed = 0;
   for (const a of aiRows) {
     const email = normEmail(a.email ?? '');
-    if (next.length >= maxRows) break;
-    if (email && seen.has(email)) continue;
-    if (email) seen.add(email);
+    const name = String(a.name ?? '').trim();
+    const at = email ? next.findIndex((r) => normEmail(r.email) === email) : -1;
+    if (at >= 0) {
+      const r = next[at];
+      if (r.ai !== 'pending') continue;
+      const old = r.name.trim();
+      const team = a.teamId && r.teamIds.length === 0 ? { teamIds: [a.teamId], primaryTeamId: reconcilePrimary([a.teamId], '') } : null;
+      if (!team && (!name || name === old)) continue;
+      next[at] = {
+        ...r,
+        ...team,
+        ...(name && name !== old
+          ? { name, aiSource: a.source ?? '', aiAlt: old ? { name: old, source: r.aiSource ?? '' } : (a.alt ?? null) }
+          : null),
+      };
+      changed += 1;
+      continue;
+    }
+    if (next.length >= maxRows) continue;
     const teamIds = a.teamId ? [a.teamId] : [];
     next.push({
       ...blankRow(EMPTY_BULK),
-      name: String(a.name ?? ''),
+      name,
       email: String(a.email ?? ''),
       teamIds,
       primaryTeamId: reconcilePrimary(teamIds, ''),
       ai: 'pending',
+      aiSource: a.source ?? '',
+      aiAlt: a.alt ?? null,
     });
-    added += 1;
+    changed += 1;
   }
-  return added > 0 ? next : rows;
+  return changed > 0 ? next : rows;
 }
 
 /** AI 가 채운 사람 카드 표시 — «AI 추천» 배지(늘) + 미확인일 때만 ✓ (pivit-work 앱 AiFillMark 와 같은 꼴) */
@@ -976,7 +995,7 @@ export default function AdminInviteModal({
 
   /* PW-3661 — 바깥(AI)이 넣은 사람을 직접 입력 카드로 더한다. 열려 있을 때만 — 위 «다시 열기» 정리 뒤에 더해진다.
      본 key 는 기억해 두어 바깥이 걷기 전 다시 그려져도 두 번 더하지 않는다. */
-  const aiFresh = open && ai?.rows ? ai.rows.filter((a) => !aiSeen.has(a.key)) : [];
+  const aiFresh = open && ai?.rows ? [...(ai.kept ?? []), ...ai.rows].filter((a) => !aiSeen.has(a.key)) : [];
   if (aiFresh.length > 0) {
     setAiSeen(new Set([...aiSeen, ...aiFresh.map((a) => a.key)]));
     setRows((rs) => mergeAiRows(rs, aiFresh, maxRows));
@@ -987,6 +1006,10 @@ export default function AdminInviteModal({
     if (aiSeen.size > 0) aiOnTaken?.([...aiSeen]);
   }, [aiSeen, aiOnTaken]);
   const aiConfirm = (key) => setRows((rs) => rs.map((r) => (r.key === key && r.ai === 'pending' ? { ...r, ai: 'done' } : r)));
+  /* PW-3956 E4 — `다른 값`을 누르면 이름을 맞바꾼다. 어느 쪽이 맞는지는 아직 ✓ 로 확인한다(노랑 그대로) */
+  const aiSwapName = (key) => setRows((rs) => rs.map((r) => (r.key === key && r.aiAlt
+    ? { ...r, name: r.aiAlt.name, aiSource: r.aiAlt.source, aiAlt: { name: r.name, source: r.aiSource ?? '' } }
+    : r)));
   const aiConfirmAll = () => setRows((rs) => rs.map((r) => (r.ai === 'pending' ? { ...r, ai: 'done' } : r)));
 
   useEffect(() => () => { if (undoTimer.current) clearTimeout(undoTimer.current); }, []);
@@ -1195,7 +1218,17 @@ export default function AdminInviteModal({
      입력은 남아 있다가 닫을 때 함께 사라지므로, 보고 있는 탭만 세면 직접 입력 3명을 둔 채 빈 CSV
      탭에서 닫을 때 «0명»이 떠 어드민이 버려도 되는 줄 안다. 직접 입력은 값이 든 사람 카드만
      (빈 줄은 사라질 것이 없다), CSV 는 오류 행까지 올린 행 전부. 아무도 없으면 확인 없이 닫는다. */
-  const filledDirectCount = rows.filter(isFilledRow).length;
+  // PW-3956 — 바깥이 미확인 사람을 맡아 두면(`ai.onLeft`) 닫아도 사라지지 않는다: 닫을 때 묻는 수에서 뺀다
+  const aiLeft = ai?.onLeft ? rows.filter((r) => r.ai === 'pending') : [];
+  const close = () => {
+    if (aiLeft.length > 0) {
+      ai.onLeft(aiLeft.map((r) => ({
+        name: r.name, email: r.email, teamId: r.primaryTeamId || r.teamIds[0] || null, source: r.aiSource ?? '', alt: r.aiAlt ?? null,
+      })));
+    }
+    onClose?.();
+  };
+  const filledDirectCount = rows.filter(isFilledRow).length - aiLeft.length;
   const isDirty = filledDirectCount + csvRows.length > 0;
   const discardBody = filledDirectCount === 0
     ? fmt(labels.discardBodyCsv, { n: csvRows.length })
@@ -1204,7 +1237,7 @@ export default function AdminInviteModal({
   const requestClose = () => {
     if (sending) return; // 발송 중에는 닫기를 막는다(§3)
     if (isDirty) setConfirmDiscard(true);
-    else onClose?.();
+    else close();
   };
 
   /**
@@ -1984,9 +2017,10 @@ export default function AdminInviteModal({
                       onChange={(e) => patch(r.key, { email: e.target.value })}
                     />
                   </label>
-                  <label className="admin-inv-field admin-inv-field-name">
-                    <span className="admin-inv-label">{labels.name}</span>
+                  <div className="admin-inv-field admin-inv-field-name">
+                    <label className="admin-inv-label" htmlFor={`admin-inv-name-${r.key}`}>{labels.name}</label>
                     <input
+                      id={`admin-inv-name-${r.key}`}
                       type="text"
                       className="admin-inv-input"
                       value={r.name}
@@ -1994,7 +2028,20 @@ export default function AdminInviteModal({
                       disabled={sending}
                       onChange={(e) => patch(r.key, { name: e.target.value })}
                     />
-                  </label>
+                    {r.ai === 'pending' && r.aiAlt && ai?.labels?.alt && (
+                      <span className="admin-inv-hint">
+                        <button
+                          type="button"
+                          className="admin-kit-link"
+                          disabled={sending}
+                          onClick={() => aiSwapName(r.key)}
+                          data-testid="admin-invite-ai-alt"
+                        >
+                          {fmt(ai.labels.alt, { name: r.aiAlt.name, source: r.aiAlt.source })}
+                        </button>
+                      </span>
+                    )}
+                  </div>
                   <label className="admin-inv-field" title={rehire ? labels.rehireRoleLocked : undefined}>
                     <span className="admin-inv-label">{labels.role}</span>
                     <Select
@@ -2211,7 +2258,7 @@ export default function AdminInviteModal({
           danger
           cancelRef={discardKeepRef}
           onCancel={() => setConfirmDiscard(false)}
-          onConfirm={() => { setConfirmDiscard(false); onClose?.(); }}
+          onConfirm={() => { setConfirmDiscard(false); close(); }}
         />
       )}
     </>
