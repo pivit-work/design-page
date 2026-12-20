@@ -14,10 +14,13 @@ import { useLayoutEffect, useRef } from 'react';
  */
 
 // 입력칸 — 글칸 · 고르기 칸. 체크 · 라디오 · 단추 꼴 input 은 «입력칸»이 아니다.
+// 공용 고르기 칸(Select · SearchSelect)은 속이 `role="combobox"` 단추라 그것도 고르기 칸으로 센다(pivit-work PW-4024 2회차 —
+// 빠져 있어 첫 칸이 고르기 칸인 창이 그 칸을 건너뛰고 창 자체 · 다음 글칸으로 갔다).
 const FIELD = [
   'input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="image"])',
   'textarea',
   'select',
+  '[role="combobox"]',
   '[contenteditable=""]',
   '[contenteditable="true"]',
 ].join(', ');
@@ -120,7 +123,7 @@ function makeFocusable(box) {
 /**
  * 열릴 때 초점 — 창 안에 이미 있으면 그대로.
  * 창이 `data-initial-focus="self"` 를 달면 입력칸이 있어도 창 자체에 둔다 — 화면이 첫 초점을 따로 정한 곳
- * (기획서 §6 «정책서가 이긴다» · 예: pivit-work PW-2706 직군 명단 창 «검색칸은 누를 때만 초록 테두리»).
+ * (기획서 §6 «정책서가 이긴다»). 지금 pivit-work 에 쓰는 화면은 없다 — 예로 들던 직군 명단 창은 12-20 검색칸으로 바뀌었다(PW-4024).
  */
 export function focusInitial(root) {
   if (root.contains(document.activeElement)) return;
