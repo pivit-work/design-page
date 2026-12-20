@@ -11,6 +11,7 @@ import {
   ObjectionOpinionInput,
 } from './EvalObjectionShared.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
+import CalibAppealDeciderModal from './CalibAppealDeciderModal.jsx';
 import EvalCalibSheetModal from './EvalCalibSheetModal.jsx';
 import CalibSessionCard from './CalibSessionCard.jsx';
 import CalibCycleBackRow from './CalibCycleBackRow.jsx';
@@ -241,6 +242,24 @@ const DEFAULT_LABELS = {
   cwLevelSettingsSave: '저장',
   cwLevelSettingsCancel: '취소',
   cwLevelSettingsFailed: '설정을 저장하지 못했습니다.',
+  // pivit-work PW-3877 후속 · summary.policy §10.G.14 — «어필 결정» 회사 설정(인사 담당자만)
+  cwAppealDeciderBtn: '어필 결정',
+  cwAppealDeciderTitle: '어필 결정',
+  cwAppealDeciderBadge: '회사 설정',
+  cwAppealDeciderDesc: '위원장이 퇴사했는데 퇴사일이 비어 있을 때, 매니저가 낸 어필을 어떻게 다룰지 정합니다.',
+  cwAppealDeciderModes: { record: '앱에 퇴사로 기록된 날로 셈', after: '모두 퇴사 뒤 접수로 봄', wait: '퇴사일을 채울 때까지 기다림' },
+  cwAppealDeciderModeHints: {
+    record: '그날부터 들어온 어필은 다음 순서 위원이 정합니다. 위원이 없으면 인사 담당자가 정합니다.',
+    after: '들어온 날과 관계없이 다음 순서 위원이 정합니다. 위원이 없으면 인사 담당자가 정합니다.',
+    wait: '퇴사일을 채우기 전에는 아무도 결정할 수 없고 어필이 접수 상태로 남습니다.',
+  },
+  cwAppealDeciderDefault: '(기본)',
+  cwAppealDeciderNote: '바꾸면 아직 결정하지 않은 어필에 바로 적용됩니다. 퇴사일을 채우면 이 설정과 관계없이 그 날짜로 정합니다.',
+  cwAppealDeciderLoadFailed: '설정을 불러오지 못했습니다.',
+  cwAppealDeciderRetry: '다시 시도',
+  cwAppealDeciderSave: '저장',
+  cwAppealDeciderCancel: '취소',
+  cwAppealDeciderSaveFailed: '설정을 저장하지 못했습니다.',
   cwLevelLogTag: '레벨',
   // PW-519 보상 조정 열 · 위원회 전용 칸 · 보상·연봉 열람 권한
   cwColComp: '보상 조정',
@@ -3619,11 +3638,15 @@ export default function EvalCycleSummaryCanvas({
    * false 면 창을 남긴다(실패 토스트는 앱이). 설정에 든 칸만 보낸다. 없거나 `canEdit` 가 false 면 칸은 글만이다.
    * `levelAdjustPendingIds` — 저장 중인 사람(칸이 잠기고 원형 표시). `onRetryLevelOptions` — 값 목록 «다시 시도».
    * `onSaveLevelAdjustSettings(mode)` → Promise<boolean> — 인사 담당자 «레벨 조정» 설정 창 [저장]. true 면 닫는다.
+   * pivit-work PW-3877 후속 · §10.G.14 — `onLoadAppealDeciderSettings()` → Promise<mode> · `onSaveAppealDeciderSettings(mode)` →
+   * Promise<boolean>. 둘 다 주면(앱이 인사 담당자에게만 준다) `⚙ 레벨 조정` 옆에 `⚙ 어필 결정` 버튼과 그 창(CalibAppealDeciderModal).
    */
   onAdjustLevel,
   levelAdjustPendingIds = [],
   onRetryLevelOptions,
   onSaveLevelAdjustSettings,
+  onLoadAppealDeciderSettings,
+  onSaveAppealDeciderSettings,
   canCreateSession = false,
   committeeCandidates = [],
   sessionDeptOptions = [],
@@ -3877,6 +3900,7 @@ export default function EvalCycleSummaryCanvas({
   const levelEditable = levelOn && !!levelView.canEdit && !!onAdjustLevel;
   const [levelPopFor, setLevelPopFor] = useState(null);
   const [showLevelSettings, setShowLevelSettings] = useState(false);
+  const [showAppealDecider, setShowAppealDecider] = useState(false);
   const [levelModeDraft, setLevelModeDraft] = useState(null);
   const [levelSettingsSaving, setLevelSettingsSaving] = useState(false);
   const [levelSettingsError, setLevelSettingsError] = useState('');
@@ -7111,6 +7135,19 @@ export default function EvalCycleSummaryCanvas({
                       {L.cwLevelSettingsBtn}
                     </Button>
                   )}
+                  {/* pivit-work PW-3877 후속 · §10.G.14 — 위원장 퇴사일이 빌 때 어필을 다루는 회사 설정. 인사 담당자에게만 `⚙ 레벨 조정` 옆. */}
+                  {onLoadAppealDeciderSettings && onSaveAppealDeciderSettings && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      className="evs-cw-tool"
+                      onClick={() => setShowAppealDecider(true)}
+                      data-testid="evs-cw-appeal-decider-btn"
+                    >
+                      <SettingsGlyph size={14} aria-hidden="true" />
+                      {L.cwAppealDeciderBtn}
+                    </Button>
+                  )}
                   <span className="evs-cw-actions-spacer" />
                   {/* 두 칸 배치 — 시안처럼 «모두 펼치기 · 모두 접기»를 필터 줄 오른쪽에 둔다(카드 배치에서는 승진 마킹 줄에 있다). */}
                   {cwSessionLayout === 'split' && colOn('detail') && !cwDetailModal && calibShownRows.length > 0 && (
@@ -7207,7 +7244,7 @@ export default function EvalCycleSummaryCanvas({
                 {/* §3.4④ 위원장 자동 승계 · PW-519 §4.5-A-4 보상 열람 권한 없음 — 어쩌다 생기는 알림이라
                     표 위 상자 대신 화면 오른쪽 아래 알림으로 띄운다(회의록 목록의 캘린더 동기화 알림 모양). */}
                 {/* 이 화면의 창이 열려 있는 동안은 숨긴다 — 알림이 창의 어두운 막 위에 밝게 남아 창과 겹쳤다. */}
-                {!(showCompAccess || showCreate || showDisplay || showLevelSettings || showCalibFilter || showNineBox) &&
+                {!(showCompAccess || showCreate || showDisplay || showLevelSettings || showAppealDecider || showCalibFilter || showNineBox) &&
                   ((calibTable?.chairAutoAssigned && !chairToastClosed) ||
                   (compView?.unassigned && !compBannerClosed)) && (
                     <div className="evs-cw-toast-dock" data-testid="evs-cw-toast-dock">
@@ -9019,6 +9056,15 @@ export default function EvalCycleSummaryCanvas({
           </ModalShell>
         );
       })()}
+
+      {showAppealDecider && onLoadAppealDeciderSettings && onSaveAppealDeciderSettings && (
+        <CalibAppealDeciderModal
+          L={L}
+          onLoad={onLoadAppealDeciderSettings}
+          onSave={onSaveAppealDeciderSettings}
+          onClose={() => setShowAppealDecider(false)}
+        />
+      )}
 
       {/* PW-519 보상·연봉 열람 권한 부여 창 — 표시 항목 설정과 별개 창이다(두 스위치의 소유자가 다르다). */}
       {showCompAccess && (
