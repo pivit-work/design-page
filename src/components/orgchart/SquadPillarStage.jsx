@@ -46,7 +46,8 @@ import {
   fitPlateLabel,
   plateLabelBoxes,
   plateLabelFrame,
-  plateLabelFronts,
+  pillarHoldScroll,
+  pillarPivotAt,
   plateLabelRooms,
   mixWhite,
   normQuery,
@@ -219,7 +220,7 @@ const AgentPillar = memo(function AgentPillar({ ag, proj = PILLAR_PROJ0 }) {
 });
 
 /** 판 앞 글자 — 이름만(스쿼드는 색 상자 + 이름 · 받침은 층 이름 + 이름). 판이 놓인 바닥에 판과 같은 방향으로 눕는다 */
-const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ0, part = 'all', room = Infinity, fronts, fade, note, noteTitle }) {
+const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ0, part = 'all', room = Infinity, fade, note, noteTitle }) {
   const barId = `pl-bar-${useId().replace(/:/g, '')}`;
   // 글자의 가로는 바닥 x 축, 세로는 바닥 y 축 — 세워진 옆면이 아니라 바닥에 누운 글자다(뒤집힘 · 정면 세움은 plateLabelFrame)
   const tfOf = ({ lx, ly, m }) => `matrix(${m.map((v) => v.toFixed(4)).join(' ')} ${lx.toFixed(1)} ${ly.toFixed(1)})`;
@@ -259,7 +260,7 @@ const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ
   // + 12 — 이름표 원점이 판 앞변 왼끝보다 안쪽이라 «판 폭»만큼 쓰면 오른끝을 넘는다(로컬에서 원점 −12 → 판 끝 152 로 잼)
   const noteW = note ? textW(note, 12, 600) + 8 + 12 : 0;
   const fit = fitPlateLabel(n, name, textW, room, noteW);
-  const tf = tfOf(plateLabelFrame(n, proj, fit, fronts));
+  const tf = tfOf(plateLabelFrame(n, proj, fit));
   // part 'note' — «법인 N곳» 글 자리의 안 보이는 받침. 글은 기둥보다 위에 그려져 마우스를 받으면 앞 기둥 누르기 · 끌어 놓기를 가로막는다.
   // 받침은 판 묶음(기둥 뒤) 안에 서서 그 스쿼드 판과 똑같이 눌리고 놓이며, 올리면 법인별 인원이 나온다
   if (part === 'note') {
@@ -699,7 +700,6 @@ export default function SquadPillarStage({
   const nodes = useMemo(() => flattenNodes(tree), [tree]);
   // 판 밑 이름이 아래로 쓸 수 있는 자리 — 받침 이름이 감싼 받침 이름과 겹치지 않게 크기를 맞춘다(PW-3864)
   const labelRooms = useMemo(() => new Map([...plateLabelRooms(model.sTree), ...plateLabelRooms(model.oTree)]), [model]);
-  const labelFronts = useMemo(() => new Map([...plateLabelFronts(model.sTree), ...plateLabelFronts(model.oTree)]), [model]);
   // 카메라 각도 — 3D 로 그릴 때만 오른쪽 끌기로 바꾼다(재생 중에는 기본 각). null = 기본 각
   const proj = useMemo(
     () => (solid && !playing && angle ? pillarProjector(angle.yaw, angle.pitch, angle.up || 0) : PILLAR_PROJ0),
@@ -1494,15 +1494,47 @@ export default function SquadPillarStage({
     if (dim === '2d') turnRef.current(PILLAR_TOP_YAW, PILLAR_TOP_PITCH);
     else if (prev === '2d') turnRef.current(0, PILLAR_PITCH0);
   }, [dim, solid, playing]);
+  // 정면으로 · 정면에서 돌기 — 걸음은 turnTo 와 같고, 배율을 지금 값으로 묶고 화면 가운데가 가리키던 자리를 가운데에 붙든다.
+  // «맞춤» 배율은 그림 범위를 따라 바뀌어 이름표까지 커졌고, 그림이 무대보다 작으면 스크롤이 없어 가운데가 밀렸다 — 모자란 만큼 여백을 붙인다
+  const turnHeld = (yaw, pitch, up) => {
+    const el = scrollRef.current; const svg = svgRef.current;
+    const vb = svg?.viewBox?.baseVal; const a = svg?.getBoundingClientRect();
+    if (!el || !vb || vb.width <= 0 || a.width <= 0) { flyRef.current++; recenter.current = false; turnTo(yaw, pitch, up); return; }
+    hideCard();
+    stopTilt();
+    const id = ++flyRef.current; // 찾기로 다가가던 카메라와 스크롤을 다투지 않는다
+    recenter.current = false;
+    const from = projRef.current; const up0 = from.up || 0;
+    const z0 = a.width / vb.width;
+    const w = el.clientWidth; const h = el.clientHeight; const b = el.getBoundingClientRect();
+    const pivot = pillarPivotAt(nodes, from, vb.x + (b.left + el.clientLeft + w / 2 - a.left) / z0, vb.y + (b.top + el.clientTop + h / 2 - a.top) / z0);
+    const draw = (e) => {
+      const p = [from.yaw + (yaw - from.yaw) * e, from.pitch + (pitch - from.pitch) * e, up0 + (up - up0) * e];
+      setAngle({ yaw: p[0], pitch: p[1], up: p[2] });
+      if (id !== flyRef.current) return; // 도는 중에 끌거나 확대했으면 자리는 그 조작이 쥔다
+      const next = pillarProjector(...p);
+      const hold = pillarHoldScroll(pillarViewBox(tree, next.iso), next, pivot, z0, w, h, barsHRef.current);
+      setZoom(z0); setSlack(hold.slack); setBarsClear(false);
+      flyScroll.current = { id, z: z0, x: hold.x, y: hold.y, then: null };
+    };
+    if (prefersReducedMotion()) { draw(1); return; }
+    const t0 = performance.now();
+    const run = { to: pitch, yawTo: yaw, upTo: up, raf: 0, done: false };
+    const step = (now) => {
+      const u = Math.min(1, Math.max(0, (now - t0) / PILLAR_TURN_MS));
+      draw(easeInOut(u));
+      if (u < 1) run.raf = requestAnimationFrame(step); else tilt.current = null;
+    };
+    tilt.current = run;
+    run.raf = requestAnimationFrame(step);
+  };
   // 정면 단추 — 지금 기울기는 그대로 두고 좌우만 정면으로 · 다시 누르면 기본 각(30°)으로 — 정면에서 바꾼 기울기도 기본으로(TC-ORG-228 4)
   const toggleFront = () => {
     if (playing) return;
-    flyRef.current++; // 찾기로 다가가던 카메라와 스크롤을 다투지 않는다
-    recenter.current = false;
     const on = !front;
     const pitch = !on ? PILLAR_PITCH0 : tilt.current ? tilt.current.to : proj.pitch;
     setFront(on);
-    turnTo(on ? PILLAR_FRONT_YAW : 0, pitch, on ? 1 : 0);
+    turnHeld(on ? PILLAR_FRONT_YAW : 0, pitch, on ? 1 : 0);
   };
 
   const onMove = (e) => {
@@ -1652,8 +1684,8 @@ export default function SquadPillarStage({
   // 이름표가 피할 판 밑 이름 자리(PW-3864) — 그리는 이름(fitPlateLabel)과 같은 폭 · 크기로 잰다(3D · 평면 모두)
   const labelBoxes = useMemo(() => {
     const names = nodeNameAllKey.split('\n');
-    return nodes.flatMap((n, i) => plateLabelBoxes(n, fitPlateLabel(n, names[i], textW, labelRooms.get(n.id)), proj, labelFronts.get(n.id)));
-  }, [nodes, nodeNameAllKey, proj, labelRooms, labelFronts]);
+    return nodes.flatMap((n, i) => plateLabelBoxes(n, fitPlateLabel(n, names[i], textW, labelRooms.get(n.id)), proj));
+  }, [nodes, nodeNameAllKey, proj, labelRooms]);
   // 찾기 · 칩 · 직군 거르기에 걸린 사람 — 일반 이름표보다 먼저 자리를 잡고 접히지 않는다(PW-3864 «검색 일치는 늘 보인다»)
   const firstKeys = (nq || chip || fam) ? tokens.filter((t) => passFilters(t.x)).map((t) => t.key).join('\n') : '';
   // 고름·찾기·거르기로 켜진 이름표(마우스 올림 제외) — 멀리서도 보이므로 숨은 기둥이 아니다(적대적 리뷰 1회차)
@@ -2008,7 +2040,7 @@ export default function SquadPillarStage({
             </g>
             {['org', 'squad'].map((s) => (
               <g key={s} className="sq-pillar-labels" style={{ opacity: platesUp === s ? 1 : 0 }}>
-                {flattenNodes(s === 'squad' ? model.sTree : model.oTree).map((n) => <PlateLabel key={n.id} n={n} name={nodeName(n)} ghost={solid} proj={proj} part={solid ? 'text' : 'all'} room={labelRooms.get(n.id)} fronts={labelFronts.get(n.id)} fade={s === 'squad' && dropMarks.plates.has(n.id) ? DROP_PLATE_FADE : undefined} note={s === 'squad' ? entityNote(n)?.text : n.team?.unitId ? plateNoteOf?.(n.team.unitId) || undefined : undefined} />)}
+                {flattenNodes(s === 'squad' ? model.sTree : model.oTree).map((n) => <PlateLabel key={n.id} n={n} name={nodeName(n)} ghost={solid} proj={proj} part={solid ? 'text' : 'all'} room={labelRooms.get(n.id)} fade={s === 'squad' && dropMarks.plates.has(n.id) ? DROP_PLATE_FADE : undefined} note={s === 'squad' ? entityNote(n)?.text : n.team?.unitId ? plateNoteOf?.(n.team.unitId) || undefined : undefined} />)}
               </g>
             ))}
             {/* 3D 무대의 달성률 막대 — 바닥에 누운 것이라 앞 판에 선 기둥이 가린다(막대가 기둥을 덮지 않는다) */}

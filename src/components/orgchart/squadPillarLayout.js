@@ -84,36 +84,49 @@ export const PILLAR_TOP_PITCH = Math.PI / 2 - 0.002;
  */
 export const PILLAR_FRONT_YAW = PILLAR_TOP_YAW;
 
-/** 누운 달성률 막대의 위 끝(판 밑 이름 좌표 · 바닥 단위) — 세운 이름은 그 위에서 끝난다 */
-const PLATE_BAR_TOP = 26;
-/** 세운 이름과 위(제 판 앞변) · 아래(앞판 · 막대) 사이 틈(화면 단위) */
-const STAND_GAP = 1;
 /**
  * 판 밑 이름(판 이름 · 받침 이름)의 자리와 모양 — 바닥 자리(lx, ly)와 글자 좌표를 화면으로 옮기는 2×2 행렬 m.
  * 평소엔 바닥에 누운 글자(가로 = 바닥 x 축 · 세로 = 바닥 y 축). 카메라를 돌려 x 축이 화면 왼쪽을 향하면 글자가 뒤집히므로
- * 맞은편 가장자리로 옮겨 반 바퀴 돌린다. proj.up 만큼 화면과 나란히 선 글자로 옮긴다 — 크기는 기본 각의 글자와 같다(배율 1).
- * 선 글자는 제 판 앞변 바로 밑에서 시작하고, 그래도 앞줄 판 윗면 · 감싼 받침 이름 · 막대를 덮게 되는 이름만 세로를 줄인다.
+ * 맞은편 가장자리로 옮겨 반 바퀴 돌린다. proj.up 만큼 화면과 나란히 선 글자로 옮긴다 — 크기 · 모양은 기본 각의 글자와 같다(배율 1 ·
+ * 정책 «글자 크기는 그대로»). 선 글자는 제 판 앞변에 붙여 앞줄 판까지의 자리를 다 쓴다.
  * «PlateLabel» 과 «plateLabelBoxes» 가 함께 쓴다(그림 · 자리 재기가 같아야 한다).
- * @param fit  fitPlateLabel 결과(v0 · v1 = 글자가 차지하는 세로) · fronts = 이 이름 앞을 막는 것들(plateLabelFronts)
+ * @param fit  fitPlateLabel 결과(v0 = 글자 위 끝)
  */
-export function plateLabelFrame(n, proj = PILLAR_PROJ0, fit = null, fronts = []) {
+export function plateLabelFrame(n, proj = PILLAR_PROJ0, fit = null) {
   const flip = proj.ux[0] < 0;
   const sg = flip ? -1 : 1;
   const [lx, ly] = flip ? proj.iso(n.ax + n.w - 2, n.ay - 5, n.z) : proj.iso(n.ax + 2, n.ay + n.d + 5, n.z);
   const floor = [sg * proj.ux[0], sg * proj.ux[1], sg * proj.uy[0], sg * proj.uy[1]];
   const up = Math.min(1, Math.max(0, proj.up || 0));
   if (!up) return { lx, ly, m: floor };
-  const v0 = fit?.v0 ?? 0; const v1 = fit?.v1 ?? fit?.h ?? 22;
-  // 다 선 모습(정면)에서 잰다 — 앞에 있는 것들의 위 끝까지가 쓸 수 있는 자리
-  const yOf = (y, z) => proj.iso(n.ax + 2, y, z)[1];
-  const start = yOf(n.ay + n.d, n.z) + STAND_GAP;
-  const ends = fronts.map((f) => yOf(f.y, f.z));
-  if (n.squad && n.info?.project) ends.push(yOf(n.ay + n.d + 5 + PLATE_BAR_TOP, n.z));
-  // 아무리 좁아도 바닥에 누운 글자보다 더 누르지는 않는다 — 낮게 기울이면 판 사이 틈이 거의 사라져 읽을 수 없게 된다
-  const lying = Math.min(1, Math.hypot(...proj.uy));
-  const sy = Math.min(1, Math.max(lying, (Math.min(...ends) - STAND_GAP - start) / (v1 - v0)));
-  const stand = [1, 0, 0, sy];
-  return { lx, ly: ly + (start - v0 * sy - ly) * up, m: floor.map((v, i) => v + (stand[i] - v) * up) };
+  const edge = proj.iso(n.ax + 2, n.ay + n.d, n.z)[1];
+  const stand = [1, 0, 0, 1];
+  return { lx, ly: ly + (edge - (fit?.v0 ?? 0) - ly) * up, m: floor.map((v, i) => v + (stand[i] - v) * up) };
+}
+
+/** 그림의 한 점(viewBox 좌표)이 가리키는 자리 — 그 점에 보이는 판의 윗면, 판이 없으면 바닥. 정면으로 도는 축으로 쓴다(PW-3639) */
+export function pillarPivotAt(nodes, proj, sx, sy) {
+  let best = null;
+  nodes.forEach((n) => {
+    if (n.ax == null || n.kind === 'root' || (best && best[2] >= n.top)) return;
+    const [x, y] = proj.ground(sx, sy + n.top * proj.kz);
+    if (x >= n.ax && x <= n.ax + n.w && y >= n.ay && y <= n.ay + n.d) best = [x, y, n.top];
+  });
+  return best || [...proj.ground(sx, sy), 0];
+}
+
+/**
+ * 축(pivot)이 무대(w×h) 가운데에 오는 스크롤 — 그림이 무대보다 작거나 축이 그림 끝에 가까워 스크롤이 모자라면 둘레에 빈 여백(slack)을 붙인다.
+ * 위 여백은 떠 있는 줄(barsH) 높이 이상이다(확대 단추와 같다).
+ */
+export function pillarHoldScroll(vb, proj, pivot, z, w, h, barsH = 0) {
+  const [gx, gy] = proj.iso(...pivot);
+  const sx = (gx - Math.round(vb.x)) * z - w / 2; const sy = (gy - Math.round(vb.y)) * z - h / 2;
+  const slack = {
+    l: Math.ceil(Math.max(0, -sx)), t: Math.ceil(Math.max(barsH, -sy)),
+    r: Math.ceil(Math.max(0, sx + w - Math.round(vb.w * z))), b: Math.ceil(Math.max(0, sy + h - Math.round(vb.h * z))),
+  };
+  return { slack, x: slack.l + sx, y: slack.t + sy };
 }
 /** 높이가 화면에서 거의 사라진 각(위에서 내려다봄) — 기둥 대신 윗면 + 캐파 숫자로 그린다 */
 export const isFlatProj = (proj) => proj.kz < 0.05;
@@ -919,34 +932,13 @@ export function plateLabelRooms(root) {
 }
 
 /**
- * 판 밑 이름 앞을 막는 것들 — 바로 아래 줄에서 가로로 겹치는 판의 윗면 뒤쪽 변, 감싼 받침의 앞변(그 밑에서 받침 이름이 시작한다).
- * 바닥 거리만 재는 plateLabelRooms 와 달리 판 두께(z)까지 담는다 — 정면에서는 앞판 윗면이 두께만큼 화면 위로 올라온다(PW-3639).
- * @returns Map<노드 id, Array<{ y: number, z: number }>>
- */
-export function plateLabelFronts(root) {
-  const out = new Map();
-  const walk = (p) => {
-    const kids = p.children || [];
-    kids.forEach((c) => {
-      const list = kids.filter((sb) => sb !== c && sb.ay >= c.ay + c.d && sb.ax < c.ax + c.w && sb.ax + sb.w > c.ax)
-        .map((sb) => ({ y: sb.ay, z: sb.top }));
-      if (p.kind !== 'root' && p.ay != null) list.push({ y: p.ay + p.d, z: p.z });
-      out.set(c.id, list);
-      walk(c);
-    });
-  };
-  walk(root);
-  return out;
-}
-
-/**
  * 판 밑 이름이 화면에서 차지하는 자리 — 바닥에 비스듬히 누운 글자 띠(글자 폭 × 글자 높이)를 화면 네모(poly)로 낸다.
  * 감싼 사각형(x = 가운데 · top · w · h)은 빠른 거름용이고, 겹침은 poly 로 정확히 본다 — 사각형으로 막으면 빈 모서리까지 막혀
  * 앞줄 기둥 이름표가 괜히 접혔다(적대적 리뷰 1회차 · 70스쿼드에서 1/3). 자리 잡는 법은 «PlateLabel» 과 같다(plateLabelFrame — flip · 정면 세움 포함).
  */
-export function plateLabelBoxes(n, fit, proj = PILLAR_PROJ0, fronts = []) {
+export function plateLabelBoxes(n, fit, proj = PILLAR_PROJ0) {
   if (!fit.w) return [];
-  const { lx, ly, m } = plateLabelFrame(n, proj, fit, fronts);
+  const { lx, ly, m } = plateLabelFrame(n, proj, fit);
   const at = (u, v) => [lx + m[0] * u + m[2] * v, ly + m[1] * u + m[3] * v];
   const v0 = fit.v0 ?? 0; const v1 = fit.v1 ?? fit.h;
   const poly = [at(0, v0), at(fit.w, v0), at(fit.w, v1), at(0, v1)];
