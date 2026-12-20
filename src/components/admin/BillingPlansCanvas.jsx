@@ -2245,5 +2245,5 @@ export default function BillingPlansCanvas({
 }
 
 /** 좌석 수 칸 — 숫자 셋 자리 폭 · 가운데 · 숫자 폭 고정. 바탕 · 높이 · 글자는 tl-emp-input 그대로. */
-const SEAT_INPUT_STYLE = { width: 88, textAlign: 'center', fontVariantNumeric: 'tabular-nums', fontWeight: 600 };
+const SEAT_INPUT_STYLE = { width: 'calc(10ch + 32px)' /* 좌석 칸 기술 한도 10자리까지 잘리지 않게 (pivit-work PW-3632) */, textAlign: 'center', fontVariantNumeric: 'tabular-nums', fontWeight: 600 };
 const SEAT_UNIT_STYLE = { fontSize: 'var(--font-size-text-sm)', color: 'var(--text-secondary)', fontWeight: 600 };

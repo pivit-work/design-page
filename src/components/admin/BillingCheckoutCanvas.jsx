@@ -309,7 +309,7 @@ const ROW_STYLE = {
 };
 const ROW_VALUE_STYLE = { flex: 'none', color: 'var(--text-primary)' };
 // 좌석 스테퍼 — 요금제 화면 «결제 좌석 수» 판(BillingPlansCanvas SEAT_INPUT_STYLE · SEAT_UNIT_STYLE)과 같은 값
-const SEAT_PICK_INPUT_STYLE = { width: 88, textAlign: 'center', fontVariantNumeric: 'tabular-nums', fontWeight: 600 };
+const SEAT_PICK_INPUT_STYLE = { width: 'calc(10ch + 32px)' /* 좌석 칸 기술 한도 10자리까지 잘리지 않게 (pivit-work PW-3632) */, textAlign: 'center', fontVariantNumeric: 'tabular-nums', fontWeight: 600 };
 const SEAT_PICK_UNIT_STYLE = { fontSize: 'var(--font-size-text-sm)', color: 'var(--text-secondary)', fontWeight: 600 };
 const ROW_STRONG_STYLE = {
   ...ROW_STYLE,
