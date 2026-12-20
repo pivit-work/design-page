@@ -2,6 +2,7 @@ import Button from '../shared/Button.jsx';
 import { FieldError } from '../shared/FormField.jsx';
 import { KeyboardGlyph, MicGlyph } from '../shared/lineIcons.jsx';
 import HeyPvChat from './HeyPvChat.jsx';
+import HeyPvShortcuts from './HeyPvShortcuts.jsx';
 
 /**
  * 대표 앱 Hey, PV 웹앱(pivit-work PW-3428 · 기획 `V. CEO-비서/` · 시연판 `ceo-assistant-prototype.html`).
@@ -16,6 +17,7 @@ import HeyPvChat from './HeyPvChat.jsx';
  *   · impersonated(운영자 «대신 로그인» — 대표 한 명만 · CA2) · home(첫 화면) · chat(대화 · HeyPvChat) · settings(설정)
  *   · enroll(로그인 때 2단계 인증을 등록해야 함 — [패스키 등록] · [로그아웃]) · enrollUnsupported(패스키를 못 쓰는 기기 — [로그아웃]만)
  *   · appOnly(앱이 없는 기기에서 알림톡 버튼 — 안내 한 줄만)  — 셋 다 spec CA41 ④ ⑤ · PW-4021
+ * 첫 화면 위에는 단축 화면(`HeyPvShortcuts` · PW-4075)이 오른쪽에서 들어온다 — `shortcuts` 를 넘기면 그린다.
  * 앱 안에는 PALBIT 웹 화면으로 넘어가는 버튼을 두지 않는다(CA41) — 대표가 아님 · 쓰지 않는 회사의 버튼은 [로그아웃].
  */
 const HEY_PV_DEFAULT_LABELS = {
@@ -143,7 +145,7 @@ function Locked({ testId, title, sub, actionLabel, onAction, pending = false, se
   );
 }
 
-function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon, onOpenSettings, onSpeak, onOpenType }) {
+function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon, onOpenSettings, onSpeak, onOpenType, onOpenShortcuts, firstLookNote }) {
   return (
     <>
       <header
@@ -210,7 +212,10 @@ function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon
           <i style={{ width: 6, height: 6, borderRadius: 3, background: 'var(--text-primary)' }} />
           <i style={{ width: 6, height: 6, borderRadius: 3, background: 'var(--border-secondary)' }} />
         </span>
-        <Button variant="ghost" onClick={onComingSoon}>{labels.swipeToShortcuts}</Button>
+        {/* 맨 아래 줄 — «옆으로 밀면 단축 화면 › · 먼저 보실 것 N가지»(home.policy §2 · 0가지 · 실패면 뒤를 그리지 않는다 · PW-4075) */}
+        <Button variant="ghost" data-testid="heypv-open-shortcuts" onClick={onOpenShortcuts}>
+          {firstLookNote ? `${labels.swipeToShortcuts} · ${firstLookNote}` : labels.swipeToShortcuts}
+        </Button>
         <span data-testid="heypv-powered-by" style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-sm)', fontSize: 'var(--font-size-text-xs)', color: 'var(--text-secondary)' }}>
           {labels.poweredBy}
           {/* 확정 PALBIT 로고 흰색(PW-3859 brand/palbit · David 2026-12-14) */}
@@ -309,10 +314,20 @@ export default function HeyPvCanvas({
   onSpeak = () => {},
   onOpenType = () => {},
   chat = {},
+  // 단축 화면(PW-4075) — 밀기 판정은 앱이 하고 이 부품은 받은 손가락 처리기를 바탕에 단다
+  onOpenShortcuts = () => {},
+  firstLookNote = null,
+  shortcuts = null,
+  gesture = {},
 }) {
   const labels = { ...HEY_PV_DEFAULT_LABELS, ...labelsIn };
   return (
-    <div data-testid="heypv-app" style={view === 'chat' ? { ...FRAME, height: '100dvh' } : FRAME}>
+    <div
+      data-testid="heypv-app"
+      {...(view === 'home' ? gesture : {})}
+      // 첫 화면은 세로 넘김만 브라우저에 맡기고 가로 밀기는 앱이 받는다(home.policy §3 · E4)
+      style={view === 'chat' ? { ...FRAME, height: '100dvh' } : view === 'home' ? { ...FRAME, touchAction: 'pan-y' } : FRAME}
+    >
       {view === 'loading' && (
         <div role="status" style={{ ...CENTER, ...SUB_TEXT }}>{labels.loading}</div>
       )}
@@ -348,8 +363,11 @@ export default function HeyPvCanvas({
           onOpenSettings={onOpenSettings}
           onSpeak={onSpeak}
           onOpenType={onOpenType}
+          onOpenShortcuts={onOpenShortcuts}
+          firstLookNote={firstLookNote}
         />
       )}
+      {view === 'home' && shortcuts && <HeyPvShortcuts {...shortcuts} />}
       {view === 'chat' && (
         <>
           <HeyPvChat {...chat} />
