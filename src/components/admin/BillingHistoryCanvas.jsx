@@ -301,8 +301,10 @@ function refundBadgeItem(refund, labels, index) {
   // 환불 실패는 사용자가 할 일이 없다 — 운영팀이 연락한다
   if (refund.status === 'failed') notes.push(labels.refundFailedNote);
   // 운영팀이 송금할 환불이 «처리 중»인 동안 — 은행 계좌 안내. 아직 계좌를 받지 않았으면(bankLabel 없음) 안내 문장이 없다
-  if (bank && refund.status !== 'completed' && refund.status !== 'failed' && bank.bankLabel) {
-    notes.push(bank.edited ? labels.refundBankNoteEdited(bank.bankLabel) : labels.refundBankNote(bank.bankLabel));
+  // 앱이 그 줄만의 안내(`note`)를 주면 그것을 쓴다 — 회사 삭제로 접수된 환불(pivit-work PW-3934)
+  if (bank && refund.status !== 'completed' && refund.status !== 'failed' && (bank.note || bank.bankLabel)) {
+    if (bank.note) notes.push(bank.note);
+    else notes.push(bank.edited ? labels.refundBankNoteEdited(bank.bankLabel) : labels.refundBankNote(bank.bankLabel));
   }
   if (bank && refund.status === 'completed') notes.push(labels.refundBankDone(bank.paidAtLabel));
   // 결제사 밖에서 끝낸 환불 — 취소 전표가 없다(PW-2476)
@@ -332,7 +334,7 @@ function RefundAccountButton({ refund, labels, onEditRefundAccount }) {
     <span data-testid="billing-history-refund-bank" style={NOTE_STYLE}>
       <button type="button" onClick={() => onEditRefundAccount(refund)} style={TEXT_BUTTON_STYLE}
         data-testid="billing-history-refund-edit-account">
-        {labels.refundEditAccount}
+        {bank.actionLabel || labels.refundEditAccount}
       </button>
     </span>
   );
