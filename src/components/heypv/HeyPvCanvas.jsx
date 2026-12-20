@@ -326,7 +326,7 @@ export default function HeyPvCanvas({
   offlineNote = null,
   shortcuts = null,
   gesture = {},
-  // 누르는 동안 짧은 딸깍 소리(home.policy §5 · PW-4075) — 소리를 내는 것은 앱이 한다
+  // 누를 때 짧은 딸깍 소리(home.policy §5 · PW-4075) — 소리를 내는 것은 앱이 한다
   onPress = null,
 }) {
   const labels = { ...HEY_PV_DEFAULT_LABELS, ...labelsIn };
@@ -334,7 +334,8 @@ export default function HeyPvCanvas({
     <div
       data-testid="heypv-app"
       {...(view === 'home' ? gesture : {})}
-      onPointerDownCapture={onPress ? (e) => { if (e.target instanceof Element && e.target.closest('button')) onPress(); } : undefined}
+      // 딸깍은 누름이 확정될 때(click) — 손가락이 닿자마자 내면 밀기도 딸깍이 났다. 민 직후 누름은 앱의 막기(capture)가 여기까지 오지 않게 한다
+      onClick={onPress ? (e) => { if (e.target instanceof Element && e.target.closest('button')) onPress(); } : undefined}
       // 첫 화면은 세로 넘김만 브라우저에 맡기고 가로 밀기는 앱이 받는다(home.policy §3 · E4)
       style={view === 'chat' ? { ...FRAME, height: '100dvh' } : view === 'home' ? { ...FRAME, touchAction: 'pan-y' } : FRAME}
     >
