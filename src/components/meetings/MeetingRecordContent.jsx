@@ -286,6 +286,9 @@ export default function MeetingRecordContent({
   // 요약 머리 줄 오른쪽 끝에 덧붙일 노드 (pivit-work PW-4033 · review §3.3-B «[번역] 단추 하나 — 미확인 AI 초안 · [확인] 줄의
   // 오른쪽 끝»). 확인 상태 · 저장 상태 묶음의 맨 뒤에 선다. 주지 않으면 종전 그대로다.
   summaryHeaderAction,
+  // 요약 머리 줄 바로 아래 · 요약 본문 위에 세울 노드 (pivit-work PW-4033 · review §3.3-B «한도 안내 · 실패 · 원문 바뀜 줄은
+  // [번역] 단추 바로 아래»). 발언 기록 탭이 있으면 요약 탭 안 맨 위에 선다. 주지 않으면 종전 그대로다.
+  summaryHeaderNotice,
   // 액션 아이템을 글로만 그린다 (pivit-work PW-4033 · review §3.3-B «번역문이 보이는 동안 … 할 일 · 담당자 · 마감 편집 ·
   // [+ 액션 아이템 추가] · 행 삭제(×)도 그리지 않고 글로만 보인다»). true 면 할 일 · 담당자 · 마감이 입력칸 · 단추가 아니라
   // 같은 자리 · 같은 글씨의 글이고, 추가 · 삭제 단추도 없다. readOnly(잠긴 칸)와 달리 누를 것이 하나도 없다. 기본은 종전 그대로.
@@ -398,6 +401,7 @@ export default function MeetingRecordContent({
           <div className="mtg-record-tab-pane" role="tabpanel" data-testid={`meeting-record-tab-${tab}`}>
             {tab === 'summary' ? (
               <>
+                {summaryHeaderNotice}
                 {summaryBody}
                 {summaryNote && <p className="mtg-record-summary-note">{summaryNote}</p>}
               </>
@@ -416,6 +420,7 @@ export default function MeetingRecordContent({
           ) : (
             <span className="mtg-progress-section-label">{labels.summary}</span>
           )}
+          {summaryHeaderNotice}
           {summaryBody}
           {summaryNote && <p className="mtg-record-summary-note">{summaryNote}</p>}
         </section>

@@ -248,7 +248,8 @@ function PeerAiSummaryRows({ items, L, Translate = PassTranslate }) {
         {s.summary != null && (s.authorNames ?? []).length > 0 && (
           <span data-testid="evr-peer-ai-authors">{s.authorNames.join(' · ')}</span>
         )}
-        {s.summary != null && tr?.action}
+        {/* [번역]은 머리 줄 오른쪽 끝 (pivit-work PW-4033 · 틀 §2 · eval §5.3.2 «머리 제목 줄 오른쪽») */}
+        {s.summary != null && tr?.action && <span style={{ marginLeft: 'auto' }}>{tr.action}</span>}
       </span>
       {s.summary != null && tr?.notice}
       {s.summary != null ? (

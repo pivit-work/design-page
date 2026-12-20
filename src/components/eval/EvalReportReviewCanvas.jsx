@@ -537,7 +537,8 @@ function AiSummaryPanel({ memberId, L, load, onGenerate, onConfirm, readOnly = f
                   {L.aisConfirmedBadge}
                 </StatusBadge>
               )}
-              {shown && tr?.action}
+              {/* [번역]은 머리 줄 오른쪽 끝 — 같은 화면 «종합 요약» 칸과 같은 자리 (pivit-work PW-4033 · 틀 §2 · eval §5.3.2) */}
+              {shown && tr?.action && <span style={{ marginLeft: 'auto' }}>{tr.action}</span>}
             </header>
 
             {shown && tr?.notice}
@@ -626,7 +627,12 @@ function AiSummaryPanel({ memberId, L, load, onGenerate, onConfirm, readOnly = f
  * `Translate` — 호스트가 [번역]을 붙인다 `({ memberId, insight, children }) => children(tr)`
  * (`AiSummaryPanel` 과 같은 `tr` 모양). `action` 은 블록 머리 오른쪽 끝, `notice` 는 글 바로 위. 글이 없으면 `insight` 를 null 로 넘긴다.
  */
-function InsightPanel({ memberId, L, load, Translate = PassTranslate }) {
+/*
+ * `trialNotice` · `regenerate` (pivit-work PW-4033 · hr §9.3-A «AI 사용 한도를 다 씀» → §9.4 ①) — 체험 AI 횟수를 다 써서 만들지 못한
+ * 칸에는 «생성 실패» 대신 줄과 같은 결제 안내(`trialAiNotice`)와 줄과 같은 [재생성](`evrr-regen-link`)을 그대로 세운다.
+ * `regenerate` 는 `{ busy, run }` — 줄의 [재생성]과 같은 동작 · 같은 잠금이다. 둘 다 없으면 종전 «생성 실패» 줄이다.
+ */
+function InsightPanel({ memberId, L, load, Translate = PassTranslate, trialNotice = null, regenerate = null }) {
   const [view, setView] = useState(null);
   const [error, setError] = useState(null);
   useEffect(() => {
@@ -693,11 +699,29 @@ function InsightPanel({ memberId, L, load, Translate = PassTranslate }) {
                 <span className="evl-lcp-line-text">{L.aiWaitingPeer}</span>
               </p>
             )}
-            {(st === 'failed' || st === 'trial_exhausted') && !text && (
+            {(st === 'failed' || (st === 'trial_exhausted' && !trialNotice && !regenerate)) && !text && (
               <p className="evl-lcp-line is-error" data-testid={`evrr-insight-failed-${memberId}`}>
                 <AlertIcon size={16} />
                 <span className="evl-lcp-line-text">{L.aiFailed}</span>
               </p>
+            )}
+            {st === 'trial_exhausted' && !text && (trialNotice || regenerate) && (
+              <>
+                {trialNotice && <div data-testid={`evrr-insight-trial-${memberId}`}>{trialNotice}</div>}
+                {regenerate && (
+                  <span className="evrr-ai-state">
+                    <button
+                      type="button"
+                      className="evc-link-btn evrr-regen-link"
+                      disabled={regenerate.busy}
+                      onClick={regenerate.run}
+                      data-testid={`evrr-insight-regenerate-${memberId}`}
+                    >
+                      {L.aiRegenerate}
+                    </button>
+                  </span>
+                )}
+              </>
             )}
             {st === 'none' && !text && (
               <p className="evl-lcp-line is-muted" data-testid={`evrr-insight-none-${memberId}`}>
@@ -1487,6 +1511,8 @@ function ReviewRow({
     (aiState === 'trial_exhausted' || row.peerRefinementTrialSkipped === true)
       ? trialAiNotice
       : null;
+  // 펼친 «종합 요약 보기» 칸이 같은 결제 안내를 그 칸 안에 세운다(hr §9.3-A → §9.4 ①) — 줄 아래 같은 안내를 겹쳐 두지 않는다.
+  const insightCarriesTrial = insightOpen && !!insights && aiState === 'trial_exhausted' && row.peerRefinementTrialSkipped !== true;
   const meta = excluded
     ? EXCLUDED_META
     : (STATUS_META[row.status] ?? STATUS_META.pending);
@@ -1888,7 +1914,7 @@ function ReviewRow({
         )}
       </ModalShell>
     )}
-    {trialRowNotice && (
+    {trialRowNotice && !insightCarriesTrial && (
       <div data-testid={`evrr-trial-notice-${row.memberId}`}>{trialRowNotice}</div>
     )}
     {/* PW-3054 — «동료 글이 바뀜»·«검수 대기» 줄의 [재생성]도 같은 안내를 받는다(서버는 줄 상태를 바꾸기 전에 409 로 거절한다). */}
@@ -1916,7 +1942,15 @@ function ReviewRow({
       />
     )}
     {insightOpen && insights && (
-      <InsightPanel key={row.aiInsightState ?? 'none'} memberId={row.memberId} L={L} load={insights.load} Translate={insights.Translate} />
+      <InsightPanel
+        key={row.aiInsightState ?? 'none'}
+        memberId={row.memberId}
+        L={L}
+        load={insights.load}
+        Translate={insights.Translate}
+        trialNotice={!excluded && aiState === 'trial_exhausted' ? trialAiNotice ?? null : null}
+        regenerate={!excluded && canReject && onRegenerate ? { busy: regenBusy, run: regenerate } : null}
+      />
     )}
     {aisOpen && aiSummaries && (
       <AiSummaryPanel
