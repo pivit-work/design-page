@@ -229,13 +229,14 @@ export const WORK_FLOOR_MAX_LENGTH = 20;
  * 회사가 늘리지 않는다.
  */
 export const SEAT_TYPE_CELL_LABELS = { desk: '책상', room: '개인실', hot_desk: '자유석', remote: '원격' };
+export const SEAT_TYPE_CELL_LABELS_EN = { desk: 'Desk', room: 'Private office', hot_desk: 'Hot desk', remote: 'Remote' };
 
 /** 자리 유형 칸 글자 → 코드. 화면 이름·코드 둘 다 받는다(대소문자·공백 무시 · 서버와 같다). 못 읽으면 `null`. */
 export function parseSeatTypeCell(value) {
   const t = fold(value);
   if (!t) return null;
   for (const [code, label] of Object.entries(SEAT_TYPE_CELL_LABELS)) {
-    if (t === fold(code) || t === fold(label)) return code;
+    if (t === fold(code) || t === fold(label) || t === fold(SEAT_TYPE_CELL_LABELS_EN[code])) return code;
   }
   return null;
 }
