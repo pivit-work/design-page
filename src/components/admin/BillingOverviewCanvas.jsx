@@ -234,8 +234,11 @@ const DEFAULT_LABELS = {
   cancelSubscription: '구독 해지',
 
   cancelModalTitle: '구독 해지 방식 선택',
-  cancelModalSub: (planLabel, seats, interval) =>
-    `${planLabel} · ${seatNum(seats)}좌석 · ${interval === 'annual' ? '연간 결제' : '월간 결제'}`,
+  // 해지 방식 선택 · 청약철회 확정 창 첫 줄. purchased 는 연간 «이용 중»에만 오는 구매한 좌석 — 오면 활성 구성원 수 대신 그 값(pivit-work PW-4085)
+  cancelModalSub: (planLabel, seats, interval, purchased = null) =>
+    purchased != null && interval === 'annual'
+      ? `${planLabel} · 구매한 좌석 ${seatNum(purchased)} · 연간 결제`
+      : `${planLabel} · ${seatNum(seats)}좌석 · ${interval === 'annual' ? '연간 결제' : '월간 결제'}`,
   periodEndTitle: '기간말 해지',
   periodEndBadge: '(권장·환불 없음)',
   periodEndDesc: (date, planLabel) =>
@@ -327,6 +330,11 @@ const DEFAULT_LABELS = {
   priceChangeConsentedTitle: (chargeDate, newPrice) =>
     `요금 변경에 동의했습니다(${chargeDate} 결제부터 좌석당 ${won(newPrice)})`,
   priceChangeModalTitle: '요금 변경 내용 확인',
+  // 정가 인상 동의 창 첫 줄 — 해지 창 첫 줄에서 요금제만 뺀 모양(pivit-work PW-4085)
+  priceChangeModalSub: (seats, interval, purchased = null) =>
+    purchased != null && interval === 'annual'
+      ? `구매한 좌석 ${seatNum(purchased)} · 연간 결제`
+      : `${seatNum(seats)}좌석 · ${interval === 'annual' ? '연간 결제' : '월간 결제'}`,
   priceChangeWhenLabel: '적용 시점',
   priceChangeWhenValue: (chargeDate) => `${chargeDate} 정기결제부터`,
   priceChangePriceLabel: '좌석 단가',
@@ -856,6 +864,9 @@ export default function BillingOverviewCanvas({
   const pastDue = sub.status === 'past_due';
   // 업그레이드 철회가 끝나지 않은 동안은 요금제가 곧 바뀌는 구독이라 해지·변경 버튼을 숨긴다(overview §2 · PW-2475).
   // 조회 전용(hr_admin)에게도 숨기지 않고 비활성으로 보인다 — 다른 편집 버튼과 같다(overview §2 «hr_admin 처리» · §6 · PW-2476).
+  // 해지 방식 선택 · 청약철회 확정 · 정가 인상 동의 창 첫 줄의 좌석 수 — 연간 «이용 중»(해지 예약 중 포함)은 구독 현황
+  // «구매한 좌석» 칸과 같은 값, 그 밖(월간 · 결제 실패)은 활성 구성원 수(pivit-work PW-4085 · overview §4 «해지 방식 선택 모달 — 첫 줄»)
+  const seatLinePurchased = sub.interval === 'annual' && sub.status === 'active' ? (annualSeats?.purchased ?? null) : null;
   const showCancel = !holding && !isFree && ((sub.status === 'active' && !sub.cancelAtPeriodEnd) || pastDue);
   // 운영 «중도 해지 인정»이 열린 연간 구독 (pivit-work PW-3503) — 견적이 인정을 실어 온다. 해지 예약 배너의 [즉시 해지·환불]이 여기에 걸린다.
   const midtermOpen = Boolean(refundQuote?.midterm) && refundQuote?.eligible === true;
@@ -1473,7 +1484,7 @@ export default function BillingOverviewCanvas({
       {cancelOpen && canEdit && (
         <ModalShell
           title={labels.cancelModalTitle}
-          description={labels.cancelModalSub(plan.label, sub.seats, sub.interval)}
+          description={labels.cancelModalSub(plan.label, sub.seats, sub.interval, seatLinePurchased)}
           titleId="billing-cancel-title"
           closeLabel={labels.close}
           onClose={() => setCancelOpen(false)}
@@ -1605,7 +1616,7 @@ export default function BillingOverviewCanvas({
       {coolingOff && coolingOffOpen && canEdit && (
         <ModalShell
           title={labels.coolingOffModalTitle}
-          description={labels.cancelModalSub(plan.label, sub.seats, sub.interval)}
+          description={labels.cancelModalSub(plan.label, sub.seats, sub.interval, seatLinePurchased)}
           titleId="billing-cooling-off-title"
           closeLabel={labels.close}
           onClose={() => setCoolingOffOpen(false)}
@@ -1647,6 +1658,7 @@ export default function BillingOverviewCanvas({
       {priceChange && priceChangeOpen && canEdit && (
         <ModalShell
           title={labels.priceChangeModalTitle}
+          description={labels.priceChangeModalSub?.(sub.seats, sub.interval, seatLinePurchased)}
           titleId="billing-price-change-title"
           closeLabel={labels.close}
           onClose={onClosePriceChange}
