@@ -88,11 +88,10 @@ export default function CalibAppealDeciderModal({ L, onLoad, onSave, onClose }) 
       overlayTestId="evs-cw-appeal-decider-modal"
       footer={
         <>
-          <button type="button" className="tl-group-modal-btn tl-group-modal-btn-secondary" onClick={onClose} disabled={saving}>
+          <Button className="tl-group-modal-btn tl-group-modal-btn-secondary" onClick={onClose} disabled={saving}>
             {L.cwAppealDeciderCancel}
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             className="tl-group-modal-btn tl-group-modal-btn-primary"
             data-testid="evs-cw-appeal-decider-save"
             disabled={!canSave}
@@ -100,7 +99,7 @@ export default function CalibAppealDeciderModal({ L, onLoad, onSave, onClose }) 
             onClick={save}
           >
             {L.cwAppealDeciderSave}
-          </button>
+          </Button>
         </>
       }
     >
