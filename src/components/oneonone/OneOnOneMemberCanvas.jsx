@@ -2030,7 +2030,7 @@ function ResultScreen({ session, manager, avatar, renderAvatar, L, icons, baseUr
  *
  * 코칭 지표(발화 비율·반복 패턴·대화 분석)는 여기 넣지 않는다 — 멤버 공개 범위 밖이다.
  */
-function HistoryDetail({ session, manager, avatar, renderAvatar, L, icons, baseUrl, formatDate, formatDuration, onBack, feedbackEvidence, renderRecordingPlayer, historyNotes, capabilityRowsOf, deadlineOf, focusActionId = null, onActionFocusDone }) {
+function HistoryDetail({ session, manager, avatar, renderAvatar, L, icons, baseUrl, formatDate, formatDuration, onBack, feedbackEvidence, renderRecordingPlayer, historyNotes, capabilityRowsOf, deadlineOf, focusActionId = null, onActionFocusDone, noteTranslate = null }) {
   // 지난 회차는 지금 매니저가 아니라 **그때 그 매니저**의 것이다 (PW-211).
   const host = hostOf(session, manager);
   const hostAvatar = renderAvatar
@@ -2102,6 +2102,7 @@ function HistoryDetail({ session, manager, avatar, renderAvatar, L, icons, baseU
           baseUrl={baseUrl}
           recordingPlayer={player}
           summaryEmpty={session.isShared === false ? null : <MemberSummaryEmpty session={session} L={L} />}
+          translate={noteTranslate}
         />
       )}
 
@@ -2186,7 +2187,7 @@ function HistoryDetail({ session, manager, avatar, renderAvatar, L, icons, baseU
   );
 }
 
-function HistoryScreen({ sessions, session, onCurrentOpen, manager, avatar, renderAvatar, L, icons, baseUrl, formatDate, formatDuration, healthColor, healthBg, healthBorder, feedbackEvidence, onHistorySelect, renderRecordingPlayer, historyNotes, capabilityRowsOf, openSessionId, focusActionId, onActionFocusDone, deadlineOf }) {
+function HistoryScreen({ sessions, session, onCurrentOpen, manager, avatar, renderAvatar, L, icons, baseUrl, formatDate, formatDuration, healthColor, healthBg, healthBorder, feedbackEvidence, onHistorySelect, renderRecordingPlayer, historyNotes, capabilityRowsOf, openSessionId, focusActionId, onActionFocusDone, deadlineOf, historyTranslate = null }) {
   const [selectedId, setSelectedId] = useState(null);
   const done = sessions.filter((s) => s.status === 'done');
   const selected = done.find((s) => s.id === selectedId);
@@ -2230,6 +2231,7 @@ function HistoryScreen({ sessions, session, onCurrentOpen, manager, avatar, rend
         deadlineOf={deadlineOf}
         focusActionId={selected.id === openSessionId ? focusActionId : null}
         onActionFocusDone={onActionFocusDone}
+        noteTranslate={historyTranslate?.sessionId === selected.id ? historyTranslate : null}
       />
     );
   }
@@ -2419,6 +2421,9 @@ export default function OneOnOneMemberCanvas({
   // 결과 탭 «회의록»(AI 미팅 요약)의 [번역] `{ action, notice, session }` (pivit-work PW-4033 · 1on1 session §7.7.2).
   // 공개 전 회차는 결과 탭이 요약을 그리지 않으므로 단추도 없다. 없으면 종전 그대로.
   resultTranslate = null,
+  // 히스토리에서 연 회차 «회의록»의 [번역] `{ sessionId, action, notice, session }` (pivit-work PW-4033) — 팀원의 결과 탭은
+  // 히스토리 화면이다. `sessionId` 가 지금 펼친 회차와 같을 때만 그 회차 카드 머리에 선다. 없으면 종전 그대로.
+  historyTranslate = null,
   /**
    * 히스토리 목록 맨 위 「현재 진행 중」 행을 눌렀을 때 — `(session) => void` (2026-10-24, Figma 17556:23596).
    * 진행 중인 회차(`session`)가 있고 이 값을 넘기면 지난 회차 목록 위에 그 회차를 파란 행으로 세운다.
@@ -2491,6 +2496,7 @@ export default function OneOnOneMemberCanvas({
           focusActionId={focusActionId}
           onActionFocusDone={onActionFocusDone}
           deadlineOf={deadlineOf}
+          historyTranslate={historyTranslate}
         />
       )}
     </div>
