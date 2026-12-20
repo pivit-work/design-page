@@ -219,6 +219,7 @@ const DEFAULT_LABELS = {
   prev: '이전',
   downloadTemplate: '템플릿 다운로드 (CSV)',
   templateColumnsPrefix: '이름, 사번,',
+  /* 양식 열 이름(선택) — templateTarget · templateEmployeeCode · templateFieldLabels. 없으면 target · '사번' · fieldLabels */
   templateColumnsSuffix: '컬럼 포함',
   dragOrClick: '파일을 드래그하거나 클릭하여 업로드',
   supportedFormats: 'xlsx, csv 지원',
@@ -1583,9 +1584,11 @@ function AppointmentBulkView({
      빈 행만 주면 HR 이 구분자를 모른 채 행을 쪼개고, 그러면 뒤 행이 앞 행을
      덮어써 겸직이 아니라 이동이 된다(B1 선언형 덮어쓰기). */
   const downloadTemplate = useCallback(() => {
-    const fieldLabels = fields.map((f) => labels.fieldLabels[f] ?? f);
+    // 양식 열 이름은 화면 이름표와 다를 수 있다(CSV 공통 열 이름) — 앱이 주면 그것을, 없으면 화면 이름표를 쓴다
+    const headerOf = labels.templateFieldLabels ?? labels.fieldLabels;
+    const fieldLabels = fields.map((f) => headerOf[f] ?? labels.fieldLabels[f] ?? f);
     const extraCols = affiliationTemplate?.columns ?? [];
-    const headers = [labels.target, '사번', ...fieldLabels, ...extraCols];
+    const headers = [labels.templateTarget ?? labels.target, labels.templateEmployeeCode ?? '사번', ...fieldLabels, ...extraCols];
     const sampleByField = affiliationTemplate?.sampleByField ?? {};
     const sample = [
       '홍길동', 'EMP001',
@@ -1804,7 +1807,7 @@ function AppointmentBulkView({
             <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
               <button type="button" className="admin-emp-btn is-soft" onClick={downloadTemplate}>↓ {labels.downloadTemplate}</button>
               <span className="admin-snap-dropzone-sub" style={{ marginTop: 0 }}>
-                {labels.templateColumnsPrefix} {fields.map((f) => labels.fieldLabels[f] ?? f).join(', ')} {labels.templateColumnsSuffix}
+                {labels.templateColumnsPrefix} {fields.map((f) => (labels.templateFieldLabels ?? labels.fieldLabels)[f] ?? labels.fieldLabels[f] ?? f).join(', ')} {labels.templateColumnsSuffix}
               </span>
             </div>
             <div className="admin-snap-field is-form" style={{ marginBottom: 24 }}>
