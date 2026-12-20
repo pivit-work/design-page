@@ -826,6 +826,8 @@ export default function SquadPillarStage({
   // 다시 배치해(브라우저가 svg 글자를 배율마다 다시 잰다) 여전히 100ms 였다. 3D 캔버스는 svg 의 화면 자리를 읽어 저절로 따라온다.
   const pinch = useRef(null);
   const pinchBox = useRef(null);
+  // 정면으로 · 정면에서 도는 중이면 그 끝 모습을 바로 그리는 함수(turnHeld) — 도는 중에 다른 조작이 들어오면 먼저 끝내고 그 조작을 한다
+  const turnEnd = useRef(null);
   function drawPinch(p) {
     pinchBox.current.style.transform = `translate(${p.x}px, ${p.y}px) scale(${p.k})`;
   }
@@ -837,8 +839,9 @@ export default function SquadPillarStage({
     box.style.transform = '';
     box.style.transformOrigin = '';
   }
+  // 여백이 붙으면 상자를 늘리지 않는다(flex-start) — 무대 높이로 늘어난 상자에서는 아래 여백이 스크롤 길이에 안 들어가 아래쪽 자리를 못 붙든다
   const liveStyle = (barsClear && barsH) || slack
-    ? { ...(barsClear && barsH ? { paddingTop: barsH } : null), ...(slack ? { marginTop: 0, marginBottom: 0 } : null) }
+    ? { ...(barsClear && barsH ? { paddingTop: barsH } : null), ...(slack ? { marginTop: 0, marginBottom: 0, alignSelf: 'flex-start' } : null) }
     : undefined;
   useHoldInPlace(scrollRef, (dy) => {
     const s = svgRef.current;
@@ -1235,7 +1238,10 @@ export default function SquadPillarStage({
     setPinchEpoch((n) => n + 1); // 배율이 제자리로 돌아와 같아도 덧건 것은 걷어야 한다
   }, []);
   // 집자마자 누르거나 키를 치면 그 동작이 옛 배율에서 시작하지 않게 먼저 넘긴다
-  const flushPinch = useCallback(() => { if (pinch.current) flushSync(commitPinch); }, [commitPinch]);
+  const flushPinch = useCallback(() => {
+    if (turnEnd.current) flushSync(turnEnd.current);
+    if (pinch.current) flushSync(commitPinch);
+  }, [commitPinch]);
   useEffect(() => {
     const flush = flushPinch;
     // 보조 키(Ctrl 등) · 누르고 있어 되풀이되는 키는 거른다 — 마우스 Ctrl+휠은 Ctrl 을 누른 채라 되풀이 keydown 이 와, 그때마다 넘기면 다시 끊겼다
@@ -1256,6 +1262,7 @@ export default function SquadPillarStage({
       // 종전 PW-3454: 창을 접고 편 휠과 그 뒤 0.28초는 확대하지 않음)
       e.preventDefault();
       if (playingRef.current) return;
+      if (turnEnd.current) flushSync(turnEnd.current);
       flyRef.current++;
       const unit = e.deltaMode === 1 ? 16 : 1; const rate = e.ctrlKey ? 0.01 : 0.0015;
       const next = Math.min(PILLAR_ZOOM_MAX, Math.max(PILLAR_ZOOM_MIN, zRef.current * Math.exp(-e.deltaY * unit * rate)));
@@ -1419,7 +1426,7 @@ export default function SquadPillarStage({
   // 기울기 버튼 — 오른쪽 끌기 20px 만큼(위 화살표 = 위로 끌기). 각도는 PILLAR_TILT_MS 동안 부드럽게 넘어간다.
   // 넘어가는 중에 또 누르면 가던 목표에 한 걸음을 더한다. 움직임을 줄이라고 한 사람에게는 곧바로 바꾼다
   const tilt = useRef(null);
-  const stopTilt = () => { if (tilt.current) { cancelAnimationFrame(tilt.current.raf); tilt.current = null; } };
+  const stopTilt = () => { turnEnd.current = null; if (tilt.current) { cancelAnimationFrame(tilt.current.raf); tilt.current = null; } };
   // 좌우 각 · 이름 세움의 도착 값 — 정면으로(또는 정면에서) 돌던 중이면 그 도착 값, 아니면 지금 값
   const turnAim = (p) => {
     const t = tilt.current;
@@ -1523,9 +1530,10 @@ export default function SquadPillarStage({
     const step = (now) => {
       const u = Math.min(1, Math.max(0, (now - t0) / PILLAR_TURN_MS));
       draw(easeInOut(u));
-      if (u < 1) run.raf = requestAnimationFrame(step); else tilt.current = null;
+      if (u < 1) run.raf = requestAnimationFrame(step); else stopTilt();
     };
     tilt.current = run;
+    turnEnd.current = () => { stopTilt(); draw(1); };
     run.raf = requestAnimationFrame(step);
   };
   // 정면 단추 — 지금 기울기는 그대로 두고 좌우만 정면으로 · 다시 누르면 기본 각(30°)으로 — 정면에서 바꾼 기울기도 기본으로(TC-ORG-228 4)
