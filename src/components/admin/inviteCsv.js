@@ -473,6 +473,7 @@ export const INVITE_CSV_DEFAULT_LABELS = {
   csvSampleMaritalStatus: '기혼',
   csvSampleSeatType: '책상',
   csvSampleEmploymentType: '정규직',
+  csvChoiceLang: 'ko',
   csvErrEmpty: '내용이 없는 파일이에요.',
   csvErrNoRows: '헤더만 있고 읽을 행이 없어요.',
   csvErrMissingColumns: '필수 열이 없어요: {columns}',
@@ -731,7 +732,7 @@ export function resolveRole(raw, labels = {}) {
   const folded = fold(v);
   for (const code of Object.keys(ROLE_LABEL_KEY)) {
     if (folded === code) return code;
-    if (fold(l[ROLE_LABEL_KEY[code]]) === folded) return code;
+    if ([l, INVITE_CSV_DEFAULT_LABELS].some((x) => fold(x[ROLE_LABEL_KEY[code]]) === folded)) return code;
   }
   return null;
 }
@@ -743,7 +744,7 @@ export function retiredRole(raw, labels = {}) {
   if (!folded) return null;
   for (const code of Object.keys(RETIRED_ROLE_LABEL_KEY)) {
     if (folded === code) return code;
-    if (fold(l[RETIRED_ROLE_LABEL_KEY[code]]) === folded) return code;
+    if ([l, INVITE_CSV_DEFAULT_LABELS].some((x) => fold(x[RETIRED_ROLE_LABEL_KEY[code]]) === folded)) return code;
   }
   return null;
 }
@@ -1254,7 +1255,9 @@ export function inviteCsvIssues(row, ctx) {
     if (col.option && !optionKnown(optionCellValue(col, v[col.key]), ctx.fieldOptions[col.option])) {
       const list = ctx.fieldOptions[col.option];
       if (col.option === 'employmentType' && Array.isArray(list) && list.length > 0) {
-        add(col.key, fmtCsv(l.csvErrEmploymentType, { choices: list.join('·') }));
+        const en = l.csvChoiceLang === 'en';
+        const names = list.map((c) => (en ? (EMPLOYMENT_TYPE_EN[c] ?? c) : c));
+        add(col.key, fmtCsv(l.csvErrEmploymentType, { choices: names.join(en ? ', ' : '·') }));
         continue;
       }
       add(col.key, fmtCsv(l.csvErrUnknownOption, { column: labelOf(col.key), value: v[col.key] }));
