@@ -286,6 +286,10 @@ export default function MeetingRecordContent({
   // 요약 머리 줄 오른쪽 끝에 덧붙일 노드 (pivit-work PW-4033 · review §3.3-B «[번역] 단추 하나 — 미확인 AI 초안 · [확인] 줄의
   // 오른쪽 끝»). 확인 상태 · 저장 상태 묶음의 맨 뒤에 선다. 주지 않으면 종전 그대로다.
   summaryHeaderAction,
+  // 액션 아이템을 글로만 그린다 (pivit-work PW-4033 · review §3.3-B «번역문이 보이는 동안 … 할 일 · 담당자 · 마감 편집 ·
+  // [+ 액션 아이템 추가] · 행 삭제(×)도 그리지 않고 글로만 보인다»). true 면 할 일 · 담당자 · 마감이 입력칸 · 단추가 아니라
+  // 같은 자리 · 같은 글씨의 글이고, 추가 · 삭제 단추도 없다. readOnly(잠긴 칸)와 달리 누를 것이 하나도 없다. 기본은 종전 그대로.
+  actionItemsAsText = false,
 }) {
   const aiState = aiDraftState === 'unconfirmed' || aiDraftState === 'confirmed' ? aiDraftState : null;
   const stateClass = aiState ? ` mtg-record-ai-${aiState}` : '';
@@ -482,6 +486,29 @@ export default function MeetingRecordContent({
         <ul ref={actionFocusRef} className={`mtg-record-action-list${actions.some((a) => a.person && a.personMark) ? ' has-person-mark' : ''}${actions.length > 0 ? stateClass : ''}`}>
           {actions.map((a, idx) => (
             <li key={idx} data-focus-key={idx} className={`mtg-record-action-item${actionHitKey === String(idx) ? ' is-hit' : ''}`}>
+              {actionItemsAsText ? (
+              <>
+              <span className="mtg-record-action-title mtg-record-action-title--text">{a.title}</span>
+              <span className={`mtg-record-action-person${a.person ? '' : ' is-empty'}`}>
+                {a.person && (
+                  <>
+                    <span className="mtg-record-action-avatar">{a.person.charAt(0)}</span>
+                    <span
+                      className="mtg-record-action-name"
+                      title={a.personMark ? `${a.person} ${a.personMark}` : undefined}
+                    >
+                      {a.person}
+                    </span>
+                    {a.personMark && (
+                      <span className="mtg-record-action-name mtg-record-action-name--mark">{a.personMark}</span>
+                    )}
+                  </>
+                )}
+              </span>
+              <span className="mtg-record-action-date">{a.date}</span>
+              </>
+              ) : (
+              <>
               <Tooltip content={readOnly ? readOnlyHint : undefined} className="mtg-record-action-title-tip">
               <input
                 type="text"
@@ -555,9 +582,11 @@ export default function MeetingRecordContent({
               >
                 <CloseGlyph size={14} strokeWidth={2.571} color="var(--text-tertiary)" />
               </button>}
+              </>
+              )}
             </li>
           ))}
-          {!readOnly && <li>
+          {!readOnly && !actionItemsAsText && <li>
             <button
               type="button"
               className="mtg-record-action-add"

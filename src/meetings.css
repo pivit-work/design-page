@@ -786,7 +786,8 @@
 /* 읽기 전용일 때 안내 말풍선(Tooltip)이 입력칸을 감싸도 줄의 남은 폭을 그대로 채운다 */
 .dp-tip-wrap.mtg-record-action-title-tip { flex: 1; min-width: 0; }
 /* 편집 가능한 input — 평소엔 텍스트처럼 보이고 hover/focus 시만 컨테이너 분간. */
-input.mtg-record-action-title {
+input.mtg-record-action-title,
+.mtg-record-action-title--text {
   flex: 1;
   min-width: 0;
   font-family: inherit;
@@ -800,6 +801,10 @@ input.mtg-record-action-title {
   padding: 4px 6px;
   outline: none;
   transition: background 0.12s ease, border-color 0.12s ease;
+}
+/* 글로만 그린 할 일(PW-4033 · 번역문 보는 동안) — 입력칸과 같은 자리 · 글씨, 긴 글은 줄을 넘긴다. */
+.mtg-record-action-title--text {
+  overflow-wrap: anywhere;
 }
 input.mtg-record-action-title:hover {
   background: var(--colors-background-bgSecondary);
@@ -914,6 +919,15 @@ input.mtg-record-action-title::placeholder {
 .mtg-record-action-person:hover,
 .mtg-record-action-date:hover {
   background: var(--colors-background-bgSecondary);
+}
+/* 글로만 그린 담당자 · 마감(PW-4033 · 번역문 보는 동안) — 누를 것이 아니다. */
+span.mtg-record-action-person,
+span.mtg-record-action-date {
+  cursor: default;
+}
+span.mtg-record-action-person:hover,
+span.mtg-record-action-date:hover {
+  background: transparent;
 }
 
 /* 담당자 미설정 — 회색 placeholder. 아바타 동그라미를 따로 표시하지 않아
