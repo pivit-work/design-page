@@ -2055,7 +2055,7 @@ export default function AdminInviteModal({
                           onClick={() => aiSwapName(r.key)}
                           data-testid="admin-invite-ai-alt"
                         >
-                          <span style={{ display: 'block', textAlign: 'left', overflowWrap: 'anywhere' }}>
+                          <span style={{ display: 'block', textAlign: 'left', textDecoration: 'underline', overflowWrap: 'anywhere' }}>
                             {fmt(ai.labels.alt, { name: r.aiAlt.name, source: r.aiAlt.source })}
                           </span>
                         </Button>
