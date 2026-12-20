@@ -113,6 +113,10 @@ const DEFAULT_LABELS = {
   payMethodsTitle: '결제 방법',
   cardLimitUsable: (names) => `쓰실 수 있는 결제 방법: ${names}`,
   cardLimitAnnualWire: '연간 결제로 바꾸시면 회사 통장 송금으로 결제하실 수 있습니다. 월간 결제는 영업팀에 문의해 주세요.',
+  // 1,000만 원 초과 · 송금을 고를 수 있으면 맨 위 권하는 상자 + «권장» 딱지 (pivit-work PW-3632 · payment-methods §3-2 v1.12 — 좌석 추가 화면과 같은 모양)
+  wireRecommended: '권장',
+  overLimitTitle: '세금계산서를 받고 회사 통장으로 송금하시길 권합니다',
+  overLimitWhy: '한 번에 결제되고 전자세금계산서가 나옵니다.',
   // 끼운 값 뒤 조사는 그 값의 끝소리로 고른다(«(으)로» — 받침 없는 주소에 «으로»가 붙지 않게)
   wireTaxLater: (email) => kp(`입금이 확인되면 ${email}(으)로 전자세금계산서를 보내 드립니다. 현금영수증은 발급되지 않습니다.`),
   wireTaxPrepay: (email) => kp(`청구서와 함께 ${email}(으)로 전자세금계산서를 보내 드립니다.`),
@@ -529,6 +533,8 @@ export default function BillingCheckoutCanvas({
   // 상한을 넘으면 결제창을 열지 않는다. 고를 수 있는 다른 방법(회사 통장 송금)이 있으면 그 방법으로는 결제한다(PW-3272).
   const overCardLimit = cardPayLimit != null && total > cardPayLimit;
   const noPayableMethod = overCardLimit && !(pickedMethod && pickedMethod.code !== 'card');
+  // 카드 1회 상한을 넘고 회사 통장 송금을 고를 수 있으면 송금을 권한다(payment-methods §3-2 v1.12 · 연간만 — 월간은 송금이 회색이라 안 선다)
+  const recommendWire = overCardLimit && methodList.some((m) => m.code === 'wire' && !m.blockedReason);
   const blocked = !hasProfile || !agreeRefund || busy
     || (needCommitment && !agreeCommitment) || noPayableMethod || wireCeoMissing || Boolean(newPaymentBlockedHint)
     || Boolean(seatPick?.pending);
@@ -1043,6 +1049,15 @@ export default function BillingCheckoutCanvas({
               <Panel testId="checkout-pay-methods">
                 <Panel.Section title={labels.payMethodsTitle}>
                   <Stack gap="md" role="radiogroup" aria-label={labels.payMethodsTitle}>
+                    {recommendWire && (
+                      <BillingNotice
+                        tone="info"
+                        icon={<InfoGlyph size={16} />}
+                        testId="checkout-recommend-wire"
+                        title={labels.overLimitTitle}
+                        lines={[labels.overLimitWhy]}
+                      />
+                    )}
                     {methodList.map((m) => {
                       const off = Boolean(m.blockedReason);
                       const on = pickedMethod?.code === m.code;
@@ -1054,7 +1069,17 @@ export default function BillingCheckoutCanvas({
                             style={{ ...AGREE_ROW_STYLE, cursor: off ? 'not-allowed' : 'pointer' }}
                             label={(
                               <span style={{ display: 'block', minWidth: 0 }}>
-                                <span style={off ? METHOD_LABEL_OFF_STYLE : METHOD_LABEL_STYLE}>{m.label}</span>
+                                {recommendWire && m.code === 'wire' ? (
+                                  // 이름 칸이 block 이라 딱지를 이름 옆 같은 줄에 두려고 한 줄로 묶는다 — 딱지는 좌석 추가 화면 «권장»과 같다
+                                  <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)' }}>
+                                    <span style={METHOD_LABEL_STYLE}>{m.label}</span>
+                                    <span style={{ display: 'inline-flex', lineHeight: 1 }}>
+                                      <StatusBadge tone="success" className="admin-pill">{labels.wireRecommended}</StatusBadge>
+                                    </span>
+                                  </span>
+                                ) : (
+                                  <span style={off ? METHOD_LABEL_OFF_STYLE : METHOD_LABEL_STYLE}>{m.label}</span>
+                                )}
                                 <span style={off ? METHOD_DESC_OFF_STYLE : METHOD_DESC_STYLE}>{off ? m.blockedReason : m.desc}</span>
                               </span>
                             )} />

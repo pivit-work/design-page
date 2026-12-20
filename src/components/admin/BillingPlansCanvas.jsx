@@ -1257,6 +1257,11 @@ export default function BillingPlansCanvas({
    * 같은 주기로 세어 넘긴다 — 견적 카드 «결제 시 N좌석» · 예상 청구액 · 상한 초과가 한 값이 된다. 토글은 정가 카드 가격만 바꾼다. null 이면 토글 주기.
    */
   seatInterval = null,
+  /**
+   * 좌석 수 위쪽 끝(pivit-work PW-3632 · spec-billing §2.2-C (10)) — 기획상 좌석 수에 상한이 없다(종전 999). 기본 null = 막지 않는다.
+   * 앱은 서버 요청 칸이 받는 기술 한도만 넘긴다(터무니없는 입력이 서버에서 거절되지 않게).
+   */
+  seatMax = null,
   onIntervalChange,
   onSeatsChange,
   onSelectPlanUpgrade = () => {},
@@ -1436,7 +1441,7 @@ export default function BillingPlansCanvas({
     else setSeatsState(n);
   };
 
-  const setSeatsClamped = (n) => setSeats(Math.max(seatMin, Math.min(999, isNaN(n) ? (seatBase || 1) : n)));
+  const setSeatsClamped = (n) => setSeats(Math.max(seatMin, Math.min(seatMax ?? Infinity, isNaN(n) ? (seatBase || 1) : n)));
 
   // 기능 키 순서·라벨을 플랜 카탈로그에서 파생 (prop 주도)
   const featureKeys = [];
@@ -1945,7 +1950,7 @@ export default function BillingPlansCanvas({
                 disabled={!canEdit || seats <= seatMin}
                 aria-label={labels.seatDecreaseAria}>−</Button>
               <SeatCountInput
-                min={seatMin} max={999} value={seats}
+                min={seatMin} max={seatMax ?? undefined} value={seats}
                 className="tl-emp-input"
                 aria-label={labels.seatCardTitle}
                 onCommit={setSeatsClamped}
