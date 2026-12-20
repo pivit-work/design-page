@@ -774,6 +774,11 @@ const canonicalOption = (value, list) =>
  * 코드 같은 별칭은 받지 않는다. 서버 `parseInviteMilitaryCell` 과 같은 표다.
  */
 export const INVITE_MILITARY_CHOICES = ['군필', '미필', '면제', '복무중', '해당없음'];
+export const INVITE_MILITARY_CHOICES_EN = ['Completed', 'Not completed', 'Exempted', 'Serving', 'Not applicable'];
+export const isInviteMilitaryChoice = (s) => {
+  const v = String(s ?? '').trim().replace(/\s+/g, ' ');
+  return INVITE_MILITARY_CHOICES.includes(v.replace(/\s+/g, '')) || INVITE_MILITARY_CHOICES_EN.includes(v);
+};
 
 /** 병역 칸 글자 → 코드 — 서버 `military-service.ts` 의 표 + 코드 (PW-2163). */
 const MILITARY_BY_TEXT = Object.fromEntries(
@@ -1244,7 +1249,7 @@ export function inviteCsvIssues(row, ctx) {
       add(col.key, l.csvErrMarital);
     }
     // 병역 — 고정 값 5종(PW-2163 · pivit-work PW-3876). 받는 글자는 서버 `parseInviteMilitaryCell` 과 같다.
-    if (col.kind === 'military' && normalize(v[col.key]) && !INVITE_MILITARY_CHOICES.includes(normalize(v[col.key]).replace(/\s+/g, ''))) {
+    if (col.kind === 'military' && normalize(v[col.key]) && !isInviteMilitaryChoice(normalize(v[col.key]))) {
       add(col.key, l.csvErrMilitary);
     }
     // 층 — 자유 입력 20자(서버 `WORK_FLOOR_MAX_LENGTH`). 앱이 상한을 넘기면 그 값을 쓴다.
