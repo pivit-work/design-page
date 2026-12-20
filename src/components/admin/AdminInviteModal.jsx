@@ -1221,7 +1221,8 @@ export default function AdminInviteModal({
   // PW-3956 — 바깥이 미확인 사람을 맡아 두면(`ai.onLeft`) 닫아도 사라지지 않는다: 닫을 때 묻는 수에서 뺀다
   const aiLeft = ai?.onLeft ? rows.filter((r) => r.ai === 'pending') : [];
   const close = () => {
-    if (aiLeft.length > 0) {
+    // 0명이어도 알린다 — 하나씩 뺀 사람이 바깥에서 되살아나지 않게
+    if (ai?.onLeft) {
       ai.onLeft(aiLeft.map((r) => ({
         name: r.name, email: r.email, teamId: r.primaryTeamId || r.teamIds[0] || null, source: r.aiSource ?? '', alt: r.aiAlt ?? null,
       })));

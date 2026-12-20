@@ -5069,7 +5069,8 @@ function EmployeesListView({
                   {labels.menu.ceoTransferBadge}
                 </DpStatusBadge>
               )}
-              {/* 아직 가입하지 않은 사람 (PW-1352). 보낸 초대가 있으면 말풍선에 보낸 날·만료일. */}
+              {/* 아직 가입하지 않은 사람 (PW-1352). 보낸 초대가 있으면 말풍선에 보낸 날·만료일.
+                  부르는 쪽이 `unjoinedLabel` 을 주면 그 글로 보인다(초대를 보내기 전 · PW-3956). */}
               {m.unjoined && (
                 <DpStatusBadge
                   tone="neutral"
@@ -5077,7 +5078,7 @@ function EmployeesListView({
                   title={m.inviteSentNote || undefined}
                   data-testid={`employees-unjoined-badge-${m.id}`}
                 >
-                  {labels.menu.unjoinedBadge}
+                  {m.unjoinedLabel || labels.menu.unjoinedBadge}
                 </DpStatusBadge>
               )}
               {/* 재입사자 (PW-1355 · 퇴사 처리 §5-G 「화면 표시」). 말풍선에 최초 입사일·재입사일 — 근속은 현재 구간 기준이라
