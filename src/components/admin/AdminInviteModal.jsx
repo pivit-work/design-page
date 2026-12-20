@@ -352,10 +352,15 @@ function mergeAiRows(rows, aiRows, maxRows) {
 }
 
 /** AI 가 채운 사람 카드 표시 — «AI 추천» 배지(늘) + 미확인일 때만 ✓ (pivit-work 앱 AiFillMark 와 같은 꼴) */
-function AiRowMark({ state, label, disabled, onConfirm }) {
+function AiRowMark({ state, label, source, disabled, onConfirm }) {
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-xs)' }} data-testid="admin-invite-ai-mark" data-state={state}>
       <StatusBadge tone="ai" className="admin-pill">{label.badge}</StatusBadge>
+      {source && (
+        <span style={{ fontSize: 'var(--font-size-text-xs)', color: 'var(--text-secondary)', overflowWrap: 'anywhere', minWidth: 0 }} data-testid="admin-invite-ai-source">
+          {source}
+        </span>
+      )}
       {state === 'pending' && (
         <AdminButton
           tone="primary"
@@ -915,6 +920,7 @@ export default function AdminInviteModal({
    * `{ rows: [{ key, name, email, teamId }], onTaken(keys), labels: { badge, confirm, pending, skipped, confirmAll } }`.
    * 창이 열려 있으면 처음 보는 `key` 의 사람을 직접 입력 카드로 더하고 `onTaken` 으로 알린다(바깥은 그 줄을 걷는다).
    * 더한 카드는 노랑 + «AI 추천» + ✓ — ✓ 하거나 값을 고치면 초록(확인). 🔴 보내기는 확인한 카드만 보낸다 —
+   * `showSource` 를 주면 «AI 추천» 옆에 그 사람의 `source`(어디서 왔는지)를 작은 글로 보인다(PW-3956).
    * 미확인 카드는 창에 노란 채 남고 `labels.skipped`(«확인하지 않은 {n}칸은 …»)를 보인다. 안 주면 종전 그대로.
    */
   ai = null,
@@ -1995,6 +2001,7 @@ export default function AdminInviteModal({
                       <AiRowMark
                         state={r.ai}
                         label={{ badge: ai.labels.badge, confirm: fmt(ai.labels.confirm, { field: r.name || r.email }) }}
+                        source={ai.showSource ? r.aiSource : null}
                         disabled={sending}
                         onConfirm={() => aiConfirm(r.key)}
                       />
@@ -2014,7 +2021,10 @@ export default function AdminInviteModal({
                     </span>
                   </div>
                 )}
-                <div className="admin-inv-row-main">
+                <div className="admin-inv-row-main"
+                  // «다른 값» 줄이 이름 칸 아래에 서면 아래 맞춤이 이름 칸만 위로 민다
+                  style={r.ai === 'pending' && r.aiAlt ? { alignItems: 'flex-start' } : undefined}
+                >
                   <label className="admin-inv-field admin-inv-field-email">
                     <span className="admin-inv-label">{labels.email}</span>
                     <input
