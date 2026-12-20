@@ -16,6 +16,7 @@ import {
   hasSummaryText,
   isSummaryGenerating,
   SENTIMENT_BADGE_TONE,
+  summaryLead,
 } from './doneViewHelpers.js';
 import OneOnOnePastSessionList from './OneOnOnePastSessionList.jsx';
 import { RatingBar } from './StartOneOnOneView.jsx';
@@ -2241,7 +2242,7 @@ function HistoryScreen({ sessions, session, onCurrentOpen, manager, avatar, rend
       durationLabel: s.durationSec > 0 ? formatDuration(s.durationSec) : '',
       actionDone: mine.filter((a) => a.done).length,
       actionTotal: mine.length,
-      summary: notShared ? L.historyNotShared : hasSummaryText(s) ? s.aiSummary : L.historyNoSummary,
+      summary: notShared ? L.historyNotShared : hasSummaryText(s) ? summaryLead(s.aiSummary) : L.historyNoSummary,
       analyzing: !notShared && !hasSummaryText(s) && isSummaryGenerating(s),
     };
   });

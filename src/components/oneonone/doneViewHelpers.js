@@ -48,6 +48,14 @@ export function doneBannerState(session) {
 }
 
 /** 요약 글이 있는가 — 공백뿐이면 없는 것이다. */
+/**
+ * 목록 «AI 요약 1줄» 자리에 넣을 맨 앞 결론 — 요약이 «결론 1~2문장 + 빈 줄로 나뉜 주제 문단»이 된 뒤(pivit-work PW-3738 ·
+ * 1on1 정책 §6.2-C «요약 본문»)로 첫 빈 줄 앞까지만. 문단이 하나뿐인 옛 요약은 그대로.
+ */
+export function summaryLead(text) {
+  return String(text ?? '').trim().split(/\n\s*\n/)[0].trim();
+}
+
 export const hasSummaryText = (session) =>
   !!(session?.aiSummary && String(session.aiSummary).trim());
 
