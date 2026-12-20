@@ -145,7 +145,7 @@ function Locked({ testId, title, sub, actionLabel, onAction, pending = false, se
   );
 }
 
-function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon, onOpenSettings, onSpeak, onOpenType, onOpenShortcuts, firstLookNote }) {
+function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon, onOpenSettings, onSpeak, onOpenType, onOpenShortcuts, firstLookNote, offlineNote }) {
   return (
     <>
       <header
@@ -172,6 +172,12 @@ function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon
           <GearIcon />
         </Button>
       </header>
+      {/* 연결 없음 — 맨 위에 한 줄(home.policy §4 · 대화 화면과 같은 문구 · PW-4075) */}
+      {offlineNote && (
+        <p role="alert" data-testid="heypv-home-offline" style={{ ...SUB_TEXT, margin: 0, padding: 'var(--spacing-sm) var(--spacing-xl)', textAlign: 'center', borderBottom: '1px solid var(--border-secondary)' }}>
+          {offlineNote}
+        </p>
+      )}
 
       <main style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '0 var(--spacing-3xl)' }}>
         <h1 style={{ margin: '0 0 var(--spacing-lg)', fontSize: 'clamp(38px, 12vw, 53px)', lineHeight: 1.04, letterSpacing: '-0.04em', whiteSpace: 'nowrap' }}>
@@ -317,6 +323,7 @@ export default function HeyPvCanvas({
   // 단축 화면(PW-4075) — 밀기 판정은 앱이 하고 이 부품은 받은 손가락 처리기를 바탕에 단다
   onOpenShortcuts = () => {},
   firstLookNote = null,
+  offlineNote = null,
   shortcuts = null,
   gesture = {},
 }) {
@@ -365,6 +372,7 @@ export default function HeyPvCanvas({
           onOpenType={onOpenType}
           onOpenShortcuts={onOpenShortcuts}
           firstLookNote={firstLookNote}
+          offlineNote={offlineNote}
         />
       )}
       {view === 'home' && shortcuts && <HeyPvShortcuts {...shortcuts} />}

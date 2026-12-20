@@ -1,3 +1,4 @@
+import Button from '../shared/Button.jsx';
 /**
  * Hey, PV 단축 화면(pivit-work PW-4075 · 기획 `V. CEO-비서/screen-ceo-assistant-home.policy.md` §3 · §3-1 · §4 · 시연판 «단축 화면»).
  *
@@ -136,9 +137,7 @@ export default function HeyPvShortcuts({
         {state === 'failed' && (
           <div role="alert" data-testid="heypv-shortcuts-failed" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--spacing-md)', margin: 'var(--spacing-sm) 0 var(--spacing-lg)' }}>
             <p style={{ ...SUB, color: 'var(--text-primary)' }}>{labels.shortcutsFailed}</p>
-            <button type="button" onClick={onRetry} {...pressProps()} style={{ flex: 'none', minHeight: 36, padding: '0 var(--spacing-lg)', borderRadius: 10, border: '1px solid var(--border-secondary)', background: 'var(--bg-secondary)', color: 'var(--text-primary)', fontSize: 'var(--font-size-text-sm)', cursor: 'pointer' }}>
-              {labels.shortcutsRetry}
-            </button>
+            <Button variant="secondary" size="sm" onClick={onRetry}>{labels.shortcutsRetry}</Button>
           </div>
         )}
         {state === 'offline' && (
