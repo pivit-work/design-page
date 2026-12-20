@@ -189,6 +189,7 @@ const DEFAULT_LABELS = {
   launchBenefitUnknownNote: (date) =>
     `이 청구는 요금 변경에 동의하신 경우에만 결제됩니다. 동의하지 않으시면 이 청구는 없고 ${date}부터 서비스 이용이 정지됩니다`,
   refundBusy: '처리하는 중...',
+  cancelBusy: '처리하는 중...',
   refundLineSubscription: '구독 결제',
   refundLinePlanChange: '요금제 변경 차액 결제',
   // 함께 돌려주는 «전자결재 · 휴가 패키지» 결제분 (pivit-work PW-2782 · 해지·환불 정책 §2-A «기본 구독 해지» 행)
@@ -759,6 +760,7 @@ export default function BillingOverviewCanvas({
   const [cancelOpen, setCancelOpen] = useState(false); // 해지 방식 선택 모달
   const [withdrawBusy, setWithdrawBusy] = useState(false);
   const [refundBusy, setRefundBusy] = useState(false);
+  const [cancelBusy, setCancelBusy] = useState(false);
   const [coolingOffOpen, setCoolingOffOpen] = useState(false);
   const [coolingOffBusy, setCoolingOffBusy] = useState(false);
   const priceChangeBodyRef = useRef(null);
@@ -801,7 +803,18 @@ export default function BillingOverviewCanvas({
   const trialOverCap = Boolean(trial) && trial.seatCap != null && sub.seats > trial.seatCap;
 
   const openCancel = () => { setCancelOpen(true); onOpenCancel?.(); };
-  const handlePeriodEnd = () => { setCancelOpen(false); onCancelPeriodEnd?.(); };
+  // 기간말 해지 예약 · 결제 실패 해지도 즉시 해지·환불과 같이 — 요청이 끝난 뒤 닫고, 앱이 false 를 돌려주면(실패) 창을 연 채 둔다(pivit-work PW-4085)
+  const runAndClose = async (action) => {
+    if (cancelBusy) return;
+    setCancelBusy(true);
+    try {
+      const ok = await action?.();
+      if (ok !== false) setCancelOpen(false);
+    } finally {
+      setCancelBusy(false);
+    }
+  };
+  const handlePeriodEnd = () => runAndClose(onCancelPeriodEnd);
   // 즉시 해지·환불 (overview §5 · PW-2476) — 진행 중엔 다시 못 누르고(환불은 1건), 요청이 실패하면 창을 연 채 버튼만 돌아온다.
   // 앱이 약속을 돌려주지 않으면(옛 연결) 종전처럼 바로 닫는다.
   const handleRefund = async () => {
@@ -816,7 +829,7 @@ export default function BillingOverviewCanvas({
       setRefundBusy(false);
     }
   };
-  const handlePastDue = () => { setCancelOpen(false); onCancelPastDue?.(); };
+  const handlePastDue = () => runAndClose(onCancelPastDue);
   // 업그레이드 철회 (PW-2475 · overview §4 ⓒ · §5) — 진행 중엔 다시 못 누르고(환불은 1건), 실패하면 창을 연 채 둔다.
   const handleWithdraw = async () => {
     if (withdrawBusy || !onWithdrawUpgrade) return;
@@ -1505,7 +1518,7 @@ export default function BillingOverviewCanvas({
                 <span style={OPTION_TAG}>{labels.pastDueCancelBadge}</span>
               </div>
               <NoticeLines lines={sentences(labels.pastDueCancelDesc(plan.label))} />
-              <Btn kind="danger" onClick={handlePastDue}>{labels.pastDueCancelAction}</Btn>
+              <Btn kind="danger" onClick={() => void handlePastDue()} disabled={cancelBusy}>{cancelBusy ? labels.cancelBusy : labels.pastDueCancelAction}</Btn>
             </div>
           ) : (
             <Stack gap="3xl">
@@ -1522,7 +1535,7 @@ export default function BillingOverviewCanvas({
                     <span style={OPTION_TAG}>{labels.periodEndBadge}</span>
                   </div>
                   <NoticeLines lines={sentences(labels.periodEndDesc(sub.nextBillingAt, plan.label))} />
-                  <Btn kind="secondary" onClick={handlePeriodEnd}>{labels.periodEndAction}</Btn>
+                  <Btn kind="secondary" onClick={() => void handlePeriodEnd()} disabled={cancelBusy}>{cancelBusy ? labels.cancelBusy : labels.periodEndAction}</Btn>
                 </div>
               )}
 
