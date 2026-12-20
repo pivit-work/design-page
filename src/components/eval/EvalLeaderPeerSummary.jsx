@@ -5,6 +5,7 @@ import Button from '../shared/Button.jsx';
 import MemberAiButton from '../oneonone/MemberAiButton.jsx';
 import Avatar from '../shared/Avatar.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
+import Stack from '../shared/Stack.jsx';
 import { answerScoreText, checkedAnswerText } from './evalTemplateItemModel.js';
 
 /**
@@ -36,6 +37,8 @@ import { answerScoreText, checkedAnswerText } from './evalTemplateItemModel.js';
  *   writerCount: 답을 낸 사람 수. 없으면 `reviewers` 수
  *   hiddenBelowMin: 응답 인원이 공개 기준 미만이라 뺀 질문 수
  *   canSummarize: 요약에 넣을 답이 있는가(«AI 요약으로만 공개» 질문만 있는 경우 원본 버튼 없이도 참)
+ *   translate: `{ action, notice }` — 요약의 [번역] (pivit-work PW-4033 · spec-eval-cycle §5.3.2). `action` 은 제목 줄
+ *     오른쪽 끝, `notice` 는 요약 바로 위. 번역문은 호출부가 `summary.chunks[].text` 를 바꿔 넘긴다. 주지 않으면 종전 그대로
  * @param {() => void} [onGenerate]
  * @param {(answer) => string} labelOf 답 → 항목 이름(캔버스의 근거 라벨)
  * @param {object} L 문구(`{count}`·`{at}` 자리를 채운다)
@@ -130,17 +133,30 @@ export default function EvalLeaderPeerSummary({ peer, onGenerate, labelOf, L, on
   const hidden = peer.hiddenBelowMin ?? 0;
   const canSummarize = peer.canSummarize ?? withOriginal.length > 0;
 
+  const title = (
+    <h3 className="evc-card-name">
+      {L.peerEvidenceTitle}
+      {writerCount > 0 ? (
+        <span className="evl-sig-sub" data-testid="evl-peer-count">
+          {' '}
+          {fill(L.peerReviewerCount, { count: writerCount })}
+        </span>
+      ) : null}
+    </h3>
+  );
+  // pivit-work PW-4033 — `peer.translate.action`([번역])은 제목 줄 오른쪽 끝. 없으면 제목만(종전 그대로).
+  const translateAction = canSummarize ? peer.translate?.action : null;
   return (
     <section data-testid="evl-peer">
-      <h3 className="evc-card-name">
-        {L.peerEvidenceTitle}
-        {writerCount > 0 ? (
-          <span className="evl-sig-sub" data-testid="evl-peer-count">
-            {' '}
-            {fill(L.peerReviewerCount, { count: writerCount })}
-          </span>
-        ) : null}
-      </h3>
+      {translateAction ? (
+        <Stack direction="row" gap="md">
+          {title}
+          <span className="evx-panel-tools">{translateAction}</span>
+        </Stack>
+      ) : (
+        title
+      )}
+      {canSummarize ? peer.translate?.notice : null}
 
       {!canSummarize ? (
         // 기준 미달로 다 가려졌으면 «없습니다»가 아니다 — 아래 미달 안내만 둔다.

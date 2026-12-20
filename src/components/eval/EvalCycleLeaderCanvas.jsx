@@ -822,6 +822,12 @@ export default function EvalCycleLeaderCanvas({
    */
   aiGradeSuggestion = null,
   /**
+   * `{ action, notice, text }` — 사유 카드의 [번역] (pivit-work PW-4033 · spec-eval-cycle §5.3.2). `action` 은 카드 머리 줄
+   * 오른쪽 끝, `notice` 는 사유 글 바로 위. 사유는 이 캔버스가 들고 있어(초안을 만들면 바뀐다) `text('rationale', 원문)`
+   * 으로 보이는 글을 고른다. 등급 · 칩은 바꾸지 않는다. 주지 않으면 종전 그대로다.
+   */
+  aiGradeTranslate = null,
+  /**
    * PW-2440 — 위원이 맡은 피평가자의 제출된 하향 리뷰를 읽기만 하는 화면(리더 정책 §2 v2.38). 머리 제목 옆에
    * «🔒 조회 전용», 왼쪽 근거 패널은 그리지 않고(앞 차수 카드는 오른쪽 칸 맨 위로), 제출 전이면 본문 자리에
    * `labels.readOnlyNotSubmitted`. 칸 잠금·버튼 감춤은 `locked` 가 한다 — 호출부가 함께 켠다.
@@ -1441,9 +1447,16 @@ export default function EvalCycleLeaderCanvas({
         {aiGradeMsg && (
           <span className="evl-grade-caption" data-testid="evl-ai-grade-msg">{aiGradeMsg}</span>
         )}
+        {aiGradeTranslate?.action && !aiGradeMsg && aiHint.rationale ? (
+          // 머리 줄 오른쪽 끝 — 패널 머리의 도구 묶음(evx-panel-tools: 가로 · 가운데 · gap md · margin-left auto)
+          <span className="evx-panel-tools">{aiGradeTranslate.action}</span>
+        ) : null}
       </div>
+      {!aiGradeMsg && aiHint.rationale && aiGradeTranslate?.notice}
       {!aiGradeMsg && aiHint.rationale && (
-        <p className="evl-ai-sugg-reason" data-testid="evl-ai-grade-reason">{aiHint.rationale}</p>
+        <p className="evl-ai-sugg-reason" data-testid="evl-ai-grade-reason">
+          {aiGradeTranslate?.text ? aiGradeTranslate.text('rationale', aiHint.rationale) : aiHint.rationale}
+        </p>
       )}
       {!aiGradeMsg && (aiHint.sources ?? []).length > 0 && (
         <span className="evm-ai-sources" data-testid="evl-ai-grade-sources">

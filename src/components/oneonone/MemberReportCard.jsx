@@ -24,6 +24,10 @@ export default function MemberReportCard({
   upwardFeedbackPrev,
   L,
   baseUrl = '',
+  // AI 보고서의 [번역] (pivit-work PW-4033 · 1on1 session §7.7.2) — `{ action, notice }`. action 은 첫 카드 머리 오른쪽,
+  // notice(원문 바뀜 · 실패 · 한도 줄)는 본문 바로 위에 선다. 단추 하나가 보고서 전체를 옮긴다 — 번역문은 앱이 `report` 를
+  // 바꿔 넘긴다. 주지 않으면 종전 그대로다.
+  translate = null,
 }) {
   const editable = phase === 'prep';
 
@@ -101,12 +105,13 @@ export default function MemberReportCard({
     </div>
   );
 
-  const cardTitle = (text) => (
+  const cardTitle = (text, action = null) => (
     <div className="ono-start-briefing-head">
       <span className="ono-start-briefing-title">
         <AiMark size={14} baseUrl={baseUrl} />
         {text}
       </span>
+      {action && <span className="ono-start-field-actions">{action}</span>}
     </div>
   );
 
@@ -119,8 +124,9 @@ export default function MemberReportCard({
   if (!report?.generated) {
     return (
       <div className="ono-start-briefing-card ono-my-report" data-testid="ono-my-report">
-        {cardTitle(L.reportTitle)}
+        {cardTitle(L.reportTitle, translate?.action)}
         {actions}
+        {translate?.notice}
         <p className="ono-my-report-source">{report?.source}</p>
         <p className={`ono-my-readbox${report?.text ? '' : ' is-empty'}`} data-testid="ono-my-report-legacy-text">{report?.text || report?.placeholder}</p>
         <div className="ono-start-briefing-block">
@@ -140,8 +146,9 @@ export default function MemberReportCard({
   return (
     <>
       <div className="ono-start-briefing-card ono-my-report" data-testid="ono-my-report-summary">
-        {cardTitle(L.summaryTitle)}
+        {cardTitle(L.summaryTitle, translate?.action)}
         {actions}
+        {translate?.notice}
         <p className="ono-my-report-source">{report.summarySource}</p>
         {aiField(L.wins, s.wins, 'wins')}
         {aiField(L.hard, s.hard, 'hard')}

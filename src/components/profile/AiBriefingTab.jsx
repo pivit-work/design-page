@@ -3,6 +3,7 @@ import Button from '../shared/Button.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import AiFailBox from '../shared/AiFailBox.jsx';
 import MemberAiButton from '../oneonone/MemberAiButton.jsx';
+import Stack from '../shared/Stack.jsx';
 import MetricTile from './MetricTile.jsx';
 import ProfileFailure from './ProfileFailure.jsx';
 
@@ -20,6 +21,9 @@ import ProfileFailure from './ProfileFailure.jsx';
  *  - 공통 `generating` — 생성 중(버튼 잠금 + 도는 표시), `error: { title, message, retryLabel }` — AI 실패.
  *    재생성도 `onGenerate`
  * `notice` 는 카드 바로 아래에 그대로 놓는다(체험 AI 소진 안내).
+ * `aiBriefing.translate` `{ action, notice }` — AI 브리핑 [번역] (pivit-work PW-4033). `action` 은 머리 줄 오른쪽 끝(새로고침
+ * 뒤), `notice`(원문 바뀜 · 실패 · 한도 줄)는 브리핑 글 바로 위. 번역문은 앱이 `content` · 아젠다 글을 바꿔 넘긴다.
+ * 주지 않으면 종전 그대로다.
  * `canGenerate={false}` 면 만들기 · 새로고침 · 다시 시도 버튼을 그리지 않는다 — 글만 읽는다
  * (회사 대표가 맡지 않은 팀원을 볼 때 · pivit-work PW-3583). 기본 true.
  */
@@ -48,6 +52,12 @@ export default function AiBriefingTab({ profile, agendas = [], icons, baseUrl = 
               <Icon src="/icons-solid/refresh-cw-01.svg" size={16} color="var(--utility-purple-500)" baseUrl={baseUrl} />
             </Button>
           )}
+          {ready && ai?.translate?.action && (
+            // 새로고침이 없으면(읽기만) 이 묶음이 오른쪽 끝으로 민다 — 새로고침의 margin-left:auto 와 같은 자리.
+            <Stack direction="row" gap="md" style={ai.status === 'ready' && canGenerate ? undefined : { marginLeft: 'auto' }}>
+              {ai.translate.action}
+            </Stack>
+          )}
         </div>
 
         {ai?.status === 'loading' && <p className="profile-brief-text">{ai.loadingLabel}</p>}
@@ -68,6 +78,7 @@ export default function AiBriefingTab({ profile, agendas = [], icons, baseUrl = 
             )}
           </>
         )}
+        {ready && ai?.translate?.notice}
         {ready && <p className="profile-brief-text">{ai ? ai.content : profile.aiBrief}</p>}
         {ready && ai?.sources?.length > 0 && (
           <div className="profile-snippet-tags profile-brief-sources">

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import gsap from 'gsap';
 import Icon from '../shared/Icon.jsx';
+import Stack from '../shared/Stack.jsx';
 import assetUrl from '../shared/assetUrl.js';
 
 /**
@@ -14,6 +15,10 @@ import assetUrl from '../shared/assetUrl.js';
  *  - `periodTab` 은 controlled — 부모가 주차 전환 시 새 report 를 fetch.
  *
  * 데모용 형태의 샘플 데이터는 `./weekly-demo-data.js` 의 DEMO_WEEKLY_REPORT 참조.
+ *
+ * `report.translate` `{ action, notice }` — AI 글 [번역] (pivit-work PW-4033 · screen-i18n-ai-translate.policy §2).
+ * `action` 은 제목 줄 오른쪽 끝, `notice`(원문 바뀜 · 실패 · 한도 줄)는 머리 맨 아래(요약 바로 위)에 선다. 번역문은 앱이
+ * `report` 의 글을 바꿔 넘긴다. 주지 않으면 종전 그대로다.
  */
 
 // 차트 y 도메인의 기준선. 디자인 시안이 상정한 범위이고, 데이터가 이 안에 있으면
@@ -150,7 +155,14 @@ export default function TimelineWeeklyView({
 
         <div className="tl-weekly-intro">
           <header className="tl-weekly-report-head">
-            <h2 className="tl-weekly-report-title">AI 주간 리포트</h2>
+            {report.translate?.action ? (
+              <Stack direction="row" gap="md">
+                <h2 className="tl-weekly-report-title">AI 주간 리포트</h2>
+                {report.translate.action}
+              </Stack>
+            ) : (
+              <h2 className="tl-weekly-report-title">AI 주간 리포트</h2>
+            )}
             <div className="tl-weekly-report-meta">
               <span className="tl-weekly-meta-item">
                 <Icon src="/icons/calendar.svg" size={14} color="var(--text-tertiary)" baseUrl={baseUrl} />
@@ -172,6 +184,7 @@ export default function TimelineWeeklyView({
                 {report.meta?.weekAvgHealth ?? ''}
               </span>
             </div>
+            {report.translate?.notice}
           </header>
 
           <p className="tl-weekly-summary">{report.summary}</p>

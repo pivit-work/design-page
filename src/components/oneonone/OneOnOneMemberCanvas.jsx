@@ -467,15 +467,19 @@ function noteSectionsOf(session, L) {
  * 「녹음되지 않았습니다」 · 아무것도 안 그림)는 «누가 들을 수 있는가» 판정이라
  * 소비처가 소유한다. 안 넘기면 지금까지처럼 회의록만 나온다.
  */
-export function NoteGrid({ session, L, icons, baseUrl, recordingPlayer, summaryEmpty }) {
+export function NoteGrid({ session, L, icons, baseUrl, recordingPlayer, summaryEmpty, translate = null }) {
+  // translate — AI 미팅 요약의 [번역] `{ action, notice, session }` (pivit-work PW-4033 · 1on1 session §7.7.2). action 은 카드
+  // 머리 오른쪽, notice 는 요약 블록 바로 위에 선다. `session` 을 주면(번역문을 보는 중) 그 회차의 글로 칸을 채운다. 없으면 종전 그대로.
+  const shown = translate?.session ?? session;
   return (
-    <Section title={L.meetingNotes} icon={icons.notes} icons={icons} baseUrl={baseUrl} collapsible={false}>
+    <Section title={L.meetingNotes} icon={icons.notes} icons={icons} baseUrl={baseUrl} collapsible={false} badge={translate?.action}>
       {/* 같은 회의록을 매니저는 끝난 1on1 화면의 AI 요약 칸(`ono-done-ai` · 디자이너 시안)으로 본다 —
           팀원 결과 탭·매니저의 지난 회의록도 그 모양을 쓴다: 소제목 + 한 건마다 흰 블록 (PW-2190).
           예전엔 결정 사항을 한 덩어리 글로, 다룬 주제·다음 아젠다를 쉼표로 이어 붙였다. */}
       <section className="ono-done-ai" data-testid="ono-mem-notes">
         {recordingPlayer}
-        {noteSectionsOf(session, L).map(({ key, label, items, summary }) => (
+        {translate?.notice}
+        {noteSectionsOf(shown, L).map(({ key, label, items, summary }) => (
           <div className="ono-done-block" key={key} data-testid={`ono-mem-notes-${key}`}>
             <span className="ono-done-block-label">{label}</span>
             {items.length === 0 && summary && summaryEmpty ? (
@@ -494,7 +498,7 @@ export function NoteGrid({ session, L, icons, baseUrl, recordingPlayer, summaryE
             )}
             {/* «말한 숫자»는 요약 본문에 딸린다 — 매니저 끝난 화면과 같은 블록 (PW-3738 · policy §6.2-C «보이는 사람») */}
             {summary && items.length > 0 && (
-              <SummaryFigures figures={session.summaryFigures} label={L.summaryFigures} testid="ono-mem-notes-figures" />
+              <SummaryFigures figures={shown.summaryFigures} label={L.summaryFigures} testid="ono-mem-notes-figures" />
             )}
           </div>
         ))}
@@ -1889,7 +1893,7 @@ function MemberCapabilityCard({ session, rowsOf, L, icons, baseUrl }) {
   );
 }
 
-function ResultScreen({ session, manager, avatar, renderAvatar, L, icons, baseUrl, formatDate, formatDuration, deadlineOf, onToggleAction, feedbackEvidence, renderRecordingPlayer, resultNotes, capabilityRowsOf }) {
+function ResultScreen({ session, manager, avatar, renderAvatar, L, icons, baseUrl, formatDate, formatDuration, deadlineOf, onToggleAction, feedbackEvidence, renderRecordingPlayer, resultNotes, capabilityRowsOf, noteTranslate = null }) {
   const myActions = session.actionItems.filter((a) => a.owner === 'member');
   const managerActions = session.actionItems.filter((a) => a.owner === 'manager');
   const doneCount = myActions.filter((a) => a.done).length;
@@ -1949,6 +1953,7 @@ function ResultScreen({ session, manager, avatar, renderAvatar, L, icons, baseUr
             baseUrl={baseUrl}
             recordingPlayer={renderRecordingPlayer?.(session)}
             summaryEmpty={<MemberSummaryEmpty session={session} L={L} />}
+            translate={noteTranslate}
           />
 
           <MemberCapabilityCard session={session} rowsOf={capabilityRowsOf} L={L} icons={icons} baseUrl={baseUrl} />
@@ -2411,6 +2416,9 @@ export default function OneOnOneMemberCanvas({
    */
   notice = null,
   preparation = null,
+  // 결과 탭 «회의록»(AI 미팅 요약)의 [번역] `{ action, notice, session }` (pivit-work PW-4033 · 1on1 session §7.7.2).
+  // 공개 전 회차는 결과 탭이 요약을 그리지 않으므로 단추도 없다. 없으면 종전 그대로.
+  resultTranslate = null,
   /**
    * 히스토리 목록 맨 위 「현재 진행 중」 행을 눌렀을 때 — `(session) => void` (2026-10-24, Figma 17556:23596).
    * 진행 중인 회차(`session`)가 있고 이 값을 넘기면 지난 회차 목록 위에 그 회차를 파란 행으로 세운다.
@@ -2461,6 +2469,7 @@ export default function OneOnOneMemberCanvas({
           renderRecordingPlayer={renderRecordingPlayer}
           resultNotes={resultNotes}
           capabilityRowsOf={capabilityRowsOf}
+          noteTranslate={resultTranslate}
         />
       ) : <EmptyState description={L.noResultSession} />)}
 

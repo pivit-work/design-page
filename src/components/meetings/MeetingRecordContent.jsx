@@ -283,6 +283,9 @@ export default function MeetingRecordContent({
   aiDraftState,
   // [확인]을 누름 — 회의록 담당자에게만 준다. 주지 않으면 표시 글만 보인다(읽기 전용 참석자).
   onAiConfirm,
+  // 요약 머리 줄 오른쪽 끝에 덧붙일 노드 (pivit-work PW-4033 · review §3.3-B «[번역] 단추 하나 — 미확인 AI 초안 · [확인] 줄의
+  // 오른쪽 끝»). 확인 상태 · 저장 상태 묶음의 맨 뒤에 선다. 주지 않으면 종전 그대로다.
+  summaryHeaderAction,
 }) {
   const aiState = aiDraftState === 'unconfirmed' || aiDraftState === 'confirmed' ? aiDraftState : null;
   const stateClass = aiState ? ` mtg-record-ai-${aiState}` : '';
@@ -297,10 +300,11 @@ export default function MeetingRecordContent({
   const aiStateNode = aiState ? <AiDraftState state={aiState} labels={labels} onConfirm={onAiConfirm} /> : null;
   const editStatus = summaryEditable ? <SummaryStatus status={summaryField.status} labels={labels} /> : null;
   // 요약 머리 줄 오른쪽 — 확인 상태가 있으면 그 묶음에 저장 상태를 함께 세운다.
-  const summaryStatus = aiStateNode ? (
+  const summaryStatus = aiStateNode || summaryHeaderAction ? (
     <span className="mtg-record-ai-state-group">
       {aiStateNode}
       {editStatus}
+      {summaryHeaderAction}
     </span>
   ) : editStatus;
   // controlled/uncontrolled 패턴: prop 이 주어지면 prop 이 원천, 아니면 내부 state.

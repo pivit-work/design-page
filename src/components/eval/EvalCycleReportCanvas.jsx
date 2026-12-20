@@ -228,9 +228,15 @@ function AnswerList({ answers, L, after = null }) {
  * 원문 답 목록 아래에 같은 줄 모양으로 잇는다. 머리: 항목 이름 · AI 딱지(«AI 요약 · 응답 N건») · 실명이면 작성자 이름.
  * 만들지 못한 항목은 딱지 없이 «요약을 생성하지 못해 이 항목은 공개되지 않았습니다». 확인된 것만 오므로 노랑·초록 바탕은 없다.
  */
-function PeerAiSummaryRows({ items, L }) {
+// pivit-work PW-4033 — 블록마다 [번역]을 붙이는 호스트 컴포넌트가 없을 때: 슬롯 없이 그대로 그린다.
+function PassTranslate({ children }) {
+  return children(null);
+}
+function PeerAiSummaryRows({ items, L, Translate = PassTranslate }) {
   return items.map((s, i) => (
-    <div className="evr-answer" key={`${s.itemLabel}-${i}`} data-testid="evr-peer-ai-summary">
+    <Translate key={`${s.itemLabel}-${i}`} item={s} index={i}>
+      {(tr) => (
+    <div className="evr-answer" data-testid="evr-peer-ai-summary">
       <span className="evc-field-label evr-peer-ai-head">
         <span>{s.itemLabel}</span>
         {s.summary != null && (
@@ -242,15 +248,19 @@ function PeerAiSummaryRows({ items, L }) {
         {s.summary != null && (s.authorNames ?? []).length > 0 && (
           <span data-testid="evr-peer-ai-authors">{s.authorNames.join(' · ')}</span>
         )}
+        {s.summary != null && tr?.action}
       </span>
+      {s.summary != null && tr?.notice}
       {s.summary != null ? (
-        <p className="evr-answer-text">{s.summary}</p>
+        <p className="evr-answer-text">{tr?.text ? tr.text('summary', s.summary) : s.summary}</p>
       ) : (
         <p className="evr-answer-text is-muted" data-testid="evr-peer-ai-failed">
           {L.peerAiSummaryFailed}
         </p>
       )}
     </div>
+      )}
+    </Translate>
   ));
 }
 
@@ -351,6 +361,8 @@ const SOURCE_KEY = {
   peer: 'sourcePeer',
   okr: 'sourceOkr',
 };
+// `insight.translate` — `{ action, notice }` (pivit-work PW-4033 · eval §5.3.2). `action` 은 머리 줄 오른쪽 끝,
+// `notice` 는 본문 바로 위. 번역문은 호스트가 `insight.insight` 를 바꿔 넘긴다. 주지 않으면 종전 그대로.
 function AiInsight({ insight, L }) {
   // 2소스 규칙: 근거 소스 2개 미만이면 노출하지 않음(백엔드도 null 반환).
   if (!insight || !insight.insight || (insight.sources ?? []).length < 2) {
@@ -373,7 +385,9 @@ function AiInsight({ insight, L }) {
             </StatusBadge>
           ))}
         </div>
+        {insight.translate?.action}
       </div>
+      {insight.translate?.notice}
       {/* [PW-2685] 본문은 1on1 AI 요약 읽기 상자(.ono-my-readbox.is-ai)의 연보라 바탕 */}
       <p className="evr-insight-text evr-my-ai-box">{insight.insight}</p>
       <p className="evc-empty-sub evr-insight-hint">{L.insightHint}</p>
@@ -537,6 +551,12 @@ export default function EvalCycleReportCanvas({
    * `summary` 가 null 이면 «만들지 못함» 안내. 원문 답 목록 아래에 잇는다(member §7.5-A).
    */
   peerAiSummaries = [],
+  /**
+   * pivit-work PW-4033 — «AI 요약으로만 공개» 블록마다 [번역]을 붙이는 컴포넌트 `({ item, index, children }) => children(tr)`.
+   * `tr` = `{ action, notice, text(key, original) }` — `action` 은 블록 머리 오른쪽 끝, `notice` 는 본문 바로 위, 글은 `text('summary', …)`.
+   * 주지 않으면 종전 그대로.
+   */
+  peerAiSummaryTranslate,
   selfGap = [],
   insight = null,
   highlights = [],
@@ -703,7 +723,7 @@ export default function EvalCycleReportCanvas({
               <AnswerList
                 answers={peerAnswers}
                 L={L}
-                after={peerAiSummaries.length > 0 ? <PeerAiSummaryRows items={peerAiSummaries} L={L} /> : null}
+                after={peerAiSummaries.length > 0 ? <PeerAiSummaryRows items={peerAiSummaries} L={L} Translate={peerAiSummaryTranslate} /> : null}
               />
             )}
           </section>

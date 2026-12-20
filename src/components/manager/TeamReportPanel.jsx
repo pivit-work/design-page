@@ -1,6 +1,7 @@
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import StepNavButton, { StepNav } from '../shared/StepNav.jsx';
 import Button from '../shared/Button.jsx';
+import Stack from '../shared/Stack.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import MemberAiButton from '../oneonone/MemberAiButton.jsx';
 
@@ -22,6 +23,8 @@ import MemberAiButton from '../oneonone/MemberAiButton.jsx';
  *   failed       { message, retryLabel, onRetry }                                                         (state 'failed')
  *   report       { title, meta: string[], conditions?: { title, lines }, sections: Section[],
  *                  actions: { csvLabel, onCsv, regenerate?: { label, pending, onClick } }, notices?: [{ text, role }] }
+ *                `report.translate` { action, notice } — AI 글 [번역] (pivit-work PW-4033). `action` 은 제목 줄 오른쪽 끝,
+ *                `notice` 는 머리 맨 아래. 번역문은 앱이 sections 의 글을 바꿔 넘긴다. 주지 않으면 종전 그대로
  *                `empty.action` · `regenerate` 가 없으면 AI 버튼을 그리지 않는다 — 회사 대표가 조직장이 아닐 때 (pivit-work PW-3583)
  *   noticeSlot   AI 소진 안내처럼 소비처가 그리는 알림 — 버튼 바로 아래
  *   Section      { key, title, note?, ai?: string, testId?, blocks: Block[] }
@@ -274,7 +277,14 @@ export default function TeamReportPanel({
       <div className="tl-weekly-card-inner" data-testid="team-report">
         <div className="tl-weekly-intro">
           <header className="tl-weekly-report-head">
-            <h2 className="tl-weekly-report-title">{report.title}</h2>
+            {report.translate?.action ? (
+              <Stack direction="row" gap="md">
+                <h2 className="tl-weekly-report-title">{report.title}</h2>
+                {report.translate.action}
+              </Stack>
+            ) : (
+              <h2 className="tl-weekly-report-title">{report.title}</h2>
+            )}
             <div className="tl-weekly-report-meta">
               {report.meta.map((m, i) => (
                 <span key={i} className="mgr-report-meta">
@@ -283,6 +293,7 @@ export default function TeamReportPanel({
                 </span>
               ))}
             </div>
+            {report.translate?.notice}
           </header>
         </div>
         {report.conditions && (

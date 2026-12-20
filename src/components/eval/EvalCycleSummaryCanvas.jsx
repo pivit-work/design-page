@@ -4,6 +4,7 @@ import ChipFold from '../shared/ChipFold.jsx';
 import CommitteePickSummary from './CommitteePickSummary.jsx';
 import Chip from '../shared/Chip.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
+import Stack from '../shared/Stack.jsx';
 import {
   ObjectionContent,
   ObjectionDecisionForm,
@@ -1661,7 +1662,7 @@ export function CompGuidelineLines({ row, raiseByGrade, L }) {
  * 참고 사항)」. 개인 이름은 담지 않는다(§7.D.4). 못 불러오면 §7.D.5 인라인 에러 + 다시 시도.
  * `insight` 가 없거나 `none`(조정 없음)·`unavailable`(AI 를 쓸 수 없는 조직)이면 그리지 않는다 — 계산 요약 문장은 그대로 남는다.
  */
-function CalibResultInsight({ L, insight, onRetry, onLoad }) {
+function CalibResultInsight({ L, insight, onRetry, onLoad, translate }) {
   // 아직 없으면(missing) 이 탭이 처음 그려질 때 한 번 만들게 알린다 — 다른 탭만 보는 사람 몫으로 AI 를 부르지 않는다.
   const status = insight?.status;
   useEffect(() => {
@@ -1698,11 +1699,23 @@ function CalibResultInsight({ L, insight, onRetry, onLoad }) {
     ['nextCycle', L.cdAiNextCycle],
   ].filter(([k]) => insight[k]);
   if (parts.length === 0) return null;
+  // pivit-work PW-4033 — 이 설명엔 머리 줄이 없어 [번역](`translate.action`)은 첫 칸 이름 줄 오른쪽 끝, 안내(`translate.notice`)는
+  // 첫 칸 위에 선다. 주지 않으면 종전 그대로.
   return (
     <div data-testid="evs-cd-ai">
-      {parts.map(([k, label]) => (
+      {translate?.notice}
+      {parts.map(([k, label], i) => (
         <div key={k} className="evs-re-ai" data-testid={`evs-cd-ai-${k}`}>
-          <div className="evs-re-ai-k">{label}</div>
+          <div className="evs-re-ai-k">
+            {i === 0 && translate?.action ? (
+              <Stack direction="row" gap="md" style={{ justifyContent: 'space-between' }}>
+                <span>{label}</span>
+                {translate.action}
+              </Stack>
+            ) : (
+              label
+            )}
+          </div>
           <p className="evs-re-ai-text">{insight[k]}</p>
         </div>
       ))}
@@ -1736,7 +1749,7 @@ function AiSummaryText({ L, text, status, testId, kicker }) {
  * 버튼은 조직장(`detail.canManageIntegratedSummary`)에게 켜고, HR 에게는 끈 채 «조직장만» 안내를 보인다.
  * 위원회 등 그 밖의 사람에게는 상태만 보인다.
  */
-function IntegratedSummaryActions({ L, detail, status, statusLabel, failed, viewerIsHr, notice, onGenerate, onReview }) {
+function IntegratedSummaryActions({ L, detail, status, statusLabel, failed, viewerIsHr, notice, onGenerate, onReview, translate }) {
   const s = detail.integratedSummary;
   const can = detail.canManageIntegratedSummary === true && !!onGenerate;
   const busy = status === 'generating';
@@ -1754,9 +1767,10 @@ function IntegratedSummaryActions({ L, detail, status, statusLabel, failed, view
           <span className={`evs-re-dot is-${status}`} aria-hidden />
           {statusLabel}
         </StatusBadge>
-        {(can || viewerIsHr) && (
+        {(can || viewerIsHr || translate?.action) && (
           <div className="evs-re-actions-btns">
-            {!exists ? (
+            {translate?.action}
+            {!(can || viewerIsHr) ? null : !exists ? (
               <Tooltip content={can ? '' : L.reGenerateLeaderOnly}>
                 {/* PW-2684 — AI 가 도는 버튼은 디자이너 AI 버튼(1on1 «✦ AI 생성», MemberAiButton) 모양. 글자는 «AI» + 동작 낱말. */}
                 <MemberAiButton
@@ -1774,7 +1788,8 @@ function IntegratedSummaryActions({ L, detail, status, statusLabel, failed, view
                 </button>
               </Tooltip>
             )}
-            {exists && s.status !== 'reviewed' && (
+            {/* pivit-work PW-4033 — 번역문이 보이는 동안엔 [검수 완료]를 그리지 않는다(확인은 원문으로만 · §5.3.2) */}
+            {(can || viewerIsHr) && exists && s.status !== 'reviewed' && !translate?.showing && (
               <Tooltip content={can && onReview ? '' : L.reReviewLeaderOnly}>
                 <button type="button" className="evc-btn is-primary" disabled={!can || !onReview || busy} onClick={() => onReview?.()} data-testid="evs-re-review-complete">
                   {L.reReviewComplete}
@@ -3511,6 +3526,12 @@ export default function EvalCycleSummaryCanvas({
   calibResultInsight = null,
   onLoadCalibResultInsight,
   /**
+   * `{ action, notice }` — 조정 결과 설명의 [번역] (pivit-work PW-4033 · spec-eval-cycle §5.3.2). `action` 은 첫 칸 이름 줄
+   * 오른쪽 끝(설명에 머리 줄이 없다), `notice` 는 설명 바로 위. 번역문은 호출부가 `calibResultInsight` 글을 바꿔 넘긴다.
+   * 주지 않으면 종전 그대로다.
+   */
+  calibResultInsightTranslate = null,
+  /**
    * PW-486 — 이 사이클이 캘리브레이션 단계를 쓰는가. 기본 `true` 라 켠 사이클은 종전과
    * 동일하게 그려진다. 판정과 「값이 없으면 켠 것」 규칙은 호출부가 가진다.
    * 진행 중 껐지만 조정 이력이 남은 사이클은 호출부가 `true` 로 넘기고
@@ -3736,6 +3757,12 @@ export default function EvalCycleSummaryCanvas({
   summaryViewerIsHr = false,
   /** [PW-1466] 버튼 곁에 띄울 안내(체험 AI 소진 등). 부르는 쪽이 그린다. */
   summaryActionNotice = null,
+  /**
+   * `{ action, notice, showing }` — 통합 리뷰 요약 패널의 [번역] 하나 (pivit-work PW-4033 · spec-eval-cycle §5.3.2). `action` 은
+   * 패널 머리 줄 오른쪽(버튼 묶음 맨 앞), `notice` 는 패널 바로 아래 · 첫 섹션 위. 번역문은 호출부가 `memberDetail.integratedSummary`
+   * 의 AI 요약 글을 바꿔 넘긴다. `showing`(번역문이 보이는 중)이면 [검수 완료]를 그리지 않는다. 주지 않으면 종전 그대로다.
+   */
+  integratedSummaryTranslate = null,
   onNineBoxNameClick,
   onExportCsv,
   onSaveFilterPreset,
@@ -5963,7 +5990,7 @@ export default function EvalCycleSummaryCanvas({
               {calibResult.summary && calibResult.adjustedCount > 0 && (
                 <p className="evs-cd-summary" data-testid="evs-cd-summary">{calibResult.summary}</p>
               )}
-              <CalibResultInsight L={L} insight={calibResultInsight} onRetry={onLoadCalibResultInsight} onLoad={onLoadCalibResultInsight} />
+              <CalibResultInsight L={L} insight={calibResultInsight} onRetry={onLoadCalibResultInsight} onLoad={onLoadCalibResultInsight} translate={calibResultInsightTranslate} />
             </section>
 
             {/* Block 3 — 개별 조정 위임 카드 */}
@@ -6412,7 +6439,9 @@ export default function EvalCycleSummaryCanvas({
                     notice={summaryActionNotice}
                     onGenerate={onGenerateSummary ? (regenerate) => runGenerate(memberDetail.memberId, regenerate) : null}
                     onReview={onCompleteSummaryReview ? () => runReview(memberDetail.memberId) : null}
+                    translate={integratedSummaryTranslate}
                   />
+                  {integratedSummaryTranslate?.notice}
 
                   {/* A. 셀프 */}
                   <section className="evc-card evs-re-sec">
