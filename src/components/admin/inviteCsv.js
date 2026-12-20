@@ -231,6 +231,14 @@ export const WORK_FLOOR_MAX_LENGTH = 20;
 export const SEAT_TYPE_CELL_LABELS = { desk: '책상', room: '개인실', hot_desk: '자유석', remote: '원격' };
 export const SEAT_TYPE_CELL_LABELS_EN = { desk: 'Desk', room: 'Private office', hot_desk: 'Hot desk', remote: 'Remote' };
 
+export const EMPLOYMENT_TYPE_EN = { 정규직: 'Full-time', 계약직: 'Contract', 인턴: 'Intern', 자문: 'Advisor' };
+
+export const employmentTypeOfEnglish = (value) =>
+  Object.keys(EMPLOYMENT_TYPE_EN).find((k) => fold(EMPLOYMENT_TYPE_EN[k]) === fold(value)) ?? null;
+
+const optionCellValue = (col, value) =>
+  col.option === 'employmentType' ? (employmentTypeOfEnglish(value) ?? value) : value;
+
 /** 자리 유형 칸 글자 → 코드. 화면 이름·코드 둘 다 받는다(대소문자·공백 무시 · 서버와 같다). 못 읽으면 `null`. */
 export function parseSeatTypeCell(value) {
   const t = fold(value);
@@ -461,6 +469,10 @@ export const INVITE_CSV_DEFAULT_LABELS = {
   csvStatusPending: '대기',
   csvStatusOther: '기타',
   csvSampleName: '홍길동',
+  csvSampleGender: '남성',
+  csvSampleMaritalStatus: '기혼',
+  csvSampleSeatType: '책상',
+  csvSampleEmploymentType: '정규직',
   csvErrEmpty: '내용이 없는 파일이에요.',
   csvErrNoRows: '헤더만 있고 읽을 행이 없어요.',
   csvErrMissingColumns: '필수 열이 없어요: {columns}',
@@ -652,6 +664,13 @@ const TEMPLATE_SAMPLE = {
  */
 const TEMPLATE_SAMPLE_CODE = { payType: 'annual', payCycle: 'monthly', workSchedule: 'fixed' };
 
+const TEMPLATE_SAMPLE_LABEL_KEYS = {
+  gender: 'csvSampleGender',
+  maritalStatus: 'csvSampleMaritalStatus',
+  seatType: 'csvSampleSeatType',
+  employmentType: 'csvSampleEmploymentType',
+};
+
 /**
  * 템플릿 CSV 텍스트 — BOM + 헤더 + 예시 1행. 직종을 켠 회사면 직종 열이 든다.
  * `opts.valueLabels`(`{ 칸 키: { 저장값: 이름 } }`)를 넘기면 예시 줄의 선택지 값을 회사가 바꾼 이름으로 적는다 —
@@ -668,6 +687,7 @@ export function buildInviteTemplateCsv(labels = {}, opts = {}) {
     if (c.key === 'role') return l.roleMember;
     if (c.key === 'employmentStatus') return l.csvStatusActive;
     if (c.codes) return codeLabel(c.codes, TEMPLATE_SAMPLE_CODE[c.key], l);
+    if (TEMPLATE_SAMPLE_LABEL_KEYS[c.key]) return l[TEMPLATE_SAMPLE_LABEL_KEYS[c.key]];
     return axisValueLabel(opts.valueLabels, c.key, TEMPLATE_SAMPLE[c.key]) ?? '';
   });
   const esc = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v));
@@ -806,14 +826,14 @@ export function parseBoolCell(value) {
 }
 
 /**
- * 초대 CSV 의 예/아니오 칸(장애 여부·보훈 대상 여부·재입사 여부)을 읽는다 — `예`·`아니오` 두 글자만 받는다.
+ * 초대 CSV 의 예/아니오 칸(장애 여부·보훈 대상 여부·재입사 여부)을 읽는다 — `예`·`아니오`(영어 화면 `Yes`·`No`, 대소문자 그대로)만 받는다.
  * 초대 정책 탭 4 «고정 값 칸»이 «예·아니오, 그 밖의 값이면 오류 행»으로 정했다(pivit-work PW-3876). `Y`·`1` 같은
  * 별칭은 받지 않는다(별칭은 조직장 칸에만 있다). 서버 `parseYesNoCell` 과 같은 표다.
  */
 export function parseYesNoCell(value) {
   const v = String(value ?? '').trim();
-  if (v === '예') return true;
-  if (v === '아니오') return false;
+  if (v === '예' || v === 'Yes') return true;
+  if (v === '아니오' || v === 'No') return false;
   return null;
 }
 
@@ -1231,7 +1251,7 @@ export function inviteCsvIssues(row, ctx) {
       }
       continue;
     }
-    if (col.option && !optionKnown(v[col.key], ctx.fieldOptions[col.option])) {
+    if (col.option && !optionKnown(optionCellValue(col, v[col.key]), ctx.fieldOptions[col.option])) {
       const list = ctx.fieldOptions[col.option];
       if (col.option === 'employmentType' && Array.isArray(list) && list.length > 0) {
         add(col.key, fmtCsv(l.csvErrEmploymentType, { choices: list.join('·') }));
@@ -1445,7 +1465,7 @@ export function inviteCsvPayload(row, ctx) {
     const raw = normalize(v[col.key]);
     if (!raw) continue;
     if (col.codes) { put(col.key, resolveCodeCell(col.codes, raw, ctx.labels)); continue; }
-    if (col.option) { put(col.key, canonicalOption(raw, ctx.fieldOptions[col.option])); continue; }
+    if (col.option) { put(col.key, canonicalOption(optionCellValue(col, raw), ctx.fieldOptions[col.option])); continue; }
     /*
       여러 값 칸은 `|` 로 나눠 **목록으로** 보낸다 — 서버가 목록으로 받는다(PW-920 재작업).
       자격증만 나누고 기타 복리후생·수료한 교육 과정은 글자 한 덩이로 보내던 때는
