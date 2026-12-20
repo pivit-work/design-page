@@ -27,7 +27,13 @@ export function absenceEditError(draft, period, periods, L, today) {
   if (!draft.start || !draft.end) return L.dateRequired;
   if (draft.end < draft.start) return L.endBeforeStart;
   if (today && draft.end >= today) return L.endNotPast;
-  if (periods.some((o) => o.id !== period.id && o.start <= draft.end && (o.end === null || o.end >= draft.start)))
+  // 잠긴 채 이미 시작한 줄은 지금 휴직(재직 상태가 아직 «휴직») — 종료일이 지났어도 끝이 열린 구간으로 본다(서버와 같은 판정)
+  const ongoing = (o) => !o.editable && today && o.start <= today;
+  if (
+    periods.some(
+      (o) => o.id !== period.id && o.start <= draft.end && (o.end === null || o.end >= draft.start || ongoing(o)),
+    )
+  )
     return L.overlap;
   if (period.source === 'leave_request' && period.leave && (draft.start < period.leave.start || draft.end > period.leave.end))
     return fill(L.outsideLeave, { start: period.leave.start, end: period.leave.end });
