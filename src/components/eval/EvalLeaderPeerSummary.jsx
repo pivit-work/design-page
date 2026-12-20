@@ -144,17 +144,21 @@ export default function EvalLeaderPeerSummary({ peer, onGenerate, labelOf, L, on
       ) : null}
     </h3>
   );
-  // pivit-work PW-4033 — `peer.translate.action`([번역])은 제목 줄 아래 · 요약 바로 위(틀 §2 «본문 바로 위»). 근거 칸이 좁아(284)
-  // 제목 줄 오른쪽에 두면 영어 제목이 두 줄로 꺾였다. 없으면 제목만(종전 그대로).
+  // pivit-work PW-4033 — `peer.translate.action`([번역])은 제목 줄 오른쪽 끝(spec-eval-cycle §5.3.2 «각 AI 글 블록의 머리
+  // 제목 줄 오른쪽»). 근거 칸이 좁아(244~284) 영어 제목은 두 줄로 꺾일 수 있다 — 단추는 줄지 않고 제목이 꺾인다. 없으면 제목만(종전 그대로).
   const translateAction = canSummarize ? peer.translate?.action : null;
   return (
     <section data-testid="evl-peer">
-      {title}
       {translateAction ? (
-        <Stack direction="row" gap="md" data-testid="evl-peer-translate">
-          {translateAction}
+        <Stack direction="row" gap="md" data-testid="evl-peer-head">
+          {title}
+          <div className="evx-panel-tools" data-testid="evl-peer-translate">
+            {translateAction}
+          </div>
         </Stack>
-      ) : null}
+      ) : (
+        title
+      )}
       {canSummarize ? peer.translate?.notice : null}
 
       {!canSummarize ? (
