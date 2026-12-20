@@ -202,7 +202,7 @@ export default function BillingSeatAddCanvas({
     : labels.payCard(quote.add, quote.total);
 
   const setAdd = (n) => {
-    const v = Number.isFinite(n) ? Math.max(1, Math.min(10000, Math.floor(n))) : 1;
+    const v = Number.isFinite(n) ? Math.max(1, Math.min(2147483647, Math.floor(n))) : 1;
     onAddChange?.(v);
   };
 
@@ -255,7 +255,7 @@ export default function BillingSeatAddCanvas({
                   <Button variant="secondary" size="sm" onClick={() => setAdd(add - 1)}
                     disabled={busy || add <= 1} aria-label={labels.addDecreaseAria}>−</Button>
                   <input
-                    type="number" min={1} max={10000} value={add}
+                    type="number" min={1} max={2147483647} value={add}
                     className="tl-emp-input"
                     aria-label={labels.addAria}
                     data-testid="billing-seat-add-input"
@@ -263,7 +263,7 @@ export default function BillingSeatAddCanvas({
                     disabled={busy}
                     style={SEAT_INPUT_STYLE} />
                   <Button variant="secondary" size="sm" onClick={() => setAdd(add + 1)}
-                    disabled={busy || add >= 10000} aria-label={labels.addIncreaseAria}>+</Button>
+                    disabled={busy || add >= 2147483647} aria-label={labels.addIncreaseAria}>+</Button>
                   <span style={SEAT_UNIT_STYLE}>{labels.seatUnit}</span>
                 </div>
               )}

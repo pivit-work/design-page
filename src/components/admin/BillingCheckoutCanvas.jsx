@@ -117,6 +117,9 @@ const DEFAULT_LABELS = {
   wireRecommended: '권장',
   overLimitTitle: '세금계산서를 받고 회사 통장으로 송금하시길 권합니다',
   overLimitWhy: '한 번에 결제되고 전자세금계산서가 나옵니다.',
+  // 월간이면 대신 연간으로 바꾸기를 권한다 (pivit-work PW-3632 · checkout policy §2-F «1,000만 원 초과 — 권하는 상자» 행)
+  overLimitMonthlyTitle: '연간 결제로 바꾸시면 회사 통장 송금으로 결제하실 수 있습니다',
+  switchToAnnualCta: '연간으로 바꾸기',
   // 끼운 값 뒤 조사는 그 값의 끝소리로 고른다(«(으)로» — 받침 없는 주소에 «으로»가 붙지 않게)
   wireTaxLater: (email) => kp(`입금이 확인되면 ${email}(으)로 전자세금계산서를 보내 드립니다. 현금영수증은 발급되지 않습니다.`),
   wireTaxPrepay: (email) => kp(`청구서와 함께 ${email}(으)로 전자세금계산서를 보내 드립니다.`),
@@ -379,6 +382,8 @@ export default function BillingCheckoutCanvas({
   onRetryWithNewQuote,
   /** [영업팀 문의] — 만료·변경 카드 · 1,000만 원 초과 안내에서 영업 문의로 보낸다. */
   onContactSales,
+  /** [연간으로 바꾸기] — 월간 결제가 1,000만 원을 넘을 때 결제 방법 판 맨 위 상자에서 같은 요금제 · 고른 좌석으로 연간 결제 화면을 다시 연다(pivit-work PW-3632). 안 주면 상자를 그리지 않는다. */
+  onSwitchToAnnual,
   /**
    * 카드 자동결제 1회 상한(부가세 포함 · pivit-work PW-3259) — 서버 결제 세션 값. 주면 결제 버튼 바로 위에 안내 상자를 늘
    * 그리고, 지금 결제 금액이 이 값을 «초과»하면 빨간 톤 + 금액 · 영업팀 문의로 바꾸고 결제 버튼을 끈다. 정각은 결제된다.
@@ -535,6 +540,8 @@ export default function BillingCheckoutCanvas({
   const noPayableMethod = overCardLimit && !(pickedMethod && pickedMethod.code !== 'card');
   // 카드 1회 상한을 넘고 회사 통장 송금을 고를 수 있으면 송금을 권한다(payment-methods §3-2 v1.12 · 연간만 — 월간은 송금이 회색이라 안 선다)
   const recommendWire = overCardLimit && methodList.some((m) => m.code === 'wire' && !m.blockedReason);
+  // 월간이고 송금이 «연간에서 쓸 수 있습니다»로 막혀 있으면 대신 연간으로 바꾸기를 권한다(checkout policy §2-F · pivit-work PW-3632)
+  const recommendAnnual = overCardLimit && !annual && Boolean(onSwitchToAnnual) && methodList.some((m) => m.code === 'wire');
   const blocked = !hasProfile || !agreeRefund || busy
     || (needCommitment && !agreeCommitment) || noPayableMethod || wireCeoMissing || Boolean(newPaymentBlockedHint)
     || Boolean(seatPick?.pending);
@@ -1056,6 +1063,20 @@ export default function BillingCheckoutCanvas({
                         testId="checkout-recommend-wire"
                         title={labels.overLimitTitle}
                         lines={[labels.overLimitWhy]}
+                      />
+                    )}
+                    {recommendAnnual && (
+                      <BillingNotice
+                        tone="info"
+                        icon={<InfoGlyph size={16} />}
+                        testId="checkout-recommend-annual"
+                        title={labels.overLimitMonthlyTitle}
+                        actions={(
+                          <Button variant="secondary" size="sm" onClick={onSwitchToAnnual}
+                            data-testid="checkout-switch-annual">
+                            {labels.switchToAnnualCta}
+                          </Button>
+                        )}
                       />
                     )}
                     {methodList.map((m) => {
