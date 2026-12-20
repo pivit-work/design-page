@@ -761,6 +761,7 @@ export default function BillingOverviewCanvas({
   const [withdrawBusy, setWithdrawBusy] = useState(false);
   const [refundBusy, setRefundBusy] = useState(false);
   const [cancelBusy, setCancelBusy] = useState(false);
+  const anyCancelBusy = cancelBusy || refundBusy || withdrawBusy;
   const [coolingOffOpen, setCoolingOffOpen] = useState(false);
   const [coolingOffBusy, setCoolingOffBusy] = useState(false);
   const priceChangeBodyRef = useRef(null);
@@ -805,7 +806,7 @@ export default function BillingOverviewCanvas({
   const openCancel = () => { setCancelOpen(true); onOpenCancel?.(); };
   // 기간말 해지 예약 · 결제 실패 해지도 즉시 해지·환불과 같이 — 요청이 끝난 뒤 닫고, 앱이 false 를 돌려주면(실패) 창을 연 채 둔다(pivit-work PW-4085)
   const runAndClose = async (action) => {
-    if (cancelBusy) return;
+    if (anyCancelBusy) return;
     setCancelBusy(true);
     try {
       const ok = await action?.();
@@ -818,7 +819,7 @@ export default function BillingOverviewCanvas({
   // 즉시 해지·환불 (overview §5 · PW-2476) — 진행 중엔 다시 못 누르고(환불은 1건), 요청이 실패하면 창을 연 채 버튼만 돌아온다.
   // 앱이 약속을 돌려주지 않으면(옛 연결) 종전처럼 바로 닫는다.
   const handleRefund = async () => {
-    if (refundBusy) return;
+    if (anyCancelBusy) return;
     setRefundBusy(true);
     try {
       await onCancelRefund?.();
@@ -832,7 +833,7 @@ export default function BillingOverviewCanvas({
   const handlePastDue = () => runAndClose(onCancelPastDue);
   // 업그레이드 철회 (PW-2475 · overview §4 ⓒ · §5) — 진행 중엔 다시 못 누르고(환불은 1건), 실패하면 창을 연 채 둔다.
   const handleWithdraw = async () => {
-    if (withdrawBusy || !onWithdrawUpgrade) return;
+    if (anyCancelBusy || !onWithdrawUpgrade) return;
     setWithdrawBusy(true);
     try {
       await onWithdrawUpgrade();
@@ -1518,7 +1519,7 @@ export default function BillingOverviewCanvas({
                 <span style={OPTION_TAG}>{labels.pastDueCancelBadge}</span>
               </div>
               <NoticeLines lines={sentences(labels.pastDueCancelDesc(plan.label))} />
-              <Btn kind="danger" onClick={() => void handlePastDue()} disabled={cancelBusy}>{cancelBusy ? labels.cancelBusy : labels.pastDueCancelAction}</Btn>
+              <Btn kind="danger" onClick={() => void handlePastDue()} disabled={anyCancelBusy}>{cancelBusy ? labels.cancelBusy : labels.pastDueCancelAction}</Btn>
             </div>
           ) : (
             <Stack gap="3xl">
@@ -1535,7 +1536,7 @@ export default function BillingOverviewCanvas({
                     <span style={OPTION_TAG}>{labels.periodEndBadge}</span>
                   </div>
                   <NoticeLines lines={sentences(labels.periodEndDesc(sub.nextBillingAt, plan.label))} />
-                  <Btn kind="secondary" onClick={() => void handlePeriodEnd()} disabled={cancelBusy}>{cancelBusy ? labels.cancelBusy : labels.periodEndAction}</Btn>
+                  <Btn kind="secondary" onClick={() => void handlePeriodEnd()} disabled={anyCancelBusy}>{cancelBusy ? labels.cancelBusy : labels.periodEndAction}</Btn>
                 </div>
               )}
 
@@ -1569,7 +1570,7 @@ export default function BillingOverviewCanvas({
                     <span style={{ fontSize: 'var(--font-size-text-lg)', fontWeight: 700, color: TONE_COLOR.ok }}>{won(quote.amount)}</span>
                   </div>
                   <NoticeLines tone="muted" lines={sentences(labels.refundNote)} />
-                  <Btn kind="danger" onClick={() => void handleRefund()} disabled={refundBusy}>
+                  <Btn kind="danger" onClick={() => void handleRefund()} disabled={anyCancelBusy}>
                     {refundBusy ? labels.refundBusy : labels.refundAction(quote.amount)}
                   </Btn>
                 </div>
@@ -1608,7 +1609,7 @@ export default function BillingOverviewCanvas({
                       : labels.withdrawDescCarried(withdrawQuote.carriedAmount, withdrawQuote.fromPlanName))
                     + labels.withdrawDescTail(withdrawQuote.nextBillingDate ?? sub.nextBillingAt),
                   ]} />
-                  <Btn kind="secondary" onClick={() => void handleWithdraw()} disabled={withdrawBusy}>
+                  <Btn kind="secondary" onClick={() => void handleWithdraw()} disabled={anyCancelBusy}>
                     {withdrawBusy
                       ? labels.withdrawBusy
                       : withdrawQuote.paid ? labels.withdrawActionPaid(withdrawQuote.amount) : labels.withdrawAction}
