@@ -31,7 +31,8 @@ import StatusBadge from '../shared/StatusBadge.jsx';
  * @param {Array}    props.domains          [{ id, label, desc }]
  * @param {string}   props.activeDomain     활성 도메인 id
  * @param {Function} props.onDomainChange   (domainId) => void
- * @param {Array}    props.sections         활성 도메인의 섹션 [{ id, label, items: [{ id, label }] }] — 섹션 하나가 통 하나
+ * @param {Array}    props.sections         활성 도메인의 섹션 [{ id, label, items: [{ id, label, disabled?, title? }] }] — 섹션 하나가 통 하나.
+ *                                          disabled 인 칸은 회색으로 서고 눌리지 않는다. 왜 못 누르는지는 title 로 준다(말풍선 · pivit-work PW-3973)
  * @param {string}   props.activeItemId     활성 화면 id (부모 탭 하이라이트는 호출측이 부모 id 를 넘겨 처리)
  * @param {Function} props.onSelect         (itemId) => void
  * 🔴 [2026-12-09 · 디자이너 시안 Figma PDS 17023:19477] 「안의 탭」(subItems)은 3행이 아니라 **2행 세그먼트 통 오른쪽에 같은 줄로** 선다
@@ -73,6 +74,8 @@ export default function EvalShellNav({
         value: item.id,
         label: item.label,
         testId: `evnav-item-${item.id}`,
+        disabled: item.disabled,
+        title: item.title,
       })),
     }))
     .filter((g) => g.items.length > 0);
