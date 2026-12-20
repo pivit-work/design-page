@@ -2052,6 +2052,7 @@ export default function AdminInviteModal({
                         <button
                           type="button"
                           className="admin-kit-link"
+                          style={{ maxWidth: '100%', textAlign: 'left', overflowWrap: 'anywhere' }}
                           disabled={sending}
                           onClick={() => aiSwapName(r.key)}
                           data-testid="admin-invite-ai-alt"
