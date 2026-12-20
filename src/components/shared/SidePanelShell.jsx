@@ -89,7 +89,7 @@ const SidePanelShell = forwardRef(function SidePanelShell(
 
   return createPortal(
     <div
-      className={`pw-side-panel-root${centered ? ' is-centered' : ''}`}
+      className={`pw-side-panel-root${centered ? ' is-centered' : ''}${modeless ? ' is-modeless' : ''}`}
       style={{
         ...(zIndex != null ? { zIndex } : {}),
         ...(modeless ? { pointerEvents: 'none' } : {}),

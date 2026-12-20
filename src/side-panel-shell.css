@@ -14,6 +14,9 @@
   display: flex;
   justify-content: flex-end;
 }
+/* 오른쪽에 «AI와 함께 설정하기» 패널이 열려 있으면 그 폭만큼 비켜 선다 — 안 비키면 서랍의 [저장]이 패널에 깔린다
+   (pivit-work PW-3956 · 가운데 창은 modal-shell.css 가 같은 값을 쓴다). 막 없는 패널 자신은 그대로 */
+.pw-side-panel-root:not(.is-modeless) { padding-right: var(--pw-modal-avoid-right, 0px); }
 
 .pw-side-panel-scrim {
   position: absolute;
@@ -43,7 +46,7 @@
 .pw-side-panel-root.is-centered {
   justify-content: center;
   align-items: center;
-  padding: 24px; /* TODO: token 없음 — 화면 가장자리와 창 사이(modal-shell 과 같은 24) */
+  padding: 24px calc(24px + var(--pw-modal-avoid-right, 0px)) 24px 24px; /* TODO: token 없음 — 화면 가장자리와 창 사이(modal-shell 과 같은 24) */
 }
 .pw-side-panel.is-centered {
   height: auto;
