@@ -10,7 +10,8 @@ const STAFF_STUB_Y = 34;
  * `data-self` 까지)을 회색 위에 한 번 더 긋는다. 대표 직속 곁가지 아래면 트렁크는 함께 쓰는 선이라 회색으로 둔다.
  *
  * `.org-node[data-faded="true"]` — 그 노드로 들어오는 선 · 그 노드 안 사람 카드로 내려가는 선 · 그 아래 하위로 가는 선을
- * 보통 선과 같은 색(CSS)에 불투명도 .6 으로 따로 긋는다(스쿼드 구조 그림의 완료·보관 스쿼드 · pivit-work PW-2957). 표시가 없는 화면은 그대로다.
+ * 보통 선과 같은 색(CSS)에 불투명도 `fadedOpacity`(기본 .6)로 따로 긋는다(스쿼드 구조 그림의 완료·보관 스쿼드 · pivit-work PW-2957 ·
+ * 조직도 트리의 다른 법인 겸직 자리는 .4 · PW-4053). 표시가 없는 화면은 그대로다.
  * 직각 선이 형제의 진한 선과 겹치는 구간은 진한 선이 보인다(기획 v3.69 §5-6-B 가 허용).
  */
 const FADED_OPACITY = 0.6;
@@ -33,7 +34,7 @@ function writePaths(svg, html) {
   });
 }
 
-export default function BezierConnectors({ containerRef, scale, lineStyle = 'ortho', highlightIds }) {
+export default function BezierConnectors({ containerRef, scale, lineStyle = 'ortho', highlightIds, fadedOpacity = FADED_OPACITY }) {
   const svgRef = useRef(null);
   const rafRef = useRef(null);
   // 그리는 배율은 화면에 걸린 배율로 — 배율이 바뀐 화면이 그려진 뒤(effect 정리 전) 옛 반복이 한 번 더 돌면
@@ -214,7 +215,7 @@ export default function BezierConnectors({ containerRef, scale, lineStyle = 'ort
       // 흐린 선은 맨 앞(보통 선 아래) — 형제와 같이 쓰는 구간은 진한 선이 위에 온다. 색은 적지 않고 보통 선과 같은
       // CSS(.connector-svg path · 테마별 --border-primary)를 받는다(색을 박으면 다크 테마에서 흐린 선이 더 밝아진다).
       if (fadedPathData) {
-        html = `<path class="connector-faded" d="${fadedPathData}" fill="none" ${solid} stroke-linejoin="round" opacity="${FADED_OPACITY}"/>${html}`;
+        html = `<path class="connector-faded" d="${fadedPathData}" fill="none" ${solid} stroke-linejoin="round" opacity="${fadedOpacity}"/>${html}`;
       }
       // 그대로면 다시 쓰지 않는다 — 선을 갈아 끼울 때마다 판 전체(큰 조직 8,000개)의 스타일이 다시 계산돼 가만히 있어도 프레임마다 19ms 를 썼다(PW-3726)
       if (svg.dataset.s === String(drawnAt) && paintedRef.current === html) return;
@@ -235,9 +236,9 @@ export default function BezierConnectors({ containerRef, scale, lineStyle = 'ort
     rafRef.current = requestAnimationFrame(waitLive);
     const timer = setTimeout(() => { cancelAnimationFrame(rafRef.current); rafRef.current = requestAnimationFrame(draw); }, 150);
     return () => { clearTimeout(timer); cancelAnimationFrame(rafRef.current); };
-  }, [containerRef, scale, lineStyle, highlightKey]);
+  }, [containerRef, scale, lineStyle, highlightKey, fadedOpacity]);
 
   return (
-    <svg ref={svgRef} className="connector-svg" data-line-style={lineStyle} style={{ width: '100%', height: '100%', position: 'absolute', top: 0, left: 0, pointerEvents: 'none', overflow: 'visible' }} />
+    <svg ref={svgRef} className="connector-svg" data-line-style={lineStyle} data-faded-opacity={fadedOpacity} style={{ width: '100%', height: '100%', position: 'absolute', top: 0, left: 0, pointerEvents: 'none', overflow: 'visible' }} />
   );
 }

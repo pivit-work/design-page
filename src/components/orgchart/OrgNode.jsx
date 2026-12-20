@@ -67,8 +67,12 @@ function splitByDensity(members, density, L, leadersSummary) {
   return { shown: indexed, summary: null };
 }
 
-export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, showGrade, editMode, adminMode, density = 'all', baseUrl = '', onMemberClick }) {
+export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, showGrade, editMode, adminMode, density = 'all', baseUrl = '', onMemberClick, inFaded = false }) {
   const L = useOrgLabels();
+  // `node.faded` — 그 노드부터 아래 가지를 통째로 흐리게(pivit-work PW-4053 · 법인을 골랐을 때 다른 법인의 겸직 자리 .4 · 정책 §5-1).
+  // 흐리게는 가지 맨 위에 한 번만 건다 — 카드마다 걸면 겹쳐서 더 흐려진다. 선은 data-faded 를 BezierConnectors 가 읽어 긋는다.
+  // 이 가지는 겸직자만 세우므로 직급 요약 · 인원수 줄을 그리지 않는다(빠진 사람을 센 수로 읽힌다).
+  const faded = inFaded || node.faded === true;
   const hasChildren = node.children && node.children.length > 0;
   // 조직 없이 이 카드의 주인(대표·조직장)에게 바로 보고하는 사람 — «직속» 칸(pivit-specs
   // spec-org-hierarchy-exceptions.md §3 D1~D6). 조직이 아니라 사람이라 계층 이름을 달지 않고,
@@ -116,7 +120,7 @@ export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, 
   };
 
   const renderChild = (child) => (
-    <OrgNode node={child} depth={depth + 1} showWorkHours={showWorkHours} showVacation={showVacation} showGrade={showGrade} editMode={editMode} adminMode={adminMode} density={density} baseUrl={baseUrl} onMemberClick={onMemberClick} />
+    <OrgNode node={child} depth={depth + 1} showWorkHours={showWorkHours} showVacation={showVacation} showGrade={showGrade} editMode={editMode} adminMode={adminMode} density={density} baseUrl={baseUrl} onMemberClick={onMemberClick} inFaded={faded} />
   );
 
   // 사람 목록을 아직 못 받은 조직 — 호스트가 주는 «불러오는 중» · 실패 줄을 사람 자리에 그린다(없으면 null).
@@ -124,21 +128,22 @@ export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, 
   const nodeStatus = renderNodeStatus ? renderNodeStatus(node) : null;
   // 카드 줄 자리(index)는 원래 사람 목록의 자리다 — 끌어 옮기기가 그 자리를 쓴다.
   const split = listMembers ? splitByDensity(listMembers, density, L, node.membersSummary) : null;
-  const members = split ? { ...split, shown: split.shown.map(({ m, i }) => ({ m, i: i + cardCeoCount })) } : null;
+  const members = split ? { ...split, summary: faded ? null : split.summary, shown: split.shown.map(({ m, i }) => ({ m, i: i + cardCeoCount })) } : null;
   const renderMember = ({ m, i }) => (
     <React.Fragment key={`${node.id}_${m.name}_${i}`}>
       {isDropTarget && dropTarget.insertIndex === i && (
         <div className="drop-indicator" />
       )}
-      <MemberCard member={m} parentId={node.id} index={i} showWorkHours={showWorkHours} showVacation={showVacation} showGrade={showGrade} editMode={editMode} adminMode={adminMode} baseUrl={baseUrl} onMemberClick={onMemberClick} />
+      <MemberCard member={m} parentId={node.id} index={i} showWorkHours={showWorkHours} showVacation={showVacation} showGrade={showGrade} editMode={editMode} adminMode={adminMode} baseUrl={baseUrl} onMemberClick={onMemberClick} focusable={!faded} />
     </React.Fragment>
   );
   const directs = splitByDensity(directReports, density, L, node.directReportsSummary);
 
   return (
     <div
-      className={`org-node ${hasChildren ? 'has-children' : ''} ${isDragging ? 'org-node-dragging' : ''}`}
+      className={`org-node ${hasChildren ? 'has-children' : ''} ${isDragging ? 'org-node-dragging' : ''}${faded && !inFaded ? ' oe-dim' : ''}`}
       data-node-id={node.id}
+      data-faded={faded ? 'true' : undefined}
       style={style}
     >
       <DeptCard

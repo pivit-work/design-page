@@ -20,6 +20,9 @@ import exportOrgChartImage from './exportOrgChartImage.js';
 import AsOfButton from './AsOfButton.jsx';
 import { ISO, toIso, pad2 } from './asOfDate.js';
 
+// 흐린 가지(node.faded)로 가는 연결선 — 카드의 `.oe-dim`(org_entity.css .4)과 같은 값(pivit-work PW-4053 · 법인 정책 §5-1)
+const AWAY_OPACITY = 0.4;
+
 /**
  * [전체 접기]가 접는 노드 = **루트를 뺀 모든 하위 조직**. 회사 카드와 최상위 조직 카드만 남는다.
  *
@@ -354,7 +357,7 @@ export default function OrgChartViewport({
     const timer = setTimeout(() => {
       raf = requestAnimationFrame(() => {
         const el = [...inner.querySelectorAll('.member-node[data-member-id]')]
-          .find((node) => node.dataset.memberId === String(memberFocusId));
+          .find((node) => node.dataset.memberId === String(memberFocusId) && !node.closest('[data-faded="true"]'));
         if (!el) return;
         const areaRect = area.getBoundingClientRect();
         const elRect = el.getBoundingClientRect();
@@ -508,7 +511,7 @@ export default function OrgChartViewport({
           )}
         </>)}
       >
-        <BezierConnectors containerRef={canvasInnerRef} scale={scale} lineStyle={lineStyle} highlightIds={highlight?.unitIds} />
+        <BezierConnectors containerRef={canvasInnerRef} scale={scale} lineStyle={lineStyle} highlightIds={highlight?.unitIds} fadedOpacity={AWAY_OPACITY} />
         <OrgNode node={orgData} showWorkHours={true} showVacation={true} editMode={editMode} adminMode={adminMode} showGrade={showGrade} density={density} baseUrl={baseUrl} />
       </OrgCanvasFrame>
     </CollapseContext.Provider>

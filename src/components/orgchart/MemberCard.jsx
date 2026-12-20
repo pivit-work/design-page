@@ -12,7 +12,7 @@ import { useOrgLabels } from './orgchart-labels.jsx';
 // `rowOnly` — 사진·이름·배지 줄만 그린다(맨 위 회사 카드 안의 대표 · pivit-work PW-3874 · org-chart-public-card-spec §3-0
 // «회사 카드에 대표 아바타·이름·대표 배지(클릭 = 퍼블릭 카드)»). 직급 줄·휴가·근무 시간·점수·재직 딱지는 누르면 열리는 퍼블릭 카드 몫.
 // 미리 보기의 바뀐 칸 줄(changeLines)은 그 사람이 바뀌었다는 알림이라 그대로 둔다. 안 넘기면 지금과 같다.
-export default function MemberCard({ member: rawMember, parentId, index, showWorkHours: showWorkHoursProp, showVacation: showVacationProp, showGrade: showGradeProp, editMode, adminMode: adminModeProp, baseUrl = '', onMemberClick, rowOnly = false }) {
+export default function MemberCard({ member: rawMember, parentId, index, showWorkHours: showWorkHoursProp, showVacation: showVacationProp, showGrade: showGradeProp, editMode, adminMode: adminModeProp, baseUrl = '', onMemberClick, rowOnly = false, focusable = true }) {
   const showWorkHours = rowOnly ? false : showWorkHoursProp;
   const showVacation = rowOnly ? false : showVacationProp;
   const showGrade = rowOnly ? false : showGradeProp;
@@ -23,7 +23,8 @@ export default function MemberCard({ member: rawMember, parentId, index, showWor
   const memberId = `${parentId}_member_${index}`;
   // 호스트가 주소로 지목한 사람이면 테두리로 강조한다(OrgChartCanvas focusMember) — 지목이 없으면 아무 표시도 없다
   const focusedId = React.useContext(FocusedMemberContext);
-  const isFocused = focusedId != null && rawMember?.id === focusedId;
+  // `focusable={false}` — 겸직 자리에 한 번 더 선 카드. 지목 강조는 주 소속 자리의 카드만 받는다(정책 §5-1 · PW-4053)
+  const isFocused = focusable && focusedId != null && rawMember?.id === focusedId;
   const L = useOrgLabels();
   const modalCtx = React.useContext(ModalContext);
   const openModal = onMemberClick || modalCtx?.openModal;
