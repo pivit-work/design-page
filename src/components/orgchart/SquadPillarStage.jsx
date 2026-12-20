@@ -46,6 +46,7 @@ import {
   fitPlateLabel,
   plateLabelBoxes,
   plateLabelFrame,
+  plateLabelFronts,
   plateLabelRooms,
   mixWhite,
   normQuery,
@@ -218,7 +219,7 @@ const AgentPillar = memo(function AgentPillar({ ag, proj = PILLAR_PROJ0 }) {
 });
 
 /** 판 앞 글자 — 이름만(스쿼드는 색 상자 + 이름 · 받침은 층 이름 + 이름). 판이 놓인 바닥에 판과 같은 방향으로 눕는다 */
-const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ0, part = 'all', room = Infinity, fade, note, noteTitle }) {
+const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ0, part = 'all', room = Infinity, fronts, fade, note, noteTitle }) {
   const barId = `pl-bar-${useId().replace(/:/g, '')}`;
   // 글자의 가로는 바닥 x 축, 세로는 바닥 y 축 — 세워진 옆면이 아니라 바닥에 누운 글자다(뒤집힘 · 정면 세움은 plateLabelFrame)
   const tfOf = ({ lx, ly, m }) => `matrix(${m.map((v) => v.toFixed(4)).join(' ')} ${lx.toFixed(1)} ${ly.toFixed(1)})`;
@@ -258,7 +259,7 @@ const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ
   // + 12 — 이름표 원점이 판 앞변 왼끝보다 안쪽이라 «판 폭»만큼 쓰면 오른끝을 넘는다(로컬에서 원점 −12 → 판 끝 152 로 잼)
   const noteW = note ? textW(note, 12, 600) + 8 + 12 : 0;
   const fit = fitPlateLabel(n, name, textW, room, noteW);
-  const tf = tfOf(plateLabelFrame(n, proj, fit, room));
+  const tf = tfOf(plateLabelFrame(n, proj, fit, fronts));
   // part 'note' — «법인 N곳» 글 자리의 안 보이는 받침. 글은 기둥보다 위에 그려져 마우스를 받으면 앞 기둥 누르기 · 끌어 놓기를 가로막는다.
   // 받침은 판 묶음(기둥 뒤) 안에 서서 그 스쿼드 판과 똑같이 눌리고 놓이며, 올리면 법인별 인원이 나온다
   if (part === 'note') {
@@ -302,10 +303,12 @@ const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ
 });
 
 /** 기둥 하나(조각 하나). side = 그 기둥이 그려지는 쪽의 모양 */
-const Pillar = memo(function Pillar({ tk, side, gradId, hatchId, unsetOn, ghost, kz = 1 }) {
+const Pillar = memo(function Pillar({ tk, side, gradId, hatchId, unsetOn, ghost, proj = PILLAR_PROJ0 }) {
   const p = tk.x.person;
   const c = colorOf(p);
-  const { a, h } = tk;
+  const { a, h } = tk; const { kz } = proj;
+  // 사각 기둥의 누름 자리 · 초점 표시도 지금 보는 각으로 — 정면이면 3D 몸처럼 앞면이 정면을 본다(높이는 아래 scale 이 맞춘다)
+  const iso = (x, y, z) => { const q = proj.iso(x, y, z); return [q[0], q[1] / kz]; };
   const isCyl = side === 'squad' ? tk.lead : tk.head;
   const ring = <ellipse cx={0} cy={0} rx={RX + 5} ry={RY + 3} strokeWidth={1.6} style={{ fill: C.paper, stroke: C.ink }} />;
   // ghost — 3D 캔버스가 몸을 그린다. 몸은 안 보이는 누름 자리로만 남고, 겸임 점·경고 표 같은 덧그림만 보인다
@@ -317,7 +320,7 @@ const Pillar = memo(function Pillar({ tk, side, gradId, hatchId, unsetOn, ghost,
   }
   if (!a) {
     const s = 7;
-    return wrap(<polygon points={pillarPts([[-s, -s, h], [s, -s, h], [s, s, h], [-s, s, h]])} opacity={0.85} style={{ fill: mixWhite(c, 22) }} />);
+    return wrap(<polygon points={pillarPts([[-s, -s, h], [s, -s, h], [s, s, h], [-s, s, h]], iso)} opacity={0.85} style={{ fill: mixWhite(c, 22) }} />);
   }
   const unset = unsetOn && a.unset;
   const dash = unset ? { fillOpacity: 0.18, stroke: mixWhite(c, 70), strokeWidth: 1, strokeDasharray: '3 2.5' } : null;
@@ -325,15 +328,15 @@ const Pillar = memo(function Pillar({ tk, side, gradId, hatchId, unsetOn, ghost,
   const out = [];
   const over = [];
   if (isCyl && (side === 'squad' || tk.bottom)) out.push(<g key="ring">{ring}</g>);
-  out.push(<polygon key="sh" points={pillarPts([[HALF, -HALF, 0], [HALF + len, -HALF + len * 0.15, 0], [HALF + len, HALF + len * 0.15, 0], [HALF, HALF, 0]])} style={{ fill: 'var(--alpha-black-5)' }} />);
+  out.push(<polygon key="sh" points={pillarPts([[HALF, -HALF, 0], [HALF + len, -HALF + len * 0.15, 0], [HALF + len, HALF + len * 0.15, 0], [HALF, HALF, 0]], iso)} style={{ fill: 'var(--alpha-black-5)' }} />);
   if (isCyl) {
     const ty = -h;
     out.push(<path key="b" d={`M${-RX} ${ty}L${-RX} 0A${RX} ${RY} 0 0 0 ${RX} 0L${RX} ${ty}Z`} fill={`url(#${gradId}-${famOf(p)})`} style={dash || undefined} />);
     out.push(<ellipse key="t" cx={0} cy={ty} rx={RX} ry={RY} strokeWidth={0.8} style={{ fill: mixWhite(c, 34), stroke: 'var(--alpha-white-80)', ...dash }} />);
   } else {
-    out.push(<polygon key="f" points={pillarPts([[-HALF, HALF, h], [HALF, HALF, h], [HALF, HALF, 0], [-HALF, HALF, 0]])} style={{ fill: mixWhite(c, 66), ...dash }} />);
-    out.push(<polygon key="s" points={pillarPts([[HALF, HALF, h], [HALF, -HALF, h], [HALF, -HALF, 0], [HALF, HALF, 0]])} style={{ fill: mixWhite(c, 92), ...dash }} />);
-    out.push(<polygon key="t" points={pillarPts([[-HALF, -HALF, h], [HALF, -HALF, h], [HALF, HALF, h], [-HALF, HALF, h]])} strokeWidth={0.8} style={{ fill: mixWhite(c, 30), stroke: 'var(--alpha-white-80)', ...dash }} />);
+    out.push(<polygon key="f" points={pillarPts([[-HALF, HALF, h], [HALF, HALF, h], [HALF, HALF, 0], [-HALF, HALF, 0]], iso)} style={{ fill: mixWhite(c, 66), ...dash }} />);
+    out.push(<polygon key="s" points={pillarPts([[HALF, HALF, h], [HALF, -HALF, h], [HALF, -HALF, 0], [HALF, HALF, 0]], iso)} style={{ fill: mixWhite(c, 92), ...dash }} />);
+    out.push(<polygon key="t" points={pillarPts([[-HALF, -HALF, h], [HALF, -HALF, h], [HALF, HALF, h], [-HALF, HALF, h]], iso)} strokeWidth={0.8} style={{ fill: mixWhite(c, 30), stroke: 'var(--alpha-white-80)', ...dash }} />);
   }
   if (side === 'squad' && tk.multi > 1) {
     for (let i = 0; i < tk.multi; i++) {
@@ -350,9 +353,9 @@ const Pillar = memo(function Pillar({ tk, side, gradId, hatchId, unsetOn, ghost,
         out.push(<path key="hc" data-pillar-hatch d={`M${-RX} ${-h}L${-RX} ${-lo}A${RX} ${RY} 0 0 0 ${RX} ${-lo}L${RX} ${-h}A${RX} ${RY} 0 0 1 ${-RX} ${-h}Z`} fill={`url(#${hatchId})`} />);
         if (off < L100) out.push(<path key="mk" data-pillar-mark d={`M${-RX} ${-lo}A${RX} ${RY} 0 0 0 ${RX} ${-lo}`} fill="none" strokeWidth={1.6} style={{ stroke: C.errLine }} />);
       } else {
-        out.push(<polygon key="h1" data-pillar-hatch points={pillarPts([[-HALF, HALF, h], [HALF, HALF, h], [HALF, HALF, lo], [-HALF, HALF, lo]])} fill={`url(#${hatchId})`} />);
-        out.push(<polygon key="h2" points={pillarPts([[HALF, HALF, h], [HALF, -HALF, h], [HALF, -HALF, lo], [HALF, HALF, lo]])} fill={`url(#${hatchId})`} />);
-        if (off < L100) out.push(<polyline key="mk" data-pillar-mark points={pillarPts([[-HALF, HALF, lo], [HALF, HALF, lo], [HALF, -HALF, lo]])} fill="none" strokeWidth={1.6} style={{ stroke: C.errLine }} />);
+        out.push(<polygon key="h1" data-pillar-hatch points={pillarPts([[-HALF, HALF, h], [HALF, HALF, h], [HALF, HALF, lo], [-HALF, HALF, lo]], iso)} fill={`url(#${hatchId})`} />);
+        out.push(<polygon key="h2" points={pillarPts([[HALF, HALF, h], [HALF, -HALF, h], [HALF, -HALF, lo], [HALF, HALF, lo]], iso)} fill={`url(#${hatchId})`} />);
+        if (off < L100) out.push(<polyline key="mk" data-pillar-mark points={pillarPts([[-HALF, HALF, lo], [HALF, HALF, lo], [HALF, -HALF, lo]], iso)} fill="none" strokeWidth={1.6} style={{ stroke: C.errLine }} />);
       }
     }
     // 조직도 쪽은 한 사람이 조각으로 쌓이므로 꼭대기 조각에만 단다
@@ -696,6 +699,7 @@ export default function SquadPillarStage({
   const nodes = useMemo(() => flattenNodes(tree), [tree]);
   // 판 밑 이름이 아래로 쓸 수 있는 자리 — 받침 이름이 감싼 받침 이름과 겹치지 않게 크기를 맞춘다(PW-3864)
   const labelRooms = useMemo(() => new Map([...plateLabelRooms(model.sTree), ...plateLabelRooms(model.oTree)]), [model]);
+  const labelFronts = useMemo(() => new Map([...plateLabelFronts(model.sTree), ...plateLabelFronts(model.oTree)]), [model]);
   // 카메라 각도 — 3D 로 그릴 때만 오른쪽 끌기로 바꾼다(재생 중에는 기본 각). null = 기본 각
   const proj = useMemo(
     () => (solid && !playing && angle ? pillarProjector(angle.yaw, angle.pitch, angle.up || 0) : PILLAR_PROJ0),
@@ -1391,14 +1395,16 @@ export default function SquadPillarStage({
       flyRef.current++;
       // 돌던 중(정면으로 · 정면에서)이면 도착할 좌우 각으로 — 끌기는 위아래만 바꾼다. 멈추기 전에 읽는다
       const aim = turnAim(proj);
+      const turning = aim.yaw !== proj.yaw || aim.up !== (proj.up || 0);
+      const pitch = turning ? tilt.current.to : proj.pitch;
       stopTilt(); // 버튼으로 가던 기울기는 끌기가 이어받는다
-      // 끌지 않고 누르기만 해도 좌우가 중간 각에 멈춰 서지 않게 도착 각으로 맞춘다
-      if (aim.yaw !== proj.yaw || aim.up !== (proj.up || 0)) setAngle({ ...aim, pitch: proj.pitch });
+      // 끌지 않고 누르기만 해도 중간 각에 멈춰 서지 않게 도착 각으로 맞춘다
+      if (turning) setAngle({ ...aim, pitch });
       const sr = svg.getBoundingClientRect(); const er = el.getBoundingClientRect();
       const cx = er.left + er.width / 2; const cy = er.top + er.height / 2;
       const s = sr.width / VB.w;
       orbit.current = {
-        x: e.clientX, y: e.clientY, ...aim, pitch: proj.pitch, cx, cy,
+        x: e.clientX, y: e.clientY, ...aim, pitch, cx, cy,
         pivot: proj.ground(VB.x + (cx - sr.left) / s, VB.y + (cy - sr.top) / s), raf: 0, next: null,
       };
       return;
@@ -1646,8 +1652,8 @@ export default function SquadPillarStage({
   // 이름표가 피할 판 밑 이름 자리(PW-3864) — 그리는 이름(fitPlateLabel)과 같은 폭 · 크기로 잰다(3D · 평면 모두)
   const labelBoxes = useMemo(() => {
     const names = nodeNameAllKey.split('\n');
-    return nodes.flatMap((n, i) => plateLabelBoxes(n, fitPlateLabel(n, names[i], textW, labelRooms.get(n.id)), proj, labelRooms.get(n.id)));
-  }, [nodes, nodeNameAllKey, proj, labelRooms]);
+    return nodes.flatMap((n, i) => plateLabelBoxes(n, fitPlateLabel(n, names[i], textW, labelRooms.get(n.id)), proj, labelFronts.get(n.id)));
+  }, [nodes, nodeNameAllKey, proj, labelRooms, labelFronts]);
   // 찾기 · 칩 · 직군 거르기에 걸린 사람 — 일반 이름표보다 먼저 자리를 잡고 접히지 않는다(PW-3864 «검색 일치는 늘 보인다»)
   const firstKeys = (nq || chip || fam) ? tokens.filter((t) => passFilters(t.x)).map((t) => t.key).join('\n') : '';
   // 고름·찾기·거르기로 켜진 이름표(마우스 올림 제외) — 멀리서도 보이므로 숨은 기둥이 아니다(적대적 리뷰 1회차)
@@ -1982,7 +1988,7 @@ export default function SquadPillarStage({
                     <g className={`sq-pillar-lift${grow.key === t.key ? ' is-growing' : ''}`} style={liftKeys.has(t.key) ? liftStyle : undefined}>
                       {flat
                         ? <PillarFlat tk={t} side={shapeSide} />
-                        : <Pillar tk={t} side={shapeSide} gradId={gradId} hatchId={hatchId} unsetOn ghost={solid} kz={proj.kz} />}
+                        : <Pillar tk={t} side={shapeSide} gradId={gradId} hatchId={hatchId} unsetOn ghost={solid} proj={proj} />}
                     </g>
                   </g>
                 );
@@ -2002,7 +2008,7 @@ export default function SquadPillarStage({
             </g>
             {['org', 'squad'].map((s) => (
               <g key={s} className="sq-pillar-labels" style={{ opacity: platesUp === s ? 1 : 0 }}>
-                {flattenNodes(s === 'squad' ? model.sTree : model.oTree).map((n) => <PlateLabel key={n.id} n={n} name={nodeName(n)} ghost={solid} proj={proj} part={solid ? 'text' : 'all'} room={labelRooms.get(n.id)} fade={s === 'squad' && dropMarks.plates.has(n.id) ? DROP_PLATE_FADE : undefined} note={s === 'squad' ? entityNote(n)?.text : n.team?.unitId ? plateNoteOf?.(n.team.unitId) || undefined : undefined} />)}
+                {flattenNodes(s === 'squad' ? model.sTree : model.oTree).map((n) => <PlateLabel key={n.id} n={n} name={nodeName(n)} ghost={solid} proj={proj} part={solid ? 'text' : 'all'} room={labelRooms.get(n.id)} fronts={labelFronts.get(n.id)} fade={s === 'squad' && dropMarks.plates.has(n.id) ? DROP_PLATE_FADE : undefined} note={s === 'squad' ? entityNote(n)?.text : n.team?.unitId ? plateNoteOf?.(n.team.unitId) || undefined : undefined} />)}
               </g>
             ))}
             {/* 3D 무대의 달성률 막대 — 바닥에 누운 것이라 앞 판에 선 기둥이 가린다(막대가 기둥을 덮지 않는다) */}
