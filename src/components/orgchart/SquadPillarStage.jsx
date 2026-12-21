@@ -43,6 +43,7 @@ import {
   PILLAR_ZOOM_MIN,
   flattenNodes,
   placeTagBoxes,
+  tagBox,
   fitPlateLabel,
   plateLabelBoxes,
   plateLabelFrame,
@@ -185,7 +186,8 @@ const PILLAR_TILT_MS = 280;
 const PILLAR_ZOOM_BTN_MS = 240;
 /** 2D ↔ 3D 전환 때 카메라가 돌아가는 시간(ms) */
 const PILLAR_TURN_MS = 650;
-/** 떠오르기 — 스쿼드판에 마우스를 이만큼(ms) 올려 두면 화면에서 이만큼(px) 뜬다 */
+/** 떠오르기 — 스쿼드판에 마우스를 이만큼(ms) 올려 두면 화면에서 이만큼(px) 뜬다.
+    100% 보다 작게 볼 때는 그림과 같은 비율로 줄인다(20% = 1px) — 기둥 높이가 5~9px 인데 5px 떠오르면 보이는 기둥과 마우스 받는 자리가 한 칸 어긋난다(pivit-work PW-3864) */
 const PILLAR_LIFT_WAIT = 0;
 const PILLAR_LIFT_PX = 5;
 /** 기둥 잇는 점선의 화면 두께(px) 아래·위 끝 — 아무리 다가가도 MIN 보다 가늘지 않고, 아무리 물러나도 MAX 보다 굵지 않다 */
@@ -514,6 +516,14 @@ const Tag = memo(function Tag({ tk, side, name, mine, L, picked, pickFill, flat 
       paintOrder="stroke" strokeWidth={2.6} strokeLinejoin="round" style={{ fill: tk.a ? C.ink : C.sub, stroke: 'var(--alpha-white-90)' }}>{shortName(name)}</text>
   );
 });
+
+/** 3D 이름표의 마우스 받는 자리 — 떠오르는 그림(Tag)과 달리 제자리에 있다. 크기 = 이름표 자리 계산이 쓰는 상자(tagBox).
+    켜진 이름표는 기둥 꼭대기를 기준으로 커져 아래 끝이 위로 달아난다 — 커지기 전 아래 끝까지 받는다(rest = 커지기 전 배율 ÷ 지금 배율) */
+function TagHit({ tk, side, name, mine, rest = 1 }) {
+  const b = tagBox(tk, side, name, mine);
+  const up = b.top + (tk.a && tk.x.total > PILLAR_OVER ? 20 : 0);
+  return <rect data-pillar-tag-hit="" x={-b.w / 2} y={-up} width={b.w} height={up - (up - b.h) * Math.min(1, rest)} fill="transparent" />;
+}
 
 /** 범례 작은 기둥 */
 function Mini({ h, c, cyl, dash, dots, warn }) {
@@ -1625,7 +1635,8 @@ export default function SquadPillarStage({
     onClick(e);
   };
 
-  // ── 떠오르기 ── 스쿼드판에 마우스를 올리면 곧바로 판과 그 위 기둥·이름표가 화면에서 5px 쯤 뜬다(3D 그림에서만)
+  // ── 떠오르기 ── 스쿼드판에 마우스를 올리면 곧바로 판과 그 위 기둥·이름표가 화면에서 5px 쯤 뜬다(3D 그림에서만).
+  // 뜨는 것은 그림뿐이다 — 기둥·이름표의 마우스 받는 자리는 제자리에 둔다. 함께 뜨면 가만히 둔 마우스 밑이 옆 사람 기둥이 되어 카드가 바뀐다(pivit-work PW-3864)
   const squadPlates = useMemo(() => {
     const byId = new Map(); const ids = new Set(); const squadOf = new Map();
     flattenNodes(model.sTree).forEach((n) => { if (n.squad) { byId.set(n.squad.id, n.id); ids.add(n.id); squadOf.set(n.id, n.squad.id); } });
@@ -1644,7 +1655,7 @@ export default function SquadPillarStage({
       const svg = svgRef.current;
       const vbw = svg?.viewBox.baseVal.width || 0;
       const sc = vbw > 0 ? svg.getBoundingClientRect().width / vbw : 1;
-      setLift({ id, dy: PILLAR_LIFT_PX / Math.max(0.05, sc) });
+      setLift({ id, dy: PILLAR_LIFT_PX / Math.max(1, sc) });
     }, PILLAR_LIFT_WAIT);
   };
   useEffect(() => () => window.clearTimeout(liftArm.current.timer), []);
@@ -1654,7 +1665,6 @@ export default function SquadPillarStage({
     const sq = liftOn ? squadPlates.squadOf.get(liftOn.id) : null;
     return new Set(sq ? tokens.filter((t) => t.a?.squad?.id === sq).map((t) => t.key) : []);
   }, [liftOn, squadPlates, tokens]);
-  const liftStyle = liftOn ? { transform: `translateY(${(-liftOn.dy).toFixed(1)}px)` } : undefined;
   const liftProp = liftOn ? `${liftOn.id}\t${(liftOn.dy / proj.kz).toFixed(2)}\t${[...liftKeys].join(',')}` : '';
 
   // ── 그리기 순서 ──
@@ -2025,7 +2035,7 @@ export default function SquadPillarStage({
                     tabIndex={playing ? -1 : 0}
                     aria-label={mine ? L('squad.pillar.mineAria', { name: nameOf(t.x), squad: t.a.squad.name }) : nameOf(t.x)}
                   >
-                    <g className={`sq-pillar-lift${grow.key === t.key ? ' is-growing' : ''}`} style={liftKeys.has(t.key) ? liftStyle : undefined}>
+                    <g className={grow.key === t.key ? 'sq-pillar-lift is-growing' : undefined}>
                       {flat
                         ? <PillarFlat tk={t} side={shapeSide} />
                         : <Pillar tk={t} side={shapeSide} gradId={gradId} hatchId={hatchId} unsetOn ghost={solid} proj={proj} />}
@@ -2079,15 +2089,16 @@ export default function SquadPillarStage({
                 const tagK = on && litPid ? litK : k;
                 return (
                   <g key={t.key} transform={`translate(${sx.toFixed(1)} ${sy.toFixed(1)})`}>
-                    <g className="sq-pillar-lift" style={liftKeys.has(t.key) ? liftStyle : undefined}>
                     <g
                       className={`sq-pillar-tag${lead || mine ? '' : ' is-name'}${on ? ' is-lit' : ''}${folded.has(t.key) ? ' is-folded' : ''}${!mine && currentUserId && t.x.id === currentUserId ? ' is-me' : ''}`}
                       data-pillar-tag={t.key}
                       transform={`translate(0 ${(-(lifts.get(t.key) || 0)).toFixed(1)}) scale(${tagK.toFixed(3)})`}
                       style={{ opacity: (dropMarks.tokens.get(t.key) ?? (matcher ? (on ? 1 : 0.1) : 1)) * (entityCtx?.dimOf(t.x.id) || dimOf?.(t.x.id) ? 0.4 : 1), pointerEvents: 'auto' }}
                     >
-                      <Tag tk={t} side={view} name={nameOf(t.x)} mine={mine} L={L} picked={sel?.type === 'person' && sel.id === t.x.id} pickFill={`url(#${pickGradId})`} flat={flat} />
-                    </g>
+                      {solid && <TagHit tk={t} side={view} name={nameOf(t.x)} mine={mine} rest={k / tagK} />}
+                      <g className="sq-pillar-lift" pointerEvents={solid ? 'none' : undefined} style={liftKeys.has(t.key) ? { transform: `translateY(${(-liftOn.dy / tagK).toFixed(1)}px)` } : undefined}>
+                        <Tag tk={t} side={view} name={nameOf(t.x)} mine={mine} L={L} picked={sel?.type === 'person' && sel.id === t.x.id} pickFill={`url(#${pickGradId})`} flat={flat} />
+                      </g>
                     </g>
                   </g>
                 );
