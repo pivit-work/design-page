@@ -4655,13 +4655,12 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
   line-height: var(--line-height-text-sm, 20px);
   color: var(--text-secondary);
 }
-.admin-emp-reason-input { font-size: var(--font-size-text-sm, 14px); }
 
-/* «휴가에 미치는 영향» 덩어리(앱 leaveImpact.tsx) — 표 줄은 13/20, 값은 날짜 가운데서 꺾이지 않는다
+/* «휴가에 미치는 영향» 덩어리(앱 leaveImpact.tsx) — 표 줄은 위 바뀌는 값 줄과 같은 14/20, 값은 날짜 가운데서 꺾이지 않는다
    (날짜 «2027-03-13»이 «2027-03-» / «13» 두 줄로 쪼개졌다 · pivit-work PW-3434 12-09). 꺾임은 띄어쓰기에서만, 배지는 제 덩이로 */
 .admin-emp-impact .admin-emp-reason-change {
-  font-size: 13px;
-  line-height: 20px;
+  font-size: var(--font-size-text-sm, 14px);
+  line-height: var(--line-height-text-sm, 20px);
 }
 .admin-emp-impact .admin-emp-reason-change-values {
   display: flex;

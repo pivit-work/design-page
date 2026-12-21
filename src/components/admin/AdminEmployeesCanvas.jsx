@@ -6486,7 +6486,7 @@ function ChangeReasonModal({ prompt, labels }) {
         {/* 입력칸 — 디자이너 «그룹 추가» 창 입력칸 그대로(옅은 회색 40 · 테두리 없음 · 누르면 초록 테두리) */}
         <input
           id="change-reason-input"
-          className="tl-group-modal-input admin-emp-reason-input"
+          className="tl-group-modal-input"
           value={reason}
           autoFocus
           placeholder={L.placeholder}
