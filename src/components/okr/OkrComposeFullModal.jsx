@@ -30,7 +30,7 @@ import Spinner from '../shared/Spinner.jsx';
  *
  * onSubmit(objectives): objectives = [{ id?, title, weight, ownerId?(showObjectiveOwner 일 때), comOkr?, krs: [{ id?,
  *   title, target, unit, inputType('percent'|'binary'|'count'), weight, parentKrIds?, currentReset? }] }]
- *   currentReset: true 는 [✦ 개선]·[달성 방식]이 단위를 저장돼 있던 것과 다르게 바꿔 «현재»를 0 으로 비운 행에만 싣는다(okr-policy §5.3 · pivit-work PW-3045) —
+ *   currentReset: true 는 단위가 저장돼 있던 것과 달라져([✦ 개선]·[달성 방식]·단위 칸 직접 입력) «현재»를 0 으로 비운 행에만 싣는다(okr-policy §5.3 · pivit-work PW-3045 · PW-4098) —
  *   소비 측은 그 행의 «현재»를 0 으로 저장하고, 없으면 «현재»를 건드리지 않는다. 편집 진입 KR 의 «현재»는 initialObjectives krs[].current 로 받는다.
  *
  * 상위 KR 참조는 **`parentKrIds: string[]`** 다 (0~다, N:M). 한 KR 이 상위 성과
@@ -603,7 +603,7 @@ export default function OkrComposeFullModal({
    */
   // 단위가 저장돼 있던 단위와 달라지면 측정 기준이 바뀐 것 — «현재»를 0 으로 비운다(저장 때 currentReset).
   // 저장돼 있던 단위로 돌아오면 «현재»도 되살린다. 단위가 같으면 그대로다(okr-policy §5.3 · pivit-work PW-3045).
-  // [✦ 개선]과 [달성 방식] 버튼이 함께 쓴다 — 방식 버튼도 단위를 «% · 개 · 완료»로 바꿔 옛 «현재»가 새 기준으로 읽힌다.
+  // [✦ 개선]과 [달성 방식] 버튼, 단위 칸(벗어날 때)이 함께 쓴다 — 방식 버튼도 단위를 «% · 개 · 완료»로 바꿔 옛 «현재»가 새 기준으로 읽힌다.
   // 새로 더한 행은 저장된 «현재»가 없어 대 볼 것이 없다.
   const currentForUnit = (row, nextUnit) => {
     if (!row.id || nextUnit === undefined) return {};
@@ -798,8 +798,9 @@ export default function OkrComposeFullModal({
         // 빈 배열도 그대로 보낸다 — 「마지막 상위를 끊었다」는 의미 있는 값이라
         // undefined 로 접으면 소비 측이 "안 바뀜" 으로 읽어 연결이 살아남는다.
         parentKrIds: k.parentKrIds ?? [],
-        // [✦ 개선]이 «현재»를 비운 행만 싣는다 — 안 실으면 소비 측은 «현재»를 그대로 둔다(PW-3045).
-        ...(k.currentReset ? { currentReset: true } : {}),
+        // 단위가 저장돼 있던 것과 다른 행만 싣는다 — 안 실으면 소비 측은 «현재»를 그대로 둔다(PW-3045).
+        // 단위 칸을 벗어나지 않고 바로 저장해도 빠지지 않게 여기서 한 번 더 대 본다(PW-4098).
+        ...(k.currentReset || (k.id && String(k.unit ?? '').trim() !== k.savedUnit) ? { currentReset: true } : {}),
         // 실행 항목은 **빈 행까지 그대로** 싣는다. 「내용이 빈 행은 저장하지 않는다」는
         // 규정(okr-policy §4A I-E1)은 소비 측이 판정한다 — 여기서 걸러 버리면 이미
         // 저장돼 있던 항목의 내용을 지운 것이 payload 에서 «사라진 것»과 구별되지 않아
@@ -1148,6 +1149,9 @@ export default function OkrComposeFullModal({
                           aria-label={L.krUnit}
                           value={kr.unit}
                           onChange={(e) => patchKr(objective.key, kr.key, { unit: e.target.value })}
+                          // 직접 고친 단위도 [✦ 개선]·[달성 방식]과 같다 — 칸을 벗어날 때 저장돼 있던 단위와 대 «현재»를 비우거나 되살린다(okr-policy §5.3 · pivit-work PW-4098).
+                          // 치는 도중에 판정하지 않는다 — 한 글자 지울 때마다 안내가 떴다 사라진다.
+                          onBlur={(e) => patchKr(objective.key, kr.key, currentForUnit(kr, e.target.value))}
                         />
                         <input readOnly={readOnly}
                           className="okr-cf-input is-sm is-weight"
