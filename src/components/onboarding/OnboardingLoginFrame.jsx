@@ -19,6 +19,7 @@ import { OnbLoginLookContext } from './onboardingLook.js';
  *   footExtra    [뒤로] 아래 더 붙일 줄(「이미 계정이 있으신가요? 로그인하기」)
  *   before       카드 맨 위에 끼우는 것(단계를 넘지 못한 오류 띠)
  *   cardTestId · testId
+ *   fluid        LoginShell 과 같다 — 1280 아래 폭에서도 화면 폭에 맞춘다(휴대폰으로 여는 얼리액세스 신청)
  */
 export function OnboardingLoginFrame({
   baseUrl = '',
@@ -34,6 +35,7 @@ export function OnboardingLoginFrame({
   before,
   cardTestId = 'onboarding-card',
   testId = 'onboarding-login-frame',
+  fluid = false,
   children,
 }) {
   const look = useHeadingSlot(baseUrl);
@@ -49,6 +51,7 @@ export function OnboardingLoginFrame({
       <div data-testid={testId}>
         <LoginShell
           layout="top"
+          fluid={fluid}
           baseUrl={baseUrl}
           mode={mode}
           onModeChange={onModeChange}
@@ -81,6 +84,7 @@ export function OnboardingLoginCenter({
   foot,
   testId,
   bodyTestId,
+  fluid = false,
   children,
 }) {
   const look = useHeadingSlot(baseUrl);
@@ -89,6 +93,7 @@ export function OnboardingLoginCenter({
       <div data-testid={testId}>
         <LoginShell
           layout="center"
+          fluid={fluid}
           baseUrl={baseUrl}
           mode={mode}
           onModeChange={onModeChange}
