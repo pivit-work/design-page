@@ -27,6 +27,8 @@ import { LEAVE_CALENDAR_DEFAULT_LABELS } from './adminIntegrationsLeaveCalendarL
 import { FormModal, FrameTable, NoticeLines, Panel, StatStrip } from '../frames/index.js';
 import { DescLines, IntgBand } from './adminIntegrationsParts.jsx';
 import { sentences } from './adminIntegrationsText.js';
+import AdminIntegrationsSourceList from './AdminIntegrationsSourceList.jsx';
+import { sourceListBlocksSave } from './adminIntegrationsSourceListRules.js';
 import { UserGlyph } from '../shared/lineIcons.jsx';
 
 /**
@@ -464,7 +466,8 @@ function AppCard({ card, labels, baseUrl, onConnect, onDisconnect, onReconnect, 
           tone="info"
           lines={[card.notice.text]}
           actions={
-            readOnly ? null : (
+            // 버튼 글자가 없으면 안내 한 줄만 — Figma «가져올 곳 0개»(pivit-work PW-4078 · 할 일은 [설정]에 있다)
+            readOnly || !card.notice.actionLabel ? null : (
               <Button variant="secondary" size="sm" className="intg-btn" onClick={() => onReconnect(app)}>
                 {card.notice.actionLabel}
               </Button>
@@ -687,7 +690,7 @@ const SAVED_FLASH_MS = 2000;
  *   불러 앱이 안내를 띄운다(기획 §11 「최소 1개 이상의 권한이 필요해요」).
  * - `onDisconnect(app)` 이 있으면 [연결 해제]를 그린다. 확인 창은 앱이 띄운다(기획 §7·§8).
  */
-function SettingsModal({ modal, labels, baseUrl, onClose, onSave, onDisconnect, onMinSelectedBlocked, onOpenOwner }) {
+function SettingsModal({ modal, labels, baseUrl, onClose, onSave, onDisconnect, onMinSelectedBlocked, onOpenOwner, onCheckSource }) {
   const initialOf = () => {
     const d = {};
     (modal.fields ?? []).forEach((f) => { d[f.key] = f.value; });
@@ -728,8 +731,10 @@ function SettingsModal({ modal, labels, baseUrl, onClose, onSave, onDisconnect, 
     });
   };
 
+  // «가져올 곳» 이 모자라면 [저장]을 잠근다 (pivit-work PW-4078 — Figma 1개 이상)
+  const blocked = sourceListBlocksSave(modal.fields, draft);
   const save = async () => {
-    if (!dirty || saving) return;
+    if (!dirty || saving || blocked) return;
     setSaving(true);
     try {
       const ok = await onSave(modal.app, draft);
@@ -783,7 +788,7 @@ function SettingsModal({ modal, labels, baseUrl, onClose, onSave, onDisconnect, 
             type="button"
             className="tl-group-modal-btn tl-group-modal-btn-primary"
             onClick={save}
-            disabled={!dirty || saving}
+            disabled={!dirty || saving || blocked}
             aria-live="polite"
             aria-busy={saving || undefined}
             data-testid="intg-settings-save"
@@ -808,6 +813,17 @@ function SettingsModal({ modal, labels, baseUrl, onClose, onSave, onDisconnect, 
         // `showWhen` 이 맞지 않는 칸은 숨긴다. draft 에는 남아 저장할 때 같이 나간다 — 범위를 「전체」로 바꿔도
         // 골라 둔 목록은 지워지지 않는다 (PW-1770).
         if (field.showWhen && draft[field.showWhen.key] !== field.showWhen.value) return null;
+        if (field.kind === 'sourceList') {
+          return (
+            <AdminIntegrationsSourceList
+              key={field.key}
+              field={field}
+              items={draft[field.key]}
+              onChange={(next) => setField(field.key, next)}
+              onCheck={onCheckSource ? (url, items) => onCheckSource(modal.app, url, items) : undefined}
+            />
+          );
+        }
         if (field.kind === 'checkboxGroup' && field.list) {
           return (
             <SettingRow key={field.key} label={field.label} group testId={`intg-setting-${field.key}`}>
@@ -1471,6 +1487,7 @@ export default function AdminIntegrationsCanvas({
   onOpenSettings = () => {},
   onCloseSettings = () => {},
   onSaveSettings = () => {},
+  onCheckSettingsSource,
   onSettingsMinSelectedBlocked = () => {},
   onPersonalIntegrationClick = () => {},
   onExpireToken = () => {},
@@ -1713,6 +1730,7 @@ export default function AdminIntegrationsCanvas({
               onDisconnect={onDisconnect}
               onMinSelectedBlocked={onSettingsMinSelectedBlocked}
               onOpenOwner={openOwner}
+              onCheckSource={onCheckSettingsSource}
             />
           )}
 
