@@ -663,6 +663,8 @@ const DEFAULT_LABELS = {
     label: '변경 사유',
     /* `{name}` 대상 이름 · `{count}` 바뀌는 항목 수 (정책서 §2-5) */
     summary: '{name} · 변경 항목 {count}개',
+    /* pivit-work PW-3434 — 이름은 칸 이름(18 굵게), 개수는 곁말(14 보조)로 나눠 그린다. 없으면 위 `summary` 한 줄 */
+    summaryCount: '변경 항목 {count}개',
     /* 값을 이력에 안 남기는 칸(계좌번호)은 이 창에서도 값을 보이지 않는다. */
     masked: '****',
     placeholder: '본인 요청 · 서류 대조 후 정정 등',
@@ -6419,6 +6421,7 @@ function ChangeReasonModal({ prompt, labels }) {
       busy={pending}
       zIndex={1000}
       className="adm-shell"
+      bodyClassName="admin-emp-reason-body"
       testId="change-reason-modal"
       footer={
         <>
@@ -6434,41 +6437,56 @@ function ChangeReasonModal({ prompt, labels }) {
       {/* 어떤 항목이 «무엇에서 무엇으로» 바뀌는지 보여 준다 — 개수만 알리면 무엇을 고쳤는지
           모른 채 사유를 쓰게 된다(정책서 §2-5). 서버가 준 목록을 그대로 세운다. 값을 못 받은
           경로(다건 기록 등)는 항목 이름만 칩으로 남긴다. */}
-      {prompt.memberName && (
-        <div className="admin-emp-reason-summary" data-testid="change-reason-summary">
-          {fill(L.summary, { name: prompt.memberName, count: (prompt.changes || prompt.fields || []).length })}
-        </div>
-      )}
-      {prompt.changes && prompt.changes.length > 0 ? (
-        <div className="admin-emp-reason-changes" data-testid="change-reason-changes">
-          {prompt.changes.map((c) => (
-            /* `stacked`: 다건 기록 줄(«자격증 · 정보처리기사») — 이름표가 길어 96 칸에서 꺾이므로 이름표 윗줄 · 값 아랫줄(pivit-work PW-2924) */
-            <div key={c.field} className={`admin-emp-reason-change${c.stacked ? ' is-stacked' : ''}`} data-testid={`change-reason-change-${c.field}`}>
-              <span className="admin-emp-reason-change-label">{c.label}</span>
-              <span className="admin-emp-reason-change-values">
-                {/* 가린 칸(계좌번호)도 비어 있던 쪽은 «—» — 처음 넣는 번호가 «**** → ****»로 «있던 번호를 바꾼다»처럼 읽혔다(pivit-work PW-2924) */}
-                {c.masked && !c.beforeEmpty ? L.masked : ((!c.masked && c.before) || labels.panel.historyNone)}
-                {' → '}
-                {c.masked && !c.afterEmpty ? L.masked : ((!c.masked && c.after) || labels.panel.historyNone)}
-              </span>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="admin-emp-reason-fields">
-          {(prompt.fields || []).map((f) => (
-            <DpStatusBadge key={f.key} className="admin-emp-hist-chip">{f.label}</DpStatusBadge>
-          ))}
-        </div>
-      )}
+      {/* pivit-work PW-3434 — 칸 셋(바뀌는 값 · 앱이 넣는 덩어리 · 변경 사유)을 덩어리로 나눈다. 칸 이름은 디자이너 «그룹 추가» 창
+          칸 이름(.tl-group-modal-label 18/28 굵게), 덩어리 사이는 .admin-emp-reason-body 가 띄운다. */}
+      <div className="admin-emp-reason-block" data-testid="change-reason-block-changes">
+        {prompt.memberName && (
+          <div className="tl-group-modal-label admin-emp-reason-head" data-testid="change-reason-summary">
+            {L.summaryCount ? (
+              <>
+                {prompt.memberName}
+                <small className="admin-emp-reason-head-aside">
+                  {fill(L.summaryCount, { count: (prompt.changes || prompt.fields || []).length })}
+                </small>
+              </>
+            ) : fill(L.summary, { name: prompt.memberName, count: (prompt.changes || prompt.fields || []).length })}
+          </div>
+        )}
+        {prompt.changes && prompt.changes.length > 0 ? (
+          <div className="admin-emp-reason-changes is-plain" data-testid="change-reason-changes">
+            {prompt.changes.map((c) => (
+              /* `stacked`: 다건 기록 줄(«자격증 · 정보처리기사») — 이름표가 길어 96 칸에서 꺾이므로 이름표 윗줄 · 값 아랫줄(pivit-work PW-2924) */
+              <div key={c.field} className={`admin-emp-reason-change${c.stacked ? ' is-stacked' : ''}`} data-testid={`change-reason-change-${c.field}`}>
+                <span className="admin-emp-reason-change-label">{c.label}</span>
+                <span className="admin-emp-reason-change-values">
+                  {/* 가린 칸(계좌번호)도 비어 있던 쪽은 «—» — 처음 넣는 번호가 «**** → ****»로 «있던 번호를 바꾼다»처럼 읽혔다(pivit-work PW-2924) */}
+                  {c.masked && !c.beforeEmpty ? L.masked : ((!c.masked && c.before) || labels.panel.historyNone)}
+                  {' → '}
+                  {c.masked && !c.afterEmpty ? L.masked : ((!c.masked && c.after) || labels.panel.historyNone)}
+                </span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="admin-emp-reason-fields">
+            {(prompt.fields || []).map((f) => (
+              <DpStatusBadge key={f.key} className="admin-emp-hist-chip">{f.label}</DpStatusBadge>
+            ))}
+          </div>
+        )}
+      </div>
       {/* 변경 목록과 사유 칸 사이 — 앱이 넣는 덩어리(입사일 · 기산일 정정의 «휴가에 미치는 영향» · pivit-work PW-2460).
           창을 따로 겹쳐 띄우지 않는다(admin-spec §3.2.10 «PW-2418» ⑤ «구성원 창의 모양»). */}
       {prompt.extra || null}
-      <label className="admin-emp-field">
+      <div className="admin-emp-reason-block">
         {/* 남이 바꾼 기록이라 사유가 필수다 — 이 창은 서버가 사유를 요구할 때 뜬다. 본인 기록이면 선택(`optional`). */}
-        <span className="admin-emp-field-label">{L.label}{!prompt.optional && <span aria-hidden="true"> *</span>}</span>
+        <label className="tl-group-modal-label" htmlFor="change-reason-input">
+          {L.label}{!prompt.optional && <span aria-hidden="true"> *</span>}
+        </label>
+        {/* 입력칸 — 디자이너 «그룹 추가» 창 입력칸 그대로(옅은 회색 40 · 테두리 없음 · 누르면 초록 테두리) */}
         <input
-          className="admin-emp-input"
+          id="change-reason-input"
+          className="tl-group-modal-input admin-emp-reason-input"
           value={reason}
           autoFocus
           placeholder={L.placeholder}
@@ -6477,10 +6495,10 @@ function ChangeReasonModal({ prompt, labels }) {
           onChange={(e) => setReason(e.target.value)}
           data-testid="change-reason-input"
         />
-      </label>
-      {/* 저장 실패 안내 — 창 안 오류는 디자이너 마이크 선택 창의 오류 상자(`.mtg-mic-error` · MicSelectModal)와 같은 용도 (pivit-work PW-2924) */}
-      {prompt.error && <p className="mtg-mic-error" role="alert" data-testid="change-reason-error">{prompt.error}</p>}
-      <p className="admin-emp-reason-lead">{prompt.optional && L.leadOptional ? L.leadOptional : L.lead}</p>
+        {/* 저장 실패 안내 — 창 안 오류는 디자이너 마이크 선택 창의 오류 상자(`.mtg-mic-error` · MicSelectModal)와 같은 용도 (pivit-work PW-2924) */}
+        {prompt.error && <p className="mtg-mic-error" role="alert" data-testid="change-reason-error">{prompt.error}</p>}
+        <p className="admin-emp-reason-help">{prompt.optional && L.leadOptional ? L.leadOptional : L.lead}</p>
+      </div>
     </ModalShell>
   );
 }
