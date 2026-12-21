@@ -606,9 +606,9 @@ export default function OkrComposeFullModal({
   // [✦ 개선]과 [달성 방식] 버튼, 단위 칸(벗어날 때)이 함께 쓴다 — 방식 버튼도 단위를 «% · 개 · 완료»로 바꿔 옛 «현재»가 새 기준으로 읽힌다.
   // 새로 더한 행은 저장된 «현재»가 없어 대 볼 것이 없다.
   const switchedToBinary = (row) => row.inputType === 'binary' && row.savedInputType !== 'binary';
-  const currentForUnit = (row, nextUnit, { keepBinarySwitch = false } = {}) => {
+  const currentForUnit = (row, nextUnit) => {
     if (!row.id || nextUnit === undefined) return {};
-    const changed = String(nextUnit).trim() !== row.savedUnit || (keepBinarySwitch && switchedToBinary(row));
+    const changed = String(nextUnit).trim() !== row.savedUnit || switchedToBinary(row);
     return changed ? { current: 0, currentReset: true } : { current: row.savedCurrent, currentReset: false };
   };
 
@@ -1120,7 +1120,7 @@ export default function OkrComposeFullModal({
                                 inputType: method.key,
                                 unit,
                                 ...(method.key === 'binary' ? { target: 1 } : {}),
-                                ...currentForUnit(kr, unit),
+                                ...currentForUnit({ ...kr, inputType: method.key }, unit),
                                 // 잘못 «완료 여부»를 눌렀다 저장된 방식으로 돌아오면 목표도 되살린다(완료 여부가 목표를 1 로 바꿨으므로).
                                 ...(kr.id && method.key === kr.savedInputType && kr.inputType === 'binary'
                                   ? { target: kr.savedTarget }
@@ -1152,7 +1152,7 @@ export default function OkrComposeFullModal({
                           onChange={(e) => patchKr(objective.key, kr.key, { unit: e.target.value })}
                           // 직접 고친 단위도 [✦ 개선]·[달성 방식]과 같다 — 칸을 벗어날 때 저장돼 있던 단위와 대 «현재»를 비우거나 되살린다(okr-policy §5.3 · pivit-work PW-4098).
                           // 치는 도중에 판정하지 않는다 — 한 글자 지울 때마다 안내가 떴다 사라진다.
-                          onBlur={(e) => patchKr(objective.key, kr.key, currentForUnit(kr, e.target.value, { keepBinarySwitch: true }))}
+                          onBlur={(e) => patchKr(objective.key, kr.key, currentForUnit(kr, e.target.value))}
                         />
                         <input readOnly={readOnly}
                           className="okr-cf-input is-sm is-weight"
