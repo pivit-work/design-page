@@ -113,6 +113,78 @@
   white-space: nowrap;
 }
 
+/* 사람 수 한 줄 (CountRow) — 매니저 대시보드 KR 줄(.mgr-krd-row · .mgr-krd-row-title)의 테두리·모서리·글자 크기.
+   이름은 보통 굵기 — 굵은 것은 수 하나뿐이라 먼저 보인다(커트 확정 시안).
+   펼친 이름이 많으면 이 칸 안에서만 스크롤한다. */
+.dp-count-row {
+  border: 1px solid var(--border-secondary);
+  border-radius: 8px;
+}
+
+.dp-count-row__head {
+  width: 100%;
+  min-height: 40px;
+  padding: var(--spacing-sm) var(--spacing-lg);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-secondary);
+  text-align: left;
+}
+
+button.dp-count-row__head {
+  cursor: pointer;
+}
+
+.dp-count-row__value {
+  margin-left: auto;
+  font-weight: 500;
+}
+
+.dp-count-row__value.is-some {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.dp-count-row__chevron {
+  flex: none;
+  color: var(--text-tertiary);
+}
+
+.dp-count-row__body {
+  max-height: 120px;
+  padding: 0 var(--spacing-lg) var(--spacing-md);
+  overflow-y: auto;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+/* 주의 글 (WarningText) — 틀리지는 않았지만 저장 전에 알아야 할 일. 입력 오류(빨강)와 가른다. */
+.dp-warning-text {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-md);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--text-warning-primary);
+}
+
+.dp-warning-text__icon {
+  flex: none;
+  margin-top: var(--spacing-xxs);
+}
+
 /* 연두 안내 카드 (.mtg-progress-rec-card — 회의 진행 중 녹음 카드의 바탕·모서리·안쪽 여백·줄 사이).
    녹음 카드의 가운데 정렬과 아래쪽 32px 는 녹음 시간 숫자 자리라 가져오지 않았다. */
 .dp-notice-card {

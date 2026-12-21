@@ -1,3 +1,5 @@
+import { AlertTriangleGlyph } from './lineIcons.jsx';
+
 /**
  * 글씨와 칸 공용 부품 — 디자이너가 그린 모양을 값 그대로 꺼냈다 (2026-10-12).
  * 맨 아래 HintText·KeyHint 는 디자이너 원본이 아니라 pivit-work 화면 값을 옮긴 것이다 — 디자이너 검수 필요.
@@ -53,6 +55,16 @@ export function ReadonlyBox(props) {
 /** 연두 안내 카드 — 바탕·모서리·여백·줄 사이 (`.mtg-progress-rec-card`). 안의 글씨는 위 부품으로 채운다. */
 export function NoticeCard(props) {
   return renderText('dp-notice-card', 'div', props);
+}
+
+/** 주의 글 — 저장하면 생기는 일을 미리 알린다(주황 14/20 + 세모 그림). 입력이 틀렸다는 빨간 글(FieldError)과 가른다. */
+export function WarningText({ className = '', children, ...rest }) {
+  return (
+    <p className={['dp-warning-text', className].filter(Boolean).join(' ')} {...rest}>
+      <AlertTriangleGlyph size={18} className="dp-warning-text__icon" />
+      <span>{children}</span>
+    </p>
+  );
 }
 
 /** 창 본문 설명 글씨 — 14/20 600 2단계 글씨 (`.tl-group-modal-desc`, ModalShell 머리 설명과 같은 모양). 기본 `p`. */

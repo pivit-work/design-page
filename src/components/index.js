@@ -77,11 +77,14 @@ export {
   ReadonlyBox,
   NoticeCard,
   ModalDescription,
+  WarningText,
   HintText,
   KeyHint,
 } from './shared/SharedText.jsx';
 // 바뀐 값 목록 — 저장 전 확인 창의 «이전 → 새» (pivit-work PW-3905). 스타일은 shared-text.css
 export { default as ChangeList } from './shared/ChangeList.jsx';
+// 사람 수 한 줄 — 확인 창의 «누가 영향받나», 누르면 이름이 펼쳐진다. 스타일은 shared-text.css
+export { default as CountRow } from './shared/CountRow.jsx';
 // 두 곳 이상에서 쓰는 선 아이콘 — 그림은 한 벌만 (PW-1011)
 export {
   CloseGlyph,
