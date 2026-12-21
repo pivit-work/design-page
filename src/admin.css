@@ -4724,6 +4724,7 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
   gap: var(--spacing-xs);
   padding-left: calc(var(--spacing-xl) + var(--spacing-md));
   min-width: 0;
+  cursor: auto;
 }
 .admin-emp-impact-more {
   display: inline-flex;
