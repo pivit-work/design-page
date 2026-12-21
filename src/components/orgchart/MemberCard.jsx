@@ -172,9 +172,9 @@ export default function MemberCard({ member: rawMember, parentId, index, showWor
           {/* 겸직 단위에 한 번 더 그린 카드(As Of · 정책 E20) — 생김새는 조직도 «소속 칩»(`.modal-team-chip` — 무채색 · 11px), 이름 줄 안에서 꺾이거나 줄지 않는 것은 옆 직책 배지(`.role-badge`
               — nowrap · flex-shrink 0). 칩이 CSS 에서 뒤라 색·글씨는 칩이 이긴다. 새 CSS 를 칠하지 않는다(PW-840 딱지 검사). */}
           {member.concurrentLabel && <StatusBadge tone="neutral" className="role-badge modal-team-chip" data-testid="org-member-concurrent">{member.concurrentLabel}</StatusBadge>}
+          {member.role && <StatusBadge className={`role-badge role-badge-${member.role.toLowerCase()}`}>{member.role}</StatusBadge>}
           {/* 주 법인 딱지 `{ shortName, color }` — 스쿼드 사람 줄과 같은 부품. 본사 사람이면 호출부가 넘기지 않는다(pivit-work PW-4053) */}
           {member.entityBadge && <EntityBadge entity={member.entityBadge} />}
-          {member.role && <StatusBadge className={`role-badge role-badge-${member.role.toLowerCase()}`}>{member.role}</StatusBadge>}
           {/* 조직 구조상의 대표 1인. isCeo 만 근거로 삼는다 — 권한이 대표거나
               직책 문자열이 '대표'인 것만으로는 붙지 않는다. */}
           {member.isCeo && <StatusBadge className="role-badge role-badge-ceo">{member.ceoLabel || L('org.ceoBadge')}</StatusBadge>}
