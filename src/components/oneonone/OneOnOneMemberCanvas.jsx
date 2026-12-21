@@ -1018,6 +1018,16 @@ export function EditActions({ L, saving, onCancel, onSave, testid, disabled = fa
   );
 }
 
+/** 머리 «{날짜 시각} · {회의실}» — 회의실 자리는 글이나 노드(공유오피스 꼬리표 · pivit-work PW-4158)를 받는다. */
+function withRoom(when, room) {
+  if (!room || !when) return room || when;
+  return (
+    <>
+      {when} · {room}
+    </>
+  );
+}
+
 export function SessionHeader({ title, status, date, duration, avatar, L, icons, baseUrl, children, extra }) {
   return (
     <header className={`ono-mem-head is-${status}`}>
@@ -1391,7 +1401,7 @@ function PrepScreen({ session, manager, avatar, okrStatus, readinessPct, healthH
         date={
           session.scheduledAt
             ? /* 잡아 둔 회의실 — 머리 «{날짜 시각} · {회의실}» (pivit-work PW-2638 · oneonone-spec §13-9 ⓘ). 글자는 호스트가 만든다. */
-              [formatDate(session.scheduledAt, 'scheduled'), session.roomLabel].filter(Boolean).join(' · ')
+              withRoom(formatDate(session.scheduledAt, 'scheduled'), session.roomLabel)
             : formatDate(heldAtOf(session))
         }
         avatar={avatar}
