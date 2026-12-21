@@ -75,13 +75,16 @@
 /* 고르기 창(choices) — 본문이 라디오 칸 무리 + 안내 한 줄이다(pivit-work PW-2997 · 반복 일정 수정·삭제).
    표 든 창과 같은 방식으로 닫기 X 자리는 제목 줄에만 두고 본문은 창 폭 전체를 쓴다 — 안내가 X 자리만큼 좁은 폭에서 «…에서도 / 바뀌지»로 어색하게 꺾이지 않는다.
    제목과 고르기 사이는 16: 24 + 제목 24 + 16 = 64 라 첫 칸이 X(위 12 + 44 = 56) 밑에서 시작한다.
-   칸 무리·안내 사이 간격은 본문 쪽 Stack 이 띄운다. 폭 400 · 버튼 44 는 기본 창 그대로. */
-.pw-confirm-modal.is-choices .pw-confirm-header {
+   칸 무리·안내 사이 간격은 본문 쪽 Stack 이 띄운다. 폭 400 · 버튼 44 는 기본 창 그대로.
+   본문에 회색 칸(바뀐 값 목록 · 읽기 칸)이 있는 창도 같다 — 값으로 넘기게 하면 새 창에서 또 빠뜨려(pivit-work PW-3905) 칸이 있으면 저절로 걸리게 했다. */
+.pw-confirm-modal.is-choices .pw-confirm-header,
+.pw-confirm-modal:has(.pw-confirm-body :is(.dp-change-list, .dp-readonly-box)) .pw-confirm-header {
   padding-right: var(--spacing-3xl);
   gap: var(--spacing-xl);
 }
 
-.pw-confirm-modal.is-choices .pw-confirm-title {
+.pw-confirm-modal.is-choices .pw-confirm-title,
+.pw-confirm-modal:has(.pw-confirm-body :is(.dp-change-list, .dp-readonly-box)) .pw-confirm-title {
   padding-right: calc(var(--spacing-4xl) * 2 - var(--spacing-3xl));
 }
 

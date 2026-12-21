@@ -57,6 +57,62 @@
   box-sizing: border-box;
 }
 
+/* 바뀐 값 목록 (ChangeList) — 회색 칸은 .dp-readonly-box, 이름표·새 값 굵기는 .mtg-record-meta-label · -value.
+   이름표 색은 꼭 읽을 글이라 2단계 글씨다. 확인 창 안에서의 자리는 app-overlays.css 가 정한다. */
+.dp-change-list {
+  width: 100%;
+  margin: 0;
+  padding: 12px 14px;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--spacing-lg) var(--spacing-xl);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-secondary);
+  background: var(--alpha-black-3);
+  border: 1px solid transparent;
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+
+.dp-change-list__row {
+  display: contents;
+}
+
+.dp-change-list__label {
+  font-weight: 600;
+}
+
+.dp-change-list__value {
+  margin: 0;
+  min-width: 0;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.dp-change-list__line {
+  display: block;
+}
+
+.dp-change-list__arrow {
+  margin: 0 var(--spacing-xxs);
+  color: var(--text-tertiary);
+}
+
+.dp-change-list__arrow:first-child {
+  margin-left: 0;
+}
+
+.dp-change-list__to {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.dp-change-list__digits {
+  white-space: nowrap;
+}
+
 /* 연두 안내 카드 (.mtg-progress-rec-card — 회의 진행 중 녹음 카드의 바탕·모서리·안쪽 여백·줄 사이).
    녹음 카드의 가운데 정렬과 아래쪽 32px 는 녹음 시간 숫자 자리라 가져오지 않았다. */
 .dp-notice-card {

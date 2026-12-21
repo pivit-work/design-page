@@ -80,6 +80,8 @@ export {
   HintText,
   KeyHint,
 } from './shared/SharedText.jsx';
+// 바뀐 값 목록 — 저장 전 확인 창의 «이전 → 새» (pivit-work PW-3905). 스타일은 shared-text.css
+export { default as ChangeList } from './shared/ChangeList.jsx';
 // 두 곳 이상에서 쓰는 선 아이콘 — 그림은 한 벌만 (PW-1011)
 export {
   CloseGlyph,

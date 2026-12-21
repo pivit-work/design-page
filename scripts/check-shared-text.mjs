@@ -66,6 +66,11 @@ const PAIRS = [
     ],
   },
   {
+    part: '.dp-change-list',
+    from: [['src/shared-text.css', '.dp-readonly-box']],
+    props: ['width', 'padding', 'font-size', 'line-height', 'color', 'background', 'border', 'border-radius', 'box-sizing'],
+  },
+  {
     part: '.dp-notice-card',
     from: [['src/meetings.css', '.mtg-progress-rec-card']],
     props: ['background', 'border-radius', 'gap', 'flex-direction'],
