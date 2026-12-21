@@ -6444,7 +6444,7 @@ function ChangeReasonModal({ prompt, labels }) {
           <div className="tl-group-modal-label admin-emp-reason-head" data-testid="change-reason-summary">
             {L.summaryCount ? (
               <>
-                {prompt.memberName}
+                {prompt.memberName}{' '}
                 <small className="admin-emp-reason-head-aside">
                   {fill(L.summaryCount, { count: (prompt.changes || prompt.fields || []).length })}
                 </small>
