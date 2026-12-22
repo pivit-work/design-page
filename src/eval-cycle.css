@@ -27254,7 +27254,7 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
       (member 정책 §4.11 ② PW-3739 덧붙임 «동료는 늘 2단 · 전체 화면 팝업 안에서도»). */
 .evm-root {
   --evm-side-col-tight: 281px; /* TODO: token 없음 — 왼쪽 목록 칸 240 + 창 왼쪽 여백 41(시안) */
-  --evm-side-col-min: 246px; /* TODO: token 없음 — 왼쪽 목록 칸 240 + 양옆 3(앱 최소 폭 1400 에서 2단을 지키는 값) */
+  --evm-side-col-min: 246px; /* TODO: token 없음 — 왼쪽 목록 칸 240 + 양옆 3(1433 이하에서 2단을 지키는 값) */
 }
 .evm-root .evm-sheet-split {
   grid-template-columns: minmax(var(--evm-side-col-tight), 1fr) 720px minmax(0, 1fr);
@@ -27295,7 +27295,7 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
 }
 
 /* 1399 이하(노트북 1280): 2단 그대로 — 문항지 양옆 여백을 48 → 24 로 줄이고(가운데 열 1032 = 24 + 340 + 20 + 624 + 24),
-   그래도 모자라면 문항 칸이 남는 폭을 다 쓰며 줄어든다(1280 에서 570). 문항 칸 480 밑으로는 줄이지 않고 옆으로 스크롤한다. */
+   그래도 모자라면 문항 칸이 남는 폭을 다 쓰며 줄어든다(1280 에서 570 · 스크롤 막대가 자리를 차지하면 그만큼 덜). 문항 칸 480 밑으로는 줄이지 않고 옆으로 스크롤한다. */
 @media (max-width: 1399px) {
   .evm-root .evm-sheet-split.is-2pane {
     grid-template-columns: minmax(var(--evm-side-col-min), 1fr) minmax(0, 1032px) minmax(0, 1fr); /* TODO: token 없음 — 624 + 근거 340 + 간격 20 + 양옆 24 */
@@ -27307,8 +27307,15 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
   }
   .tl-group-modal.evm-sheet-shell:has(.evm-sheet-split.is-2pane) {
     --evm-shift-lmin: 246px; /* TODO: token 없음 — 위 --evm-side-col-min 과 같은 값 */
-    --evm-shift-c: min(1032px, 100vw - 302px); /* 가운데 열의 실제 폭 — 창 안(100vw − 56) − 왼쪽 열 246 */
+    --evm-shift-c: clamp(888px, 100vw - 302px, 1032px); /* 가운데 열의 실제 폭 — 창 안(100vw − 56) − 왼쪽 열 246 · 최소 888 = 480 + 360 + 48 */
   }
+}
+
+/* 큰 창 안 근거 칸 — 머리 한 줄(72, 바탕 있음) 아래에 붙고 창 아래 버튼 줄 위에서 끝난다. 본문 화면 값(위 20 · 100vh − 140)을 그대로 쓰면
+   굴렸을 때 제목은 머리 줄에, 마지막 줄은 버튼 줄에 가렸다. 275 = 창 바깥 56 + 버튼 줄 119 + 위 80 + 아래 20. */
+.evm-sheet-shell .evm-2pane > .evl-evidence {
+  top: calc(72px + var(--spacing-md)); /* TODO: token 없음 — 머리 줄 높이 72 */
+  max-height: calc(100vh - 275px);
 }
 
 /* ── 하향 리뷰 큰 창 (EvalCycleLeaderCanvas onClose · 2026-12-09 사용자 결정 «동료 리뷰 작성 큰 창 스타일로») ──
