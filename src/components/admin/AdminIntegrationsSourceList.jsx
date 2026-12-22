@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { FormModal } from '../frames/index.js';
 import TextInput from '../shared/TextInput.jsx';
+import { FieldError } from '../shared/FormField.jsx';
 import Button from '../shared/Button.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
 
@@ -21,6 +22,7 @@ export default function AdminIntegrationsSourceList({ field, items, onChange, on
   const [url, setUrl] = useState('');
   const [error, setError] = useState('');
   const [checking, setChecking] = useState(false);
+  const errorId = `intg-sources-error-${useId().replace(/:/g, '')}`;
   const list = Array.isArray(items) ? items : [];
   const link = url.trim();
 
@@ -42,7 +44,7 @@ export default function AdminIntegrationsSourceList({ field, items, onChange, on
   };
 
   return (
-    <FormModal.Field label={field.label} hint={field.hint} error={error || undefined} testId={`intg-setting-${field.key}`}>
+    <FormModal.Field label={field.label} hint={error ? undefined : field.hint} testId={`intg-setting-${field.key}`}>
       <div className="intg-sources">
         {list.length === 0 && cfg.emptyNotice && (
           <span className="intg-setting-text" data-testid={`intg-sources-empty-${field.key}`}>
@@ -85,6 +87,8 @@ export default function AdminIntegrationsSourceList({ field, items, onChange, on
                 add();
               }
             }}
+            invalid={!!error}
+            aria-describedby={error ? errorId : undefined}
             placeholder={cfg.placeholder}
             aria-label={cfg.inputLabel}
             data-testid={`intg-sources-input-${field.key}`}
@@ -100,6 +104,7 @@ export default function AdminIntegrationsSourceList({ field, items, onChange, on
             {checking ? (cfg.checkingLabel ?? cfg.addLabel) : cfg.addLabel}
           </Button>
         </div>
+        {error && <FieldError id={errorId}>{error}</FieldError>}
         {cfg.footNotice && <span className="intg-picker-hint">{cfg.footNotice}</span>}
       </div>
     </FormModal.Field>

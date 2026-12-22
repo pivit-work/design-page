@@ -25,6 +25,7 @@ const BRAND_LOGOS = {
   jira: '/icons-brand/jira.svg',
   notion: '/icons-brand/notion.svg',
   github: '/icons-brand/github.svg',
+  figma: '/icons-brand/figma.svg',
 };
 
 function resolveLogo(integration) {
