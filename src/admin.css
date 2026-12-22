@@ -5523,7 +5523,8 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
 .admin-snap-asof-date { position: relative; flex: none; }
 .admin-snap-asof-date > .admin-snap-coverage-caption { position: absolute; top: calc(100% + 4px); left: 0; margin: 0; white-space: nowrap; }
 .admin-snap-querybar.has-date-caption { padding-bottom: 22px; }
-.admin-snap-querybar.has-date-caption .admin-snap-asof-tools { row-gap: 30px; }
+.admin-snap-querybar.has-date-caption .admin-snap-asof-tools,
+.admin-snap-querybar.has-date-caption.is-flat { row-gap: 30px; }
 .admin-snap-querybar-preset.tl-emp-input { flex: none; width: auto; min-width: 200px; max-width: 360px; height: auto; min-height: 40px; padding-block: 7px; margin-bottom: 0; }
 /* 닫힌 칸 글은 말줄임 없이 칸 안에서 줄을 바꾼다 — 발령 설명의 «전 → 후» 값이 잘리면 안 된다(적대적 리뷰 1회차 · frontend-traps «말줄임») */
 .admin-snap-querybar-preset-value { color: inherit; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }

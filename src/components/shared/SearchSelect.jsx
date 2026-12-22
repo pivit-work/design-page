@@ -13,9 +13,6 @@ const WORDS = {
   en: { search: 'Search', noResult: 'No matches', empty: 'Nothing to choose' },
 };
 
-/** 긴 글 한 줄이 목록을 화면 끝까지 늘리지 않게 하는 상한 — 넘는 글은 줄을 바꾼다. 칸이 더 넓으면 칸 폭을 따른다(min-width 가 이긴다). */
-const MENU_MAX_WIDTH = 'min(360px, calc(100vw - 16px))';
-
 /**
  * SearchSelect — design-page 의 «하나 고르기» 칸은 이것 하나다 (PW-1879 · PW-1954).
  *
@@ -182,7 +179,6 @@ export default function SearchSelect({
     else if (ref) ref.current = node;
   };
   const activeId = open && active >= 0 ? optionId(active) : undefined;
-  const hasPeople = options.some((o) => o.person);
 
   return (
     <>
@@ -221,7 +217,7 @@ export default function SearchSelect({
           maxHeight={320}
           className="dp-search-select-menu"
           // 검색칸은 늘 위에 남고 목록만 스크롤한다 — 패널 전체가 스크롤하면 검색칸이 위로 밀려 사라진다.
-          style={{ overflowY: 'hidden', maxWidth: hasPeople ? undefined : MENU_MAX_WIDTH }}
+          style={{ overflowY: 'hidden' }}
           data-testid={testId ? `${testId}-menu` : undefined}
         >
           {searchable && (
@@ -245,7 +241,7 @@ export default function SearchSelect({
             ref={listRef}
             id={listId}
             role="listbox"
-            className={`dp-search-select-list${hasPeople ? ' has-people' : ''}`}
+            className={`dp-search-select-list${options.some((o) => o.person) ? ' has-people' : ''}`}
             aria-label={ariaLabel}
             data-testid={testId ? `${testId}-list` : undefined}
             // 검색칸이 없으면 목록이 키보드를 받는다 — 열자마자 목록에 서야 ↑↓ · Enter 가 먹는다.

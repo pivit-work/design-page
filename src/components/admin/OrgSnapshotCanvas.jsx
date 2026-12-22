@@ -832,17 +832,23 @@ function OrgSnapshotStatusView({
   return (
     <div className="admin-snap-stack">
       {/* 조회 줄 — 한 줄(PW-3134). 탭 이름과 겹치던 «조직 현황» 제목은 뺐다 */}
-      <div className="admin-snap-querybar" data-testid="status-querybar">
+      <div className={`admin-snap-querybar${labels.statusCoverageCaption ? ' has-date-caption is-flat' : ''}`} data-testid="status-querybar">
         <span className="admin-snap-querybar-label">{labels.queryDate}</span>
         {/* 하한 = 기록 시작일, 상한 = 오늘 — As Of 탭과 같은 재구성 경로라 같은 범위다(§1) */}
-        <DateInput
-          className="tl-emp-input admin-snap-querybar-date"
-          min={coverageFrom || undefined}
-          max={today || undefined}
-          value={draftDate}
-          onChange={(v) => setDraftDate(v)}
-          onKeyDown={(e) => { if (isEnterKey(e) && canApply) onQueryDateChange?.(draftDate); }}
-        />
+        <div className="admin-snap-asof-date">
+          <DateInput
+            className="tl-emp-input admin-snap-querybar-date"
+            min={coverageFrom || undefined}
+            max={today || undefined}
+            value={draftDate}
+            onChange={(v) => setDraftDate(v)}
+            onKeyDown={(e) => { if (isEnterKey(e) && canApply) onQueryDateChange?.(draftDate); }}
+          />
+          {/* 상시 캡션 — 날짜 칸 바로 아래(org-snapshot-spec §1). 날짜만 바꾼 적용 전에도 남는다 */}
+          {labels.statusCoverageCaption && (
+            <div className="admin-snap-coverage-caption" data-testid="status-coverage-caption">{labels.statusCoverageCaption}</div>
+          )}
+        </div>
         <Button variant="secondary" disabled={!canApply} onClick={() => canApply && onQueryDateChange?.(draftDate)}>
           {labels.applyDate}
         </Button>
@@ -857,11 +863,9 @@ function OrgSnapshotStatusView({
         )}
         <span className="admin-snap-querybar-spacer" />
         {/* 날짜만 바꾸고 미적용이면 안내 — 결과는 직전 적용 기준 그대로다 */}
-        {canApply ? (
+        {canApply && (
           <span className="admin-snap-coverage-caption" data-testid="status-apply-hint">{labels.applyHint}</span>
-        ) : labels.statusCoverageCaption ? (
-          <span className="admin-snap-coverage-caption" data-testid="status-coverage-caption">{labels.statusCoverageCaption}</span>
-        ) : null}
+        )}
         <ExportMenu
           labels={labels}
           onExportRoster={() => onExportRoster?.()}

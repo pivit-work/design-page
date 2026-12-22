@@ -48,8 +48,11 @@
   border-radius: var(--radius-md, 10px);
   box-shadow: 0 8px 32px rgba(10, 13, 18, 0.12);
 }
+/* 긴 글 한 줄이 목록을 화면 끝까지 늘리지 않는다 — 넘는 글은 줄을 바꾼다. 칸이 더 넓으면 칸 폭을 따른다(AnchoredLayer 의 min-width 가 이긴다).
+   SearchSelect 말고 이 껍데기만 빌린 팝오버도 함께 걸린다(pivit-work PW-1546). */
+.dp-search-select-menu[data-anchored-layer] { max-width: min(360px, calc(100vw - 16px)); overflow-wrap: anywhere; }
 /* 검색칸 아래 목록만 스크롤한다(패널 높이 상한은 AnchoredLayer 가 정한다). */
-.dp-search-select-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-wrap: anywhere; }
+.dp-search-select-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 /* 검색칸을 끈 칸은 목록이 키보드를 받는다(PW-1955) — 고를 줄은 `is-active` 배경으로 보이니 목록 테두리는 긋지 않는다. */
 .dp-search-select-list:focus { outline: none; }
 .dp-search-select-search {
