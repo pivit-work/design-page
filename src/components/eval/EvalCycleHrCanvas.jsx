@@ -32,7 +32,6 @@ import ScheduleChangeConfirm from './ScheduleChangeConfirm.jsx';
 import DateInput from '../shared/DateInput.jsx';
 import TimeInput from '../shared/TimeInput.jsx';
 import LoadingState from '../shared/LoadingState.jsx';
-import Spinner from '../shared/Spinner.jsx';
 
 /**
  * 일정 수정 창의 날짜+시각 한 줄 (PW-793). 종전 `datetime-local` 칸은 영어 브라우저에서
@@ -1685,22 +1684,16 @@ function CycleCard({ cycle, labels: L, onManage, onOpen, onAdvance, advancing = 
           <span className="evc-onhold-icon"><PauseIcon size={14} /></span>
           <span className="evc-onhold-text">{L.onHoldBanner}</span>
           {!readOnly && (
-            <button
-              type="button"
+            <Button
               className="evc-btn is-resume"
               onClick={() => onResume(cycle)}
-              disabled={resuming || undefined}
-              aria-busy={resuming || undefined}
+              pending={resuming}
+              pendingLabel={L.resuming}
+              showPendingLabel={!!L.resuming}
               data-testid="evc-resume"
             >
-              {resuming ? (
-                <span className="dp-busy-inline"><Spinner size={14} />{L.resuming ?? L.resume}</span>
-              ) : (
-                <>
-                  <PlayIcon size={14} /> {L.resume}
-                </>
-              )}
-            </button>
+              <PlayIcon size={14} /> {L.resume}
+            </Button>
           )}
         </div>
       )}
