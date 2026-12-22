@@ -938,6 +938,8 @@ div.dp-field.lv-bal-fr > .dp-field-hint { font-size: 12px; line-height: 18px; co
   min-width: 0;
   border-bottom: 1px solid var(--colors-border-borderSecondary);
 }
+/* 한 줄을 다 쓰는 칸(평가 이력 같은 목록)은 수정 중에도 카드 폭 전체 */
+.admin-emp-detail.is-editing .lv-mls .admin-emp-field.is-full { grid-column: 1 / -1; }
 .admin-emp-detail.is-editing .lv-mls .admin-emp-field > .admin-emp-field-label {
   flex: 0 0 120px;
   width: 120px;

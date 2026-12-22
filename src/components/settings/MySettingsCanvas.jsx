@@ -953,7 +953,7 @@ function MyProfileTab({ me, activePhoto, myProfile, labels, onEdit, titleHelp })
         <div className="admin-section-label">{L.perfInfo}</div>
         {mp.latestEval ? (
           <div className="msc-eval-row">
-            <GradeBadge grade={mp.latestEval.grade} />
+            <GradeBadge grade={mp.latestEval.grade} level={mp.latestEval.gradeLevel} />
             <div>
               <div className="msc-notif-label">{mp.latestEval.period}</div>
               {mp.latestEval.evaluator ? (
@@ -1646,7 +1646,7 @@ function PerformanceTab({ performance, loading, error, labels }) {
           <div className="msc-list">
             {history.map((e, i) => (
               <div key={i} className="msc-list-row msc-eval-row" data-testid={`eval-${i}`}>
-                <GradeBadge grade={e.grade} />
+                <GradeBadge grade={e.grade} level={e.gradeLevel} />
                 <div>
                   <div className="msc-notif-label">{e.period}</div>
                   <div className="msc-notif-sub">{[e.evaluator ? `${L.evaluator}: ${e.evaluator}` : '', e.date || ''].filter(Boolean).join(' · ')}</div>

@@ -30,11 +30,13 @@ function ReadField({ label, value, testId, empty = value === '—', full = false
  * ② 승진 이력 «N회»(0 이면 «—») ③ 개인 OKR «달성률 N% · 목표 M개» / «이번 분기 개인 OKR 이 없어요» — `individualOkr` 가 null 이면 칸이 없다
  * 불러오는 중은 회색 자리 · 실패는 묶음 자리에 안내 + [다시 시도](이 묶음만).
  *
- * 모양 — 줄은 같은 페이지의 고칠 수 없는 회색 칸(`.admin-emp-manager-readonly`)에 «지급된 자산» 줄의 두 줄 글(`.admin-emp-ceo-text`),
- * 등급은 내 설정 «성과 정보»와 같은 `GradeBadge`, 실패 줄은 «지급된 자산» 묶음과 같다.
+ * 모양 — 디자이너 «구성원 프로필 창» 줄(profile-card.css `.profile-row` 아래 가는 선 · `.profile-project-name` 600 · `.profile-history-period`
+ * 오른쪽 끝). 이력 줄은 값 칸 폭을 다 쓰고 «공개 날짜»·«공개 전»은 늘 오른쪽 끝에 선다(기획 시안과 같음 · 2026-12-22 커트가 고른 시안).
+ * 전에는 값 칸이 글 길이만큼 줄어 이력이 카드 가운데서 끊겼다. 등급은 내 설정 «성과 정보»와 같은 `GradeBadge`(작은 알약).
+ * [수정] 중에도 같은 모습 — «근태·휴가» 묶음과 같은 이름표 `lv-mls`(leave.css).
  *
  * @param {{ status: 'idle'|'loading'|'ready'|'error', view: { evalHistory?: Array<{ cycleId: string, period: string,
- *   grade: string, evaluator: string|null, confirmedAt: string|null, releasedAt: string|null }>, promotionCount?: number,
+ *   grade: string, gradeLevel?: 'top'|'middle'|'bottom'|null, evaluator: string|null, confirmedAt: string|null, releasedAt: string|null }>, promotionCount?: number,
  *   individualOkr?: { period: string, progress: number|null, objectives: number } | null } | null }} props.state
  * @param {string|null} props.archivedNote 퇴직 처리가 끝나 평가 이력을 옮겼으면 그 자리 한 줄(파기됐으면 파기 문구) — 아니면 null
  */
@@ -69,20 +71,20 @@ export default function MemberPerformanceSection({ state, labels, archivedNote =
       );
     } else {
       history = (
-        <Stack gap="sm" testId="employees-detail-performance-history">
+        <div className="admin-emp-perf-list" data-testid="employees-detail-performance-history">
           {rows.map((r) => (
-            <div key={r.cycleId} className="admin-emp-manager-readonly" data-testid={`employees-detail-performance-row-${r.cycleId}`}>
-              <span className="admin-emp-ceo-text admin-emp-perf-text">
-                <span className="admin-emp-leader-of-row">
-                  <span className="admin-emp-manager-name">{r.period}</span>
-                  <GradeBadge grade={r.grade} />
+            <div key={r.cycleId} className="admin-emp-perf-row" data-testid={`employees-detail-performance-row-${r.cycleId}`}>
+              <span className="admin-emp-perf-text">
+                <span className="admin-emp-perf-line">
+                  <span className="admin-emp-perf-period">{r.period}</span>
+                  <GradeBadge grade={r.grade} level={r.gradeLevel} size="sm" />
                 </span>
-                <span className="admin-emp-manager-note">
+                <span className="admin-emp-perf-meta">
                   {fill(L.rowMeta, { evaluator: r.evaluator || '—', date: r.confirmedAt || '—' })}
                 </span>
               </span>
               {r.releasedAt ? (
-                <span className="admin-emp-manager-note admin-emp-perf-side" data-testid="employees-detail-performance-released">
+                <span className="admin-emp-perf-meta admin-emp-perf-side" data-testid="employees-detail-performance-released">
                   {fill(L.released, { date: r.releasedAt })}
                 </span>
               ) : (
@@ -93,14 +95,14 @@ export default function MemberPerformanceSection({ state, labels, archivedNote =
             </div>
           ))}
           {onOpenDashboard && (
-            <div>
+            <div className="admin-emp-perf-more">
               <Button variant="secondary" size="sm" onClick={onOpenDashboard} data-testid="employees-detail-performance-dashboard">
                 {L.openDashboard}
                 <IconChevronRight size={14} />
               </Button>
             </div>
           )}
-        </Stack>
+        </div>
       );
     }
     const promo = view.promotionCount ? fill(L.promotionCount, { count: view.promotionCount }) : '—';
@@ -129,10 +131,10 @@ export default function MemberPerformanceSection({ state, labels, archivedNote =
     );
   }
   return (
-    <div data-testid="employees-detail-performance">
+    <div className="lv-mls" data-testid="employees-detail-performance">
       <div className="admin-emp-section-head">
         <SectionLabel>{L.section}</SectionLabel>
-        <StatusBadge tone="neutral" className="admin-emp-role-pill" data-testid="employees-detail-performance-tag">{L.sourceTag}</StatusBadge>
+        <StatusBadge tone="neutral" className="admin-emp-role-pill admin-emp-perf-tag" data-testid="employees-detail-performance-tag">{L.sourceTag}</StatusBadge>
       </div>
       {body}
     </div>

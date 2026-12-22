@@ -67,6 +67,9 @@ pre-push:
     person-pick-row:
       # 사람 고르는 목록의 사람 줄은 1on1 «매니저 지정» 후보 줄(.ons-candidate*)을 그대로 쓴다 (PW-3375).
       run: npm run check:person-pick-row
+    grade-badge:
+      # 등급 이름은 회사가 정한다 — 이름으로 색을 고르면 모르는 이름이 소리 없이 회색이 된다 (2026-12-22).
+      run: npm run check:grade-badge
     stacks:
       # 줄 사이 간격은 쌓기 틀(Stack)이 띄운다. 줄마다 여백을 적던 칸에서 새 안내 줄이 여백 없이 위 줄에
       # 붙는 일이 되풀이됐다(리마인더 편집 창 2026-10-23 · PW-1706). 옮긴 칸이 되돌아가지 않았는지도 본다.

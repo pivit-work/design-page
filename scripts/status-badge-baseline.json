@@ -1925,6 +1925,9 @@
     }
   },
   "variants": {
+    "status-badge.css|.msc-grade-badge.dp-badge--tone-neutral": {
+      "color": "#687079 / 어두운 화면 #ececed"
+    },
     "status-badge.css|.evx-plain-tag.dp-badge--tone-neutral": {
       "background": "rgba(20, 24, 31, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
       "color": "#b1b6be / 어두운 화면 #95979b"

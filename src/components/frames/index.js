@@ -8,6 +8,7 @@
 export { FormModal } from './FormModal.jsx';
 export { Panel } from './Panel.jsx';
 export { NoticeLines } from './NoticeLines.jsx';
+export { ViewScopeNotice } from './ViewScopeNotice.jsx';
 export { FrameTable } from './FrameTable.jsx';
 export { PanelSection } from './PanelSection.jsx';
 export { PageHead } from './PageHead.jsx';
