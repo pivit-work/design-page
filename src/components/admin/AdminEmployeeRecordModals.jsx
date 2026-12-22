@@ -3139,13 +3139,19 @@ const localToday = () => {
  * - `readOnly` — 고치기·지우기·추가 칸 없이 보기만 하고, «추가 · 삭제는 [수정]에서» 한 줄을 둔다.
  * - `pending` + `onPendingChange(next)` — 더하기·고치기·지우기를 보내지 않고 `{ adds, updates, deletes }` 버퍼에만 담는다
  *   (보이는 표 = 불러온 줄 + 버퍼). 보내기는 `flushSalaryPending`. 표가 바뀌면 오늘의 현재 연봉을 `onSalarySynced` 로 알린다.
+ * - `confirmDiscard()` → Promise<boolean> — 아래 칸에 적던 줄이 있는 채로 닫으면 먼저 부른다. 안 주면 바로 닫힌다.
+ *
+ * 불러오기에 실패하면 «없음» 대신 실패 줄과 [다시 시도]를 그리고, 그동안 추가 칸을 걷는다 — 있는 줄을 모르고 또 넣지 않게.
  */
-export function SalaryHistoryModal({ row, labels, onLoad, onAdd, onUpdate, onDelete, onClose, onSalarySynced, confirmDelete, defaultCurrency = 'KRW', readOnly = false, pending, onPendingChange }) {
+export function SalaryHistoryModal({ row, labels, onLoad, onAdd, onUpdate, onDelete, onClose, onSalarySynced, confirmDelete, defaultCurrency = 'KRW', readOnly = false, pending, onPendingChange, confirmDiscard }) {
   const L = labels || {};
   const deferred = typeof onPendingChange === 'function';
   const EMPTY_COMP_FORM = emptyCompForm(defaultCurrency);
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadTry, setLoadTry] = useState(0);
+  const [editBase, setEditBase] = useState(null);
   const [form, setForm] = useState(EMPTY_COMP_FORM);
   const [editingId, setEditingId] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -3171,7 +3177,7 @@ export function SalaryHistoryModal({ row, labels, onLoad, onAdd, onUpdate, onDel
         if (alive) setHistory(Array.isArray(h) ? h : []);
       })
       .catch(() => {
-        if (alive) setHistory([]);
+        if (alive) setLoadFailed(true);
       })
       .finally(() => {
         if (alive) setLoading(false);
@@ -3179,7 +3185,26 @@ export function SalaryHistoryModal({ row, labels, onLoad, onAdd, onUpdate, onDel
     return () => {
       alive = false;
     };
-  }, [row.id, onLoad]);
+  }, [row.id, onLoad, loadTry]);
+  const retryLoad = () => {
+    setLoadFailed(false);
+    setLoading(true);
+    setLoadTry((n) => n + 1);
+  };
+
+  const formBase = (editingId && editBase) || EMPTY_COMP_FORM;
+  const typing = ['effectiveDate', 'effectiveEndDate', 'amount', 'reason'].some((k) => (form[k] ?? '') !== (formBase[k] ?? ''));
+  const askingClose = useRef(false);
+  async function close() {
+    if (askingClose.current) return;
+    if (typing && confirmDiscard) {
+      askingClose.current = true;
+      const ok = await confirmDiscard();
+      askingClose.current = false;
+      if (!ok) return;
+    }
+    onClose();
+  }
 
   // ESC 로 닫기는 공용 창 틀(ModalShell)이 한다 — 날짜 칸의 Esc 는 달력만 닫는다.
 
@@ -3213,7 +3238,7 @@ export function SalaryHistoryModal({ row, labels, onLoad, onAdd, onUpdate, onDel
   const canEditRow = (h) => !readOnly && (h.__pending || (typeOf(h) !== 'salary' && h.id));
 
   /* 미뤄 보내기 — 표가 바뀌어 오늘의 현재 연봉이 달라지면 부모(페이지 초안)에 알린다. 처음 불러온 값은 기준으로만 둔다. */
-  const syncKey = loading || !deferred ? null : JSON.stringify([currentSalary?.amount ?? null, currentSalary?.currency ?? null]);
+  const syncKey = loading || loadFailed || !deferred ? null : JSON.stringify([currentSalary?.amount ?? null, currentSalary?.currency ?? null]);
   const syncedRef = useRef(null);
   useEffect(() => {
     if (syncKey == null) return;
@@ -3287,18 +3312,20 @@ export function SalaryHistoryModal({ row, labels, onLoad, onAdd, onUpdate, onDel
     setEditingId(h.id);
     setAmountGrouped(true);
     setAddError('');
-    setForm({
+    const next = {
       compensationType: typeOf(h),
       effectiveDate: h.effectiveDate ?? '',
       effectiveEndDate: h.effectiveEndDate ?? '',
       amount: h.amount != null ? String(Math.round(Number(h.amount))) : '',
       currency: currencyOf(h),
       reason: h.reason ?? '',
-    });
+    };
+    setEditBase(next);
+    setForm(next);
   }
 
   const withActions = !readOnly && Boolean(deferred || onUpdate || onDelete);
-  const canAdd = !readOnly && Boolean(deferred || onAdd);
+  const canAdd = !readOnly && !loadFailed && Boolean(deferred || onAdd);
   // 금액 칸은 칸을 떠난 뒤 천 단위 쉼표로 보인다 — 적는 동안은 적은 그대로라 커서가 튀지 않는다.
   // 값(form.amount)은 적은 그대로 두므로 보내는 값·판정은 바뀌지 않는다 (pivit-work PW-2693).
   const amountShown = amountGrouped ? groupThousands(form.amount) : form.amount;
@@ -3326,7 +3353,7 @@ export function SalaryHistoryModal({ row, labels, onLoad, onAdd, onUpdate, onDel
       }
       titleId="salary-history-title"
       closeLabel={L.close || '닫기'}
-      onClose={onClose}
+      onClose={() => void close()}
       zIndex={1000}
       className="adm-shell admin-emp-sal-shell"
       bodyClassName="adm-shell-body admin-emp-sal-body"
@@ -3340,6 +3367,11 @@ export function SalaryHistoryModal({ row, labels, onLoad, onAdd, onUpdate, onDel
       </div>
       {loading ? (
         <div className="admin-emp-sal-status">{L.loading || '불러오는 중…'}</div>
+      ) : loadFailed ? (
+        <div className="admin-emp-sal-status" role="alert" data-testid="salary-history-load-failed">
+          <div>{L.salaryHistoryLoadFailed || '보상 이력을 불러오지 못했습니다.'}</div>
+          <Button variant="ghost" size="sm" onClick={retryLoad} data-testid="salary-history-retry">{L.salaryHistoryRetry || '다시 시도'}</Button>
+        </div>
       ) : sorted.length === 0 ? (
         <div className="admin-emp-sal-status is-empty">{readOnly ? L.salaryHistoryEmptyReadOnly || '등록된 보상 이력이 없습니다.' : L.salaryHistoryEmpty || '등록된 보상 이력이 없습니다. 아래에서 추가하세요. (보상은 비필수 항목입니다)'}</div>
       ) : (
@@ -3427,7 +3459,7 @@ export function SalaryHistoryModal({ row, labels, onLoad, onAdd, onUpdate, onDel
           ]}
         />
       )}
-      {!loading && totals.length > 0 && (
+      {!loading && !loadFailed && totals.length > 0 && (
         <div className="admin-emp-sal-totals" data-testid="comp-totals">
           {totals.map((t) => (
             <div key={t.currency} className="admin-emp-sal-total">

@@ -9436,6 +9436,7 @@ function EmployeesEditPanel({
             onUpdate={canEdit ? hrRecordHandlers?.onUpdateSalaryHistory : undefined}
             onDelete={canEdit ? hrRecordHandlers?.onDeleteSalaryHistory : undefined}
             confirmDelete={hrRecordHandlers?.confirmDelete}
+            confirmDiscard={hrRecordHandlers?.confirmDiscardSalaryRow}
             defaultCurrency={defaultCurrency || undefined}
             onClose={() => setSalaryOpen(false)}
             onSalarySynced={(v, currency) => { set('salary', v); set('salaryCurrency', currency); }}
