@@ -491,6 +491,13 @@ function HrEditPairNote({ children, testId }) {
   );
 }
 
+/* 실제 지급 식대(월) — 0 이상 정수 · 비움은 «값 없음»(0원과 다르다). 서버 `moneyDigits` 와 같은 판정(공백·₩·끝 «원»은 걷는다). */
+const MEAL_ALLOWANCE_HINT = '연봉에 포함된 월 식대입니다. 없으면 0을 넣습니다. 계약서의 «월 식비» · «월 기본급»에 쓰입니다.';
+function mealAllowanceInvalid(value) {
+  const text = String(value ?? '').replace(/[\s₩]|원$/g, '');
+  return text !== '' && !isMoneyCellText(text);
+}
+
 /**
  * 1일 소정근로시간 (pivit-work PW-3190 · admin-spec §3.2.2 «PW-3190 · PW-3194») — 값은 분 · null 이면 회사 1일 근무시간.
  * 두 칸 → 분: 둘 다 비면 «비움»(null) · 시간만이면 0분 · 분만이면 0시간 · 분은 0 ~ 59 · 합은 0분보다 길고 24시간까지.
@@ -643,6 +650,7 @@ const HR_IDENTITY_FIELDS = [
   'contractOvertime',
   'contractHoliday',
   'contractNight',
+  'mealAllowance',
   /* 주소는 다섯 칸이다. 묶음(객체)으로 비교하면 참조가 달라 늘 «고쳤다»가 된다. */
   'addressPostalCode',
   'addressRegion',
@@ -1309,6 +1317,7 @@ export function HrProfileModal({
   // 서버(`moneyDigits`)와 같은 판정 — 공백·₩·끝 «원»은 걷고 정수·세 자리 쉼표만 받는다.
   const targetBonusText = String(idDraft.targetBonus ?? '').replace(/[\s₩]|원$/g, '');
   const targetBonusBad = targetBonusText !== '' && !isMoneyCellText(targetBonusText);
+  const mealAllowanceBad = mealAllowanceInvalid(idDraft.mealAllowance);
   /* [보기]로 받은 번호가 입력칸에 채워진 것은 «고친 것»이 아니다 — 그 번호를 기준으로 견준다. */
   const identityBase = { ...flattenIdentity(identity), bankAccount: bankRevealed ?? '' };
   const identityDirty =
@@ -1317,7 +1326,7 @@ export function HrProfileModal({
       (k) => (identityDraft[k] ?? '') !== (identityBase[k] ?? ''),
     );
   const submitIdentity = () => {
-    if (lastDayAfterResign || rehireDateBad || targetBonusBad) return;
+    if (lastDayAfterResign || rehireDateBad || targetBonusBad || mealAllowanceBad) return;
     setIdentityState('saving');
     /* [보기]로 연 번호를 그대로 두었으면 보내지 않는다 — 계좌는 손대지 않은 것이다. */
     const unrevealed =
@@ -1527,7 +1536,7 @@ export function HrProfileModal({
                     <button
                       type="button"
                       onClick={submitIdentity}
-                      disabled={!identityDirty || identityState === 'saving' || lastDayAfterResign || rehireDateBad || targetBonusBad}
+                      disabled={!identityDirty || identityState === 'saving' || lastDayAfterResign || rehireDateBad || targetBonusBad || mealAllowanceBad}
                       data-testid="hr-identity-save"
                       className="admin-emp-btn is-primary"
                     >
@@ -1612,6 +1621,13 @@ export function HrProfileModal({
                 <HrEditPair k={L.hrContractOvertime || '포괄 계약 시간 · 초과'} value={idDraft.contractOvertime} onChange={setIdDigits('contractOvertime')} inputMode="numeric" />
                 <HrEditPair k={L.hrContractHoliday || '포괄 계약 시간 · 휴일'} value={idDraft.contractHoliday} onChange={setIdDigits('contractHoliday')} inputMode="numeric" />
                 <HrEditPair k={L.hrContractNight || '포괄 계약 시간 · 야간'} value={idDraft.contractNight} onChange={setIdDigits('contractNight')} inputMode="numeric" />
+                <div>
+                  <HrEditPair k={L.hrMealAllowance || '실제 지급 식대(월)'} value={idDraft.mealAllowance} onChange={setIdField('mealAllowance')} inputMode="numeric" />
+                  {mealAllowanceBad && (
+                    <HrEditPairError>{L.hrPensionContributionInvalid || '금액은 소수점·단위 없는 정수로 적어 주세요.'}</HrEditPairError>
+                  )}
+                  <HrEditPairNote testId="hr-meal-allowance-hint">{L.hrMealAllowanceHint || MEAL_ALLOWANCE_HINT}</HrEditPairNote>
+                </div>
                 {/* 칸과 사유를 한 줄로 묶는다 — 묶지 않으면 섹션 줄 간격(12px)이 사유 위에도 붙는다 */}
                 <div>
                   <HrEditPair k={L.hrTargetBonus || '타겟 보너스'} value={idDraft.targetBonus} onChange={setIdField('targetBonus')} />
@@ -1725,7 +1741,7 @@ const INLINE_PARTS = {
     'dailyWorkMinutes',
   ],
   /* 포괄 계약 시간은 §3.2.2 «보상 정보» 칸이라 보상 탭(§3.2-D «탭별 칸») */
-  comp: ['payType', 'payCycle', 'contractOvertime', 'contractHoliday', 'contractNight', 'targetBonus', 'targetBonusStart', 'targetBonusEnd', 'bankName', 'bankAccount'],
+  comp: ['payType', 'payCycle', 'contractOvertime', 'contractHoliday', 'contractNight', 'mealAllowance', 'targetBonus', 'targetBonusStart', 'targetBonusEnd', 'bankName', 'bankAccount'],
   records: [],
 };
 const ADDRESS_KEYS = ['addressPostalCode', 'addressRegion', 'addressDistrict', 'addressDetail', 'addressCountry'];
@@ -1870,6 +1886,7 @@ export function HrProfileInline({
   const rehireDateBad = part === 'work' && rehireFirstHireNotBefore(idDraft.isRehire, idDraft.firstHireDate, row?.hireDate);
   const targetBonusText = String(idDraft.targetBonus ?? '').replace(/[\s₩]|원$/g, '');
   const targetBonusBad = part === 'comp' && editable && targetBonusText !== '' && !isMoneyCellText(targetBonusText);
+  const mealAllowanceBad = part === 'comp' && editable && mealAllowanceInvalid(idDraft.mealAllowance);
   /* 1일 소정근로시간 — 못 읽는 값이면 신원 고침에 싣지 않고(마지막으로 읽힌 값 그대로) [저장]을 잠근다 */
   const dwShown = dwText ?? splitDailyWorkMinutes(idDraft.dailyWorkMinutes);
   const dwParsed = parseDailyWorkParts(dwShown.hours, dwShown.minutes);
@@ -1893,7 +1910,7 @@ export function HrProfileInline({
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
 
   const flush = async () => {
-    if (dailyWorkBad || (identityPatch && (lastDayAfterResign || rehireDateBad || targetBonusBad))) {
+    if (dailyWorkBad || (identityPatch && (lastDayAfterResign || rehireDateBad || targetBonusBad || mealAllowanceBad))) {
       throw new Error(L.hrInlineInvalid || '고쳐야 할 칸이 있어 저장하지 못했습니다.');
     }
     if (benefits?.invalid) throw new Error(L.hrPensionContributionInvalid || '금액은 소수점·단위 없는 정수로 적어 주세요.');
@@ -2285,6 +2302,14 @@ export function HrProfileInline({
             {field('contractOvertime', L.hrContractOvertime || '포괄 계약 시간 · 초과', { digits: true, edit: { inputMode: 'numeric' } })}
             {field('contractHoliday', L.hrContractHoliday || '포괄 계약 시간 · 휴일', { digits: true, edit: { inputMode: 'numeric' } })}
             {field('contractNight', L.hrContractNight || '포괄 계약 시간 · 야간', { digits: true, edit: { inputMode: 'numeric' } })}
+            {/* 실제 지급 식대(월) — §3.2.2 «보상 정보» 표에서 포괄 계약 시간 다음 칸(pivit-work PW-3323) */}
+            <div>
+              {field('mealAllowance', L.hrMealAllowance || '실제 지급 식대(월)', { edit: { inputMode: 'numeric' } })}
+              {mealAllowanceBad && (
+                <HrEditPairError>{L.hrPensionContributionInvalid || '금액은 소수점·단위 없는 정수로 적어 주세요.'}</HrEditPairError>
+              )}
+              {editable && <HrEditPairNote testId="hr-meal-allowance-hint">{L.hrMealAllowanceHint || MEAL_ALLOWANCE_HINT}</HrEditPairNote>}
+            </div>
             <div>
               {field('targetBonus', L.hrTargetBonus || '타겟 보너스', {})}
               {targetBonusBad && (
