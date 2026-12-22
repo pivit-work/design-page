@@ -4,6 +4,7 @@ import Button from '../shared/Button.jsx';
 import Stack from '../shared/Stack.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import MemberAiButton from '../oneonone/MemberAiButton.jsx';
+import ReportUnitNav from './ReportUnitNav.jsx';
 
 /**
  * TeamReportPanel — 매니저 «리포트» 탭 본문 (pivit-work PW-1150 · 매니저 정책서 §7A).
@@ -20,12 +21,15 @@ import MemberAiButton from '../oneonone/MemberAiButton.jsx';
  *   period       { label, prevLabel, nextLabel, onPrev, onNext, nextDisabled }
  *   state        'loading' | 'failed' | 'empty' | 'report'
  *   empty        { message, messageRole?, action?: { label, pending, onClick }, notices?: [{ text, role }], csvLabel? }   (state 'empty' · csvLabel 이면 꺼진 [CSV])
+ *                `empty.name` 메시지 위 조직 이름 · `empty.link` { label, onClick } 메시지 아래 보조 버튼([내 조직으로]) (pivit-work PW-4171)
  *   failed       { message, retryLabel, onRetry }                                                         (state 'failed')
  *   report       { title, meta: string[], conditions?: { title, lines }, sections: Section[],
  *                  actions: { csvLabel, onCsv, regenerate?: { label, pending, onClick } }, notices?: [{ text, role }] }
  *                `report.translate` { action, notice } — AI 글 [번역] (pivit-work PW-4033). `action` 은 제목 줄 오른쪽 끝,
  *                `notice` 는 머리 맨 아래. 번역문은 앱이 sections 의 글을 바꿔 넘긴다. 주지 않으면 종전 그대로
  *                `empty.action` · `regenerate` 가 없으면 AI 버튼을 그리지 않는다 — 회사 대표가 조직장이 아닐 때 (pivit-work PW-3583)
+ *                `report.done` 버튼 줄 왼쪽의 끝났다는 글(«보고서를 만들었습니다.» · pivit-work PW-4171)
+ *   unitNav      `ReportUnitNav` 의 { path, units } — 종류 · 기간 줄과 본문 사이 (pivit-work PW-4171). 없으면 종전 그대로
  *   noticeSlot   AI 소진 안내처럼 소비처가 그리는 알림 — 버튼 바로 아래
  *   Section      { key, title, note?, ai?: string, testId?, blocks: Block[] }
  *   Block        { type: 'text', text, help?, role? }
@@ -237,6 +241,7 @@ export default function TeamReportPanel({
   failed,
   report,
   noticeSlot,
+  unitNav,
   baseUrl = '',
 }) {
   let body = null;
@@ -252,7 +257,9 @@ export default function TeamReportPanel({
   } else if (state === 'empty' && empty) {
     body = (
       <div className="tl-weekly-empty">
+        {empty.name && <p className="mgr-report-help">{empty.name}</p>}
         <p className={`tl-weekly-empty-text${empty.messageRole === 'alert' ? ' is-alert' : ''}`} role={empty.messageRole}>{empty.message}</p>
+        {empty.link && <Button variant="secondary" size="md" onClick={empty.link.onClick}>{empty.link.label}</Button>}
         {empty.action && (
           <MemberAiButton
             label={empty.action.label}
@@ -324,6 +331,7 @@ export default function TeamReportPanel({
           </section>
         ))}
         <div className="mgr-report-actions">
+          {report.done && <span className="mgr-report-done" role="status">{report.done}</span>}
           <Button variant="secondary" size="md" onClick={report.actions.onCsv}>{report.actions.csvLabel}</Button>
           {report.actions.regenerate && (
             <MemberAiButton
@@ -361,6 +369,7 @@ export default function TeamReportPanel({
           </StepNav>
         )}
       </div>
+      <ReportUnitNav {...unitNav} />
       <div className="tl-weekly">
         <article className="tl-weekly-card">{body}</article>
       </div>

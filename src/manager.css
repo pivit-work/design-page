@@ -924,7 +924,107 @@
   gap: var(--spacing-md);
   padding-top: var(--spacing-3xl);
 }
+.mgr-report-done {
+  flex: 1;
+  align-self: center;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-secondary);
+}
 .mgr-report-notices { text-align: right; }
+/* 하위 조직 경로 · 카드 (pivit-work PW-4171 · ReportUnitNav) — 카드 값은 리소스 `.rsx-member`, 경로 값은 `.okr-org-path` */
+.mgr-unit-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  margin-bottom: var(--spacing-xl);
+}
+.mgr-unit-nav > .mgr-report-help { margin: 0; }
+.mgr-unit-path { position: relative; font-size: 14px; line-height: 20px; }
+.mgr-unit-path-list {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  white-space: nowrap;
+}
+.mgr-unit-path-list.is-wrapping { flex-wrap: wrap; white-space: normal; }
+.mgr-unit-path-item { display: flex; align-items: center; flex: none; max-width: 100%; }
+.mgr-unit-path-item + .mgr-unit-path-item::before {
+  content: "▸";
+  margin: 0 var(--spacing-md);
+  color: var(--text-quaternary);
+}
+.mgr-unit-path-link {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text-brand-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+.mgr-unit-path-link:hover { text-decoration: underline; }
+.mgr-unit-path-current { font-weight: 700; color: var(--text-primary); }
+.tl-filter-menu.mgr-unit-path-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mgr-unit-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-lg);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mgr-unit-card {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xl);
+  width: 100%;
+  height: 100%;
+  padding: var(--spacing-xl) var(--spacing-3xl);
+  border: none;
+  border-radius: 16px;
+  background: var(--bg-quaternary);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mgr-unit-card:hover { background: var(--bg-secondary); }
+.mgr-unit-card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mgr-unit-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-md); }
+.mgr-unit-card-name {
+  min-width: 0;
+  font-family: var(--font-family-display, inherit);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 32px;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+.mgr-unit-card-meta { font-size: 14px; font-weight: 500; line-height: 24px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.mgr-unit-card-status { flex: none; font-size: 14px; font-weight: 500; line-height: 24px; color: var(--text-secondary); }
+.mgr-unit-card-go { flex: none; color: var(--text-secondary); }
+.mgr-unit-failed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-lg);
+  padding: var(--spacing-xl) var(--spacing-3xl);
+  border-radius: 16px;
+  background: var(--bg-quaternary);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--text-secondary);
+}
 .mgr-report-chart { margin-top: var(--spacing-xl); }
 .mgr-report-chart-grid { stroke: var(--border-secondary); }
 .mgr-report-legend {
