@@ -599,9 +599,10 @@ export default function BillingDepositCanvas({
       ? [L.notes.autoMatch, L.notes.annualSeatsSplit, L.notes.annualSeatsOpens(deposit.seatsAdded),
         deposit.prepay ? L.notes.expiresPrepay : L.notes.annualSeatsExpires]
     : renewal
-      ? [L.notes.renewalSeats, L.notes.renewalEarly, L.notes.renewalTax(deposit.recipientEmail)]
+      ? [deposit.renewalSeatsNote ?? L.notes.renewalSeats, L.notes.renewalEarly, L.notes.renewalTax(deposit.recipientEmail)]
       : seatAdd
-        ? [L.notes.seatAddTax, L.notes.seatAddCard]
+        // 갱신 뒤 넘은 좌석의 1년분 청구서(pivit-work PW-4175)는 연간이라 «카드를 등록하면 구성원이 늘 때 바로 결제»가 맞지 않다
+        ? (deposit.newPeriodSeats ? [L.notes.seatAddTax] : [L.notes.seatAddTax, L.notes.seatAddCard])
       : renewalDiff
         ? [L.notes.autoMatch, L.notes.seatAddTax, L.notes.renewalDiffDue]
         : deposit.prepay

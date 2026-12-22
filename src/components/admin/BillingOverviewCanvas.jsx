@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import ModalShell from '../shared/ModalShell.jsx';
 import Button from '../shared/Button.jsx';
 import LinkButton from './LinkButton.jsx';
@@ -122,7 +122,17 @@ const DEFAULT_LABELS = {
   annualSeatsVacantNote: '새 구성원은 빈 자리를 추가 결제 없이 씁니다.',
   annualSeatsFullNote: '좌석이 모두 찼습니다 — 새 구성원을 더하려면 좌석을 추가해 주세요.',
   annualSeatsAdd: '좌석 추가',
-  annualSeatsAutoNote: '연간은 구매한 좌석을 계약 끝까지 유지합니다. 인원이 줄면 빈 자리로 남고, 늘리려면 [좌석 추가]에서 신청한 달을 뺀 남은 달 몫을 결제합니다.',
+  annualSeatsAutoNote: '연간은 구매한 좌석을 계약 끝까지 유지합니다. 인원이 줄면 빈 자리로 남고, 늘리려면 [좌석 추가]에서 신청한 달을 뺀 남은 달 몫을 결제합니다(계약 마지막 달은 남은 날만큼 일할).',
+  // 송금으로 갱신하는 연간 회사의 다음 기간 예상 증가 인원 (pivit-work PW-4175 · overview §2)
+  expectedSeatsLabel: '다음 기간 예상 증가 인원',
+  expectedSeatsUnit: '명',
+  expectedSeatsSave: '저장',
+  expectedSeatsSum: ({ people, pendingInvites, expected, seats }) =>
+    `지금 ${seatNum(people)}명${pendingInvites > 0 ? `(초대 대기 ${seatNum(pendingInvites)}명 포함)` : ''} + 예상 ${seatNum(expected)}명 = ${seatNum(seats)}석`,
+  expectedSeatsNote: (billOn) =>
+    `${billOn}에 이 인원으로 갱신 청구서를 보내 드립니다. 그 전까지 바꿀 수 있습니다. 이미 초대한 사람은 빼고 적어 주세요. 예상보다 적게 늘어도 남은 좌석은 환불되지 않고 빈 자리로 쓰실 수 있습니다.`,
+  expectedSeatsIssued: ({ billedOn, seats, expected }) =>
+    `${billedOn}에 ${seatNum(seats)}석(예상 증가 ${seatNum(expected)}명 포함)으로 갱신 청구서를 보내 드렸습니다. 갱신일에 인원이 ${seatNum(seats)}명을 넘으면 넘은 좌석의 1년분 청구서를 보내 드립니다.`,
   annualSeatsNextNote: '갱신일의 재직·수습 인원으로 다시 셉니다 · 이번 기간에 낸 금액은 돌려주지 않습니다',
   /** 갱신 청구서를 입금한 뒤 요금제를 바꾼 회사의 «다음 청구» 아래 한 줄(앱이 넣는다 · 없으면 그리지 않는다 · pivit-work PW-3869) */
   prepaidRenewalNextNote: null,
@@ -462,6 +472,9 @@ const AMOUNT = {
   margin: 'var(--spacing-xs) 0 0', fontSize: 'var(--font-size-display-xs)', lineHeight: 'var(--line-height-display-xs)',
   fontWeight: 700, color: 'var(--text-primary)',
 };
+const EXPECTED_SEATS = { marginTop: 'var(--spacing-lg)' };
+const EXPECTED_SEATS_ROW = { display: 'flex', alignItems: 'center', gap: 'var(--spacing-md)', flexWrap: 'wrap' };
+const EXPECTED_SEATS_INPUT = { width: 'calc(6ch + 40px)', textAlign: 'center', fontVariantNumeric: 'tabular-nums', fontWeight: 600 };
 const METHOD = { margin: 'var(--spacing-md) 0 0', ...ROW_VALUE };
 /** 창 안 선택지 — 칸 이름(FormModal.Field `.tl-group-modal-label` 18/28) + 설명 줄 + 버튼. 상자 없이. */
 const OPTION = { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 'var(--spacing-md)' };
@@ -551,6 +564,49 @@ function UsageSection({ usage }) {
   );
 }
 
+/** 다음 기간 예상 증가 인원 — 숫자 칸 줄은 좌석 추가 화면 «추가할 좌석»(`BillingSeatAddCanvas`)과 같은 칸 · 같은 간격. */
+function ExpectedSeats({ labels, data, seats, draft, expected, canEdit, onDraft, onSave }) {
+  const inputId = useId();
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    setSaving(true);
+    try {
+      if (await onSave?.(expected)) onDraft(null);
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <div data-testid="billing-expected-seats" style={EXPECTED_SEATS}>
+      <Stack gap="sm">
+        {canEdit && (
+          <>
+            <label htmlFor={inputId} style={ROW_KEY}>{labels.expectedSeatsLabel}</label>
+            <div style={EXPECTED_SEATS_ROW}>
+              <input id={inputId} type="text" inputMode="numeric" className="tl-emp-input"
+                data-testid="billing-expected-seats-input" style={EXPECTED_SEATS_INPUT}
+                value={draft ?? String(data.saved)} disabled={saving}
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/\D/g, '');
+                  onDraft(digits === '' ? '' : String(Math.min(data.max, Number(digits))));
+                }} />
+              <span style={TEXT_SM}>{labels.expectedSeatsUnit}</span>
+              <Button variant="secondary" size="sm" data-testid="billing-expected-seats-save"
+                pending={saving} disabled={expected === data.saved} onClick={save}>
+                {labels.expectedSeatsSave}
+              </Button>
+            </div>
+          </>
+        )}
+        <p data-testid="billing-expected-seats-sum" aria-live="polite" style={{ ...TEXT_SM, color: 'var(--text-primary)' }}>
+          {labels.expectedSeatsSum({ people: data.people, pendingInvites: data.pendingInvites, expected, seats })}
+        </p>
+        <p style={TEXT_XS}>{labels.expectedSeatsNote(data.billOn)}</p>
+      </Stack>
+    </div>
+  );
+}
+
 export default function BillingOverviewCanvas({
   /** 제목 바로 오른쪽 «?» 튜토리얼 도움말 버튼 (pivit-work PW-2567). 안 주면 지금과 같다. */
   titleHelp,
@@ -590,6 +646,15 @@ export default function BillingOverviewCanvas({
    * `{ purchased, used, vacant, pendingInvites, contractEnd }`
    */
   annualSeats = null,
+  /**
+   * 송금으로 갱신하는 연간 회사의 다음 기간 좌석 (pivit-work PW-4175 · overview policy §2 «다음 기간 예상 증가 인원»). 조건 밖이면 `null`.
+   * - 청구서를 내기 전 `{ state: 'open', people, pendingInvites, saved, billOn, max, preview(expected) → { seats, amount, line } }`
+   *   — 금액과 좌석은 앱이 센다. 저장하지 않은 숫자로도 위 금액이 바로 바뀐다.
+   * - 낸 뒤 `{ state: 'issued', billedOn, seats, expected }`
+   */
+  nextPeriodSeats = null,
+  /** 예상 증가 인원 [저장] — 끝나면 저장됐는지를 돌려준다. 저장되지 않으면 적은 값을 칸에 남긴다. */
+  onSaveExpectedSeats,
   /** 연간 좌석 줄의 [좌석 추가] — 결제 권한자(`canEdit`)에게만 보인다. 안 주면 버튼이 없다. */
   onAddSeats,
   /**
@@ -753,6 +818,10 @@ export default function BillingOverviewCanvas({
    */
   usage = null,
 }) {
+  const [expectedDraft, setExpectedDraft] = useState(null);
+  const expectedSeats = nextPeriodSeats?.state !== 'open' ? 0
+    : expectedDraft == null ? nextPeriodSeats.saved : Number(expectedDraft || 0);
+  const seatPreview = nextPeriodSeats?.state === 'open' ? nextPeriodSeats.preview(expectedSeats) : null;
   const labels = mergeLabels(providedLabels);
   const hideEdit = editHidden && !canEdit;
   const EditBtn = hideEdit ? NoBtn : Btn;
@@ -1347,10 +1416,10 @@ export default function BillingOverviewCanvas({
               {suspended ? null : (
                 <div style={COL_LEFT}>
                   <span style={{ ...ROW_KEY }}>{labels.nextBillingLabel}</span>
-                  <p style={AMOUNT}>{won(sub.periodAmount)}</p>
+                  <p style={AMOUNT}>{won(seatPreview ? seatPreview.amount : sub.periodAmount)}</p>
                   <p style={TEXT_SM}>
                     {/* 청구 주기 변경 예약이면 새 주기의 1기간분 — 그날 실제로 결제할 금액 (overview §2 · PW-2475) */}
-                    {scheduled
+                    {seatPreview ? seatPreview.line : scheduled
                       ? (scheduled.interval === 'annual'
                         ? labels.nextBillingSubScheduledAnnual(sub.nextBillingAt, scheduled.seats ?? sub.seats, scheduled.seatPrice)
                         : labels.nextBillingSubScheduledMonthly(sub.nextBillingAt, scheduled.seats ?? sub.seats, scheduled.seatPrice))
@@ -1366,7 +1435,7 @@ export default function BillingOverviewCanvas({
                     <p data-testid="billing-prepaid-renewal-next-note" style={TEXT_SM}>{labels.prepaidRenewalNextNote}</p>
                   )}
                   {/* 연간 «이용 중» — 위 금액은 지금 쓰는 중 인원 예상액이라 퇴사하면 줄어 보인다. 갱신 때 다시 센다는 단서 (overview §2 «다음 청구일·예상 청구액» · pivit-work PW-3506 · David 2026-12-02 B). 해지 예약 · 청구 주기 변경 예약 · 결제 실패면 그리지 않는다. 즉시 해지·환불 처리 중 · 업그레이드 철회 보류(holding)는 갱신이 없고, 협의 약정 최소 좌석 밑이면 인원으로 다시 세지 않으므로 그리지 않는다 */}
-                  {annualSeats && sub.status === 'active' && !sub.cancelAtPeriodEnd && !scheduled && !holding && !contractUnderMin && (
+                  {annualSeats && !nextPeriodSeats && sub.status === 'active' && !sub.cancelAtPeriodEnd && !scheduled && !holding && !contractUnderMin && (
                     <p data-testid="billing-annual-next-note" style={TEXT_XS}>{labels.annualSeatsNextNote}</p>
                   )}
                   {/* 계약에 넣은 Hey, PV — 좌석 줄과 따로 (위 금액에 이미 더해져 있다 · pivit-work PW-3786 · spec-billing §2.6.3) */}
@@ -1378,7 +1447,7 @@ export default function BillingOverviewCanvas({
                   {/* 산 패키지 라인 — 같은 청구서에 붙어 함께 결제된다 (위 금액에 이미 더해져 있다 · PW-2782) */}
                   {addonNextCharge && (
                     <p data-testid="billing-addon-next-line" style={TEXT_SM}>
-                      {labels.addonNextLine(addonNextCharge.seats, addonNextCharge.unitPrice, addonNextCharge.months)}
+                      {labels.addonNextLine(seatPreview ? seatPreview.seats : addonNextCharge.seats, addonNextCharge.unitPrice, addonNextCharge.months)}
                     </p>
                   )}
                   {/* 넘어간 요금제 변경 차액 — 같은 청구서에 붙어 함께 결제된다 (위 금액에 이미 더해져 있다) */}
@@ -1434,6 +1503,14 @@ export default function BillingOverviewCanvas({
                     <p data-testid="billing-anchor-note" style={TEXT_XS}>
                       {labels.anchorNote(sub.anchorDay)}
                     </p>
+                  )}
+                  {nextPeriodSeats?.state === 'open' && (
+                    <ExpectedSeats labels={labels} data={nextPeriodSeats} seats={seatPreview.seats}
+                      draft={expectedDraft} expected={expectedSeats} canEdit={canEdit}
+                      onDraft={setExpectedDraft} onSave={onSaveExpectedSeats} />
+                  )}
+                  {nextPeriodSeats?.state === 'issued' && (
+                    <p data-testid="billing-expected-seats-issued" style={TEXT_XS}>{labels.expectedSeatsIssued(nextPeriodSeats)}</p>
                   )}
                 </div>
               )}

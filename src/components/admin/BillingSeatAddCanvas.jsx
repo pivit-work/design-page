@@ -35,20 +35,29 @@ const DEFAULT_LABELS = {
   addIncreaseAria: '좌석 한 개 늘리기',
   seatUnit: '석',
   calcLine: (q) => {
+    if (q.lastMonth) {
+      const { days, monthDays, from, to } = q.lastMonth;
+      const terms = q.parts.map((p) => `${seatNum(p.seats)}석 × ${won(p.unitPrice)} × ${days}일 ÷ ${monthDays}일`).join(' + ');
+      return `${terms}(${from} ~ ${to}) = ${won(q.subtotal)} · 부가세 ${won(q.vat)} · 합계 ${won(q.total)}`;
+    }
     const terms = q.parts.map((p) => `${seatNum(p.seats)}석 × ${won(p.unitPrice)} × ${q.months}개월`).join(' + ');
     return `${terms}(${q.startMonth}월 ~ ${q.endMonth}월) = ${won(q.subtotal)} · 부가세 ${won(q.vat)} · 합계 ${won(q.total)}`;
   },
   calcNote: (q) => `이번 달(${q.applyMonth}월)은 무료입니다. 결제가 끝나면 바로 ${seatNum(q.add)}석이 열립니다.`,
   calcNoteFirstMonth: (q) =>
     `계약 첫 달이라 이번 달(${q.applyMonth}월)부터 12개월분을 결제합니다. 결제가 끝나면 바로 ${seatNum(q.add)}석이 열립니다.`,
-  calcLastMonth: '계약 마지막 달이라 결제 없이 바로 열립니다',
+  // 계약 마지막 달 — 신청한 날부터 계약 끝까지 일할 (pivit-work PW-4175)
+  calcNoteLastMonth: (q) =>
+    `계약 마지막 달이라 오늘부터 계약 끝(${q.contractEnd})까지 ${q.lastMonth.days}일분을 일할로 결제합니다. 결제가 끝나면 바로 ${seatNum(q.add)}석이 열립니다.`,
+  renewalBilledNote: (seats) =>
+    `갱신 청구서(${seatNum(seats)}석)에는 이 좌석이 들어 있지 않습니다. 갱신일에 인원이 ${seatNum(seats)}명을 넘으면 넘은 좌석의 1년분 청구서를 보내 드립니다.`,
   calcUpdating: '계산하는 중…',
   payMethodsTitle: '결제 방법',
   methodCard: '카드 자동결제',
   methodCardDesc: (card) => (card ? `등록된 카드(${card.brand} •••• ${card.last4})로 지금 결제 · 1회 1,000만 원까지` : '카드를 등록하고 지금 결제 · 1회 1,000만 원까지'),
   methodCardOverLimit: '1회 1,000만 원까지 결제할 수 있습니다.',
   methodWire: '회사 통장 송금',
-  methodWireDesc: '청구서를 받고 7일 안에 송금 · 입금이 확인된 순간 좌석이 열립니다 · 기한이 지나면 청구서만 만료',
+  methodWireDesc: (q) => `청구서를 받고 7일 안에${q?.lastMonth ? `(늦어도 계약 끝 ${q.contractEnd}까지)` : ''} 송금 · 입금이 확인된 순간 좌석이 열립니다 · 기한이 지나면 청구서만 만료`,
   wireRecommended: '권장',
   overLimitTitle: '세금계산서를 받고 회사 통장으로 송금하시길 권합니다',
   overLimitWhy: '한 번에 결제되고 전자세금계산서가 나옵니다.',
@@ -56,6 +65,8 @@ const DEFAULT_LABELS = {
   termsTitle: '좌석 추가 결제 조건',
   terms1: (q) => `오늘 결제하는 금액은 ${q.startMonth}월부터 계약 끝(${q.contractEnd})까지의 몫입니다. 신청한 달은 무료입니다.`,
   terms1FirstMonth: (q) => `오늘 결제하는 금액은 ${q.startMonth}월부터 계약 끝(${q.contractEnd})까지의 몫입니다.`,
+  terms1LastMonth: (q) =>
+    `오늘 결제하는 금액은 오늘부터 계약 끝(${q.contractEnd})까지 ${q.lastMonth.days}일의 몫입니다. 계약 마지막 달은 일할로 계산합니다.`,
   terms2: '구매한 좌석은 계약 끝까지 줄지 않습니다. 인원이 줄면 빈 자리로 남고, 새 구성원이 추가 결제 없이 씁니다.',
   terms3: (q) => `갱신일(${q.renewOn})에 그날의 재직 · 수습 구성원 수로 다시 셉니다.`,
   terms4: '연간 약정 기간 중 해지해도 이 결제는 환불되지 않습니다(PIVIT 책임이거나 법령에 따른 해지는 예외).',
@@ -66,14 +77,12 @@ const DEFAULT_LABELS = {
   humanNote: '결제 버튼은 결제 권한자가 직접 누릅니다. AI 가 화면을 채워도 저절로 결제하지 않습니다.',
   payCard: (add, total) => `좌석 ${seatNum(add)}개 추가 · ${won(total)} 결제`,
   payWire: (add, total) => `좌석 ${seatNum(add)}개 추가 청구서 받기 · ${won(total)}`,
-  payFree: (add) => `좌석 ${seatNum(add)}개 바로 열기`,
   payProcessing: '결제하는 중…',
   payFailTitle: '결제되지 않아 좌석이 열리지 않았습니다',
   payFailKept: (purchased) => `구매한 좌석은 ${seatNum(purchased)} 그대로입니다. 다른 카드로 다시 결제하거나 회사 통장 송금을 골라 주세요.`,
   payRetry: '다시 결제',
   successTitle: (add, purchased) => `${seatNum(add)}석이 열렸습니다 · 구매한 좌석 ${seatNum(purchased)}`,
   successPaid: (total) => `결제 금액(부가세 포함) ${won(total)}`,
-  successFree: '계약 마지막 달 · 결제 없음',
   successReceipt: '카드매출전표는 청구 내역에서 봅니다.',
   successGoOverview: '구독 현황으로',
   successInvite: '구성원 초대하기',
@@ -185,18 +194,16 @@ export default function BillingSeatAddCanvas({
   const labels = { ...DEFAULT_LABELS, ...(providedLabels || {}) };
   const agreeId = useId();
   const busy = payState === 'processing';
-  const free = quote != null && quote.months === 0;
   const cardBlocked = quote?.overCardLimit === true;
   const wireOpen = quote?.wireOpen === true;
   // 고른 방법 — 카드가 막혔으면 송금(열렸을 때)이 골라진다(§2-F «1,000만 원 초과 — 권하는 상자» «처음 골라져 있다»).
   const picked = method === 'wire' && wireOpen ? 'wire' : cardBlocked ? (wireOpen ? 'wire' : null) : 'card';
-  const noMethod = !free && picked == null;
-  const wireCeoMissing = !free && picked === 'wire' && quote?.wireCeoMissing === true;
-  const blocked = busy || quoting || !quote || noMethod || wireCeoMissing || (!free && !agree);
+  const noMethod = picked == null;
+  const wireCeoMissing = picked === 'wire' && quote?.wireCeoMissing === true;
+  const blocked = busy || quoting || !quote || noMethod || wireCeoMissing || !agree;
 
   const payLabel = !quote ? labels.payCard(add, 0)
     : busy ? labels.payProcessing
-    : free ? labels.payFree(quote.add)
     : picked === 'wire' ? labels.payWire(quote.add, quote.total)
     : payState === 'fail' ? labels.payRetry
     : labels.payCard(quote.add, quote.total);
@@ -235,9 +242,9 @@ export default function BillingSeatAddCanvas({
             <span aria-hidden="true" style={SUCCESS_MARK_STYLE}><CheckGlyph size={28} /></span>
             <div style={SUCCESS_TITLE_STYLE}>{labels.successTitle(result.added, result.purchased)}</div>
             <div style={STATUS_LINE_STYLE}>
-              {result.paid > 0 ? labels.successPaid(result.paid) : labels.successFree}
+              {labels.successPaid(result.paid)}
             </div>
-            {result.paid > 0 && <div style={STATUS_LINE_STYLE}>{labels.successReceipt}</div>}
+            <div style={STATUS_LINE_STYLE}>{labels.successReceipt}</div>
             <div style={{ display: 'flex', gap: 'var(--spacing-md)', flexWrap: 'wrap', justifyContent: 'center' }}>
               <Button variant="primary" onClick={onGoOverview}>{labels.successGoOverview}</Button>
               {onInviteMembers && <Button variant="secondary" onClick={onInviteMembers}>{labels.successInvite}</Button>}
@@ -271,115 +278,116 @@ export default function BillingSeatAddCanvas({
               <Stack gap="md">
                 <div data-testid="billing-seat-add-status" style={STATUS_LINE_STYLE}>{labels.statusLine(quote)}</div>
                 <div data-testid="billing-seat-add-calc-line" aria-live="polite" style={CALC_LINE_STYLE}>
-                  {free ? labels.calcLastMonth : labels.calcLine(quote)}
+                  {labels.calcLine(quote)}
                 </div>
-                {!free && (
-                  <div data-testid="billing-seat-add-calc-note" style={CALC_NOTE_STYLE}>
-                    {quote.firstMonth ? labels.calcNoteFirstMonth(quote) : labels.calcNote(quote)}
+                <div data-testid="billing-seat-add-calc-note" style={CALC_NOTE_STYLE}>
+                  {quote.lastMonth ? labels.calcNoteLastMonth(quote)
+                    : quote.firstMonth ? labels.calcNoteFirstMonth(quote) : labels.calcNote(quote)}
+                </div>
+                {/* 송금 갱신 청구서를 이미 받은 회사 — 그 청구서의 좌석에는 지금 더하는 좌석이 없다 (pivit-work PW-4175) */}
+                {quote.renewalBilledSeats != null && (
+                  <div data-testid="billing-seat-add-renewal-billed" style={{ ...CALC_NOTE_STYLE, color: 'var(--text-warning-primary)' }}>
+                    {labels.renewalBilledNote(quote.renewalBilledSeats)}
                   </div>
                 )}
               </Stack>
             </Panel.Section>
           </Panel>
 
-          {/* ② 결제 방법 — 결제하기 화면 결제 방법 판과 같은 줄(남은 달 0 이면 결제가 없어 그리지 않는다) */}
-          {!free && (
-            <Panel testId="billing-seat-add-methods">
-              <Panel.Section title={labels.payMethodsTitle}>
-                <Stack gap="md" role="radiogroup" aria-label={labels.payMethodsTitle}>
-                  {cardBlocked && wireOpen && (
-                    <BillingNotice
-                      tone="info"
-                      icon={<InfoGlyph size={16} />}
-                      testId="billing-seat-add-recommend-wire"
-                      title={labels.overLimitTitle}
-                      lines={[labels.overLimitWhy]}
-                    />
-                  )}
-                  <div data-testid="billing-seat-add-method-card" data-blocked={cardBlocked ? 'true' : undefined}>
-                    <Radio name="seat-add-pay-method" checked={picked === 'card'} disabled={cardBlocked || busy}
-                      onChange={() => onMethodChange?.('card')}
-                      style={{ ...AGREE_ROW_STYLE, cursor: cardBlocked ? 'not-allowed' : 'pointer' }}
+          {/* ② 결제 방법 — 결제하기 화면 결제 방법 판과 같은 줄 */}
+          <Panel testId="billing-seat-add-methods">
+            <Panel.Section title={labels.payMethodsTitle}>
+              <Stack gap="md" role="radiogroup" aria-label={labels.payMethodsTitle}>
+                {cardBlocked && wireOpen && (
+                  <BillingNotice
+                    tone="info"
+                    icon={<InfoGlyph size={16} />}
+                    testId="billing-seat-add-recommend-wire"
+                    title={labels.overLimitTitle}
+                    lines={[labels.overLimitWhy]}
+                  />
+                )}
+                <div data-testid="billing-seat-add-method-card" data-blocked={cardBlocked ? 'true' : undefined}>
+                  <Radio name="seat-add-pay-method" checked={picked === 'card'} disabled={cardBlocked || busy}
+                    onChange={() => onMethodChange?.('card')}
+                    style={{ ...AGREE_ROW_STYLE, cursor: cardBlocked ? 'not-allowed' : 'pointer' }}
+                    label={(
+                      <span style={{ display: 'block', minWidth: 0 }}>
+                        <span style={cardBlocked ? METHOD_LABEL_OFF_STYLE : METHOD_LABEL_STYLE}>{labels.methodCard}</span>
+                        <span style={METHOD_DESC_STYLE}>{cardBlocked ? labels.methodCardOverLimit : labels.methodCardDesc(quote.savedCard)}</span>
+                      </span>
+                    )} />
+                </div>
+                {wireOpen && (
+                  <div data-testid="billing-seat-add-method-wire">
+                    <Radio name="seat-add-pay-method" checked={picked === 'wire'} disabled={busy}
+                      onChange={() => onMethodChange?.('wire')}
+                      style={{ ...AGREE_ROW_STYLE, cursor: 'pointer' }}
                       label={(
                         <span style={{ display: 'block', minWidth: 0 }}>
-                          <span style={cardBlocked ? METHOD_LABEL_OFF_STYLE : METHOD_LABEL_STYLE}>{labels.methodCard}</span>
-                          <span style={METHOD_DESC_STYLE}>{cardBlocked ? labels.methodCardOverLimit : labels.methodCardDesc(quote.savedCard)}</span>
+                          <span style={METHOD_LABEL_STYLE}>{labels.methodWire}</span>
+                          {cardBlocked && (
+                            <>
+                              {' '}
+                              {/* 줄 높이(24)를 물려받으면 딱지가 32px 로 커져 제목 위로 튀어나온다 — 딱지 제 높이로 가운데 맞춤 */}
+                              <span style={{ display: 'inline-flex', verticalAlign: 'middle', lineHeight: 1 }}>
+                                <StatusBadge tone="success" className="admin-pill">{labels.wireRecommended}</StatusBadge>
+                              </span>
+                            </>
+                          )}
+                          <span style={METHOD_DESC_STYLE}>{labels.methodWireDesc(quote)}</span>
                         </span>
                       )} />
                   </div>
-                  {wireOpen && (
-                    <div data-testid="billing-seat-add-method-wire">
-                      <Radio name="seat-add-pay-method" checked={picked === 'wire'} disabled={busy}
-                        onChange={() => onMethodChange?.('wire')}
-                        style={{ ...AGREE_ROW_STYLE, cursor: 'pointer' }}
-                        label={(
-                          <span style={{ display: 'block', minWidth: 0 }}>
-                            <span style={METHOD_LABEL_STYLE}>{labels.methodWire}</span>
-                            {cardBlocked && (
-                              <>
-                                {' '}
-                                {/* 줄 높이(24)를 물려받으면 딱지가 32px 로 커져 제목 위로 튀어나온다 — 딱지 제 높이로 가운데 맞춤 */}
-                                <span style={{ display: 'inline-flex', verticalAlign: 'middle', lineHeight: 1 }}>
-                                  <StatusBadge tone="success" className="admin-pill">{labels.wireRecommended}</StatusBadge>
-                                </span>
-                              </>
-                            )}
-                            <span style={METHOD_DESC_STYLE}>{labels.methodWireDesc}</span>
-                          </span>
-                        )} />
+                )}
+              </Stack>
+            </Panel.Section>
+            {picked === 'wire' && (quote.wireEmail || wireCeoMissing) && (
+              <Panel.Section testId="billing-seat-add-wire-notice">
+                <Stack gap="sm">
+                  {quote.wireEmail && <div style={METHOD_NOTE_STYLE}>{labels.wireNote(quote.wireEmail, quote.add)}</div>}
+                  {wireCeoMissing && (
+                    <div style={{ ...METHOD_NOTE_STYLE, color: 'var(--text-error-primary)' }} role="alert"
+                      data-testid="billing-seat-add-wire-ceo-missing">
+                      {labels.wireCeoMissing}{' '}
+                      <button type="button" onClick={onEditBillingInfo} style={INLINE_LINK_STYLE}>
+                        {labels.wireCeoMissingCta}
+                      </button>
                     </div>
                   )}
                 </Stack>
               </Panel.Section>
-              {picked === 'wire' && (quote.wireEmail || wireCeoMissing) && (
-                <Panel.Section testId="billing-seat-add-wire-notice">
-                  <Stack gap="sm">
-                    {quote.wireEmail && <div style={METHOD_NOTE_STYLE}>{labels.wireNote(quote.wireEmail, quote.add)}</div>}
-                    {wireCeoMissing && (
-                      <div style={{ ...METHOD_NOTE_STYLE, color: 'var(--text-error-primary)' }} role="alert"
-                        data-testid="billing-seat-add-wire-ceo-missing">
-                        {labels.wireCeoMissing}{' '}
-                        <button type="button" onClick={onEditBillingInfo} style={INLINE_LINK_STYLE}>
-                          {labels.wireCeoMissingCta}
-                        </button>
-                      </div>
-                    )}
-                  </Stack>
-                </Panel.Section>
-              )}
-            </Panel>
-          )}
+            )}
+          </Panel>
 
-          {/* ③ 좌석 추가 결제 조건 + 해지·환불 동의 — 결제하기 요약 블록과 같은 점 목록 · 동의 줄(남은 달 0 이면 없음) */}
-          {!free && (
-            <Panel testId="billing-seat-add-terms">
-              <Panel.Section title={labels.termsTitle}>
-                <Stack gap="lg">
-                  <ul data-testid="billing-seat-add-terms-list" style={TERMS_LIST_STYLE}>
-                    <li>{quote.firstMonth ? labels.terms1FirstMonth(quote) : labels.terms1(quote)}</li>
-                    <li>{labels.terms2}</li>
-                    <li>{labels.terms3(quote)}</li>
-                    <li>
-                      {labels.terms4}{' '}
-                      <button type="button" onClick={onViewRefundPolicy} style={INLINE_LINK_STYLE}
-                        data-testid="billing-seat-add-view-refund">
-                        {labels.viewRefundPolicy}
-                      </button>
-                    </li>
-                  </ul>
-                  <div style={AGREE_ROW_STYLE}>
-                    <Checkbox id={agreeId} checked={agree} disabled={busy}
-                      data-testid="billing-seat-add-agree"
-                      onChange={(e) => onAgreeChange?.(e.target.checked)}
-                      style={{ marginTop: 'var(--spacing-xxs)' }} />
-                    <label htmlFor={agreeId} style={{ fontSize: 13, color: 'var(--text-primary)', lineHeight: 1.6, cursor: 'pointer' }}>
-                      <b>{labels.agreeRefundStrong}</b>{labels.agreeRefund.slice(labels.agreeRefundStrong.length)}
-                    </label>
-                  </div>
-                </Stack>
-              </Panel.Section>
-            </Panel>
-          )}
+          {/* ③ 좌석 추가 결제 조건 + 해지·환불 동의 — 결제하기 요약 블록과 같은 점 목록 · 동의 줄 */}
+          <Panel testId="billing-seat-add-terms">
+            <Panel.Section title={labels.termsTitle}>
+              <Stack gap="lg">
+                <ul data-testid="billing-seat-add-terms-list" style={TERMS_LIST_STYLE}>
+                  <li>{quote.lastMonth ? labels.terms1LastMonth(quote) : quote.firstMonth ? labels.terms1FirstMonth(quote) : labels.terms1(quote)}</li>
+                  <li>{labels.terms2}</li>
+                  <li>{labels.terms3(quote)}</li>
+                  <li>
+                    {labels.terms4}{' '}
+                    <button type="button" onClick={onViewRefundPolicy} style={INLINE_LINK_STYLE}
+                      data-testid="billing-seat-add-view-refund">
+                      {labels.viewRefundPolicy}
+                    </button>
+                  </li>
+                </ul>
+                <div style={AGREE_ROW_STYLE}>
+                  <Checkbox id={agreeId} checked={agree} disabled={busy}
+                    data-testid="billing-seat-add-agree"
+                    onChange={(e) => onAgreeChange?.(e.target.checked)}
+                    style={{ marginTop: 'var(--spacing-xxs)' }} />
+                  <label htmlFor={agreeId} style={{ fontSize: 13, color: 'var(--text-primary)', lineHeight: 1.6, cursor: 'pointer' }}>
+                    <b>{labels.agreeRefundStrong}</b>{labels.agreeRefund.slice(labels.agreeRefundStrong.length)}
+                  </label>
+                </div>
+              </Stack>
+            </Panel.Section>
+          </Panel>
 
           {payState === 'fail' && (
             <BillingNotice
@@ -403,7 +411,7 @@ export default function BillingSeatAddCanvas({
             </Button>
             {/* 동의만 남았을 때만 «동의해 주세요»(주황 · 따로 한 줄) — 다른 까닭으로 버튼이 꺼졌으면 풀어도 못 누르니 숨긴다
                 (BillingCheckoutCanvas PAY_HINT_STYLE · pivit-work PW-3259 와 같은 규칙) */}
-            {!free && !agree && payState === 'idle' && quote && !quoting && !noMethod && !wireCeoMissing && (
+            {!agree && payState === 'idle' && quote && !quoting && !noMethod && !wireCeoMissing && (
               <div data-testid="billing-seat-add-agree-hint" style={PAY_HINT_STYLE}>{labels.agreeRefundHint}</div>
             )}
             <div data-testid="billing-seat-add-pay-note" style={PAY_NOTE_STYLE}>

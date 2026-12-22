@@ -132,7 +132,7 @@ const DEFAULT_LABELS = {
   // 아래 문장은 기획 화면 billing-app.jsx CheckoutScreen 의 manualPay · depositPay 갈래 글자 그대로(3344~3455행)
   wireBillNotice: (renewDays) => `갱신일 ${renewDays}일 전에 청구서를 보내 드립니다.`,
   intervalNoteWire: (renewDays) => `1년분을 선결제하며, 갱신일 ${renewDays}일 전에 청구서를 보내 드립니다.`,
-  seatBasisNoteWire: '금액은 청구서를 낸 날의 활성 구성원 수로 산정하고, 낸 뒤에는 금액이 바뀌지 않습니다.',
+  seatBasisNoteWire: '금액은 청구서를 내기 전 구성원 수에 알려 주신 예상 증가 인원을 더해 산정하고, 낸 뒤에는 금액이 바뀌지 않습니다.',
   anchorNoteWire: (
     <>입금이 확인된 날이 <b style={{ color: T.text }}>청구 기준일</b>이 되며, 이후 매년 같은 날에 갱신됩니다(갱신 때마다 다시 결제).</>
   ),
@@ -143,7 +143,7 @@ const DEFAULT_LABELS = {
   termsChargePlanChangeWire: (total, date, renewDays) =>
     `입금이 확인되면 차액 ${won(total)}이 반영되고 새 요금제로 바뀝니다. 다음 청구일(${date})부터 새 요금제 금액으로 청구됩니다. 갱신일 ${renewDays}일 전에 청구서를 보내 드립니다.`,
   planChangeWireLead: (total) => `입금이 확인되면 차액 ${won(total)}이 반영되고 새 요금제로 바뀝니다. `,
-  termsAmountWire: '매 결제 금액은 청구서를 낸 날의 활성 구성원 수 × 좌석 단가이고, 낸 뒤에는 금액이 바뀌지 않습니다.',
+  termsAmountWire: '매 결제 금액은 (청구서를 내기 전 구성원 수 + 알려 주신 예상 증가 인원) × 좌석 단가이고, 낸 뒤에는 금액이 바뀌지 않습니다.',
   termsFirstCycleWire: '첫 결제 주기 안에 구성원이 늘면 남은 기간분을 매월 한 번 모아 청구합니다(카드를 등록하시면 바로 결제).',
   termsNoticeWire: (renewDays) => `갱신 30일 전에 안내하고, ${renewDays}일 전에 청구서를 보내 드립니다.`,
   pendingDepositTitle: '입금을 기다리는 청구서가 있습니다',
