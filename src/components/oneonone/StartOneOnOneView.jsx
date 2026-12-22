@@ -1236,7 +1236,7 @@ export default function StartOneOnOneView({
             /* 🔴 준비도(0/4) 분기보다 **위**에 있어야 한다 (policy §5.8.3). 준비도는 이
                화면에서 채울 수 있지만 이 잠금은 다른 화면에서 끝내고 와야 풀리므로,
                지금 무엇을 해야 하는지를 버튼이 말한다. */
-            <Tooltip content={startLockedTitle ?? undefined}>
+            <Tooltip content={startLockedTitle ?? undefined} className="is-block">
               <button
                 type="button"
                 className="ono-add-modal-btn ono-start-footer-disabled"

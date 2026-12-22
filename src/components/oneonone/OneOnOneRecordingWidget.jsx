@@ -216,7 +216,7 @@ export default function OneOnOneRecordingWidget({
             <span>{notice}</span>
             <div className="ono-start-rec-notice-actions">
               {onStart && (
-                <Tooltip content={startDisabled ? startDisabledTitle : undefined}>
+                <Tooltip content={startDisabled ? startDisabledTitle : undefined} className="is-block">
                   <button
                     type="button"
                     className="ono-start-rec-restart"

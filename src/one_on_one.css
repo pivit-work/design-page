@@ -1848,6 +1848,10 @@ button.ono-add-modal-input { cursor: pointer; }
   align-items: center;
   gap: 6px;
 }
+/* 말풍선이 버튼을 한 겹 감싸므로(Tooltip) 칸을 채우는 몫을 감싼 쪽도 받는다 — 없으면 버튼이 글 폭으로 준다. */
+.ono-start-rec-notice-actions > .dp-tip-wrap {
+  flex: 1;
+}
 /* 다시 시작은 「녹음 시작」과 같은 동작이라 같은 붉은 계열을 쓴다 — 종료 버튼과
    같은 토큰이되 안내 줄 안에 들어가야 해서 크기만 줄인다. */
 .ono-start-rec-restart {
@@ -1964,6 +1968,11 @@ button.ono-add-modal-input { cursor: pointer; }
   padding: 24px 48px 48px;
   border-top: 1px solid var(--colors-border-borderTertiary);
   box-sizing: border-box;
+}
+/* 잠긴 시작 버튼은 말풍선이 한 겹 감싼다 — 감싼 쪽이 `.ono-add-modal-btn` 과 같은 몫을 받아야
+   안 잠긴 버튼과 폭이 같다. 버튼은 안쪽 여백만큼 더 차지하므로 그만큼 더한다. */
+.ono-start-view-footer > .dp-tip-wrap {
+  flex: 1 0 calc(var(--spacing-xl) * 2);
 }
 .ono-start-modal-title {
   margin: 0;
