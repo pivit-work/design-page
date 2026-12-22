@@ -63,6 +63,11 @@
    글만 있는 창은 위 규칙 그대로라 본문 폭이 바뀌지 않는다. */
 /* 대신 본문이 X 아래(위 12 + 높이 44 = 56) 밑에서 시작하도록 제목과 본문 사이를 줄 간격 12 로 띄운다 — 24 + 제목 24 + 12 = 60.
    2 그대로면 본문 첫 줄(«영향 구성원 N명 …»)이 X 왼쪽 아래 귀퉁이에 닿았다. */
+/* 버튼 셋의 글이 400 폭에서 두 줄로 꺾이는 창 — 위와 같은 앱 창 폭. ConfirmModal `wide` 를 켠 창만 (pivit-work PW-4139 · 퇴사 취소 경고 창) */
+.pw-confirm-modal.is-wide {
+  max-width: 560px;
+}
+
 .pw-confirm-modal:has(table) .pw-confirm-header {
   padding-right: var(--spacing-3xl);
   gap: var(--spacing-lg);

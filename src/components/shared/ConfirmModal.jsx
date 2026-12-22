@@ -46,6 +46,7 @@ import { createPortal } from 'react-dom';
  *   choices                본문이 고르기(라디오 칸 무리 + 안내 한 줄)인 창 — 제목 아래 16 을 띄우고 본문은 창 폭 전체를 쓴다
  *                          (닫기 X 자리는 제목 줄에만). 기본 창은 본문을 «제목 아래 설명 한 줄»로 여겨 제목 바로 밑(2)에
  *                          붙이고 X 자리 64 를 비워, 고르기 세 줄이 제목에 붙고 안내가 좁게 꺾였다 (pivit-work PW-2997 · 반복 일정 수정)
+ *   wide                   앱 창 폭(560 · 표가 든 창과 같은 값) — 버튼 셋의 글이 400 폭에선 두 줄로 꺾이는 창만 켠다 (pivit-work PW-4139 «재직으로 되돌리기»)
  *   zIndex                 막의 겹침 순서 (기본은 CSS 값)
  *   testId                 창의 data-testid (기본 'confirm-dialog')
  *   cancelTestId, confirmTestId  두 버튼의 data-testid (기본 'confirm-dialog-cancel' · 'confirm-dialog-confirm').
@@ -73,6 +74,7 @@ export default function ConfirmModal({
   closeOnEscape = true,
   hideClose = false,
   choices = false,
+  wide = false,
   zIndex,
   testId = 'confirm-dialog',
   cancelTestId = 'confirm-dialog-cancel',
@@ -175,7 +177,7 @@ export default function ConfirmModal({
       data-testid="confirm-dialog-overlay"
     >
       <div
-        className={choices ? 'pw-confirm-modal is-choices' : 'pw-confirm-modal'}
+        className={`pw-confirm-modal${choices ? ' is-choices' : ''}${wide ? ' is-wide' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={typeof title === 'string' ? title : undefined}

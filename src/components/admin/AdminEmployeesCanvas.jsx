@@ -9128,7 +9128,8 @@ function EmployeesEditPanel({
               «근태·휴가» 연결에 실어 보낸다. 읽기 · 수정 모두 같은 모습이고 고치기 · 지우기는 패널 [저장]과 따로 바로 저장된다. */}
           {page && memberId && memberLeave?.absences && (
             <MemberAbsenceHistorySection
-              key={memberId}
+              // 바로 아래 «퇴사 사유» 칸도 같은 사람 번호를 키로 써서 겹쳤다 — 칸마다 앞말을 붙인다 (pivit-work PW-4139)
+              key={`absence-${memberId}`}
               // 패널 [저장]으로 재직 상태 · 휴직 칸이 바뀌면 다시 읽는다(«재직»으로 되돌린 뒤 같은 화면에서 줄이 맞게 · TC-ADM-884).
               // 인사 정보를 불러오기 전(null)에는 두 번 읽지 않게 null
               reloadKey={identity ? [member?.employmentStatus, identity.leaveStartDate, identity.leaveEndDate, identity.leaveOfAbsenceReason].join('|') : null}
@@ -9145,7 +9146,7 @@ function EmployeesEditPanel({
 
           {offboardingReason && member.employmentStatus === 'terminated' && (
             <OffboardingReasonSection
-              key={member.id}
+              key={`offboarding-reason-${member.id}`}
               state={offboardingReason.stateOf?.(member.id)}
               typeOnly={Boolean(offboardingReason.typeOnly)}
               onReveal={() => offboardingReason.onReveal(member.id)}
