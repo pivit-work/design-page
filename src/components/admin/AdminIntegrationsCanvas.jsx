@@ -541,6 +541,12 @@ function AppCard({ card, labels, baseUrl, onConnect, onDisconnect, onReconnect, 
             {labels.actions.reconnect}
           </Button>
         )}
+        {/* 호스트가 고른 오류(pivit-work PW-4078 Figma «등록한 곳을 모두 못 봄»)는 설정 창에서 나쁜 링크를 뺄 수 있게 [설정]도 */}
+        {isError && card.settingsOnError && (
+          <Button variant="secondary" size="sm" className="intg-btn" onClick={() => onOpenSettings(app)}>
+            {labels.actions.settings}
+          </Button>
+        )}
         {/* 기획서 AppCard 오류 상태 Slack [권한 관리] — 설정 창이 없는 상태에서도 소유자 화면으로 간다 (admin-app.jsx 20992) */}
         {isError && app === 'slack' && onOpenOwner && (
           <Button variant="secondary" size="sm" className="intg-btn" onClick={onOpenOwner} data-testid="intg-open-owner-from-card">

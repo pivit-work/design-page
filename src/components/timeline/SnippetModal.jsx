@@ -306,7 +306,7 @@ function SnippetTextField({ readOnly, value, className, ariaLabel, listContinue 
 //   때문이다.
 //
 // 활동 초안 (PW-1154 · 기획서 daily-snippet §6.0, 작성 화면 정책서 §5-A) — 모두 optional:
-//   onAiDraft?: () => Promise<{ linked?: {jira, github}, activityCount: number,
+//   onAiDraft?: () => Promise<{ linked?: {jira, github, figma?}, activityCount: number,
 //                                draft: {summary?, tags?, what?, why?, values?, highlights?, lowlights?} } | null>
 //     「오늘 활동으로 초안 채우기」 버튼. 없으면 버튼·안내가 통째로 안 보인다(종전 화면 그대로).
 //     응답 draft 의 칸 가운데 **비어 있거나 아직 노란 칸**에만 넣고 그 칸을 노란(미확인)으로 표시한다.
@@ -314,7 +314,7 @@ function SnippetTextField({ readOnly, value, className, ariaLabel, listContinue 
 //     null 을 돌려주면 호스트가 이미 처리한 것(예: 체험 AI 소진 안내)으로 보고 아무것도 바꾸지 않는다.
 //     던지면 버튼 아래에 실패 문구를 띄운다.
 //   aiDraftLinked?: boolean — false 면 버튼 대신 계정 연결 안내를 띄운다. 모르면(undefined) 버튼을
-//     두고, 누른 뒤 응답 linked 가 둘 다 false 면 안내로 바꾼다.
+//     두고, 누른 뒤 응답 linked 가 모두 false 면 안내로 바꾼다.
 //   onOpenAccountLinks?: () => void — 안내의 「내 설정으로 →」.
 //   aiNotice?: { at: 'draft' | 'summary' | 'tags', content: ReactNode } | null
 //     호스트가 그 AI 버튼 자리에 띄우는 안내(체험 AI 소진 등). 한 번에 하나.
@@ -568,7 +568,8 @@ export default function SnippetModal({
     try {
       const result = await onAiDraft();
       if (!result) return;
-      if (result.linked && !result.linked.jira && !result.linked.github) {
+      // 이은 곳이 하나도 없을 때만 안내 — jira · github · figma 어느 것이든 이어졌으면 채운다(PW-4078)
+      if (result.linked && !Object.values(result.linked).some(Boolean)) {
         setLinkedFromDraft(false);
         return;
       }
