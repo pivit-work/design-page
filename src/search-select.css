@@ -104,8 +104,8 @@
 /* 이름과 보조 글이 한 줄에 다 안 들어가면 보조 글이 다음 줄로 내려간다 — 한 줄에 두면 긴 보조 글이 이름을 글자 단위로 꺾는다(pivit-work PW-1546) */
 .dp-search-select-item:has(> .dp-search-select-item-sub) { flex-wrap: wrap; row-gap: 0; }
 .dp-search-select-item:has(> .dp-search-select-item-sub) > .dp-search-select-item-label { flex: 1 1 auto; }
-/* 고른 표시는 줄바꿈에서 빼고 오른쪽에 자리(여백 10 + 표시 15 + 간격 8)를 비운다 — 흐름에 두면 표시만 혼자 다음 줄로 떨어진다 */
-.dp-search-select-item:has(> .dp-search-select-item-sub):has(> .dp-search-select-item-check) { position: relative; padding-right: 33px; }
+/* 고른 표시는 줄바꿈에서 빼고 오른쪽에 자리(표시 15 와 앞뒤 여백)를 비운다 — 흐름에 두면 표시만 혼자 다음 줄로 떨어진다 */
+.dp-search-select-item:has(> .dp-search-select-item-sub):has(> .dp-search-select-item-check) { position: relative; padding-right: var(--spacing-4xl); }
 .dp-search-select-item:has(> .dp-search-select-item-sub) > .dp-search-select-item-check { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
 .dp-search-select-group {
   padding: 8px 10px 4px;
