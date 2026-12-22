@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { FormModal } from '../frames/index.js';
 import TextInput from '../shared/TextInput.jsx';
 import { FieldError } from '../shared/FormField.jsx';
@@ -23,8 +23,12 @@ export default function AdminIntegrationsSourceList({ field, items, onChange, on
   const [error, setError] = useState('');
   const [checking, setChecking] = useState(false);
   const errorId = `intg-sources-error-${useId().replace(/:/g, '')}`;
-  const list = Array.isArray(items) ? items : [];
+  const list = useMemo(() => (Array.isArray(items) ? items : []), [items]);
   const link = url.trim();
+  const latestList = useRef(list);
+  useEffect(() => {
+    latestList.current = list;
+  }, [list]);
 
   const add = async () => {
     if (!link || checking || !onCheck) return;
@@ -32,8 +36,8 @@ export default function AdminIntegrationsSourceList({ field, items, onChange, on
     try {
       const res = await onCheck(link, list);
       if (res && res.item) {
-        onChange([...list, res.item]);
-        setUrl('');
+        onChange([...latestList.current, res.item]);
+        setUrl((typed) => (typed.trim() === link ? '' : typed));
         setError('');
       } else if (res && res.error) {
         setError(res.error);
