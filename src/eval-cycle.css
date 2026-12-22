@@ -1457,6 +1457,14 @@ body:has(.evnav-shell) .tl-modal-overlay {
   opacity: 0.5;
   cursor: not-allowed;
 }
+/* PW-4110 — 마감이 지난 단계는 시작만 잠긴다. 잠긴 날짜 칸도 옆 시각 칸처럼 흐리게 — 고칠 수 있는 종료 칸과 갈린다. */
+.evc-sched-dt .evc-date-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.evc-sched-date-wrap:has(> .evc-date-btn:disabled) > .evc-field-lead-icon {
+  opacity: 0.5;
+}
 .evc-sched-tpl {
   margin-top: 10px;
   padding-top: 10px;

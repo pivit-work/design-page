@@ -3497,6 +3497,7 @@ export default function EvalCycleWizard({
    * 안 넘기면 종전대로 끝난 단계 칸을 모두 잠근다.
    */
   pastPhaseEndExtendable = false,
+  pastEndRejected = null,
   /**
    * PW-2078 — 오픈한 사이클에서 «이미 시작했거나 끝난» 단계 id 목록(정책 §5.2.1-A «고정 단계»).
    * 판정은 소비 측이 서버와 같은 기준(시작 시각 도래 · 사이클이 그 단계 이상 진행)으로 해서 넘긴다.
@@ -4241,7 +4242,15 @@ export default function EvalCycleWizard({
       ? { ...initial, end: schedule[id].end }
       : initial;
   };
+  // [PW-4110] 저장 사이 시간이 지나 서버가 «지금 이후로만»으로 거절한 단계 — 그 종료 칸 아래에 적는다.
+  const [serverPastEndId, setServerPastEndId] = useState(null);
+  const [seenPastEndRejected, setSeenPastEndRejected] = useState(null);
+  if (seenPastEndRejected !== pastEndRejected) {
+    setSeenPastEndRejected(pastEndRejected);
+    setServerPastEndId(pastEndRejected?.phaseId ?? null);
+  }
   const schedPastEndBad = (id) => {
+    if (serverPastEndId && serverPastEndId === id) return true;
     if (!pastPhaseEndExtendable || !isDonePhase(id) || !scheduleDirty.includes(id)) return false;
     const end = doneValueOf(id)?.end ?? '';
     if (end === (initialSeq.schedule[id]?.end ?? '')) return false;
@@ -4344,6 +4353,7 @@ export default function EvalCycleWizard({
     setSeededSchedule((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : prev));
   };
   const updateSchedule = (id, field, value) => {
+    if (serverPastEndId === id) setServerPastEndId(null);
     markScheduleDirty(id);
     const nextSlot = { ...scheduleOf(id), [field]: value };
     setSchedule((s) => ({ ...s, [id]: nextSlot }));

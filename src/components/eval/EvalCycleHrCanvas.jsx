@@ -40,7 +40,7 @@ import LoadingState from '../shared/LoadingState.jsx';
  * `YYYY-MM-DDTHH:MM` 한 덩어리로 주고받는다.
  */
 const SCHED_DEFAULT_TIME = { start: '09:00', end: '18:00' };
-function SchedDateTime({ value, field, min, onChange, dateLabel, timeLabel, testId, disabled = false }) {
+function SchedDateTime({ value, field, min, onChange, dateLabel, timeLabel, testId, disabled = false, invalid = false }) {
   const v = String(value || '');
   const date = v.slice(0, 10);
   const time = v.length >= 16 ? v.slice(11, 16) : '';
@@ -54,6 +54,7 @@ function SchedDateTime({ value, field, min, onChange, dateLabel, timeLabel, test
         aria-label={dateLabel}
         data-testid={testId}
         disabled={disabled || undefined}
+        invalid={invalid || undefined}
       />
       <TimeInput
         className="evc-input evc-time-input"
@@ -1312,6 +1313,7 @@ function ScheduleEditModal({
                       timeLabel={L.endTime}
                       testId={`evc-sched-end-${id}`}
                       disabled={done && !pastPhaseEndExtendable}
+                      invalid={pastEndBad(id)}
                     />
                     <span
                       className="evc-sched-stamp is-end"
@@ -1320,13 +1322,13 @@ function ScheduleEditModal({
                       <span className="evc-sched-stamp-tag">{L.scheduleStampEnd}</span>
                       {stampScheduleInputLine(rows[id]?.end, L)}
                     </span>
-                    {pastEndBad(id) && L.schedulePastEndNotFuture && (
-                      <FieldError data-testid={`evc-sched-modal-past-end-${id}`}>
-                        {L.schedulePastEndNotFuture}
-                      </FieldError>
-                    )}
                   </label>
                 </div>
+                {pastEndBad(id) && L.schedulePastEndNotFuture && (
+                  <FieldError data-testid={`evc-sched-modal-past-end-${id}`}>
+                    {L.schedulePastEndNotFuture}
+                  </FieldError>
+                )}
                 {bad && <div className="evc-sched-modal-err">{L.editScheduleOrderErr}</div>}
                 {done && (
                   <div
