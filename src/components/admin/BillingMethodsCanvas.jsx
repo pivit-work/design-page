@@ -223,6 +223,8 @@ export default function BillingMethodsCanvas({
   loading = false,
   addState = 'idle',
   canEdit = true,
+  /** 고칠 수 없는 사람에게 «접근 권한이 없습니다» 대신 목록을 읽게 하고 실행 버튼은 세우지 않는다 (pivit-work PW-3583 «대표 보기») */
+  readOnly = false,
   labels: providedLabels,
   onAddCard,
   onSetDefault,
@@ -256,7 +258,7 @@ export default function BillingMethodsCanvas({
   };
 
   // 권한 없음 — 빨간 상태 띠 하나(시안 공통 «빨강 상태 상자 → 상태 띠»)
-  if (!canEdit) {
+  if (!canEdit && !readOnly) {
     return (
       <BillingPage width={BILLING_PAGE_WIDTH.methods}>
         <BillingNotice tone="bad" icon={<AlertTriangleGlyph size={16} />} title={labels.noPermTitle} lines={[labels.noPermDesc]} />
@@ -273,7 +275,7 @@ export default function BillingMethodsCanvas({
         <BillingPageHead
           title={labels.pageTitle}
           description={[labels.pageSubtitle]}
-          actions={<Btn onClick={onAddCard} disabled={addBusy}>{labels.addCard}</Btn>}
+          actions={canEdit ? <Btn onClick={onAddCard} disabled={addBusy}>{labels.addCard}</Btn> : null}
         />
 
         {/* past_due 결제 실패 띠 — 머리 / 설명 / «결제 미완료 시 …» 흐림 (시안 ㉚) */}
@@ -311,8 +313,8 @@ export default function BillingMethodsCanvas({
             <div style={EMPTY_STYLE}>
               <div style={EMPTY_ICON_STYLE}><CreditCardGlyph size={40} /></div>
               <div style={EMPTY_TITLE_STYLE}>{labels.emptyTitle}</div>
-              <div style={EMPTY_DESC_STYLE}>{labels.emptyDesc}</div>
-              <Btn onClick={onAddCard} disabled={addBusy}>{labels.emptyAddCard}</Btn>
+              {canEdit && <div style={EMPTY_DESC_STYLE}>{labels.emptyDesc}</div>}
+              {canEdit && <Btn onClick={onAddCard} disabled={addBusy}>{labels.emptyAddCard}</Btn>}
             </div>
           </Panel>
         ) : (
@@ -341,23 +343,25 @@ export default function BillingMethodsCanvas({
                       )}
                       {/* [삭제]가 꺼진 까닭 — 마우스를 올리지 않아도 줄 안에서 읽힌다(툴팁은 그대로). 유효기간 줄과 같은 12/18 흐린 글
                           (pivit-work PW-3159 · screen-billing-methods §4 «[삭제] 버튼(차단 상태) … + 카드 내 인라인 안내 텍스트») */}
-                      {blockDelete && (
+                      {canEdit && blockDelete && (
                         <div data-testid="billing-method-delete-blocked-hint" style={ROW_HINT_STYLE}>{labels.deleteBlockedTitle}</div>
                       )}
                     </div>
 
                     {/* 줄 버튼 — 작게 */}
-                    <div style={ROW_ACTIONS_STYLE}>
-                      {!card.isDefault && !expired && (
-                        <Btn kind="secondary" size="sm" onClick={() => onSetDefault?.(card.id)}>{labels.setDefault}</Btn>
-                      )}
-                      <Btn kind="danger" size="sm"
-                        onClick={() => setDeleteTarget(card.id)}
-                        disabled={blockDelete}
-                        title={blockDelete ? labels.deleteBlockedTitle : undefined}>
-                        {labels.deleteCard}
-                      </Btn>
-                    </div>
+                    {canEdit && (
+                      <div style={ROW_ACTIONS_STYLE}>
+                        {!card.isDefault && !expired && (
+                          <Btn kind="secondary" size="sm" onClick={() => onSetDefault?.(card.id)}>{labels.setDefault}</Btn>
+                        )}
+                        <Btn kind="danger" size="sm"
+                          onClick={() => setDeleteTarget(card.id)}
+                          disabled={blockDelete}
+                          title={blockDelete ? labels.deleteBlockedTitle : undefined}>
+                          {labels.deleteCard}
+                        </Btn>
+                      </div>
+                    )}
                   </li>
                 );
               })}
@@ -374,12 +378,14 @@ export default function BillingMethodsCanvas({
                 <div style={ROW_NAME_STYLE}>{regularMethod.label}</div>
                 <div style={ROW_HINT_STYLE}>{[regularMethod.nextBillingLabel, regularMethod.desc].filter(Boolean).join(' · ')}</div>
               </div>
-              <div style={ROW_ACTIONS_STYLE}>
-                <Btn kind="secondary" size="sm" onClick={regularMethod.onChange} disabled={!canEdit}
-                  data-testid="billing-methods-regular-change">
-                  {labels.regularChange}
-                </Btn>
-              </div>
+              {canEdit && (
+                <div style={ROW_ACTIONS_STYLE}>
+                  <Btn kind="secondary" size="sm" onClick={regularMethod.onChange}
+                    data-testid="billing-methods-regular-change">
+                    {labels.regularChange}
+                  </Btn>
+                </div>
+              )}
             </div>
           </Panel>
         )}

@@ -230,6 +230,8 @@ export default function BillingSettingsCanvas({
   stepsHelp,
   profile = null,
   role = 'owner',
+  /** 고칠 수 없는 사람에게 «접근 권한이 없습니다» 대신 값을 잠긴 칸으로 보이고 저장 줄은 세우지 않는다 (pivit-work PW-3583 «대표 보기») */
+  readOnly = false,
   // 결제 진행 모드 (PW-2110) — 결제 도중 들어왔다. 저장 영역의 주 버튼이 «저장 + 결제로 이어 가기»가 된다.
   fromCheckout = false,
   // 결제 진행 모드의 결제 대상 { planLabel, intervalLabel, seats } — null 이면 사라졌다(30분 경과 등).
@@ -465,7 +467,7 @@ export default function BillingSettingsCanvas({
       )}
 
       {/* 권한 없음 — hr_admin 등은 청구 정보를 조회조차 할 수 없음. 폼/데이터 미렌더 */}
-      {!canEdit ? (
+      {!canEdit && !readOnly ? (
         <BillingNotice tone="bad" icon={<AlertTriangleGlyph size={16} />} title={labels.noPermTitle} lines={[labels.noPermDesc]} />
       ) : (
         <>
@@ -489,7 +491,7 @@ export default function BillingSettingsCanvas({
           </Panel>
 
           {/* 저장 줄 — 판 아래 바탕 없는 한 줄 · 버튼 오른쪽 (시안 ㊹) */}
-          {flowMode ? (
+          {!canEdit ? null : flowMode ? (
             /* 결제 진행 모드 (PW-2110) · 카드 등록 진행 모드 (PW-2111) — 버튼 하나가 «저장 + 다음 단계»를 맡는다 */
             <SaveBar
               testId="billing-settings-save-bar"
