@@ -21144,6 +21144,11 @@ button.evm-ai-source {
   border-color: var(--border-secondary);
   color: var(--text-tertiary);
 }
+/* PW-4110 — 응답을 기다리는 [평가 재개](aria-busy)는 꺼진 단추가 아니다 — 초록 바탕의 흰 글자·도는 표시를 그대로 둔다 */
+.evmg-root .evmon-controls .evc-btn.is-primary:disabled[aria-busy] {
+  border-color: transparent;
+  color: var(--text-primary-on-brand);
+}
 /* 전체 완료율 — 큰 숫자 + 막대, 아래 구분선 뒤 «단계별 진행» */
 .evmg-root .evmon-completion {
   margin: 0;
