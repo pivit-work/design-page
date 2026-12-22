@@ -43,6 +43,7 @@ const DEFAULT_LABELS = {
   colFirst: '1차 제출',
   // [pivit-work PW-2784 물음 6] 내가 «겸직 조직장» 칸으로 평가한 팀원 — 이름 옆 무채색 꼬리표.
   concurrentTag: '겸직',
+  colConcurrent: '겸직 조직장 제출',
   colCommittee: '위원회 확정',
   colAdjust: '조정',
   moreRows: '{n}건 더 보기',
@@ -212,7 +213,13 @@ export default function EvalCycleTeamCalibrationCanvas({
   }
 
   const changed = rows.filter((r) => r.changed);
-  const unchanged = rows.filter((r) => !r.changed);
+  const unchangedAll = rows.filter((r) => !r.changed);
+  const unchanged = [...unchangedAll.filter((r) => !r.concurrent), ...unchangedAll.filter((r) => r.concurrent)];
+  const shownUnchanged = unchanged.slice(0, shown);
+  const unchangedGroups = [
+    { label: L.colFirst, rows: shownUnchanged.filter((r) => !r.concurrent) },
+    { label: L.colConcurrent, rows: shownUnchanged.filter((r) => r.concurrent) },
+  ].filter((group) => group.rows.length > 0);
 
   const appealStatus = (appeal) =>
     // 수용 = 성공(초록) · 반려 = 주의(주황) · 접수됨·재검토 중 = 진행(파랑).
@@ -261,7 +268,7 @@ export default function EvalCycleTeamCalibrationCanvas({
               <div className="evtcal-case-head">
                 <Person row={r} L={L} />
                 <span className="evtcx-flow evtcal-case-flow">
-                  <span className="evtcx-dim evtcx-xs">{L.colFirst}</span>
+                  <span className="evtcx-dim evtcx-xs">{r.concurrent ? L.colConcurrent : L.colFirst}</span>
                   {grade(r.managerGradeKey)}
                   <ArrowRightGlyph size={14} />
                   <span className="evtcx-dim evtcx-xs">{L.colCommittee}</span>
@@ -365,28 +372,30 @@ export default function EvalCycleTeamCalibrationCanvas({
         {unchanged.length > 0 && (
           <div data-testid="evtcal-table">
             {/* 표 틀은 공용 RosterTable(check:roster-tables). 열 폭(등급 140 · 결과 120)은 머리 칸 width 로 */}
-            <RosterTable fixed scroll="none" tableClassName="evtcal-tbl">
-              <RosterTable.Head>
-                <RosterTable.HeadCell>{L.colMember}</RosterTable.HeadCell>
-                <RosterTable.HeadCell width={140}>{L.colFirst}</RosterTable.HeadCell>
-                <RosterTable.HeadCell width={140}>{L.colCommittee}</RosterTable.HeadCell>
-                <RosterTable.HeadCell width={120} aria-label={L.colAdjust} />
-              </RosterTable.Head>
-              <RosterTable.Body>
-                {unchanged.slice(0, shown).map((r) => (
-                  <RosterTable.Row key={r.memberId} data-testid="evtcal-row">
-                    <RosterTable.Cell>
-                      <Person row={r} L={L} />
-                    </RosterTable.Cell>
-                    <RosterTable.Cell>{grade(r.managerGradeKey)}</RosterTable.Cell>
-                    <RosterTable.Cell>{grade(r.committeeGradeKey)}</RosterTable.Cell>
-                    <RosterTable.Cell>
-                      <span className="evtcx-dim evtcx-xs">{L.noChange}</span>
-                    </RosterTable.Cell>
-                  </RosterTable.Row>
-                ))}
-              </RosterTable.Body>
-            </RosterTable>
+            {unchangedGroups.map((group) => (
+              <RosterTable key={group.label} fixed scroll="none" tableClassName="evtcal-tbl">
+                <RosterTable.Head>
+                  <RosterTable.HeadCell>{L.colMember}</RosterTable.HeadCell>
+                  <RosterTable.HeadCell width={140}>{group.label}</RosterTable.HeadCell>
+                  <RosterTable.HeadCell width={140}>{L.colCommittee}</RosterTable.HeadCell>
+                  <RosterTable.HeadCell width={120} aria-label={L.colAdjust} />
+                </RosterTable.Head>
+                <RosterTable.Body>
+                  {group.rows.map((r) => (
+                    <RosterTable.Row key={r.memberId} data-testid="evtcal-row">
+                      <RosterTable.Cell>
+                        <Person row={r} L={L} />
+                      </RosterTable.Cell>
+                      <RosterTable.Cell>{grade(r.managerGradeKey)}</RosterTable.Cell>
+                      <RosterTable.Cell>{grade(r.committeeGradeKey)}</RosterTable.Cell>
+                      <RosterTable.Cell>
+                        <span className="evtcx-dim evtcx-xs">{L.noChange}</span>
+                      </RosterTable.Cell>
+                    </RosterTable.Row>
+                  ))}
+                </RosterTable.Body>
+              </RosterTable>
+            ))}
             {unchanged.length > shown && (
               <LoadMoreButton
                 className="evtcal-more"
