@@ -245,18 +245,28 @@ function StagePeriod({ stageKey, period, L, onChange, busy }) {
     !!onChange && !period.locked && !(endOnly && field === 'start');
   const lockReasonOf = (field) =>
     period.locked ? L.stageDateLocked : endOnly && field === 'start' ? L.stageDateEndOnly : null;
+  // [PW-4110 · 정책 §6.5] 잠긴 날짜를 «눌러도» 이유가 남아 있게 한다 — 툴팁은 누르면 닫히는 것이 기본이다.
+  const [tipField, setTipField] = useState(null);
   const open = (field) => (e) => {
     e.stopPropagation();
-    if (!editableOf(field) || busy) return;
+    if (!editableOf(field)) {
+      if (lockReasonOf(field)) setTipField(field);
+      return;
+    }
+    if (busy) return;
     const el = e.currentTarget;
     setPicker({ field, rect: el.getBoundingClientRect(), el });
   };
   const endMinDate = () => {
     const start = isoToDate(period.start);
     if (!endOnly) return start ?? undefined;
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return start && start > today ? start : today;
+    const now = new Date();
+    const [hh, mm] = (/T(\d{2}):(\d{2})/.exec(period.end ?? '')?.slice(1) ?? ['18', '00']).map(Number);
+    const first = new Date(now);
+    first.setHours(hh, mm, 0, 0);
+    if (first.getTime() <= now.getTime()) first.setDate(first.getDate() + 1);
+    first.setHours(0, 0, 0, 0);
+    return start && start > first ? start : first;
   };
   const dateBtn = (field) => {
     const editable = editableOf(field);
@@ -268,13 +278,21 @@ function StagePeriod({ stageKey, period, L, onChange, busy }) {
         aria-label={field === 'start' ? L.stageDateStart : L.stageDateEnd}
         aria-disabled={!editable || undefined}
         onClick={open(field)}
+        onMouseLeave={() => setTipField(null)}
+        onBlur={() => setTipField(null)}
         data-testid={`evmon-stage-date-${field}-${stageKey}`}
       >
         {/* PW-3479 — 빈 날짜에 «—» 를 찍지 않는다. 고칠 수 있으면 «날짜 선택»을 눌러 달력을 연다(빈 글이면 버튼 폭이 0 이 된다). */}
         {shown(period[field]) || (editable ? L.stageDatePick : '')}
       </button>
     );
-    return reason ? <Tooltip content={reason}>{btn}</Tooltip> : btn;
+    return reason ? (
+      <Tooltip content={reason} open={tipField === field || undefined}>
+        {btn}
+      </Tooltip>
+    ) : (
+      btn
+    );
   };
   return (
     <span className="evmon-stage-period" data-testid={`evmon-stage-period-${stageKey}`}>
@@ -622,6 +640,17 @@ export default function EvalCycleMonitoringCanvas({
   // [PW-1458] 일시 중단 확인 창 — 열림 · 보내는 중
   const [holdConfirmOpen, setHoldConfirmOpen] = useState(false);
   const [holdBusy, setHoldBusy] = useState(false);
+  // [PW-4110] 재개 응답을 기다리는 동안 다시 누르지 못하게 한다 — 두 번째 요청은 서버가 거절한다.
+  const [resumeBusy, setResumeBusy] = useState(false);
+  const resume = async () => {
+    if (resumeBusy) return;
+    setResumeBusy(true);
+    try {
+      await onResume?.();
+    } finally {
+      setResumeBusy(false);
+    }
+  };
   const confirmHold = async () => {
     setHoldBusy(true);
     try {
@@ -759,7 +788,14 @@ export default function EvalCycleMonitoringCanvas({
         </button>
       )}
       {isOnHold && onResume && (
-        <button type="button" className="evc-btn is-primary" onClick={() => onResume()} data-testid="evmon-resume">
+        <button
+          type="button"
+          className="evc-btn is-primary"
+          onClick={() => void resume()}
+          disabled={resumeBusy || undefined}
+          aria-busy={resumeBusy || undefined}
+          data-testid="evmon-resume"
+        >
           {L.resume}
         </button>
       )}

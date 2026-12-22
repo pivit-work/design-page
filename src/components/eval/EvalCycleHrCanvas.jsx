@@ -1045,10 +1045,12 @@ function ScheduleEditModal({
   const endReached = (v) =>
     typeof isScheduleEndReached === 'function' ? isScheduleEndReached(v) : isPastScheduleEnd(v);
   const endOnly = (id) => pastPhaseEndExtendable && isDone(id);
+  const [serverPastEndId, setServerPastEndId] = useState(null);
   const pastEndBad = (id) =>
-    endOnly(id) &&
-    (rows[id]?.end ?? '') !== (initialRows[id]?.end ?? '') &&
-    (!rows[id]?.end || endReached(rows[id].end));
+    serverPastEndId === id ||
+    (endOnly(id) &&
+      (rows[id]?.end ?? '') !== (initialRows[id]?.end ?? '') &&
+      (!rows[id]?.end || endReached(rows[id].end)));
   const todayIso = (() => {
     const d = new Date();
     const p = (n) => String(n).padStart(2, '0');
@@ -1062,6 +1064,7 @@ function ScheduleEditModal({
 
   const setField = (id, field, value) => {
     if (isDone(id) && (field === 'start' || !pastPhaseEndExtendable)) return;
+    if (serverPastEndId === id) setServerPastEndId(null);
     const next = { ...rows, [id]: { ...rows[id], [field]: value } };
     setRows(next);
     // 편집으로 «전에 없던» 겹침이 생긴 순간에만 알린다 — 막지 않는다.
@@ -1155,6 +1158,14 @@ function ScheduleEditModal({
     try {
       await onSave(cycle.id, schedule);
     } catch (e) {
+      // [PW-4110 · 정책 §4.1-C «PW-4110»] 마감 지난 단계의 종료가 저장 사이 지금보다 앞이 됐다 — 고친 값은 두고 그 칸 아래에 적는다.
+      if (e?.pastEndPhaseId && phases.includes(e.pastEndPhaseId)) {
+        setServerPastEndId(e.pastEndPhaseId);
+        setConfirming(false);
+        setSaving(false);
+        inFlight.current = false;
+        return;
+      }
       // 사유는 «누른 자리 옆»에 적는다 — 토스트는 스쳐 지나가고, 그때 창은 이미 닫힌 뒤였다.
       // [PW-1461 · 정책 §6.5] 화면의 날짜는 원래 값으로 되돌린다 — 저장되지 않은 날짜가 남아
       // 있으면 그것이 저장된 일정인 줄 안다. 확인 창은 걷는다.
@@ -1586,7 +1597,7 @@ function isStaleDraft(cycle, now = Date.now()) {
   return Number.isFinite(t) && now - t >= STALE_DRAFT_MS;
 }
 
-function CycleCard({ cycle, labels: L, onManage, onOpen, onAdvance, advancing = false, onViewResults, onHold, onResume, onEditSchedule, onResumeDraft, onDeleteDraft, onOpenStage, readOnly = false, draftManageHidden = false }) {
+function CycleCard({ cycle, labels: L, onManage, onOpen, onAdvance, advancing = false, onViewResults, onHold, onResume, resuming = false, onEditSchedule, onResumeDraft, onDeleteDraft, onOpenStage, readOnly = false, draftManageHidden = false }) {
   // 요금제를 내려 평가가 읽기 전용이면 바꾸는 버튼(재개 · 이어 쓰기 · 초안 삭제 · 오픈 · 일시 중단 · 다음 단계)을 그리지 않는다 — 보기 · 결과 · 관리는 남는다
   // (pivit-work PW-3260 · spec-billing §6.3.8 ①). 접근 권한 «보기» 단계(pivit-work PW-3286)도 같은 readOnly 로 들어오고,
   // 그때는 준비 중 사이클의 [관리](설정 고치기 창)까지 숨긴다(draftManageHidden).
@@ -1671,7 +1682,14 @@ function CycleCard({ cycle, labels: L, onManage, onOpen, onAdvance, advancing = 
           <span className="evc-onhold-icon"><PauseIcon size={14} /></span>
           <span className="evc-onhold-text">{L.onHoldBanner}</span>
           {!readOnly && (
-            <button type="button" className="evc-btn is-resume" onClick={() => onResume(cycle)} data-testid="evc-resume">
+            <button
+              type="button"
+              className="evc-btn is-resume"
+              onClick={() => onResume(cycle)}
+              disabled={resuming || undefined}
+              aria-busy={resuming || undefined}
+              data-testid="evc-resume"
+            >
               <PlayIcon size={14} /> {L.resume}
             </button>
           )}
@@ -2338,8 +2356,21 @@ export default function EvalCycleHrCanvas({
     });
   };
 
-  const handleResume = (cycle) =>
-    void run(() => onResumeCycle?.(cycle.id), L.toastResumed, L.resumeError);
+  /** [PW-4110] 재개 응답을 기다리는 동안 같은 사이클을 다시 재개하지 않는다 — 두 번째 요청은 서버가 거절한다. */
+  const [resumingIds, setResumingIds] = useState(() => new Set());
+  const handleResume = async (cycle) => {
+    if (resumingIds.has(cycle.id)) return;
+    setResumingIds((prev) => new Set(prev).add(cycle.id));
+    try {
+      await run(() => onResumeCycle?.(cycle.id), L.toastResumed, L.resumeError);
+    } finally {
+      setResumingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(cycle.id);
+        return next;
+      });
+    }
+  };
 
   /**
    * §4.1.2-A: 진행 중 단계 일정 저장.
@@ -2729,6 +2760,7 @@ export default function EvalCycleHrCanvas({
           onAdvance={handleAdvance}
           onHold={requestHold}
           onResume={handleResume}
+          resumingIds={resumingIds}
         />
       ) : cycles.length === 0 ? (
         // PW-1461 · 정책 §4.2 — 한 줄 문구 + 가운데 「새 평가 사이클」(+ 없이).
@@ -2794,6 +2826,7 @@ export default function EvalCycleHrCanvas({
               onViewResults={onViewResults ? (c) => onViewResults(c.id) : () => {}}
               onHold={requestHold}
               onResume={handleResume}
+              resuming={resumingIds.has(cycle.id)}
               onEditSchedule={(c) => setScheduleModal(c)}
               onResumeDraft={onSaveDraft ? handleResumeDraft : undefined}
               onDeleteDraft={requestDeleteDraft}
@@ -2835,6 +2868,7 @@ export default function EvalCycleHrCanvas({
                 onViewResults={onViewResults ? (c) => onViewResults(c.id) : () => {}}
                 onHold={requestHold}
                 onResume={handleResume}
+                resuming={resumingIds.has(cycle.id)}
                 onEditSchedule={(c) => setScheduleModal(c)}
                 onResumeDraft={onSaveDraft ? handleResumeDraft : undefined}
                 onDeleteDraft={requestDeleteDraft}

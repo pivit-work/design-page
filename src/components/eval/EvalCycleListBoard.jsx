@@ -82,6 +82,7 @@ export default function EvalCycleListBoard({
   isWizardDraftOf = (c) => !!c.draftState,
   readOnly = false,
   advancingId = null,
+  resumingIds = null,
   onManage,
   onResumeDraft,
   onDeleteDraft,
@@ -119,7 +120,14 @@ export default function EvalCycleListBoard({
           <div className="evcb-notice is-warning" key={c.id} data-testid="evc-onhold-banner">
             <AlertTriangleSolidGlyph size={20} />
             <p className="evcb-notice-text">{L.onHoldBanner}</p>
-            <button type="button" className="evc-btn is-ghost is-sm evcb-btn" onClick={() => onResume?.(c)} data-testid="evc-resume">
+            <button
+              type="button"
+              className="evc-btn is-ghost is-sm evcb-btn"
+              onClick={() => onResume?.(c)}
+              disabled={resumingIds?.has(c.id) || undefined}
+              aria-busy={resumingIds?.has(c.id) || undefined}
+              data-testid="evc-resume"
+            >
               {L.resume}
             </button>
           </div>
