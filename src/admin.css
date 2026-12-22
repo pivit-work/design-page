@@ -1040,8 +1040,8 @@
   /* 20행이 이 높이보다 짧으면 세로 막대는 아예 안 생긴다 — 늘 잘리는 게 아니다. */
   min-height: 200px;
 }
-/* 맥 크롬에서도 늘 보이는 10px 막대 — 명단 표(roster-table.css)는 줄 수로 높이를 맞춘 표의 마지막 줄이 잘려 scroll="both" 전체에는 걸지 않는다.
-   이 표는 높이를 화면에 맞추므로 막대가 줄을 가리지 않는다 (pivit-work PW-3900). */
+/* 맥 크롬에서도 늘 보이는 막대 (pivit-work PW-3900). 명단 표(roster-table.css)가 scroll="both" 전체에 같은 규칙을 걸게 된 뒤로는
+   (줄 수 표는 막대 두께만큼 틀을 늘림 · pivit-work PW-3694) 겹치는 줄이지만, 이 표만 지키는 시험이 있어 둔다. */
 @supports selector(::-webkit-scrollbar) {
   .rt-scroll.is-scroll-both.admin-emp-table-wrap {
     scrollbar-width: auto;

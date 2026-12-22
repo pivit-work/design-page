@@ -8524,7 +8524,7 @@ button.evm-ai-source {
 /* 칸 여백·머리 행·구분선·가로 스크롤은 명단 표(roster-table.css)가 정한다 (PW-839). */
 .evs-cw-table-wrap { padding: 0; }
 /* 맥 크롬에서도 가로 막대를 늘 보인다 — 칸이 많아 맨 끝 «변경 이력»이 밀어야 나오는데 막대가 없으면 «오른쪽이 잘린 표»로 읽힌다
-   (pivit-work PW-3752). 높이를 화면에 맞추는 표라 막대가 줄을 가리지 않는다 — 구성원 목록(admin.css · PW-3900)과 같은 까닭. */
+   (pivit-work PW-3752). 명단 표(roster-table.css)가 scroll="both" 전체에 같은 규칙을 걸게 된 뒤로(pivit-work PW-3694) 겹치는 줄이다. */
 @supports selector(::-webkit-scrollbar) {
   .evs-cw-table-wrap > .rt-scroll.is-scroll-both {
     scrollbar-width: auto;
