@@ -481,6 +481,7 @@ const DEFAULT_LABELS = {
       section: '성과',
       sourceTag: '평가·OKR 참조',
       evalHistory: '평가 이력',
+      selfPending: '본인 결과가 발송된 뒤 볼 수 있습니다.',
       rowMeta: '평가자 {evaluator} · 확정 {date}',
       released: '공개 {date}',
       unreleased: '공개 전',

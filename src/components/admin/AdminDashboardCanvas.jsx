@@ -89,6 +89,8 @@ function mergeLabels(provided) {
 export default function AdminDashboardCanvas({
   /** 제목 바로 오른쪽 «?» 튜토리얼 도움말 버튼 (pivit-work PW-2430). 안 주면 지금과 같다. */
   titleHelp,
+  /** 제목 아래 안내 한 줄(대표 보기 · pivit-work PW-3583) */
+  titleNotice = null,
   dateLabel = '',
   stats = [],              // [{ label, value, sub }]
   teamRows = [],
@@ -158,6 +160,7 @@ export default function AdminDashboardCanvas({
         <div className="admin-header-titles">
           <h1 className="admin-page-title">{labels.pageTitle}{titleHelp}</h1>
           {labels.pageSubtitle && <p className="admin-page-subtitle">{labels.pageSubtitle}</p>}
+          {titleNotice}
         </div>
         <div className="admin-header-actions">
           {dateLabel && <span className="admin-header-date">{dateLabel}</span>}

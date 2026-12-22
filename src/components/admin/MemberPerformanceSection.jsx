@@ -66,7 +66,7 @@ export default function MemberPerformanceSection({ state, labels, archivedNote =
     } else if (rows.length === 0) {
       history = (
         <div className="admin-emp-manager-readonly" data-testid="employees-detail-performance-empty">
-          <span className="admin-emp-manager-note">{L.empty}</span>
+          <span className="admin-emp-manager-note">{view.selfPending ? L.selfPending : L.empty}</span>
         </div>
       );
     } else {
@@ -94,6 +94,7 @@ export default function MemberPerformanceSection({ state, labels, archivedNote =
               )}
             </div>
           ))}
+          {view.selfPending && <span className="admin-emp-manager-note">{L.selfPending}</span>}
           {onOpenDashboard && (
             <div className="admin-emp-perf-more">
               <Button variant="secondary" size="sm" onClick={onOpenDashboard} data-testid="employees-detail-performance-dashboard">

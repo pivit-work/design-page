@@ -53,7 +53,6 @@ const T = {
 const DEFAULT_LABELS = {
   back: '구독 현황으로',
   pageTitle: '플랜 선택',
-  readOnlyBadge: '조회 전용',
   pageSubtitle: '회사에 적용할 요금제를 고릅니다.',
   cancelReservedTitle: '해지 예약 중',
   cancelReservedBodyPre: '청구 기간 종료 후 Free 플랜으로 전환될 예정입니다. 플랜을 유지하려면 ',
@@ -157,7 +156,6 @@ const DEFAULT_LABELS = {
   proCardTitle: 'Pro · Enterprise: 커스텀 견적',
   proCardBody: 'Pro 플랜은 100인+ 조직 및 엔터프라이즈 요건에 맞춰 커스텀 견적을 제공합니다. SSO(출시 예정)·전용 AI 한도·약정 협의 할인이 포함됩니다.',
   proCardCta: '영업팀 문의하기',
-  readOnlyNotice: '플랜 변경은 Owner 또는 billing_admin만 가능합니다.',
   cancelReservedNotice: '이미 해지 예약 중입니다. 구독 현황에서 해지를 취소할 수 있습니다.',
   // «○○ 플랜으로»가 «목표 패키지 플랜으로»가 되지 않게 이름 뒤에 바로 조사(pivit-work PW-3295)
   confirmDowngradeTitle: (label) => kp(`${label}(으)로 내릴까요?`),
@@ -1697,11 +1695,10 @@ export default function BillingPlansCanvas({
           {labels.back}
         </button>
 
-        {/* 헤더 — 제목 · 설명 · 오른쪽에 조회 전용 딱지 */}
+        {/* 헤더 — 제목 · 설명 */}
         <BillingPageHead
           title={labels.pageTitle}
           description={[labels.pageSubtitle]}
-          actions={!canEdit ? <StatusBadge tone="neutral" className="ono-done-badge">{labels.readOnlyBadge}</StatusBadge> : null}
         />
         {subscriptionUnavailable && labels.currentPlanUnknown && (
           <div data-testid="billing-plans-current-unknown"
@@ -1968,7 +1965,7 @@ export default function BillingPlansCanvas({
                 aria-label={labels.seatCardTitle}
                 onCommit={setSeatsClamped}
                 disabled={!canEdit}
-                style={SEAT_INPUT_STYLE} />
+                style={canEdit ? SEAT_INPUT_STYLE : SEAT_INPUT_LOCKED_STYLE} />
               {!actionHidden && (
                 <Button variant="secondary" size="sm"
                   onClick={() => canEdit && setSeatsClamped(seats + 1)}
@@ -2111,10 +2108,10 @@ export default function BillingPlansCanvas({
           />
         )}
 
-        {/* 조회 전용 안내 · 해지 예약 안내 */}
+        {/* 해지 예약 안내 */}
         <NoticeLines
           tone="muted"
-          lines={[!canEdit && labels.readOnlyNotice, subscription.cancelAtPeriodEnd && canEdit && labels.cancelReservedNotice]}
+          lines={[subscription.cancelAtPeriodEnd && canEdit && labels.cancelReservedNotice]}
         />
 
         {/* 다운그레이드·플랜 변경 확인 창 — 공용 창 틀(ModalShell · PW-836). body 직속 포털이라
@@ -2261,4 +2258,6 @@ export default function BillingPlansCanvas({
 
 /** 좌석 수 칸 — 숫자 셋 자리 폭 · 가운데 · 숫자 폭 고정. 바탕 · 높이 · 글자는 tl-emp-input 그대로. */
 const SEAT_INPUT_STYLE = { width: 'calc(10ch + 60px)' /* 좌석 칸 기술 한도 10자리 + 칸 안 위아래 화살표까지 잘리지 않게 (pivit-work PW-3632) */, textAlign: 'center', fontVariantNumeric: 'tabular-nums', fontWeight: 600 };
+// 잠긴 칸 = 같은 결제의 «청구 정보» 잠긴 칸과 같은 값 (pivit-work PW-3583)
+const SEAT_INPUT_LOCKED_STYLE = { ...SEAT_INPUT_STYLE, background: 'var(--bg-secondary)', color: 'var(--text-tertiary)', cursor: 'not-allowed' };
 const SEAT_UNIT_STYLE = { fontSize: 'var(--font-size-text-sm)', color: 'var(--text-secondary)', fontWeight: 600 };

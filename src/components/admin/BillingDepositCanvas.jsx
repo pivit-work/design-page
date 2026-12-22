@@ -393,6 +393,8 @@ export default function BillingDepositCanvas({
    * (pivit-work PW-3970 · screen-billing-deposit.policy §1 «상태» ⇒ «청구서 카드를 여러 장»).
    */
   hideHead = false,
+  /** 읽기만 — 내용과 옮겨 가는 버튼은 두고, 돈·청구서를 바꾸는 버튼만 세우지 않는다(대표 보기 · pivit-work PW-3583) */
+  readOnly = false,
 }) {
   const L = mergeLabels(providedLabels);
   const [confirmCancel, setConfirmCancel] = useState(false);
@@ -501,9 +503,11 @@ export default function BillingDepositCanvas({
             <div style={TITLE_STYLE}>{L.reviewingTitle}</div>
             <NoticeLines lines={[L.reviewingBody]} />
             <div style={ACTIONS_STYLE}>
-              <Button variant="primary" size="sm" onClick={onCheck} disabled={!!busy.check}>
-                {busy.check ? L.checking : L.viewDeposit}
-              </Button>
+              {!readOnly && (
+                <Button variant="primary" size="sm" onClick={onCheck} disabled={!!busy.check}>
+                  {busy.check ? L.checking : L.viewDeposit}
+                </Button>
+              )}
               <Button variant="secondary" size="sm" onClick={onSupport}>{L.support}</Button>
             </div>
           </Stack>
@@ -543,10 +547,12 @@ export default function BillingDepositCanvas({
             <div style={TITLE_STYLE}>{L.expiredTitle}</div>
             <NoticeLines lines={[deposit.prepay ? L.expiredBodyPrepay : L.expiredBody, L.expiredRefundNote]} />
             <div style={ACTIONS_STYLE}>
-              <Button variant="primary" size="sm" onClick={onReissueInvoice} disabled={!!busy.reissue}
-                data-testid="deposit-reissue">
-                {busy.reissue ? L.reissuing : L.reissueInvoice}
-              </Button>
+              {!readOnly && (
+                <Button variant="primary" size="sm" onClick={onReissueInvoice} disabled={!!busy.reissue}
+                  data-testid="deposit-reissue">
+                  {busy.reissue ? L.reissuing : L.reissueInvoice}
+                </Button>
+              )}
               <Button variant="secondary" size="sm" onClick={onGoPlans}>{L.goPlans}</Button>
             </div>
           </Stack>
@@ -569,7 +575,7 @@ export default function BillingDepositCanvas({
             <NoticeLines lines={[seatAdd ? L.pastDueBodySeatAdd(deposit.lockDateLabel) : L.pastDueBodyRenewal(deposit.lockDateLabel)]} />
             <div style={ACTIONS_STYLE}>
               <Button variant="primary" size="sm" onClick={onViewDeposit} data-testid="deposit-view-same">{L.viewDeposit}</Button>
-              <Button variant="secondary" size="sm" onClick={onPayByCard}>{L.payByCard}</Button>
+              {!readOnly && <Button variant="secondary" size="sm" onClick={onPayByCard}>{L.payByCard}</Button>}
             </div>
           </Stack>
         </Panel>
@@ -650,9 +656,11 @@ export default function BillingDepositCanvas({
               value={(
                 <>
                   <span>{L.senderNames(deposit.senderNames.companyName, deposit.senderNames.alias)}</span>
-                  <Button variant="secondary" size="sm" onClick={onChangeSenderName} data-testid="deposit-change-sender">
-                    {L.changeSenderName}
-                  </Button>
+                  {!readOnly && (
+                    <Button variant="secondary" size="sm" onClick={onChangeSenderName} data-testid="deposit-change-sender">
+                      {L.changeSenderName}
+                    </Button>
+                  )}
                 </>
               )}
             />
@@ -678,24 +686,26 @@ export default function BillingDepositCanvas({
           {deposit.prepay && issuedTax && (
             <TaxInvoiceLines deposit={deposit} L={L} onOpenTaxInvoice={onOpenTaxInvoice} onCopyApproval={onCopyApproval} />
           )}
-          <div style={ACTIONS_STYLE}>
-            <Button variant="primary" size="sm" onClick={onCheck} disabled={!!busy.check}
-              data-testid="deposit-check">
-              {busy.check ? L.checking : L.checkDeposit}
-            </Button>
-            {firstLike && (
-              <Button variant="secondary" size="sm" onClick={() => setConfirmCancel(true)} data-testid="deposit-cancel-open">
-                {L.cancelWaiting}
+          {!readOnly && (
+            <div style={ACTIONS_STYLE}>
+              <Button variant="primary" size="sm" onClick={onCheck} disabled={!!busy.check}
+                data-testid="deposit-check">
+                {busy.check ? L.checking : L.checkDeposit}
               </Button>
-            )}
-            {renewal && deposit.cardPayable && (
-              <Button variant="secondary" size="sm" onClick={onPayByCard} data-testid="deposit-renewal-pay-by-card">
-                {L.payByCard}
-              </Button>
-            )}
-            {renewal && <Button variant="secondary" size="sm" onClick={onChangeMethod}>{L.changeMethod}</Button>}
-            {seatAdd && <Button variant="secondary" size="sm" onClick={onRegisterCard}>{L.registerCard}</Button>}
-          </div>
+              {firstLike && (
+                <Button variant="secondary" size="sm" onClick={() => setConfirmCancel(true)} data-testid="deposit-cancel-open">
+                  {L.cancelWaiting}
+                </Button>
+              )}
+              {renewal && deposit.cardPayable && (
+                <Button variant="secondary" size="sm" onClick={onPayByCard} data-testid="deposit-renewal-pay-by-card">
+                  {L.payByCard}
+                </Button>
+              )}
+              {renewal && <Button variant="secondary" size="sm" onClick={onChangeMethod}>{L.changeMethod}</Button>}
+              {seatAdd && <Button variant="secondary" size="sm" onClick={onRegisterCard}>{L.registerCard}</Button>}
+            </div>
+          )}
         </Stack>
       </Panel>
       <Panel>
