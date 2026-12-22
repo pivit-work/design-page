@@ -1,4 +1,5 @@
 import Tooltip from '../shared/Tooltip.jsx';
+import Spinner from '../shared/Spinner.jsx';
 import EvalPageEmpty from './EvalPageEmpty.jsx';
 import Button from '../shared/Button.jsx';
 import RosterTable from '../shared/RosterTable.jsx';
@@ -128,7 +129,11 @@ export default function EvalCycleListBoard({
               aria-busy={resumingIds?.has(c.id) || undefined}
               data-testid="evc-resume"
             >
-              {L.resume}
+              {resumingIds?.has(c.id) ? (
+                <span className="dp-busy-inline"><Spinner size={14} />{L.resuming ?? L.resume}</span>
+              ) : (
+                L.resume
+              )}
             </button>
           </div>
         ))}

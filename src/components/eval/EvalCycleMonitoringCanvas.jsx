@@ -10,6 +10,7 @@ import Tooltip from '../shared/Tooltip.jsx';
 import SearchSelect from '../shared/SearchSelect.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import SearchInput from '../shared/SearchInput.jsx';
+import Spinner from '../shared/Spinner.jsx';
 import useProgressiveList from '../shared/useProgressiveList.js';
 
 /**
@@ -796,7 +797,11 @@ export default function EvalCycleMonitoringCanvas({
           aria-busy={resumeBusy || undefined}
           data-testid="evmon-resume"
         >
-          {L.resume}
+          {resumeBusy ? (
+            <span className="dp-busy-inline"><Spinner size={14} />{L.resuming ?? L.resume}</span>
+          ) : (
+            L.resume
+          )}
         </button>
       )}
       {/* [pivit-work PW-2583] 지금 쓸 수 있는 리뷰에 미제출자가 없으면 끈다(정책 §6.3 버튼 조건).
