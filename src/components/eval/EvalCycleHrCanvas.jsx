@@ -972,7 +972,7 @@ function toLocalInput(v, defTime) {
  * [PW-529 ③-c] `onGoToReportReview` — 「결과 발송」이 무엇을 하는 자리인지 적고,
  * 실제로 보내는 화면(리포트 검수)으로 보낸다. 진행 중 사이클이라 갈 대상이 특정된다.
  */
-function ScheduleEditModal({
+export function ScheduleEditModal({
   cycle,
   labels: L,
   onCancel,
