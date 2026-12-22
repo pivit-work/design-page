@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { MeetingRecordingGuide } from '../meetings/MeetingRecordingWidget.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
+import Button from '../shared/Button.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import useMicWave from '../shared/useMicWave.js';
 import { CloseGlyph, PauseGlyph, PopOutGlyph } from '../shared/lineIcons.jsx';
@@ -219,9 +220,9 @@ export default function OneOnOneRecordingWidget({
             <span>{notice}</span>
             {onNoticeAction && noticeActionLabel && (
               <div>
-                <button type="button" className="ono-start-lock-notice-action" onClick={onNoticeAction}>
+                <Button className="ono-start-lock-notice-action" onClick={() => onNoticeAction()}>
                   {noticeActionLabel}
-                </button>
+                </Button>
               </div>
             )}
             <div className="ono-start-rec-notice-actions">
