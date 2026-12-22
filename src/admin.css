@@ -4913,6 +4913,8 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
    퇴사자 상세 «정보» 탭의 칸. 값은 펼치지 않고 구간·날짜·내려받은 기록만 보인다.
    내려받기 확인 박스는 경고 톤(amber 글자)만 쓰고 채움은 중립이다 — 위 `.admin-emp-banner` 와 같은 판단. */
 .admin-emp-archived-head { display: inline-flex; align-items: center; gap: 8px; }
+/* 딱지는 제목의 줄 높이를 물려받지 않는다 — 같은 탭 «조회 전용» 딱지와 같은 높이 (pivit-work PW-4139) */
+.admin-emp-archived-head .admin-pill { line-height: normal; }
 .admin-emp-archived-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
 .admin-emp-archived {
   display: flex;

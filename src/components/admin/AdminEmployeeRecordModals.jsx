@@ -1594,7 +1594,7 @@ export function HrProfileModal({
             {onSaveIdentity && (
               <HrSection title={L.hrPaySection || '급여 · 계좌'}>
               {archived ? (
-              <HrArchivedPair k={L.hrPaySection || '급여 · 계좌'} text={archivedText} />
+              <ArchivedNote text={archivedText} testId="hr-archived-note" />
               ) : (
               <>
                 <HrEditPair
@@ -2276,7 +2276,7 @@ export function HrProfileInline({
     <>
       <HrSection title={L.hrPaySection || '급여 · 계좌'}>
         {archived ? (
-          <HrArchivedPair k={L.hrPaySection || '급여 · 계좌'} text={archivedText} />
+          <ArchivedNote text={archivedText} testId="hr-archived-note" />
         ) : (
           <>
             {field('payType', L.hrPayType || '급여 유형', { show: (v) => optionText(L.hrPayTypeOptions, v), edit: { options: L.hrPayTypeOptions || [] } })}
