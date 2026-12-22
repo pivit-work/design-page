@@ -97,6 +97,12 @@
 /* 이름 아래 한 줄(description) — 한 단계 작은 12/18 · 색은 설명 글 색 — 꼭 읽을 글(발령 설명 · 휴가 종류 설명)이라 흐린 회색(text-tertiary)을 쓰지 않는다(pivit-work PW-1546 적대적 리뷰 · 흐린 회색 금지 규칙) */
 .dp-search-select-item-desc { display: block; font-size: 12px; line-height: 18px; color: var(--text-secondary); font-weight: 400; }
 .dp-search-select-item-check { display: inline-flex; color: var(--text-brand-tertiary); }
+/* 이름과 보조 글이 한 줄에 다 안 들어가면 보조 글이 다음 줄로 내려간다 — 한 줄에 두면 긴 보조 글이 이름을 글자 단위로 꺾는다(pivit-work PW-1546) */
+.dp-search-select-item:has(> .dp-search-select-item-sub) { flex-wrap: wrap; row-gap: 0; }
+.dp-search-select-item:has(> .dp-search-select-item-sub) > .dp-search-select-item-label { flex: 1 1 auto; }
+/* 고른 표시(15 + 간격 8)가 혼자 셋째 줄로 떨어지지 않게 그 자리를 남긴다 */
+.dp-search-select-item:has(> .dp-search-select-item-sub) > .dp-search-select-item-sub { max-width: calc(100% - 23px); }
+.dp-search-select-item:has(> .dp-search-select-item-sub) > .dp-search-select-item-check { margin-left: auto; }
 .dp-search-select-group {
   padding: 8px 10px 4px;
   font-size: 11px;

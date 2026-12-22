@@ -5519,7 +5519,12 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
 .admin-snap-asof-pick,
 .admin-snap-asof-actions { display: flex; align-items: center; gap: var(--spacing-md); flex-wrap: nowrap; }
 .admin-snap-asof-head .admin-snap-querybar-sub { flex: 1 1 0; }
-.admin-snap-querybar-preset.tl-emp-input { flex: none; width: auto; min-width: 200px; max-width: 360px; height: auto; min-height: 40px; margin-bottom: 0; }
+/* 「기록 시작」 캡션은 날짜 칸 바로 아래(정책 §2-1). 흐름에서 빼야 날짜 칸이 옆 칸·버튼과 같은 높이에 선다 — 대신 줄 아래와 꺾인 줄 사이에 그 자리를 비운다 */
+.admin-snap-asof-date { position: relative; flex: none; }
+.admin-snap-asof-date > .admin-snap-coverage-caption { position: absolute; top: calc(100% + 4px); left: 0; margin: 0; white-space: nowrap; }
+.admin-snap-querybar.has-date-caption { padding-bottom: 22px; }
+.admin-snap-querybar.has-date-caption .admin-snap-asof-tools { row-gap: 30px; }
+.admin-snap-querybar-preset.tl-emp-input { flex: none; width: auto; min-width: 200px; max-width: 360px; height: auto; min-height: 40px; padding-block: 7px; margin-bottom: 0; }
 /* 닫힌 칸 글은 말줄임 없이 칸 안에서 줄을 바꾼다 — 발령 설명의 «전 → 후» 값이 잘리면 안 된다(적대적 리뷰 1회차 · frontend-traps «말줄임») */
 .admin-snap-querybar-preset-value { color: inherit; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 .admin-snap-querybar-spacer { flex: 1 1 0; min-width: 0; }

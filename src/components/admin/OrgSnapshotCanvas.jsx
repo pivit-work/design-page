@@ -2833,7 +2833,7 @@ function AsOfSnapshotView({
       {/* 조회 줄 — 한 줄(PW-3134): 제목 + 설명 · 보기 전환 · 보상 표시 · 기준 시점 · 버튼.
           제목 묶음과 조작 묶음 둘로 나눈다(PW-1546) — 시점 드롭다운이 더해져 자리가 모자라면 조작 묶음이 «통째로»
           오른쪽 정렬된 채 다음 줄로 내려간다. 낱개로 꺾이면 CSV 버튼 하나만 아래 줄 왼쪽에 떨어졌다. */}
-      <div className="admin-snap-querybar" data-testid="asof-querybar">
+      <div className={`admin-snap-querybar${labels.asofCoverageCaption ? ' has-date-caption' : ''}`} data-testid="asof-querybar">
         <div className="admin-snap-asof-head">
           <span className="admin-snap-querybar-title">{labels.asofTitle}</span>
           <span className="admin-snap-querybar-sub" title={labels.asofSubtitle}>{labels.asofSubtitle}</span>
@@ -2876,13 +2876,21 @@ function AsOfSnapshotView({
             />
             {/* 미래 시점은 재구성할 이력이 없다 — max 로 선택 자체를 막는다.
                 min 은 커버리지 하한 — 그 이전은 어떤 소스로도 재구성할 수 없다. */}
-            <DateInput
-              className="tl-emp-input admin-snap-querybar-date"
-              min={minDate}
-              max={today}
-              value={asOfDate}
-              onChange={(v) => changeDate(v)}
-            />
+            <div className="admin-snap-asof-date">
+              <DateInput
+                className="tl-emp-input admin-snap-querybar-date"
+                min={minDate}
+                max={today}
+                value={asOfDate}
+                onChange={(v) => changeDate(v)}
+              />
+              {/* 상시 캡션 — 날짜 칸 바로 아래(정책 §2-1). 경계를 만난 뒤 알리면 늦다 */}
+              {labels.asofCoverageCaption && (
+                <div className="admin-snap-coverage-caption" data-testid="asof-coverage-caption">
+                  {labels.asofCoverageCaption}
+                </div>
+              )}
+            </div>
           </div>
           <div className="admin-snap-asof-actions">
             {/* 조직도 보기에서만 — 모양은 옆 CSV 버튼 그대로(org-snapshot-spec §5-B «큰 조직»·«조직도 이미지» 행) */}
@@ -2928,12 +2936,6 @@ function AsOfSnapshotView({
           </div>
         </div>
       </div>
-      {/* 상시 캡션 — 경계를 만난 뒤 알리면 늦다(정책 §2-1) */}
-      {labels.asofCoverageCaption && (
-        <div className="admin-snap-coverage-caption" data-testid="asof-coverage-caption">
-          {labels.asofCoverageCaption}
-        </div>
-      )}
 
       {/* 타임머신 배너 — 앰버는 여기에만. C1 은 중립 톤이다(§5-A) */}
       {isPast && !isOut && !failed && (
