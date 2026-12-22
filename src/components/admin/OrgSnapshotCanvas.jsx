@@ -2725,15 +2725,12 @@ function AsOfPresetSelect({ presets, labels, asOfDate, isPast, today, pickedKey,
   ];
   // 닫힌 모양은 드롭다운에서 고른 항목만 그 이름이다. 날짜 칸에 직접 넣은 날은 목록 날짜와 같아도 «직접 입력»(§5 «닫힌 모양»).
   // 날짜만으로 찾지 않는 것은 같은 날 항목이 여럿(같은 날 발령 · 그날과 겹치는 분기말)일 수 있어서다.
-  const picked = isPast ? presets.find((p) => p.key === pickedKey && p.date === asOfDate) ?? null : null;
-  const value = !isPast ? ASOF_NOW_VALUE : picked?.key ?? '';
-  const closed = !isPast
-    ? labels.asofToday
-    : !picked
-      ? labels.asofPresetCustom
-      : picked.kind === 'quarter'
-        ? picked.label
-        : recordName(picked);
+  // 오늘 날짜 기록을 골라도 «현재»가 아니라 그 기록 이름이다 — 고른 것이 없을 때만 오늘을 «현재»로 읽는다.
+  const picked = presets.find((p) => p.key === pickedKey && p.date === asOfDate) ?? null;
+  const value = picked?.key ?? (isPast ? '' : ASOF_NOW_VALUE);
+  const unpicked = isPast ? labels.asofPresetCustom : labels.asofToday;
+  const pickedName = picked && (picked.kind === 'quarter' ? picked.label : recordName(picked));
+  const closed = pickedName ?? unpicked;
 
   return (
     <SearchSelect
