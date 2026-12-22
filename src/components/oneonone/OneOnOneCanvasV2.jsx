@@ -677,9 +677,9 @@ function MemberCard({ member, tone, icons, baseUrl, onAction, onCardClick, rende
             <span>•</span>
             <span>{member.schedule.duration}</span>
             {/* 잡아 둔 회의실 — 줄 끝 «· {방}» (pivit-work PW-2638 · oneonone-spec §13-9 ⓘ). 같은 줄 글자 그대로 잇는다. */}
-            {/* 꼬리표가 딸린 장소(공유오피스)는 길어서 아랫줄 한 줄을 통째로 쓴다 — 줄 끝에 두면 1280px 에서 한 글자씩 꺾인다. */}
+            {/* 꼬리표가 딸린 장소(공유오피스)는 길어서 아랫줄 한 줄을 통째로 쓴다 — 줄 끝에 두면 1280px 에서 한 글자씩 꺾인다. 27 = 시계 16 + 5 + 틈 6, 날짜 글과 왼쪽을 맞춘다. */}
             {wrapsRoom(member.schedule.room) && (
-              <span style={{ flexBasis: '100%', minWidth: 0 }} data-testid="ono-member-schedule-room">{member.schedule.room}</span>
+              <span style={{ flexBasis: '100%', minWidth: 0, paddingLeft: 27 }} data-testid="ono-member-schedule-room">{member.schedule.room}</span>
             )}
             {member.schedule.room && !wrapsRoom(member.schedule.room) && (
               <>
