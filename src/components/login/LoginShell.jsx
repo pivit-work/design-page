@@ -9,7 +9,7 @@ import LoginLanguageRow from './LoginLanguageRow.jsx';
  * 아래 안내. 카드 안(children)과 아래 안내(foot), 카드 위에 끼우는 것(above — 온보딩 진행 표시)은 호출부가 준다.
  *
  * Props:
- *   hideSignup     true 면 위 전환 컨트롤을 그리지 않는다 — 가입할 일이 없는 자리(Hey, PV 앱 · pivit-work PW-4087). 띠 높이 · 로고는 그대로
+ *   hideSignup     true 면 위 전환 컨트롤을 그리지 않는다 — 가입할 일이 없는 자리(Hey, PV 앱 · pivit-work PW-4087). 띠 높이 · 로고는 그대로이고, 화면 높이만 앱에서 실제로 보이는 높이에 맞춘다
  *   layout         'center'(로그인 — 카드가 화면 세로 중심) | 'top'(온보딩 — 위 띠 바로 아래부터 제목·진행 띠·카드)
  *   baseUrl        정적 에셋 base ('/' 로 끝남) — 로고
  *   mode           'login' | 'signup'
@@ -39,7 +39,7 @@ export default function LoginShell({
   // 다크에서 어두운 바탕에 묻혔다. 시안: 라이트 #2C3744 · 다크 #ECECED(Figma 17963:81405) = fg-primary
   const logoUrl = `url("${assetUrl(baseUrl, 'brand/palbit/logo-black.png')}")`;
   return (
-    <div className={fluid ? 'login-page is-fluid' : 'login-page'} data-mode={mode}>
+    <div className={`login-page${fluid ? ' is-fluid' : ''}${hideSignup ? ' is-in-app' : ''}`} data-mode={mode}>
       {/* 위 띠 — 로고 · 전환 컨트롤 · 로고 폭 빈칸(컨트롤이 정중앙에 오게). 스크롤해도 위에 붙고 뒤가 흐려진다 */}
       <div className="login-topbar">
         <span className="login-logo" role="img" aria-label="PALBIT" style={{ WebkitMaskImage: logoUrl, maskImage: logoUrl }} />

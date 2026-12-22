@@ -46,6 +46,8 @@
 /* 좁은 폭 허용(LoginShell fluid) — 휴대폰에서 여는 바깥 앱 연결 화면. 1280 이상 · 480 이상은 위와 같고, 480 아래에서만
    카드가 화면 폭 − 양옆 16 으로 줄고 위 띠 · 카드 안쪽 여백이 준다 */
 .login-page.is-fluid { min-width: 0; }
+/* 개발 추가(pivit-work PW-4087) — Hey, PV 앱 안. 100vh 는 상태 표시줄 뒤까지 세어 맨 아래 안내 글이 화면 끝에 잘린다 */
+.login-page.is-in-app { height: 100dvh; }
 @media (max-width: 480px) {
   .login-page.is-fluid .login-topbar { gap: var(--spacing-lg); padding: var(--spacing-xl) var(--spacing-xl) calc(var(--spacing-4xl) + var(--spacing-xl)); }
   .login-page.is-fluid .login-main { width: calc(100% - var(--spacing-4xl)); }
