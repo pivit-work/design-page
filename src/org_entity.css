@@ -128,11 +128,11 @@
 
 /* 법인 판 머리 — 긴 법인 이름(«Hanbit Commerce GmbH»)이 오른쪽 인원 수 위에 겹치지 않게 이름 칸이 남은 폭만 쓰고 줄을 바꾼다. 인원 수는 자르지 않는다 */
 .oe-card .op-city-title { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--spacing-md); min-width: 0; }
-.oe-card .oe-card-name { flex: 1 1 0; align-items: flex-start; }
+.oe-card .oe-card-name { flex: 1 1 0; align-items: flex-start; flex-wrap: wrap; row-gap: 0; }
 .oe-card .oe-card-name > .oe-flag { margin-top: var(--spacing-md); }
 /* «본사» 딱지 — 이름 첫 줄(28)의 세로 가운데 */
 .oe-card-pill { display: inline-flex; align-items: center; flex: none; height: 28px; }
 .oe-card .op-city-count { display: block; flex: none; white-space: nowrap; text-align: right; }
-.oe-card .oe-card-label { white-space: normal; }
+.oe-card .oe-card-label { white-space: normal; word-break: keep-all; max-width: calc(100% - 18px - var(--spacing-md)); }
 /* «파견 받은 사람 k명» — «n명» 바로 아랫줄 · 오른쪽 맞춤(정책 §2-1) */
 .oe-card-dispatched { display: block; }
