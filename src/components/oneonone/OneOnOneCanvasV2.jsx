@@ -597,6 +597,9 @@ const HEALTH_COLORS = {
   good: { text: 'var(--utility-green-600)', bar: 'var(--utility-green-100)' },
 };
 
+const SCHEDULE_TEXT = { display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 'var(--spacing-sm)', minWidth: 0 };
+const SCHEDULE_ROOM = { display: 'inline-flex', gap: 'var(--spacing-sm)', minWidth: 0, whiteSpace: 'normal', overflowWrap: 'anywhere' };
+
 /** 글자가 아닌 장소(꼬리표가 딸린 공유오피스)만 아랫줄로 내린다. 회의실 이름 글자는 줄 끝 그대로. (pivit-work PW-4158) */
 function wrapsRoom(room) {
   return !!room && typeof room !== 'string';
@@ -669,24 +672,28 @@ function MemberCard({ member, tone, icons, baseUrl, onAction, onCardClick, rende
 
       <div className="ono-member-footer">
         {member.schedule && (
-          <div className="ono-member-schedule" style={wrapsRoom(member.schedule.room) ? { flexWrap: 'wrap' } : undefined}>
-            <Icon src={icons?.clockCheck} size={16} color="var(--text-brand-tertiary)" baseUrl={baseUrl} />
-            <span>1on1 : {member.schedule.date}</span>
-            <span>•</span>
-            <span>{member.schedule.time}</span>
-            <span>•</span>
-            <span>{member.schedule.duration}</span>
-            {/* 잡아 둔 회의실 — 줄 끝 «· {방}» (pivit-work PW-2638 · oneonone-spec §13-9 ⓘ). 같은 줄 글자 그대로 잇는다. */}
-            {/* 꼬리표가 딸린 장소(공유오피스)는 길어서 아랫줄 한 줄을 통째로 쓴다 — 줄 끝에 두면 1280px 에서 한 글자씩 꺾인다. 27 = 시계 16 + 5 + 틈 6, 날짜 글과 왼쪽을 맞춘다. */}
-            {wrapsRoom(member.schedule.room) && (
-              <span style={{ flexBasis: '100%', minWidth: 0, paddingLeft: 27 }} data-testid="ono-member-schedule-room">{member.schedule.room}</span>
-            )}
-            {member.schedule.room && !wrapsRoom(member.schedule.room) && (
-              <>
-                <span>·</span>
-                <span data-testid="ono-member-schedule-room">{member.schedule.room}</span>
-              </>
-            )}
+          <div className="ono-member-schedule" style={{ alignItems: 'flex-start' }}>
+            <span style={{ display: 'flex', alignItems: 'center', height: '1lh' }}>
+              <Icon src={icons?.clockCheck} size={16} color="var(--text-brand-tertiary)" baseUrl={baseUrl} />
+            </span>
+            {/* 글을 한 덩어리로 묶어, 좁으면 장소만 날짜 글과 왼쪽을 맞춰 아랫줄로 내려간다. */}
+            <div style={SCHEDULE_TEXT}>
+              <span>1on1 : {member.schedule.date}</span>
+              <span>•</span>
+              <span>{member.schedule.time}</span>
+              <span>•</span>
+              <span>{member.schedule.duration}</span>
+              {/* 잡아 둔 회의실 — 줄 끝 «· {방}» (pivit-work PW-2638 · oneonone-spec §13-9 ⓘ).
+                  꼬리표가 딸린 장소(공유오피스)는 길어서 늘 아랫줄 한 줄을 통째로 쓴다 (PW-4158). */}
+              {member.schedule.room && (wrapsRoom(member.schedule.room) ? (
+                <span style={{ flexBasis: '100%', minWidth: 0 }} data-testid="ono-member-schedule-room">{member.schedule.room}</span>
+              ) : (
+                <span style={SCHEDULE_ROOM}>
+                  <span>·</span>
+                  <span style={{ minWidth: 0 }} data-testid="ono-member-schedule-room">{member.schedule.room}</span>
+                </span>
+              ))}
+            </div>
           </div>
         )}
         {/* 「일정변경」 — 눌러서 그 회차의 시각을 다시 정하는 자리 (PW-825).
