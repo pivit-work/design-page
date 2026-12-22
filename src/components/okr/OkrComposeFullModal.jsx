@@ -262,6 +262,10 @@ function seedObjective(o) {
   };
 }
 
+/** 적은 내용만 뽑아 견준다 — 행 key·저장된 값 사본(saved*)은 사람이 고친 것이 아니다. */
+const DRAFT_SKIP = new Set(['key', 'savedUnit', 'savedCurrent', 'savedTarget', 'savedInputType']);
+const draftText = (objectives) => JSON.stringify(objectives, (k, v) => (DRAFT_SKIP.has(k) ? undefined : v));
+
 /**
  * 상위 KR 연결 칸 (PW-1383 · PW-2219).
  * 닫힌 모양은 디자이너 원본 창(07-13)의 「팀 KR 연결 ⌄」 회색 pill(`.okr-cf-select`), 펼치면 연도/분기
@@ -437,6 +441,9 @@ export default function OkrComposeFullModal({
   onAiError,
   aiNotice = null,
   onAiClick,
+  // 저장하지 않은 고친 내용이 있는지 바뀔 때마다 알린다 `(dirty) => void` — 닫기 전에 물을지는 소비자가 정한다.
+  // 저장에 성공하면 onClose 보다 먼저 false 를 알린다. 안 주면 종전 그대로.
+  onDirtyChange,
 }) {
   const L = { ...DEFAULT_LABELS, ...(labels ?? {}) };
   // AI 실패는 권한 거절·앱이 알린 실패(isForbidden)를 먼저 거르고, 그다음 소비자가 안내로 대신했나(onAiError)를 본다.
@@ -468,6 +475,11 @@ export default function OkrComposeFullModal({
   useEffect(() => {
     objectivesRef.current = objectives;
   }, [objectives]);
+  const [initialText] = useState(() => draftText(objectives));
+  const dirty = draftText(objectives) !== initialText;
+  const onDirtyChangeRef = useRef(onDirtyChange);
+  useEffect(() => { onDirtyChangeRef.current = onDirtyChange; });
+  useEffect(() => { onDirtyChangeRef.current?.(dirty); }, [dirty]);
   // 미니맵에서 눌러 만든 KR 줄 — `"묶음-줄"` → 그때 만든 KR 의 key. 같은 줄을 다시 누르면 이 KR 을 지운다.
   const [linkedIds, setLinkedIds] = useState({});
   // 미니맵 누름이 (Objective 가 하나도 없어) 함께 만든 Objective 의 key — 그 KR 을 되돌릴 때 손대지 않은 빈 카드면 같이 걷는다.
@@ -820,7 +832,11 @@ export default function OkrComposeFullModal({
     // onSubmit 이 false 를 돌려주면 **소비 측이 저장을 중단한 것**이다(예: 삭제
     // 확인창에서 취소). 실패가 아니므로 에러를 띄우지 않고 폼만 그대로 둔다.
     Promise.resolve(onSubmit?.(payload))
-      .then((result) => { if (result === false) setSaving(false); else onClose(); })
+      .then((result) => {
+        if (result === false) { setSaving(false); return; }
+        onDirtyChange?.(false);
+        onClose();
+      })
       .catch((error) => {
         // 권한 거절(403)은 소비자가 토스트로 알리고 이 창을 readOnly 로 내린다 — 창 안 실패 문구를 겹쳐 띄우지 않는다.
         if (!isForbidden(error)) setSaveError(appFailureText(error, L.saveFailed));
