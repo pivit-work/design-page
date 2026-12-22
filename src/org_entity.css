@@ -112,6 +112,7 @@
 /* ③ 사람 — 리스트 보기 표(.ol-table) · 조직 묶음 줄(.rt-group) */
 .oe-people { margin-top: var(--spacing-4xl); }
 .oe-people .op-empty { margin-top: var(--spacing-lg); }
+.oe-panels + .op-empty { margin-top: var(--spacing-4xl); }
 .dept-card.oe-table-card { margin-top: var(--spacing-lg); padding: 0; background: var(--bg-quaternary); cursor: default; overflow-x: auto; }
 .dept-card.oe-table-card:hover { cursor: default; }
 .oe-table { width: 100%; border-collapse: collapse; text-align: left; }
