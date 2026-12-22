@@ -25029,6 +25029,10 @@ button.evtcx-row:hover {
 .rt-table.evtcal-tbl tr:last-child td {
   border-bottom: 0;
 }
+.evtcal-tbl-group + .evtcal-tbl-group {
+  margin-top: var(--spacing-lg);
+  border-top: 1px solid var(--border-secondary);
+}
 .rt-table.evtcal-tbl :is(th, td):first-child {
   padding-left: var(--spacing-2xl);
 }

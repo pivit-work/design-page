@@ -373,28 +373,30 @@ export default function EvalCycleTeamCalibrationCanvas({
           <div data-testid="evtcal-table">
             {/* 표 틀은 공용 RosterTable(check:roster-tables). 열 폭(등급 140 · 결과 120)은 머리 칸 width 로 */}
             {unchangedGroups.map((group) => (
-              <RosterTable key={group.label} fixed scroll="none" tableClassName="evtcal-tbl">
-                <RosterTable.Head>
-                  <RosterTable.HeadCell>{L.colMember}</RosterTable.HeadCell>
-                  <RosterTable.HeadCell width={140}>{group.label}</RosterTable.HeadCell>
-                  <RosterTable.HeadCell width={140}>{L.colCommittee}</RosterTable.HeadCell>
-                  <RosterTable.HeadCell width={120} aria-label={L.colAdjust} />
-                </RosterTable.Head>
-                <RosterTable.Body>
-                  {group.rows.map((r) => (
-                    <RosterTable.Row key={r.memberId} data-testid="evtcal-row">
-                      <RosterTable.Cell>
-                        <Person row={r} L={L} />
-                      </RosterTable.Cell>
-                      <RosterTable.Cell>{grade(r.managerGradeKey)}</RosterTable.Cell>
-                      <RosterTable.Cell>{grade(r.committeeGradeKey)}</RosterTable.Cell>
-                      <RosterTable.Cell>
-                        <span className="evtcx-dim evtcx-xs">{L.noChange}</span>
-                      </RosterTable.Cell>
-                    </RosterTable.Row>
-                  ))}
-                </RosterTable.Body>
-              </RosterTable>
+              <div key={group.label} className="evtcal-tbl-group">
+                <RosterTable fixed scroll="none" tableClassName="evtcal-tbl">
+                  <RosterTable.Head>
+                    <RosterTable.HeadCell>{L.colMember}</RosterTable.HeadCell>
+                    <RosterTable.HeadCell width={140}>{group.label}</RosterTable.HeadCell>
+                    <RosterTable.HeadCell width={140}>{L.colCommittee}</RosterTable.HeadCell>
+                    <RosterTable.HeadCell width={120} aria-label={L.colAdjust} />
+                  </RosterTable.Head>
+                  <RosterTable.Body>
+                    {group.rows.map((r) => (
+                      <RosterTable.Row key={r.memberId} data-testid="evtcal-row">
+                        <RosterTable.Cell>
+                          <Person row={r} L={L} />
+                        </RosterTable.Cell>
+                        <RosterTable.Cell>{grade(r.managerGradeKey)}</RosterTable.Cell>
+                        <RosterTable.Cell>{grade(r.committeeGradeKey)}</RosterTable.Cell>
+                        <RosterTable.Cell>
+                          <span className="evtcx-dim evtcx-xs">{L.noChange}</span>
+                        </RosterTable.Cell>
+                      </RosterTable.Row>
+                    ))}
+                  </RosterTable.Body>
+                </RosterTable>
+              </div>
             ))}
             {unchanged.length > shown && (
               <LoadMoreButton
