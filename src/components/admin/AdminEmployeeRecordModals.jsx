@@ -383,6 +383,14 @@ function HrArchivedPair({ k, text, testId = 'hr-archived-note', restricted = fal
     </div>
   );
 }
+/** 줄 목록(경력 · 자격증 · 교육 · 부양가족 · 서류)이 통째로 옮겨진 묶음 — 줄도 [추가]도 없이 제목과 한 줄만 (pivit-work PW-4139) */
+function HrArchivedSection({ title, text }) {
+  return (
+    <HrSection title={title}>
+      <HrArchivedPair k={title} text={text} />
+    </HrSection>
+  );
+}
 /**
  * 보는 사람에게 열람이 막혀 서버가 응답에서 거둔 칸 이름(`restrictedFields` — 직급이 낮은 조직장이 더 높은 구성원을 볼 때의
  * 생년월일·학력). 빈칸·빈 목록으로 그리면 «미입력»으로 읽히고, 입력 칸을 열면 쳐도 서버가 거부한다 —
@@ -1234,6 +1242,8 @@ export function HrProfileModal({
   // 퇴사가 확정돼 법정 보존분을 따로 보관한 사람인가 (PW-1429). 참이면 옮긴 칸(인적 사항·계약·급여·계좌·학력)
   // 자리에 입력창 대신 «따로 보관 중» 한 줄을 둔다. 값은 이미 원래 자리에 없다.
   archived = false,
+  // 옮긴 기록을 3년이 지나 파기했나 — `labels.hrArchivedNote` 도 파기 문구로 온다 (pivit-work PW-4139)
+  archivedPurged = false,
   // 저장 값 → 화면 글자 표(`{ nationality: { 대한민국: 'South Korea' } }` · 구성원 목록의 `valueLabels` 와 같은 꼴).
   // 읽기 줄의 보이는 글자에만 쓴다 — 입력칸 값은 저장 값 그대로(pivit-work PW-3926). 안 주면 저장 값 그대로.
   valueLabels,
@@ -1241,6 +1251,8 @@ export function HrProfileModal({
   const L = labels || {};
   const todayIso = today || todayIsoInZone();
   const archivedText = L.hrArchivedNote || '퇴사가 확정되어 따로 보관 중입니다';
+  /* 연락처 둘(휴대폰 · 개인 이메일)은 보관하는 동안 값이 보이고, 파기한 뒤에만 한 줄로 바뀐다 (pivit-work PW-4139) */
+  const contact = (k, node) => (archived && archivedPurged ? <HrArchivedPair key={k} k={k} text={archivedText} /> : node);
   const [data, setData] = useState(null);
   const restricted = restrictedFieldsOf(data);
   const restrictedText = L.hrRestricted || '열람 권한 없음';
@@ -1380,7 +1392,7 @@ export function HrProfileModal({
             <HrSection title={L.hrIdentity || '개인 신원'}>
               {onSaveIdentity ? (
                 <div data-testid="hr-identity-edit">
-                  <HrEditPair k={L.hrPersonalEmail || '개인 이메일'} type="email" value={idDraft.personalEmail} onChange={setIdField('personalEmail')} />
+                  {contact(L.hrPersonalEmail || '개인 이메일', <HrEditPair k={L.hrPersonalEmail || '개인 이메일'} type="email" value={idDraft.personalEmail} onChange={setIdField('personalEmail')} />)}
                   {kept(L.hrBirthDate || '생년월일', (
                     <HrEditPair k={L.hrBirthDate || '생년월일'} date value={idDraft.birthDate} onChange={setIdField('birthDate')}
                     startView="year" max={todayIso} today={todayIso} />
@@ -1455,7 +1467,7 @@ export function HrProfileModal({
                   )}
                   {/* 본인이 넣는 칸 — 여기서는 확인만 한다(§3.2.2 · §3.2.9). 영어 닉네임도 같다(§3.2.2 `nicknameEn`). */}
                   <HrPair k={L.hrNicknameEn || '영어 닉네임'} v={row?.nicknameEn} />
-                  <HrPair k={L.hrTshirtSize || '티셔츠 사이즈'} v={identity.tshirtSize} />
+                  {kept(L.hrTshirtSize || '티셔츠 사이즈', <HrPair k={L.hrTshirtSize || '티셔츠 사이즈'} v={identity.tshirtSize} />)}
                   {nationalIdEnabled && kept(L.hrNationalId || '주민등록번호', (
                     <HrNationalIdRow
                     memberId={row?.id}
@@ -1519,7 +1531,7 @@ export function HrProfileModal({
                 </div>
               ) : (
                 <>
-                  <HrPair k={L.hrPersonalEmail || '개인 이메일'} v={identity.personalEmail} />
+                  {contact(L.hrPersonalEmail || '개인 이메일', <HrPair k={L.hrPersonalEmail || '개인 이메일'} v={identity.personalEmail} />)}
                   {kept(L.hrBirthDate || '생년월일', (
                     <HrPair k={L.hrBirthDate || '생년월일'} v={identity.birthDate} />
                   ), 'birthDate')}
@@ -1555,7 +1567,7 @@ export function HrProfileModal({
                   </>
                   )}
                   <HrPair k={L.hrNicknameEn || '영어 닉네임'} v={row?.nicknameEn} />
-                  <HrPair k={L.hrTshirtSize || '티셔츠 사이즈'} v={identity.tshirtSize} />
+                  {kept(L.hrTshirtSize || '티셔츠 사이즈', <HrPair k={L.hrTshirtSize || '티셔츠 사이즈'} v={identity.tshirtSize} />)}
                   {nationalIdEnabled && kept(L.hrNationalId || '주민등록번호', (
                     <HrNationalIdRow
                     memberId={row?.id}
@@ -1619,7 +1631,8 @@ export function HrProfileModal({
               )}
               </HrSection>
             )}
-            {onLoadTrainings && (
+            {onLoadTrainings && archived && <HrArchivedSection title={L.hrTrainings || '수료한 교육 과정'} text={archivedText} />}
+            {onLoadTrainings && !archived && (
               <HrTrainingsSection
                 memberId={row?.id}
                 labels={L}
@@ -1634,14 +1647,16 @@ export function HrProfileModal({
               <HrBenefitsSection memberId={row?.id} labels={L} onLoad={onLoadBenefits} onSave={onSaveBenefits} />
             )}
             <HrSection title={L.hrFamily || '가족'}>
-              <HrPair k={L.hrMarital || '혼인 여부'} v={codeLabel(L.hrMaritalOptions, family.maritalStatus)} />
-              <HrPair k={L.hrEmergency || '비상연락처'} v={[ec.name, ec.relation, ec.phone].filter(Boolean).join(' · ')} />
+              {kept(L.hrMarital || '혼인 여부', <HrPair k={L.hrMarital || '혼인 여부'} v={codeLabel(L.hrMaritalOptions, family.maritalStatus)} />)}
+              {kept(L.hrEmergency || '비상연락처', <HrPair k={L.hrEmergency || '비상연락처'} v={[ec.name, ec.relation, ec.phone].filter(Boolean).join(' · ')} />)}
             </HrSection>
-            <HrRecordListSection
-              {...recordDefs.dependents}
-              items={deps}
-              {...recordHandlers('dependents')}
-            />
+            {archived ? <HrArchivedSection title={L.hrDependents || '부양가족'} text={archivedText} /> : (
+              <HrRecordListSection
+                {...recordDefs.dependents}
+                items={deps}
+                {...recordHandlers('dependents')}
+              />
+            )}
             {archived || restricted.has('education') ? (
             <HrSection title={L.hrEducation || '학력'}>
             {kept(L.hrEducation || '학력', null, 'education')}
@@ -1653,16 +1668,21 @@ export function HrProfileModal({
               {...recordHandlers('education')}
             />
             )}
-            <HrRecordListSection
-              {...recordDefs.career}
-              items={org.career ?? []}
-              {...recordHandlers('career')}
-            />
-            <HrRecordListSection
-              {...recordDefs.certifications}
-              items={org.certifications ?? []}
-              {...recordHandlers('certifications')}
-            />
+            {archived ? <HrArchivedSection title={L.hrCareer || '경력'} text={archivedText} /> : (
+              <HrRecordListSection
+                {...recordDefs.career}
+                items={org.career ?? []}
+                {...recordHandlers('career')}
+              />
+            )}
+            {archived ? <HrArchivedSection title={L.hrCertifications || '자격증'} text={archivedText} /> : (
+              <HrRecordListSection
+                {...recordDefs.certifications}
+                items={org.certifications ?? []}
+                {...recordHandlers('certifications')}
+              />
+            )}
+            {archived ? <HrArchivedSection title={L.hrDocuments || '증빙서류'} text={archivedText} /> : (
             <HrDocumentsSection
               title={L.hrDocuments || '증빙서류'}
               items={org.documents ?? []}
@@ -1674,6 +1694,7 @@ export function HrProfileModal({
               onDelete={recordHandlers('documents').onDelete}
               confirmDelete={confirmDelete}
             />
+            )}
           </>
         )}
       </div>
@@ -1755,6 +1776,8 @@ export function HrProfileInline({
   onRevealNationalId, nationalIdEnabled = true, onRevealBankAccount,
   onSaveRecord, onDeleteRecord, onUploadDocument, onDownloadDocument, onSaveSession,
   archived = false,
+  // 옮긴 기록을 3년이 지나 파기했나 — `labels.hrArchivedNote` 도 파기 문구로 온다 (pivit-work PW-4139)
+  archivedPurged = false,
   renderNames, namesTail, phone,
   dailyWork, onInvalidChange,
   /* 저장 값 → 화면 글자 표(`HrProfileModal` 과 같은 꼴) — 읽기 줄의 보이는 글자에만(pivit-work PW-3926). 안 주면 저장 값 그대로 */
@@ -1764,6 +1787,8 @@ export function HrProfileInline({
   const memberId = row?.id;
   const todayIso = today || todayIsoInZone();
   const archivedText = L.hrArchivedNote || '퇴사가 확정되어 따로 보관 중입니다';
+  /* 연락처 둘(휴대폰 · 개인 이메일)은 보관하는 동안 값이 보이고, 파기한 뒤에만 한 줄로 바뀐다 (pivit-work PW-4139) */
+  const contact = (k, node) => (archived && archivedPurged ? <HrArchivedPair key={k} k={k} text={archivedText} /> : node);
   const restrictedText = L.hrRestricted || '열람 권한 없음';
   /* 옮긴 칸이면 한 줄, 열람이 막힌 칸(`key` · 아래 `restricted`)이면 «열람 권한 없음» 한 줄, 아니면 원래 칸 */
   const kept = (k, node, key) => (archived ? <HrArchivedPair k={k} text={archivedText} />
@@ -2091,10 +2116,10 @@ export function HrProfileInline({
         {!renderNames && field('lastName', L.hrLastName || '성')}
         {!renderNames && <HrPair k={L.hrNicknameEn || '영어 닉네임'} v={row?.nicknameEn} />}
         {/* 휴대폰 — 구성원 칸(member)이라 값과 바꾸기는 부르는 쪽이 준다(§3.2.2 «개인 신원 정보» 첫 칸) */}
-        {phone && (editable && phone.onChange
+        {phone && contact(phone.label, editable && phone.onChange
           ? <HrEditPair key="phone" k={phone.label} value={phone.value ?? ''} onChange={phone.onChange} />
           : <HrPair key="phone" k={phone.label} v={phone.value} />)}
-        {field('personalEmail', L.hrPersonalEmail || '개인 이메일', { edit: { type: 'email' } })}
+        {contact(L.hrPersonalEmail || '개인 이메일', field('personalEmail', L.hrPersonalEmail || '개인 이메일', { edit: { type: 'email' } }))}
         {kept(L.hrBirthDate || '생년월일', field('birthDate', L.hrBirthDate || '생년월일', { edit: { date: true, startView: 'year', max: todayIso, today: todayIso } }), 'birthDate')}
         {kept(L.hrGender || '성별', field('gender', L.hrGender || '성별', { show: (v) => optionText(genderOptions, v), edit: { options: genderOptions } }))}
         {kept(L.hrNationality || '국적', field('nationality', L.hrNationality || '국적', { show: (v) => axisValueLabel(valueLabels, 'nationality', v) }))}
@@ -2111,9 +2136,9 @@ export function HrProfileInline({
         ) : (
           <HrPair k={L.hrAddress || '주소'} v={joinAddressLine(identity.address)} />
         )}
-        <HrPair k={L.hrMarital || '혼인 여부'} v={codeLabel(L.hrMaritalOptions, family.maritalStatus)} />
-        <HrPair k={L.hrEmergency || '비상연락처'} v={[ec.name, ec.relation, ec.phone].filter(Boolean).join(' · ')} />
-        <HrPair k={L.hrTshirtSize || '티셔츠 사이즈'} v={identity.tshirtSize} />
+        {kept(L.hrMarital || '혼인 여부', <HrPair k={L.hrMarital || '혼인 여부'} v={codeLabel(L.hrMaritalOptions, family.maritalStatus)} />)}
+        {kept(L.hrEmergency || '비상연락처', <HrPair k={L.hrEmergency || '비상연락처'} v={[ec.name, ec.relation, ec.phone].filter(Boolean).join(' · ')} />)}
+        {kept(L.hrTshirtSize || '티셔츠 사이즈', <HrPair k={L.hrTshirtSize || '티셔츠 사이즈'} v={identity.tshirtSize} />)}
         {nationalIdEnabled && (closed.has('nationalId') ? (
           <HrArchivedPair
             k={L.hrNationalId || '주민등록번호'}
@@ -2305,9 +2330,14 @@ export function HrProfileInline({
       ) : (
         <HrRecordListSection {...recordDefs.education} items={shownRows('education', org.education ?? [])} {...recordProps('education')} />
       )}
-      <HrRecordListSection {...recordDefs.career} items={shownRows('career', org.career ?? [])} {...recordProps('career')} />
-      <HrRecordListSection {...recordDefs.certifications} items={shownRows('certifications', org.certifications ?? [])} {...recordProps('certifications')} />
-      {onLoadTrainings && (
+      {archived
+        ? <HrArchivedSection title={L.hrCareer || '경력'} text={archivedText} />
+        : <HrRecordListSection {...recordDefs.career} items={shownRows('career', org.career ?? [])} {...recordProps('career')} />}
+      {archived
+        ? <HrArchivedSection title={L.hrCertifications || '자격증'} text={archivedText} />
+        : <HrRecordListSection {...recordDefs.certifications} items={shownRows('certifications', org.certifications ?? [])} {...recordProps('certifications')} />}
+      {onLoadTrainings && archived && <HrArchivedSection title={L.hrTrainings || '수료한 교육 과정'} text={archivedText} />}
+      {onLoadTrainings && !archived && (
         <HrTrainingsSection
           reloadKey={trEpoch}
           sent={trSent}
@@ -2324,10 +2354,11 @@ export function HrProfileInline({
           onPendingChange={editable ? setTrPending : undefined}
         />
       )}
-      {!closed.has('dependents') && (
+      {!closed.has('dependents') && (archived ? <HrArchivedSection title={L.hrDependents || '부양가족'} text={archivedText} /> : (
         <HrRecordListSection {...recordDefs.dependents} items={shownRows('dependents', family.dependents ?? [])} {...recordProps('dependents')} />
-      )}
-      {!closed.has('documents') && <HrDocumentsSection
+      ))}
+      {!closed.has('documents') && archived && <HrArchivedSection title={L.hrDocuments || '증빙서류'} text={archivedText} />}
+      {!closed.has('documents') && !archived && <HrDocumentsSection
         title={L.hrDocuments || '증빙서류'}
         items={editable ? shownRows('documents', docs).map((d) => (d.__pending ? { ...d, fileName: d.file?.name ?? '' } : d)) : docs}
         docTypeOptions={optionsOf(L.hrDocTypeOptions)}

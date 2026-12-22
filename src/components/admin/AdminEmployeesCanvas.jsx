@@ -7096,10 +7096,11 @@ function EmployeesEditPanel({
   }, [archive.status, memberId, onLoadArchivedRecords]);
   const baseArchivedLabels = { ...ARCHIVED_RECORDS_DEFAULT_LABELS, ...(labels.panel?.archived || {}) };
   /* 3년이 지나 파기한 구간이면 옮긴 칸 자리 글도 바뀐다 (pivit-work PW-2576 · 퇴사 정책 §1-B ⑥) */
-  const archivedLabels = (archive.view?.segments ?? []).some(
+  const archivedPurged = (archive.view?.segments ?? []).some(
     (seg) => seg.purged && seg.terminationDate === member?.terminationDate,
-  )
-    ? { ...baseArchivedLabels, note: baseArchivedLabels.purgedNote ?? baseArchivedLabels.note }
+  );
+  const archivedLabels = archivedPurged
+    ? { ...baseArchivedLabels, note: baseArchivedLabels.purgedNote }
     : baseArchivedLabels;
   /* 지금 구간의 기록이 옮겨졌나 — 그러면 옮긴 칸 자리에 «따로 보관 중»을 둔다. 재입사해 재직 중이면
      지금 구간 값은 새로 넣은 값이라 그대로 보인다(정책서 E35). */
@@ -7107,6 +7108,10 @@ function EmployeesEditPanel({
     (archive.status === 'ready' || archive.status === 'refreshing') &&
     member?.employmentStatus === 'terminated' &&
     (archive.view?.segments ?? []).some((seg) => seg.terminationDate === member?.terminationDate);
+  /* 값 대신 한 줄을 두는 기본 정보 칸 — 휴대폰은 보관하는 동안 값이 보이고 파기한 뒤에만 (pivit-work PW-4139) */
+  const isArchivedField = (key) => archivedNow && (key === 'employmentType' || (key === 'phone' && archivedPurged));
+  /* HR 기록 칸의 «따로 보관 중» 줄도 같은 글을 쓴다 — 파기한 뒤에는 파기 문구 (pivit-work PW-4139) */
+  const hrLabels = archivedNow ? { ...labels.records, hrArchivedNote: archivedLabels.note } : labels.records;
   /* 자기소개 — 본인이 내 프로필에서만 쓰는 값이라 고칠 칸이 없다(상세 «인사 정보» 탭 · admin-spec §3.2-D) */
   const [bioText, setBioText] = useState(() => cachedHr?.identity?.bio ?? '');
   const onGoneRef = useRef(null);
@@ -7370,7 +7375,7 @@ function EmployeesEditPanel({
   /** 상세 페이지 «읽기»의 칸 값 — 고른 값은 화면 글자로(코드값을 내보내지 않는다) · 비면 '' → «—» (PW-2797) */
   const readValueOf = (f) => {
     const v = f.key === SERVICE_START_FIELD ? identityDraft?.[SERVICE_START_FIELD] : draft[f.key];
-    if (archivedNow && f.key === 'employmentType') return archivedLabels.note;
+    if (isArchivedField(f.key)) return archivedLabels.note;
     if (v == null || v === '') return '';
     /* 목록 칸과 같게 «100%» (FTE) */
     if (f.key === 'ftePercent') return `${v}%`;
@@ -8339,10 +8344,10 @@ function EmployeesEditPanel({
           </FormField>
         );
       }
-      if (archivedNow && f.key === 'employmentType') {
+      if (isArchivedField(f.key)) {
         return (
           <FormField group key={f.key} className="admin-emp-field" labelClassName="admin-emp-field-label" label={labels.panel[f.labelKey]}>
-            <ArchivedNote text={archivedLabels.note} testId="employees-panel-archived-employmentType" />
+            <ArchivedNote text={archivedLabels.note} testId={`employees-panel-archived-${f.key}`} />
           </FormField>
         );
       }
@@ -9323,9 +9328,10 @@ function EmployeesEditPanel({
               part={page.tab}
               onWrote={() => { wroteRef.current = true; }}
               row={draft}
-              labels={labels.records}
+              labels={hrLabels}
               valueLabels={valueLabels}
               archived={archivedNow}
+              archivedPurged={archivedPurged}
               onLoad={onLoadHrProfile}
               today={today}
               editable={Boolean(page.editing) && canEdit} canStartEdit={Boolean(canEdit)}
@@ -9397,8 +9403,9 @@ function EmployeesEditPanel({
         {hrOpen && onLoadHrProfile && (
           <HrProfileModal
             row={draft}
-            labels={labels.records}
+            labels={hrLabels}
             archived={archivedNow}
+            archivedPurged={archivedPurged}
             onLoad={onLoadHrProfile}
             today={today}
             onSaveIdentity={canEdit ? onSaveIdentity : undefined}

@@ -28,13 +28,13 @@ export function ArchivedNote({ text, testId = 'employees-panel-archived-note' })
  * 어드민 › 구성원 설정 › 퇴사자 상세의 «따로 보관한 기록» 칸 (PW-1429 · 정책서 v1.19 §3-C 「누가 어떻게
  * 꺼내 보나」 · E31·E32·E35·E36).
  *
- * 🔴 값을 화면에 펼치지 않는다 — 구간·날짜·내려받은 기록만 보이고, 값은 사유를 적고 CSV 파일로만 받는다.
- * 펼치면 이 화면이 다시 «일반 화면»이 되어 «화면에서 뺀다»가 무너진다.
+ * 🔴 값을 화면에 펼치지 않는다 — 구간·날짜·내려받은 기록만 보이고, 값은 사유를 적고 파일로만 받는다
+ * (서류가 있으면 CSV 와 서류를 담은 ZIP · pivit-work PW-4139). 펼치면 이 화면이 다시 «일반 화면»이 되어 «화면에서 뺀다»가 무너진다.
  *
  * @param {object} props
  * @param {string} props.memberName
- * @param {{ status: 'loading'|'error'|'ready', view?: { pendingTerminationDate: string|null,
- *   segments: Array<{ terminationDate: string, movedAt: string, purgeAt: string,
+ * @param {{ status: 'loading'|'error'|'ready', view?: { pendingTerminationDate: string|null, pendingDocumentCount?: number,
+ *   segments: Array<{ terminationDate: string, movedAt: string, purgeAt: string, purged?: boolean, documentCount?: number,
  *   downloads: Array<{ at: string, byName: string, reason: string }> }> } }} props.state
  *   불러오기 상태. `ready` 인데 구간·«오늘 밤»이 모두 없으면 칸을 그리지 않는다(E31·E34).
  * @param {() => void} [props.onRetry] 불러오기 실패 때 [다시 시도]
@@ -66,19 +66,23 @@ export default function ArchivedRecordsSection({ memberName, state, onRetry, onD
   const pending = view?.pendingTerminationDate ?? null;
   const segments = view?.segments ?? [];
   if (!pending && segments.length === 0) return null;
+  /* 배지는 칸 머리에 하나다 — 남은 구간이 하나라도 있으면 아직 «법정 보존» */
+  const allPurged = !pending && segments.every((seg) => seg.purged);
   return (
     <>
       <SectionLabel>
         <span className="admin-emp-archived-head">
           {L.section}
-          <ToneBadge tone="danger"><IconLock size={11} /> {L.badge}</ToneBadge>
+          {allPurged
+            ? <ToneBadge tone="neutral">{L.badgePurged}</ToneBadge>
+            : <ToneBadge tone="danger"><IconLock size={11} /> {L.badge}</ToneBadge>}
         </span>
       </SectionLabel>
       <div className="admin-emp-archived-list" data-testid="archived-records">
         {pending && (
           <div className="admin-emp-archived" data-testid="archived-records-pending">
             <div className="admin-emp-archived-intro">{L.pending}</div>
-            <ItemChips items={L.items} />
+            <ItemChips items={itemsWith(L, view?.pendingDocumentCount)} />
             <div className="admin-emp-archived-meta">{fill(L.metaPending, { retire: dot(pending) })}</div>
           </div>
         )}
@@ -89,6 +93,9 @@ export default function ArchivedRecordsSection({ memberName, state, onRetry, onD
     </>
   );
 }
+
+/* 여섯째 «서류 N개»는 따로 보관한 서류가 있을 때만 */
+const itemsWith = (L, count) => (count > 0 ? [...L.items, fill(L.documentsItem, { count })] : L.items);
 
 function ItemChips({ items }) {
   return (
@@ -123,10 +130,12 @@ function Segment({ seg, L, memberName, onDownload }) {
 
   return (
     <div className="admin-emp-archived" data-testid={tid}>
-      <div className="admin-emp-archived-intro">{L.intro}</div>
-      <ItemChips items={L.items} />
+      <div className="admin-emp-archived-intro">
+        {seg.purged ? fill(L.introPurged, { purge: dot(seg.purgeAt) }) : L.intro}
+      </div>
+      <ItemChips items={itemsWith(L, seg.documentCount)} />
       <div className="admin-emp-archived-meta">
-        {fill(seg.purged && L.metaPurged ? L.metaPurged : L.meta, { retire: dot(seg.terminationDate), moved: dot(seg.movedAt), purge: dot(seg.purgeAt) })}
+        {fill(seg.purged ? L.metaPurged : L.meta, { retire: dot(seg.terminationDate), moved: dot(seg.movedAt), purge: dot(seg.purgeAt) })}
       </div>
       {onDownload && !open && !seg.purged && (
         <div>
@@ -138,7 +147,9 @@ function Segment({ seg, L, memberName, onDownload }) {
       {open && (
         <div className="admin-emp-archived-confirm" data-testid={`${tid}-confirm`}>
           <div className="admin-emp-archived-confirm-title">{fill(L.confirmTitle, { name: memberName })}</div>
-          <div className="admin-emp-archived-confirm-body">{L.confirmBody}</div>
+          <div className="admin-emp-archived-confirm-body">
+            {seg.documentCount > 0 ? fill(L.confirmBodyZip, { count: seg.documentCount }) : L.confirmBody}
+          </div>
           <TextArea
             className="admin-emp-input"
             rows={2}
