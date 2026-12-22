@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Icon from '../shared/Icon.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
 import FormField from '../shared/FormField.jsx';
@@ -43,6 +43,9 @@ const DEFAULT_COMMENT_MAX = 500;
  *   «없음»이 아니라 불러오지 못했다고 보인다.
  * - 문구는 detail.labels 로 바꿔 끼운다(KR_UPDATE_DEFAULT_LABELS).
  *
+ * detail.confirmDiscard()(선택) → Promise<boolean> — 달성률 · 코멘트 · 배분을 고친 채 닫으면(Esc · 막 · ✕ · [취소]) 먼저 부른다.
+ * true 일 때만 닫는다. 안 주면 종전대로 바로 닫는다.
+ *
  * detail.contribution(선택) — 팀원 기여도 배분 칸 (PW-2529 · okr-policy §4.4). `{ rows, candidates }`
  * (rows: [{ id, name, pct, departed }] · candidates: [{ id, name }]). 팀·본부·부문 KR 에만 소비처가 싣는다.
  * - 합계가 100 도 미배분(0줄)도 아니면 [확정]이 비활성이다 — 그동안 달성률·코멘트도 저장되지 않는다(§4.4.4).
@@ -59,6 +62,7 @@ const DEFAULT_COMMENT_MAX = 500;
  */
 export default function OkrKrUpdateModal({ detail, icons, baseUrl = '', onClose, onConfirm }) {
   const [value, setValue] = useState(detail.currentValue ?? detail.aiValue ?? '');
+  const [openedValue] = useState(value);
   const [saving, setSaving] = useState(false);
   const [comment, setComment] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -94,6 +98,25 @@ export default function OkrKrUpdateModal({ detail, icons, baseUrl = '', onClose,
     ? detail.progressFor(numeric)
     : Math.min(Math.round((numeric / detail.total) * 100), 100);
 
+  // 고친 것이 있으면 앱이 준 물음(detail.confirmDiscard)에 «예»라고 답할 때만 닫는다. 안 주면 종전대로 바로 닫는다.
+  const asking = useRef(false);
+  const dirty =
+    comment.trim() !== '' ||
+    String(value) !== String(openedValue) ||
+    (!!contribution && !sameAllocation(contribution.rows ?? [], contribRows));
+  const requestClose = async () => {
+    if (saving || asking.current) return;
+    if (dirty && detail.confirmDiscard) {
+      asking.current = true;
+      try {
+        if (!(await detail.confirmDiscard())) return;
+      } finally {
+        asking.current = false;
+      }
+    }
+    onClose();
+  };
+
   const confirm = async () => {
     if (saving || !canSubmit) return;
     setSaving(true);
@@ -127,7 +150,7 @@ export default function OkrKrUpdateModal({ detail, icons, baseUrl = '', onClose,
       submitLabel={L.submit}
       canSubmit={canSubmit}
       busy={saving}
-      onClose={onClose}
+      onClose={requestClose}
       onSubmit={confirm}
       zIndex={1000}
       className="okr-shell"

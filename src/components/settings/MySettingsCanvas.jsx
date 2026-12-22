@@ -2126,6 +2126,8 @@ export default function MySettingsCanvas({
    * 앱이 등록 단계·재인증 창을 그린다 — 이 캔버스는 자리와 카드 틀만 준다. 안 주면 카드를 그리지 않는다.
    */
   securityTwoFactorSlot = null,
+  /** (dirty: boolean) => void — 기본 정보 탭에 저장하지 않은 고친 값이 생기거나 없어질 때. */
+  onProfileDirtyChange,
   labels: providedLabels,
   baseUrl = '/',
   /**
@@ -2147,6 +2149,11 @@ export default function MySettingsCanvas({
     setDraft(profile);
   }
   const setField = (key) => (value) => setDraft((prev) => ({ ...prev, [key]: value }));
+  /* 저장하지 않은 고친 값이 있는지 앱에 알린다 — 앱이 다른 화면으로 가기 전에 묻는다. */
+  const profileDirty = draft !== profile && Object.keys(draft).some((k) => (draft[k] ?? '') !== (profile?.[k] ?? ''));
+  useEffect(() => {
+    onProfileDirtyChange?.(profileDirty);
+  }, [onProfileDirtyChange, profileDirty]);
   /* 주민등록번호 [보기] — 본인 화면에서도 기본은 가린다(어깨너머 노출 차단 · my-settings §4.2).
      받은 값은 이 화면이 떠 있는 동안만 보인다. 저장이 끝나 «들어 있나»가 바뀌면 다시 가린다. */
   const [nationalIdShown, setNationalIdShown] = useState(null);
