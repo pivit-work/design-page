@@ -64,7 +64,7 @@
   margin: 0;
   padding: 12px 14px;
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: fit-content(46%) minmax(0, 1fr);
   gap: var(--spacing-lg) var(--spacing-xl);
   font-size: 14px;
   line-height: 20px;
@@ -81,6 +81,9 @@
 
 .dp-change-list__label {
   font-weight: 600;
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .dp-change-list__value {
