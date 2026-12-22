@@ -597,6 +597,11 @@ const HEALTH_COLORS = {
   good: { text: 'var(--utility-green-600)', bar: 'var(--utility-green-100)' },
 };
 
+/** 글자가 아닌 장소(꼬리표가 딸린 공유오피스)만 아랫줄로 내린다. 회의실 이름 글자는 줄 끝 그대로. (pivit-work PW-4158) */
+function wrapsRoom(room) {
+  return !!room && typeof room !== 'string';
+}
+
 /* `tone` — 섹션이 정하는 카드 바탕. 시안(16816:34237)에서 「오늘 예정」 카드만 브랜드 50(bg-brand-primary) 위에
    선다 — 오늘 할 1on1 이 먼저 눈에 들어오게. 나머지 섹션은 흰 카드. 어느 섹션이 오늘인지는 소비처가
    `section.cardTone: 'brand'` 로 말한다. */
@@ -664,7 +669,7 @@ function MemberCard({ member, tone, icons, baseUrl, onAction, onCardClick, rende
 
       <div className="ono-member-footer">
         {member.schedule && (
-          <div className="ono-member-schedule">
+          <div className="ono-member-schedule" style={wrapsRoom(member.schedule.room) ? { flexWrap: 'wrap' } : undefined}>
             <Icon src={icons?.clockCheck} size={16} color="var(--text-brand-tertiary)" baseUrl={baseUrl} />
             <span>1on1 : {member.schedule.date}</span>
             <span>•</span>
@@ -672,7 +677,11 @@ function MemberCard({ member, tone, icons, baseUrl, onAction, onCardClick, rende
             <span>•</span>
             <span>{member.schedule.duration}</span>
             {/* 잡아 둔 회의실 — 줄 끝 «· {방}» (pivit-work PW-2638 · oneonone-spec §13-9 ⓘ). 같은 줄 글자 그대로 잇는다. */}
-            {member.schedule.room && (
+            {/* 꼬리표가 딸린 장소(공유오피스)는 길어서 아랫줄 한 줄을 통째로 쓴다 — 줄 끝에 두면 1280px 에서 한 글자씩 꺾인다. */}
+            {wrapsRoom(member.schedule.room) && (
+              <span style={{ flexBasis: '100%', minWidth: 0 }} data-testid="ono-member-schedule-room">{member.schedule.room}</span>
+            )}
+            {member.schedule.room && !wrapsRoom(member.schedule.room) && (
               <>
                 <span>·</span>
                 <span data-testid="ono-member-schedule-room">{member.schedule.room}</span>
