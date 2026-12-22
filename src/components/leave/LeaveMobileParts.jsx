@@ -41,9 +41,10 @@ export function LeaveMobileHero({ label, value, line, onClick, testId, children 
 /**
  * 목록 카드 한 장 — 첫 줄 굵게(기간) · 둘째 줄 회색(라벨 · 차감) · 오른쪽 상태 딱지 · 앞 칸(아바타).
  * `pending` 이면 점선 테두리(휴가 캘린더 «결재 중» — 정책서 §2-B). `below` 는 카드 안 아래 줄(링크 등).
+ * `wrap` 이면 제목 · 둘째 줄을 «…»로 자르지 않고 넘칠 때만 줄을 바꾼다 — 휴대폰 휴가 카드(휴가 모바일 E4 v1.8 · pivit-work PW-3926). 근태 · 근무지 카드는 한 줄 말줄임 그대로.
  */
-export function LeaveMobileItem({ title, sub, aside, leading, pending = false, onClick, below, testId }) {
-  const cls = `leave-card lv-m-item${pending ? ' is-pending' : ''}${onClick ? ' is-openable' : ''}`;
+export function LeaveMobileItem({ title, sub, aside, leading, pending = false, wrap = false, onClick, below, testId }) {
+  const cls = `leave-card lv-m-item${pending ? ' is-pending' : ''}${wrap ? ' is-wrap' : ''}${onClick ? ' is-openable' : ''}`;
   const body = (
     <>
       {leading && <span className="lv-m-item-lead">{leading}</span>}
@@ -69,8 +70,8 @@ export function LeaveMobileItem({ title, sub, aside, leading, pending = false, o
 }
 
 /**
- * 휴가 카드 둘째 줄을 «글 + 늘 붙어 있는 값»으로 — 길면 줄을 바꾸고(E4 v1.8 · pivit-work PW-3926), 일수 · D-N 은 한 덩어리로 갈리지 않는다(PW-3465).
- * @param {import('react').ReactNode} clip  라벨(넘치면 줄을 바꾼다)
+ * 휴가 카드 둘째 줄을 «글 + 늘 보이는 값»으로 — 긴 라벨은 말줄임, `LeaveMobileItem wrap` 이면 줄을 바꾼다(E4 v1.8 · pivit-work PW-3926). 일수 · D-N 은 자르지 않는다(PW-3465).
+ * @param {import('react').ReactNode} clip  라벨(넘치면 «…» · wrap 카드면 줄 바꿈)
  * @param {import('react').ReactNode} keep  값(앞 « · » 포함 · 늘 다 보임)
  */
 export function LeaveMobileSplit({ clip, keep }) {

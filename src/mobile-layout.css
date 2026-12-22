@@ -274,14 +274,21 @@
   font-weight: 700;
   line-height: 20px;
   color: var(--text-primary);
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-/* 휴대폰 휴가 카드는 «…»로 자르지 않고 넘칠 때만 줄을 바꾼다 — 카드 높이는 내용만큼 늘고, 한 줄에 들어가는 카드는 모양 그대로
-   (휴가 모바일 E4 v1.8 · 다국어 §4-5 · pivit-work PW-3926 — 종전 «한 줄 말줄임 · 카드 높이 고정»을 대체).
-   일수 · D-N 같은 값(LeaveMobileSplit 의 keep)은 한 덩어리로 붙어 다녀 중간에서 갈리지 않는다 */
-.lv-m-item-main .lv-m-line { word-break: keep-all; }
-.lv-m-split { display: block; min-width: 0; }
-.lv-m-split-keep { white-space: pre; }
+/* 둘째 줄은 한 줄 말줄임(근태 · 근무지 휴대폰 카드). 일수 · D-N 처럼 자르면 안 되는 값은 LeaveMobileSplit 의 keep 쪽에 둬 늘 보인다 */
+.lv-m-item-main .lv-m-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv-m-split { display: flex; min-width: 0; }
+.lv-m-split-clip { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-m-split-keep { flex: none; white-space: pre; }
+/* 휴대폰 휴가 카드(`LeaveMobileItem wrap`)는 «…»로 자르지 않고 넘칠 때만 줄을 바꾼다 — 카드 높이는 내용만큼 늘고, 한 줄에 들어가는 카드는 모양 그대로
+   (휴가 모바일 E4 v1.8 · 다국어 §4-5 · pivit-work PW-3926). 일수 · D-N(keep)은 한 덩어리로 붙어 다닌다 */
+.lv-m-item.is-wrap .lv-m-item-title,
+.lv-m-item.is-wrap .lv-m-item-main .lv-m-line,
+.lv-m-item.is-wrap .lv-m-split-clip { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; word-break: keep-all; }
+.lv-m-item.is-wrap .lv-m-split { display: block; }
 .lv-m-item-aside { flex: none; display: flex; align-items: center; gap: var(--spacing-xs); }
 .lv-m-item-below { display: flex; flex-wrap: wrap; gap: var(--spacing-xs); padding: 0 var(--spacing-xl) var(--spacing-md); }
 
