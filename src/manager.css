@@ -998,6 +998,13 @@
   text-align: left;
   cursor: pointer;
 }
+.mgr-unit-card > .dp-btn__label {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xl);
+}
 .mgr-unit-card:hover { background: var(--bg-secondary); }
 .mgr-unit-card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .mgr-unit-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-md); }

@@ -32,6 +32,7 @@ export default function ReportUnitNav({ path, units }) {
 function UnitPath({ label, foldedLabel, items }) {
   const [folded, setFolded] = useState(0);
   const [open, setOpen] = useState(false);
+  const [menuLeft, setMenuLeft] = useState(0);
   const boxRef = useRef(null);
   const listRef = useRef(null);
   const widthRef = useRef(0);
@@ -77,7 +78,10 @@ function UnitPath({ label, foldedLabel, items }) {
               className="mgr-unit-path-link"
               aria-label={foldedLabel(hidden.length)}
               aria-expanded={open}
-              onClick={() => setOpen((v) => !v)}
+              onClick={(e) => {
+                setMenuLeft(e.currentTarget.offsetLeft);
+                setOpen((v) => !v);
+              }}
             >
               …
             </Button>
@@ -86,7 +90,7 @@ function UnitPath({ label, foldedLabel, items }) {
         {items.slice(1 + folded).map(crumb)}
       </ol>
       {open && (
-        <div className="tl-filter-menu mgr-unit-path-menu">
+        <div className="tl-filter-menu mgr-unit-path-menu" style={{ left: menuLeft }}>
           {hidden.map((item) => (
             <Button key={item.key} className="tl-filter-menu-item" onClick={item.onClick}>
               <span className="tl-filter-menu-label">{item.label}</span>
