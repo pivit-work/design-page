@@ -51,6 +51,7 @@ import { CloseGlyph, PauseGlyph, PopOutGlyph } from '../shared/lineIcons.jsx';
  *                    있어야 한다 (기획 policy §5.4.4 R1). 새로고침·탭 재진입으로
  *                    되살린 회차에는 마이크가 없는데, 회차가 진행 중이라는 이유로
  *                    이 위젯을 그리면 화면이 사실이 아닌 것을 말하게 된다.
+ *   - noticeActionLabel / onNoticeAction : `idle` 안내 글 아래 버튼(잠금을 풀러 가는 곳). 둘 다 있어야 그린다.
  *   - onStart      : `idle` 일 때 안내 줄 안에 그리는 다시 시작 버튼의 콜백. 없으면
  *                    버튼 자체를 그리지 않는다 — 눌러도 아무 일이 없는 버튼은 「녹음이
  *                    안 되는구나」를 더 헷갈리게 만든다.
@@ -167,6 +168,8 @@ export default function OneOnOneRecordingWidget({
   onStop,
   variant = 'sticky',
   notice = null,
+  noticeActionLabel,
+  onNoticeAction,
   idle = false,
   onStart,
   startLabel = '녹음 다시 시작',
@@ -214,6 +217,13 @@ export default function OneOnOneRecordingWidget({
         <div className="ono-start-rec-mini is-idle" data-testid="ono-rec-idle">
           <div className="ono-start-rec-notice is-actionable" role="status">
             <span>{notice}</span>
+            {onNoticeAction && noticeActionLabel && (
+              <div>
+                <button type="button" className="ono-start-lock-notice-action" onClick={onNoticeAction}>
+                  {noticeActionLabel}
+                </button>
+              </div>
+            )}
             <div className="ono-start-rec-notice-actions">
               {onStart && (
                 <Tooltip content={startDisabled ? startDisabledTitle : undefined} className="is-block">

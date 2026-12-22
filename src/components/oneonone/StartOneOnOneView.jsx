@@ -384,6 +384,8 @@ export default function StartOneOnOneView({
   recordingRestartLabel,
   restartLocked = false,
   restartLockedTitle,
+  recordingNoticeActionLabel,
+  onRecordingNoticeAction,
   onRecordingNoticeClose,
   recordingNoticeCloseLabel,
   // 회사 녹음 시간 소진 안내 (PW-1023 · policy §5.9). 마이크 없는 녹음 바 안내 줄 아래에
@@ -1284,6 +1286,8 @@ export default function StartOneOnOneView({
                 : null)}
               startDisabled={restartLocked}
               startDisabledTitle={restartLockedTitle}
+              noticeActionLabel={recordingNoticeActionLabel}
+              onNoticeAction={onRecordingNoticeAction}
               onNoticeClose={onRecordingNoticeClose}
               {...(recordingNoticeCloseLabel
                 ? { closeLabel: recordingNoticeCloseLabel }
