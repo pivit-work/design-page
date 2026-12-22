@@ -162,6 +162,7 @@ const DEFAULT_LABELS = {
   stageDatePick: '날짜 선택',
   stageDateEnd: '종료일 바꾸기',
   stageDateLocked: '완료된 단계의 날짜는 변경할 수 없습니다.',
+  stageDateEndOnly: '마감이 지난 단계는 종료일만 늘릴 수 있습니다.',
   stageDateSaveFailed: '날짜 변경에 실패했습니다. 다시 시도해 주세요.',
   // self status
   selfNotStarted: '시작 전',
@@ -230,7 +231,8 @@ function dateToIso(d) {
 /**
  * [PW-1461 · 정책 §6.5] 단계 카드의 기간 — 날짜를 누르면 그 자리에서 달력이 뜬다.
  *
- * · 끝나지 않은 단계만 고친다. 완료된 단계는 눌러도 아무 일 없고 이유만 툴팁으로 보인다.
+ * · 끝나지 않은 단계는 둘 다 고친다. [PW-4110] 마감이 지난 단계(`period.endOnly`)는 종료만 오늘 이후로 늘리고,
+ *   시작은 눌러도 열리지 않고 이유를 툴팁으로 보인다. `period.locked`(완료 사이클)는 둘 다 잠근다.
  * · 고른 날짜는 바로 저장한다(`onChange` 가 프로미스). 실패하면 원래 날짜로 돌아가고
  *   부르는 쪽이 문구를 띄운다.
  * · 종료일은 시작일 앞을, 시작일은 종료일 뒤를 고를 수 없다 — 단계 안의 순서만 지킨다(겹침은 허용).
@@ -238,14 +240,27 @@ function dateToIso(d) {
 function StagePeriod({ stageKey, period, L, onChange, busy }) {
   const [picker, setPicker] = useState(null);
   const shown = (v) => String(v ?? '').slice(0, 10);
-  const editable = !!onChange && !period.locked;
+  const endOnly = !period.locked && !!period.endOnly;
+  const editableOf = (field) =>
+    !!onChange && !period.locked && !(endOnly && field === 'start');
+  const lockReasonOf = (field) =>
+    period.locked ? L.stageDateLocked : endOnly && field === 'start' ? L.stageDateEndOnly : null;
   const open = (field) => (e) => {
     e.stopPropagation();
-    if (!editable || busy) return;
+    if (!editableOf(field) || busy) return;
     const el = e.currentTarget;
     setPicker({ field, rect: el.getBoundingClientRect(), el });
   };
+  const endMinDate = () => {
+    const start = isoToDate(period.start);
+    if (!endOnly) return start ?? undefined;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return start && start > today ? start : today;
+  };
   const dateBtn = (field) => {
+    const editable = editableOf(field);
+    const reason = lockReasonOf(field);
     const btn = (
       <button
         type="button"
@@ -259,11 +274,7 @@ function StagePeriod({ stageKey, period, L, onChange, busy }) {
         {shown(period[field]) || (editable ? L.stageDatePick : '')}
       </button>
     );
-    return period.locked ? (
-      <Tooltip content={L.stageDateLocked}>{btn}</Tooltip>
-    ) : (
-      btn
-    );
+    return reason ? <Tooltip content={reason}>{btn}</Tooltip> : btn;
   };
   return (
     <span className="evmon-stage-period" data-testid={`evmon-stage-period-${stageKey}`}>
@@ -275,7 +286,7 @@ function StagePeriod({ stageKey, period, L, onChange, busy }) {
           anchorRect={picker.rect}
           anchorEl={picker.el}
           selectedDate={isoToDate(period[picker.field])}
-          minDate={picker.field === 'end' ? isoToDate(period.start) ?? undefined : undefined}
+          minDate={picker.field === 'end' ? endMinDate() : undefined}
           maxDate={picker.field === 'start' ? isoToDate(period.end) ?? undefined : undefined}
           onSelect={(d) => {
             const field = picker.field;

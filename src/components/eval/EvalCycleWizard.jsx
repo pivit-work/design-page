@@ -3493,6 +3493,11 @@ export default function EvalCycleWizard({
    */
   isScheduleEndReached,
   /**
+   * [PW-4110 · 정책 §4.1-C «PW-4110» · §4.5] 끝난 단계의 종료를 지금 이후로 늘릴 수 있게 한다(시작은 그대로 잠금).
+   * 안 넘기면 종전대로 끝난 단계 칸을 모두 잠근다.
+   */
+  pastPhaseEndExtendable = false,
+  /**
    * PW-2078 — 오픈한 사이클에서 «이미 시작했거나 끝난» 단계 id 목록(정책 §5.2.1-A «고정 단계»).
    * 판정은 소비 측이 서버와 같은 기준(시작 시각 도래 · 사이클이 그 단계 이상 진행)으로 해서 넘긴다.
    * 이 단계들은 일정 시작일 변경 · 「전체 다시 배치」 · 일괄 배치 어디에서도 날짜가 바뀌지 않고,
@@ -4227,6 +4232,25 @@ export default function EvalCycleWizard({
       : isPastScheduleEnd(end);
   };
   /**
+   * [PW-4110 · 정책 §4.1-C «PW-4110» · §4.5] 끝난 단계는 시작을 고칠 수 없고 종료만 지금 이후로 늘린다.
+   * 지금 값 = 저장된 시작 + (손으로 고쳤으면) 고친 종료.
+   */
+  const doneValueOf = (id) => {
+    const initial = initialSeq.schedule[id];
+    return pastPhaseEndExtendable && scheduleDirty.includes(id) && schedule[id]
+      ? { ...initial, end: schedule[id].end }
+      : initial;
+  };
+  const schedPastEndBad = (id) => {
+    if (!pastPhaseEndExtendable || !isDonePhase(id) || !scheduleDirty.includes(id)) return false;
+    const end = doneValueOf(id)?.end ?? '';
+    if (end === (initialSeq.schedule[id]?.end ?? '')) return false;
+    if (!end) return true;
+    return typeof isScheduleEndReached === 'function'
+      ? isScheduleEndReached(end)
+      : isPastScheduleEnd(end);
+  };
+  /**
    * [PW-2078 · 정책 §5.2.1-A «고정 단계»] 오픈한 사이클에서 이미 시작했거나 끝난 단계. 어떤
    * 다시 배치에서도 시작·종료가 그대로다 — 시작된 단계의 시작일이 미래로 밀리면 작성 창이 말없이
    * 닫힌다. 끝난 단계는 칸까지 잠기고(PW-1988), 시작만 된 단계는 마감을 손으로 고칠 수 있다.
@@ -4236,7 +4260,7 @@ export default function EvalCycleWizard({
     (isDonePhase(id) || (Array.isArray(fixedPhaseIds) && fixedPhaseIds.includes(id)));
   /** 고정 단계의 지금 값 — 손으로 고친 마감이 있으면 그 값, 없으면 저장값. */
   const fixedValueOf = (id) =>
-    (isDonePhase(id) && initialSeq.schedule[id]) || schedule[id] || initialSeq?.schedule?.[id];
+    (isDonePhase(id) && doneValueOf(id)) || schedule[id] || initialSeq?.schedule?.[id];
   /*
    * [PW-2078] 고정 단계는 자리를 차지하지 않는다. 나머지 단계는 «일정 시작일»과 «고정 단계 중 가장
    * 늦은 종료의 다음 날» 중 늦은 날(고정 단계 쪽이 이기면 주말은 다음 월요일)부터 이어 놓는다.
@@ -4258,7 +4282,7 @@ export default function EvalCycleWizard({
   // PW-122 우선순위: 사용자가 직접 고친 값 > 프리셋 오프셋(D0 기준) > 7일 간격 기본값.
   const presetSchedule = offsetsToSchedule(presetOffsets, layoutStart);
   const scheduleOf = (id) =>
-    (isDonePhase(id) && initialSeq.schedule[id]) ||
+    (isDonePhase(id) && doneValueOf(id)) ||
     schedule[id] ||
     (isFixedPhase(id) && initialSeq?.schedule?.[id]) ||
     presetSchedule[id] || defaultSchedule[id] || { start: '', end: '' };
@@ -4372,7 +4396,8 @@ export default function EvalCycleWizard({
     return dateTimeOutOfOrder(sc.start, sc.end);
   };
   const schedFieldInvalid = (id, field) =>
-    schedFormatBad(id, field) || (field === 'end' && schedOrderBad(id));
+    schedFormatBad(id, field) ||
+    (field === 'end' && (schedOrderBad(id) || schedPastEndBad(id)));
   /* 켜져 있는 단계만 본다 — 끈 단계는 일정 입력 자체를 감추므로(§5.2.1 OFF 표현)
      거기 남아 있는 옛 값 때문에 진행이 막히면 영문을 알 수 없다. */
   /* PW-1459 §5.1 — 켠 단계는 시작·종료 일시가 «모두» 있어야 3단계를 넘어간다.
@@ -4391,7 +4416,8 @@ export default function EvalCycleWizard({
       (r) =>
         !schedFormatBad(r.id, 'start') &&
         !schedFormatBad(r.id, 'end') &&
-        !schedOrderBad(r.id),
+        !schedOrderBad(r.id) &&
+        !schedPastEndBad(r.id),
     );
 
   /* ── PW-536 일정 시작일(D0) ─────────────────────────────────────────────
@@ -11626,7 +11652,7 @@ export default function EvalCycleWizard({
                                     onClose={() => setSchedPicker(null)}
                                     isOpen={schedPicker?.phaseId === ph.id && schedPicker?.field === field}
                                     invalid={schedFieldInvalid(ph.id, field)}
-                                    disabled={isDonePhase(ph.id)}
+                                    disabled={isDonePhase(ph.id) && (field === 'start' || !pastPhaseEndExtendable)}
                                     ariaLabel={field === 'start' ? L.startDate : L.endDate}
                                     testId={`evc-sched-${field}-${ph.id}`}
                                   />
@@ -11648,7 +11674,10 @@ export default function EvalCycleWizard({
                                     className="evc-input evc-time-input has-lead-icon"
                                     value={timePart(sc[field], field)}
                                     onChange={(v) => updateSchedTime(ph.id, field, v)}
-                                    disabled={!datePart(sc[field]) || isDonePhase(ph.id)}
+                                    disabled={
+                                      !datePart(sc[field]) ||
+                                      (isDonePhase(ph.id) && (field === 'start' || !pastPhaseEndExtendable))
+                                    }
                                     aria-label={field === 'start' ? L.startTime : L.endTime}
                                     data-testid={`evc-sched-${field}-time-${ph.id}`}
                                   />
@@ -11670,6 +11699,11 @@ export default function EvalCycleWizard({
                                   L,
                                 )}
                               </span>
+                              {field === 'end' && schedPastEndBad(ph.id) && L.schedulePastEndNotFuture && (
+                                <FieldError data-testid={`evc-sched-past-end-${ph.id}`}>
+                                  {L.schedulePastEndNotFuture}
+                                </FieldError>
+                              )}
                             </div>
                             </Fragment>
                           ))}
@@ -11681,7 +11715,9 @@ export default function EvalCycleWizard({
                           className="evc-sched-modal-locked"
                           data-testid={`evc-sched-done-${ph.id}`}
                         >
-                          {L.schedulePhaseDoneLocked}
+                          {pastPhaseEndExtendable
+                            ? L.schedulePhaseEndOnly ?? L.schedulePhaseDoneLocked
+                            : L.schedulePhaseDoneLocked}
                         </div>
                       )}
                       {/* [PW-2078 · §5.2.1-A] 시작만 된 단계 — 다시 배치에서 빠진다는 것을 그 행에 적는다.

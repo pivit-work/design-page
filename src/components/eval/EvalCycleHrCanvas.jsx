@@ -10,6 +10,7 @@ import AppConfirmModal from '../shared/ConfirmModal.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
 import Button from '../shared/Button.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
+import { FieldError } from '../shared/FormField.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import SearchInput from '../shared/SearchInput.jsx';
 import LoadMoreButton from '../shared/LoadMoreButton.jsx';
@@ -143,6 +144,8 @@ const DEFAULT_LABELS = {
   overlapAlertConfirm: '확인',
   badgeParallel: '동시 진행',
   schedulePhaseDoneLocked: '완료된 단계의 날짜는 변경할 수 없습니다.',
+  schedulePhaseEndOnly: '마감이 지난 단계는 종료일만 늘릴 수 있습니다.',
+  schedulePastEndNotFuture: '마감이 지난 단계의 종료일은 지금 이후로만 늘릴 수 있습니다.',
   scheduleSaveFailed: '날짜 변경에 실패했습니다. 다시 시도해 주세요.',
   // PW-1461 · 정책 §5.2.2 — 단계별 일정의 리뷰 순서
   phaseOrderLocked: '오픈 이후 리뷰 순서는 변경할 수 없습니다.',
@@ -976,6 +979,7 @@ function ScheduleEditModal({
   onGoToReportReview,
   isScheduleStartReached,
   isScheduleEndReached,
+  pastPhaseEndExtendable = false,
   onLoadPending,
   startedPhaseIds = null,
   /** 연 순간 이미 고쳐 넣은 값 — `{ [단계 id]: { start?, end? } }`. 평가 시안 `cycle-list.html?modal=schedule-save-confirm` 처럼 «바뀐 뒤» 모습으로 연다. */
@@ -1011,8 +1015,8 @@ function ScheduleEditModal({
   });
 
   /**
-   * [PW-1461 · 정책 §6.5] 완료된 단계 — 저장된 종료 일시가 이미 지난 단계. 날짜를 고칠 수
-   * 없다(서버도 거절한다). 판정은 «연 순간의 값»으로 한다 — 고쳐 넣는 값으로 재면 종료를
+   * [PW-1461 · 정책 §6.5] 완료된 단계 — 저장된 종료 일시가 이미 지난 단계. [PW-4110] 시작은 고칠 수
+   * 없고 종료만 지금 이후로 늘린다(서버도 같은 규칙으로 거절한다). 판정은 «연 순간의 값»으로 한다 — 고쳐 넣는 값으로 재면 종료를
    * 어제로 바꾼 순간 그 줄이 잠겨 되돌릴 수 없다. 서버와 같은 시간대로 재는 판정은 소비 측이
    * 넘긴다(`isScheduleEndReached`). 안 넘기면 이 브라우저의 시계로 본다.
    */
@@ -1034,8 +1038,30 @@ function ScheduleEditModal({
   const overlapIds = overlapIdsOf(getOverlapPairs(rowList(rows)));
   const [overlapAlert, setOverlapAlert] = useState(null);
 
+  /**
+   * [PW-4110 · 정책 §4.1-C «PW-4110» · §6.5] 마감이 지난 단계는 종료만 늘린다 — 고친 종료가 지금보다
+   * 앞(또는 빈 값)이면 저장을 막고 그 칸 아래에 적는다. 고치지 않은 줄은 보지 않는다.
+   */
+  const endReached = (v) =>
+    typeof isScheduleEndReached === 'function' ? isScheduleEndReached(v) : isPastScheduleEnd(v);
+  const endOnly = (id) => pastPhaseEndExtendable && isDone(id);
+  const pastEndBad = (id) =>
+    endOnly(id) &&
+    (rows[id]?.end ?? '') !== (initialRows[id]?.end ?? '') &&
+    (!rows[id]?.end || endReached(rows[id].end));
+  const todayIso = (() => {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  })();
+  const endMinOf = (id) => {
+    const start = (rows[id]?.start || '').slice(0, 10) || undefined;
+    if (!endOnly(id)) return start;
+    return start && start > todayIso ? start : todayIso;
+  };
+
   const setField = (id, field, value) => {
-    if (isDone(id)) return;
+    if (isDone(id) && (field === 'start' || !pastPhaseEndExtendable)) return;
     const next = { ...rows, [id]: { ...rows[id], [field]: value } };
     setRows(next);
     // 편집으로 «전에 없던» 겹침이 생긴 순간에만 알린다 — 막지 않는다.
@@ -1047,7 +1073,8 @@ function ScheduleEditModal({
     const r = rows[id];
     return r?.start && r?.end && new Date(r.end) < new Date(r.start);
   });
-  const hasError = invalid.length > 0;
+  const pastEndInvalid = phases.filter((id) => pastEndBad(id));
+  const hasError = invalid.length > 0 || pastEndInvalid.length > 0;
 
   /**
    * [PW-614 · 정책 §5.2.1-A] 지난 날짜는 «알리되 막지 않는다».
@@ -1268,12 +1295,12 @@ function ScheduleEditModal({
                     <SchedDateTime
                       value={rows[id]?.end ?? ''}
                       field="end"
-                      min={(rows[id]?.start || '').slice(0, 10) || undefined}
+                      min={endMinOf(id)}
                       onChange={(v) => setField(id, 'end', v)}
                       dateLabel={L.endDate}
                       timeLabel={L.endTime}
                       testId={`evc-sched-end-${id}`}
-                      disabled={done}
+                      disabled={done && !pastPhaseEndExtendable}
                     />
                     <span
                       className="evc-sched-stamp is-end"
@@ -1282,6 +1309,11 @@ function ScheduleEditModal({
                       <span className="evc-sched-stamp-tag">{L.scheduleStampEnd}</span>
                       {stampScheduleInputLine(rows[id]?.end, L)}
                     </span>
+                    {pastEndBad(id) && L.schedulePastEndNotFuture && (
+                      <FieldError data-testid={`evc-sched-modal-past-end-${id}`}>
+                        {L.schedulePastEndNotFuture}
+                      </FieldError>
+                    )}
                   </label>
                 </div>
                 {bad && <div className="evc-sched-modal-err">{L.editScheduleOrderErr}</div>}
@@ -1290,7 +1322,9 @@ function ScheduleEditModal({
                     className="evc-sched-modal-locked"
                     data-testid={`evc-sched-modal-done-${id}`}
                   >
-                    {L.schedulePhaseDoneLocked}
+                    {pastPhaseEndExtendable
+                      ? L.schedulePhaseEndOnly ?? L.schedulePhaseDoneLocked
+                      : L.schedulePhaseDoneLocked}
                   </div>
                 )}
                 {/* [PW-614] 지난 날짜가 그냥 지난 날짜가 아닌 단계 — 시작일이 도래하면 그
@@ -1883,6 +1917,11 @@ export default function EvalCycleHrCanvas({
    * 안 넘기면 이 브라우저의 시계로 본다.
    */
   isScheduleEndReached,
+  /**
+   * [PW-4110 · 정책 §4.1-C «PW-4110» · §6.5] 끝난 단계의 종료를 지금 이후로 늘릴 수 있게 한다(시작은 그대로 잠금).
+   * 안 넘기면 종전대로 끝난 줄 전체를 잠근다.
+   */
+  pastPhaseEndExtendable = false,
   onHoldCycle,
   onResumeCycle,
   onPatchSchedule,
@@ -3119,6 +3158,7 @@ export default function EvalCycleHrCanvas({
           }
           isScheduleStartReached={isScheduleStartReached}
           isScheduleEndReached={isScheduleEndReached}
+          pastPhaseEndExtendable={pastPhaseEndExtendable}
           onLoadPending={
             loadSchedulePending ? () => loadSchedulePending(scheduleModal) : undefined
           }
