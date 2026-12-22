@@ -74,8 +74,8 @@ export default function ArchivedRecordsSection({ memberName, state, onRetry, onD
         <span className="admin-emp-archived-head">
           {L.section}
           {allPurged
-            ? <ToneBadge tone="neutral">{L.badgePurged}</ToneBadge>
-            : <ToneBadge tone="danger"><IconLock size={11} /> {L.badge}</ToneBadge>}
+            ? <ToneBadge tone="neutral" className="admin-pill">{L.badgePurged}</ToneBadge>
+            : <ToneBadge tone="danger" className="admin-pill"><IconLock size={11} /> {L.badge}</ToneBadge>}
         </span>
       </SectionLabel>
       <div className="admin-emp-archived-list" data-testid="archived-records">

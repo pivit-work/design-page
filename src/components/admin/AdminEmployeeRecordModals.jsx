@@ -18,6 +18,7 @@ import TextInput from '../shared/TextInput.jsx';
 import { todayIsoInZone } from '../shared/calendarDate.js';
 import { certExpiresBeforeIssued } from '../shared/certificationPeriod.js';
 import { educationRuleError, educationFormatError, normalizeEducationForm, educationSentValue, EDUCATION_RULE_KEYS } from './educationRecordRules.js';
+import { ArchivedNote } from './ArchivedRecordsSection.jsx';
 import { IconLock } from './employeeExport.jsx';
 import { IconChevronRight } from './employeesIcons.jsx';
 import { axisValueLabel } from './jobAxis.js';
@@ -377,9 +378,14 @@ function HrArchivedPair({ k, text, testId = 'hr-archived-note', restricted = fal
   return (
     <div className="adm-hr-pair" style={{ alignItems: 'center' }} data-testid={testId}>
       <span className="adm-hr-pair-k">{k}</span>
-      <span style={{ flex: 1, padding: 'var(--spacing-sm) var(--spacing-md)', borderRadius: 'var(--radius-sm)', border: `1px dashed ${T.border}`, background: T.bg, color: restricted ? 'var(--text-secondary)' : T.muted }}>
-        {text}
-      </span>
+      {/* 옮긴 자리는 연봉 · 평가 이력 자리와 같은 한 모양(ArchivedNote)으로 (pivit-work PW-4139) */}
+      {restricted ? (
+        <span style={{ flex: 1, padding: 'var(--spacing-sm) var(--spacing-md)', borderRadius: 'var(--radius-sm)', border: `1px dashed ${T.border}`, background: T.bg, color: 'var(--text-secondary)' }}>
+          {text}
+        </span>
+      ) : (
+        <div style={{ flex: 1, minWidth: 0 }}><ArchivedNote text={text} testId="hr-archived-note-text" /></div>
+      )}
     </div>
   );
 }
@@ -387,7 +393,7 @@ function HrArchivedPair({ k, text, testId = 'hr-archived-note', restricted = fal
 function HrArchivedSection({ title, text }) {
   return (
     <HrSection title={title}>
-      <HrArchivedPair k={title} text={text} />
+      <ArchivedNote text={text} testId="hr-archived-note" />
     </HrSection>
   );
 }
@@ -2325,7 +2331,7 @@ export function HrProfileInline({
           여기 또 그리면 같은 글이 두 번 보인다(pivit-work PW-3556 · 코어 §4-0 «목록 대신 그 한 줄») */}
       {restricted.has('education') && !archived ? null : archived ? (
         <HrSection title={L.hrEducation || '학력'}>
-          <HrArchivedPair k={L.hrEducation || '학력'} text={archivedText} />
+          <ArchivedNote text={archivedText} testId="hr-archived-note" />
         </HrSection>
       ) : (
         <HrRecordListSection {...recordDefs.education} items={shownRows('education', org.education ?? [])} {...recordProps('education')} />

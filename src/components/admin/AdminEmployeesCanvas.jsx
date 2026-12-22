@@ -7375,7 +7375,7 @@ function EmployeesEditPanel({
   /** 상세 페이지 «읽기»의 칸 값 — 고른 값은 화면 글자로(코드값을 내보내지 않는다) · 비면 '' → «—» (PW-2797) */
   const readValueOf = (f) => {
     const v = f.key === SERVICE_START_FIELD ? identityDraft?.[SERVICE_START_FIELD] : draft[f.key];
-    if (isArchivedField(f.key)) return archivedLabels.note;
+    if (isArchivedField(f.key)) return <ArchivedNote text={archivedLabels.note} testId={`employees-detail-archived-${f.key}`} />;
     if (v == null || v === '') return '';
     /* 목록 칸과 같게 «100%» (FTE) */
     if (f.key === 'ftePercent') return `${v}%`;

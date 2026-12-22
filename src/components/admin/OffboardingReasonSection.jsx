@@ -165,7 +165,7 @@ export default function OffboardingReasonSection({ state, typeOnly = false, onRe
       <SectionLabel>
         <span className="admin-emp-archived-head">
           {L.section}
-          <ToneBadge tone="neutral">{L.badge}</ToneBadge>
+          <ToneBadge tone="neutral" className="admin-pill">{L.badge}</ToneBadge>
         </span>
       </SectionLabel>
       <div className="admin-emp-archived" data-testid="offboarding-reason">
