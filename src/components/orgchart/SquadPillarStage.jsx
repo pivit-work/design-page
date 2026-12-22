@@ -306,7 +306,7 @@ const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ
 });
 
 /** 기둥 하나(조각 하나). side = 그 기둥이 그려지는 쪽의 모양 */
-const Pillar = memo(function Pillar({ tk, side, gradId, hatchId, unsetOn, ghost, proj = PILLAR_PROJ0 }) {
+const Pillar = memo(function Pillar({ tk, side, gradId, hatchId, unsetOn, ghost, proj = PILLAR_PROJ0, liftY = 0 }) {
   const p = tk.x.person;
   const c = colorOf(p);
   const { a, h } = tk; const { kz } = proj;
@@ -316,8 +316,18 @@ const Pillar = memo(function Pillar({ tk, side, gradId, hatchId, unsetOn, ghost,
   const ring = <ellipse cx={0} cy={0} rx={RX + 5} ry={RY + 3} strokeWidth={1.6} style={{ fill: C.paper, stroke: C.ink }} />;
   // ghost — 3D 캔버스가 몸을 그린다. 몸은 안 보이는 누름 자리로만 남고, 겸임 점·경고 표 같은 덧그림만 보인다
   // kz — 카메라 기울기에 따라 높이가 화면에서 차지하는 비율(기본 1). 누름 자리는 세로로만 맞추고, 덧그림은 꼭대기 자리를 따른다
-  const wrap = (body, over = null) => (ghost ? <><g className="sq-pillar-body" transform={kz === 1 ? undefined : `scale(1 ${kz.toFixed(3)})`}>{body}</g>{over}</> : <>{body}{over}</>);
+  // liftY — 판이 떠오른 높이. 덧그림만 3D 몸을 따라 뜨고, 마우스는 제자리에 남는 몸과 경고 표 자리(alertHit)가 받는다
   const hv = h * kz;
+  const alertHit = a && tk.x.total > PILLAR_OVER && (side === 'squad' || tk.top);
+  const wrap = (body, over = null) => (ghost
+    ? (
+      <>
+        <g className="sq-pillar-body" transform={kz === 1 ? undefined : `scale(1 ${kz.toFixed(3)})`}>{body}</g>
+        {alertHit && <rect data-pillar-alert-hit="" x={-7} y={-hv - 20} width={14} height={14} fill="transparent" />}
+        {over?.length > 0 && <g className="sq-pillar-lift" pointerEvents="none" style={liftY ? { transform: `translateY(${(-liftY).toFixed(1)}px)` } : undefined}>{over}</g>}
+      </>
+    )
+    : <>{body}{over}</>);
   if (!a && side === 'org' && tk.head) {
     return wrap(<>{ring}<ellipse cx={0} cy={-2} rx={RX} ry={RY} style={{ fill: mixWhite(c, 34) }} /></>);
   }
@@ -517,11 +527,17 @@ const Tag = memo(function Tag({ tk, side, name, mine, L, picked, pickFill, flat 
   );
 });
 
-/** 3D 이름표의 마우스 받는 자리 — 떠오르는 그림(Tag)과 달리 제자리에 있다. 크기 = 이름표 자리 계산이 쓰는 상자(tagBox).
+/** 3D 캔버스가 그리는 동안 이름표의 마우스 받는 자리 — 떠오르는 그림(Tag)과 달리 제자리에 있다. 높이는 이름표 자리 계산의 상자(tagBox), 폭은 Tag 가 그린 폭,
+    고른 사람은 더 큰 민트 알약(Tag «picked») 크기. 과부하 20 올림은 Tag 와 같이 평면 그림에서는 없다.
     켜진 이름표는 기둥 꼭대기를 기준으로 커져 아래 끝이 위로 달아난다 — 커지기 전 아래 끝까지 받는다(rest = 커지기 전 배율 ÷ 지금 배율) */
-function TagHit({ tk, side, name, mine, rest = 1 }) {
-  const b = tagBox(tk, side, name, mine);
-  const up = b.top + (tk.a && tk.x.total > PILLAR_OVER ? 20 : 0);
+function TagHit({ tk, side, name, mine, picked, flat = false, rest = 1 }) {
+  let b = tagBox(tk, side, name, mine);
+  if (side === 'squad' && !mine) {
+    if (picked) b = { w: textW(name) + 20 + (tk.lead ? 31.5 : 0), top: 29, h: 26 };
+    else if (tk.lead) b = { ...b, w: textW(name) + 44 };
+  }
+  if (!b.lead && !(picked && side === 'squad')) b = { ...b, w: textW(shortName(name), 10) + 2.6 };
+  const up = b.top + (tk.a && tk.x.total > PILLAR_OVER && !flat ? 20 : 0);
   return <rect data-pillar-tag-hit="" x={-b.w / 2} y={-up} width={b.w} height={up - (up - b.h) * Math.min(1, rest)} fill="transparent" />;
 }
 
@@ -2038,7 +2054,7 @@ export default function SquadPillarStage({
                     <g className={grow.key === t.key ? 'sq-pillar-lift is-growing' : undefined}>
                       {flat
                         ? <PillarFlat tk={t} side={shapeSide} />
-                        : <Pillar tk={t} side={shapeSide} gradId={gradId} hatchId={hatchId} unsetOn ghost={solid} proj={proj} />}
+                        : <Pillar tk={t} side={shapeSide} gradId={gradId} hatchId={hatchId} unsetOn ghost={solid} proj={proj} liftY={liftKeys.has(t.key) ? liftOn.dy : 0} />}
                     </g>
                   </g>
                 );
@@ -2095,7 +2111,7 @@ export default function SquadPillarStage({
                       transform={`translate(0 ${(-(lifts.get(t.key) || 0)).toFixed(1)}) scale(${tagK.toFixed(3)})`}
                       style={{ opacity: (dropMarks.tokens.get(t.key) ?? (matcher ? (on ? 1 : 0.1) : 1)) * (entityCtx?.dimOf(t.x.id) || dimOf?.(t.x.id) ? 0.4 : 1), pointerEvents: 'auto' }}
                     >
-                      {solid && <TagHit tk={t} side={view} name={nameOf(t.x)} mine={mine} rest={k / tagK} />}
+                      {solid && <TagHit tk={t} side={view} name={nameOf(t.x)} mine={mine} picked={sel?.type === 'person' && sel.id === t.x.id} flat={flat} rest={k / tagK} />}
                       <g className="sq-pillar-lift" pointerEvents={solid ? 'none' : undefined} style={liftKeys.has(t.key) ? { transform: `translateY(${(-liftOn.dy / tagK).toFixed(1)}px)` } : undefined}>
                         <Tag tk={t} side={view} name={nameOf(t.x)} mine={mine} L={L} picked={sel?.type === 'person' && sel.id === t.x.id} pickFill={`url(#${pickGradId})`} flat={flat} />
                       </g>
