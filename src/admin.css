@@ -374,6 +374,7 @@
   white-space: nowrap;
 }
 .admin-eval-progress-row { margin-bottom: 14px; }
+.admin-eval-progress-row:last-child { margin-bottom: 0; }
 .admin-eval-progress-label-row {
   display: flex;
   align-items: baseline;

@@ -419,7 +419,7 @@ function FeatureIcon({ status }) {
 /** 견적 칸 값 밑 안내(«최소 N명은 청구 하한» 등) — 읽을 설명이라 설명 글 색(pivit-work PW-3302 · 흐린 회색 금지). 크기는 전과 같다. */
 const QUOTE_NOTE_STYLE = { fontSize: 11, color: 'var(--text-secondary)' };
 
-function QuoteCard({ quote, canEdit, onPay, billedSeats, seatsOverMax, labels, renewalLocked = false, newPaymentBlockedHint = null }) {
+function QuoteCard({ quote, canEdit, actionHidden = false, onPay, billedSeats, seatsOverMax, labels, renewalLocked = false, newPaymentBlockedHint = null }) {
   // 갱신 동의만 잠근다 — 새 견적 [결제하기]는 서버가 따로 막고, 해지된 회사에는 갱신 견적이 오지 않는다.
   const locked = Boolean(quote.isRenewal && renewalLocked);
   const dLeft = quote.daysUntilValidUntil;
@@ -521,16 +521,20 @@ function QuoteCard({ quote, canEdit, onPay, billedSeats, seatsOverMax, labels, r
         {quote.isRenewal ? labels.quoteRenewalNote : labels.quotePayNote(billedSeats)}
       </div>
 
-      <div style={{ marginTop: 12 }}>
-        <Btn onClick={onPay} disabled={!canEdit || locked} hint={canEdit && !locked ? newPaymentBlockedHint : null}>
-          {quote.isRenewal ? labels.quoteAcceptRenewalCta : labels.quotePayCta}
-        </Btn>
-        {locked && (
-          <div data-testid="billing-quote-renewal-locked" style={{ fontSize: 12, color: T.amber, marginTop: 'var(--spacing-xs)' }}>
-            {labels.quoteRenewalLockedNote}
-          </div>
-        )}
-      </div>
+      {(!actionHidden || locked) && (
+        <div style={{ marginTop: 12 }}>
+          {!actionHidden && (
+            <Btn onClick={onPay} disabled={!canEdit || locked} hint={canEdit && !locked ? newPaymentBlockedHint : null}>
+              {quote.isRenewal ? labels.quoteAcceptRenewalCta : labels.quotePayCta}
+            </Btn>
+          )}
+          {locked && (
+            <div data-testid="billing-quote-renewal-locked" style={{ fontSize: 12, color: T.amber, marginTop: 'var(--spacing-xs)' }}>
+              {labels.quoteRenewalLockedNote}
+            </div>
+          )}
+        </div>
+      )}
     </Card>
   );
 }
@@ -816,7 +820,7 @@ function addonBlockMessage(addon, labels) {
   }
 }
 
-function AddonCard({ addon, interval, canEdit, highlight, labels, onTrial, onBuy, onCancel, onUndoCancel,
+function AddonCard({ addon, interval, canEdit, actionHidden = false, highlight, labels, onTrial, onBuy, onCancel, onUndoCancel,
   onViewPlans, onManageMethods, busy, newPaymentBlockedHint = null }) {
   const ref = useRef(null);
   const [flash, setFlash] = useState(Boolean(highlight));
@@ -840,8 +844,7 @@ function AddonCard({ addon, interval, canEdit, highlight, labels, onTrial, onBuy
   if (addon.purchaseBlock === 'free_plan') {
     action = <Btn kind="secondary" onClick={onViewPlans}>{labels.addonViewPlansCta}</Btn>;
   } else if (addon.purchaseBlock === 'past_due') {
-    // 결제수단을 고칠 수 없는 사람에게 숨길 때는 앱이 null 을 준다(editHidden · pivit-work PW-3583)
-    action = onManageMethods === null ? null : <LinkButton onClick={onManageMethods}>{labels.addonManageMethodsCta}</LinkButton>;
+    action = <LinkButton onClick={onManageMethods}>{labels.addonManageMethodsCta}</LinkButton>;
   } else if (addon.phase === 'active') {
     action = <Btn kind="danger" onClick={onCancel} disabled={disabled}>{labels.addonCancelCta}</Btn>;
   } else if (addon.phase === 'cancel_scheduled' && addon.cancelScheduledByAddon) {
@@ -864,6 +867,8 @@ function AddonCard({ addon, interval, canEdit, highlight, labels, onTrial, onBuy
       </Btn>
     );
   }
+  // [플랜 보기]는 이 화면 위로 가는 이동이라 남는다
+  if (actionHidden && addon.purchaseBlock !== 'free_plan') action = null;
 
   return (
     <div ref={ref} id="addon-approval_leave" data-testid="billing-addon-card">
@@ -1241,7 +1246,10 @@ export default function BillingPlansCanvas({
   activeSeats = 0,
   vatRate = 0.1,
   canEdit = false,
-  /** 고칠 수 없는 사람에게 부가 기능 카드의 [결제수단 관리]를 숨긴다 — 읽기만 하는 사람(pivit-work PW-3583 «대표 보기»)용. 기본은 지금 그대로 */
+  /**
+   * 고칠 수 없는 사람에게 실행 버튼(플랜 변경 · 결제하기 · 견적 동의 · 영업팀 문의 · 부가 기능 구매/체험/해지 · 결제수단 관리 · 좌석 −/+)을
+   * 꺼 두지 않고 세우지 않는다 — 읽기만 하는 사람(pivit-work PW-3583 «대표 보기»)용. 기본은 지금 그대로
+   */
   editHidden = false,
   labels: providedLabels,
   interval: intervalProp,
@@ -1387,6 +1395,7 @@ export default function BillingPlansCanvas({
 }) {
   const seatConfirmId = useId();
   const labels = mergeLabels(providedLabels);
+  const actionHidden = editHidden && !canEdit;
 
   // 처음 열면 «연간» — 지금 구독이 월간이어도 같다(pivit-work PW-3295 · plans §2-D «청구 주기 토글 처음 값» · 종전 'monthly').
   const [intervalState, setIntervalState] = useState('annual'); // monthly | annual
@@ -1720,7 +1729,7 @@ export default function BillingPlansCanvas({
             icon={NOTICE_ICON.warn}
             title={labels.quoteExpiredTitle}
             lines={noticeSentences(labels.quoteExpiredBody)}
-            actions={(
+            actions={actionHidden ? null : (
               <Btn kind="secondary" onClick={onNavigateContactSales} disabled={!canEdit}>
                 {labels.quoteExpiredCta}
               </Btn>
@@ -1752,7 +1761,7 @@ export default function BillingPlansCanvas({
             lines={noticeSentences(payBlock.body)}
             actions={
               /* 다른 화면으로 가는 «→» 는 같은 화면 [구성원 관리 →] 와 같은 링크 버튼 (PW-2938) */
-              payBlock.arrow ? (
+              actionHidden ? null : payBlock.arrow ? (
                 <LinkButton onClick={onPayBlockAction} disabled={!canEdit}>{payBlock.action}</LinkButton>
               ) : (
                 <Btn kind="secondary" onClick={onPayBlockAction} disabled={!canEdit}>{payBlock.action}</Btn>
@@ -1821,6 +1830,7 @@ export default function BillingPlansCanvas({
             quote={validQuote}
             // 해지 예약 중이면 [결제하기]·[조건에 동의]를 끈다 — 지금부터 새 기간을 결제해 남은 기간을 두 번 낸다(plans 정책 «[결제하기] … 해지 예약 중이 아님»)
             canEdit={canEdit && !subscription.cancelAtPeriodEnd}
+            actionHidden={actionHidden}
             billedSeats={quoteBilledSeats}
             seatsOverMax={quoteSeatsOverMax}
             labels={labels}
@@ -1878,7 +1888,7 @@ export default function BillingPlansCanvas({
               newPaymentBlockedHint={newPaymentBlockedHint}
               ctaLabel={ctaLabelOf(plan)}
               highlight={highlightPlanCode === plan.code}
-              onAction={() => onPlanAction(plan)}
+              onAction={actionHidden ? undefined : () => onPlanAction(plan)}
             />
           ))}
         </div>
@@ -1900,6 +1910,7 @@ export default function BillingPlansCanvas({
             addon={addon}
             interval={interval}
             canEdit={canEdit}
+            actionHidden={actionHidden}
             highlight={addonHighlight && addonOwned(addon)}
             busy={addonBusy}
             newPaymentBlockedHint={newPaymentBlockedHint}
@@ -1909,7 +1920,7 @@ export default function BillingPlansCanvas({
             onCancel={() => setAddonModal('cancel')}
             onUndoCancel={onAddonUndoCancel}
             onViewPlans={() => plansTopRef.current?.scrollIntoView?.({ block: 'start' })}
-            onManageMethods={editHidden && !canEdit ? null : onNavigateMethods}
+            onManageMethods={onNavigateMethods}
           />
         ) : null}
 
@@ -1945,10 +1956,12 @@ export default function BillingPlansCanvas({
                   <span style={{ display: 'flex', cursor: 'help', color: 'var(--text-tertiary)' }}><InfoGlyph size={16} /></span>
                 </Tooltip>
               {/* 좌석 조절 — 공용 보조 버튼(작게) + «그룹 추가» 창 입력칸(tl-emp-input) 모양 */}
-              <Button variant="secondary" size="sm"
-                onClick={() => canEdit && setSeatsClamped(seats - 1)}
-                disabled={!canEdit || seats <= seatMin}
-                aria-label={labels.seatDecreaseAria}>−</Button>
+              {!actionHidden && (
+                <Button variant="secondary" size="sm"
+                  onClick={() => canEdit && setSeatsClamped(seats - 1)}
+                  disabled={!canEdit || seats <= seatMin}
+                  aria-label={labels.seatDecreaseAria}>−</Button>
+              )}
               <SeatCountInput
                 min={seatMin} max={seatMax ?? undefined} value={seats}
                 className="tl-emp-input"
@@ -1956,10 +1969,12 @@ export default function BillingPlansCanvas({
                 onCommit={setSeatsClamped}
                 disabled={!canEdit}
                 style={SEAT_INPUT_STYLE} />
-              <Button variant="secondary" size="sm"
-                onClick={() => canEdit && setSeatsClamped(seats + 1)}
-                disabled={!canEdit}
-                aria-label={labels.seatIncreaseAria}>+</Button>
+              {!actionHidden && (
+                <Button variant="secondary" size="sm"
+                  onClick={() => canEdit && setSeatsClamped(seats + 1)}
+                  disabled={!canEdit}
+                  aria-label={labels.seatIncreaseAria}>+</Button>
+              )}
               <span style={SEAT_UNIT_STYLE}>{labels.seatUnit}</span>
               </div>
             )}
@@ -2088,7 +2103,7 @@ export default function BillingPlansCanvas({
             icon={NOTICE_ICON.info}
             title={labels.proCardTitle}
             lines={noticeSentences(labels.proCardBody)}
-            actions={(
+            actions={actionHidden ? null : (
               <Btn kind="secondary" onClick={onNavigateContactSales} disabled={!canEdit || !!payBlock}>
                 {labels.proCardCta}
               </Btn>

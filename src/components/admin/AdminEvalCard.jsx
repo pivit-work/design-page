@@ -13,6 +13,7 @@ function pct(done, total) {
  * evalCard null 이면 빈 상태 메시지, 그 외엔 셀프/매니저 두 progress 바.
  * labels: { sectionTitle, manageEval, cardHeading, inProgressBadge,
  *           selfReviewDone, managerReviewDone, sendReminder, emptyEval }
+ * onSendReminder 가 없으면 리마인더 버튼을 세우지 않는다(보기만 하는 사람 — 대표 보기 등).
  */
 export default function AdminEvalCard({ evalCard, labels, onManageEval, onSendReminder }) {
   return (
@@ -47,9 +48,11 @@ export default function AdminEvalCard({ evalCard, labels, onManageEval, onSendRe
               </div>
             );
           })}
-          <Button className="admin-eval-reminder-button" onClick={onSendReminder}>
-            {labels.sendReminder}
-          </Button>
+          {onSendReminder && (
+            <Button className="admin-eval-reminder-button" onClick={onSendReminder}>
+              {labels.sendReminder}
+            </Button>
+          )}
         </>
       ) : (
         <div className="admin-eval-empty">{labels.emptyEval}</div>
