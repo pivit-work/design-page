@@ -225,8 +225,11 @@ function EntityMap({ model, onPickCard, L }) {
   );
 }
 
+/** 빈 법인 — 주 법인 인원 · 겸직 · 파견 받은 사람이 모두 0(정책 §2 «빈 상태») */
+const isEmptyEntity = (card) => card.count === 0 && !card.concurrent && !card.dispatched;
+
 function EntityCard({ card, onPick, L }) {
-  const empty = card.count === 0 && !card.concurrent;
+  const empty = isEmptyEntity(card);
   return (
     <article
       className={`op-city oe-card ${entityTone(card.color)}${card.selected ? ' is-open' : ''}${empty ? ' is-empty' : ''}`}
@@ -250,6 +253,9 @@ function EntityCard({ card, onPick, L }) {
           <span className="dept-meta op-city-count">
             {L('entity.cardCount', { count: card.count })}
             {card.concurrent > 0 && ` ${L('entity.cardConcurrent', { count: card.concurrent })}`}
+            {card.dispatched > 0 && (
+              <span className="oe-line-sub oe-card-dispatched" data-testid="org-entity-card-dispatched">{L('entity.dispatchedIn', { count: card.dispatched })}</span>
+            )}
           </span>
         </span>
         {card.rep && <span className="oe-card-sub">{L('entity.cardRep', { name: card.rep })}</span>}
@@ -283,7 +289,7 @@ function EntityCard({ card, onPick, L }) {
 /** 법인 상세 ① 조직 · ② 법인을 넘는 스쿼드 · ③ 사람 */
 function EntityDetail({ detail, query, onGoEditor, onOpenUnit, onOpenSquad, onOpenPerson, onMorePeople, L }) {
   const card = detail.card;
-  const empty = card.count === 0 && !card.concurrent;
+  const empty = isEmptyEntity(card);
   return (
     <section className={`oe-detail ${entityTone(card.color)}`} data-testid="org-entity-detail" data-entity={card.id}>
       <div className="op-country-head">
@@ -384,10 +390,11 @@ function EntityPeople({ people, query, onOpenPerson, onMore, L }) {
           {people.concurrent > 0
             ? L('entity.peopleMetaConcurrent', { count: people.total, concurrent: people.concurrent })
             : L('entity.peopleMeta', { count: people.total })}
+          {people.dispatched > 0 && ` · ${L('entity.dispatchedIn', { count: people.dispatched })}`}
         </span>
       </div>
       {people.groups.length === 0 ? (
-        <EmptyState size="lg" className="op-empty" data-testid="org-entity-search-empty" description={query ? L('entity.searchEmpty') : L('entity.emptyPeople')} />
+        <EmptyState size="lg" className="op-empty" data-testid="org-entity-search-empty" description={query.trim() ? L('entity.searchEmpty') : L('entity.emptyOwnPeople')} />
       ) : (
         <div className="dept-card oe-table-card">
           <table className="ol-table oe-table">
