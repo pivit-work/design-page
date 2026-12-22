@@ -388,6 +388,16 @@ function SnippetTextField({ readOnly, value, className, ariaLabel, listContinue 
 // 새로 쓸 수 없는 날짜 (PW-1421 · §7-B.4):
 //   closedNotice?: string   주면 머리 날짜(와 ‹ ›) 아래에 이 안내 한 줄만 그린다 —
 //                           입력 칸·초안·초기화·자동저장 표시를 그리지 않는다.
+function FillHintRow({ hint, children }) {
+  if (!hint) return children;
+  return (
+    <Stack direction="row" wrap gap="md">
+      {children}
+      <span className="tl-snippet-draft-note" data-testid="tl-snippet-fill-hint">{hint}</span>
+    </Stack>
+  );
+}
+
 export default function SnippetModal({
   /** 제목 바로 오른쪽 «?» 튜토리얼 도움말 버튼 (pivit-work PW-2430). 안 주면 지금과 같다. */
   titleHelp,
@@ -407,6 +417,7 @@ export default function SnippetModal({
   sectionMaxLength = DEFAULT_SECTION_MAX_LENGTH,
   onAiDraft,
   aiDraftLinked,
+  fillHint,
   draftBand,
   onOpenAccountLinks,
   aiNotice,
@@ -961,27 +972,29 @@ export default function SnippetModal({
                     )}
                   </div>
                 ) : (
-                  <button
-                    type="button"
-                    className="tl-snippet-ai-btn"
-                    onClick={handleAiDraft}
-                    disabled={draftLoading}
-                    aria-busy={draftLoading || undefined}
-                  >
-                    {/* 기다리는 동안 반짝이 자리에 공용 도는 표시 — 오늘 활동을 바로 가져오느라 길어질 수 있다 (PW-1191) */}
-                    {draftLoading ? (
-                      <Spinner size={14} />
-                    ) : (
-                      <img
-                        src={assetUrl(baseUrl, 'icons-solid/ai-sparkle.png')}
-                        alt=""
-                        width="14"
-                        height="14"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span>{draftLoading ? L.filling : L.fill}</span>
-                  </button>
+                  <FillHintRow hint={fillHint}>
+                    <button
+                      type="button"
+                      className="tl-snippet-ai-btn"
+                      onClick={handleAiDraft}
+                      disabled={draftLoading}
+                      aria-busy={draftLoading || undefined}
+                    >
+                      {/* 기다리는 동안 반짝이 자리에 공용 도는 표시 — 오늘 활동을 바로 가져오느라 길어질 수 있다 (PW-1191) */}
+                      {draftLoading ? (
+                        <Spinner size={14} />
+                      ) : (
+                        <img
+                          src={assetUrl(baseUrl, 'icons-solid/ai-sparkle.png')}
+                          alt=""
+                          width="14"
+                          height="14"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>{draftLoading ? L.filling : L.fill}</span>
+                    </button>
+                  </FillHintRow>
                 )}
                 {bandHasBody && (
                   <Button

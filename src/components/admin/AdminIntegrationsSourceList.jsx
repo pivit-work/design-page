@@ -60,15 +60,14 @@ export default function AdminIntegrationsSourceList({ field, items, onChange, on
                     <span className="intg-sources-kind">{it.kindLabel}</span>
                     <span className="intg-picker-item-name" title={it.url}>{it.url}</span>
                   </span>
-                  <button
-                    type="button"
+                  <Button
                     className="intg-picker-all"
                     onClick={() => onChange(list.filter((x) => x.key !== it.key))}
                     aria-label={`${cfg.removeLabel ?? ''} ${it.url}`.trim()}
                     data-testid="intg-sources-remove"
                   >
                     {cfg.removeLabel}
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>
