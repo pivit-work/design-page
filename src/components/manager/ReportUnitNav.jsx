@@ -30,29 +30,25 @@ export default function ReportUnitNav({ path, units }) {
 
 /** 폭을 넘으면 넘지 않을 때까지 가운데를 앞에서부터 «…» 로 접는다. 다 접어도 넘으면 줄을 바꾼다. */
 function UnitPath({ label, foldedLabel, items }) {
-  const [folded, setFolded] = useState(0);
+  const [{ folded, width }, setFit] = useState({ folded: 0, width: 0 });
   const [open, setOpen] = useState(false);
   const [menuLeft, setMenuLeft] = useState(0);
   const boxRef = useRef(null);
   const listRef = useRef(null);
-  const widthRef = useRef(0);
   const most = Math.max(items.length - 2, 0);
   useDismissLayer(() => setOpen(false), boxRef, null, open);
 
   useLayoutEffect(() => {
     const list = listRef.current;
-    if (folded < most && list.scrollWidth > list.clientWidth) setFolded(folded + 1);
-  }, [folded, most]);
+    if (folded < most && list.scrollWidth > list.clientWidth) setFit((f) => ({ ...f, folded: f.folded + 1 }));
+  }, [folded, width, most]);
 
   useLayoutEffect(() => {
     if (typeof ResizeObserver === 'undefined') return undefined;
     const watch = new ResizeObserver(([entry]) => {
-      const width = Math.round(entry.contentRect.width);
-      if (widthRef.current && widthRef.current !== width) {
-        setOpen(false);
-        setFolded(0);
-      }
-      widthRef.current = width;
+      const next = Math.round(entry.contentRect.width);
+      setFit((f) => (f.width === next ? f : { folded: 0, width: next }));
+      setOpen(false);
     });
     watch.observe(boxRef.current);
     return () => watch.disconnect();
@@ -134,9 +130,11 @@ function UnitCards({ label, state, items = [], note, failed }) {
                 <span className="mgr-unit-card-meta">{unit.meta}</span>
               </span>
               <span className="mgr-unit-card-status">{unit.status}</span>
-              <svg className="mgr-unit-card-go" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <span className="mgr-unit-card-go">
+                <svg width="24" height="24" viewBox="0 0 20 20" fill="none" aria-hidden="true">
                 <path d="M7.5 15L12.5 10L7.5 5" stroke="currentColor" strokeWidth="1.67" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+                </svg>
+              </span>
             </Button>
           </li>
         ))}

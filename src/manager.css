@@ -971,7 +971,7 @@
 .mgr-unit-path-current { font-weight: 700; color: var(--text-primary); }
 .tl-filter-menu.mgr-unit-path-menu {
   position: absolute;
-  top: 100%;
+  top: calc(100% + var(--spacing-xs));
   left: 0;
   display: flex;
   flex-direction: column;
@@ -1003,10 +1003,10 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: var(--spacing-xl);
+  gap: var(--spacing-3xl);
 }
 .mgr-unit-card:hover { background: var(--bg-secondary); }
-.mgr-unit-card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mgr-unit-card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--spacing-xxs); }
 .mgr-unit-card-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-md); }
 .mgr-unit-card-name {
   min-width: 0;
@@ -1019,7 +1019,15 @@
 }
 .mgr-unit-card-meta { font-size: 14px; font-weight: 500; line-height: 24px; color: var(--text-secondary); overflow-wrap: anywhere; }
 .mgr-unit-card-status { flex: none; font-size: 14px; font-weight: 500; line-height: 24px; color: var(--text-secondary); }
-.mgr-unit-card-go { flex: none; color: var(--text-secondary); }
+.mgr-unit-card-go {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  color: var(--text-tertiary);
+}
 .mgr-unit-failed {
   display: flex;
   align-items: center;
