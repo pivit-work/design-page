@@ -35,6 +35,7 @@ import assetUrl from '../shared/assetUrl.js';
  *   disabled    잠긴 동안 칸·[로그인]·[Google로 로그인]을 끈다
  *   fluid       true 면 휴대폰 폭에서도 화면에 맞춘다(LoginShell fluid 그대로 — 1280 이상 · 480 이상은 같다).
  *               안드로이드 앱이 처음 여는 로그인 화면에서 칸·[로그인]이 화면 밖으로 밀렸다(pivit-work PW-3428)
+ *   hideSignup  true 면 위 전환과 「계정이 없으신가요? 회원가입」 줄을 그리지 않는다 — Hey, PV 앱(pivit-work PW-4087)
  */
 const DEFAULT_LABELS = {
   modeLogin: '로그인',
@@ -77,6 +78,7 @@ export default function LoginCanvas({
   warning,
   disabled = false,
   fluid = false,
+  hideSignup = false,
   /**
    * 1단계(이메일·비밀번호) 대신 카드에 그릴 몸통 — 2단계 인증 코드 입력처럼 카드 내용만 바뀌는 단계
    * (pivit-work PW-682 · 로그인 정책 §2 «카드 내용이 바뀐다»). 주면 1단계 아래 링크 줄도 감춘다(§2 «1단계일 때»).
@@ -88,6 +90,7 @@ export default function LoginCanvas({
   return (
     <LoginShell
       fluid={fluid}
+      hideSignup={hideSignup}
       baseUrl={baseUrl}
       mode={mode}
       onModeChange={onModeChange}
@@ -98,10 +101,12 @@ export default function LoginCanvas({
       foot={
         stepBody ? null : <>
           <Button className="login-link" onClick={onForgotPassword}>{l.forgot}</Button>
-          <p className="login-foot-row">
-            <span className="login-foot-text">{l.noAccount}</span>
-            <Button className="login-link" onClick={onSignup}>{l.signup}</Button>
-          </p>
+          {!hideSignup && (
+            <p className="login-foot-row">
+              <span className="login-foot-text">{l.noAccount}</span>
+              <Button className="login-link" onClick={onSignup}>{l.signup}</Button>
+            </p>
+          )}
           <p className="login-foot-note">{l.adminNote}</p>
         </>
       }

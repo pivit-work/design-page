@@ -9,6 +9,7 @@ import LoginLanguageRow from './LoginLanguageRow.jsx';
  * 아래 안내. 카드 안(children)과 아래 안내(foot), 카드 위에 끼우는 것(above — 온보딩 진행 표시)은 호출부가 준다.
  *
  * Props:
+ *   hideSignup     true 면 위 전환 컨트롤을 그리지 않는다 — 가입할 일이 없는 자리(Hey, PV 앱 · pivit-work PW-4087). 띠 높이 · 로고는 그대로
  *   layout         'center'(로그인 — 카드가 화면 세로 중심) | 'top'(온보딩 — 위 띠 바로 아래부터 제목·진행 띠·카드)
  *   baseUrl        정적 에셋 base ('/' 로 끝남) — 로고
  *   mode           'login' | 'signup'
@@ -32,6 +33,7 @@ export default function LoginShell({
   children,
   foot,
   fluid = false,
+  hideSignup = false,
 }) {
   // 로고는 SVG 를 모양(mask)으로만 쓰고 색은 토큰(fg-primary)이 칠한다 — <img> 는 파일에 박힌 색(#2C3744) 그대로라
   // 다크에서 어두운 바탕에 묻혔다. 시안: 라이트 #2C3744 · 다크 #ECECED(Figma 17963:81405) = fg-primary
@@ -41,17 +43,19 @@ export default function LoginShell({
       {/* 위 띠 — 로고 · 전환 컨트롤 · 로고 폭 빈칸(컨트롤이 정중앙에 오게). 스크롤해도 위에 붙고 뒤가 흐려진다 */}
       <div className="login-topbar">
         <span className="login-logo" role="img" aria-label="PALBIT" style={{ WebkitMaskImage: logoUrl, maskImage: logoUrl }} />
-        <div className="login-mode">
-          <SegmentedControl
-            ariaLabel={`${modeLabels.login} · ${modeLabels.signup}`}
-            items={[
-              { value: 'login', label: modeLabels.login },
-              { value: 'signup', label: modeLabels.signup },
-            ]}
-            value={mode}
-            onChange={(next) => onModeChange?.(next)}
-          />
-        </div>
+        {!hideSignup && (
+          <div className="login-mode">
+            <SegmentedControl
+              ariaLabel={`${modeLabels.login} · ${modeLabels.signup}`}
+              items={[
+                { value: 'login', label: modeLabels.login },
+                { value: 'signup', label: modeLabels.signup },
+              ]}
+              value={mode}
+              onChange={(next) => onModeChange?.(next)}
+            />
+          </div>
+        )}
         <div className="login-topbar-spacer" aria-hidden="true" />
       </div>
 
