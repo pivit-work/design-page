@@ -131,7 +131,7 @@
 .oe-card .oe-card-name > .oe-flag { margin-top: var(--spacing-md); }
 /* «본사» 딱지 — 이름 첫 줄(28)의 세로 가운데 */
 .oe-card-pill { display: inline-flex; align-items: center; flex: none; height: 28px; }
-.oe-card .op-city-count { flex: none; white-space: nowrap; }
+.oe-card .op-city-count { display: block; flex: none; white-space: nowrap; text-align: right; }
 .oe-card .oe-card-label { white-space: normal; }
 /* «파견 받은 사람 k명» — «n명» 바로 아랫줄 · 오른쪽 맞춤(정책 §2-1) */
-.oe-card-dispatched { display: block; text-align: right; }
+.oe-card-dispatched { display: block; }

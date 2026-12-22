@@ -386,7 +386,7 @@ function EntityPeople({ people, query, onOpenPerson, onMore, L }) {
     <div className="oe-people" data-testid="org-entity-people">
       <div className="op-country-head">
         <span className="pj-table-title">{L('entity.peopleTitle')}</span>
-        <span className="pj-table-subtitle">
+        <span className="pj-table-subtitle oe-detail-meta">
           {people.concurrent > 0
             ? L('entity.peopleMetaConcurrent', { count: people.total, concurrent: people.concurrent })
             : L('entity.peopleMeta', { count: people.total })}
