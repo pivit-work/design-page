@@ -2241,12 +2241,18 @@ function LeaderGradeMarks({ leaderGrade, multiRound, L }) {
           </StatusBadge>
         )
       )}
-      {m.changed && (
-        <StatusBadge className="evc-status-badge tone-info" data-testid="evs-cw-leader-changed">
-          {L.cwLeaderGradeOriginChanged}
-        </StatusBadge>
-      )}
+      <OriginChangedBadge leaderGrade={leaderGrade} L={L} />
     </>
+  );
+}
+
+/** 위원회가 조정한 뒤 늦게 낸 하향 등급으로 원안이 바뀌었다(spec-calibration §20.4 C2). */
+function OriginChangedBadge({ leaderGrade, L }) {
+  if (!leaderGradeMarks(leaderGrade)?.changed) return null;
+  return (
+    <StatusBadge className="evc-status-badge tone-info" data-testid="evs-cw-leader-changed">
+      {L.cwLeaderGradeOriginChanged}
+    </StatusBadge>
   );
 }
 
@@ -8312,11 +8318,16 @@ export default function EvalCycleSummaryCanvas({
                                     </RosterTable.Cell>
                                     {stageRounds.map((n, ri) => (
                                       <RosterTable.Cell key={n} data-testid="evs-cw-round-cell">
-                                        <CalibRoundGrade
-                                          L={L}
-                                          grade={(row.roundGrades ?? []).find((g) => g.round === n)}
-                                          toneOf={(k) => gradeTone(k, og)}
-                                        />
+                                        <span className="evs-cw-leader-grade">
+                                          <CalibRoundGrade
+                                            L={L}
+                                            grade={(row.roundGrades ?? []).find((g) => g.round === n)}
+                                            toneOf={(k) => gradeTone(k, og)}
+                                          />
+                                          {n === (row.leaderGrade?.round ?? stageRounds[0]) && (
+                                            <OriginChangedBadge leaderGrade={row.leaderGrade} L={L} />
+                                          )}
+                                        </span>
                                         {/* §7.6.1 «하향 차수 열» — 겸직한 대상자는 §20.1 그대로 칸 아래 작은 글씨 한 줄(첫 차수 칸). */}
                                         {ri === 0 &&
                                           concurrentLeaderLines(row.concurrentLeaderGrades, L).map((x) => (
