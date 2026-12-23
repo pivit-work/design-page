@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom';
+import Button from './Button.jsx';
 import Icon from './Icon.jsx';
 
 // 톤마다 머리 아이콘 — 디자이너 «캘린더 동기화» 알림(`MeetingSyncToast` · Figma 17420:29469)처럼 칠한 20px 아이콘 (pivit-work PW-3977)
@@ -27,9 +28,10 @@ const TONE_ICON = {
  *
  * 떴다 사라지는 시점은 호스트가 정한다 — `message` 가 비면 아무것도 그리지 않는다.
  * `onClose` 를 주면 오른쪽에 닫기(×) 버튼이 붙는다(어드민 항목 관리 · PW-1010).
+ * `onAction` · `actionLabel` 을 주면 글 아래 줄에 글자 버튼 하나가 붙는다(예: [다시 시도] · PW-4136).
  * 나머지 속성(data-* 등)은 겉 상자에 그대로 붙는다.
  */
-export default function Toast({ message, tone = 'success', onClose, closeLabel = '닫기', ...rest }) {
+export default function Toast({ message, tone = 'success', onClose, closeLabel = '닫기', actionLabel, onAction, actionTestId, ...rest }) {
   if (!message) return null;
   const icon = TONE_ICON[tone] ?? TONE_ICON.success;
   return createPortal(
@@ -46,6 +48,11 @@ export default function Toast({ message, tone = 'success', onClose, closeLabel =
       {/* 글 칸에도 톤을 단다 — 화면 · 시험이 알림을 «글»로 찾아 톤을 읽는다(아이콘 · 닫기 단추를 감싸기 전부터의 약속) */}
       <span className="pw-toast__text" data-tone={tone}>
         {message}
+        {onAction ? (
+          <Button className="pw-toast__action" onClick={() => onAction()} data-testid={actionTestId}>
+            {actionLabel}
+          </Button>
+        ) : null}
       </span>
       {onClose ? (
         <button type="button" className="pw-toast__close" onClick={onClose} aria-label={closeLabel}>

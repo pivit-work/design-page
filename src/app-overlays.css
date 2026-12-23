@@ -306,6 +306,21 @@
   overflow-wrap: anywhere;
 }
 
+/* 글 아래 글자 버튼([다시 시도]) — 캘린더 동기화 알림의 재시도(.meeting-sync-toast-retry)와 같은 값 (PW-4136) */
+.pw-toast__action {
+  display: block;
+  margin-top: var(--spacing-md);
+  padding: 0;
+  background: none;
+  border: none;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--text-brand-tertiary);
+  cursor: pointer;
+}
+
 /* 닫기(×) — 캘린더 동기화 알림의 닫기와 같은 그림 · 색(x-close 20 · --text-tertiary, Toast.jsx) (PW-1010) */
 .pw-toast__close {
   display: inline-flex;

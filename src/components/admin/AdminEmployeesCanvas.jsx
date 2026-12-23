@@ -3286,7 +3286,7 @@ function EmployeesListView({
   // 미주입이면 종전처럼 instantSaveNotice.
   orgSaveNotice,
   // 명부 내보내기 — 시트와 **같은 부품**을 쓴다(PW-411). 미주입이면 버튼이 없다.
-  onExportRoster, exporting = false, exportRetry = null, onExportRetryClose, exportLabels, fullExport = false,
+  onExportRoster, exporting = false, exportRetry = null, onExportRetryClose, onExportPick, exportLabels, fullExport = false,
   // 「업로드 양식 그대로」(PW-2057) — `{ columnCount, compAllowed }`. 안 주면 항목이 없다.
   uploadForm = null,
   /* 대표(CEO) 지정·해제 (§3.6-A · PW-576 로 시트에서 옮겨 왔다). 미주입이면 행 메뉴에
@@ -5004,6 +5004,7 @@ function EmployeesListView({
   }
 
   function pickExportScope(scope) {
+    onExportPick?.();
     // 업로드 양식(⑤)은 보상 열을 받을 수 있을 때만, 그때는 **늘** 확인 창을 거친다(§2-5). 받을 수 없으면
     // 보상 열이 처음부터 없어 묻지 않는다.
     if (scope === 'upload_form') {
@@ -10114,6 +10115,7 @@ export default function AdminEmployeesCanvas({
   exporting = false,
   exportRetry = null,
   onExportRetryClose,
+  onExportPick,
   exportLabels,
   // 「전체 필드」 범위(PW-1913) — 어드민 화면만 켠다. 안 주면 항목이 없다.
   fullExport = false,
@@ -10545,6 +10547,7 @@ export default function AdminEmployeesCanvas({
             onExportRoster={onExportRoster}
             exportRetry={exportRetry}
             onExportRetryClose={onExportRetryClose}
+            onExportPick={onExportPick}
             exporting={exporting}
             exportLabels={exportLabels}
             fullExport={fullExport}
