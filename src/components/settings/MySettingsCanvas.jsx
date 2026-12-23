@@ -1996,7 +1996,7 @@ export default function MySettingsCanvas({
    * `languageSaving` 이면 칸을 막고 칸 아래에 `labels.profile.languageSaving`(«저장 중…»),
    * 아니고 `languageNoteShown` 이면 `labels.profile.languageNote` 한 줄. 안 주면 예전처럼 draft 의 `locale`.
    * `languageLoading` 이면 고르기 칸 자리에 같은 높이의 자리 막대만 — 열린 언어인지 모르는 동안 «준비 중»으로 보이지 않게(§4).
-   * `timezoneLoading` 은 옆 타임존 칸의 같은 막대 — 저장된 시간대를 모르는 동안 기본값을 그 사람 값처럼 보이지 않게.
+   * `timezoneLoading` 은 옆 타임존 칸의 같은 막대 — 저장된 시간대를 모르는 동안(못 받았을 때 포함) 기본값을 그 사람 값처럼 보이지 않게.
    */
   languageValue,
   onLanguageChange,
@@ -2148,9 +2148,17 @@ export default function MySettingsCanvas({
   const [seededFrom, setSeededFrom] = useState(profile);
   /* 없는 시각을 넣은 근무 시간 칸 (PW-1244) — 칸 아래 이유를 띄우고 저장을 막는다. */
   const [invalidTimes, setInvalidTimes] = useState({});
+  const [timezoneWasLoading, setTimezoneWasLoading] = useState(timezoneLoading);
+  if (timezoneWasLoading !== timezoneLoading) setTimezoneWasLoading(timezoneLoading);
   if (profile !== seededFrom) {
+    /* 막대로 기다리던 시간대만 온 것이면 다른 칸에 적던 값은 두고 시간대만 채운다. */
+    const onlyTimezoneArrived =
+      timezoneWasLoading && !!profile && !!seededFrom &&
+      Object.keys(profile).every(
+        (k) => k === 'timezone' || JSON.stringify(profile[k]) === JSON.stringify(seededFrom[k]),
+      );
     setSeededFrom(profile);
-    setDraft(profile);
+    setDraft(onlyTimezoneArrived ? (prev) => ({ ...prev, timezone: profile.timezone }) : profile);
   }
   const setField = (key) => (value) => setDraft((prev) => ({ ...prev, [key]: value }));
   /* 저장하지 않은 고친 값이 있는지 앱에 알린다 — 앱이 다른 화면으로 가기 전에 묻는다. */
