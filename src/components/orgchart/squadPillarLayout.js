@@ -117,16 +117,29 @@ export function pillarPivotAt(nodes, proj, sx, sy) {
 
 /**
  * 축(pivot)이 무대(w×h) 가운데에 오는 스크롤 — 그림이 무대보다 작거나 축이 그림 끝에 가까워 스크롤이 모자라면 둘레에 빈 여백(slack)을 붙인다.
- * 위 여백은 떠 있는 줄(barsH) 높이 이상이다(확대 단추와 같다).
+ * 위 여백은 떠 있는 줄(barsH) 높이 이상, 아래 여백은 무대가 창 아래로 나간 만큼(belowH) 이상이다(확대 단추와 같다).
  */
-export function pillarHoldScroll(vb, proj, pivot, z, w, h, barsH = 0) {
+export function pillarHoldScroll(vb, proj, pivot, z, w, h, barsH = 0, belowH = 0) {
   const [gx, gy] = proj.iso(...pivot);
   const sx = (gx - Math.round(vb.x)) * z - w / 2; const sy = (gy - Math.round(vb.y)) * z - h / 2;
   const slack = {
     l: Math.ceil(Math.max(0, -sx)), t: Math.ceil(Math.max(barsH, -sy)),
-    r: Math.ceil(Math.max(0, sx + w - Math.round(vb.w * z))), b: Math.ceil(Math.max(0, sy + h - Math.round(vb.h * z))),
+    r: Math.ceil(Math.max(0, sx + w - Math.round(vb.w * z))), b: Math.ceil(Math.max(belowH, sy + h - Math.round(vb.h * z))),
   };
   return { slack, x: slack.l + sx, y: slack.t + sy };
+}
+/**
+ * 창(머리 줄)이 접히고 펴지며 무대가 dy 만큼 옮겨질 때 그림을 되돌릴 길이 — 평소엔 dy 그대로(그림은 화면 제자리 · 기획 §5.1).
+ * 정면에서는 접히며 올라온 무대 아래 끝에 맨 아래 판 이름이 잘려(pivit-work PW-3639), 그림이 무대에 다 들어가는 크기일 때만 아래 끝까지만 되돌린다.
+ * give = 앞서 덜 되돌린 길이 — 펼 때 그만큼 돌려줘 처음 자리로 온다.
+ * @param {{ picBottom: number, picH: number, viewBottom: number, viewH: number }} m  지금 화면의 그림 아래 끝 · 높이, 보이는 무대 아래 끝 · 단추 줄을 뺀 높이
+ * @returns {{ dy: number, give: number }}
+ */
+export function pillarFoldShift(dy, m, give = 0) {
+  if (dy < 0) { const back = Math.min(give, -dy); return { dy: dy + back, give: give - back }; }
+  if (m.picH > m.viewH) return { dy, give };
+  const use = Math.min(dy, Math.max(0, m.viewBottom - m.picBottom));
+  return { dy: use, give: give + dy - use };
 }
 /** 높이가 화면에서 거의 사라진 각(위에서 내려다봄) — 기둥 대신 윗면 + 캐파 숫자로 그린다 */
 export const isFlatProj = (proj) => proj.kz < 0.05;
@@ -198,15 +211,15 @@ export const shadeDark = (c, pct) => `color-mix(in srgb, ${c} ${pct}%, black)`;
 const BAR_LANE = 16;
 const hasBar = (it) => it.bar ?? !!it.info?.project;
 
-/** 자식을 가로로 놓다가 넘치면 다음 줄. 줄에 목표율 막대가 있으면 다음 줄(· 받침 끝)과의 사이를 BAR_LANE 만큼 넓힌다 */
-function pack(items, maxW, gapX, lane) {
+/** 자식을 가로로 놓다가 넘치면 다음 줄. 줄에 목표율 막대가 있으면 다음 줄(· 받침 끝)과의 사이를 barLane 만큼 넓힌다(맨 위 줄은 간격이 이미 넓어 0) */
+function pack(items, maxW, gapX, lane, barLane = BAR_LANE) {
   let x = 0; let y = 0; let rowD = 0; let W = 0; let rowBar = false;
   items.forEach((it) => {
-    if (x > 0 && x + it.w > maxW) { x = 0; y += rowD + lane + (rowBar ? BAR_LANE : 0); rowD = 0; rowBar = false; }
+    if (x > 0 && x + it.w > maxW) { x = 0; y += rowD + lane + (rowBar ? barLane : 0); rowD = 0; rowBar = false; }
     it.x = x; it.y = y; x += it.w + gapX; rowD = Math.max(rowD, it.d); W = Math.max(W, x - gapX);
     rowBar = rowBar || hasBar(it);
   });
-  return { w: W, d: y + rowD + (rowBar ? BAR_LANE : 0) };
+  return { w: W, d: y + rowD + (rowBar ? barLane : 0) };
 }
 
 function plate(id, name, people, opts = {}) {
@@ -257,9 +270,9 @@ export function flattenNodes(n, out = []) {
 }
 
 /**
- * 판 배치 «가로 줄 세우기» (pivit-work PW-2718 · 기획 스쿼드 §5-7 v3.62 · 시안 org-chart-app.jsx plRoot 와 같은 계산).
- * 바닥 가로로 고정 폭을 채우면 30° 등각에서 화면 왼쪽 아래로 흐르는 띠가 되어, 큰 회사 «맞춤»에서 판이 무대의 15% 남짓만 덮었다.
- * ① 맨 위(받침 · 받침 없는 판 · «스쿼드 없음» 판)는 화면 가로 줄로 세우고, 각 판은 앞 줄 판 사이 틈에 닿기 직전까지 위로 붙인다(dropRow).
+ * 판 배치 «바닥 바둑판» (pivit-work PW-3639 · 기획 스쿼드 §5-7 «맨 위 줄» v3.93 · David 결정 2026-12-22 — PW-2718 의 화면 기준 가로 줄을 대신한다).
+ * ① 맨 위(받침 · 받침 없는 판 · «스쿼드 없음» 판)는 바닥의 왼쪽 끝에서 오른쪽으로 놓고, 줄이 차면 앞쪽 다음 줄의 왼쪽 끝부터 놓는다(pack).
+ *    앞뒤 줄 사이 틈에 끼우지 않는다 — [정면] · [2D] 에서 가로 줄로 반듯하고, 처음 여는 30° 에서는 비스듬한 줄이다. 보는 각에 따라 다시 놓지 않는다.
  * ② 받침 안은 바닥 줄 채우기 그대로 두고, 모든 받침이 같은 가로세로 비가 되게 줄 폭만 다시 고른다(repackBox).
  * ③ 그 비와 맨 위 줄 폭은 1440×900 무대(안쪽 1101×592)의 «맞춤»이 가장 크게 되는 짝 — 창 크기와 상관없이 한 번 정한다.
  */
@@ -288,23 +301,6 @@ function repackBox(n, rho) {
   n.w = p.w + PILLAR.pad * 2 + 6; n.d = p.d + PILLAR.pad + 6 + PILLAR.lane; // box() 와 같은 식
 }
 
-/** 화면 가로 줄 — 왼쪽에서 반 칸씩 놓고, 이미 놓인 판과 겹치지 않는 가장 위 자리로 */
-function dropRow(items, rowW, gapX, laneY) {
-  const placed = []; let u = 0;
-  items.forEach((it) => {
-    const sw = (it.w + it.d) * COS;
-    if (u > 0 && u + sw > rowW) u = 0;
-    const q = u / COS + it.d; // X − Y — 판 왼쪽 꼭지(X, Y + d)가 화면 x = u 에 선다
-    const bad = placed
-      .map((p) => [Math.max(2 * (p.x - it.w - gapX) - q, 2 * (p.y - it.d - laneY) + q), Math.min(2 * (p.x + p.w + gapX) - q, 2 * (p.y + p.d + laneY) + q)])
-      .filter(([b, a]) => a > b).sort((m, n) => m[0] - n[0]);
-    let v = 0; // v = X + Y — 가장 위에서 시작해 겹치는 구간을 건너뛴다
-    for (const [b, a] of bad) { if (v <= b) break; if (v < a) v = a; }
-    it.x = (q + v) / 2; it.y = (v - q) / 2; placed.push(it);
-    u += sw / 2;
-  });
-}
-
 function fitScore(tops) {
   const X = []; const Y = [];
   tops.forEach((n) => [[n.x, n.y], [n.x + n.w, n.y], [n.x, n.y + n.d + PILLAR.lane], [n.x + n.w, n.y + n.d + PILLAR.lane]].forEach(([x, y]) => {
@@ -316,15 +312,16 @@ function fitScore(tops) {
 
 function rootOf(tops, gap, lane) {
   const hasBox = tops.some((n) => n.kind !== 'plate');
+  const alone = tops.length === 2 && tops[1].id === 'none';
   let best = -1; let pick = null;
   if (tops.length > 0) {
     (hasBox ? BOX_RATIOS : [1]).forEach((rho) => {
       if (hasBox) tops.forEach((n) => repackBox(n, rho));
-      const sws = tops.map((it) => (it.w + it.d) * COS);
-      const maxSw = Math.max(...sws); const sumSw = sws.reduce((s, v) => s + v, 0);
-      for (let k = 0; k <= 30; k++) {
-        const rowW = maxSw + ((sumSw - maxSw) * k) / 30;
-        dropRow(tops, rowW, gap, lane);
+      const maxW = Math.max(...tops.map((it) => it.w)); const sumW = tops.reduce((s, it) => s + it.w + gap, 0);
+      // 판 · 받침이 하나뿐이고 «스쿼드 없음» 판이 함께면 둘이 한 줄(엣지 142) — 줄 폭을 고르지 않는다
+      for (let k = alone ? 30 : 0; k <= 30; k++) {
+        const rowW = maxW + ((sumW - maxW) * k) / 30;
+        pack(tops, rowW, gap, lane, 0);
         const s = fitScore(tops);
         if (s > best + 1e-9) { best = s; pick = { rho, rowW }; }
       }
@@ -332,7 +329,7 @@ function rootOf(tops, gap, lane) {
   }
   if (pick) {
     if (hasBox) tops.forEach((n) => repackBox(n, pick.rho));
-    dropRow(tops, pick.rowW, gap, lane);
+    pack(tops, pick.rowW, gap, lane, 0);
   }
   const root = { kind: 'root', id: 'root', children: tops, w: 0, d: 0 };
   place(root, 0, 0, 0);

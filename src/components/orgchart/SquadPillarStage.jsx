@@ -68,7 +68,7 @@ import {
   tagAvoidPillars,
   pillarModel,
   pillarPts,
-  pillarFitZoom,
+  pillarFitZoom, pillarFoldShift,
   pillarViewBox,
   shadeDark,
   squadPeriod,
@@ -94,6 +94,8 @@ const MINE_LABEL_ROOM = 16;
 /** 이보다 기둥이 많으면 재생하지 않는다 — 움직임이 끊긴다(PW-2607 과 같은 값 · 개발이 정함). */
 const PLAY_MAX = 500;
 
+/** 무대가 창 아래로 나간 높이 — 둘레 여백의 아래쪽을 이만큼은 둬야 끝까지 끌었을 때 맨 아래 판 이름이 창 안에 들어온다(pivit-work PW-3639) */
+const belowWindow = (el) => Math.max(0, Math.ceil(el.getBoundingClientRect().bottom - window.innerHeight));
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -832,7 +834,7 @@ export default function SquadPillarStage({
       // 그 자리가 화면 가운데에 남게 — 스크롤이 음수거나 끝을 넘으면 그만큼 둘레에 빈 여백을 붙인다(휠 확대와 같다)
       const sx = wx * zz - px; const sy = wy * zz - py;
       const W = Math.round(vb.width * zz); const H = Math.round(vb.height * zz);
-      const sl = { l: Math.ceil(Math.max(0, -sx)), t: Math.ceil(Math.max(barsHRef.current, -sy)), r: Math.ceil(Math.max(0, sx + el.clientWidth - W)), b: Math.ceil(Math.max(0, sy + el.clientHeight - H)) };
+      const sl = { l: Math.ceil(Math.max(0, -sx)), t: Math.ceil(Math.max(barsHRef.current, -sy)), r: Math.ceil(Math.max(0, sx + el.clientWidth - W)), b: Math.ceil(Math.max(belowWindow(el), sy + el.clientHeight - H)) };
       setSlack(sl.l || sl.t || sl.r || sl.b ? sl : null);
       setBarsClear(false);
       flyScroll.current = { id, z: zz, x: sl.l + sx, y: sl.t + sy, then: null };
@@ -847,6 +849,7 @@ export default function SquadPillarStage({
     return () => window.removeEventListener(ORG_CHROME_SHIFT_EVENT, onShift);
   }, []);
   const holdY = useRef(0);
+  const foldGive = useRef({ id: -1, v: 0 }); // 정면에서 접힐 때 덜 되돌린 길이
   // 집는 중(휠 · 트랙패드 집기 · pivit-work PW-3726) — 배율을 상태로 넘기지 않고 svg 를 감싼 상자에 이동 · 배율만 덧건 동안. { x, y, k, z, mx, my, timer }
   // 휠마다 상태로 넘기면 무대 전체(큰 조직 요소 12,000개)를 다시 그려 한 프레임에 200ms 가 걸렸다. svg 에 바로 걸면 안의 글자 전부를
   // 다시 배치해(브라우저가 svg 글자를 배율마다 다시 잰다) 여전히 100ms 였다. 3D 캔버스는 svg 의 화면 자리를 읽어 저절로 따라온다.
@@ -872,6 +875,15 @@ export default function SquadPillarStage({
   useHoldInPlace(scrollRef, (dy) => {
     const s = svgRef.current;
     if (!s) return;
+    // 정면이면 맨 아래 판 이름이 접히며 올라온 무대 아래 끝에 잘리지 않는 데까지만 되돌린다(PW-3639). 그 뒤 휠 · 끌기로 옮겼으면 덜 되돌린 길이는 잊는다
+    if (front) {
+      const a = s.getBoundingClientRect(); const b = scrollRef.current.getBoundingClientRect(); const g = foldGive.current;
+      const bottom = Math.min(b.bottom, window.innerHeight);
+      const r = pillarFoldShift(dy, { picBottom: a.bottom, picH: a.height, viewBottom: bottom, viewH: bottom - b.top - barsHRef.current }, g.id === flyRef.current ? g.v : 0);
+      foldGive.current = { id: flyRef.current, v: r.give };
+      dy = r.dy;
+      if (!dy) return;
+    }
     if (pinch.current) { pinch.current.y += dy; drawPinch(pinch.current); return; } // 집는 중이면 덧건 이동에 더한다 — 멎어 넘길 때 함께 넘어간다
     holdY.current += dy;
     // 접었다 펴면 1px 안쪽 찌꺼기가 남는다(0.3px 미만 프레임은 버림) — 그 찌꺼기가 가운데 맞춤을 영영 막지 않게 0 으로 걷는다(PW-3454 리뷰 2회차)
@@ -1017,7 +1029,7 @@ export default function SquadPillarStage({
     };
     // 배율이 맞춤 가까이에 머물면 그림이 무대와 거의 같은 크기라 스크롤이 그림 끝에 걸려, 끝에 선 기둥이
     // 오른쪽 위 확대 단추 밑으로 밀렸다(PW-2764 dev 힘펠 이재관). 가는 길 내내 모자란 만큼 빈 여백을 둘레에 붙인다
-    const sl = { l: 0, t: barsHRef.current, r: 0, b: 0 };
+    const sl = { l: 0, t: barsHRef.current, r: 0, b: belowWindow(el) };
     for (let i = 0; i <= 10; i++) {
       const [sx, sy, zz] = want(i / 10);
       sl.l = Math.max(sl.l, -sx); sl.t = Math.max(sl.t, -sy);
@@ -1256,7 +1268,7 @@ export default function SquadPillarStage({
     // 여백이 없을 때 그 자리가 마우스 밑에 오려면 필요한 스크롤 — 음수거나 끝을 넘으면 그만큼 여백을 붙인다
     const sx = ((p.mx - a.left) / zDom) * next - px; const sy = ((p.my - a.top) / zDom) * next - py;
     const W = Math.round(vb.width * next); const H = Math.round(vb.height * next);
-    const sl = { l: Math.ceil(Math.max(0, -sx)), t: Math.ceil(Math.max(barsHRef.current, -sy)), r: Math.ceil(Math.max(0, sx + el.clientWidth - W)), b: Math.ceil(Math.max(0, sy + el.clientHeight - H)) };
+    const sl = { l: Math.ceil(Math.max(0, -sx)), t: Math.ceil(Math.max(barsHRef.current, -sy)), r: Math.ceil(Math.max(0, sx + el.clientWidth - W)), b: Math.ceil(Math.max(belowWindow(el), sy + el.clientHeight - H)) };
     wheelFix.current = { x: sl.l + sx, y: sl.t + sy };
     setSlack(sl.l || sl.t || sl.r || sl.b ? sl : null);
     setBarsClear(false);
@@ -1546,7 +1558,7 @@ export default function SquadPillarStage({
       setAngle({ yaw: p[0], pitch: p[1], up: p[2] });
       if (id !== flyRef.current) return; // 도는 중에 끌거나 확대했으면 자리는 그 조작이 쥔다
       const next = pillarProjector(...p);
-      const hold = pillarHoldScroll(pillarViewBox(tree, next.iso), next, pivot, z0, w, h, barsHRef.current);
+      const hold = pillarHoldScroll(pillarViewBox(tree, next.iso), next, pivot, z0, w, h, barsHRef.current, belowWindow(el));
       setZoom(z0); setSlack(hold.slack); setBarsClear(false);
       flyScroll.current = { id, z: z0, x: hold.x, y: hold.y, then: null };
     };
