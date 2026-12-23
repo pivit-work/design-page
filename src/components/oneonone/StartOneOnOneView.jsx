@@ -823,6 +823,7 @@ export default function StartOneOnOneView({
               className="ono-start-cta is-cta"
               onClick={() => handleGenerate()}
               disabled={!onGenerateDrafts || isGenerating || generateLocked}
+              aria-busy={generatingSection === 'all' || undefined}
             >
               <Icon src="/icons-solid/ai-chat-01.svg" size={20} color="var(--text-primary-on-brand)" baseUrl={baseUrl} />
               {generatingSection === 'all'
