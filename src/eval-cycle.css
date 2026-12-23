@@ -3584,6 +3584,9 @@ body:has(.evnav-shell) .tl-modal-overlay {
 }
 .evc-excluded-who > .evc-roster-name { flex: 1 1 4em; min-width: 0; max-width: max-content; }
 .evc-tgt-panel .evc-excluded-who > :not(.evc-roster-name) { flex: none; margin-left: 0; }
+/* 캘리브레이션 뒤에는 되돌리기 단추가 없다 — 이름 줄과 사유가 칸 전체를 쓴다. 안 그러면 사유가 옆 칸에서 한 글자 폭으로 눌린다 */
+.evc-excluded-who:first-child,
+.evc-excluded-who:first-child ~ .evc-excluded-reason { grid-column: 1 / -1; }
 .evc-excluded-reason {
   grid-column: 2;
   font-size: 12px;
