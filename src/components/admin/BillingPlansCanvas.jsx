@@ -1810,7 +1810,7 @@ export default function BillingPlansCanvas({
         {/* 연간 환불 고지 줄(pivit-work PW-3548 · plans §2-D · §4) — 토글이 «연간»일 때만. 꼭 읽을 글이라 보조 글자색(--text-secondary) */}
         {interval === 'annual' && labels.annualRefundNote && (
           <p data-testid="billing-plans-annual-refund-note"
-            style={{ margin: 0, fontSize: 'var(--font-size-text-xs)', lineHeight: 'var(--line-height-text-xs)', color: 'var(--text-secondary)' }}>
+            style={{ margin: 0, maxWidth: 720, fontSize: 'var(--font-size-text-xs)', lineHeight: 'var(--line-height-text-xs)', color: 'var(--text-secondary)' }}>
             {labels.annualRefundNote}{' '}
             <button type="button" onClick={onViewRefundPolicy}
               style={{ background: 'none', border: 'none', color: T.accentText, fontWeight: 700,

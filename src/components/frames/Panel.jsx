@@ -7,7 +7,7 @@ import { PanelSection } from './PanelSection.jsx';
  *
  * 값은 디자이너(stesslee) 개인 OKR «히스토리» 흰 카드(okr.css)에서 꺼냈다:
  *   - 판 `.okr-h-list` — 흰 바탕(`--bg-quaternary`) · 모서리 16
- *   - 머리 줄 `.okr-h-head` — 제목 왼쪽 · 버튼 오른쪽 · 사이 16 · 여백 32/28 · 제목 `.okr-h-label` 24/32 굵게
+ *   - 머리 줄 `.okr-h-head` — 제목 왼쪽 · 버튼 오른쪽 · 사이 16 · 여백 32/28 · 제목 `.okr-h-label` 굵게, 크기는 20/30(frames.css `.dp-frame-panel-title` — 화면 제목 30 과 갈리게)
  *   - 본문 `.okr-h-body` — 여백 0/28/28 · 줄 사이 24
  *
  * 판은 바깥 폭을 정하지 않는다 — 놓인 자리(화면 · 나란한 두 칸)의 폭을 따르고, 나란히 놓여도 옆 판에 밀려 넘치지 않게 줄어든다.
@@ -38,7 +38,7 @@ export function Panel({ title, eyebrow, actions, testId, children }) {
               </h2>
             </div>
           ) : title ? (
-            <h2 className="okr-h-label" style={TITLE_STYLE} title={title}>
+            <h2 className="okr-h-label dp-frame-panel-title" style={TITLE_STYLE} title={title}>
               {title}
             </h2>
           ) : (

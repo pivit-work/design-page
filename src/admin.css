@@ -40,9 +40,9 @@
 .admin-page-title {
   margin: 0;
   font-family: var(--font-family-display);
-  font-size: 28px;
+  font-size: var(--font-size-display-sm);
   font-weight: 700;
-  line-height: 36px;
+  line-height: var(--line-height-display-sm);
   letter-spacing: -0.02em;
   color: var(--text-primary);
 }
@@ -1532,7 +1532,7 @@
 .admin-emp-picker-item-path { font-size: 11px; color: var(--text-secondary); }
 
 /* ── 미배정 관리 탭 ──────────────────────────────────────── */
-.admin-emp-unassigned { display: flex; flex-direction: column; gap: 16px; }
+.admin-emp-unassigned { display: flex; flex-direction: column; gap: var(--spacing-3xl); }
 /* 경고 박스 — 채움은 중립 흰 카드(디자이너 팔레트). warning 은 amber 아이콘 +
  * amber 제목 '텍스트'로만 표현(report 헬스-warning 방식), 본문은 회색. */
 .admin-emp-banner {
@@ -3636,7 +3636,7 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
      기존 max-width:860px + margin:auto 의 좁은 중앙 정렬을 제거. */
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-xl);
+  gap: var(--spacing-3xl);
   font-family: var(--font-family-body);
 }
 
@@ -5295,7 +5295,7 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
    표(명단 표 — 묶음 줄 · 세 줄 칸) · 역할 요약 칸(누르는 칸 · 막대) · 역할별 권한 판 · 위임 탭 머리는 틀이 못 담아
    같은 디자이너 클래스를 붙이거나(.okr-h-list · .ol-table) 그 값을 이름 붙인 아래 규칙으로 그린다(design-review). */
 
-.rbac-page { display: flex; flex-direction: column; gap: var(--spacing-2xl); }
+.rbac-page { display: flex; flex-direction: column; gap: var(--spacing-3xl); }
 .rbac-page .tl-tabs-row { margin: 0; }
 
 /* 역할 요약 — 숫자 칸(이름 → 설명 → 큰 숫자 + «/ 27개» → 막대) */
@@ -5486,7 +5486,7 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
 /* ════════ 조직 스냅샷 다시 칠하기 (PW-3134) ════════
    판 · 숫자 칸 · 표는 공용 틀(Panel · StatStrip · FrameTable)이 그리고, 여기는 판 «안» 줄 모양만 둔다.
    값: 막대는 디자이너 매니저 KR 진행 막대(manager.css .mgr-kr-progress-*) · 줄 높이 36 · 칸 사이 12 는 시안(after/snapshot.html .sn-hb). */
-.admin-snap-stack { display: flex; flex-direction: column; gap: var(--spacing-xl); min-width: 0; }
+.admin-snap-stack { display: flex; flex-direction: column; gap: var(--spacing-3xl); min-width: 0; }
 .admin-snap-querybar { display: flex; align-items: center; gap: var(--spacing-md); flex-wrap: wrap; min-width: 0; }
 .admin-snap-querybar-label {
   font-family: var(--font-family-body);

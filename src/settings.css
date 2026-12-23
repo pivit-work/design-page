@@ -123,8 +123,8 @@
 .msc-content {
   display: flex;
   flex-direction: column;
-  /* 카드 사이 16px — OKR 화면(디자이너 원본)의 카드 간격 */
-  gap: 16px;
+  /* 구역 카드 사이 24 — 카드 안 여백(24)보다 좁지 않게. 디자이너 OKR 의 16 은 같은 카드가 늘어선 목록 값이다 */
+  gap: var(--spacing-3xl);
   min-width: 0;
 }
 
@@ -1585,15 +1585,15 @@
 }
 .msc-nav-btn.is-active { font-weight: 600; }
 
-.msc-myprofile { display: flex; flex-direction: column; gap: var(--spacing-xl); }
+.msc-myprofile { display: flex; flex-direction: column; gap: var(--spacing-3xl); }
 /* 카드 — 모든 탭. 초록·브랜드·오류 카드(.msc-card.is-*)는 색만 정해 두고 선 종류가 없어 지금껏 선이
    안 보였다 — 여기서 선을 깔면 그 색이 새로 드러나므로 빼고 지금 모습을 지킨다 */
 .msc-content .admin-card { padding: var(--spacing-3xl); }
 .msc-content .admin-card:not(.is-green):not(.is-brand):not(.is-error) { border: 1px solid var(--componentColors-alpha-alphaBlack5, rgba(0, 0, 0, 0.05)); }
 .msc-content .admin-card > .admin-section-label,
 .msc-content .msc-vis-header .admin-section-label {
-  font-size: var(--font-size-text-md);
-  line-height: 24px;
+  font-size: 20px;
+  line-height: 30px;
   font-weight: 700;
 }
 /* 카드 제목 → 내용 16 — 원온원 «섹션 제목 + 내용» 묶음(.ono-start-section gap 16) */
