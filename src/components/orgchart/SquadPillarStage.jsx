@@ -822,6 +822,7 @@ export default function SquadPillarStage({
     const going = zoomBtn.current && zoomBtn.current.id === flyRef.current ? zoomBtn.current.to : z;
     const to = Math.min(PILLAR_ZOOM_MAX, Math.max(PILLAR_ZOOM_MIN, going + dir * 0.1));
     if (!el || !svg) { setZoomCentered(to); return; }
+    if (tilt.current?.finish) flushSync(tilt.current.finish);
     const vb = svg.viewBox.baseVal;
     const a = svg.getBoundingClientRect(); const b = el.getBoundingClientRect();
     if (!vb || vb.width <= 0 || a.width <= 0) { setZoomCentered(to); return; }
@@ -1311,6 +1312,7 @@ export default function SquadPillarStage({
       e.preventDefault();
       if (playingRef.current) return;
       if (turnEnd.current) flushSync(turnEnd.current);
+      if (tilt.current?.finish) flushSync(tilt.current.finish);
       flyRef.current++;
       const unit = e.deltaMode === 1 ? 16 : 1; const rate = e.ctrlKey ? 0.01 : 0.0015;
       const next = Math.min(PILLAR_ZOOM_MAX, Math.max(PILLAR_ZOOM_MIN, zRef.current * Math.exp(-e.deltaY * unit * rate)));
@@ -1456,7 +1458,7 @@ export default function SquadPillarStage({
       stopTilt(); // 버튼으로 가던 기울기는 끌기가 이어받는다
       // 끌지 않고 누르기만 해도 중간 각에 멈춰 서지 않게 도착 각으로 맞춘다
       if (turning) setAngle({ ...aim, pitch });
-      orbit.current = { x: e.clientX, y: e.clientY, ...aim, pitch, ...tiltAxis(el, svg), raf: 0, next: null };
+      orbit.current = { x: e.clientX, y: e.clientY, ...aim, pitch, ...tiltAxis(el, svg, turning), raf: 0, next: null };
       return;
     }
     if (e.button !== 0) return;
@@ -1469,15 +1471,16 @@ export default function SquadPillarStage({
   // 기울이는 축 — 화면 가운데가 가리키는 바닥 자리(pivot)를 가운데에 붙든다. 그런데 기울기 ↓ 는 그림을 길게 해, 가운데만 붙들면
   // 맨 아래까지 끌어 다 보이던 판 이름이 무대 아래로 나갔다(pivit-work PW-3639 · 267명 회사 27px). 맨 아래 이름까지 다 보이던 때만
   // below = 그림 아래 끝이 보이는 무대 아래 끝을 넘어도 되는 길이를 함께 붙든다(아래 effect). 그 밖(가운데를 보던 때)은 null
-  const tiltAxis = (el, svg) => {
+  // turning = 정면으로(또는 정면에서) 돌던 중 — 이름이 일어서며 그림 틀에 더 가까워져, 넘친 길이를 봐주지 않는다(1,260명 회사에서 45px 잘림)
+  const tiltAxis = (el, svg, turning) => {
     const sr = svg.getBoundingClientRect(); const er = el.getBoundingClientRect();
     const cx = er.left + er.width / 2; const cy = er.top + er.height / 2; const s = sr.width / VB.w;
     const bottom = viewBottom(er);
     // 다른 쪽(조직도 ↔ 스쿼드) 이름도 투명하게 그려져 있다 — 지금 보이는 쪽 판의 이름만 잰다
     const shown = new Set(nodes.map((n) => n.id));
     const names = [...svg.querySelectorAll('[data-pillar-label]')].filter((g) => shown.has(g.dataset.pillarLabel)).map((g) => g.getBoundingClientRect().bottom);
-    const below = names.length && Math.max(...names) <= bottom + 1 ? Math.max(0, sr.bottom - bottom) : null;
-    return { cx, cy, below, pivot: proj.ground(VB.x + (cx - sr.left) / s, VB.y + (cy - sr.top) / s) };
+    const below = names.length && Math.max(...names) <= bottom + 1 ? (turning ? 0 : Math.max(0, sr.bottom - bottom)) : null;
+    return { cx, cy, s, below, pivot: proj.ground(VB.x + (cx - sr.left) / s, VB.y + (cy - sr.top) / s) };
   };
   // 기울기 버튼 — 오른쪽 끌기 20px 만큼(위 화살표 = 위로 끌기). 각도는 PILLAR_TILT_MS 동안 부드럽게 넘어간다.
   // 넘어가는 중에 또 누르면 가던 목표에 한 걸음을 더한다. 움직임을 줄이라고 한 사람에게는 곧바로 바꾼다
@@ -1500,7 +1503,7 @@ export default function SquadPillarStage({
     stopTilt();
     // 축 — 끌어 기울일 때와 같다. 이어 누르면 지금 보이는 자리에서 다시 잡는다
     const el = scrollRef.current; const svg = svgRef.current;
-    const run = { to, yawTo: aim.yaw, upTo: aim.up, raf: 0, done: false, ...(el && svg ? tiltAxis(el, svg) : null) };
+    const run = { to, yawTo: aim.yaw, upTo: aim.up, raf: 0, done: false, ...(el && svg ? tiltAxis(el, svg, aim.yaw !== yaw0 || aim.up !== up0) : null) };
     if (prefersReducedMotion()) {
       if (run.pivot) { run.done = true; tilt.current = run; } // 한 번에 바꿔도 보던 자리는 아래 effect 가 맞춘다
       setAngle({ yaw: aim.yaw, pitch: to, up: aim.up });
@@ -1513,6 +1516,8 @@ export default function SquadPillarStage({
       setAngle({ yaw: yaw0 + (aim.yaw - yaw0) * e, pitch: from + (to - from) * e, up: up0 + (aim.up - up0) * e });
       if (k < 1) run.raf = requestAnimationFrame(step); else run.done = true; // 마지막 그림까지 축을 맞춘 뒤 아래 effect 가 치운다
     };
+    // 기울이는 도중 확대하면 도착 각으로 먼저 끝낸다 — 둘이 스크롤을 다퉈, 다 기운 뒤 확대한 것과 자리가 27px 달랐다(PW-3639)
+    run.finish = () => { cancelAnimationFrame(run.raf); run.done = true; setAngle({ yaw: aim.yaw, pitch: to, up: aim.up }); };
     tilt.current = run;
     run.raf = requestAnimationFrame(step);
   };
@@ -1639,7 +1644,8 @@ export default function SquadPillarStage({
     const [px, py] = proj.iso(o.pivot[0], o.pivot[1], 0);
     el.scrollLeft += sr.left + (px - VB.x) * s - o.cx;
     el.scrollTop += sr.top + (py - VB.y) * s - o.cy;
-    // 맨 아래 이름까지 다 보이던 그림은 아래 끝이 밀려 나간 만큼만 더 올린다
+    // 맨 아래 이름까지 다 보이던 그림은 아래 끝이 밀려 나간 만큼만 더 올린다. 기울이는 도중 확대했으면(배율이 1% 넘게 다름) 가리킨 자리를 놓치지 않게 그만둔다
+    if (o.below != null && Math.abs(s / o.s - 1) > 0.01) o.below = null;
     if (o.below != null) el.scrollTop += Math.max(0, svg.getBoundingClientRect().bottom - viewBottom(el.getBoundingClientRect()) - o.below);
     if (o === tilt.current && o.done) tilt.current = null;
   }, [proj, VB]);

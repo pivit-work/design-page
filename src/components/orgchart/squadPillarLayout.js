@@ -131,14 +131,15 @@ export function pillarHoldScroll(vb, proj, pivot, z, w, h, barsH = 0, belowH = 0
 /**
  * 창(머리 줄)이 접히고 펴지며 무대가 dy 만큼 옮겨질 때 그림을 되돌릴 길이 — 평소엔 dy 그대로(그림은 화면 제자리 · 기획 §5.1).
  * 정면에서는 접히며 올라온 무대 아래 끝에 맨 아래 판 이름이 잘려(pivit-work PW-3639), 그림이 무대에 다 들어가는 크기일 때만 아래 끝까지만 되돌린다.
- * give = 앞서 덜 되돌린 길이 — 펼 때 그만큼 돌려줘 처음 자리로 온다. kept = 이번에 되돌린 길이 — 접히는 도중에야 다 들어가게 된 그림은 이만큼까지 도로 뺀다.
+ * give = 앞서 덜 되돌린 길이 — 펼 때 그만큼 돌려줘 처음 자리로 온다. kept = 이번에 되돌린 길이 — 무대보다 더 올린 그림은 음수.
+ * 접기 전부터 아래가 잘려 있던 그림도 다 들어가는 크기가 되면 끝까지 올린다(기울기 ↓ 뒤 접으면 267명 회사에서 이름이 16px 잘렸다). 더 올린 만큼은 펼 때 함께 돌려준다.
  * @param {{ picBottom: number, picH: number, viewBottom: number, viewH: number }} m  지금 화면의 그림 아래 끝 · 높이, 보이는 무대 아래 끝 · 단추 줄을 뺀 높이
  * @returns {{ dy: number, give: number, kept: number }}
  */
 export function pillarFoldShift(dy, m, { give = 0, kept = 0 } = {}) {
   let use = dy;
-  if (dy < 0) use = dy + Math.min(give, -dy); // 펼 때는 창이 낮아져 «다 들어가는 크기»가 아니게 되어도 돌려준다
-  else if (m.picH <= m.viewH) use = Math.max(-Math.max(0, kept), Math.min(dy, m.viewBottom - m.picBottom));
+  if (dy < 0) use = dy + Math.min(give, Math.min(give, -dy) + Math.min(Math.max(0, -kept), -dy)); // 펼 때는 창이 낮아져 «다 들어가는 크기»가 아니게 되어도 돌려준다
+  else if (m.picH <= m.viewH) use = Math.min(dy, m.viewBottom - m.picBottom);
   return { dy: use, give: give + dy - use, kept: kept + use };
 }
 /** 높이가 화면에서 거의 사라진 각(위에서 내려다봄) — 기둥 대신 윗면 + 캐파 숫자로 그린다 */
