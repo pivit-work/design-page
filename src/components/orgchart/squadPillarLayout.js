@@ -645,8 +645,8 @@ export function pillarViewBox(tree, iso = pillarIso) {
 /**
  * «맞춤» 배율 — 그림 범위(vb) 전체가 무대(w×h)에서 위에 떠 있는 줄(barsH)을 뺀 자리에 들어오는 배율(pivit-work PW-3864).
  */
-export function pillarFitZoom(w, h, vb, barsH = 0) {
-  return Math.min(1.5, Math.max(PILLAR_ZOOM_MIN, Math.min((w - 8) / vb.w, (h - barsH - 8) / vb.h)));
+export function pillarFitZoom(w, h, vb, barsH = 0, min = PILLAR_ZOOM_MIN) {
+  return Math.min(1.5, Math.max(min, Math.min((w - 8) / vb.w, (h - barsH - 8) / vb.h)));
 }
 
 /**

@@ -90,10 +90,9 @@ const EntityStageArt = memo(function EntityStageArt({ laid, selectedId, L, proj,
         <g fill="black">{bodies}</g>
       </mask>
       <g mask={`url(#${lineMask})`} pointerEvents="none" data-testid="entity-stage-links">
-        {links.map(({ key, from, to }) => {
-          const [x1, y1] = iso(from.ax + from.w / 2, from.ay + from.d / 2, 0); const [x2, y2] = iso(to.ax + to.w / 2, to.ay + to.d / 2, 0);
-          return <path key={key} data-entity-link={key} className="es-link" d={`M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`} />;
-        })}
+        {links.map(({ key, points }) => (
+          <path key={key} data-entity-link={key} className="es-link" d={`M${points.map(([x, y]) => iso(x, y, 0).map((v) => v.toFixed(1)).join(' ')).join('L')}`} />
+        ))}
       </g>
       {ordered.map((n) => (
         <g
@@ -115,6 +114,7 @@ const EntityStageArt = memo(function EntityStageArt({ laid, selectedId, L, proj,
       )}
       {plates.map((n) => (
         <g key={n.id} data-board-plate={n.id} data-entity-text={n.id} className={`es-text ${entityTone(n.card.color)}`}>
+          <title>{n.card.name}</title>
           {flat ? <FlatPlate n={n} tokens={tokens} radius={radius} proj={proj} k={Math.min(FLAT_K_MAX, Math.max(1, 0.75 / z))} uid={uid} L={L} /> : (
             <>
               {labels.get(n.id).node}
@@ -218,12 +218,14 @@ function floorLabel(n, proj, z, L) {
 
 /** 흰 알약 «대표 {이름}» — 원점은 왼쪽 위 */
 function repPill({ name, size, room, L }) {
-  const text = cutName(L('entity.cardRep', { name }), room - size * 1.4, measure(size, 600));
+  const full = L('entity.cardRep', { name });
+  const text = cutName(full, room - size * 1.4, measure(size, 600));
   const w = textW(text, size, 600) + size * 1.4;
   return {
     w,
     node: (
       <>
+        {text !== full && <title>{full}</title>}
         <rect width={w} height={size * 1.8} rx={size * 0.9} className="es-rep" />
         <text x={w / 2} y={size * 1.25} textAnchor="middle" className="es-ink" fontSize={size} fontWeight={600}>{text}</text>
       </>

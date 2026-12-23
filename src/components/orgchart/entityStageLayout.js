@@ -10,11 +10,6 @@ const CELL_X = 100; const CELL_Y = 84; const PAD = 26; const STRIP = 64; // STRI
 const GAP_X = 50; const GAP_Y = 130; const COLS = 3;
 // PILLAR_MAX — 앞줄 판의 기둥과 그 위 글이 뒤 판(모법인)의 이름까지 올라가지 않는 높이. 넘으면 글이 모법인 조직처럼 읽혔다
 const HALF = 15; const PER_PERSON = 2.2; const PILLAR_MAX = 56;
-/**
- * 한 층의 법인은 한 줄에 선다 — 넘겨 세우면 모법인 선이 앞 줄 판 뒤로 지나가, 앞 줄 법인의 자법인으로 읽힌다.
- * 이 수를 넘으면 가장 작은 배율(PILLAR_ZOOM_MIN)로도 한 화면에 안 들어와 다음 줄로 넘긴다
- */
-const LINE_MAX = 12;
 /** 2D 에서 원은 판 앞쪽으로 내려선다 — 위쪽은 이름 · 대표 줄이 쓴다 */
 export const FLAT_SHIFT = 52;
 
@@ -32,25 +27,30 @@ function plateOf(card) {
   };
 }
 
+/** 한 층의 법인은 몇 곳이든 한 줄에 선다 — 넘겨 세우면 모법인 선이 앞 줄 판 뒤로 지나가, 앞 줄 법인의 자법인으로 읽힌다 */
 function placeRows(rows, parentOf) {
   const plates = []; const byId = new Map();
   let y = 0;
-  rows.forEach((row) => {
-    for (let i = 0; i < row.length; i += LINE_MAX) {
-      const line = row.slice(i, i + LINE_MAX).map(plateOf);
-      const parent = row.length === 1 ? byId.get(parentOf.get(line[0].id)) : null;
-      let x = parent ? parent.ax + parent.w / 2 - line[0].w / 2 : -(line.reduce((s, n) => s + n.w + GAP_X, -GAP_X)) / 2;
-      line.forEach((n) => { n.ax = x; n.ay = y; x += n.w + GAP_X; plates.push(n); byId.set(n.id, n); });
-      y += Math.max(...line.map((n) => n.d)) + GAP_Y;
-    }
+  rows.filter((row) => row.length > 0).forEach((row) => {
+    const line = row.map(plateOf);
+    const parent = row.length === 1 ? byId.get(parentOf.get(line[0].id)) : null;
+    let x = parent ? parent.ax + parent.w / 2 - line[0].w / 2 : -(line.reduce((s, n) => s + n.w + GAP_X, -GAP_X)) / 2;
+    const front = y + Math.max(...line.map((n) => n.d));
+    line.forEach((n) => { n.ax = x; n.ay = y; n.front = front; x += n.w + GAP_X; plates.push(n); byId.set(n.id, n); });
+    y = front + GAP_Y;
   });
   return { plates, byId };
 }
 
+/** 모법인 선이 지나는 바닥 점 — 두 줄 사이 빈 바닥으로만 지난다. 판 가운데끼리 곧게 이으면 먼 자법인의 선이 옆 판 밑으로 들어가 그 판의 선으로 읽힌다 */
+const linkPoints = (from, to) => [
+  [from.ax + from.w / 2, from.ay + from.d], [from.ax + from.w / 2, from.front], [to.ax + to.w / 2, to.ay],
+];
+
 /**
  * @param {object[][]} rows  모법인 깊이 줄마다 법인 카드(`orgEntityModel` 의 rows)
  * @param {[string, string][]} links  [모법인, 자법인]
- * @returns {{ model: object, plates: object[], links: { key, from, to }[], tokens: object[], radius: (count: number) => number }}
+ * @returns {{ model: object, plates: object[], links: { key, points: number[][] }[], tokens: object[], radius: (count: number) => number }}
  *   model = 무대가 받는 모양(`pillarModel()` 과 같은 칸)
  */
 export function entityStageModel(rows, links) {
@@ -78,7 +78,7 @@ export function entityStageModel(rows, links) {
   return {
     model: { sTree: tree, oTree: tree, tokens, agentTokens: [], persons: [], personById: new Map(), squadInfo: [], layers: 0, teamCount: 0, headcount: 0 },
     plates, tokens,
-    links: links.filter(([p, c]) => byId.has(p) && byId.has(c)).map(([p, c]) => ({ key: `${p}>${c}`, from: byId.get(p), to: byId.get(c) })),
+    links: links.filter(([p, c]) => byId.has(p) && byId.has(c)).map(([p, c]) => ({ key: `${p}>${c}`, points: linkPoints(byId.get(p), byId.get(c)) })),
     radius: (count) => 8 + Math.sqrt(count) * spread,
   };
 }

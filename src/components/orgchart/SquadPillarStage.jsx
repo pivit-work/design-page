@@ -723,7 +723,10 @@ export default function SquadPillarStage({
   // 바깥 판은 평면에서 기둥 대신 원을 그린다(render) — 3D 기둥은 걷는다
   const sceneModel = board && !flat ? board.model : model;
   const VB = useMemo(() => pillarViewBox(tree, proj.iso), [tree, proj]);
-  const fitZoom = pillarFitZoom(box.w, box.h, VB, barsH);
+  // 바깥 판(법인 지도)은 법인이 많아도 «맞춤»이 전부를 담는다 — 최저 배율보다 더 줄여야 하면 거기까지 줄인다(법인 정책 §7 엣지 2)
+  const fitFloor = board ? 0.01 : PILLAR_ZOOM_MIN;
+  const fitZoom = pillarFitZoom(box.w, box.h, VB, barsH, fitFloor);
+  const zoomMin = Math.min(PILLAR_ZOOM_MIN, fitZoom);
   const z = zoom == null ? fitZoom : zoom;
   const k = Math.min(PILLAR_TAG_SCALE_MAX, Math.max(1, 0.95 / z));
   const far = z * k * 10 < PILLAR_MIN_NAME_PX;
@@ -772,8 +775,9 @@ export default function SquadPillarStage({
   // 그림은 판 가운데(margin auto) 또는 위에 붙어 있어, 판 윗변 · 높이가 바뀐 만큼 svg 를 세로로 되돌린다. [맞춤]을 누르면 풀린다
   useFillToBottom(scrollRef, { enabled: fill });
   const zNowRef = useRef(z);
+  const zoomMinRef = useRef(zoomMin);
   const zoomNowRef = useRef(zoom);
-  useLayoutEffect(() => { zNowRef.current = z; zoomNowRef.current = zoom; });
+  useLayoutEffect(() => { zNowRef.current = z; zoomNowRef.current = zoom; zoomMinRef.current = zoomMin; });
   // 다가가기(flyTo)가 이 배율에 맞춰 둘 스크롤 — 그 배율이 그려진 직후에 맞춘다
   const flyScroll = useRef(null);
   // ref 만 읽는다 — 다가가기(flyTo · useCallback)가 의존하지 않아도 늘 같다
@@ -799,7 +803,7 @@ export default function SquadPillarStage({
     const z = zNowRef.current; // 위에서 각이 바뀌면 «맞춤» 배율도 바뀐다 — 그린 뒤의 배율로 셈한다
     const el = scrollRef.current; const svg = svgRef.current;
     const going = zoomBtn.current && zoomBtn.current.id === flyRef.current ? zoomBtn.current.to : z;
-    const to = Math.min(PILLAR_ZOOM_MAX, Math.max(PILLAR_ZOOM_MIN, going + dir * 0.1));
+    const to = Math.min(PILLAR_ZOOM_MAX, Math.max(zoomMin, going + dir * 0.1));
     if (!el || !svg) { setZoomCentered(to); return; }
     const vb = svg.viewBox.baseVal;
     const a = svg.getBoundingClientRect(); const b = el.getBoundingClientRect();
@@ -916,7 +920,7 @@ export default function SquadPillarStage({
     const scroller = scrollRef.current;
     const fitOf = (vb) => {
       const bw = scroller?.clientWidth || 1000; const bh = scroller?.clientHeight || 640;
-      return pillarFitZoom(bw, bh, vb, barsHRef.current);
+      return pillarFitZoom(bw, bh, vb, barsHRef.current, fitFloor);
     };
     let seen = null; let byKey = null;
     const lift = 26;
@@ -1293,7 +1297,7 @@ export default function SquadPillarStage({
       if (tilt.current?.finish) flushSync(tilt.current.finish);
       flyRef.current++;
       const unit = e.deltaMode === 1 ? 16 : 1; const rate = e.ctrlKey ? 0.01 : 0.0015;
-      const next = Math.min(PILLAR_ZOOM_MAX, Math.max(PILLAR_ZOOM_MIN, zRef.current * Math.exp(-e.deltaY * unit * rate)));
+      const next = Math.min(PILLAR_ZOOM_MAX, Math.max(zoomMinRef.current, zRef.current * Math.exp(-e.deltaY * unit * rate)));
       const svg = svgRef.current; if (!svg) return;
       const a = svg.getBoundingClientRect();
       const vb = svg.viewBox.baseVal;
@@ -1585,8 +1589,6 @@ export default function SquadPillarStage({
     const on = !front;
     const pitch = !on ? PILLAR_PITCH0 : tilt.current ? tilt.current.to : proj.pitch;
     setFront(on);
-    // 바깥 판(법인 지도)은 «맞춤» 그대로면 새 각의 «맞춤» 자리로 간다 — 붙들면 맨 윗줄 기둥 위 글이 단추 줄 밑으로 들어갔다
-    if (board && !moved.current) { turnTo(on ? PILLAR_FRONT_YAW : 0, pitch, on ? 1 : 0); return; }
     turnHeld(on ? PILLAR_FRONT_YAW : 0, pitch, on ? 1 : 0);
   };
 
