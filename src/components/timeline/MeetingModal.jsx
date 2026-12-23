@@ -3,7 +3,7 @@ import ModalLayer from '../shared/ModalLayer.jsx';
 import { FieldError } from '../shared/FormField.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
 import Button from '../shared/Button.jsx';
-import { CloseGlyph, FileTextGlyph, MoreGlyph, PencilGlyph, TrashGlyph } from '../shared/lineIcons.jsx';
+import { CloseGlyph, FileTextGlyph, MoreGlyph, PencilGlyph, TrashGlyph, UserGlyph } from '../shared/lineIcons.jsx';
 import useTimelineData from './useTimelineData.js';
 import { useTimelineLabels } from './timelineLabels.js';
 
@@ -19,7 +19,10 @@ import { useTimelineLabels } from './timelineLabels.js';
  * 「수정」·「삭제」 메뉴가 뜬다. 누가 고칠 수 있는지는 호스트가 정한다 — 못 고치는 일정이면
  * 두 콜백을 넘기지 않는다. 메뉴의 면·항목은 같은 타임라인의 셀 피커 메뉴(`.tl-cell-picker*`)이고,
  * 그 모양은 디자이너 필터 메뉴(`.tl-filter-menu`)다.
- * `actionLabels` = { more, edit, delete } (없으면 한국어 기본값).
+ * `onClaim` 을 주면 메뉴 맨 위에 「이어받기」가 선다 — 만든 사람이 퇴사한 일정을 재직 중인 참석자가 이어받을 때
+ * (pivit-work PW-4119 · 기획서 §13.4-B). 누르면 메뉴만 닫히고 창은 남는다 — 이어받은 뒤 이 창이 새 주최자로 다시 그려진다.
+ * `actionLabels` = { more, claim, edit, delete } (없으면 한국어 기본값).
+ * `anchorRect` 가 없으면(주소로 바로 연 일정 — 누른 칸이 없다) 화면 가운데에 뜬다.
  * `meeting.minutes` = { id, heading, open, nameLine? } 가 있고 `onMinutesOpen` 을 주면 참석자·알림 칸 아래 «회의록» 칸을 그린다 —
  * 회의록이 이어진 구글 일정을 그 회의 참석자가 열 때 (pivit-work PW-2798 · 기획서 §5-C). nameLine 은 회의록 제목이 일정 제목과
  * 다를 때만 호스트가 싣는다(«회의록 이름 · …»). 칸 모양은 같은 창의 참석자·알림 칸과 같다.
@@ -29,6 +32,7 @@ export default function MeetingModal({
   anchorRect,
   onClose,
   variant,
+  onClaim,
   onEdit,
   onDelete,
   actionLabels,
@@ -39,18 +43,22 @@ export default function MeetingModal({
   const menuRef = useRef(null);
   const [pos, setPos] = useState({ left: 0, top: 0, opacity: 0 });
   const [menuOpen, setMenuOpen] = useState(false);
-  const hasActions = !!(onEdit || onDelete);
+  const hasActions = !!(onClaim || onEdit || onDelete);
   const words = useTimelineLabels();
-  const L = { more: '더보기', edit: '수정', delete: '삭제', ...actionLabels };
+  const L = { more: '더보기', claim: '이어받기', edit: '수정', delete: '삭제', ...actionLabels };
   // 메뉴 바깥(창 안의 다른 곳)을 누르거나 Esc 면 메뉴만 닫는다 — 창은 남는다.
   useDismissLayer(() => setMenuOpen(false), menuRef, '.tl-meeting-modal-more', menuOpen);
 
   // Compute position after the modal is mounted so we know its real size.
   useLayoutEffect(() => {
-    if (!modalRef.current || !anchorRect) return;
+    if (!modalRef.current) return;
     const m = modalRef.current.getBoundingClientRect();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
+    if (!anchorRect) {
+      setPos({ left: Math.max(0, (vw - m.width) / 2), top: Math.max(0, (vh - m.height) / 2), opacity: 1 });
+      return;
+    }
     const gap = 16;
     // Mandatory viewport margins. The modal must stay >= 40 px from the top
     // and >= 40 px from the bottom of the viewport, even if that means it no
@@ -118,6 +126,25 @@ export default function MeetingModal({
           )}
           {hasActions && menuOpen && (
             <div ref={menuRef} className="tl-cell-picker tl-meeting-modal-menu" role="menu">
+              {onClaim && (
+                <button
+                  type="button"
+                  className="tl-cell-picker-item"
+                  role="menuitem"
+                  data-testid="meeting-modal-claim"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onClaim(meeting);
+                  }}
+                >
+                  <span className="tl-cell-picker-ico">
+                    <UserGlyph size={16} color="var(--colors-foreground-fgSecondary)" />
+                  </span>
+                  <span className="tl-cell-picker-body">
+                    <span className="tl-cell-picker-title">{L.claim}</span>
+                  </span>
+                </button>
+              )}
               {onEdit && (
                 <button
                   type="button"

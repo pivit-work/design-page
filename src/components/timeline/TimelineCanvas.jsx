@@ -148,12 +148,21 @@ export default function TimelineCanvas({
   // ── 캘린더 보기 일정 (PW-1515 · 기획서 screen-timeline-feed §13.3~13.5 · §8.2) ──
   // getEventsForDate 가 주는 일정에 아래 칸이 있으면 쓴다:
   //   canManage      true 면 일정 창에 「···」 → 수정·삭제 (호스트가 «내가 만든 Pivit 일정»으로 판정)
+  //   canEdit · canDelete · canClaim  메뉴 항목을 따로 켠다 — 없으면 canEdit·canDelete 는 canManage 를 따른다.
+  //                  canClaim 은 만든 사람이 퇴사한 일정의 「이어받기」 (pivit-work PW-4119 · 기획서 §13.4-B). 간트 막대(meeting)도 같은 칸.
   //   externalUrl    있으면 누를 때 일정 창 대신 그 주소를 새 탭으로 연다 (구글에서 불러온 내 일정)
   //   timeRangeLabel 호버 카드의 「09:00 – 10:00」 · typeLabel 유형 딱지 · minutesLabel 「회의록 있음」(있을 때만)
   // 「수정」·「삭제」를 누르면 일정 창을 닫고 그 일정(getEventsForDate 가 준 그대로)을 넘긴다.
   onCalendarEventEdit,
   onCalendarEventDelete,
-  // { more, edit, delete, attendees(count) } — 「···」 버튼 이름·메뉴 문구·호버 카드 참석자 머리
+  // 「이어받기」를 누르면 — 일정 창은 연 채로 그 일정을 넘긴다(호스트가 확인 창을 위에 띄우고, 이어받으면 창이 새 주최자로 다시 그려진다).
+  onCalendarEventClaim,
+  // 주소로 바로 여는 일정 { key, event } — key 가 바뀔 때마다 그 일정의 창을 화면 가운데에 연다. event 는 getEventsForDate 가 주는
+  // 모양 그대로이고, 보는 목록에 없는 일정(어드민이 여는 퇴사자의 일정)이면 호스트가 고쳐 넘긴 event 를 이어 그린다 (pivit-work PW-4119).
+  openCalendarEvent,
+  // 일정 창이 닫힐 때 — 호스트가 주소의 일정 번호를 지운다.
+  onMeetingWindowClose,
+  // { more, claim, edit, delete, attendees(count) } — 「···」 버튼 이름·메뉴 문구·호버 카드 참석자 머리
   calendarEventLabels,
   // 간트 막대·일정 창의 회의록을 열 때 — (minutesId). 막대에 meeting.minutes 가 있을 때만 불린다 (pivit-work PW-2798 · 기획서 §5-C).
   // 간트 막대(meeting)에 아래 칸이 있으면 쓴다:
@@ -539,6 +548,9 @@ export default function TimelineCanvas({
       // 「수정」·「삭제」 콜백에 그대로 돌려줄 원래 일정과, 「···」 를 보일지 (PW-1515)
       calendarEvent: ev,
       canManage: ev.canManage === true,
+      canEdit: ev.canEdit,
+      canDelete: ev.canDelete,
+      canClaim: ev.canClaim === true,
       // 퇴사 참석자를 못 불러온 일정의 안내 (pivit-work PW-2501) — 상세 창만 그린다. 호버 카드는 안내 없이 불러온 사람만.
       attendeesNotice: ev.attendeesNotice,
     };
@@ -548,7 +560,15 @@ export default function TimelineCanvas({
     setOpenMeeting(null);
     setOpenMeetingAnchor(null);
     setMeetingVariant(null);
+    onMeetingWindowClose?.();
   };
+  const [openedEventKey, setOpenedEventKey] = useState(null);
+  if (openCalendarEvent && openCalendarEvent.key !== openedEventKey) {
+    setOpenedEventKey(openCalendarEvent.key);
+    setOpenMeeting(calendarEventToMeeting(openCalendarEvent.event));
+    setOpenMeetingAnchor(null);
+    setMeetingVariant('calendar');
+  }
 
   // ── Day events popover state ─────────────────────────────────────────────
   // 캘린더 셀의 "+N more" 클릭 시 해당 날짜의 전체 이벤트를 보여주는 팝오버.
@@ -661,12 +681,15 @@ export default function TimelineCanvas({
   // 앱은 퇴사 참석자를 늦게 불러와 같은 일정에 더하고(실패면 안내를 싣고) 다시 넘긴다. 누른 순간의 일정을
   // 붙들고 있으면 간트 막대는 4명인데 열린 창은 3명으로 남았다. 목록에서 사라진 일정(지움·보기 거름)은 연 모습 그대로.
   const findLiveEvent = (ev) =>
-    (getEventsForDate?.(ev.date) ?? []).find((e) => e.id === ev.id) ?? ev;
+    (getEventsForDate?.(ev.date) ?? []).find((e) => e.id === ev.id) ??
+    (openCalendarEvent?.event.id === ev.id ? openCalendarEvent.event : ev);
   const liveOpenMeeting = !openMeeting
     ? null
     : meetingVariant === 'calendar' && openMeeting.calendarEvent
       ? calendarEventToMeeting(findLiveEvent(openMeeting.calendarEvent))
       : (meetings ?? []).find((m) => m.id === openMeeting.id) ?? openMeeting;
+  const canEditOpen = liveOpenMeeting?.canEdit ?? liveOpenMeeting?.canManage;
+  const canDeleteOpen = liveOpenMeeting?.canDelete ?? liveOpenMeeting?.canManage;
   // 그날 일정 전체 카드도 «지금» 목록을 그린다 — 칸이 그리는 것과 같은 거름(보기 필터)을 거친 목록
   const liveHoverDayEvents = hoverEvent?.day
     ? (wrappedGetEventsForDate?.(hoverEvent.day.dateIso) ?? hoverEvent.day.events)
@@ -1141,8 +1164,13 @@ export default function TimelineCanvas({
           anchorRect={openMeetingAnchor}
           onClose={handleCloseMeeting}
           variant={meetingVariant}
+          onClaim={
+            liveOpenMeeting.canClaim && onCalendarEventClaim
+              ? (m) => onCalendarEventClaim(m.calendarEvent)
+              : undefined
+          }
           onEdit={
-            liveOpenMeeting.canManage && onCalendarEventEdit
+            canEditOpen && onCalendarEventEdit
               ? (m) => {
                   handleCloseMeeting();
                   onCalendarEventEdit(m.calendarEvent);
@@ -1150,7 +1178,7 @@ export default function TimelineCanvas({
               : undefined
           }
           onDelete={
-            liveOpenMeeting.canManage && onCalendarEventDelete
+            canDeleteOpen && onCalendarEventDelete
               ? (m) => {
                   handleCloseMeeting();
                   onCalendarEventDelete(m.calendarEvent);

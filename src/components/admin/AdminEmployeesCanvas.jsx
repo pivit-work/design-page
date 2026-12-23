@@ -46,6 +46,7 @@ import MemberLeaveSection from './MemberLeaveSection.jsx';
 import MemberAbsenceHistorySection from './MemberAbsenceHistorySection.jsx';
 import { todayIsoInZone } from '../shared/calendarDate.js';
 import OffboardingReasonSection from './OffboardingReasonSection.jsx';
+import LeftEventsSection from './LeftEventsSection.jsx';
 import { ARCHIVED_RECORDS_DEFAULT_LABELS } from './archivedRecordsLabels.js';
 import Select from '../shared/Select.jsx';
 import Radio from '../shared/Radio.jsx';
@@ -6862,6 +6863,9 @@ function EmployeesEditPanel({
   /* 퇴사 사유 칸 (pivit-work PW-1693 · 퇴사 처리 정책 v1.26 §5-I) — 퇴사자에게만. `{ stateOf(memberId), typeOnly,
      onReveal(memberId), onSave(memberId, { type, note }), formatAt }`. 미주입이면(p003 어드민 아님) 칸이 없다(E53). */
   offboardingReason,
+  /* 남은 일정 칸 (pivit-work PW-4119 · 퇴사 처리 정책 v1.71 §5-M) — 퇴사자에게만, «퇴사 사유» 칸 아래. `{ stateOf(memberId),
+     onRetry(memberId), onOpen(memberId, eventId), onDelete(memberId, eventId) }`. 미주입이면(어드민 아님) 칸이 없다. */
+  leftEvents,
   /* 「발령으로 남습니다」 묶음 (PW-2034). `appointmentTypeOptions` `[{ value, label }]` 를 넘기면 묶음이 켜지고
      소속도 팝업 [적용]이 아니라 [저장]에 함께 나간다. `inferAppointmentType(changes)` 는 바뀐 칸
      `[{ field, before, after }]` 로 미리 고를 유형을 돌려준다(못 가르면 null). 저장은
@@ -9207,6 +9211,17 @@ function EmployeesEditPanel({
             />
           )}
 
+          {leftEvents && member.employmentStatus === 'terminated' && (
+            <LeftEventsSection
+              key={`left-events-${member.id}`}
+              state={leftEvents.stateOf(member.id)}
+              onRetry={() => leftEvents.onRetry(member.id)}
+              onOpen={(eventId) => leftEvents.onOpen(member.id, eventId)}
+              onDelete={(eventId) => leftEvents.onDelete(member.id, eventId)}
+              labels={labels.panel?.leftEvents}
+            />
+          )}
+
           {onLoadArchivedRecords && (
             <ArchivedRecordsSection
               memberName={member.name}
@@ -10080,6 +10095,7 @@ export default function AdminEmployeesCanvas({
   onDownloadArchivedRecords,
   /** 퇴사자 상세 «퇴사 사유» 칸 (pivit-work PW-1693) — `EmployeesEditPanel` 의 같은 이름 주석 참조. */
   offboardingReason,
+  leftEvents,
   onLoadHrProfile,
   /** 「오늘」 `YYYY-MM-DD` — 보는 사람의 내 설정 타임존(PW-781). 인사 기록 생년월일 달력의 상한 (PW-1301) */
   today,
@@ -10441,6 +10457,7 @@ export default function AdminEmployeesCanvas({
             onLoadArchivedRecords={onLoadArchivedRecords}
             onDownloadArchivedRecords={onDownloadArchivedRecords}
             offboardingReason={offboardingReason}
+            leftEvents={leftEvents}
           />
   );
 
