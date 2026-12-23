@@ -1995,11 +1995,13 @@ export default function MySettingsCanvas({
    * 주면 칸 값은 draft 가 아니라 `languageValue` 이고, 고르면 `onLanguageChange(value)` 를 부른다 — 다른 칸의 draft 는 그대로다.
    * `languageSaving` 이면 칸을 막고 칸 아래에 `labels.profile.languageSaving`(«저장 중…»),
    * 아니고 `languageNoteShown` 이면 `labels.profile.languageNote` 한 줄. 안 주면 예전처럼 draft 의 `locale`.
+   * `languageLoading` 이면 고르기 칸 자리에 같은 높이의 자리 막대만 — 열린 언어인지 모르는 동안 «준비 중»으로 보이지 않게(§4).
    */
   languageValue,
   onLanguageChange,
   languageSaving = false,
   languageNoteShown = false,
+  languageLoading = false,
   photos = [],
   activePhotoId = null,
   maxPhotos = 5,
@@ -2207,7 +2209,11 @@ export default function MySettingsCanvas({
         ? labels.profile.languageNote
         : null
     : null;
-  const languageField = (
+  const languageField = languageLoading ? (
+    <Field label={labels.profile.language}>
+      <SkeletonList count={1} height={42} data-testid="profile-language-loading" />
+    </Field>
+  ) : (
     <Field label={labels.profile.language}>
       <Select
         /* 저장 중엔 같은 카드 «입사일» 칸과 같은 «지금 못 고치는 칸» 모양으로 흐린다(정책 §2 «고르기 칸이 흐려지고»). */
