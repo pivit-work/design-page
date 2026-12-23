@@ -368,7 +368,7 @@ export default function LiveGuideCard({
                 <span className="ono-guide-step-num">{s.order ?? i + 1}</span>
                 <span className="ono-guide-summary-title">{s.title}</span>
                 <span className="ono-guide-stage-time">
-                  {(s.timeRange ?? [0, 0])[0]}~{(s.timeRange ?? [0, 0])[1]}분
+                  {L.stageRange(...(s.timeRange ?? [0, 0]))}
                 </span>
               </li>
             ))}
