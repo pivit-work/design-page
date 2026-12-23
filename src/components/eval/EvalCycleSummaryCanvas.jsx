@@ -4260,6 +4260,12 @@ export default function EvalCycleSummaryCanvas({
     setInfoState(text ? state : '');
   };
   const [infoSaving, setInfoSaving] = useState(false);
+  // PW-3743 — 응답을 기다리다 닫은 창의 늦은 결과가 다음에 연 창에 뜨거나 그 창을 닫지 않게, 연 그 창일 때만 받는다.
+  const windowSeqRef = useRef(0);
+  const inThisWindow = (fn) => {
+    const seq = windowSeqRef.current;
+    return (value) => { if (seq === windowSeqRef.current) fn(value); };
+  };
   const [deleteAsk, setDeleteAsk] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   useEffect(() => {
@@ -4327,7 +4333,7 @@ export default function EvalCycleSummaryCanvas({
     ? calibSessions.find((x) => x.id === manageSid) ?? null
     : null;
   const pendingHrEdit = !!pendingSession && hrPreStartEdit(pendingSession);
-  const pendingEditor = pendingHrEdit || (pendingSession?.myRole === 'chair' && pendingSession.status !== 'closed');
+  const pendingEditor = pendingHrEdit || (!!onTransferChair && pendingSession?.myRole === 'chair' && pendingSession.status !== 'closed');
   /* PW-1610 — 서버가 조직도 위쪽 조직장(leadersAbove)을 줄 때만 버튼을 띄운다. */
   const canAutoAssign = !committeeManage && scopeRoster.some((m) => Array.isArray(m.leadersAbove));
   /* 위쪽 조직장 전부(이미 고른 사람 포함) — 0명이면 «없다», 남은 게 0명이면 «다 넣었다»를 가른다. */
@@ -4463,8 +4469,8 @@ export default function EvalCycleSummaryCanvas({
     Promise.resolve(
       onSaveSessionConfig?.(sessionCommittee.sessionId, sessionConfigOf(activeCommittee.map((m) => m.userId))),
     ).then(
-      () => { setInfoSaving(false); setInfoState('saved'); },
-      (err) => { setInfoSaving(false); failInfo('failed', err, L.cwInfoSaveFailed); },
+      inThisWindow(() => { setInfoSaving(false); setInfoState('saved'); }),
+      inThisWindow((err) => { setInfoSaving(false); failInfo('failed', err, L.cwInfoSaveFailed); }),
     );
   };
   /**
@@ -4530,6 +4536,8 @@ export default function EvalCycleSummaryCanvas({
     setChairTransferTo('');
     setCommitteeError('');
     setInfoState('');
+    setInfoSaving(false);
+    windowSeqRef.current += 1;
     setCommitteeSaving(false);
     seededSessionRef.current = null;
     infoSeededRef.current = null;
@@ -9689,11 +9697,11 @@ export default function EvalCycleSummaryCanvas({
                         ...(dateDirty ? { scheduledDate: createDate || null } : {}),
                       }),
                     ).then(
-                      () => closeCreateModal(),
-                      (err) => {
+                      inThisWindow(() => closeCreateModal()),
+                      inThisWindow((err) => {
                         setCommitteeSaving(false);
                         setCommitteeError(failureText(err, L.cwManageSaveFailed));
-                      },
+                      }),
                     );
                   }}
                 >
@@ -9737,11 +9745,11 @@ export default function EvalCycleSummaryCanvas({
                         role: i === 0 ? 'chair' : 'member',
                       })),
                     })).then(
-                      () => closeCreateModal(),
-                      (err) => {
+                      inThisWindow(() => closeCreateModal()),
+                      inThisWindow((err) => {
                         setCommitteeSaving(false);
                         setCommitteeError(failureText(err, L.cwCreateFailed));
-                      },
+                      }),
                     );
                   }}
                 >
@@ -10404,13 +10412,13 @@ export default function EvalCycleSummaryCanvas({
                                   )
                                 : onTransferChair(directTransferTo),
                             ).then(
-                              () => closeCreateModal(),
-                              (err) => {
+                              inThisWindow(() => closeCreateModal()),
+                              inThisWindow((err) => {
                                 setCommitteeSaving(false);
                                 setCommitteeError(
                                   failureText(err, L.cwDirectTransferFailed),
                                 );
-                              },
+                              }),
                             );
                           }}
                         >

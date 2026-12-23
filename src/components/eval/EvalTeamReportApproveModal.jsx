@@ -1,3 +1,4 @@
+import { revealIfHidden } from '../shared/scrollToFocus.js';
 import { useState } from 'react';
 import ModalShell from '../shared/ModalShell.jsx';
 import TextArea from '../shared/TextArea.jsx';
@@ -120,7 +121,7 @@ export default function EvalTeamReportApproveModal({ row, L, commentMax = 500, o
           </div>
         )}
         {error && (
-          <p className="evl-lcp-line is-error" role="alert">
+          <p ref={revealIfHidden} className="evl-lcp-line is-error" role="alert">
             <AlertIcon size={16} />
             <span className="evl-lcp-line-text">{error}</span>
           </p>

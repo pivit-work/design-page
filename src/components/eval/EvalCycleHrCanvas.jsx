@@ -1,3 +1,4 @@
+import { revealIfHidden } from '../shared/scrollToFocus.js';
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import EvalShellHeadTools from './EvalShellHeadTools.jsx';
 import Toast from '../shared/Toast.jsx';
@@ -948,7 +949,7 @@ function OpenConfirmModal({ cycle, labels: L, onCancel, onConfirm, onLoadImpact 
           </label>
 
           {failure && (
-            <div className="evc-open-confirm-error" role="alert" data-testid="evc-open-confirm-error">
+            <div ref={revealIfHidden} className="evc-open-confirm-error" role="alert" data-testid="evc-open-confirm-error">
               <div>{failure.text}</div>
               {failure.reason && <div data-testid="evc-open-confirm-reason">{failure.reason}</div>}
             </div>

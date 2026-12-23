@@ -1,3 +1,4 @@
+import { revealIfHidden } from '../shared/scrollToFocus.js';
 import { Fragment, useMemo, useState } from 'react';
 import EvalProgressBar from './EvalProgressBar.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
@@ -1655,6 +1656,7 @@ export default function EvalCycleMonitoringCanvas({
               />
               {reasonError && (
                 <span
+                  ref={revealIfHidden}
                   className="evc-tpl-confirm-error"
                   role="alert"
                   data-testid="evmon-export-reason-error"
