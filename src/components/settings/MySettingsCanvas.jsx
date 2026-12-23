@@ -1197,7 +1197,7 @@ function FamilyTab({ family, today, labels, saveState, onSave, onAddDependent, o
                   tag={editing ? <RecordChip brand>{L.editing}</RecordChip> : null}
                   sub={editing ? null : (d.dateOfBirth || L.dobEmpty)}
                   badge={editing ? null : (
-                    <StatusBadge className={`msc-vis-badge is-${d.isDependent ? 'green' : 'muted'}`}>
+                    <StatusBadge look="text" className={`msc-vis-badge is-${d.isDependent ? 'green' : 'muted'}`}>
                       {d.isDependent ? L.isDependent : L.notDependent}
                     </StatusBadge>
                   )}
@@ -1614,8 +1614,8 @@ function OrgTab({ org, labels, onAdd, onUpdate, onDelete, onUpload, onDownload, 
               {Object.entries(L.docTypeOptions).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </Select>
           </RecordField>
-          {/* 파일 고르기 창을 여는 것은 숨긴 input — 점선 줄은 그 이름표다 */}
-          <label className="msc-rec-add">
+          {/* 파일 고르기 창을 여는 것은 숨긴 input — 버튼 모양은 그 이름표다 */}
+          <label className="dp-btn dp-btn--ghost dp-btn--sm msc-rec-add">
             <PaperclipGlyph size={16} />
             {L.attach}
             <input type="file" accept=".pdf,image/*" style={{ display: 'none' }} data-testid="document-file-input"

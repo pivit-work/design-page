@@ -1054,8 +1054,10 @@
 
 /* ── 경고 배너 (개인 연동 경고) ── 글씨·아이콘은 디자이너 경고 띠(.ons-warning) 색 (PW-1898) */
 .admin-notif-banner.is-warn {
+  padding: var(--spacing-lg) var(--spacing-xl);
+  border-radius: var(--radius-lg);
   background: var(--bg-warning-primary);
-  border-color: var(--utility-orange-200);
+  border: 1px solid var(--utility-orange-200);
 }
 .admin-notif-banner.is-warn .admin-notif-banner-icon,
 .admin-notif-banner.is-warn .admin-notif-banner-text {
@@ -1430,29 +1432,11 @@
 .msc-rec-icon-btn:disabled { opacity: 0.4; cursor: default; }
 .msc-rec-icon-btn:focus-visible { outline: 2px solid var(--bg-brand-solid); outline-offset: 1px; }
 
+/* 추가 버튼은 공용 Button 이 모양을 맡고, 여기는 자리만 잡는다 (디자이너 .evc-wiz-calib-add 와 같음) */
 .msc-rec-add {
-  width: 100%;
+  align-self: flex-start;
+  justify-self: start;
   margin-top: var(--spacing-lg);
-  padding: 12px;
-  border: 1px dashed var(--border-primary);
-  border-radius: var(--radius-lg);
-  background: transparent;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-family: inherit;
-  font-size: var(--font-size-text-sm);
-  line-height: 20px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  cursor: pointer;
-}
-.msc-rec-add:hover,
-.msc-rec-add:focus-within {
-  border-color: var(--bg-brand-solid);
-  color: var(--text-brand-secondary);
-  background: var(--bg-brand-primary);
 }
 
 .msc-rec-form {
@@ -1702,26 +1686,6 @@
   overflow-wrap: anywhere;
 }
 .msc-content .msc-list-row .msc-notif-label { font-size: var(--font-size-text-md); line-height: 24px; color: var(--text-secondary); }
-
-/* 「학력 추가」 같은 파선 추가 줄 — 디자이너 「프로젝트 추가」(org_squad.css .sq-proj-add, stesslee 2026-10-26):
-   흰 바탕 · 1px 파선 alpha-black-40 · r6 · 12px 600 tertiary, 올리면 선·글자만 브랜드(바탕은 칠하지 않는다) */
-.msc-content .msc-rec-add {
-  min-height: 40px;
-  padding: var(--spacing-md) var(--spacing-lg);
-  border: 1px dashed var(--alpha-black-40);
-  border-radius: var(--radius-xs);
-  background: var(--bg-quaternary);
-  font-size: var(--font-size-text-xs);
-  line-height: 18px;
-  font-weight: 600;
-  color: var(--text-tertiary);
-}
-.msc-content .msc-rec-add:hover,
-.msc-content .msc-rec-add:focus-within {
-  border-color: var(--fg-brand-primary);
-  color: var(--text-brand-tertiary);
-  background: var(--bg-quaternary);
-}
 
 /* 제목 + 버튼만 있는 머리줄(보상·부양가족…) — 다른 카드 제목 아래엔 선이 없어 맞춰 뺀다.
    공개 범위처럼 아이콘·설명이 붙은 머리줄은 아래 목록과 갈라야 해 선을 둔다 */

@@ -164,12 +164,6 @@
   outline: 2px solid var(--fg-brand-primary);
   outline-offset: -2px;
 }
-/* 안 읽음 — 강조(brand) 색 틴트 */
-.ncc-row.is-unread,
-.ncc-row.is-unread:hover {
-  background: var(--utility-brand-50);
-}
-
 /* 분류 아이콘 — 색은 감싸는 요소의 color 로 준다 */
 .ncc-cat {
   flex-shrink: 0;
@@ -228,15 +222,17 @@
 .ncc-row-title {
   margin: 0;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 20px;
-  color: var(--text-primary);
+  color: var(--text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* 안 읽음 — 줄 바탕은 칠하지 않고 점과 진한 제목으로만 */
 .ncc-row.is-unread .ncc-row-title {
   font-weight: 700;
+  color: var(--text-primary);
 }
 .ncc-row-body {
   margin: 0;
