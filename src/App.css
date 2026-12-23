@@ -73,6 +73,10 @@
 .menu-item.disabled { opacity: 0.4; cursor: default; }
 .menu-item.disabled:hover { background: transparent; }
 .menu-item-tag { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--text-quaternary); letter-spacing: -0.02em; }
+/* 색 딱지로 그리는 보조 라벨(tagTone · pivit-work PW-4032 «해체 131/139») — 높이 0 칸 가운데에 띄워 메뉴 줄 높이(34)를 안 바꾼다.
+   메뉴 글과의 사이는 12 가 아니라 최소 4 — 세 자리 숫자도 200 판 안에서 한 줄에 든다. */
+.menu-item-tag.is-badge { display: flex; align-items: center; height: 0; flex-shrink: 0; }
+.menu-item.has-badge > span { white-space: nowrap; }
 
 /* ── Top Nav ── */
 /* 머리 줄 — 2026-10-25 시안(타임라인 16621:1627 기준, 전 화면 공통): 왼쪽 여백 0 · 위 20 · 오른쪽 32 → 높이 72 */

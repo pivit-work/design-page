@@ -2119,3 +2119,9 @@ button.dp-chip {
 .dp-badge--look-text.admin-emp-invite-badge.is-scheduled {
   color: var(--utility-brand-700);
 }
+
+/* 왼쪽 메뉴 줄 오른쪽 끝의 진행 딱지(pivit-work PW-4032 «해체 31/42») — 기획 화면 값: 높이 18 · 글자 11 · 좌우 6 · 모서리 6. 색은 뜻(tone)이 정한다 */
+.menu-item-badge {
+  margin-left: calc(var(--spacing-md) * -1); padding: 0 var(--spacing-sm); border-radius: var(--radius-xs);
+  font-size: 11px; line-height: 18px; font-weight: 600; white-space: nowrap;
+}

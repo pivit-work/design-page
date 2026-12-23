@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Icon from '../shared/Icon.jsx';
 import assetUrl from '../shared/assetUrl.js';
+import StatusBadge from '../shared/StatusBadge.jsx';
 
 /**
  * Sidebar — Pivit 공통 좌측 내비게이션.
@@ -11,6 +12,8 @@ import assetUrl from '../shared/assetUrl.js';
  *  - `{ heading, items: [...] }` 는 소제목 아래 항목을 한 묶음으로 세운다 — 상단 메뉴의
  *    「매니저」 그룹(Figma 17757:35714 · 위 12 · 사이 4 · 아래 20).
  *  - menu 항목의 `disabled` 는 비활성(클릭 불가), `tag` 는 우측 보조 라벨.
+ *    `tagTone`(뜻 이름 — 'ai' 등)을 함께 넘기면 `tag` 를 그 뜻의 색 딱지로 그린다(pivit-work PW-4032 «해체 N/M»).
+ *    안 넘기면 종전 그대로 회색 글자다.
  *  - menu 항목의 `sub: true` 는 바로 위 항목에 딸린 하위 항목 — 아이콘 없이 위 항목 아이콘 밑에서 꺾여 들어오는
  *    선(└)과 함께 한 단 들여쓴다(pivit-work PW-2621 «조직도» 아래 «스쿼드 편성» · 선 모양은 2026-12-16 디자이너 안 ③).
  *    활성 표시·누르기는 일반 항목과 같다.
@@ -106,7 +109,7 @@ export default function Sidebar({
   }
   const renderItem = (m) => {
     const isActive = m.page === currentPage;
-    const className = ['menu-item', m.sub && 'menu-item-sub', isActive && 'active', m.disabled && 'disabled']
+    const className = ['menu-item', m.sub && 'menu-item-sub', isActive && 'active', m.disabled && 'disabled', m.tag && m.tagTone && 'has-badge']
       .filter(Boolean).join(' ');
     return (
       <div
@@ -116,7 +119,12 @@ export default function Sidebar({
       >
         {!m.sub && <Icon src={m.icon} size={16} color={isActive ? 'var(--colors-foreground-fgTertiaryHover)' : 'var(--colors-foreground-fgTertiary)'} baseUrl={baseUrl} />}
         <span>{m.label}</span>
-        {m.tag && <span className="menu-item-tag">{m.tag}</span>}
+        {m.tag && !m.tagTone && <span className="menu-item-tag">{m.tag}</span>}
+        {m.tag && m.tagTone && (
+          <span className="menu-item-tag is-badge">
+            <StatusBadge tone={m.tagTone} className="menu-item-badge">{m.tag}</StatusBadge>
+          </span>
+        )}
       </div>
     );
   };
