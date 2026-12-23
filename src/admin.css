@@ -2026,6 +2026,8 @@
   outline: none;
   transition: border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
+/* 비밀번호 칸은 별표를 겹치려고 상자로 한 번 감싼다 — 칸이 그 상자(= 이름표 폭)를 채우게 (pivit-work PW-4136) */
+.dp-pw > .admin-emp-input { box-sizing: border-box; width: 100%; }
 .admin-emp-input::placeholder { color: var(--text-placeholder, #b1b6be); }
 /* 목록 줄 안의 작은 입력 칸 — 같은 줄의 sm 버튼(.admin-emp-btn.is-sm: 높이 28 · 글씨 13)과 같은 크기라 줄이 혼자 높아지지 않는다 (PW-1501 OKR 작성 권한 만료일) */
 .admin-emp-input.is-sm {

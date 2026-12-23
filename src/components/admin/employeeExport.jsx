@@ -2,6 +2,9 @@ import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { fillExportCaption } from './employeeExportItems.js';
 import ModalShell from '../shared/ModalShell.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
+import FormField from '../shared/FormField.jsx';
+import TextInput from '../shared/TextInput.jsx';
+import PasswordInput from '../shared/PasswordInput.jsx';
 import { AlertTriangleGlyph } from '../shared/lineIcons.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
@@ -154,6 +157,15 @@ export function ExportMenu({ items, disabled, busy, labels, onPick }) {
   );
 }
 
+const EXPORT_REASON_MAX = 200;
+
+/** 파일 비밀번호가 조건에 안 맞는 까닭 — `chars` 못 쓰는 글자 · `weak` 짧거나 안 섞임 · 빈칸이거나 맞으면 null (정책 §2-3-A «최소 조건»). */
+function exportPasswordProblem(pw) {
+  if (!pw) return null;
+  if (!/^[\x21-\x7E]+$/.test(pw)) return 'chars';
+  return pw.length < 8 || !/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw) ? 'weak' : null;
+}
+
 /**
  * 연봉 포함 확인 모달 — 정책 §2-3.
  *
@@ -164,8 +176,20 @@ export function ExportMenu({ items, disabled, busy, labels, onPick }) {
  * 기본 포커스는 `[연봉 빼고 내보내기]` 다. 명부 요청의 대다수는 연봉이 필요 없고,
  * 연봉 열은 다른 목적으로 켜 둔 채 잊혀 있기 쉽다 — 실수의 기본값을 안전한 쪽에 둔다.
  */
-export function SalaryExportModal({ count, columnCount, labels, riskyLast = true, onExclude, onInclude, onClose }) {
+export function SalaryExportModal({ count, columnCount, labels, riskyLast = true, initialReason = '', onExclude, onInclude, onClose }) {
   const L = labels || {};
+  // 사유·비밀번호는 이 창의 상태에만 둔다 — 창이 닫히면 함께 사라진다(정책 §2-3-A «비밀번호는 누구도 다시 볼 수 없다»).
+  const [reason, setReason] = useState(initialReason);
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const passwordProblem = exportPasswordProblem(password);
+  const passwordError = passwordProblem === 'chars'
+    ? L.passwordChars || '영문, 숫자, 기호만 쓸 수 있습니다'
+    : passwordProblem === 'weak'
+      ? L.passwordWeak || '영문과 숫자를 섞어 8자 이상으로 정해 주세요'
+      : undefined;
+  const mismatch = confirm !== '' && password !== confirm;
+  const canInclude = reason.trim() !== '' && password !== '' && !passwordProblem && password === confirm;
   const excludeRef = useRef(null);
   // Esc·막 클릭·닫기 X 는 공용 창 틀(ModalShell · PW-836)이 onClose 로 부른다.
   useEffect(() => {
@@ -207,7 +231,8 @@ export function SalaryExportModal({ count, columnCount, labels, riskyLast = true
             type="button"
             className="tl-group-modal-btn adm-btn-danger-ghost"
             data-testid="export-salary-include"
-            onClick={onInclude}
+            disabled={!canInclude}
+            onClick={() => onInclude({ reason: reason.trim(), password })}
           >
             {L.salaryInclude || '포함해 내보내기'}
           </button>
@@ -238,6 +263,48 @@ export function SalaryExportModal({ count, columnCount, labels, riskyLast = true
         {L.salaryNote && (
           <div data-testid="export-salary-note" className="adm-modal-note">{L.salaryNote}</div>
         )}
+        {/* 포함해 받을 때만 쓰는 칸 — 빼고 받는 버튼은 이 칸과 상관없이 눌린다(정책 §2-3-A · pivit-work PW-4136). */}
+        <div data-testid="export-lock-guide" className="adm-modal-note">
+          {L.lockGuide || '포함해 내보내려면 아래를 채워 주세요. 파일은 비밀번호로 잠근 압축 파일(ZIP)이고, 풀면 CSV가 나옵니다.'}
+        </div>
+        <FormField className="admin-emp-field" labelClassName="admin-emp-field-label" label={L.reasonLabel || '내려받는 사유 (필수)'}>
+          <TextInput
+            className="admin-emp-input"
+            data-testid="export-lock-reason"
+            aria-required="true"
+            maxLength={EXPORT_REASON_MAX}
+            placeholder={L.reasonPlaceholder || '예: 급여 이체 자료 제출'}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </FormField>
+        <FormField className="admin-emp-field" labelClassName="admin-emp-field-label" label={L.passwordLabel || '파일 비밀번호 (필수)'}
+          error={passwordError} errorTestId="export-lock-password-error">
+          <PasswordInput
+            className="admin-emp-input"
+            data-testid="export-lock-password"
+            aria-required="true"
+            autoComplete="new-password"
+            placeholder={L.passwordPlaceholder || '영문과 숫자를 섞어 8자 이상'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </FormField>
+        <FormField className="admin-emp-field" labelClassName="admin-emp-field-label" label={L.passwordConfirmLabel || '비밀번호 확인 (필수)'}
+          error={mismatch ? L.passwordMismatch || '비밀번호가 일치하지 않습니다' : undefined} errorTestId="export-lock-confirm-error">
+          <PasswordInput
+            className="admin-emp-input"
+            data-testid="export-lock-confirm"
+            aria-required="true"
+            autoComplete="new-password"
+            placeholder={L.passwordConfirmPlaceholder || '한 번 더 입력'}
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+          />
+        </FormField>
+        <div data-testid="export-lock-password-note" className="adm-modal-note is-hint">
+          {L.passwordNote || '비밀번호는 보관하지 않습니다. 잊으면 다시 내려받아야 합니다. 받는 사람에게는 파일과 다른 방법으로 알려 주세요.'}
+        </div>
       </div>
     </ModalShell>
   );

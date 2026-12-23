@@ -3286,7 +3286,7 @@ function EmployeesListView({
   // 미주입이면 종전처럼 instantSaveNotice.
   orgSaveNotice,
   // 명부 내보내기 — 시트와 **같은 부품**을 쓴다(PW-411). 미주입이면 버튼이 없다.
-  onExportRoster, exporting = false, exportLabels, fullExport = false,
+  onExportRoster, exporting = false, exportRetry = null, onExportRetryClose, exportLabels, fullExport = false,
   // 「업로드 양식 그대로」(PW-2057) — `{ columnCount, compAllowed }`. 안 주면 항목이 없다.
   uploadForm = null,
   /* 대표(CEO) 지정·해제 (§3.6-A · PW-576 로 시트에서 옮겨 왔다). 미주입이면 행 메뉴에
@@ -4943,8 +4943,17 @@ function EmployeesListView({
   }, [needRowsKey]);
 
   const [salaryGateScope, setSalaryGateScope] = useState(null);
+  /* 잠근 파일을 못 받아 [다시 시도]를 눌렀다 — 앞 요청의 조건 그대로 확인 창을 다시 연다. 사유는 남고 비밀번호는 빈칸이다
+     (정책 §2-3-A · pivit-work PW-4136). `exportRetry` = `{ key, request, reason }` — 창을 닫으면 `onExportRetryClose` 로
+     알려 앱이 비운다. */
+  const gateScope = exportRetry?.request.scope ?? salaryGateScope;
+  const closeSalaryGate = () => {
+    setSalaryGateScope(null);
+    if (exportRetry) onExportRetryClose?.();
+  };
 
-  function runExport(scope, includeSalary) {
+  /** `lock` = 확인 창에서 받은 `{ reason, password }` — 민감 열을 포함해 받을 때만 있다. */
+  function runExport(scope, includeSalary, lock) {
     if (!onExportRoster) return;
     /* ④ 전체 필드(PW-1913) — 대상은 ① 과 같은 사람(검색·필터), 열은 서버가 정한다(인사 항목 전부).
        연봉은 확인 창에서 고른 대로만 담는다 — 화면 연봉 열이 켜져 있는지와 무관하다. */
@@ -4953,7 +4962,7 @@ function EmployeesListView({
     if (scope === 'full' || scope === 'upload_form') {
       onExportRoster({
         scope, columns: [], ids: [], search: q.trim(), filters: { ...exportFilters },
-        rowCount: ordered.length, includeSalary, sort,
+        rowCount: ordered.length, includeSalary, sort, ...lock,
       });
       return;
     }
@@ -4980,6 +4989,17 @@ function EmployeesListView({
       includeSalary: includeSalary && salaryVisible,
       /* 파일 줄 순서 = 화면 정렬 순서(admin-spec §3.1 «내보내기»). 서버가 같은 규칙으로 줄 세운다. */
       sort,
+      ...lock,
+    });
+  }
+
+  /** 다시 연 확인 창 — 화면 상태를 다시 읽지 않고 앞 요청에 고른 것만 얹는다. */
+  function rerunExport(request, includeSalary, lock) {
+    onExportRoster?.({
+      ...request,
+      columns: includeSalary ? request.columns : request.columns.filter((id) => id !== 'salary'),
+      includeSalary,
+      ...lock,
     });
   }
 
@@ -5651,16 +5671,18 @@ function EmployeesListView({
         );
       })()}
 
-      {salaryGateScope && (
+      {gateScope && (
         <SalaryExportModal
+          key={exportRetry?.key ?? 'first'}
+          initialReason={exportRetry?.reason}
           // ② 를 고른 채 연봉 확인 창을 열면 «고른 사람 수»가 맞다 — 필터 결과 수를
           // 보여주면 창이 말한 인원과 실제 파일의 행 수가 갈린다.
-          count={salaryGateScope === 'selected' ? selectedCount : ordered.length}
-          columnCount={salaryGateScope === 'upload_form' ? (uploadForm?.columnCount ?? 0) : exportColumns.length}
+          count={exportRetry?.request.rowCount ?? (gateScope === 'selected' ? selectedCount : ordered.length)}
+          columnCount={gateScope === 'upload_form' ? (uploadForm?.columnCount ?? 0) : (exportRetry?.request.columns.length ?? exportColumns.length)}
           // 마지막 조각은 늘 «… 포함»이라 위험 표시(빨강)를 붙인다 — 전체 필드도 «연봉·계좌번호·주민번호 포함»(pivit-work PW-3631 · 정책 §2-4 «민감 3종»).
           riskyLast
           // 전체 필드는 화면 열 수가 아니라 인사 항목 전부라 제목·본문만 그 문구로 바꾼다.
-          labels={salaryGateScope === 'full'
+          labels={gateScope === 'full'
             ? {
               ...exportLabels,
               salaryTitle: exportLabels?.fullTitle || '전체 필드 명부를 내보냅니다',
@@ -5672,7 +5694,7 @@ function EmployeesListView({
             }
             /* 업로드 양식(⑤ · §2-5) — 보상 «열 묶음»을 묻는 창이라 제목·본문·버튼을 그 말로 바꾸고, 파일에 없는
                기록을 한 줄 알린다. */
-            : salaryGateScope === 'upload_form'
+            : gateScope === 'upload_form'
               ? {
                 ...exportLabels,
                 salaryTitle: exportLabels?.compTitle || '보상 열이 포함된 명부를 내보냅니다',
@@ -5680,19 +5702,26 @@ function EmployeesListView({
                 salaryExclude: exportLabels?.compExclude || '보상 열 빼고 내보내기',
                 salaryInclude: exportLabels?.compInclude || '포함해 내보내기',
                 salaryNote: exportLabels?.uploadNote || '학력 목록·경력·부양가족·증빙서류·보상 이력은 파일에 없어요 — 앱에서만 관리해요',
+                // 잠근 ZIP 은 그대로 다시 올릴 수 없다 — 이 범위에만 한 문장이 더 붙는다(§2-3-A «안내 한 줄»).
+                lockGuide: exportLabels?.lockGuideUpload
+                  || '포함해 내보내려면 아래를 채워 주세요. 파일은 비밀번호로 잠근 압축 파일(ZIP)이고, 풀면 CSV가 나옵니다. 다시 올릴 때는 압축을 푼 CSV를 올려 주세요.',
               }
               : exportLabels}
-          onClose={() => setSalaryGateScope(null)}
+          onClose={closeSalaryGate}
           onExclude={() => {
-            const scope = salaryGateScope;
-            setSalaryGateScope(null);
+            const scope = gateScope;
+            const retry = exportRetry;
+            closeSalaryGate();
+            if (retry) { rerunExport(retry.request, false); return; }
             // 🔴 화면의 ⚙ 토글은 끄지 않는다 — 파일 선택이 화면 상태를 바꾸지 않는다(§5-1).
             runExport(scope, false);
           }}
-          onInclude={() => {
-            const scope = salaryGateScope;
-            setSalaryGateScope(null);
-            runExport(scope, true);
+          onInclude={(lock) => {
+            const scope = gateScope;
+            const retry = exportRetry;
+            closeSalaryGate();
+            if (retry) { rerunExport(retry.request, true, lock); return; }
+            runExport(scope, true, lock);
           }}
         />
       )}
@@ -10083,6 +10112,8 @@ export default function AdminEmployeesCanvas({
   // 초대는 아직 구성원이 아니라 명부의 대상이 아니다.
   onExportRoster,
   exporting = false,
+  exportRetry = null,
+  onExportRetryClose,
   exportLabels,
   // 「전체 필드」 범위(PW-1913) — 어드민 화면만 켠다. 안 주면 항목이 없다.
   fullExport = false,
@@ -10512,6 +10543,8 @@ export default function AdminEmployeesCanvas({
             optionalFields={optionalFields ?? NO_OPTIONAL_FIELDS}
             // 명부 내보내기(PW-411).
             onExportRoster={onExportRoster}
+            exportRetry={exportRetry}
+            onExportRetryClose={onExportRetryClose}
             exporting={exporting}
             exportLabels={exportLabels}
             fullExport={fullExport}
