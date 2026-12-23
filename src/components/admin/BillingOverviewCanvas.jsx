@@ -431,7 +431,7 @@ function UsageBanner({ banner, canEdit, testId, editHidden = false }) {
       role="status"
       title={banner.title}
       lines={sentences(banner.body)}
-      fix={[!canEdit && banner.noPermText]}
+      fix={[!canEdit && !editHidden && banner.noPermText]}
       actions={banner.actionLabel && !(editHidden && !canEdit) && (
         <Btn kind={banner.actionKind === 'secondary' ? 'secondary' : 'primary'}
           onClick={banner.onAction} disabled={!canEdit}>
@@ -624,7 +624,7 @@ export default function BillingOverviewCanvas({
   canEdit = false,
   /**
    * 고칠 수 없는 사람(`canEdit` 거짓)에게 실행 버튼을 꺼진 채 세우지 않고 숨긴다 — 읽기만 하는 사람(pivit-work PW-3583 «대표 보기»)용.
-   * [좌석·플랜 변경] · [업그레이드] · [구독 해지] · [결제수단 갱신] · 띠의 실행 버튼. 기본은 지금 그대로(꺼진 채 보임).
+   * [좌석·플랜 변경] · [업그레이드] · [구독 해지] · [결제수단 갱신] · 띠의 실행 버튼 · 그 까닭 글(`*NoPerm`). 기본은 지금 그대로(꺼진 채 보임).
    */
   editHidden = false,
   /** 미납이 남은 해지 회사 (pivit-work PW-2526) — `{ billedOn, amount }`. 있으면 미납 띠 + [업그레이드] 자리에 [미납 결제]. */
@@ -824,6 +824,8 @@ export default function BillingOverviewCanvas({
   const seatPreview = nextPeriodSeats?.state === 'open' ? nextPeriodSeats.preview(expectedSeats) : null;
   const labels = mergeLabels(providedLabels);
   const hideEdit = editHidden && !canEdit;
+  // «결제 담당자에게 문의하세요»는 꺼진 버튼의 까닭이라, 버튼을 숨기면 함께 뺀다
+  const showNoPerm = !canEdit && !editHidden;
   const EditBtn = hideEdit ? NoBtn : Btn;
   const [cancelOpen, setCancelOpen] = useState(false); // 해지 방식 선택 모달
   const [withdrawBusy, setWithdrawBusy] = useState(false);
@@ -996,7 +998,7 @@ export default function BillingOverviewCanvas({
           role="status"
           title={labels.suspendedTitle}
           lines={suspendedSentences.slice(0, 1)}
-          fix={[...suspendedSentences.slice(1), !canEdit && labels.suspendedNoPerm]}
+          fix={[...suspendedSentences.slice(1), showNoPerm && labels.suspendedNoPerm]}
           actions={<>
             <Btn kind="secondary" onClick={onContactSupport}>{labels.suspendedContactSupport}</Btn>
             {!cancelReqPending && (
@@ -1051,7 +1053,7 @@ export default function BillingOverviewCanvas({
           role="status"
           title={b.title}
           lines={sentences(b.body)}
-          fix={[!canEdit && b.noPermText]}
+          fix={[showNoPerm && b.noPermText]}
           actions={b.actionLabel && !hideEdit && (
             <Btn kind="secondary" onClick={b.onAction} disabled={!canEdit}>{b.actionLabel}</Btn>
           )}
@@ -1073,7 +1075,7 @@ export default function BillingOverviewCanvas({
               </LinkButton>
             ),
           ]}
-          fix={[!canEdit && labels.dunningNoPerm]}
+          fix={[showNoPerm && labels.dunningNoPerm]}
           actions={!hideEdit && (dunningDeposit
             // 계좌로 내는 회사 — [지금 갱신] 대신 [입금 안내 보기](같은 통장 · 같은 금액 · overview policy 166행 · PW-3272)
             ? <Btn kind="danger-ghost" onClick={dunningDeposit.onAction} disabled={!canEdit}>{dunningDeposit.actionLabel}</Btn>
@@ -1089,7 +1091,7 @@ export default function BillingOverviewCanvas({
           testId="billing-arrears-band"
           title={labels.arrearsTitle}
           lines={sentences(labels.arrearsDesc(arrears.billedOn, arrears.amount))}
-          fix={[!canEdit && labels.arrearsNoPerm]}
+          fix={[showNoPerm && labels.arrearsNoPerm]}
           actions={!hideEdit && <Btn kind="danger-ghost" onClick={onNavigateMethods} disabled={!canEdit}>{labels.arrearsAction}</Btn>}
         />
       )}
@@ -1190,7 +1192,7 @@ export default function BillingOverviewCanvas({
             // 체험 좌석 상한 초과 — 정책서 «앰버» 한 줄
             trialOverCap && <span style={{ color: TONE_COLOR.warn }}>{labels.trialOverCap(trial.seatCap)}</span>,
           ]}
-          fix={[!canEdit && labels.trialNoPerm]}
+          fix={[showNoPerm && labels.trialNoPerm]}
           actions={!hideEdit && <Btn onClick={onNavigatePlans} disabled={!canEdit}>{labels.trialAction}</Btn>}
         />
       )}
@@ -1208,6 +1210,7 @@ export default function BillingOverviewCanvas({
             noPermText: labels.priceChangeNoPerm,
           }}
           canEdit={canEdit}
+          editHidden={editHidden}
           testId="billing-price-change-banner"
         />
       )}
@@ -1388,9 +1391,11 @@ export default function BillingOverviewCanvas({
                     ? labels.contractRenewAgreedNotice(Math.max(0, contract.daysUntilContractEnd), contract.renewalAgreedStart)
                     : labels.contractRenewSoonNotice(Math.max(0, contract.daysUntilContractEnd))}
                 </BillingInlineNote>
-                <span style={PUSH_RIGHT}>
-                  <LinkButton onClick={onNavigateContactSales} disabled={!canEdit}>{labels.contractContactSales}</LinkButton>
-                </span>
+                {!hideEdit && (
+                  <span style={PUSH_RIGHT}>
+                    <LinkButton onClick={onNavigateContactSales} disabled={!canEdit}>{labels.contractContactSales}</LinkButton>
+                  </span>
+                )}
               </div>
             )}
             {/* 좌석 조정 동선 안내 */}
