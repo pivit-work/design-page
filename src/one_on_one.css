@@ -2116,6 +2116,13 @@ button.ono-add-modal-input { cursor: pointer; }
   font-weight: 600;
   color: var(--utility-purple-500);
 }
+/* 만든 글 제목 옆 «읽은 기간» (PW-4176) — 디자이너 원본 없음(design-review). 크기는 같은 카드 출처 줄
+   .ono-start-report-source, 색은 꼭 읽을 글이라 --text-secondary */
+.ono-made-range {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
 .ono-start-briefing-toggle {
   padding: 6px;
   border: 1px solid var(--componentColors-alpha-alphaBlack3, rgba(0, 0, 0, 0.03));

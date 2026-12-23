@@ -6,6 +6,7 @@ import Icon from '../shared/Icon.jsx';
 import { CloseGlyph } from '../shared/lineIcons.jsx';
 import OneOnOneRecordingWidget from './OneOnOneRecordingWidget.jsx';
 import LiveGuideCard from './LiveGuideCard.jsx';
+import MadeRange from './MadeRange.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
 import Spinner from '../shared/Spinner.jsx';
 
@@ -354,6 +355,13 @@ export default function StartOneOnOneView({
   // 맨 앞에, notice(원문 바뀜 · 실패 · 한도 줄)는 브리핑 본문 바로 위에 선다. 번역문은 앱이 `data.briefing` 을 바꿔 넘긴다.
   // 주지 않으면 종전 그대로다.
   briefingTranslate = null,
+  // ── 읽을 기간 (pivit-work PW-4176 · 1on1 policy §4.3) ──
+  // prepRange: 앱이 그려 넘기는 «읽을 기간» 칸 — 준비도와 전체 생성 버튼 사이, 버튼과 한 묶음. 없으면 종전 그대로.
+  // generateLocked: 기간이 아직 정해지지 않았거나 틀렸다 — 만들기 버튼을 모두 잠근다.
+  // briefingRange: 브리핑을 만든 때 읽은 기간 글자(제목 옆). 멤버 보고서 것은 `data.memberReport.range`.
+  prepRange = null,
+  generateLocked = false,
+  briefingRange = '',
   initialPerspective = null,
   onPerspectiveChange,
   onBack,
@@ -702,7 +710,7 @@ export default function StartOneOnOneView({
 
   // section 미지정 = 전체 생성, 지정 = 해당 섹션만. 무언가 생성 중이면 무시.
   const handleGenerate = (section) => {
-    if (!onGenerateDrafts || generatingSection) return;
+    if (!onGenerateDrafts || generatingSection || generateLocked) return;
     onGenerateDrafts(section);
   };
   const isGenerating = !!generatingSection;
@@ -797,6 +805,8 @@ export default function StartOneOnOneView({
             );
           })()}
 
+          <div className="ono-start-section">
+          {prepRange}
           {/* CTA bar — 한 섹션이라도 AI 초안 받았거나 브리핑이 생기면 "생성 완료" 상태로 전환.
               처음 한 번의 지름길이라 브리핑만 있어도 다시 누르지 않는다 (PW-2279 · policy §4.1.2). */}
           {(anyAiGenerated || briefingGenerated) && generatingSection !== 'all' ? (
@@ -812,7 +822,7 @@ export default function StartOneOnOneView({
               type="button"
               className="ono-start-cta is-cta"
               onClick={() => handleGenerate()}
-              disabled={!onGenerateDrafts || isGenerating}
+              disabled={!onGenerateDrafts || isGenerating || generateLocked}
             >
               <Icon src="/icons-solid/ai-chat-01.svg" size={20} color="var(--text-primary-on-brand)" baseUrl={baseUrl} />
               {generatingSection === 'all'
@@ -820,6 +830,7 @@ export default function StartOneOnOneView({
                 : L.ctaGenerate}
             </button>
           )}
+          </div>
 
           {/* 전체 생성 실패 — 눌린 버튼 바로 아래에서 말한다 (policy §7.5.3). */}
           {failureOf('all') && (
@@ -827,7 +838,7 @@ export default function StartOneOnOneView({
               targetKey="all"
               failure={failureOf('all')}
               onRetry={retryGenerate}
-              busy={isGenerating}
+              busy={isGenerating || generateLocked}
               labels={L}
             />
           )}
@@ -838,6 +849,7 @@ export default function StartOneOnOneView({
               <span className="ono-start-briefing-title">
                 <Icon src="/icons-solid/ai-chat-01.svg" size={14} color="#ad00fe" baseUrl={baseUrl} />
                 {L.briefingTitle}
+                <MadeRange>{briefing && briefingGenerated ? briefingRange : ''}</MadeRange>
               </span>
               <span className="ono-start-field-actions">
                 {briefing && briefingTranslate?.action}
@@ -846,7 +858,7 @@ export default function StartOneOnOneView({
                     type="button"
                     className="ono-start-briefing-toggle"
                     onClick={() => onGenerateBriefing()}
-                    disabled={briefingBusy}
+                    disabled={briefingBusy || generateLocked}
                     aria-busy={briefingBusy || undefined}
                     data-testid="ono-start-briefing-generate"
                   >
@@ -882,7 +894,7 @@ export default function StartOneOnOneView({
                 targetKey="briefing"
                 failure={failureOf('briefing')}
                 onRetry={() => onGenerateBriefing?.()}
-                busy={briefingBusy}
+                busy={briefingBusy || generateLocked}
                 labels={L}
               />
             )}
@@ -935,7 +947,7 @@ export default function StartOneOnOneView({
             )}
 
             <div className="ono-start-briefing-block">
-              <span className="ono-start-briefing-subtitle">{L.memberReport}</span>
+              <span className="ono-start-briefing-subtitle">{L.memberReport} <MadeRange>{memberReport?.range}</MadeRange></span>
               {memberReport ? (
                 <div className="ono-start-report">
                   <p className="ono-start-report-text">{memberReport.text}</p>
@@ -1025,7 +1037,7 @@ export default function StartOneOnOneView({
                               type="button"
                               className="ono-start-ai-draft-btn"
                               onClick={() => handleGenerate(sec.key)}
-                              disabled={!onGenerateDrafts || isGenerating}
+                              disabled={!onGenerateDrafts || isGenerating || generateLocked}
                               aria-busy={generatingSection === sec.key || undefined}
                             >
                               {generatingSection === sec.key
@@ -1045,7 +1057,7 @@ export default function StartOneOnOneView({
                               type="button"
                               className="ono-start-regen-btn"
                               onClick={() => handleGenerate(sec.key)}
-                              disabled={isGenerating}
+                              disabled={isGenerating || generateLocked}
                               aria-busy={generatingSection === sec.key || undefined}
                             >
                               {generatingSection === sec.key ? <span className="dp-busy-inline"><Spinner size={12} />{L.generatingShort}</span> : L.regenerate}
@@ -1073,7 +1085,7 @@ export default function StartOneOnOneView({
                         targetKey={sec.key}
                         failure={failureOf(sec.key)}
                         onRetry={retryGenerate}
-                        busy={isGenerating}
+                        busy={isGenerating || generateLocked}
                         labels={L}
                       />
                     )}

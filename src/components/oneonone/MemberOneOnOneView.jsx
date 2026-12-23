@@ -150,6 +150,12 @@ export default function MemberOneOnOneView({
   reportFeedback = null,
   /** AI 보고서의 [번역] `{ action, notice }` (pivit-work PW-4033) — MemberReportCard 로 그대로 넘긴다. 없으면 종전 그대로. */
   reportTranslate = null,
+  /** «읽을 기간» 칸(앱이 그려 넘긴다 · pivit-work PW-4176 · policy §4.3) — 내 준비도와 [AI 보고서 생성] 사이. 작성 중에만 그린다. */
+  prepRange = null,
+  /** 기간이 아직 정해지지 않았거나 틀렸다 — AI 보고서 · 코멘트 생성 · 아젠다 제안 버튼을 모두 잠근다. */
+  generateLocked = false,
+  /** «AI 요약» 칸(앱이 `AiSummarySection` 으로 그려 넘긴다) — AI 보고서 위. */
+  aiSummary = null,
   widget = null,
   /** 「‹ 목록으로」(Figma 17733:20287) — 넘기면 카드 위에 그린다. 진행 중에도 지난 회차 목록으로 갈 수 있게
    *  하고, 목록은 진행 중인 회차를 맨 위에 「현재 진행 중」으로 둔다(`OneOnOnePastSessionList.current`). */
@@ -276,7 +282,7 @@ export default function MemberOneOnOneView({
   const pct = readiness?.total ? Math.round(((readiness.done ?? 0) / readiness.total) * 100) : null;
   const allDone = pct === 100;
   // `failure.message` = 서버가 이유를 주며 거절한 문구(PW-3087) — 다시 불러도 같으니 잠근다.
-  const suggestionBlocked = (key) => suggestionStates[key]?.busy || !!suggestionStates[key]?.failure?.message || suggestionStates[key]?.failure?.reason === 'quota_exceeded' || suggestionStates[key]?.failure?.retryLeft === 0;
+  const suggestionBlocked = (key) => generateLocked || suggestionStates[key]?.busy || !!suggestionStates[key]?.failure?.message || suggestionStates[key]?.failure?.reason === 'quota_exceeded' || suggestionStates[key]?.failure?.retryLeft === 0;
   const suggestionFailure = (key, retry, commentId) => {
     const failure = suggestionStates[key]?.failure;
     if (!failure || suggestionStates[key]?.busy) return null;
@@ -361,14 +367,19 @@ export default function MemberOneOnOneView({
               {!editable && showReadyNotice && <p className="ono-my-readiness-note">✓ {L.readinessDoneNote}</p>}
             </div>
 
+            {((editable && prepRange) || (editable && !reportEditor && !report?.generated && !report?.text)) && (
+            <div className="ono-start-section">
+            {editable && prepRange}
             {/* AI 보고서 생성 — 작성 중 · 아직 없을 때 (Figma 17416:27976) */}
             {editable && !reportEditor && !report?.generated && !report?.text && (
-              <button type="button" className="ono-start-cta is-cta" onClick={onGenerateReport} disabled={reportBusy || reportDisabled} aria-busy={reportBusy || undefined} data-testid="ono-my-cta-report">
+              <button type="button" className="ono-start-cta is-cta" onClick={onGenerateReport} disabled={reportBusy || reportDisabled || generateLocked} aria-busy={reportBusy || undefined} data-testid="ono-my-cta-report">
                 {reportBusy
                   ? <Spinner size={20} />
                   : <Icon src="/icons-solid/ai-chat-01.svg" size={20} color="var(--text-primary-on-brand)" baseUrl={baseUrl} />}
                 {reportBusy ? L.ctaReportBusy : L.ctaReport}
               </button>
+            )}
+            </div>
             )}
 
             {reportFeedback}
@@ -451,6 +462,8 @@ export default function MemberOneOnOneView({
                 })}
               </div>
             </div>
+
+            {aiSummary}
 
             {/* AI 보고서 · OKR 자가 평가 */}
             <MemberReportCard

@@ -1,6 +1,7 @@
 import AiMark from '../shared/AiMark.jsx';
 import Icon from '../shared/Icon.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
+import MadeRange from './MadeRange.jsx';
 import MemberField from './MemberField.jsx';
 
 /**
@@ -105,11 +106,12 @@ export default function MemberReportCard({
     </div>
   );
 
-  const cardTitle = (text, action = null) => (
+  const cardTitle = (text, action = null, range = '') => (
     <div className="ono-start-briefing-head">
       <span className="ono-start-briefing-title">
         <AiMark size={14} baseUrl={baseUrl} />
         {text}
+        <MadeRange>{range}</MadeRange>
       </span>
       {action && <span className="ono-start-field-actions">{action}</span>}
     </div>
@@ -124,7 +126,7 @@ export default function MemberReportCard({
   if (!report?.generated) {
     return (
       <div className="ono-start-briefing-card ono-my-report" data-testid="ono-my-report">
-        {cardTitle(L.reportTitle, translate?.action)}
+        {cardTitle(L.reportTitle, translate?.action, report?.range)}
         {actions}
         {translate?.notice}
         <p className="ono-my-report-source">{report?.source}</p>
@@ -146,7 +148,7 @@ export default function MemberReportCard({
   return (
     <>
       <div className="ono-start-briefing-card ono-my-report" data-testid="ono-my-report-summary">
-        {cardTitle(L.summaryTitle, translate?.action)}
+        {cardTitle(L.summaryTitle, translate?.action, report.range)}
         {actions}
         {translate?.notice}
         <p className="ono-my-report-source">{report.summarySource}</p>

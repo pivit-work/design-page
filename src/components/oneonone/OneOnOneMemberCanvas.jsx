@@ -19,6 +19,7 @@ import {
   summaryLead,
 } from './doneViewHelpers.js';
 import OneOnOnePastSessionList from './OneOnOnePastSessionList.jsx';
+import MadeRange from './MadeRange.jsx';
 import { RatingBar } from './StartOneOnOneView.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
 // 매니저 완료 화면과 같은 역량 비교 카드를 열만 줄여 쓴다 (PW-2189). 두 파일이 서로를 import 하지만
@@ -379,6 +380,31 @@ function Blockers({ items, L, icons, baseUrl }) {
         </span>
       ))}
     </div>
+  );
+}
+
+/**
+ * 팀원 준비 화면의 «AI 요약» 칸 — 매니저가 만든 브리핑의 요약 · 시그널 · 막힌 일. 그릴 것이 없으면 칸째 없다.
+ * 디자이너 새 화면(MemberOneOnOneView)에도 같은 칸을 세우려고 준비 화면에서 꺼냈다 (pivit-work PW-4176 · 1on1 policy §4.3.4).
+ */
+export function AiSummarySection({ briefing, L, icons, baseUrl }) {
+  if (!hasBriefingContent(briefing, { signals: true })) return null;
+  return (
+    <Section title={L.aiSummary} icon={icons.aiSummary} icons={icons} baseUrl={baseUrl}>
+      {briefing.summary?.trim() && (
+        <div className="ono-start-briefing-text-box">
+          <p className="ono-start-briefing-text">{briefing.summary}</p>
+        </div>
+      )}
+      {briefing.signals?.length > 0 && (
+        <div className="ono-start-briefing-badges">
+          {briefing.signals.map((s, i) => (
+            <DpStatusBadge key={i} className="ono-start-topic-badge">{s}</DpStatusBadge>
+          ))}
+        </div>
+      )}
+      <Blockers items={briefing.unresolvedBlockers} L={L} icons={icons} baseUrl={baseUrl} />
+    </Section>
   );
 }
 
@@ -1213,7 +1239,8 @@ const AI_REPORT_FAIL_LABEL = {
 };
 
 export function AiReportSection({ value, L, icons, baseUrl, readOnly = false }) {
-  const { text, sourceLabel, edited = false, maxLength, busy = false, failure = null, onGenerate, onSave } = value;
+  const { text, sourceLabel, edited = false, maxLength, busy = false, failure = null, onGenerate, onSave, locked = false, range = '' } = value;
+  const title = range ? <>{L.aiReportTitle} <MadeRange>{range}</MadeRange></> : L.aiReportTitle;
   const [draft, setDraft] = useState(text ?? '');
   useAiDraftLifecycle('oneonone_member_report', value.generatedAt ? [{
     key: 'report', original: null, text: draft, revision: value.generatedAt, confirmed: edited,
@@ -1263,7 +1290,7 @@ export function AiReportSection({ value, L, icons, baseUrl, readOnly = false }) 
   };
 
   if (readOnly) {
-    return <Section title={L.aiReportTitle} icon={icons.aiSummary} icons={icons} baseUrl={baseUrl} collapsible={false}>
+    return <Section title={title} icon={icons.aiSummary} icons={icons} baseUrl={baseUrl} collapsible={false}>
       <p className="ono-my-readbox">{text || L.aiReportEmpty}</p>
     </Section>;
   }
@@ -1273,7 +1300,7 @@ export function AiReportSection({ value, L, icons, baseUrl, readOnly = false }) 
       type="button"
       className="ono-mem-ai-regen"
       onClick={generate}
-      disabled={busy || confirming}
+      disabled={busy || confirming || locked}
       aria-busy={busy || undefined}
       data-testid="ono-ai-report-regenerate"
     >
@@ -1298,7 +1325,7 @@ export function AiReportSection({ value, L, icons, baseUrl, readOnly = false }) 
   );
 
   return (
-    <Section title={L.aiReportTitle} icon={icons.aiSummary} icons={icons} baseUrl={baseUrl} badge={regenerate} collapsible={false}>
+    <Section title={title} icon={icons.aiSummary} icons={icons} baseUrl={baseUrl} badge={regenerate} collapsible={false}>
       {failure && !busy && (
         // 디자이너 공용 실패 상자 — 편집 밖 보고서 상자·«AI 제안» 상자와 같은 모양 (PW-3087).
         <AiFailBox
@@ -1306,12 +1333,12 @@ export function AiReportSection({ value, L, icons, baseUrl, readOnly = false }) 
           message={exhausted ? L.aiReportFailExhausted : `${rejectedMessage ?? L[AI_REPORT_FAIL_LABEL[reason]]} ${L.aiReportFailManual}`}
           retryLabel={L.aiReportRetry}
           onRetry={generate}
-          retryDisabled={quota || exhausted || !!rejectedMessage}
+          retryDisabled={quota || exhausted || !!rejectedMessage || locked}
           testId="ono-ai-report-error"
         />
       )}
 
-      {confirming && (
+      {confirming && !locked && (
         <div className="ono-mem-ai-confirm" role="group" aria-label={L.aiReportOverwrite} data-testid="ono-ai-report-overwrite">
           <p className="ono-mem-ai-confirm-msg">{L.aiReportOverwrite}</p>
           <div className="ono-mem-actions-end">
@@ -1331,7 +1358,7 @@ export function AiReportSection({ value, L, icons, baseUrl, readOnly = false }) 
             type="button"
             className="ono-mem-btn ono-mem-ai-generate"
             onClick={generate}
-            disabled={busy || confirming}
+            disabled={busy || confirming || locked}
             aria-busy={busy || undefined}
             data-testid="ono-ai-report-generate"
           >
@@ -1428,23 +1455,7 @@ function PrepScreen({ session, manager, avatar, okrStatus, readinessPct, healthH
       )}
 
       {/* 요약 문장이 비면 글 상자를, 시그널 · 막힌 일도 없으면 칸을 그리지 않는다 — 안내 없음 (pivit-work PW-3244 · policy §4.2.5-A) */}
-      {hasBriefingContent(session.aiBriefing, { signals: true }) && (
-        <Section title={L.aiSummary} icon={icons.aiSummary} icons={icons} baseUrl={baseUrl}>
-          {session.aiBriefing.summary?.trim() && (
-            <div className="ono-start-briefing-text-box">
-              <p className="ono-start-briefing-text">{session.aiBriefing.summary}</p>
-            </div>
-          )}
-          {session.aiBriefing.signals?.length > 0 && (
-            <div className="ono-start-briefing-badges">
-              {session.aiBriefing.signals.map((s, i) => (
-                <DpStatusBadge key={i} className="ono-start-topic-badge">{s}</DpStatusBadge>
-              ))}
-            </div>
-          )}
-          <Blockers items={session.aiBriefing.unresolvedBlockers} L={L} icons={icons} baseUrl={baseUrl} />
-        </Section>
-      )}
+      <AiSummarySection briefing={session.aiBriefing} L={L} icons={icons} baseUrl={baseUrl} />
 
       {okrStatus.length > 0 && (
         <Section title={L.okrContribution} icon={icons.okr} icons={icons} baseUrl={baseUrl}>
