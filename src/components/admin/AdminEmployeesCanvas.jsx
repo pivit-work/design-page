@@ -6604,7 +6604,7 @@ function DetailPageHead({ member, labels, renderAvatar, deptText, dutyText, page
 }
 
 /* 구성원 상세 «로그인 보안» 의 «2단계 인증» 줄 (pivit-work PW-2320 · admin-spec §3.2.12).
-   `twoFactor` = { state:'ready', statusText, tone, enrolledAtText?, canReset } | { state:'error', message } — 문구는 앱이 만든다.
+   `twoFactor` = { state:'ready', statusText, tone, enrolledAtText?, canReset, note? } | { state:'error', message } — 문구는 앱이 만든다.
    어드민이 남의 인증을 켜거나 등록하는 컨트롤은 없다. [초기화]만 있고(인증 앱·패스키가 있을 때), 사유가 비면 확인 버튼이 잠긴다.
    사람이 바뀌면 부르는 쪽이 `key` 로 새로 그린다(열린 확인 영역·사유가 다음 사람에게 남지 않게).
    `onReset(memberId, reason) => Promise` — 거절되면 던진 Error 의 message 를 창 안 사유 칸 아래에 보인다(사유는 남긴다). */
@@ -8253,6 +8253,10 @@ function EmployeesEditPanel({
       {/* pivit-work PW-3567 — «로그인 잠금» 줄(없으면 «2단계 인증» 줄) 아래 «비밀번호» 줄. 잠금 해제 버튼은 여전히 없다(§3.9-G-5) */}
       {member.passwordReset ? (
         <MemberPasswordResetRow key={`pw-${member.id}`} memberId={member.id} passwordReset={member.passwordReset} labels={labels} onSend={onPasswordResetMail} />
+      ) : null}
+      {/* pivit-work PW-3643 — 회사가 2단계 인증을 필수로 켰나 · 등록은 본인만. 문구는 앱이 만든다 */}
+      {member.twoFactor && member.twoFactor.note ? (
+        <p className="admin-emp-manager-note" data-testid="employees-panel-two-factor-note">{member.twoFactor.note}</p>
       ) : null}
     </>
   );

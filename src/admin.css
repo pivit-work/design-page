@@ -2078,6 +2078,8 @@
    줄 높이를 내용만큼 둔다. 값은 매니저 줄 그대로. */
 .admin-emp-manager-readonly.is-wrap { flex-wrap: wrap; flex-shrink: 0; }
 /* 로그인 보안 (pivit-work PW-2320) — 머리 배지는 섹션 이름 오른쪽, 2단계 인증 [초기화]는 줄 오른쪽 끝, 사유 확인 영역은 줄 바로 아래에 같은 폭으로. */
+/* 보기 상태는 묶음 간격이 0 이라 «로그인 보안» 줄끼리와 맨 아래 안내 글 위에 간격을 따로 준다 (pivit-work PW-3643) */
+.admin-emp-detail:not(.is-editing) .admin-emp-detail-body .admin-emp-manager-readonly.is-wrap ~ :is(.admin-emp-manager-readonly.is-wrap, .admin-emp-two-factor-confirm, .admin-emp-manager-note) { margin-top: var(--spacing-md); }
 .admin-emp-login-sec-badge { margin-left: var(--spacing-md); vertical-align: middle; }
 .admin-emp-two-factor-reset { margin-left: auto; flex: none; }
 .admin-emp-two-factor-confirm { display: flex; flex-direction: column; gap: var(--spacing-md); flex-shrink: 0; padding: var(--spacing-lg) calc(var(--spacing-lg) + var(--spacing-xxs)); border-radius: var(--radius-sm, 8px); background: var(--bg-secondary); }
