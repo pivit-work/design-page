@@ -7712,7 +7712,9 @@ function EmployeesEditPanel({
     && String(apptChanges[0].before ?? '').trim() === '' && String(apptChanges[0].after ?? '').trim() !== '';
   /* 소속만 바뀌면 «소속이동»으로 정해진다(빈 직급 첫 값이 함께여도 — 승진 · 강등이 아니라 소속 칸이 유형을 정한다 · PW-3299).
      아니면 사람이 고른 것, 안 골랐으면 바뀐 칸으로 미리 고른 것. */
-  const affilOnly = affilChanged && (apptChanges.length === 0 || onlyFirstLevel);
+  /* 주 법인만 함께 바뀐 소속 변경도 «소속이동» 한 건으로 남는다 — «법인 이동»은 주 법인 칸만 바꿀 때다(admin-spec §3.2-F · pivit-work PW-3940) */
+  const onlyLegalEntity = apptChanges.length === 1 && apptChanges[0].field === 'primaryLegalEntityId';
+  const affilOnly = affilChanged && (apptChanges.length === 0 || onlyFirstLevel || onlyLegalEntity);
   /* 직급이 빈 칸에서 처음 들어갔고 다른 발령 칸 · 소속은 그대로 — 빈 값을 채운 것이라 승진 · 강등이 아니다(PW-3299 · 발령 정책서 E52 ·
      admin-spec §3.2-B). 유형을 미리 고르지 않고, [발령]을 끄고, 직급 칸 아래 안내 — [수정](사유 필수)으로 저장한다.
      다른 발령 칸도 바뀌었으면 그 칸으로 유형이 정해지고 직급은 함께 남는다(이 값은 false). */
