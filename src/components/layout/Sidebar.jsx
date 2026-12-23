@@ -118,7 +118,7 @@ export default function Sidebar({
         onClick={() => { if (!m.disabled && m.page) onNavigate(m.page); }}
       >
         {!m.sub && <Icon src={m.icon} size={16} color={isActive ? 'var(--colors-foreground-fgTertiaryHover)' : 'var(--colors-foreground-fgTertiary)'} baseUrl={baseUrl} />}
-        <span>{m.label}</span>
+        <span className={m.tag && m.tagTone ? 'menu-item-label' : undefined}>{m.label}</span>
         {m.tag && !m.tagTone && <span className="menu-item-tag">{m.tag}</span>}
         {m.tag && m.tagTone && (
           <span className="menu-item-tag is-badge">

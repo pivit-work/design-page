@@ -74,9 +74,12 @@
 .menu-item.disabled:hover { background: transparent; }
 .menu-item-tag { margin-left: auto; font-size: 11px; font-weight: 600; color: var(--text-quaternary); letter-spacing: -0.02em; }
 /* 색 딱지로 그리는 보조 라벨(tagTone · pivit-work PW-4032 «해체 131/139») — 높이 0 칸 가운데에 띄워 메뉴 줄 높이(34)를 안 바꾼다.
-   메뉴 글과의 사이는 12 가 아니라 최소 4 — 세 자리 숫자도 200 판 안에서 한 줄에 든다. */
-.menu-item-tag.is-badge { display: flex; align-items: center; height: 0; flex-shrink: 0; }
-.menu-item.has-badge > span { white-space: nowrap; }
+   숫자는 절대 자르지 않는다. 자리가 모자라면 ① 글과의 사이(최소 4) ② 오른쪽 여백(8 → 4, ::after 가 먼저 준다)
+   ③ 메뉴 글 말줄임 순서로 내준다 — 네 자리 숫자 · 자리를 차지하는 스크롤바에서도 줄 밖으로 안 넘친다. */
+.menu-item.has-badge { padding-right: var(--spacing-xs); }
+.menu-item.has-badge::after { content: ''; flex: 0 9999 var(--spacing-xs); min-width: 0; margin-left: calc(var(--spacing-lg) * -1); }
+.menu-item-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-item-tag.is-badge { display: flex; align-items: center; height: 0; flex-shrink: 0; letter-spacing: -0.04em; }
 
 /* ── Top Nav ── */
 /* 머리 줄 — 2026-10-25 시안(타임라인 16621:1627 기준, 전 화면 공통): 왼쪽 여백 0 · 위 20 · 오른쪽 32 → 높이 72 */
