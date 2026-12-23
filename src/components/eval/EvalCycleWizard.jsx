@@ -8267,7 +8267,7 @@ export default function EvalCycleWizard({
       <div className="evc-roster-who">
         <span className="evc-roster-name">{c.name}</span>
         <span className="evc-roster-meta">
-          {metaOf(c)}
+          <span className="evc-roster-meta-text">{metaOf(c)}</span>
           {missingOf(c).jobLevel && (
             <span className="evc-roster-missing" data-testid={`evc-wiz-missing-level-${c.id}`}>
               {' '}
@@ -13009,8 +13009,8 @@ export default function EvalCycleWizard({
                                 <ArrowLeftIcon size={13} />
                               </button>
                             )}
-                            <span className="evc-roster-name">
-                              {c.name}
+                            <span className="evc-excluded-who">
+                              <span className="evc-roster-name">{c.name}</span>
                               {missingOf(c).jobLevel && (
                                 <span className="evc-roster-missing">{' '}{L.targetMissingJobLevel}</span>
                               )}

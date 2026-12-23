@@ -3519,10 +3519,18 @@ body:has(.evnav-shell) .tl-modal-overlay {
   overflow: hidden;
 }
 .evc-roster-row.is-fixed .evc-roster-meta {
+  display: flex;
+  align-items: center;
   white-space: nowrap;
+  overflow: hidden;
+}
+/* 자리가 모자라면 직급 · 고용유형 글만 줄인다 — 뒤의 표시와 법인 딱지는 자르지 않는다(pivit-work PW-3945) */
+.evc-roster-row.is-fixed .evc-roster-meta-text {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.evc-roster-row.is-fixed .evc-roster-meta > :not(.evc-roster-meta-text) { flex: none; }
 .evc-roster-name {
   display: block;
   font-size: 13px;
@@ -3566,6 +3574,16 @@ body:has(.evnav-shell) .tl-modal-overlay {
   padding: var(--spacing-sm) var(--spacing-md);
   border-radius: var(--radius-sm);
 }
+/* 이름만 말줄임하고 표시 · 법인 딱지는 온전히 둔다. 이름이 네 글자 폭도 못 받으면 딱지가 다음 줄로 내려간다(pivit-work PW-3945) */
+.evc-excluded-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xxs) var(--spacing-sm);
+  min-width: 0;
+}
+.evc-excluded-who > .evc-roster-name { flex: 1 1 4em; min-width: 0; max-width: max-content; }
+.evc-tgt-panel .evc-excluded-who > :not(.evc-roster-name) { flex: none; margin-left: 0; }
 .evc-excluded-reason {
   grid-column: 2;
   font-size: 12px;
