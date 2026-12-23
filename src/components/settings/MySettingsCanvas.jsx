@@ -179,9 +179,10 @@ const DEFAULT_LABELS = {
     issued: '발급',
     expiry: '만료',
     addCert: '자격증 추가',
-    documents: '증명서 첨부',
+    documents: '인사서류',
+    documentFromCompany: '회사',
     docType: '서류 종류',
-    documentsNote: '학력·경력·자격증 등 증빙 서류를 첨부합니다. PDF·이미지 형식, 파일당 최대 10MB. 본인과 HR(어드민)만 열람할 수 있습니다.',
+    documentsNote: '학력·경력·자격증 등 증빙 서류를 올리고, 회사가 넣은 서류(체결된 계약서 등)를 봅니다. PDF·이미지 형식, 파일당 최대 10MB. 본인과 HR(어드민)만 열람할 수 있습니다.',
     attach: '파일 첨부 (PDF · 이미지, 최대 10MB)',
     download: '다운로드',
     add: '추가',
@@ -1590,6 +1591,9 @@ function OrgTab({ org, labels, onAdd, onUpdate, onDelete, onUpload, onDownload, 
                 name={doc.fileName}
                 chips={[L.docTypeOptions[doc.docType] || doc.docType]}
                 sub={doc.uploadedAt}
+                badge={doc.fromCompany ? (
+                  <StatusBadge className="msc-vis-badge is-muted" data-testid={`document-company-${doc.id}`}>{L.documentFromCompany}</StatusBadge>
+                ) : null}
                 actions={(onDownload || onDeleteDocument) && (
                   <>
                     {onDownload && (
@@ -1597,7 +1601,7 @@ function OrgTab({ org, labels, onAdd, onUpdate, onDelete, onUpload, onDownload, 
                         <DownloadGlyph size={16} />
                       </RecordIconButton>
                     )}
-                    {onDeleteDocument && (
+                    {onDeleteDocument && !doc.fromCompany && (
                       <RecordIconButton danger label={`${L.delete} ${doc.fileName}`} testId={`document-del-${doc.id}`} onClick={() => onDeleteDocument(doc.id)}>
                         <TrashGlyph size={16} />
                       </RecordIconButton>
