@@ -119,8 +119,8 @@
 .admin-card > .admin-section-label { margin-bottom: var(--spacing-md); }
 .admin-card > .admin-section-label + .admin-notif-banner { margin-bottom: var(--spacing-xl); }
 /* 결제·구독 위 탭 줄 바로 아래 안내 띠 — 탭과 띠가 여백 없는 형제로 쌓여 붙었다(PW-1706).
-   위쪽만 띄워서 띠가 없을 때 탭과 본문 사이는 그대로다. */
-.admin-billing-notice { margin-top: var(--spacing-lg); }
+   여백을 띠가 가져서 띠가 없을 때 탭과 본문 사이는 그대로다. 아래는 같은 화면의 띠와 판 사이(16)와 같다. */
+.admin-billing-notice { margin-top: var(--spacing-lg); margin-bottom: var(--spacing-xl); }
 
 /* ── 요약 카드 4개 ─────────────────────────────────────────────────── */
 /* ── 대표(CEO) 미지정 안내 배너 ──
