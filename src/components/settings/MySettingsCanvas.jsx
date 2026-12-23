@@ -1840,7 +1840,7 @@ function HistoryTab({
                     <span className="msc-notif-label" style={{ display: 'inline' }}>
                       {h.itemLabel ? `${h.label} · ${h.itemLabel}` : h.label}
                     </span>
-                    <StatusBadge className={`msc-hist-badge ${h.actor && h.actor.isSelf ? 'is-self' : 'is-hr'}`}
+                    <StatusBadge look={h.actor && h.actor.isSelf ? 'text' : 'badge'} className={`msc-hist-badge ${h.actor && h.actor.isSelf ? '' : 'is-hr'}`}
                       data-testid={`history-actor-${h.id}`}>
                       {h.actor && h.actor.isSelf ? L.byMe : L.byHr}
                     </StatusBadge>

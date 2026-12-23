@@ -1505,8 +1505,6 @@
 .msc-rec-switch-label b.is-on { color: var(--text-brand-secondary); }
 .msc-rec-switch-sub { font-size: 12px; line-height: 18px; color: var(--text-secondary); }
 .msc-rec-empty {
-  border: 1px dashed var(--border-secondary);
-  border-radius: var(--radius-lg);
   padding: 28px 16px;
   text-align: center;
   font-size: var(--font-size-text-sm);
