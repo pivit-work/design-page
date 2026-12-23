@@ -748,6 +748,12 @@ function MemberCard({ member, tone, icons, baseUrl, onAction, onCardClick, rende
             );
           })}
         </div>
+        {/* 이번 분기 개인 OKR 달성률이 낮을 때의 AI 추천 (pivit-work PW-4072 · oneonone-spec §3-4). 글자는 호스트가 준다. */}
+        {member.okrLowChip && (
+          <StatusBadge className="ono-mem-chip ono-member-okr-chip" data-testid="ono-member-okr-chip">
+            {member.okrLowChip}
+          </StatusBadge>
+        )}
       </div>
     </div>
   );

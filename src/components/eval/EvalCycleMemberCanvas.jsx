@@ -76,14 +76,16 @@ const DEFAULT_LABELS = {
   // [PW-3224] 항목별 AI 초안이 근거가 없어 빈 글로 돌아왔을 때 그 항목 단추 자리에 남는 한 줄.
   // 맨 위 띠(dataShortage)는 아래 항목을 누르면 화면 밖이라 «눌러도 아무 일 없음»으로 보였다. 앱이 리뷰 종류마다 문장을 넘긴다.
   aiDraftItemEmpty: '데이터가 부족하여 일부 항목은 직접 작성이 필요합니다',
-  // §4.2.1 OKR KR 달성률 수기입력
-  actKrTitle: 'OKR 달성 현황: KR별 달성률을 직접 입력하세요',
-  actKrHint: 'AI 자동 산출은 제공하지 않습니다 · 매니저 화면에 실시간 반영',
-  // sheetLook='pds' 에서 KR 상자 아래 [달성률 저장] 줄 왼쪽 안내 — 비면 없다
+  // §4.2.1 KR «본인 평가» — OKR 화면의 진척은 읽기 전용으로 옆에 보인다 (pivit-work PW-4072)
+  actKrProgress: '진척',
+  actKrSelf: '본인 평가',
+  actKrTitle: 'OKR 달성 현황: KR마다 본인 평가를 입력하세요',
+  actKrHint: 'AI 자동 산출은 제공하지 않습니다',
+  // sheetLook='pds' 에서 KR 상자 아래 [본인 평가 저장] 줄 왼쪽 안내 — 비면 없다
   actKrNote: '',
   actKrMemoPlaceholder: '달성 근거를 간략히 메모하세요 (선택)',
-  actKrSave: '달성률 저장',
-  actKrSaved: '저장되었습니다',
+  actKrSave: '본인 평가 저장',
+  actKrSaved: '본인 평가를 저장했습니다. 평가자 화면에 진척과 함께 보입니다.',
   actKrEmpty: '이 기간에 입력할 개인 KR이 없습니다.',
   // PW-1464 · 대상자 화면 정책 §4.2 — 셀프 리뷰 요약 박스는 비어도 칸마다 «없다»를 말한다.
   // PW-2654 — 칸 이름이 무엇이 없는지 말하니 안의 글은 한 낱말.
@@ -106,8 +108,10 @@ const DEFAULT_LABELS = {
   closedNotice: '마감이 지났습니다. 관리자에게 문의하세요.',
   // [PW-1520] §9 사이클 중도 취소 — 쓰던 글은 화면에 남기고 저장은 안 된다는 것을 함께 말한다.
   cancelledSub: '작성하던 내용은 이 화면에 그대로 남아 있지만 저장되지는 않습니다. 필요하면 복사해 두세요.',
-  // §4.2.1 — 달성률을 안 넣은 KR 이 있는 채 제출하면 묻고, 확인하면 제출한다.
-  krUnfilledConfirm: '달성률이 입력되지 않은 KR이 있습니다. 그대로 제출할까요?',
+  // §4.2.1 — 본인 평가를 안 넣은 KR 이 있는 채 제출하면 묻고, 확인하면 제출한다.
+  krUnfilledConfirm: '본인 평가가 입력되지 않은 KR이 있습니다',
+  krUnfilledConfirmBody: '그대로 제출할까요?',
+  krUnfilledConfirmSubmit: '제출하기',
   // §4.9 · §6.1 제출 완료 화면.
   doneTitle: '셀프 리뷰 제출 완료!',
   doneBody: '셀프 리뷰가 제출되었습니다.',
@@ -126,7 +130,7 @@ const DEFAULT_LABELS = {
   aiDraftDone: '초안 생성 완료',
   cancel: '취소',
   // TC-140 달성률 미입력 경고(제출은 가능)
-  actKrUnfilledWarn: '달성률 미입력 KR {{count}}개: 제출 전 입력을 권장합니다(제출은 가능).',
+  actKrUnfilledWarn: '본인 평가 미입력 KR {{count}}개. 제출 전 입력을 권장합니다(제출은 가능).',
   workTitle: '성과',
   workPlaceholder: '이번 기간의 핵심 성과와 결과를 기록하세요.',
   competencyTitle: '역량',
@@ -727,7 +731,7 @@ export default function EvalCycleMemberCanvas({
    * [2026-12-09 디자이너 시안 Figma PDS 17978:82968 «셀프 리뷰 작성 모달»] 'pds' 면 창을 시안 모양으로 그린다 —
    * 근거 칸 제목이 상자 밖(아이콘 없음) · AI 상자 머리 그라데이션 글 + [전체 AI 초안 생성] 그라데이션 버튼 ·
    * 문항 아래 [초안 보기] 그라데이션 버튼 다음 줄에 «AI 초안이 준비됐습니다 + 근거 딱지» · KR 상자 머리 한 줄과
-   * 아래 «안내 + [달성률 저장]» 한 줄 · 아래 줄은 [임시 저장][제출하기] 두 칸만 · 닫기는 면 없는 X.
+   * 아래 «안내 + [본인 평가 저장]» 한 줄 · 아래 줄은 [임시 저장][제출하기] 두 칸만 · 닫기는 면 없는 X.
    * 기본 'default' 는 종전 모양이다.
    */
   sheetLook = 'default',
@@ -1287,7 +1291,7 @@ export default function EvalCycleMemberCanvas({
             {!pds && <TargetIcon size={14} />}
             <span>{L.actKrTitle}</span>
           </div>
-          {/* 시안 17978:82968 은 머리 오른쪽 안내가 없고, 안내는 아래 [달성률 저장] 줄 왼쪽에 선다(labels.actKrNote) */}
+          {/* 시안 17978:82968 은 머리 오른쪽 안내가 없고, 안내는 아래 [본인 평가 저장] 줄 왼쪽에 선다(labels.actKrNote) */}
           {!pds && <div className="evm-kr-hint">{L.actKrHint}</div>}
         </div>
         <div className="evm-kr-rows">
@@ -1295,9 +1299,16 @@ export default function EvalCycleMemberCanvas({
             <div className="evm-kr-row" key={kr.id} data-testid={`evm-kr-row-${kr.id}`}>
               <span className="evm-kr-idx">KR{idx + 1}</span>
               <span className="evm-kr-title">{kr.title}</span>
-              <div className="evm-kr-pct">
+              {kr.progress != null && (
+                <span className="evm-kr-pct-sign evm-kr-progress" data-testid={`evm-kr-progress-${kr.id}`}>
+                  {L.actKrProgress} {kr.progress}%
+                </span>
+              )}
+              <label className="evm-kr-pct">
+                <span className="evm-kr-pct-sign">{L.actKrSelf}</span>
                 <input
                   type="number"
+                  aria-label={`KR${idx + 1} ${L.actKrSelf} (%)`}
                   min={0}
                   max={100}
                   className="evm-kr-input"
@@ -1313,7 +1324,7 @@ export default function EvalCycleMemberCanvas({
                   data-testid={`evm-kr-pct-${kr.id}`}
                 />
                 <span className="evm-kr-pct-sign">%</span>
-              </div>
+              </label>
               <input
                 type="text"
                 className="evm-kr-memo"
@@ -2358,7 +2369,8 @@ export default function EvalCycleMemberCanvas({
   const krConfirm = krAsk && (
         <ConfirmModal
           title={L.krUnfilledConfirm}
-          confirmLabel={L.submit}
+          body={L.krUnfilledConfirmBody}
+          confirmLabel={L.krUnfilledConfirmSubmit}
           cancelLabel={L.cancel}
           onCancel={() => setKrAsk(false)}
           onConfirm={() => {

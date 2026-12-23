@@ -13,7 +13,6 @@
  * 시안처럼 「문구 (월/일)」 한 줄씩이고 누를 곳은 없다. 앱이 이 블록을 안 주면(undefined) 그리지 않는다.
  */
 
-import StatusBadge from '../shared/StatusBadge.jsx';
 import EvalHintTip from './EvalHintTip.jsx';
 
 const HEALTH_MAX = 10;
@@ -75,23 +74,6 @@ function Failed({ L, testId }) {
   );
 }
 
-/**
- * PW-2654 — «OKR 달성도» 옆 ⓘ 글. 평균의 계산 기준 + 팀원 입력이 없는 핵심결과 수.
- * 예전엔 평균 옆에 기준을, 핵심결과마다 «팀원 입력 없음»을 늘 적었다(커트 11-09 시안 «글을 줄인다»).
- */
-function okrTip(okr, L) {
-  const none = okr.keyResults.filter((kr) => kr.selfAchievePct == null).length;
-  const parts = [L.signalsOkrAverage];
-  if (none > 0) {
-    parts.push(
-      none === okr.keyResults.length
-        ? L.signalsKrSelfNoneAll
-        : String(L.signalsKrSelfNoneCount || '').replace('{count}', String(none)),
-    );
-  }
-  return parts.filter((t) => t && String(t).trim()).join(' ') || null;
-}
-
 export default function EvalLeaderEvidenceSignals({ signals, L }) {
   if (!signals) return null;
   const { okr, healthTrend, oneOnOneActions, snippetActivity, snippetHighlights } = signals;
@@ -105,9 +87,9 @@ export default function EvalLeaderEvidenceSignals({ signals, L }) {
       <section className="evl-sig-block" data-testid="evl-sig-okr">
         <span className="evc-field-label">
           {L.signalsOkrTitle}
-          {/* PW-2654 — 계산 기준과 «팀원 입력 없음»은 핵심결과마다 되풀이하지 않고 제목 옆 ⓘ 에 한 번. */}
+          {/* PW-2654 — 계산 기준은 제목 옆 ⓘ 에 한 번. PW-4072 — 달성률은 진척만 세고, 팀원이 적은 숫자는 KR 줄에 «본인 평가»로 따로 선다. */}
           {okr != null && (okr.keyResults.length > 0 || okr.averagePct != null) && (
-            <EvalHintTip text={okrTip(okr, L)} testId="evx-field-info" />
+            <EvalHintTip text={L.signalsOkrAverage || null} testId="evx-field-info" />
           )}
         </span>
         {okr == null ? (
@@ -116,29 +98,23 @@ export default function EvalLeaderEvidenceSignals({ signals, L }) {
           <p className="evc-empty-sub">{L.signalsOkrEmpty}</p>
         ) : (
           <>
-            {okr.averagePct != null ? (
-              <p className="evl-sig-big">
-                {okr.averagePct}%
-              </p>
-            ) : (
-              <p className="evl-sig-big" data-testid="evl-sig-okr-unentered">
-                <StatusBadge className="evc-status-badge tone-neutral">{L.signalsOkrUnentered}</StatusBadge>
-              </p>
-            )}
+            {okr.averagePct != null && <p className="evl-sig-big">{okr.averagePct}%</p>}
             <ul className="evl-sig-krs">
               {okr.keyResults.map((kr) => (
                 <li key={kr.id} className="evl-sig-kr" data-testid="evl-sig-kr">
                   <span className="evl-sig-kr-head">
                     <span className="evl-sig-kr-title">{kr.title}</span>
-                    <span className="evl-sig-kr-pct">{kr.progressPct}%</span>
+                    <span className="evl-sig-kr-nums">
+                      <span className="evl-sig-kr-pct">{kr.progressPct}%</span>
+                      {okr.selfRated !== false && (
+                        <span className="evl-sig-self" data-testid="evl-sig-kr-self">
+                          {kr.selfAchievePct != null ? `${L.signalsKrSelf} ${kr.selfAchievePct}%` : L.signalsKrSelfNone}
+                        </span>
+                      )}
+                    </span>
                   </span>
                   <Bar pct={kr.progressPct} />
-                  {kr.selfAchievePct != null && (
-                    <span className="evl-sig-self" data-testid="evl-sig-kr-self">
-                      {`${L.signalsKrSelf} ${kr.selfAchievePct}%`}
-                    </span>
-                  )}
-                  {kr.selfAchieveNote ? (
+                  {okr.selfRated !== false && kr.selfAchieveNote ? (
                     <p className="evl-evi-text" data-testid="evl-sig-kr-note">
                       {L.signalsKrNote} · {kr.selfAchieveNote}
                     </p>

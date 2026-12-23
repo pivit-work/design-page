@@ -2709,6 +2709,10 @@
       "color": "#10774d / 어두운 화면 #2dbd82",
       "white-space": "nowrap"
     },
+    "status-badge.css|.ono-mem-chip.ono-member-okr-chip": {
+      "background": "#f4f3ff / 어두운 화면 #2a2849",
+      "color": "#7a5af8 / 어두운 화면 #bdb4fe"
+    },
     "eval-cycle.css|.evmon-la .evc-status-badge.tone-neutral": {
       "background": "rgba(20, 24, 31, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
       "color": "#858b95"

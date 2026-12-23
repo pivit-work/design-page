@@ -66,7 +66,7 @@ const DEFAULT_LABELS = {
   okrTitle: '목표(OKR) 리뷰',
   okrEmpty: '이 기간에 등록된 개인 OKR이 없습니다.',
   okrProgress: '달성률',
-  okrSelfAchieve: '자기신고',
+  okrSelfAchieve: '본인 평가',
   okrSelfAchieveMissing: '미입력',
   // [PW-2021] 체크 문항에서 하나도 고르지 않은 답
   noneChecked: '고른 항목이 없습니다.',
@@ -343,7 +343,8 @@ function OkrReview({ okrReview, L }) {
                   </span>
                   <span className="evr-okr-kr-pct">
                     {kr.progress ?? 0}%
-                    {` · ${L.okrSelfAchieve} ${kr.selfAchievePct != null ? `${kr.selfAchievePct}%` : L.okrSelfAchieveMissing}`}
+                    {kr.selfAchievePct !== undefined &&
+                      ` · ${L.okrSelfAchieve} ${kr.selfAchievePct != null ? `${kr.selfAchievePct}%` : L.okrSelfAchieveMissing}`}
                   </span>
                 </div>
               ))}

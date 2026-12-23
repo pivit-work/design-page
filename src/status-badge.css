@@ -1319,6 +1319,8 @@
   font-size: 12px;
   color: var(--text-secondary);
 }
+/* 1on1 팀원 카드 «AI 추천: OKR n% 저조» — AI 딱지 색 (pivit-work PW-4072) */
+.ono-mem-chip.ono-member-okr-chip { align-self: flex-start; background: var(--dp-badge-ai-bg); color: var(--dp-badge-ai-fg); }
 
 /* 매니저 대시보드 팀원 카드의 «1on1 신청» 칩 — 작은 칩 크기에 브랜드 색(커트 시안 · PW-2639) */
 .ono-mem-chip.ono-member-request-chip {

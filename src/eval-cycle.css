@@ -4110,7 +4110,7 @@ body:has(.evnav-shell) .tl-modal-overlay {
 }
 .evm-kr-row {
   display: grid;
-  grid-template-columns: auto 1fr auto 1fr;
+  grid-template-columns: auto 1fr auto auto 1fr;
   gap: var(--spacing-sm);
   align-items: center;
   padding: var(--spacing-md) var(--spacing-lg);
@@ -4145,8 +4145,13 @@ body:has(.evnav-shell) .tl-modal-overlay {
   outline: none;
 }
 .evm-kr-pct-sign {
+  flex-shrink: 0;
   font-size: var(--font-size-text-xs);
   color: var(--text-secondary);
+  white-space: nowrap;
+}
+.evm-kr-progress {
+  font-variant-numeric: tabular-nums;
 }
 .evm-kr-memo {
   font-family: inherit;
@@ -7921,6 +7926,13 @@ button.evm-ai-source {
 .evl-sig-kr-pct {
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
+}
+.evl-sig-kr-nums {
+  display: flex;
+  flex-shrink: 0;
+  align-items: baseline;
+  gap: var(--spacing-sm);
+  white-space: nowrap;
 }
 .evl-sig-self {
   font-size: var(--font-size-text-xs);
@@ -19122,16 +19134,20 @@ button.evm-ai-source {
 }
 
 /* KR 직접 입력 — 근거 칸(340)은 안쪽이 약 290 이라 번호·이름·달성률·메모 네 칸이 한 줄에 안 들어간다.
-   윗줄 «KR1 · 이름 · 달성률», 아랫줄 메모(전체 폭 — 좁으면 안내 글 «…(선택)»이 잘린다).
+   윗줄 «KR1 · 이름 · 진척», 다음 줄 «본인 평가 [칸] %», 아랫줄 메모(전체 폭 — 좁으면 안내 글 «…(선택)»이 잘린다).
    [pivit-work PW-3991] 큰 창 시안 규칙(.evm-root .evm-sheet .evm-kr-* · .evm-sheet-shell.is-pds .evm-kr-*)은 넓은 문항 칸용 한 줄이라,
    여기에 이기면 이름 칸이 0 으로 눌리고 메모 242 가 상자를 넘는다 — 그 둘보다 센 선택자로 배치만 정한다(색·글자·여백은 시안 그대로). */
 .evm-root .evm-sheet .evm-2pane .evl-evidence .evm-kr-row {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas:
-    'idx title pct'
+    'idx title progress'
+    'pct pct pct'
     'memo memo memo';
   row-gap: var(--spacing-sm);
+}
+.evm-root .evm-sheet .evm-2pane .evl-evidence .evm-kr-progress {
+  grid-area: progress;
 }
 .evm-root .evm-sheet .evm-2pane .evl-evidence .evm-kr-idx {
   grid-area: idx;
@@ -19145,6 +19161,7 @@ button.evm-ai-source {
 }
 .evm-root .evm-sheet .evm-2pane .evl-evidence .evm-kr-pct {
   grid-area: pct;
+  justify-content: flex-end;
 }
 .evm-root .evm-sheet .evm-2pane .evl-evidence .evm-kr-memo {
   grid-area: memo;
@@ -27139,7 +27156,7 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
   line-height: var(--line-height-text-xs);
   font-weight: 500;
 }
-/* KR 상자 — 면·테두리 없이 머리(Text sm Bold) + 줄들(사이 4) + 아래 «안내 · [달성률 저장]» */
+/* KR 상자 — 면·테두리 없이 머리(Text sm Bold) + 줄들(사이 4) + 아래 «안내 · [본인 평가 저장]» */
 .evm-sheet-shell.is-pds .evm-activity-block.evm-kr {
   /* 문항 묶음(사이 12) 안이지만 시안은 «AI 초안이 준비됐습니다» 줄에서 한 단계 더 띄운다(≈36) */
   margin-top: var(--spacing-3xl);
@@ -27160,7 +27177,7 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
 }
 .evm-sheet-shell.is-pds .evm-kr-rows { gap: var(--spacing-xs); }
 .evm-sheet-shell.is-pds .evm-kr-row {
-  grid-template-columns: auto minmax(0, 1fr) auto 242px;
+  grid-template-columns: auto minmax(0, 1fr) auto auto 242px;
   gap: var(--spacing-xs) var(--spacing-md);
   padding: var(--spacing-md) 14px;
   background: none;
