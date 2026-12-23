@@ -6123,6 +6123,11 @@ button.ono-add-modal-input { cursor: pointer; }
   opacity: 0.6;
   cursor: default;
 }
+.ono-start-cta.is-cta[aria-busy],
+.ono-start-briefing-toggle[aria-busy],
+.ono-start-ai-draft-btn[aria-busy],
+.ono-start-regen-btn[aria-busy],
+.ono-mem-ai-regen[aria-busy] { cursor: progress; }
 .ono-start-cta.is-cta:disabled:hover { filter: none; }
 
 /* 읽을 기간 칸 — 이름표와 간격은 1on1 잡기 창(.ono-add-modal-field), 잠긴 라디오는 .pw-confirm-modal.is-choices 와 같은 값 (PW-4176). */

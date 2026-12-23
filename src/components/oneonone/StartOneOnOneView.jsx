@@ -825,7 +825,9 @@ export default function StartOneOnOneView({
               disabled={!onGenerateDrafts || isGenerating || generateLocked}
               aria-busy={generatingSection === 'all' || undefined}
             >
-              <Icon src="/icons-solid/ai-chat-01.svg" size={20} color="var(--text-primary-on-brand)" baseUrl={baseUrl} />
+              {generatingSection === 'all'
+                ? <Spinner size={20} />
+                : <Icon src="/icons-solid/ai-chat-01.svg" size={20} color="var(--text-primary-on-brand)" baseUrl={baseUrl} />}
               {generatingSection === 'all'
                 ? L.ctaGenerating
                 : L.ctaGenerate}
