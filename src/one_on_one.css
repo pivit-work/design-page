@@ -5263,6 +5263,10 @@ button.ono-add-modal-input { cursor: pointer; }
   min-height: max(180px, calc(320px - var(--pw-mini-widget-space, 0px)));
   max-height: 720px;
 }
+/* 대본을 만들기 전 카드도 기둥이 짧아지면 속에서 스크롤 — [진행 스크립트 생성] 이 잘려 못 누르지 않게 (PW-4048) */
+.ono-start-aside .ono-guide-card:not(.is-generated) {
+  overflow-y: auto;
+}
 
 /* ══ 「내 원온원」 지난 회차 목록 (Figma 17556:23218) ══════════════════════════
    머리(20px 제목 · 14px 부제) 아래 흰 행들. 행은 날짜 120 · 길이+액션 100 · 요약+버튼. */
