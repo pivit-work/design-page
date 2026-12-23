@@ -77,7 +77,12 @@ export default function LeftEventsSection({ state, onRetry, onOpen, onDelete, la
   }
   return (
     <div data-testid="left-events">
-      <SectionLabel>{L.section}</SectionLabel>
+      <SectionLabel>
+        <span className="admin-emp-archived-head">
+          {L.section}
+          {L.badge && <StatusBadge tone="neutral" className="admin-pill">{L.badge}</StatusBadge>}
+        </span>
+      </SectionLabel>
       {body}
     </div>
   );
