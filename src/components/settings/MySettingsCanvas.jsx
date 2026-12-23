@@ -3235,7 +3235,7 @@ export default function MySettingsCanvas({
                             ) : (
                               <span className="msc-intg-sub-label">{s.label}</span>
                             )}
-                            {/* 켜고 끄는 줄이 아니면 `action` — 글자 버튼 하나(`{ label, disabled, onClick }`) 또는 `null`(글만).
+                            {/* 켜고 끄는 줄이 아니면 `action` — 글자 버튼 하나(`{ label, pending, pendingLabel, onClick }`) 또는 `null`(글만).
                                 버튼은 바로 위 계정 줄의 «연결 해제»와 같은 부품이다 (pivit-work PW-4168 · my-settings-spec §7.2-A-3) */}
                             {s.action === undefined ? (
                               <Switch
@@ -3251,7 +3251,9 @@ export default function MySettingsCanvas({
                                 variant="danger-ghost"
                                 size="sm"
                                 className="admin-notif-btn"
-                                disabled={Boolean(s.action.disabled)}
+                                pending={Boolean(s.action.pending)}
+                                pendingLabel={s.action.pendingLabel}
+                                showPendingLabel={Boolean(s.action.pendingLabel)}
                                 onClick={s.action.onClick}
                                 data-testid={`integration-sub-action-${s.key}`}
                               >
