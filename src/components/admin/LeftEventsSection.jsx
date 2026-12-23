@@ -5,14 +5,14 @@ import LoadMoreButton from '../shared/LoadMoreButton.jsx';
 import Stack from '../shared/Stack.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 
-const PAGE = 5;
+const FIRST = 5;
 
 /**
  * 구성원 상세 «남은 일정» — 퇴사자가 만들었고 아직 시작하지 않았으며 아무도 이어받지 않은 일정
  * (pivit-work PW-4119 · 퇴사 처리 정책 v1.71 §5-M). «퇴사 사유» 칸 아래.
  *
  * 줄 = «날짜 시각 (`반복` 딱지) · 제목» + 아래 «회의실 · 재직 참석자 N명» + [일정 열기]. 참석자가 아닌 어드민의
- * «바쁨» 일정(`hidden`)은 `바쁨`과 시간만 보이고 [삭제] 하나다. 5건까지 보이고 [더 보기]가 5건씩 잇는다. 0건이면 칸이 없다.
+ * «바쁨» 일정(`hidden`)은 `바쁨`과 시간만 보이고 [삭제] 하나다. 5건까지 보이고 [더 보기]가 나머지를 다 펼친다. 0건이면 칸이 없다.
  *
  * 모양은 바로 위 «휴직 이력»(`MemberAbsenceHistorySection`)의 줄 · 불러오는 중 · 실패 + [다시 시도] 그대로다.
  * 글자는 호스트가 다 만들어 넘긴다.
@@ -22,7 +22,7 @@ const PAGE = 5;
  */
 export default function LeftEventsSection({ state, onRetry, onOpen, onDelete, labels }) {
   const L = labels || {};
-  const [shown, setShown] = useState(PAGE);
+  const [expanded, setExpanded] = useState(false);
   const events = state?.events ?? [];
   if (!state || (state.status === 'ready' && events.length === 0)) return null;
 
@@ -41,7 +41,7 @@ export default function LeftEventsSection({ state, onRetry, onOpen, onDelete, la
   } else {
     body = (
       <Stack gap="sm" testId="left-events-list">
-        {events.slice(0, shown).map((e) => (
+        {(expanded ? events : events.slice(0, FIRST)).map((e) => (
           <div key={e.id} className="admin-emp-manager-readonly admin-emp-absence-row" data-testid={`left-event-${e.id}`}>
             <span className="admin-emp-ceo-text admin-emp-perf-text">
               <span className="admin-emp-manager-name">
@@ -69,8 +69,8 @@ export default function LeftEventsSection({ state, onRetry, onOpen, onDelete, la
             </span>
           </div>
         ))}
-        {events.length > shown && (
-          <LoadMoreButton label={L.more} onClick={() => setShown((n) => n + PAGE)} testId="left-events-more" />
+        {!expanded && events.length > FIRST && (
+          <LoadMoreButton label={L.more} onClick={() => setExpanded(true)} testId="left-events-more" />
         )}
       </Stack>
     );
