@@ -5,6 +5,7 @@ import Button from '../shared/Button.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import { SkeletonList } from '../shared/Skeleton.jsx';
 import { appFailureText } from '../shared/notifiedFailure.js';
+import { revealIfHidden } from '../shared/scrollToFocus.js';
 
 /**
  * 캘리브레이션 «어필 결정» 회사 설정 창 (pivit-work PW-3877 후속 · summary.policy §10.G.14 · 기획 화면
@@ -146,7 +147,7 @@ export default function CalibAppealDeciderModal({ L, onLoad, onSave, onClose }) 
         )}
         <div className="evs-cw-display-note">{L.cwAppealDeciderNote}</div>
         {error && (
-          <div className="evs-cw-create-hint evs-cw-comp-access-error" role="alert" data-testid="evs-cw-appeal-decider-error">
+          <div ref={revealIfHidden} className="evs-cw-create-hint evs-cw-comp-access-error" role="alert" data-testid="evs-cw-appeal-decider-error">
             {error}
           </div>
         )}

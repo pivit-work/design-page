@@ -66,6 +66,7 @@ import {
   selfScoreMax,
 } from './CalibChangeHistory.jsx';
 import { appFailureText, failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
+import { SkeletonList } from '../shared/Skeleton.jsx';
 import { highestFirst } from '../shared/hierarchyPickOrder.js';
 import { revealIfHidden } from '../shared/scrollToFocus.js';
 import EmptyPaper from '../shared/EmptyPaper.jsx';
@@ -698,6 +699,8 @@ const DEFAULT_LABELS = {
   cwManageSaveFailed: '위원 구성을 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.',
   cwCreateFailed: '위원회를 만들지 못했습니다. 잠시 후 다시 시도해 주세요.',
   cwReviewFailed: '재검토 결과를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.',
+  cwManageLoadFailed: '불러오지 못했습니다.',
+  cwManageRetry: '다시 시도',
   cwManageDesc: '체크하면 위원으로 추가되고, 체크를 해제하면 제외됩니다.',
   cwManageSubmit: '저장',
   cwManageLocked: '확정 완료된 위원회는 구성을 변경할 수 없습니다.',
@@ -3689,7 +3692,7 @@ export default function EvalCycleSummaryCanvas({
   // PW-129 위원회 생성 후 위원 추가·제외.
   // 별도 화면을 만들지 않고 위 생성 모달을 '관리' 모드로 재사용한다.
   sessionCommittee = null,
-  /** PW-3743 — 위원회를 못 불러왔다. 창 머리 줄에 L.cwManageDesc(실패 글)를 보이고 «불러오는 중»은 걷는다. */
+  /** PW-3743 — 위원회를 못 불러왔다. 명단 자리에 노란 한 줄 + [다시 시도](arch-nav §3-4 (3) «목록 안 한 줄»). */
   committeeLoadFailed = false,
   onOpenCommittee,
   onSaveCommittee,
@@ -4083,6 +4086,7 @@ export default function EvalCycleSummaryCanvas({
   // PW-129 — 같은 모달을 '위원 관리' 로 재사용한다. 관리 모드에서는 제목/설명이 바뀌고
   // ①대상자·제목 입력이 숨으며, 후보 목록이 현재 위원으로 미리 체크된 채 열린다.
   const [committeeManage, setCommitteeManage] = useState(false);
+  const [manageSid, setManageSid] = useState(null);
   /* §10.G.2-D — 위원 관리 창은 지금 위원을 위에 둔다(서버 순서 = 위원장 → 합류일 순). */
   const committeeMemberOf = useMemo(
     () =>
@@ -4239,6 +4243,7 @@ export default function EvalCycleSummaryCanvas({
       setCreateCommittee([]);
       seededSessionRef.current = null;
       infoSeededRef.current = null;
+      setManageSid(calibTable?.session?.id ?? null);
       onOpenCommittee?.();
     } else if (key === 'comp') {
       openCompAccess();
@@ -4317,6 +4322,12 @@ export default function EvalCycleSummaryCanvas({
   /** PW-3743 — 카드 버튼 «위원 선정/수정»: 인사 담당자(만들 수 있는 사람) · 세션 «예정». */
   // 세션은 첫 조정 때에야 draft 를 벗는다 — 사이클의 캘리브레이션 시작도 본다(서버 committee-config 와 같은 판정).
   const hrPreStartEdit = (sess) => canCreateSession && !calibrationStarted && sess.status === 'draft';
+  // PW-3743 · §10.G.2-D «로딩: 액션 버튼 disabled» — 고칠 사람(위원장 · 시작 전 인사 담당자)에게만 꺼진 버튼을 둔다. 위원에게는 편집 컨트롤이 없다.
+  const pendingSession = committeeManage && !sessionCommittee && !committeeLoadFailed
+    ? calibSessions.find((x) => x.id === manageSid) ?? null
+    : null;
+  const pendingHrEdit = !!pendingSession && hrPreStartEdit(pendingSession);
+  const pendingEditor = pendingHrEdit || (pendingSession?.myRole === 'chair' && pendingSession.status !== 'closed');
   /* PW-1610 — 서버가 조직도 위쪽 조직장(leadersAbove)을 줄 때만 버튼을 띄운다. */
   const canAutoAssign = !committeeManage && scopeRoster.some((m) => Array.isArray(m.leadersAbove));
   /* 위쪽 조직장 전부(이미 고른 사람 포함) — 0명이면 «없다», 남은 게 0명이면 «다 넣었다»를 가른다. */
@@ -4483,6 +4494,7 @@ export default function EvalCycleSummaryCanvas({
     setCreateCommittee([]);
     seededSessionRef.current = null;
     infoSeededRef.current = null;
+    setManageSid(sid);
     onOpenCommittee?.(sid);
   };
   // PW-3743 — 박스 목록의 «＋ 위원회 생성» · «위원 선정/수정»으로 들어오면 그 창을 한 번 연다(세션 목록이 온 뒤).
@@ -4517,6 +4529,7 @@ export default function EvalCycleSummaryCanvas({
     setCreateAddSearch('');
     setChairTransferTo('');
     setCommitteeError('');
+    setInfoState('');
     setCommitteeSaving(false);
     seededSessionRef.current = null;
     infoSeededRef.current = null;
@@ -9020,7 +9033,7 @@ export default function EvalCycleSummaryCanvas({
                 <div className="evs-cw-display-note">{L.cwDisplayAnswersBody}</div>
               </div>
               {displaySaveError && (
-                <div className="evs-cw-create-hint evs-cw-comp-access-error" role="alert">
+                <div ref={revealIfHidden} className="evs-cw-create-hint evs-cw-comp-access-error" role="alert">
                   {displaySaveError}
                 </div>
               )}
@@ -9100,7 +9113,7 @@ export default function EvalCycleSummaryCanvas({
               </div>
               <div className="evs-cw-display-note">{L.cwLevelSettingsNote}</div>
               {levelSettingsError && (
-                <div className="evs-cw-create-hint evs-cw-comp-access-error" role="alert" data-testid="evs-cw-lvadj-settings-error">
+                <div ref={revealIfHidden} className="evs-cw-create-hint evs-cw-comp-access-error" role="alert" data-testid="evs-cw-lvadj-settings-error">
                   {levelSettingsError}
                 </div>
               )}
@@ -9263,7 +9276,7 @@ export default function EvalCycleSummaryCanvas({
                       </div>
                     </div>
                     {compSaveError && (
-                      <div className="evs-cw-create-hint evs-cw-comp-access-error" role="alert">
+                      <div ref={revealIfHidden} className="evs-cw-create-hint evs-cw-comp-access-error" role="alert">
                         {compSaveError}
                       </div>
                     )}
@@ -9605,7 +9618,7 @@ export default function EvalCycleSummaryCanvas({
           )}
           description={
             committeeManage
-              ? committeeReadOnly && !committeeLoadFailed
+              ? committeeReadOnly
                 ? /* PW-3743 · §10.G.2-D — 조회 전용은 칸 없이 창 머리 줄(제목 · 개최일 · 대상자 N명)만 */
                   manageHeadLine || undefined
                 : L.cwManageDesc
@@ -9621,11 +9634,11 @@ export default function EvalCycleSummaryCanvas({
           footer={
             <>
               {/* PW-3743 — 인사 담당자 · 예정만: 위원회 지우기. 사이클의 마지막 위원회는 지울 수 없다(서버도 막는다). */}
-              {hrEdit && (
+              {(hrEdit || pendingHrEdit) && (
                 <CalibSessionDeleteButton
                   L={L}
                   last={calibSessions.length <= 1}
-                  disabled={committeeSaving || deleteBusy}
+                  disabled={committeeSaving || deleteBusy || pendingHrEdit}
                   onClick={() => setDeleteAsk(true)}
                 />
               )}
@@ -9636,9 +9649,9 @@ export default function EvalCycleSummaryCanvas({
                 data-testid="evs-cw-committee-cancel"
               >
                 {/* PW-3743 — 조회 전용(위원 · 시작 뒤 인사 담당자)은 고칠 것이 없어 «닫기» 하나만(summary §10.G.2-D «편집 컨트롤 비노출») */}
-                {committeeReadOnly ? L.cwClose : L.cwCreateCancel}
+                {committeeReadOnly && !pendingEditor ? L.cwClose : L.cwCreateCancel}
               </button>
-              {committeeReadOnly ? null : committeeManage ? (
+              {committeeReadOnly && !pendingEditor ? null : committeeManage ? (
                 <button
                   type="button"
                   className="tl-group-modal-btn tl-group-modal-btn-primary"
@@ -10055,8 +10068,15 @@ export default function EvalCycleSummaryCanvas({
                 )}
               </div>
               {committeeManage && !sessionCommittee ? (
-                committeeLoadFailed ? null : (
-                  <LoadingState size="inline" data-testid="evs-cw-committee-loading">{L.cwHoverLoading}</LoadingState>
+                committeeLoadFailed ? (
+                  <div className="evx-notice is-warn" role="alert" data-testid="evs-cw-committee-load-failed">
+                    <span>{L.cwManageLoadFailed}</span>
+                    <Button variant="secondary" size="sm" onClick={() => onOpenCommittee?.(manageSid ?? undefined)} data-testid="evs-cw-committee-load-retry">
+                      {L.cwManageRetry}
+                    </Button>
+                  </div>
+                ) : (
+                  <SkeletonList count={3} height={40} data-testid="evs-cw-committee-loading" />
                 )
               ) : committeeCandidates.length === 0 && !committeeReadOnly ? (
                 <div className="evs-cw-create-muted">{L.cwCreateNoCommittee}</div>
@@ -10283,6 +10303,7 @@ export default function EvalCycleSummaryCanvas({
               )}
               {committeeManage && removeConfirming && removedMembers.length > 0 && (
                 <div
+                  ref={revealIfHidden}
                   className="evs-cw-exclusion"
                   role="alert"
                   data-testid="evs-cw-committee-remove-confirm"
