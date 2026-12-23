@@ -145,6 +145,7 @@ export const ADMIN_OFFBOARDING_DEFAULT_LABELS = {
   reasonPlaceholder: '예: 분쟁 소지가 있어 법무 검토 전까지 보존',
   resetToDefault: '기본값으로 되돌리기',
   effects: {
+    groupHeads: '{names} 자리가 비게 됩니다. 조직도 스쿼드 화면에서 다시 지정하세요.',
     leaderWarning: '조직장 자리가 비게 됩니다 — 후임을 지정하세요.',
     leaderOf: '{names} 의 리드입니다. 후임은 자동으로 정해지지 않으며, 목록으로 돌아가면 해당 조직에 미배정 표시가 붙습니다.',
     scheduleNotice: '퇴사일이 아직 오지 않아 예약으로 실행됩니다. 그 전날까지는 재직 상태가 유지되고, 목록에는 퇴직 예정·출근 종료 표시가 붙습니다. 아래 일과 데이터 처리의 처분은 퇴사일 당일에 함께 일어납니다.',

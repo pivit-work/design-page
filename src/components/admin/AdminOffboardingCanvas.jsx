@@ -537,7 +537,7 @@ function AreaCard({
 /**
  * @param {object} props
  * @param {{ id: string, name: string, email?: string, avatarUrl?: string, department?: string,
- *   position?: string, resignedAt?: string|null, lastWorkingDate?: string|null, leaderOf?: string[],
+ *   position?: string, resignedAt?: string|null, lastWorkingDate?: string|null, leaderOf?: string[], groupHeadOf?: string[],
  *   hireDate?: string|null }} props.member  `hireDate`('YYYY-MM-DD') 가 있으면 그보다 앞 퇴사일은 칸 아래 이유 글 + 실행 막힘(같은 날은 됨 · pivit-work PW-3320)
  * @param {string} props.today 'YYYY-MM-DD' — 조직 시간대의 오늘. 캔버스는 시계를 읽지 않는다
  * @param {{ okrPersonal: string, evalDrafts: string }} props.defaults 워크스페이스 퇴사 처리 기본값
@@ -638,6 +638,7 @@ export default function AdminOffboardingCanvas({
   const minimum = seats?.minimum;
   const underMinimum = typeof minimum === 'number' && afterSeats < minimum;
   const leaderOf = member.leaderOf || [];
+  const groupHeadOf = member.groupHeadOf || [];
   const dateText = formatDate && resignationDate ? formatDate(resignationDate) : resignationDate;
   const confirmDate = confirmDateOf && resignationDate ? confirmDateOf(resignationDate) : '';
   const confirmDateText = formatDate && confirmDate ? formatDate(confirmDate) : confirmDate;
@@ -652,6 +653,8 @@ export default function AdminOffboardingCanvas({
     .map((x) => fill(x, { areas: recheckAreas.map(areaLabel).join(sep) }));
   const [leaderLead, ...leaderRest] = splitSentences(labels.effects.leaderOf)
     .map((x) => fill(x, { names: leaderOf.join(sep) }));
+  const [groupHeadLead, ...groupHeadRest] = splitSentences(labels.effects.groupHeads)
+    .map((x) => fill(x, { names: groupHeadOf.join(' · ') }));
 
   const run = () => {
     if (!canRun || running) return;
@@ -876,7 +879,21 @@ export default function AdminOffboardingCanvas({
                   </span>
                 </div>
               )}
+              {groupHeadOf.length > 0 && (
+                <SplitBlock
+                  block={{ lead: groupHeadLead, text: groupHeadRest }}
+                  className="admin-offb-split-line"
+                  testId="offboarding-group-head-warning"
+                />
+              )}
             </SplitWarn>
+          )}
+          {leaderOf.length === 0 && groupHeadOf.length > 0 && (
+            <SplitWarn
+              title={groupHeadLead}
+              blocks={[{ text: groupHeadRest }]}
+              testId="offboarding-group-head-warning"
+            />
           )}
           {!due && resignationDate && (
             <Notice tone="neutral" testId="offboarding-schedule-notice">
