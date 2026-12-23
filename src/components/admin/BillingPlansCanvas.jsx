@@ -1,3 +1,4 @@
+import { countWord } from '../shared/labelText.jsx';
 import { useState, useId, useEffect, useRef } from 'react';
 import Checkbox from '../shared/Checkbox.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
@@ -1972,7 +1973,7 @@ export default function BillingPlansCanvas({
                   disabled={!canEdit}
                   aria-label={labels.seatIncreaseAria}>+</Button>
               )}
-              <span style={SEAT_UNIT_STYLE}>{labels.seatUnit}</span>
+              <span style={SEAT_UNIT_STYLE}>{countWord(labels.seatUnit, seats)}</span>
               </div>
             )}
           >

@@ -50,6 +50,27 @@ const buildChartPath = (healthData) => {
   return { points, line, area, W, H, PAD_X };
 };
 
+const DEFAULT_LABELS = {
+  infoBanner: 'AI가 이번 주 스니핏, 헬스체크, OKR 변화를 분석해 자동으로 요약합니다. 매주 금요일 자동 생성되며, 언제든 직접 생성할 수 있습니다.',
+  emptyLine1: '아직 이번 주 리포트 자동 생성 전이에요.',
+  emptyLine2: '지금 생성을 원하시면 아래 버튼을 클릭하시면 됩니다.',
+  generateNow: '지금 생성하기',
+  title: 'AI 주간 리포트',
+  snippetCount: (n) => `스니핏 ${n}개`,
+  activeDays: (n) => `활동일 ${n}일`,
+  health: '헬스체크',
+  healthChart: '헬스체크 차트',
+  weekAverage: '주 평균',
+  topTags: '주요 태그',
+  previousWeek: (pct) => `지난 주 ${pct}%`,
+  contributions: '주요 기여',
+  blockers: '블로커',
+  unresolved: (n) => `${n}개 미해결`,
+  nextFocus: '다음 주 포커스',
+  aiSuggested: '(AI 제안)',
+  viewHistory: '지난 히스토리 보기',
+};
+
 export default function TimelineWeeklyView({
   baseUrl,
   // Report data — null 이면 빈 상태(생성 전), 객체면 전체 리포트 렌더.
@@ -67,7 +88,10 @@ export default function TimelineWeeklyView({
   okrChangesLabel = 'OKR 달성도 변화',
   // «블로커» 상자에 올릴 것이 없을 때 상자 안 한 줄 (pivit-work PW-3029 · timeline 정책서 §17.3). 소비처가 i18n 문구를 넘긴다.
   blockersEmptyLabel = '이번 주 막힌 일이 없습니다.',
+  // 그 밖의 문구 — 소비처가 i18n 문구를 넘긴다 (pivit-work PW-3926). 안 넘기면 시안 그대로.
+  labels,
 }) {
+  const L = { ...DEFAULT_LABELS, ...labels };
   const cardInnerRef = useRef(null);
   const prevReportIdRef = useRef(null);
 
@@ -108,7 +132,7 @@ export default function TimelineWeeklyView({
             baseUrl={baseUrl}
           />
           <span className="tl-weekly-info-text">
-            AI가 이번 주 스니핏, 헬스체크, OKR 변화를 분석해 자동으로 요약합니다. 매주 금요일 자동 생성되며, 언제든 직접 생성할 수 있습니다.
+            {L.infoBanner}
           </span>
         </div>
       )}
@@ -137,8 +161,8 @@ export default function TimelineWeeklyView({
         ) : !report ? (
           <div className="tl-weekly-empty">
             <p className="tl-weekly-empty-text">
-              아직 이번 주 리포트 자동 생성 전이에요.<br />
-              지금 생성을 원하시면 아래 버튼을 클릭하시면 됩니다.
+              {L.emptyLine1}<br />
+              {L.emptyLine2}
             </p>
             <button
               type="button"
@@ -147,7 +171,7 @@ export default function TimelineWeeklyView({
               disabled={isGenerating}
             >
               <Icon src="/icons-solid/ai-chat-01.svg" size={20} color="var(--text-primary-on-brand)" baseUrl={baseUrl} />
-              <span>지금 생성하기</span>
+              <span>{L.generateNow}</span>
             </button>
           </div>
         ) : (
@@ -157,11 +181,11 @@ export default function TimelineWeeklyView({
           <header className="tl-weekly-report-head">
             {report.translate?.action ? (
               <Stack direction="row" gap="md">
-                <h2 className="tl-weekly-report-title">AI 주간 리포트</h2>
+                <h2 className="tl-weekly-report-title">{L.title}</h2>
                 {report.translate.action}
               </Stack>
             ) : (
-              <h2 className="tl-weekly-report-title">AI 주간 리포트</h2>
+              <h2 className="tl-weekly-report-title">{L.title}</h2>
             )}
             <div className="tl-weekly-report-meta">
               <span className="tl-weekly-meta-item">
@@ -171,12 +195,12 @@ export default function TimelineWeeklyView({
               <span className="tl-weekly-meta-sep">·</span>
               <span className="tl-weekly-meta-item">
                 <Icon src="/icons/file-05.svg" size={14} color="var(--text-tertiary)" baseUrl={baseUrl} />
-                스니핏 {report.meta?.snippetCount ?? 0}개
+                {L.snippetCount(report.meta?.snippetCount ?? 0)}
               </span>
               <span className="tl-weekly-meta-sep">·</span>
               <span className="tl-weekly-meta-item">
                 <Icon src="/icons/laptop-02.svg" size={14} color="var(--text-tertiary)" baseUrl={baseUrl} />
-                활동일 {report.meta?.activeDays ?? 0}일
+                {L.activeDays(report.meta?.activeDays ?? 0)}
               </span>
               <span className="tl-weekly-meta-sep">·</span>
               <span className="tl-weekly-meta-item">
@@ -241,12 +265,12 @@ export default function TimelineWeeklyView({
           <div className="tl-weekly-two-col">
             <div className="tl-weekly-chart-wrap">
               <div className="tl-weekly-chart-head">
-                <div className="tl-weekly-section-title">헬스체크</div>
+                <div className="tl-weekly-section-title">{L.health}</div>
                 <div className="tl-weekly-chart-avg">
-                  <strong>{report.meta?.weekAvgHealth ?? ''}</strong> 주 평균
+                  <strong>{report.meta?.weekAvgHealth ?? ''}</strong> {L.weekAverage}
                 </div>
               </div>
-              <div className="tl-weekly-chart-area" aria-label="헬스체크 차트">
+              <div className="tl-weekly-chart-area" aria-label={L.healthChart}>
                 {chart && chart.points.length > 0 && (
                   <svg viewBox={`0 0 ${chart.W} ${chart.H}`} preserveAspectRatio="none">
                     <defs>
@@ -284,7 +308,7 @@ export default function TimelineWeeklyView({
               </div>
             </div>
             <div className="tl-weekly-tag-stats">
-              <div className="tl-weekly-section-title">주요 태그</div>
+              <div className="tl-weekly-section-title">{L.topTags}</div>
               <ul className="tl-weekly-tag-list">
                 {(report.tagCounts ?? []).map((t, i) => {
                   const max = report.tagCounts[0]?.count || 1;
@@ -322,7 +346,7 @@ export default function TimelineWeeklyView({
                   <span className="tl-weekly-okr-bar">
                     <span style={{ width: `${o.value}%`, background: o.barColor }} />
                   </span>
-                  <span className="tl-weekly-okr-prev">지난 주 {o.prev}%</span>
+                  <span className="tl-weekly-okr-prev">{L.previousWeek(o.prev)}</span>
                 </li>
               ))}
             </ul>
@@ -333,17 +357,17 @@ export default function TimelineWeeklyView({
         <section className="tl-weekly-section">
           <div className="tl-weekly-two-col">
             <div className="tl-weekly-box">
-              <div className="tl-weekly-box-title">주요 기여</div>
+              <div className="tl-weekly-box-title">{L.contributions}</div>
               <ul className="tl-weekly-note-list">
                 {(report.contributions ?? []).map((c, i) => (<li key={i}>{c}</li>))}
               </ul>
             </div>
             <div className="tl-weekly-box">
               <div className="tl-weekly-box-title">
-                블로커
+                {L.blockers}
                 {/* 배지는 빈 상태일 때만 숨긴다 — 모두 풀린 주는 «0개 미해결»(기획 시안·정책서 §17.3) */}
                 {(report.blockers ?? []).length + (report.resolvedBlockers ?? []).length > 0 && (
-                  <span className="tl-weekly-blocker-count">{(report.blockers ?? []).length}개 미해결</span>
+                  <span className="tl-weekly-blocker-count">{L.unresolved((report.blockers ?? []).length)}</span>
                 )}
               </div>
               {/* 미해결(blockers)은 디자이너 목록 줄 앞에 «!», 같은 주에 풀린 것(resolvedBlockers)은 ✓·흐린 글자·취소선,
@@ -365,9 +389,9 @@ export default function TimelineWeeklyView({
         {/* 다음 주 포커스 */}
         <section className="tl-weekly-section">
           <div className="tl-weekly-section-title">
-            다음 주 포커스
+            {L.nextFocus}
             {' '}
-            <span className="tl-weekly-ai-suggest">(AI 제안)</span>
+            <span className="tl-weekly-ai-suggest">{L.aiSuggested}</span>
           </div>
           <ol className="tl-weekly-recommend-list">
             {(report.nextFocus ?? []).map((x, i) => (<li key={i}>{x}</li>))}
@@ -379,7 +403,7 @@ export default function TimelineWeeklyView({
         {onViewHistory && (
           <div className="tl-weekly-bottom-action">
             <button type="button" className="tl-weekly-snippet-btn" onClick={onViewHistory}>
-              지난 히스토리 보기
+              {L.viewHistory}
             </button>
           </div>
         )}

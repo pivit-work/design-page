@@ -31,6 +31,7 @@ export default function ReportViewerModal({
   closeLabel,
   okrChangesLabel,
   blockersEmptyLabel,
+  weeklyLabels,
   ariaLabel,
   periodReport,
   onClose,
@@ -57,6 +58,7 @@ export default function ReportViewerModal({
           showInfoBanner={false}
           okrChangesLabel={okrChangesLabel}
           blockersEmptyLabel={blockersEmptyLabel}
+          labels={weeklyLabels}
         />
       )}
     </ModalShell>

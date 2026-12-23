@@ -1,3 +1,4 @@
+import { countWord } from '../shared/labelText.jsx';
 import { useId, useState } from 'react';
 import Checkbox from '../shared/Checkbox.jsx';
 import Radio from '../shared/Radio.jsx';
@@ -761,7 +762,7 @@ export default function BillingCheckoutCanvas({
                       onClick={() => seatPick.onChange(seatPick.value + 1)}
                       disabled={busy || seatPick.value >= seatPick.max}
                       aria-label={labels.seatIncreaseAria}>+</Button>
-                    <span style={SEAT_PICK_UNIT_STYLE}>{labels.seatPickUnit}</span>
+                    <span style={SEAT_PICK_UNIT_STYLE}>{countWord(labels.seatPickUnit, seatPick.value)}</span>
                   </div>
                 ) : (
                 <span data-testid="checkout-registered-seats"

@@ -286,6 +286,7 @@ function SnippetTextField({ readOnly, value, className, ariaLabel, listContinue 
 //     사람이 눌러야 들어간다(PW-1250 · QA TC-SNP-004). 태그는 TAG_LIMIT(8)개까지.
 //   suggestedTags?: string[] — 추천 칩 풀. 누락 시 DEFAULT_SUGGESTED_TAGS.
 //   onTagSelect?: (name: string) => void — 추천 칩 클릭 시 호스트에 알림.
+//   tagText?: (name: string) => string — 칩에 보일 글자만 바꾼다(저장 · 비교는 name 그대로 · pivit-work PW-3926).
 //     선택된 태그의 모달 내부 상태 추가는 모달이 직접 처리하므로 호스트는 보통
 //     analytics/카운트 갱신용으로만 쓴다.
 //
@@ -410,6 +411,7 @@ export default function SnippetModal({
   onAiExtractTags,
   suggestedTags,
   onTagSelect,
+  tagText = (name) => name,
   onDraftChange,
   initialAiMarks,
   savedAt,
@@ -1363,7 +1365,7 @@ export default function SnippetModal({
               <div className={`tl-snippet-tag-field${markClass('tags')}`}>
                 {tags.map((t) => (
                   <span key={t} className="tl-snippet-tag tl-snippet-tag-selected">
-                    {t}
+                    {tagText(t)}
                     {!readOnly && (
                     <button
                       type="button"
@@ -1426,7 +1428,7 @@ export default function SnippetModal({
                       onClick={() => handleSuggestedTagClick(t)}
                       disabled={already}
                     >
-                      {t}
+                      {tagText(t)}
                     </button>
                   );
                 })}

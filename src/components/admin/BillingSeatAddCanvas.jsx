@@ -1,3 +1,4 @@
+import { countWord, StrongIn } from '../shared/labelText.jsx';
 import { useId } from 'react';
 import Checkbox from '../shared/Checkbox.jsx';
 import Radio from '../shared/Radio.jsx';
@@ -275,7 +276,7 @@ export default function BillingSeatAddCanvas({
                     style={SEAT_INPUT_STYLE} />
                   <Button variant="secondary" size="sm" onClick={() => setAdd(add + 1)}
                     disabled={busy || add >= 2147483647} aria-label={labels.addIncreaseAria}>+</Button>
-                  <span style={SEAT_UNIT_STYLE}>{labels.seatUnit}</span>
+                  <span style={SEAT_UNIT_STYLE}>{countWord(labels.seatUnit, add)}</span>
                 </div>
               )}
             >
@@ -386,7 +387,7 @@ export default function BillingSeatAddCanvas({
                     onChange={(e) => onAgreeChange?.(e.target.checked)}
                     style={{ marginTop: 'var(--spacing-xxs)' }} />
                   <label htmlFor={agreeId} style={{ fontSize: 13, color: 'var(--text-primary)', lineHeight: 1.6, cursor: 'pointer' }}>
-                    <b>{labels.agreeRefundStrong}</b>{labels.agreeRefund.slice(labels.agreeRefundStrong.length)}
+                    <StrongIn text={labels.agreeRefund} strong={labels.agreeRefundStrong} />
                   </label>
                 </div>
               </Stack>

@@ -1,3 +1,4 @@
+import { countWord } from '../shared/labelText.jsx';
 import { useEffect, useRef } from 'react';
 import Icon from '../shared/Icon.jsx';
 import scrollToFocus from '../shared/scrollToFocus.js';
@@ -321,7 +322,7 @@ export default function ActionItemsCanvas({
           {resultCount != null && (
             <span className="ai-count">
               {resultCount}
-              {labels.countSuffix}
+              {countWord(labels.countSuffix, resultCount)}
             </span>
           )}
         </div>

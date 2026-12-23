@@ -1,3 +1,4 @@
+import { countWord } from '../shared/labelText.jsx';
 import { useId, useRef, useState } from 'react';
 import ModalShell from '../shared/ModalShell.jsx';
 import Button from '../shared/Button.jsx';
@@ -590,7 +591,7 @@ function ExpectedSeats({ labels, data, seats, draft, expected, canEdit, onDraft,
                   const digits = e.target.value.replace(/\D/g, '');
                   onDraft(digits === '' ? '' : String(Math.min(data.max, Number(digits))));
                 }} />
-              <span style={TEXT_SM}>{labels.expectedSeatsUnit}</span>
+              <span style={TEXT_SM}>{countWord(labels.expectedSeatsUnit, expected)}</span>
               <Button variant="secondary" size="sm" data-testid="billing-expected-seats-save"
                 pending={saving} disabled={expected === data.saved} onClick={save}>
                 {labels.expectedSeatsSave}
