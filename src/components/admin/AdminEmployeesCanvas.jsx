@@ -9139,6 +9139,9 @@ function EmployeesEditPanel({
               reasonLabels={labels.panel.leaveReasons}
               reasonKeys={LEAVE_REASONS.map((r) => r.key)}
               reasonNone={labels.panel.leaveReasonNone}
+              reasonRequired={Boolean(leaveAddon)}
+              reasonRequiredText={labels.panel.leaveReasonRequired}
+              reasonHint={(reason) => leaveReasonHint(reason, leaveAddon, labels.panel)}
               today={todayIsoInZone()}
               canEdit={canEdit}
               renderReason={(prompt) => <ChangeReasonModal key={prompt.seq} prompt={prompt} labels={labels} />}

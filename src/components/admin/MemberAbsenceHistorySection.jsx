@@ -43,11 +43,16 @@ export function absenceEditError(draft, period, periods, L, today) {
 /**
  * [고치기] 창 — 시작일 · 끝난 날 · 휴직 사유. 모양은 같은 페이지 기록 창(`adm-shell` + 칸 `FormField` · `DateInput` · `Select`).
  * [저장]은 변경 사유 창(§3.1-C «사유»와 같은 창)을 이 창 위에 띄운다 — 사유를 넣어 저장하면 둘 다 닫힌다.
+ * 휴직 사유 칸은 구성원 창 «휴직 사유»와 같은 규칙(§3.2.1 «필수 여부» · «고른 뒤 안내») — 휴가 애드온을 켠 회사는 비면 저장을 막는다.
  */
-function AbsenceEditModal({ period, periods, labels, reasonLabels, reasonKeys, reasonNone, today, onNext, onClose }) {
+function AbsenceEditModal({
+  period, periods, labels, reasonLabels, reasonKeys, reasonNone, reasonRequired, reasonRequiredText, reasonHint, today, onNext, onClose,
+}) {
   const L = labels;
   const [draft, setDraft] = useState({ start: period.start, end: period.end || '', reason: period.reason || '' });
   const error = absenceEditError(draft, period, periods, L, today);
+  const reasonMissing = Boolean(reasonRequired) && !draft.reason;
+  const blocked = Boolean(error) || reasonMissing;
   const maxEnd = dayBefore(today);
   return (
     <ModalShell
@@ -61,8 +66,8 @@ function AbsenceEditModal({ period, periods, labels, reasonLabels, reasonKeys, r
       footer={
         <>
           <Button variant="secondary" onClick={onClose} data-testid="member-absence-edit-cancel">{L.cancel}</Button>
-          <Button variant="primary" disabled={Boolean(error)}
-            onClick={() => !error && onNext({ start: draft.start, end: draft.end, reason: draft.reason || null })}
+          <Button variant="primary" disabled={blocked}
+            onClick={() => !blocked && onNext({ start: draft.start, end: draft.end, reason: draft.reason || null })}
             data-testid="member-absence-edit-save">{L.save}</Button>
         </>
       }
@@ -77,7 +82,9 @@ function AbsenceEditModal({ period, periods, labels, reasonLabels, reasonKeys, r
           <DateInput className="admin-emp-input" aria-label={L.end} value={draft.end} max={maxEnd}
             onChange={(v) => setDraft((d) => ({ ...d, end: v }))} data-testid="member-absence-edit-end" />
         </FormField>
-        <FormField className="admin-emp-field" labelClassName="admin-emp-field-label" label={L.reason}>
+        <FormField className="admin-emp-field" labelClassName="admin-emp-field-label" label={L.reason} required={Boolean(reasonRequired)}
+          error={reasonMissing ? reasonRequiredText : undefined} errorTestId="member-absence-edit-reason-error"
+          hint={reasonHint?.(draft.reason)}>
           <Select className="admin-emp-input" aria-label={L.reason} value={draft.reason}
             onChange={(e) => setDraft((d) => ({ ...d, reason: e.target.value }))} data-testid="member-absence-edit-reason">
             <option value="">{reasonNone ?? ''}</option>
@@ -107,10 +114,13 @@ function AbsenceEditModal({ period, periods, labels, reasonLabels, reasonKeys, r
  *   onSave: (memberId: string, period: object, next: object, reason: string) => Promise<Array>,
  *   onRemove: (memberId: string, period: object, reason: string) => Promise<Array>, labels: object }} props.absences
  * @param {(prompt: object) => import('react').ReactNode} props.renderReason 변경 사유 창을 그린다(구성원 창의 창 그대로)
+ * @param {boolean} [props.reasonRequired] 휴가 애드온이 켜진 회사 — [고치기]의 휴직 사유가 필수(비면 `reasonRequiredText` · 저장 막음)
+ * @param {(reason: string) => string|undefined} [props.reasonHint] 휴직 사유 칸 아래 한 줄(고른 사유의 출근율 안내)
  * @param {string|null} [props.reloadKey] 패널 [저장]으로 재직 상태 · 휴직 칸이 바뀌면 달라지는 값 — 바뀌면 다시 읽는다(처음 null → 값은 빼고)
  */
 export default function MemberAbsenceHistorySection({
-  memberId, absences, reasonLabels, reasonKeys = [], reasonNone, today, canEdit = true, renderReason, reloadKey = null,
+  memberId, absences, reasonLabels, reasonKeys = [], reasonNone, reasonRequired = false, reasonRequiredText, reasonHint,
+  today, canEdit = true, renderReason, reloadKey = null,
 }) {
   const L = absences?.labels || {};
   const [state, setState] = useState({ status: 'loading', periods: [] });
@@ -244,6 +254,9 @@ export default function MemberAbsenceHistorySection({
           reasonLabels={reasonLabels}
           reasonKeys={reasonKeys}
           reasonNone={reasonNone}
+          reasonRequired={reasonRequired}
+          reasonRequiredText={reasonRequiredText}
+          reasonHint={reasonHint}
           today={today}
           onClose={() => setEditing(null)}
           onNext={(next) =>
