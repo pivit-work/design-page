@@ -9437,6 +9437,7 @@ function EmployeesEditPanel({
               onSaveRecord={canEdit ? hrRecordHandlers?.onSaveRecord : undefined}
               onDeleteRecord={canEdit ? hrRecordHandlers?.onDeleteRecord : undefined}
               onUploadDocument={canEdit ? hrRecordHandlers?.onUploadDocument : undefined}
+              checkDocumentFile={hrRecordHandlers?.checkDocumentFile}
               onDownloadDocument={hrRecordHandlers?.onDownloadDocument}
               onSaveSession={canEdit ? hrRecordHandlers?.onSaveSession : undefined}
             />
@@ -9489,6 +9490,7 @@ function EmployeesEditPanel({
             onSaveRecord={canEdit ? hrRecordHandlers?.onSaveRecord : undefined}
             onDeleteRecord={canEdit ? hrRecordHandlers?.onDeleteRecord : undefined}
             onUploadDocument={canEdit ? hrRecordHandlers?.onUploadDocument : undefined}
+            checkDocumentFile={hrRecordHandlers?.checkDocumentFile}
             onDownloadDocument={hrRecordHandlers?.onDownloadDocument}
             onClose={() => setHrOpen(false)}
           />

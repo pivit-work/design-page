@@ -1252,7 +1252,9 @@ export function HrProfileModal({
   onSaveRecord, onDeleteRecord,
   // 인사서류 — `onUploadDocument(memberId, { docType, file })` · `onDownloadDocument(memberId, doc)`.
   // 지우기는 onDeleteRecord(memberId, 'documents', id).
-  onUploadDocument, onDownloadDocument,
+  // `checkDocumentFile(file) => string | null` — 고르는 순간 앱이 파일을 본다(크기 한도 등). 글을 돌려주면 그 파일은
+  // 잡지 않고 칸 아래 그 글을 띄운다(pivit-work PW-3323). 없으면 고른 파일을 그대로 잡는다(종전).
+  onUploadDocument, onDownloadDocument, checkDocumentFile,
   // 퇴사가 확정돼 법정 보존분을 따로 보관한 사람인가 (PW-1429). 참이면 옮긴 칸(인적 사항·계약·급여·계좌·학력)
   // 자리에 입력창 대신 «따로 보관 중» 한 줄을 둔다. 값은 이미 원래 자리에 없다.
   archived = false,
@@ -1712,6 +1714,7 @@ export function HrProfileModal({
               emptyText={L.hrDocumentsEmpty || '첨부된 서류가 없습니다.'}
               labels={L}
               onUpload={onUploadDocument ? (arg) => Promise.resolve(onUploadDocument(row?.id, arg)).then(reload) : undefined}
+              checkFile={checkDocumentFile}
               onDownload={onDownloadDocument ? (doc) => onDownloadDocument(row?.id, doc) : undefined}
               onDelete={recordHandlers('documents').onDelete}
               confirmDelete={confirmDelete}
@@ -1797,6 +1800,8 @@ export function HrProfileInline({
   onLoadBenefits, onSaveBenefits, confirmDelete,
   onRevealNationalId, nationalIdEnabled = true, onRevealBankAccount,
   onSaveRecord, onDeleteRecord, onUploadDocument, onDownloadDocument, onSaveSession,
+  /* 고른 인사서류를 앱이 먼저 본다(`HrProfileModal` 의 checkDocumentFile 과 같은 꼴 · pivit-work PW-3323) */
+  checkDocumentFile,
   archived = false,
   // 옮긴 기록을 3년이 지나 파기했나 — `labels.hrArchivedNote` 도 파기 문구로 온다 (pivit-work PW-4139)
   archivedPurged = false,
@@ -2398,6 +2403,7 @@ export function HrProfileInline({
         onUpload={editable && onUploadDocument
           ? (arg) => { setRecPending((prev) => ({ ...prev, documents: pendingSave(prev.documents, null, arg) })); return Promise.resolve(); }
           : undefined}
+        checkFile={checkDocumentFile}
         onDownload={onDownloadDocument ? (doc) => onDownloadDocument(memberId, doc) : undefined}
         onDelete={recordProps('documents').onDelete}
         confirmDelete={recordProps('documents').confirmDelete}
@@ -2838,6 +2844,8 @@ function HrRecordListSection({
  */
 function HrDocumentsSection({
   title, items, docTypeOptions, emptyText, onUpload, onDownload, onDelete, confirmDelete, labels,
+  /* (file) => 막는 글 | null — 글이 오면 그 파일을 잡지 않고 칸 아래 오류 줄에 띄운다(pivit-work PW-3323) */
+  checkFile,
 }) {
   const L = labels || {};
   const [docType, setDocType] = useState('');
@@ -2861,6 +2869,17 @@ function HrDocumentsSection({
     } finally {
       setBusy(false);
     }
+  };
+  const pick = (picked) => {
+    const refused = picked && checkFile ? checkFile(picked) : null;
+    if (refused) {
+      setError(refused);
+      setFile(null);
+      setInputKey((k) => k + 1);
+      return;
+    }
+    setError('');
+    setFile(picked);
   };
   const upload = async () => {
     const ok = await run(() => onUpload({ docType, file }));
@@ -2924,14 +2943,14 @@ function HrDocumentsSection({
                   accept=".pdf,.jpg,.jpeg,.png,.webp"
                   inputTestId="hr-documents-file"
                   testId="hr-documents-drop"
-                  onFileChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                  onFileChange={(e) => pick(e.target.files?.[0] ?? null)}
                   onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
                   onDragLeave={() => setDragging(false)}
                   onDrop={(e) => {
                     e.preventDefault();
                     setDragging(false);
                     const dropped = e.dataTransfer?.files?.[0];
-                    if (dropped) setFile(dropped);
+                    if (dropped) pick(dropped);
                   }}
                 />
               </div>
