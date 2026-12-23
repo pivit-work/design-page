@@ -156,10 +156,19 @@ export default function MemberAbsenceHistorySection({
   }, [hasPending, periods]);
 
   /** 변경 사유 창 — 보내는 동안 잠그고(`pending`), 실패하면 창을 연 채 안내(`error`) · 줄이 바뀐 실패면 목록도 다시 읽는다 */
-  const ask = ({ period, after, extra, send }) => {
+  const ask = ({ period, after, reasonAfter, extra, send }) => {
+    const before = absenceRange(period);
+    const reasonChanged = reasonAfter !== undefined && (reasonAfter || null) !== (period.reason || null);
+    const reasonText = (key) => (key ? reasonLabels?.[key] ?? '' : null);
     const base = {
       seq: Date.now(),
-      changes: [{ field: 'absencePeriod', label: L.historyField, before: absenceRange(period), after }],
+      // 변경 이력에 남는 줄과 같다 — 사유만 바꾸면 앞뒤가 같은 기간 줄을 두지 않는다
+      changes: [
+        ...(after !== before || !reasonChanged ? [{ field: 'absencePeriod', label: L.historyField, before, after }] : []),
+        ...(reasonChanged
+          ? [{ field: 'leaveOfAbsenceReason', label: L.reason, before: reasonText(period.reason), after: reasonText(reasonAfter) }]
+          : []),
+      ],
       extra,
       onCancel: () => setPrompt(null),
     };
@@ -263,6 +272,7 @@ export default function MemberAbsenceHistorySection({
             ask({
               period: editing,
               after: absenceRange(next),
+              reasonAfter: next.reason,
               send: (reason) => absences.onSave(memberId, editing, next, reason),
             })
           }
