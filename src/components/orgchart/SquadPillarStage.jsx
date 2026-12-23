@@ -818,11 +818,12 @@ export default function SquadPillarStage({
   // 종전에는 배율을 한 번에 바꾸고 무대 전체 가운데로 되돌려, 보던 자리를 잃었다. 잇달아 누르면 가던 목표에서 한 칸 더 간다
   const zoomBtn = useRef(null);
   const zoomAtView = (dir) => {
+    if (tilt.current?.finish) flushSync(tilt.current.finish);
+    const z = zNowRef.current; // 위에서 각이 바뀌면 «맞춤» 배율도 바뀐다 — 그린 뒤의 배율로 셈한다
     const el = scrollRef.current; const svg = svgRef.current;
     const going = zoomBtn.current && zoomBtn.current.id === flyRef.current ? zoomBtn.current.to : z;
     const to = Math.min(PILLAR_ZOOM_MAX, Math.max(PILLAR_ZOOM_MIN, going + dir * 0.1));
     if (!el || !svg) { setZoomCentered(to); return; }
-    if (tilt.current?.finish) flushSync(tilt.current.finish);
     const vb = svg.viewBox.baseVal;
     const a = svg.getBoundingClientRect(); const b = el.getBoundingClientRect();
     if (!vb || vb.width <= 0 || a.width <= 0) { setZoomCentered(to); return; }
