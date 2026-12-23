@@ -559,7 +559,7 @@
 }
 .admin-activity-time {
   font-family: var(--font-family-body);
-  font-size: 10px;
+  font-size: var(--font-size-text-xs);
   color: var(--text-secondary);
   /* PW-3801 — 지난 7일 줄은 «MM-DD HH:mm» 이 붙는다. Pretendard 10px 로 가장 넓은 날짜·시각이 약 59px 라
      56px 에선 날짜와 시각 사이에서 두 줄로 꺾였다. 줄마다 폭이 같아야 배지가 한 줄로 선다(폭 고정 · 꺾지 않음) */
@@ -1159,7 +1159,7 @@
 .admin-emp-edit-head { max-width: 100%; }
 .admin-emp-edit-head > .admin-emp-sort { min-width: 0; }
 .admin-emp-sort .admin-emp-edit-head { flex-wrap: wrap; row-gap: 0; }
-.admin-emp-edit-head-mark { font-size: 11px; font-weight: 500; color: var(--text-tertiary); }
+.admin-emp-edit-head-mark { font-size: var(--font-size-text-xs); font-weight: 500; color: var(--text-tertiary); }
 .admin-emp-edit-fill-trigger {
   display: inline-flex;
   align-items: center;
@@ -1562,24 +1562,17 @@
   gap: 7px;
   color: var(--text-brand-tertiary);
 }
-.admin-emp-unassigned-list { display: flex; flex-direction: column; gap: 8px; }
+.admin-emp-unassigned-list { display: flex; flex-direction: column; }
 .admin-emp-unassigned-row {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: var(--radius-md, 10px);
-  border: 1px solid var(--border-primary);
-  background: var(--bg-quaternary);
   position: relative;
-  transition: border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.admin-emp-unassigned-row:hover {
-  border-color: var(--bg-brand-solid);
-  box-shadow: 0 8px 20px rgba(10, 13, 18, 0.06);
-}
+.admin-emp-unassigned-row + .admin-emp-unassigned-row { border-top: 1px solid var(--border-secondary); }
 /* 줄 전체가 구성원 상세를 연다(admin-spec §7.1-A «소속 미지정 탭은 나» · PW-3451) — 손 모양 · 올림 배경 */
-.admin-emp-unassigned-row.is-clickable { cursor: pointer; transition: border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), background 0.15s cubic-bezier(0.16, 1, 0.3, 1); }
+.admin-emp-unassigned-row.is-clickable { cursor: pointer; transition: background 0.15s cubic-bezier(0.16, 1, 0.3, 1); }
 .admin-emp-unassigned-row.is-clickable:hover { background: var(--row-hover-bg); }
 .admin-emp-unassigned-row.is-clickable:focus-visible { outline: 2px solid var(--bg-brand-solid); outline-offset: 2px; }
 .admin-emp-unassigned-info { flex: 1; min-width: 0; }
@@ -2194,8 +2187,7 @@
   position: relative;
   overflow: hidden;
   background: var(--bg-quaternary);
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-lg, 12px);
+  border-radius: var(--radius-2xl);
   padding: 16px 16px 14px;
   transition: border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }

@@ -22,12 +22,15 @@ import Tooltip from './Tooltip.jsx';
  * @param {keyof TONES} [tone] 뜻을 바로 고른다
  * @param {string} [status] 상태값으로 고른다 — 뜻은 `STATUS_TONE` 표가 정한다
  * @param {string} [className] 그 딱지의 생김새 클래스(+ 화면이 덧붙이는 것)
+ * @param {'badge'|'text'} [look='badge'] 표의 상태 칸 · 목록 줄처럼 줄마다 서는 상태는 `text` — 바탕 없이 색 글자만
+ *   (디자이너 `.evts-status` · `.evcb-status`). 분류 · AI · 역할 표시와 드물고 놓치면 안 되는 상태는 기본 딱지로 둔다
  * @param {'span'|'div'|string} [as] 감싸는 태그. 줄을 차지해야 하는 자리만 `div`
  */
 export default function StatusBadge({
   tone,
   status,
   className = '',
+  look = 'badge',
   as: Tag = 'span',
   title,
   children,
@@ -37,7 +40,7 @@ export default function StatusBadge({
   const toneClass = resolved && Object.prototype.hasOwnProperty.call(TONES, resolved)
     ? `dp-badge--tone-${resolved}`
     : '';
-  const classes = ['dp-badge', toneClass, className].filter(Boolean).join(' ');
+  const classes = ['dp-badge', toneClass, look === 'text' ? 'dp-badge--look-text' : '', className].filter(Boolean).join(' ');
   // 설명(`title`)은 브라우저 기본 말풍선이 아니라 0.3초 뒤 뜨는 공용 말풍선으로 (PW-1123)
   return (
     <Tooltip content={title} wrap={false}>

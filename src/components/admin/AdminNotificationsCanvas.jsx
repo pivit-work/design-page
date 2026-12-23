@@ -741,7 +741,7 @@ function RuleRow({ rule, labels, formatCooldown, onEdit, onToggle, baseUrl, busy
         </div>
       </div>
       <span className="admin-notif-rule-cooldown">{formatCooldown(rule.cooldown)}</span>
-      <Button variant="secondary" size="sm" className="admin-notif-btn" onClick={(e) => { focusReturn.remember(e.currentTarget.closest('[data-row-key]')); onEdit(rule); }} data-testid="edit-rule-btn">
+      <Button variant="ghost" size="sm" className="admin-notif-btn" onClick={(e) => { focusReturn.remember(e.currentTarget.closest('[data-row-key]')); onEdit(rule); }} data-testid="edit-rule-btn">
         {readOnly ? labels.viewBtn : labels.editBtn}
       </Button>
     </div>

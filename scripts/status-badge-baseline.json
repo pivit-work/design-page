@@ -1922,6 +1922,15 @@
       "line-height": "18px",
       "white-space": "nowrap",
       "flex": "none"
+    },
+    "status-badge.css|.dp-badge.dp-badge.dp-badge--look-text": {
+      "border-radius": "0",
+      "padding": "0",
+      "font-size": "14px",
+      "font-weight": "600",
+      "background": "none",
+      "line-height": "var(--line-height-text-sm)",
+      "border": "0"
     }
   },
   "variants": {
@@ -2725,7 +2734,7 @@
       "background": "rgba(20, 24, 31, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
       "color": "#858b95"
     },
-  "admin-kit.css|.admin-emp-absence-row .admin-pill.dp-badge--tone-neutral": {
+    "admin-kit.css|.admin-emp-absence-row .admin-pill.dp-badge--tone-neutral": {
       "background": "rgba(20, 24, 31, 0.03) / 어두운 화면 rgba(255, 255, 255, 0.07)",
       "color": "#858b95"
     },
@@ -2878,6 +2887,24 @@
     "status-badge.css|.sq-cards-group-chip.is-pickable.is-unset .sq-cards-group-chip-unset": {
       "font-weight": "700",
       "color": "#21a67a / 어두운 화면 #e1fef2"
+    },
+    "status-badge.css|.dp-badge.dp-badge.dp-badge--look-text": {
+      "border-radius": "0",
+      "padding": "0",
+      "font-size": "14px",
+      "font-weight": "600",
+      "background": "none",
+      "line-height": "var(--line-height-text-sm)",
+      "border": "0"
+    },
+    "status-badge.css|.dp-badge--look-text.admin-emp-status.is-active": {
+      "color": "#10774d / 어두운 화면 #96f9d2"
+    },
+    "status-badge.css|.dp-badge--look-text.admin-emp-invite-badge.is-accepted": {
+      "color": "#10774d / 어두운 화면 #96f9d2"
+    },
+    "status-badge.css|.dp-badge--look-text.admin-emp-invite-badge.is-scheduled": {
+      "color": "#10774d / 어두운 화면 #96f9d2"
     }
   }
 }

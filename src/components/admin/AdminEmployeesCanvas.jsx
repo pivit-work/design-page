@@ -944,7 +944,7 @@ function StatusBadge({ status, labels }) {
   const known = ['active', 'probation', 'on_leave', 'terminated', 'pending', 'other'];
   const cls = known.includes(status) ? status.replace('_', '-') : 'other';
   const label = labels.status[status] || labels.status.other;
-  return <DpStatusBadge className={`admin-emp-status is-${cls}`}>{label}</DpStatusBadge>;
+  return <DpStatusBadge look="text" className={`admin-emp-status is-${cls}`}>{label}</DpStatusBadge>;
 }
 
 /**
@@ -1939,7 +1939,7 @@ function InvitesTab({
                   </div>
                 </div>
                 <div className="admin-emp-row-right">
-                  <DpStatusBadge className={`admin-emp-invite-badge is-${inv.status}`}>{statusLabel(inv.status)}</DpStatusBadge>
+                  <DpStatusBadge look="text" className={`admin-emp-invite-badge is-${inv.status}`}>{statusLabel(inv.status)}</DpStatusBadge>
                   {/* [PW-1312] 예약 초대 — «대기중» 옆에 예정 시각. 보내지 못했으면 경고색 «발송 실패» */}
                   {inv.status === 'pending' && inv.scheduledLabel && (
                     <DpStatusBadge

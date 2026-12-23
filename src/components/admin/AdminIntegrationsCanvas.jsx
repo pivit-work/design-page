@@ -258,7 +258,7 @@ const STATUS_TONE = { connected: 'success', connecting: 'warning', error: 'dange
 
 function StatusBadge({ status, labels }) {
   return (
-    <DpStatusBadge className="admin-pill" tone={STATUS_TONE[status] ?? 'neutral'} data-status={status}>
+    <DpStatusBadge look="text" className="admin-pill" tone={STATUS_TONE[status] ?? 'neutral'} data-status={status}>
       {labels.status[status] ?? status}
     </DpStatusBadge>
   );

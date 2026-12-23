@@ -2450,7 +2450,7 @@ function AppointmentHistoryView({
                     <RosterTable.Cell>
                       {/* «수정» 줄(유형 없음)은 발령 유형 자리가 배지 없는 «—» 하나다 (org-snapshot-spec §6-3 R6 · 시안 admin-app.jsx «r.kind === "correction"») */}
                       {rec.typeKey ? (
-                        <StatusBadge className={`admin-snap-type-badge is-${TYPE_TONE[rec.typeKey] ?? 'gray'}`}>
+                        <StatusBadge look="text" className={`admin-snap-type-badge is-${TYPE_TONE[rec.typeKey] ?? 'gray'}`}>
                           {labels.typeLabels[rec.typeKey] ?? rec.typeKey}
                         </StatusBadge>
                       ) : (
