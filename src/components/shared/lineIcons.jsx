@@ -887,6 +887,14 @@ export function MicGlyph(props) {
   );
 }
 
+export function HeyPvBackGlyph(props) {
+  return (
+    <LineSvg viewBox="0 0 12 20" width={12} height={20} strokeWidth={2.2} {...props}>
+      <path d="M9.5 2 2 10l7.5 8" />
+    </LineSvg>
+  );
+}
+
 /**
  * 자판 — Hey, PV 첫 화면과 대화 화면의 [글자로 묻기]가 함께 쓴다(pivit-work PW-3428).
  * 시연판 그림 그대로 26×20 틀이라 `width`·`height` 를 따로 준다.

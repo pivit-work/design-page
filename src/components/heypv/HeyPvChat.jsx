@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Button from '../shared/Button.jsx';
-import { KeyboardGlyph, MicGlyph } from '../shared/lineIcons.jsx';
+import { HeyPvBackGlyph, KeyboardGlyph, MicGlyph } from '../shared/lineIcons.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
 
 /**
@@ -68,14 +68,6 @@ const SUB = {
   color: 'var(--text-secondary)',
   wordBreak: 'keep-all',
 };
-
-function BackIcon() {
-  return (
-    <svg width="10" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M9.5 2 2 10l7.5 8" />
-    </svg>
-  );
-}
 
 const WAVE_BARS = [10, 22, 34, 18, 40, 26, 14, 30, 20, 36, 16, 24];
 
@@ -332,7 +324,7 @@ export default function HeyPvChat({
       <header style={{ display: 'flex', alignItems: 'center', padding: 'var(--spacing-md) var(--spacing-md) 0', minHeight: 56 }}>
         <Button variant="ghost" aria-label={labels.backAria} onClick={onBack}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-sm)', fontWeight: 700 }}>
-            <BackIcon />
+            <HeyPvBackGlyph width={10} height={18} />
             {labels.back}
           </span>
         </Button>

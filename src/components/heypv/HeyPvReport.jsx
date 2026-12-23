@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import MemberAiButton from '../oneonone/MemberAiButton.jsx';
 import Button from '../shared/Button.jsx';
+import { HeyPvBackGlyph } from '../shared/lineIcons.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import Spinner from '../shared/Spinner.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
@@ -186,7 +187,7 @@ export default function HeyPvReport({
       <header style={{ display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', minHeight: 56, padding: 'var(--spacing-md) var(--spacing-md) 0' }}>
         <span ref={backRef} style={{ justifySelf: 'start' }}>
           <Button variant="ghost" aria-label={labels.back} onClick={onClose}>
-            <svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9.5 2 2 10l7.5 8" /></svg>
+            <HeyPvBackGlyph />
           </Button>
         </span>
         <h1 style={{ margin: 0, fontSize: 'var(--font-size-text-md)', fontWeight: 700 }}>{title}</h1>
