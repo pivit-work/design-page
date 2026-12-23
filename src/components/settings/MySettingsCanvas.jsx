@@ -1996,12 +1996,14 @@ export default function MySettingsCanvas({
    * `languageSaving` 이면 칸을 막고 칸 아래에 `labels.profile.languageSaving`(«저장 중…»),
    * 아니고 `languageNoteShown` 이면 `labels.profile.languageNote` 한 줄. 안 주면 예전처럼 draft 의 `locale`.
    * `languageLoading` 이면 고르기 칸 자리에 같은 높이의 자리 막대만 — 열린 언어인지 모르는 동안 «준비 중»으로 보이지 않게(§4).
+   * `timezoneLoading` 은 옆 타임존 칸의 같은 막대 — 저장된 시간대를 모르는 동안 기본값을 그 사람 값처럼 보이지 않게.
    */
   languageValue,
   onLanguageChange,
   languageSaving = false,
   languageNoteShown = false,
   languageLoading = false,
+  timezoneLoading = false,
   photos = [],
   activePhotoId = null,
   maxPhotos = 5,
@@ -2184,7 +2186,11 @@ export default function MySettingsCanvas({
     setInvalidTimes((prev) => (prev[key] === !valid ? prev : { ...prev, [key]: !valid }));
   const hasInvalidTime = Object.values(invalidTimes).some(Boolean);
 
-  const timezoneField = (
+  const timezoneField = timezoneLoading ? (
+    <Field label={labels.profile.timezone}>
+      <SkeletonList count={1} height={42} aria-label={labels.profile.timezone} data-testid="profile-timezone-loading" />
+    </Field>
+  ) : (
     <Field label={labels.profile.timezone}>
       <Select
         className="admin-emp-input"
@@ -2211,7 +2217,7 @@ export default function MySettingsCanvas({
     : null;
   const languageField = languageLoading ? (
     <Field label={labels.profile.language}>
-      <SkeletonList count={1} height={42} data-testid="profile-language-loading" />
+      <SkeletonList count={1} height={42} aria-label={labels.profile.language} data-testid="profile-language-loading" />
     </Field>
   ) : (
     <Field label={labels.profile.language}>
