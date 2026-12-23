@@ -189,6 +189,8 @@ export default function BillingSeatAddCanvas({
   onEditBillingInfo,
   /** 처음 계산을 못 받은 까닭(서버 업무 거절 문구) — 실패 안내 둘째 줄. 없으면 제목만. */
   loadFailReason = '',
+  /** 지금은 좌석을 추가할 수 없는 때(갱신일이 지났고 입금 전)의 까닭 — 판 대신 안내 한 줄. 고장이 아니라 [다시 불러오기]가 없다 (pivit-work PW-4175). */
+  closedReason = '',
   labels: providedLabels,
 }) {
   const labels = { ...DEFAULT_LABELS, ...(providedLabels || {}) };
@@ -222,7 +224,9 @@ export default function BillingSeatAddCanvas({
        {labels.backToOverview}</button>
       <BillingPageHead title={labels.pageTitle} />
 
-      {loadFailed && !quote ? (
+      {closedReason && !quote ? (
+        <BillingNotice tone="info" icon={<InfoGlyph size={16} />} testId="billing-seat-add-closed" role="status" title={closedReason} />
+      ) : loadFailed && !quote ? (
         <BillingNotice
           tone="bad"
           icon={<AlertCircleGlyph size={16} />}
