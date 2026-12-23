@@ -558,7 +558,7 @@ export default function BillingHistoryCanvas({
       // 청구번호(굵게) + 그 밑 한 줄 청구 사유 딱지 (무엇에 대한 청구인지 식별 — PW-324)
       render: (inv) => {
         const rk = reasonKey(inv);
-        const badge = <StatusBadge className="ono-done-badge bill-hist-badge" tone={REASON_TONE[rk]}>{labels.billingReasons[rk]}</StatusBadge>;
+        const badge = <StatusBadge look="text" className="ono-done-badge bill-hist-badge" tone={REASON_TONE[rk]}>{labels.billingReasons[rk]}</StatusBadge>;
         return (
           <div style={CELL_STACK_STYLE}>
             <span style={NO_NUM_STYLE}>{inv.invoice_no}</span>
@@ -666,7 +666,7 @@ export default function BillingHistoryCanvas({
           !fullyRefunded && {
             key: 'status',
             text: statusLabel,
-            node: <StatusBadge className="ono-done-badge bill-hist-badge" tone={tone}>{statusLabel}</StatusBadge>,
+            node: <StatusBadge look="text" className="ono-done-badge bill-hist-badge" tone={tone}>{statusLabel}</StatusBadge>,
           },
           ...refunds.map((r, i) => refundBadgeItem(r, labels, i)),
           approval && {

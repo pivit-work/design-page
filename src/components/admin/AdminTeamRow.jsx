@@ -51,7 +51,7 @@ export default function AdminTeamRow({ row, labels, baseUrl = '', renderAvatar }
         </Cell>
         <Cell><span className="admin-team-dept">{row.dept}</span></Cell>
         <Cell colSpan={3}><span className="admin-team-pending">{row.inactiveLabel ?? labels.invitePending}</span></Cell>
-        <Cell><StatusBadge className="admin-pill is-inactive">{labels.inactiveStatus}</StatusBadge></Cell>
+        <Cell><StatusBadge look="text" className="admin-pill is-inactive">{labels.inactiveStatus}</StatusBadge></Cell>
       </Row>
     );
   }
@@ -109,7 +109,7 @@ export default function AdminTeamRow({ row, labels, baseUrl = '', renderAvatar }
           )
           : <span className="admin-team-empty-cell">{labels.emptyCell ?? ''}</span>}
       </Cell>
-      <Cell><StatusBadge className="admin-pill is-active">{labels.activeStatus}</StatusBadge></Cell>
+      <Cell><StatusBadge look="text" className="admin-pill is-active">{labels.activeStatus}</StatusBadge></Cell>
     </Row>
   );
 }

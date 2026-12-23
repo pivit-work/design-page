@@ -110,12 +110,12 @@ function ActionRow({ item, labels, onToggle, renderDeadlineEditor, renderKrPicke
         {/* 어느 자리에서 나온 할 일인지 — 회의 / 1on1 / OKR (기획 §4 «출처 배지 항상»). */}
         <span className="ai-cell" data-cell="source">
           {item.sourceLabel && (
-            <StatusBadge className="ai-badge is-low" data-source-badge="">{item.sourceLabel}</StatusBadge>
+            <StatusBadge look="text" className="ai-badge is-low" data-source-badge="">{item.sourceLabel}</StatusBadge>
           )}
         </span>
         <span className="ai-cell" data-cell="priority">
           {item.priorityLabel && (
-            <StatusBadge className={`ai-badge is-${item.priorityTone || 'low'}`}>{item.priorityLabel}</StatusBadge>
+            <StatusBadge look={item.priorityTone === 'high' ? 'badge' : 'text'} className={`ai-badge is-${item.priorityTone === 'high' ? 'high' : 'low'}`}>{item.priorityLabel}</StatusBadge>
           )}
         </span>
 

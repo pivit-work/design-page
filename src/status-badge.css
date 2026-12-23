@@ -2100,3 +2100,22 @@ button.dp-chip {
   font-size: 12px; line-height: 18px; font-weight: 600; white-space: nowrap;
   background: var(--oe-bg); color: var(--oe-fg);
 }
+
+/* ══ 상태 글자 — `<StatusBadge look="text">` ═════════════════════════════════
+ * 줄마다 서는 상태는 바탕 · 테두리 없이 색 글자만. 값은 디자이너 표 상태 글자(`.evts-status` · `.evcb-status`, eval-cycle.css) 그대로다.
+ * 색은 위 뜻→색 표를 따른다. 모양 클래스가 클래스 둘로 적힌 것(`.admin-pill.is-active`)도 있어 `.dp-badge` 를 겹쳐 적는다. */
+.dp-badge.dp-badge.dp-badge--look-text {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  font-weight: 600;
+}
+/* 구성원 재직 · 초대 상태의 초록은 밝은 바탕에 맞춘 고정 색이라, 바탕을 걷으면 어두운 화면에서 묻힌다 — 밝기에 따라 바뀌는 같은 초록으로 쓴다. */
+.dp-badge--look-text.admin-emp-status.is-active,
+.dp-badge--look-text.admin-emp-invite-badge.is-accepted,
+.dp-badge--look-text.admin-emp-invite-badge.is-scheduled {
+  color: var(--utility-brand-700);
+}

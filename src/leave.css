@@ -282,8 +282,7 @@
   display: flex;
   flex-direction: column;
   padding: var(--spacing-2xl) var(--spacing-3xl);
-  border: 1px solid var(--border-secondary);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-2xl);
   background: var(--bg-quaternary);
   min-width: 0;
 }
@@ -644,7 +643,7 @@
 .lv-ms { padding: var(--spacing-3xl) 0 var(--spacing-md); border-top: 1px solid var(--border-secondary); }
 .lv-ms:first-child { border-top: 0; padding-top: 0; }
 .lv-ms-head { display: flex; align-items: baseline; gap: calc(var(--spacing-md) + var(--spacing-xxs)); margin-bottom: var(--spacing-sm); }
-.lv-ms-title { margin: 0; font-size: 18px; line-height: 26px; font-weight: 700; color: var(--text-primary); white-space: nowrap; }
+.lv-ms-title { margin: 0; font-size: 20px; line-height: 30px; font-weight: 700; color: var(--text-primary); white-space: nowrap; }
 .lv-ms-sum { min-width: 0; font-size: 13px; line-height: 20px; color: var(--text-subtle); }
 .lv-ms-sp { flex: 1; }
 .lv-ms-lead { font-size: 13px; line-height: 20px; color: var(--text-secondary); margin-bottom: var(--spacing-xs); }
@@ -978,7 +977,7 @@ div.dp-field.lv-bal-fr > .dp-field-hint { font-size: 12px; line-height: 18px; co
 /* 오른쪽 패널 — 폭 440(기획서 RequestDetail · PlanConfirmPanel) · 제목 18 · 오른쪽 위 닫기(✕) */
 .pw-side-panel.lv-pnl { width: 440px; }
 .lv-pnl-head { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-md); padding-right: calc(var(--spacing-5xl) + var(--spacing-md)); }
-.lv-pnl-title { margin: 0; font-size: 18px; line-height: 28px; font-weight: 700; color: var(--text-primary); overflow-wrap: anywhere; }
+.lv-pnl-title { margin: 0; font-size: 20px; line-height: 30px; font-weight: 700; color: var(--text-primary); overflow-wrap: anywhere; }
 .lv-pnl-badges { display: flex; flex-wrap: wrap; gap: var(--spacing-sm); }
 /* 두 단 줄 — 칸 이름 옅게 · 값 진하게 */
 .lv-kv { margin: 0; display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: var(--spacing-xl); row-gap: var(--spacing-md); align-items: baseline; }

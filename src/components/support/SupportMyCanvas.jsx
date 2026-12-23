@@ -1,5 +1,7 @@
 import Button from '../shared/Button.jsx';
 import Chip from '../shared/Chip.jsx';
+import LoadMoreButton from '../shared/LoadMoreButton.jsx';
+import useShowMore from '../shared/useShowMore.js';
 import EmptyState from '../shared/EmptyState.jsx';
 import Icon from '../shared/Icon.jsx';
 import { SkeletonList } from '../shared/Skeleton.jsx';
@@ -50,7 +52,7 @@ function Star({ filled, baseUrl, size = 28 }) {
  *   selectionDenied 주소·알림이 가리킨 문의를 볼 수 없다(남의 문의 등) — 오른쪽에 «접근 권한» 에러 카드(labels.forbidden).
  *                  문의가 0건이어도 둘로 나눈 화면을 그리고 왼쪽 목록 칸에 빈 목록 안내를 둔다(pivit-work PW-2483)
  *   nav             머리 안 제목·안내 아래에 놓을 탭 줄(보통 SupportTopNav) — PW-2687
- *   labels         { heading, listTitle, needsReply, empty, emptyAction, loadError, retry, selectPrompt, forbidden,
+ *   labels         { heading, listTitle, listMore, needsReply, empty, emptyAction, loadError, retry, selectPrompt, forbidden,
  *                    metaCategory, metaAssignee, metaCreated, metaReopened, threadError,
  *                    replyPlaceholder, replySend, replyHint, resolveYes, resolveNo, resolvePrompt,
  *                    ratingTitle, ratingStars: string[5], ratingSubmit, ratingThanks }
@@ -86,6 +88,7 @@ export default function SupportMyCanvas({
   labels = {},
   nav,
 }) {
+  const rows = useShowMore(tickets, tickets.findIndex((t) => t.id === selectedId));
   const canSend = reply.trim().length > 0 && !replySending;
   const sendReply = () => {
     if (canSend) onReplySend?.();
@@ -153,7 +156,7 @@ export default function SupportMyCanvas({
               </div>
               {tickets.length === 0 && <div className="sup-list-empty">{renderEmpty('md')}</div>}
               <ul className="sup-list-rows">
-                {tickets.map((t) => (
+                {rows.shown.map((t) => (
                   <li key={t.id}>
                     <button
                       type="button"
@@ -185,6 +188,7 @@ export default function SupportMyCanvas({
                   </li>
                 ))}
               </ul>
+              {rows.hasMore && <LoadMoreButton label={labels.listMore ?? '더 보기'} onClick={rows.showMore} testId="support-list-more" />}
             </section>
 
             {/* ── 오른쪽: 상세 ── */}

@@ -126,14 +126,14 @@ export function BillingCheckoutSteps({ steps = [], current = 0, help }) {
 
 
 /**
- * 결제 화면 한 장의 뼈대 — 왼쪽에서 시작하는 세로 줄. 줄 사이 16(`Stack gap xl` — 판 ↔ 판 · 띠 ↔ 판).
+ * 결제 화면 한 장의 뼈대 — 왼쪽에서 시작하는 세로 줄. 줄 사이 24(`Stack gap 3xl` — 판 ↔ 판 · 띠 ↔ 판).
  * @param {object} props
  * @param {number} props.width 본문 최대 폭(BILLING_PAGE_WIDTH)
  * @param {string} [props.testId]
  */
 export function BillingPage({ width, testId, children }) {
   return (
-    <Stack gap="xl" testId={testId} style={{ width: '100%', maxWidth: width, minWidth: 0 }}>
+    <Stack gap="3xl" testId={testId} style={{ width: '100%', maxWidth: width, minWidth: 0 }}>
       {children}
     </Stack>
   );

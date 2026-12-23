@@ -95,7 +95,7 @@ function LeaveHistoryModal({ requests, labels, onClose, onOpenOverview }) {
               key: 'status',
               header: L.colStatus,
               width: 124,
-              render: (r) => <StatusBadge className="admin-pill" tone={r.statusTone || 'neutral'}>{r.statusLabel}</StatusBadge>,
+              render: (r) => <StatusBadge look="text" className="admin-pill" tone={r.statusTone || 'neutral'}>{r.statusLabel}</StatusBadge>,
             },
             { key: 'approver', header: L.colApprover, width: 220, render: (r) => r.approver || '—' },
           ]}

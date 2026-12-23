@@ -32,13 +32,16 @@ export function NoticeLines({ lines, tone = 'default', divided = false, testId }
   return (
     <ul style={divided ? DIVIDED_LIST_STYLE : LIST_STYLE} data-testid={testId} data-tone={tone} data-divided={divided || undefined}>
       {shown.map((line, i) => (
-        <li key={i} className={divided ? `${lineClass} dp-frame-notice-divided` : lineClass} style={FRAME_TEXT_WRAP}>
+        <li key={i} className={divided ? `${lineClass} dp-frame-notice-divided` : lineClass} style={LINE_STYLE}>
           {line}
         </li>
       ))}
     </ul>
   );
 }
+
+/** 글줄은 720 에서 꺾는다 — 넓은 판에서 한 줄이 끝까지 늘어나지 않게(디자이너 평가 문항지 폭 720). */
+const LINE_STYLE = { ...FRAME_TEXT_WRAP, maxWidth: 720 };
 
 /**
  * 줄 사이 4(`--spacing-xs`) — 한 안내의 문장끼리라 디자이너 설명 줄 하나의 줄 간격(20)에 가깝게 붙인다.

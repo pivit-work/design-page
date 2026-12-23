@@ -8,7 +8,7 @@ import Button from '../shared/Button.jsx';
  *
  * 부양가족(가족 정보)과 학력·경력·자격증·증명서 첨부(조직 정보)가 같은 부품을 쓴다. 디자이너가 내 설정을
  * 직접 그린 적은 없어서, 디자이너가 그린 1:1 일정 추가 창의 «구성원 줄»·«칸 제목 + 입력»과 1:1 기록의
- * «작은 칩» 값을 따랐다. 점선 추가 줄·입력 묶음의 연초록 바탕·실패 안내 상자는 개발이 정한 것이라
+ * «작은 칩» 값을 따랐다. 입력 묶음의 연초록 바탕·실패 안내 상자는 개발이 정한 것이라
  * 디자이너 검수 대상이다(design-review). 모양은 settings.css 의 `msc-rec-*`.
  */
 
@@ -69,13 +69,13 @@ export function RecordIconButton({ label, onClick, danger = false, disabled = fa
   );
 }
 
-/** 카드 폭 점선 추가 줄 */
+/** 목록 아래 [○○ 추가] 버튼 — 왼쪽에 놓는다 */
 export function RecordAddRow({ onClick, testId, children }) {
   return (
-    <button type="button" className="msc-rec-add" onClick={onClick} data-testid={testId}>
+    <Button variant="ghost" size="sm" className="msc-rec-add" onClick={onClick} data-testid={testId}>
       <PlusGlyph size={16} />
       {children}
-    </button>
+    </Button>
   );
 }
 

@@ -5,8 +5,8 @@ import { NoticeLines } from './NoticeLines.jsx';
  * 페이지 머리 틀 (PW-3139) — 화면 맨 위 제목 · 설명 · 오른쪽 버튼 자리. 왼쪽 정렬로 시작한다. 스타일시트: okr.css · timeline.css.
  *
  * 값:
- *   - 제목 24/32 굵게 `--fg-primary` — 디자이너 흰 판 제목(`.okr-h-label`). 카드 본문이 정한 크기(24/32)와 같은 디자이너 클래스.
- *     디자이너 페이지 제목(`.tab-nav` · `.manager-tabs` 30/38)은 탭을 겸한 제목이라 쓰지 않았다(design-review).
+ *   - 제목 30/38 굵게 `--fg-primary` — 디자이너 페이지 제목(타임라인 `.tl-page-title` · 스니핏 `.snippet-title` · 원온원 `.ono-title`).
+ *     휴대폰 폭(768 이하)은 24/32(frames.css `.dp-frame-page-title`).
  *   - 설명 14/20 — 안내 줄 틀의 «흐림»(`NoticeLines tone="muted"` = 디자이너 일정 창 부제 `.tl-event-modal-subtitle` 의 크기 · 굵기에 설명 글 색 `--text-secondary`).
  *     문장마다 한 줄. 제목 ↔ 설명 4(`--spacing-xs` — 안내 줄 사이와 같게).
  *   - 제목 ↔ 버튼 12(`--spacing-lg`) · 버튼끼리 8 — 디자이너 페이지 머리에 버튼이 없어 개발이 정했다(design-review).
@@ -22,7 +22,7 @@ import { NoticeLines } from './NoticeLines.jsx';
  */
 export function PageHead({ title, titleAside, description, actions, testId }) {
   const heading = (
-    <h1 className="okr-h-label" style={TITLE_STYLE} title={title}>
+    <h1 className="okr-h-label dp-frame-page-title" style={TITLE_STYLE} title={title}>
       {title}
     </h1>
   );

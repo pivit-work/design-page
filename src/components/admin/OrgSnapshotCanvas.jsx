@@ -2075,7 +2075,7 @@ function HistoryChangesTable({ changes, labels }) {
   );
 }
 
-/** 조직 스냅샷 › 발령 이력 표 높이 — 넘치면 판 안에서 스크롤하고 머리 줄은 붙어 있다(PW-3134 · 945줄이 페이지를 4만 px 로 늘였다). 시안 `.sn-hscroll` */
+/** 발령 이력 표 높이(조직 스냅샷 · 구성원 설정) — 넘치면 판 안에서 스크롤하고 머리 줄은 붙어 있다(PW-3134 · 945줄이 페이지를 4만 px 로 늘였다). 시안 `.sn-hscroll` */
 const HISTORY_TABLE_MAX_HEIGHT = 620;
 /** 앱이 넘기는 승인 딱지 뜻 → 딱지 색 클래스 */
 const APPROVAL_BADGE_TONE = { amber: 'amber', red: 'red' };
@@ -2380,7 +2380,7 @@ function AppointmentHistoryView({
             error ? null : <EmptyState size="lg" description={labels.historyEmpty} />
           ) : (
           <div className={framed ? 'admin-snap-hist-tablebox' : 'admin-snap-hist-tablewrap'}>
-            <RosterTable tableClassName="admin-snap-table" {...(framed ? { scroll: 'both', maxHeight: HISTORY_TABLE_MAX_HEIGHT } : {})}>
+            <RosterTable tableClassName="admin-snap-table" scroll="both" maxHeight={HISTORY_TABLE_MAX_HEIGHT}>
               <RosterTable.Head>
                   <RosterTable.HeadCell>{labels.historyDate}</RosterTable.HeadCell>
                   <RosterTable.HeadCell>{labels.historyTarget}</RosterTable.HeadCell>
@@ -2450,7 +2450,7 @@ function AppointmentHistoryView({
                     <RosterTable.Cell>
                       {/* «수정» 줄(유형 없음)은 발령 유형 자리가 배지 없는 «—» 하나다 (org-snapshot-spec §6-3 R6 · 시안 admin-app.jsx «r.kind === "correction"») */}
                       {rec.typeKey ? (
-                        <StatusBadge className={`admin-snap-type-badge is-${TYPE_TONE[rec.typeKey] ?? 'gray'}`}>
+                        <StatusBadge look="text" className={`admin-snap-type-badge is-${TYPE_TONE[rec.typeKey] ?? 'gray'}`}>
                           {labels.typeLabels[rec.typeKey] ?? rec.typeKey}
                         </StatusBadge>
                       ) : (

@@ -1197,7 +1197,7 @@ function FamilyTab({ family, today, labels, saveState, onSave, onAddDependent, o
                   tag={editing ? <RecordChip brand>{L.editing}</RecordChip> : null}
                   sub={editing ? null : (d.dateOfBirth || L.dobEmpty)}
                   badge={editing ? null : (
-                    <StatusBadge className={`msc-vis-badge is-${d.isDependent ? 'green' : 'muted'}`}>
+                    <StatusBadge look="text" className={`msc-vis-badge is-${d.isDependent ? 'green' : 'muted'}`}>
                       {d.isDependent ? L.isDependent : L.notDependent}
                     </StatusBadge>
                   )}
@@ -1614,8 +1614,8 @@ function OrgTab({ org, labels, onAdd, onUpdate, onDelete, onUpload, onDownload, 
               {Object.entries(L.docTypeOptions).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </Select>
           </RecordField>
-          {/* 파일 고르기 창을 여는 것은 숨긴 input — 점선 줄은 그 이름표다 */}
-          <label className="msc-rec-add">
+          {/* 파일 고르기 창을 여는 것은 숨긴 input — 버튼 모양은 그 이름표다 */}
+          <label className="dp-btn dp-btn--ghost dp-btn--sm msc-rec-add">
             <PaperclipGlyph size={16} />
             {L.attach}
             <input type="file" accept=".pdf,image/*" style={{ display: 'none' }} data-testid="document-file-input"
@@ -1840,7 +1840,7 @@ function HistoryTab({
                     <span className="msc-notif-label" style={{ display: 'inline' }}>
                       {h.itemLabel ? `${h.label} · ${h.itemLabel}` : h.label}
                     </span>
-                    <StatusBadge className={`msc-hist-badge ${h.actor && h.actor.isSelf ? 'is-self' : 'is-hr'}`}
+                    <StatusBadge look={h.actor && h.actor.isSelf ? 'text' : 'badge'} className={`msc-hist-badge ${h.actor && h.actor.isSelf ? '' : 'is-hr'}`}
                       data-testid={`history-actor-${h.id}`}>
                       {h.actor && h.actor.isSelf ? L.byMe : L.byHr}
                     </StatusBadge>
@@ -3011,6 +3011,7 @@ export default function MySettingsCanvas({
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3 }}>
                             <span className="msc-intg-name">{intg.name}</span>
                             <StatusBadge
+                              look="text"
                               className={`msc-intg-badge${intg.statusTone === 'success' ? '' : ' is-muted'}`}
                               data-testid={`company-integration-status-${intg.id}`}
                             >
@@ -3055,24 +3056,24 @@ export default function MySettingsCanvas({
                               회사 연결 여부를 모르는 조회 전·실패와 회사 미연결 카드는 넘기는 쪽이 notLinked 를 끈다 */}
                           {intg.accountLink
                             ? (intg.linkedAccounts || []).length > 0 ? (
-                                <StatusBadge className="msc-intg-badge">{labels.integrations.linked}</StatusBadge>
+                                <StatusBadge look="text" className="msc-intg-badge">{labels.integrations.linked}</StatusBadge>
                               ) : intg.notLinked && (
-                                <StatusBadge className="msc-intg-badge is-muted" data-testid={`integration-not-linked-${intg.id}`}>
+                                <StatusBadge look="text" className="msc-intg-badge is-muted" data-testid={`integration-not-linked-${intg.id}`}>
                                   {labels.integrations.notLinked}
                                 </StatusBadge>
                               )
                             : intg.connected && intg.reconnectRequired ? (
-                                <StatusBadge tone="danger" className="msc-intg-badge is-danger" data-testid={`integration-status-error-${intg.id}`}>
+                                <StatusBadge look="text" tone="danger" className="msc-intg-badge is-danger" data-testid={`integration-status-error-${intg.id}`}>
                                   {labels.integrations.statusError}
                                 </StatusBadge>
                               ) : intg.connected && (
-                                <StatusBadge className="msc-intg-badge">{labels.integrations.connected}</StatusBadge>
+                                <StatusBadge look="text" className="msc-intg-badge">{labels.integrations.connected}</StatusBadge>
                               )}
                           {intg.comingSoon && (
-                            <StatusBadge className="msc-intg-badge is-muted">{labels.integrations.comingSoon}</StatusBadge>
+                            <StatusBadge look="text" className="msc-intg-badge is-muted">{labels.integrations.comingSoon}</StatusBadge>
                           )}
                           {intg.managedByOrg && (
-                            <StatusBadge className="msc-intg-badge is-muted">{labels.integrations.managedByOrg}</StatusBadge>
+                            <StatusBadge look="text" className="msc-intg-badge is-muted">{labels.integrations.managedByOrg}</StatusBadge>
                           )}
                         </div>
                         <p className="msc-intg-desc">{intg.desc}</p>
@@ -3177,7 +3178,7 @@ export default function MySettingsCanvas({
                               {acc.sub && <span className="msc-intg-account-sub">{acc.sub}</span>}
                             </div>
                             {acc.auto && (
-                              <StatusBadge className="msc-intg-badge is-muted">{labels.integrations.autoLinked}</StatusBadge>
+                              <StatusBadge look="text" className="msc-intg-badge is-muted">{labels.integrations.autoLinked}</StatusBadge>
                             )}
                             <Button
                               variant="danger-ghost"
@@ -3647,7 +3648,7 @@ export function VisibilitySettingsContent({ labels, visibilityGroups = [], visib
                           {item.sub && <div className="msc-notif-sub">{item.sub}</div>}
                         </div>
                         {group.locked ? (
-                          <StatusBadge className={`msc-vis-badge is-${group.tone || 'brand'}`}>{group.badgeLabel}</StatusBadge>
+                          <StatusBadge look="text" className={`msc-vis-badge is-${group.tone || 'brand'}`}>{group.badgeLabel}</StatusBadge>
                         ) : (
                           <Switch
                             checked={Boolean(item.on)}

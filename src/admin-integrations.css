@@ -221,8 +221,8 @@
 .intg-catalog-logo { width: 28px; height: 28px; color: var(--text-tertiary); }
 .intg-catalog-logo img { width: 18px; height: 18px; }
 .intg-catalog-group { font-size: 12px; font-weight: 700; color: var(--text-primary); }
-.intg-catalog-group-desc { margin-left: 8px; font-size: 11px; color: var(--text-secondary); }
-.intg-catalog-muted { font-size: 11px; font-weight: 600; color: var(--text-secondary); }
+.intg-catalog-group-desc { margin-left: var(--spacing-md); font-size: var(--font-size-text-xs); color: var(--text-secondary); }
+.intg-catalog-muted { font-size: var(--font-size-text-xs); font-weight: 600; color: var(--text-secondary); }
 /* 꺼진 줄은 흐리게 — 단 «활성화» 버튼 칸은 그대로(잠긴 버튼처럼 보이면 안 된다) */
 .intg-catalog-table .rt-row.intg-row-off td:not(:last-child) { opacity: 0.6; }
 .intg-empty .intg-btn { margin-top: var(--spacing-xs); }

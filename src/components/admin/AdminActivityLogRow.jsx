@@ -15,7 +15,7 @@ export default function AdminActivityLogRow({ log, logTypes }) {
   return (
     <div className="admin-activity-row">
       <span className="admin-activity-time">{log.time}</span>
-      <StatusBadge className={`admin-activity-tag is-${typeKey}`}>{typeLabel}</StatusBadge>
+      <StatusBadge look="text" className={`admin-activity-tag is-${typeKey}`}>{typeLabel}</StatusBadge>
       <div className="admin-activity-body">
         <span className={`admin-activity-actor${log.isSystem ? ' is-system' : ''}`}>
           {log.actor}

@@ -16,6 +16,7 @@ import SidePanelShell from '../shared/SidePanelShell.jsx';
 import Tabs from '../shared/Tabs.jsx';
 import Button from '../shared/Button.jsx';
 import LoadMoreButton from '../shared/LoadMoreButton.jsx';
+import useShowMore from '../shared/useShowMore.js';
 import { AdminButton, AdminNotice } from './kit/CsvImportParts.jsx';
 import Switch from '../shared/Switch.jsx';
 import {
@@ -944,7 +945,7 @@ function StatusBadge({ status, labels }) {
   const known = ['active', 'probation', 'on_leave', 'terminated', 'pending', 'other'];
   const cls = known.includes(status) ? status.replace('_', '-') : 'other';
   const label = labels.status[status] || labels.status.other;
-  return <DpStatusBadge className={`admin-emp-status is-${cls}`}>{label}</DpStatusBadge>;
+  return <DpStatusBadge look="text" className={`admin-emp-status is-${cls}`}>{label}</DpStatusBadge>;
 }
 
 /**
@@ -1429,6 +1430,8 @@ function UnassignedTab({
   const gapCount = gapUnits.length + (ceoGapIds.length > 0 ? 1 : 0);
   // 배너는 손볼 것이 있을 때만 뜬다(admin-spec §3.3 · PW-874) — 늘 떠 있으면 다 고친 뒤에도 경고로 읽힌다.
   const needsAttention = noOrg.length > 0 || gapCount > 0;
+  const noOrgRows = useShowMore(noOrg);
+  const gapRows = useShowMore(gapUnits);
 
   return (
     <div className="admin-emp-unassigned">
@@ -1451,7 +1454,7 @@ function UnassignedTab({
           <div className="admin-emp-unassigned-empty is-ok"><IconCheck size={16} />{labels.unassigned.noOrgEmpty}</div>
         ) : (
           <div className="admin-emp-unassigned-list">
-            {noOrg.map((m) => (
+            {noOrgRows.shown.map((m) => (
               <div
                 key={m.id}
                 className={`admin-emp-unassigned-row${onOpenMember ? ' is-clickable' : ''}`}
@@ -1475,9 +1478,9 @@ function UnassignedTab({
                     읽기만 하는 사람(어드민이 아닌 대표 · pivit-work PW-3583)에게 눌리는데 저장되지 않는 버튼이 서던 자리. */}
                 {(onChangeAffiliations || onAssignOrgUnit) && !isEditOff(m) && (
                 <div className="admin-emp-unassigned-action">
-                  <button type="button" className="admin-emp-btn is-primary is-sm" onClick={() => setPickerFor(pickerFor === m.id ? null : m.id)}>
+                  <Button variant="ghost" size="sm" onClick={() => { setPickerFor(pickerFor === m.id ? null : m.id); }}>
                     <IconPlus size={13} />{labels.unassigned.assignOrg}
-                  </button>
+                  </Button>
                   {pickerFor === m.id && (
                     // 소속은 계층이다 — 평면 목록이면 하위 조직이 어느 본부 밑인지,
                     // 동명이팀 중 어느 쪽인지 알 수 없다(PW-112, §5-A).
@@ -1531,6 +1534,7 @@ function UnassignedTab({
                 )}
               </div>
             ))}
+            {noOrgRows.hasMore && <LoadMoreButton label={labels.unassigned.more ?? '더 보기'} onClick={noOrgRows.showMore} testId="unassigned-more" />}
           </div>
         )}
       </Card>
@@ -1590,7 +1594,7 @@ function UnassignedTab({
                 )}
               </div>
             )}
-            {gapUnits.map((g) => {
+            {gapRows.shown.map((g) => {
               const entry = findOrgEntry(orgTree, g.unitId);
               return (
                 <div key={g.unitId} className="admin-emp-unassigned-row" data-testid="leader-gap-unit">
@@ -1612,21 +1616,22 @@ function UnassignedTab({
                   {onGoAssignLeader && (
                     <div className="admin-emp-unassigned-action">
                       <Tooltip content={goOrgUnitsBlockedTip || undefined}>
-                        <button
-                          type="button"
-                          className="admin-emp-btn is-primary is-sm"
+                        <Button
+                          variant="ghost"
+                          size="sm"
                           disabled={Boolean(goOrgUnitsBlockedTip)}
                           data-testid="leader-gap-go"
                           onClick={() => onGoAssignLeader(g.unitId)}
                         >
                           {labels.unassigned.leaderGapAction}
-                        </button>
+                        </Button>
                       </Tooltip>
                     </div>
                   )}
                 </div>
               );
             })}
+            {gapRows.hasMore && <LoadMoreButton label={labels.unassigned.more ?? '더 보기'} onClick={gapRows.showMore} testId="leader-gap-more" />}
           </div>
         )}
         <div className="admin-emp-team-note">{labels.unassigned.teamNote}</div>
@@ -1939,7 +1944,7 @@ function InvitesTab({
                   </div>
                 </div>
                 <div className="admin-emp-row-right">
-                  <DpStatusBadge className={`admin-emp-invite-badge is-${inv.status}`}>{statusLabel(inv.status)}</DpStatusBadge>
+                  <DpStatusBadge look="text" className={`admin-emp-invite-badge is-${inv.status}`}>{statusLabel(inv.status)}</DpStatusBadge>
                   {/* [PW-1312] 예약 초대 — «대기중» 옆에 예정 시각. 보내지 못했으면 경고색 «발송 실패» */}
                   {inv.status === 'pending' && inv.scheduledLabel && (
                     <DpStatusBadge
