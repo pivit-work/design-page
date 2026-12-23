@@ -63,6 +63,8 @@ const DEFAULT_LABELS = {
     initial: '첫 결제',
     rebill: '정기결제',
     seat_increment: '좌석 추가(일할)',
+    // 갱신 청구서보다 늘어난 좌석의 12개월분 (pivit-work PW-4175)
+    new_period_seats: '새 기간 좌석 추가',
     plan_change: '요금제 변경(차액)',
     // «전자결재 · 휴가 패키지»를 산 날의 일할 결제 (pivit-work PW-2782 · history «청구 사유 «애드온 구매»» 행)
     addon_purchase: '애드온 구매(일할)',
@@ -188,6 +190,7 @@ const REASON_TONE = {
   initial: 'neutral',
   rebill: 'neutral',
   seat_increment: 'warning',
+  new_period_seats: 'warning',
   plan_change: 'warning',
   addon_purchase: 'warning',
 };
