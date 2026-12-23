@@ -1239,7 +1239,7 @@ const AI_REPORT_FAIL_LABEL = {
 };
 
 export function AiReportSection({ value, L, icons, baseUrl, readOnly = false }) {
-  const { text, sourceLabel, edited = false, maxLength, busy = false, failure = null, onGenerate, onSave, locked = false, range = '' } = value;
+  const { text, sourceLabel, edited = false, maxLength, busy = false, failure = null, onGenerate, onSave, locked = false, range = '', askOverwrite = false } = value;
   const title = range ? <>{L.aiReportTitle} <MadeRange>{range}</MadeRange></> : L.aiReportTitle;
   const [draft, setDraft] = useState(text ?? '');
   useAiDraftLifecycle('oneonone_member_report', value.generatedAt ? [{
@@ -1248,7 +1248,8 @@ export function AiReportSection({ value, L, icons, baseUrl, readOnly = false }) 
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveFailed, setSaveFailed] = useState('');
-  const [confirming, setConfirming] = useState(false);
+  // askOverwrite: 편집 밖 [재생성]으로 열렸다 — 고친 글을 덮을지 묻는 상자부터 보인다.
+  const [confirming, setConfirming] = useState(askOverwrite);
   // 생성·재생성·저장으로 서버 글이 바뀌면 입력란을 그 글로 맞춘다 (렌더 중 맞춤 — effect 로 하면 한 번 더 그린다).
   const [syncedText, setSyncedText] = useState(text ?? '');
   if ((text ?? '') !== syncedText) {
