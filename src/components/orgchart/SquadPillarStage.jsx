@@ -697,6 +697,10 @@ export default function SquadPillarStage({
   const orbit = useRef(null);
   const flight = useRef(null);
   const recenter = useRef(true);
+  // «맞춤» 뒤 사람이 확대 · 끌기 · 다가가기로 그림을 옮겼나 — 보는 방식을 바꿀 때 «맞춤» 그대로인지 가린다(PW-4151). 누르기만 한 것 · 기울기 · 정면 · 창 접힘은 아니다
+  const moved = useRef(false);
+  const foldGive = useRef({}); // 정면에서 창이 접힐 때 덜 되돌린 길이(pillarFoldShift) — 그림을 옮기면 잊는다
+  const markMoved = useCallback(() => { moved.current = true; foldGive.current = {}; }, []);
   // 카메라가 그림 끝까지 다가가도록 그림 둘레에 붙이는 빈 여백(px) — 없으면 null(가운데 맞춤 그대로)
   const [slack, setSlack] = useState(null);
   // «맞춤»이 비워 둘 위쪽 — 무대 위에 떠 있는 살펴보기 칩 · 확대 단추 줄의 아래 끝. 안 비우면 맨 위 판의 LEAD 이름표와 기둥이 그 줄에 덮여
@@ -780,7 +784,7 @@ export default function SquadPillarStage({
     // 최저 배율에 걸려 그림이 판을 넘치는 큰 조직은 위부터 보인다 — 가운데로 두면 떠 있는 줄 몫으로 비운 위 여백이 밀려 나가 이름표가 다시 덮인다(PW-3864)
     if (!holdY.current) el.scrollTop = barsClear && barsH ? 0 : (el.scrollHeight - el.clientHeight) / 2;
   });
-  const setZoomCentered = (v) => { flyRef.current++; recenter.current = true; setSlack(null); setBarsClear(true); resetHold(); setZoom(v); };
+  const setZoomCentered = (v) => { flyRef.current++; recenter.current = true; moved.current = false; foldGive.current = {}; setSlack(null); setBarsClear(true); resetHold(); setZoom(v); };
 
   // ── 창(머리 · 탭 줄)이 접히고 펴져도 무대 그림은 화면 제자리 · 배율 그대로 (pivit-work PW-3314 · 기획 §5.1) ──
   // 판 높이가 바뀌면 «맞춤» 배율이 따라 바뀌므로, 창이 움직이기 직전 지금 배율로 묶는다(멈춘 뒤에도 다시 맞추지 않는다).
@@ -820,6 +824,7 @@ export default function SquadPillarStage({
     hideCard();
     const id = ++flyRef.current;
     zoomBtn.current = { id, to };
+    markMoved();
     recenter.current = false;
     // 화면 가운데가 가리키는 그림 자리(그림 왼쪽 위에서 잰 viewBox 길이) — 보이는 그림으로 잰다
     const zDom = a.width / vb.width;
@@ -849,7 +854,6 @@ export default function SquadPillarStage({
     return () => window.removeEventListener(ORG_CHROME_SHIFT_EVENT, onShift);
   }, []);
   const holdY = useRef(0);
-  const foldGive = useRef({ id: -1, v: 0 }); // 정면에서 접힐 때 덜 되돌린 길이
   // 집는 중(휠 · 트랙패드 집기 · pivit-work PW-3726) — 배율을 상태로 넘기지 않고 svg 를 감싼 상자에 이동 · 배율만 덧건 동안. { x, y, k, z, mx, my, timer }
   // 휠마다 상태로 넘기면 무대 전체(큰 조직 요소 12,000개)를 다시 그려 한 프레임에 200ms 가 걸렸다. svg 에 바로 걸면 안의 글자 전부를
   // 다시 배치해(브라우저가 svg 글자를 배율마다 다시 잰다) 여전히 100ms 였다. 3D 캔버스는 svg 의 화면 자리를 읽어 저절로 따라온다.
@@ -875,12 +879,12 @@ export default function SquadPillarStage({
   useHoldInPlace(scrollRef, (dy) => {
     const s = svgRef.current;
     if (!s) return;
-    // 정면이면 맨 아래 판 이름이 접히며 올라온 무대 아래 끝에 잘리지 않는 데까지만 되돌린다(PW-3639). 그 뒤 휠 · 끌기로 옮겼으면 덜 되돌린 길이는 잊는다
+    // 정면이면 맨 아래 판 이름이 접히며 올라온 무대 아래 끝에 잘리지 않는 데까지만 되돌린다(PW-3639). 그 뒤 그림을 옮겼으면 덜 되돌린 길이는 잊는다
     if (front) {
-      const a = s.getBoundingClientRect(); const b = scrollRef.current.getBoundingClientRect(); const g = foldGive.current;
+      const a = s.getBoundingClientRect(); const b = scrollRef.current.getBoundingClientRect();
       const bottom = Math.min(b.bottom, window.innerHeight);
-      const r = pillarFoldShift(dy, { picBottom: a.bottom, picH: a.height, viewBottom: bottom, viewH: bottom - b.top - barsHRef.current }, g.id === flyRef.current ? g.v : 0);
-      foldGive.current = { id: flyRef.current, v: r.give };
+      const r = pillarFoldShift(dy, { picBottom: a.bottom, picH: a.height, viewBottom: bottom, viewH: bottom - b.top - barsHRef.current }, foldGive.current);
+      foldGive.current = r;
       dy = r.dy;
       if (!dy) return;
     }
@@ -910,6 +914,7 @@ export default function SquadPillarStage({
     });
     flight.current = null;
     recenter.current = true;
+    moved.current = false;
     setSlack(null);
     setBarsClear(true);
     setView(side); setPlatesUp(side); setPlaying(false);
@@ -1011,6 +1016,7 @@ export default function SquadPillarStage({
     const el = scrollRef.current; const svg = svgRef.current;
     if (!el || !svg) { then?.(); return; }
     const id = ++flyRef.current;
+    markMoved();
     const m = 90;
     const pad = withDock ? 364 : 0;
     const target = Math.max(PILLAR_ZOOM_MIN, Math.min(maxZ, (el.clientWidth - pad - m * 2) / Math.max(1, wx1 - wx0), (el.clientHeight - m * 2) / Math.max(1, wy1 - wy0)));
@@ -1063,7 +1069,7 @@ export default function SquadPillarStage({
       if (u < 1) requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
-  }, [z, VB, applyFlyScroll]);
+  }, [z, VB, applyFlyScroll, markMoved]);
 
   const tokenTopOnScreen = (tk) => { const qq = at(tk, view); return proj.iso(qq.x, qq.y, qq.z + tk.h / 2); };
   const selectPerson = (pid) => {
@@ -1324,6 +1330,7 @@ export default function SquadPillarStage({
       p.k = next / p.z;
       p.mx = e.clientX; p.my = e.clientY;
       recenter.current = false;
+      moved.current = true;
       zRef.current = next; // 그리기 전에 휠이 또 와도 이어서 센다
       drawPinch(p);
       clearTimeout(p.timer);
@@ -1339,7 +1346,7 @@ export default function SquadPillarStage({
     enabled: dropOn, dim, scrollRef, svgRef, model, squads, proj, vb: VB, canAssignSquad: assign?.canAssignSquad,
     onHold: () => { flyRef.current++; },
     onPick: (x, y) => { releaseHold(x, y); recenter.current = false; hideCard(); setHov(null); setSel(null); armLift(null); },
-    onMoveStage: () => { recenter.current = false; },
+    onMoveStage: () => { recenter.current = false; markMoved(); },
   });
   const carry = dropOn ? drop.carry : null;
 
@@ -1379,7 +1386,7 @@ export default function SquadPillarStage({
     plateIdOf: (nodeId) => plateIds.get(nodeId) ?? null,
     tokenOf: editTokenOf, agentOf: editAgentOf,
     onPick: (x, y) => { releaseHold(x, y); recenter.current = false; hideCard(); setHov(null); setSel(null); armLift(null); },
-    onMoveStage: () => { recenter.current = false; },
+    onMoveStage: () => { recenter.current = false; markMoved(); },
   });
   const shape = editOn ? shaping.carry : null;
   // 집는 순간 판마다 가른다 — 놓을 수 있는 판(윗면 초록) · 판 머리 · 아래 가장자리 띠
@@ -1507,10 +1514,14 @@ export default function SquadPillarStage({
     const from = projRef.current;
     const up0 = from.up || 0;
     stopTilt();
+    const fitted = !moved.current;
+    if (fitted) setZoomCentered(null);
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setAngle({ yaw, pitch, up }); return; }
     const el = scrollRef.current; const svg = svgRef.current;
     let axis = null;
-    if (el && svg) {
+    // «맞춤» 자리 그대로면(배율 · 자리를 건드리지 않음) 축을 붙들지 않고 새 각의 «맞춤» 자리로 간다 — 3D 의 가운데를 붙들면
+    // 최저 배율에 걸린 큰 조직에서 [2D] 그림이 아래로 밀린 채 남아 위 줄 판과 LEAD 이름표가 무대 위로 잘렸다(pivit-work PW-4151)
+    if (el && svg && !fitted) {
       const sr = svg.getBoundingClientRect(); const er = el.getBoundingClientRect();
       const cx = er.left + er.width / 2; const cy = er.top + er.height / 2; const s = sr.width / VB.w;
       axis = { cx, cy, pivot: from.ground(VB.x + (cx - sr.left) / s, VB.y + (cy - sr.top) / s) };
@@ -1521,9 +1532,10 @@ export default function SquadPillarStage({
       const u = Math.min(1, Math.max(0, (now - t0) / PILLAR_TURN_MS));
       const e = easeInOut(u);
       setAngle({ yaw: from.yaw + (yaw - from.yaw) * e, pitch: from.pitch + (pitch - from.pitch) * e, up: up0 + (up - up0) * e });
-      if (u < 1) run.raf = requestAnimationFrame(step); else run.done = true;
+      if (u < 1) run.raf = requestAnimationFrame(step); else if (run.pivot) run.done = true; else stopTilt();
     };
     tilt.current = run;
+    if (fitted) turnEnd.current = () => { stopTilt(); setAngle({ yaw, pitch, up }); }; // 도는 중에 휠 · 누르기가 오면 도착 각으로 끝낸다
     run.raf = requestAnimationFrame(step);
   };
   const turnRef = useRef(turnTo);
@@ -1547,6 +1559,7 @@ export default function SquadPillarStage({
     if (!el || !vb || vb.width <= 0 || a.width <= 0) { flyRef.current++; recenter.current = false; turnTo(yaw, pitch, up); return; }
     hideCard();
     stopTilt();
+    foldGive.current = {};
     const id = ++flyRef.current; // 찾기로 다가가던 카메라와 스크롤을 다투지 않는다
     recenter.current = false;
     const from = projRef.current; const up0 = from.up || 0;
@@ -1601,7 +1614,9 @@ export default function SquadPillarStage({
     const d = drag.current; const el = scrollRef.current;
     if (!d || !el) return;
     if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 4) { d.moved = true; hideCard(); }
+    if (!d.moved) return; // 누르다 조금 흔들린 것은 끌기가 아니다
     recenter.current = false;
+    markMoved();
     el.scrollLeft = d.sl - (e.clientX - d.x);
     el.scrollTop = d.st - (e.clientY - d.y);
   };
@@ -1962,7 +1977,8 @@ export default function SquadPillarStage({
             viewBox={`${VB.x.toFixed(0)} ${VB.y.toFixed(0)} ${VB.w.toFixed(0)} ${VB.h.toFixed(0)}`}
             width={Math.round(VB.w * z)}
             height={Math.round(VB.h * z)}
-            style={slack ? { margin: `${slack.t}px ${slack.r}px ${slack.b}px ${slack.l}px` } : undefined}
+            /* 넘친 이름표도 보인다 — 정면에서 맨 윗줄 «나» 이름표 위 끝이 그림 틀에 2 ~ 9px 잘렸다(pivit-work PW-3639) */
+            style={{ overflow: 'visible', ...(slack ? { margin: `${slack.t}px ${slack.r}px ${slack.b}px ${slack.l}px` } : null) }}
             data-slack={slack ? 'on' : undefined}
             onMouseOver={onOver}
             onMouseMove={(e) => { if (cardRef.current?.style.display === 'block') moveCard(e); }}
