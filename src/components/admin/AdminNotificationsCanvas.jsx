@@ -404,6 +404,8 @@ function EditRuleModal({ rule, labels, cooldownOptions, formatCondition, formatC
   const [enabled, setEnabled] = useState(rule.enabled);
   // 필수 알림(pivit-work PW-3258) — 다른 칸처럼 [저장]할 때만 반영된다
   const [mandatory, setMandatory] = useState(Boolean(rule.mandatory));
+  // 그 알림에만 있는 켬/끔 한 칸(pivit-work PW-4123 · 하향 평가자에서 빠짐) — 이름 · 설명 · 처음 값은 앱이 넘긴다
+  const [optionOn, setOptionOn] = useState(Boolean(rule.extraOption?.checked));
   const [conditionValues, setConditionValues] = useState(
     rule.conditionValues ? { ...rule.conditionValues } : null,
   );
@@ -476,7 +478,7 @@ function EditRuleModal({ rule, labels, cooldownOptions, formatCondition, formatC
             onClick={async () => {
               // [PW-2079] 부르는 쪽이 확인 창에서 취소하면 `false` 를 돌려준다 — 그때는 창을 닫지 않아
               // 고친 값이 그대로 남는다(admin-spec §6.1-B «취소하면»). 그 밖의 값이면 종전대로 닫는다.
-              const ok = await onSave({ ...rule, enabled: savedEnabled, conditionValues, cooldown, recipients, channels: savedChannels, ...(stageChannels ? { stageChannels } : {}), ...(rule.mandatoryControl === 'open' ? { mandatory } : {}) });
+              const ok = await onSave({ ...rule, enabled: savedEnabled, conditionValues, cooldown, recipients, channels: savedChannels, ...(stageChannels ? { stageChannels } : {}), ...(rule.mandatoryControl === 'open' ? { mandatory } : {}), ...(rule.extraOption ? { extraOption: { ...rule.extraOption, checked: optionOn } } : {}) });
               if (ok !== false) onClose();
             }}
           >
@@ -515,6 +517,17 @@ function EditRuleModal({ rule, labels, cooldownOptions, formatCondition, formatC
             {!savedEnabled && (
               <div className="admin-notif-mandatory-off" data-testid="notif-mandatory-off">{labels.modal.mandatoryOffNote}</div>
             )}
+          </div>
+        )}
+
+        {/* 그 알림에만 있는 켬/끔(pivit-work PW-4123 · admin-spec §6.1 «평가») — 위 «필수 알림»과 같은 상자 · 글씨 · 스위치 */}
+        {rule.extraOption && (
+          <div className="admin-notif-mandatory" data-testid="notif-extra-option">
+            <div className="admin-notif-mandatory-head">
+              <span className="admin-notif-enable-label">{rule.extraOption.label}</span>
+              <Switch checked={optionOn} onChange={setOptionOn} label={rule.extraOption.label} />
+            </div>
+            <div className="admin-notif-mandatory-desc">{rule.extraOption.desc}</div>
           </div>
         )}
         </div>
