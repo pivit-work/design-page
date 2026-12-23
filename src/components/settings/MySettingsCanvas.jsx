@@ -3224,7 +3224,7 @@ export default function MySettingsCanvas({
                                 my-settings-spec §7.2-B «내 구글 캘린더에 넣기»). 둘 다 없으면 종전과 같은 한 줄이다. */}
                             {s.desc || s.note ? (
                               <div>
-                                <span className="msc-intg-sub-label">{s.label}</span>
+                                {s.label && <span className="msc-intg-sub-label">{s.label}</span>}
                                 {(Array.isArray(s.desc) ? s.desc : s.desc ? [s.desc] : []).map((line, i) => (
                                   <div key={i} className="msc-row-sub" data-testid={`integration-sub-desc-${s.key}`}>{line}</div>
                                 ))}
