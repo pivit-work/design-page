@@ -13,6 +13,7 @@ import { isEnterKey } from '../shared/enterKey.js';
 import OkrMemberPicker from './OkrMemberPicker.jsx';
 import OkrProgressBar from './OkrProgressBar.jsx';
 import rowKey from './rowKey.js';
+import restoreLockedRows from './restoreLockedRows.js';
 import stripListMarker from '../shared/stripListMarker.js';
 import Spinner from '../shared/Spinner.jsx';
 
@@ -108,6 +109,9 @@ const DEFAULT_LABELS = {
   generating: '생성 중…',
   generateObjectives: 'AI로 Objective 생성',
   addObjective: 'Objective 추가',
+  // × 버튼의 화면 읽기용 이름
+  removeObjective: 'Objective 삭제',
+  removeKr: 'KR 삭제',
   addFirst: '직접추가',
   objectiveTitlePlaceholder: 'Objective 내용',
   weightPlaceholder: '가중치',
@@ -444,6 +448,9 @@ export default function OkrComposeFullModal({
   // 저장하지 않은 고친 내용이 있는지 바뀔 때마다 알린다 `(dirty) => void` — 닫기 전에 물을지는 소비자가 정한다.
   // 저장에 성공하면 onClose 보다 먼저 false 를 알린다. 안 주면 종전 그대로.
   onDirtyChange,
+  // 지울 수 없는 저장된 줄과 이유 글 `{ objectives: { [id]: 글 }, krs: { [id]: 글 } }` — × 를 비활성으로 두고 옆에 글을 늘 보인다
+  // (pivit-work PW-4103). 이미 뺀 줄이 나중에 막히면 뺀 줄을 제자리에 되돌린다. 안 주면 종전 그대로.
+  removeLocks = null,
 }) {
   const L = { ...DEFAULT_LABELS, ...(labels ?? {}) };
   // AI 실패는 권한 거절·앱이 알린 실패(isForbidden)를 먼저 거르고, 그다음 소비자가 안내로 대신했나(onAiError)를 본다.
@@ -476,6 +483,12 @@ export default function OkrComposeFullModal({
     objectivesRef.current = objectives;
   }, [objectives]);
   const [initialText] = useState(() => draftText(objectives));
+  // 뺀 저장된 줄 — 막힌 줄이 되면 고치던 내용 그대로 되돌리려고 들고 있다(removeLocks).
+  const removedRows = useRef({ objectives: [], krs: [] });
+  useEffect(() => {
+    if (!removeLocks) return;
+    setObjectives((prev) => restoreLockedRows(prev, removedRows.current, removeLocks));
+  }, [removeLocks]);
   const dirty = draftText(objectives) !== initialText;
   const onDirtyChangeRef = useRef(onDirtyChange);
   useEffect(() => { onDirtyChangeRef.current = onDirtyChange; });
@@ -580,12 +593,22 @@ export default function OkrComposeFullModal({
   };
 
   const addObjective = () => setObjectives((p) => [...p, emptyObjective(null, selfId)]);
-  const removeObjective = (key) => setObjectives((p) => p.filter((o) => o.key !== key));
+  const removeObjective = (key) => {
+    const index = objectives.findIndex((o) => o.key === key);
+    const row = objectives[index];
+    if (row?.id) removedRows.current.objectives.push({ row, index });
+    setObjectives((p) => p.filter((o) => o.key !== key));
+  };
   const patchObjective = (key, patch) => setObjectives((p) => p.map((o) => (o.key === key ? { ...o, ...patch } : o)));
   const addKr = (objKey) => setObjectives((p) => p.map((o) => (o.key === objKey ? { ...o, krs: [...o.krs, emptyKr(null, selfId)] } : o)));
-  const removeKr = (objKey, krKey) => setObjectives((p) => p.map((o) => (
-    o.key === objKey ? { ...o, krs: o.krs.filter((k) => k.key !== krKey) } : o
-  )));
+  const removeKr = (objKey, krKey) => {
+    const krs = objectives.find((o) => o.key === objKey)?.krs ?? [];
+    const index = krs.findIndex((k) => k.key === krKey);
+    if (krs[index]?.id) removedRows.current.krs.push({ row: krs[index], index, objKey });
+    setObjectives((p) => p.map((o) => (
+      o.key === objKey ? { ...o, krs: o.krs.filter((k) => k.key !== krKey) } : o
+    )));
+  };
   const patchKr = (objKey, krKey, patch) => setObjectives((p) => p.map((o) => (
     o.key === objKey ? { ...o, krs: o.krs.map((k) => (k.key === krKey ? { ...k, ...patch } : k)) } : o
   )));
@@ -1016,6 +1039,8 @@ export default function OkrComposeFullModal({
             objectives.map((objective) => {
               const krSum = objective.krs.reduce((a, k) => a + (Number(k.weight) || 0), 0);
               const isCollapsed = !!collapsed[objective.key];
+              const objectiveLock = objective.id ? removeLocks?.objectives?.[objective.id] : undefined;
+              const objectiveLockId = `okr-cf-remove-lock-${objective.key}`;
               return (
                 // 시안 17168:17819 — [꺾쇠 44] [본문] [닫기 X 44] 세 칸. 본문은 제목 · 가중치 줄 묶음과 KR 묶음.
                 <div className="okr-cf-objective" key={objective.key}>
@@ -1040,6 +1065,7 @@ export default function OkrComposeFullModal({
                       value={objective.title}
                       onChange={(e) => patchObjective(objective.key, { title: e.target.value })}
                     />
+                    {objectiveLock && <p id={objectiveLockId} className="okr-cf-hint okr-cf-remove-lock">{objectiveLock}</p>}
                   </div>
                   {!isCollapsed && (
                   <div className="okr-cf-obj-meta">
@@ -1086,7 +1112,10 @@ export default function OkrComposeFullModal({
 
                   {!isCollapsed && (
                   <div className="okr-cf-obj-krs">
-                  {objective.krs.map((kr) => (
+                  {objective.krs.map((kr) => {
+                    const krLock = kr.id ? removeLocks?.krs?.[kr.id] : undefined;
+                    const krLockId = `okr-cf-remove-lock-${kr.key}`;
+                    return (
                     // 시안 17168:17832 — [점 24] [본문] [닫기 X 44] 세 칸.
                     <div className={`okr-cf-kr-card${refiningKey === kr.key ? ' is-refining' : ''}`} key={kr.key}>
                       <span className="okr-cf-bullet" />
@@ -1113,6 +1142,7 @@ export default function OkrComposeFullModal({
                             </button>
                           </Tooltip>
                         )}
+                        {krLock && <p id={krLockId} className="okr-cf-hint okr-cf-remove-lock">{krLock}</p>}
                       </div>
                       {refineError?.key === kr.key && (
                         <p className="okr-status-text is-error" role="alert">{refineError.message}</p>
@@ -1310,11 +1340,19 @@ export default function OkrComposeFullModal({
                         </button>
                       </div>
                       </div>
-                      <button disabled={readOnly} type="button" className="okr-cf-x is-box" onClick={() => removeKr(objective.key, kr.key)}>
+                      <button
+                        disabled={readOnly || !!krLock}
+                        type="button"
+                        className="okr-cf-x is-box"
+                        aria-label={L.removeKr}
+                        aria-describedby={krLock ? krLockId : undefined}
+                        onClick={() => removeKr(objective.key, kr.key)}
+                      >
                         <Icon src={icons.xClose} size={24} color="var(--fg-tertiary)" baseUrl={baseUrl} />
                       </button>
                     </div>
-                  ))}
+                    );
+                  })}
 
                   {objective.krs.length > 0 && (
                     // 디자이너 상태 글자(.okr-status-text) — 알약 없이 글자색만. 오른쪽 자리는 .okr-cf-krsum (PW-2219).
@@ -1351,7 +1389,14 @@ export default function OkrComposeFullModal({
                   </div>
                   )}
                   </div>
-                  <button disabled={readOnly} type="button" className="okr-cf-x is-box" onClick={() => removeObjective(objective.key)}>
+                  <button
+                    disabled={readOnly || !!objectiveLock}
+                    type="button"
+                    className="okr-cf-x is-box"
+                    aria-label={L.removeObjective}
+                    aria-describedby={objectiveLock ? objectiveLockId : undefined}
+                    onClick={() => removeObjective(objective.key)}
+                  >
                     <Icon src={icons.xClose} size={24} color="var(--fg-secondary)" baseUrl={baseUrl} />
                   </button>
                 </div>
