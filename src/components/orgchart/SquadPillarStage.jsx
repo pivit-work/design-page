@@ -532,7 +532,7 @@ const Tag = memo(function Tag({ tk, side, name, mine, L, picked, pickFill, flat 
 /** 3D 캔버스가 그리는 동안 이름표의 마우스 받는 자리 — 떠오르는 그림(Tag)과 달리 제자리에 있다. 높이는 이름표 자리 계산의 상자(tagBox), 폭은 Tag 가 그린 폭,
     고른 사람은 더 큰 민트 알약(Tag «picked») 크기. 과부하 20 올림은 Tag 와 같이 평면 그림에서는 없다.
     켜진 이름표는 기둥 꼭대기를 기준으로 커져 아래 끝이 위로 달아난다 — 커지기 전 아래 끝까지 받는다(rest = 커지기 전 배율 ÷ 지금 배율) */
-function TagHit({ tk, side, name, mine, picked, flat = false, rest = 1 }) {
+function TagHit({ tk, side, name, mine, picked, flat = false, rest = 1, shrink = false }) {
   let b = tagBox(tk, side, name, mine);
   if (side === 'squad' && !mine) {
     if (picked) b = { w: textW(name) + 20 + (tk.lead ? 31.5 : 0), top: 29, h: 26 };
@@ -540,6 +540,8 @@ function TagHit({ tk, side, name, mine, picked, flat = false, rest = 1 }) {
   }
   if (!b.lead && !(picked && side === 'squad')) b = { ...b, w: textW(shortName(name), 10) + 2.6 };
   const up = b.top + (tk.a && tk.x.total > PILLAR_OVER && !flat ? 20 : 0);
+  // 마우스를 올려서만 켜진 이름표 — 커지기 전 자리 그대로(커진 몫이 옆 기둥을 덮지 않게)
+  if (shrink) return <rect data-pillar-tag-hit="" x={(-b.w / 2) * rest} y={-up * rest} width={b.w * rest} height={b.h * rest} fill="transparent" />;
   return <rect data-pillar-tag-hit="" x={-b.w / 2} y={-up} width={b.w} height={up - (up - b.h) * Math.min(1, rest)} fill="transparent" />;
 }
 
@@ -2131,16 +2133,22 @@ export default function SquadPillarStage({
                 const mine = view === 'squad' && isMine(t);
                 const on = matcher ? matcher(t) : false;
                 const tagK = on && litPid ? litK : k;
+                // 마우스를 올려 커진 이름표 — 숨어 있던 것은 마우스를 받지 않고, 보이던 것(찾기 · 칩 · 거르기로 켜진 것 포함)은 커지기 전 자리만 받는다.
+                // 지나온 옆 기둥의 이름표가 켜지며 가려던 기둥을 덮어 옆 사람 카드가 남았다(pivit-work PW-3864 12-23). 고른 사람은 올리기 전부터 커져 있다
+                const grown = on && !!hov && t.x.id !== selPid;
+                const isName = !lead && !mine;
+                const wasHidden = grown && !steadyMatch?.(t) && (folded.has(t.key) || (far && isName && !(currentUserId && t.x.id === currentUserId)));
+                const ownHit = solid || grown;
                 return (
                   <g key={t.key} transform={`translate(${sx.toFixed(1)} ${sy.toFixed(1)})`}>
                     <g
                       className={`sq-pillar-tag${lead || mine ? '' : ' is-name'}${on ? ' is-lit' : ''}${folded.has(t.key) ? ' is-folded' : ''}${!mine && currentUserId && t.x.id === currentUserId ? ' is-me' : ''}`}
                       data-pillar-tag={t.key}
                       transform={`translate(0 ${(-(lifts.get(t.key) || 0)).toFixed(1)}) scale(${tagK.toFixed(3)})`}
-                      style={{ opacity: (dropMarks.tokens.get(t.key) ?? (matcher ? (on ? 1 : 0.1) : 1)) * (entityCtx?.dimOf(t.x.id) || dimOf?.(t.x.id) ? 0.4 : 1), pointerEvents: 'auto' }}
+                      style={{ opacity: (dropMarks.tokens.get(t.key) ?? (matcher ? (on ? 1 : 0.1) : 1)) * (entityCtx?.dimOf(t.x.id) || dimOf?.(t.x.id) ? 0.4 : 1), pointerEvents: wasHidden ? 'none' : 'auto' }}
                     >
-                      {solid && <TagHit tk={t} side={view} name={nameOf(t.x)} mine={mine} picked={sel?.type === 'person' && sel.id === t.x.id} flat={flat} rest={k / tagK} />}
-                      <g className="sq-pillar-lift" pointerEvents={solid ? 'none' : undefined} style={liftKeys.has(t.key) ? { transform: `translateY(${(-liftOn.dy / tagK).toFixed(1)}px)` } : undefined}>
+                      {ownHit && !wasHidden && <TagHit tk={t} side={view} name={nameOf(t.x)} mine={mine} picked={sel?.type === 'person' && sel.id === t.x.id} flat={flat} rest={k / tagK} shrink={grown} />}
+                      <g className="sq-pillar-lift" pointerEvents={ownHit ? 'none' : undefined} style={liftKeys.has(t.key) ? { transform: `translateY(${(-liftOn.dy / tagK).toFixed(1)}px)` } : undefined}>
                         <Tag tk={t} side={view} name={nameOf(t.x)} mine={mine} L={L} picked={sel?.type === 'person' && sel.id === t.x.id} pickFill={`url(#${pickGradId})`} flat={flat} />
                       </g>
                     </g>
