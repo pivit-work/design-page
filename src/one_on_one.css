@@ -3715,6 +3715,11 @@ button.ono-add-modal-input { cursor: pointer; }
      라이트에선 거의 흰색, 다크에선 짙은 보라라 양쪽 다 읽힌다 (textWhite 는 다크에서도 흰색). */
   color: var(--utility-purple-50);
 }
+/* 읽을 기간이 틀렸거나 불러오는 중 — 실패 상자의 [다시 시도]와 같은 잠금 색 */
+.ono-guide-generate:disabled {
+  cursor: not-allowed;
+  background: var(--componentColors-utility-gray-utilityGray300);
+}
 
 .ono-guide-loading {
   display: flex;

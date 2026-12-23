@@ -35,6 +35,7 @@ import Spinner from '../shared/Spinner.jsx';
  * - `failReason` — `'timeout' | 'model_error' | 'quota_exceeded'` (§7.5.5).
  *   판별 불가면 생략 → 모델 오류 문구가 기본값.
  * - `retryLeft` — 남은 `다시 시도` 횟수 (§7.5.6). 0 이면 버튼이 잠기고 문구가 바뀐다.
+ * - `locked` — 만들기 버튼 셋(생성·재생성·다시 시도)을 잠근다. 읽을 기간이 틀렸거나 아직 불러오는 중일 때.
  * - `maxRegen` / `memberName` / `sourceLabels` / `onGenerate`
  * - `elapsedSec` — 세션 경과(초). **`null` 이면 아직 녹음 전**이라 타이머를 `--:--` 로
  *   두고 페이스 줄을 계산하지 않는다 (PW-478 · policy §5.0 T2). 값은 소비처가 서버
@@ -124,6 +125,7 @@ export default function LiveGuideCard({
   paceHidden = false,
   summaryOnly = false,
   inputsChanged = false,
+  locked = false,
   memberName = '',
   sourceLabels = [],
   // 단계 진행을 소비처가 쥘 때 (PW-578 · policy §5.7 N3). 둘 다 안 주면 자체 state.
@@ -263,7 +265,7 @@ export default function LiveGuideCard({
                   type="button"
                   className="ono-guide-mini-btn"
                   onClick={onGenerate}
-                  disabled={regenLeft <= 0}
+                  disabled={regenLeft <= 0 || locked}
                   data-testid="ono-live-guide-regen"
                 >
                   {regenLeft <= 0 ? L.regenExhausted : L.regen(regenLeft)}
@@ -307,7 +309,7 @@ export default function LiveGuideCard({
                 type="button"
                 className="ono-guide-fail-btn"
                 onClick={onGenerate}
-                disabled={retryDisabled}
+                disabled={retryDisabled || locked}
                 data-testid="ono-live-guide-retry"
               >
                 {L.retry}
@@ -340,6 +342,7 @@ export default function LiveGuideCard({
               type="button"
               className="ono-guide-generate"
               onClick={onGenerate}
+              disabled={locked}
               data-testid="ono-live-guide-generate"
             >
               {L.generate(totalMin, stageCount)}
