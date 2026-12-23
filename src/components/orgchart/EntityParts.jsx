@@ -62,6 +62,14 @@ export function EntityFlag({ country, className = '' }) {
   );
 }
 
+/** 국기 — 무대 SVG 안에 그릴 때(법인 지도 · pivit-work PW-3957) */
+export function EntityFlagGlyph({ country, x, y, width, height }) {
+  const code = countryCodeOf(country);
+  if (!code) return null;
+  // 위 EntityFlag 와 같은 고정 SVG 다
+  return <svg x={x} y={y} width={width} height={height} aria-hidden="true" data-flag={code} dangerouslySetInnerHTML={{ __html: FLAG_SVGS[code] }} />;
+}
+
 /** 색 네모(범례 `.sq-comp-swatch` 와 같은 8 · r2) */
 export function EntitySwatch({ color }) {
   return <span className={`oe-swatch ${entityTone(color)}`} aria-hidden="true" />;

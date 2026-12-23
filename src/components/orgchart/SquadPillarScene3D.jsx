@@ -50,16 +50,21 @@ export default function SquadPillarScene3D({ svgRef, model, side, shapeSide, pla
   useEffect(() => { onReadyRef.current = onReady; });
 
   // 판 색 — 토큰(var)도 섞여 오므로 브라우저에 풀게 해 rgb 글자로 넘긴다
+  const cssColor = (color) => {
+    const el = canvasRef.current;
+    if (!el) return color;
+    el.style.color = color;
+    const rgb = getComputedStyle(el).color;
+    el.style.color = '';
+    return rgb;
+  };
   const tintMap = () => {
     if (!tints || !canvasRef.current) return null;
-    const el = canvasRef.current;
     const out = new Map();
     tints.split('\n').forEach((row) => {
       const [id, color, strong] = row.split('\t');
-      el.style.color = color;
-      out.set(id, `${getComputedStyle(el).color}|${strong}`);
+      out.set(id, `${cssColor(color)}|${strong}`);
     });
-    el.style.color = '';
     return out;
   };
   const pack = () => ({ model, side, shapeSide, plates, playing, dim: dimKeys ? new Set(dimKeys.split('\n')) : null, flow: flowKeys ? new Set(flowKeys.split('\n')) : null, tint: tintMap(), fade: fades ? new Map(fades.split('\n').map((v) => { const [kind, id, o] = v.split('\t'); return [`${kind}:${id}`, Number(o)]; })) : null, grow });
@@ -105,7 +110,7 @@ export default function SquadPillarScene3D({ svgRef, model, side, shapeSide, pla
     const motion = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     import('./squadPillarScene.js')
       .then(({ createPillarScene }) => createPillarScene(canvas, {
-        palette, getView, getFlight: () => flightRef.current,
+        palette, cssColor, getView, getFlight: () => flightRef.current,
         // 움직임을 줄이라고 한 사람에게는 들어오는 움직임을 틀지 않는다
         // 화면 모드를 바꿔 다시 띄울 때는 들어오는 움직임을 다시 틀지 않는다
         intro: firstScene.current && motion,

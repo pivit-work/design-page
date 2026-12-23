@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { useFillToBottom, usePinPageX, ORG_VIEW_ATTR } from './orgChrome.js';
+import { useFillToBottom, useOrgChrome, useOrgChromeEdgeReveal, useOrgChromeHidden, usePinPageX, ORG_VIEW_ATTR } from './orgChrome.js';
 import { useOrgEntity } from './orgEntityContext.js';
 import Icon from '../shared/Icon.jsx';
 import Button from '../shared/Button.jsx';
@@ -9,6 +9,8 @@ import StatusBadge from '../shared/StatusBadge.jsx';
 import LoadMoreButton from '../shared/LoadMoreButton.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
 import OrgTabNav from './OrgTabNav.jsx';
+import { FoldToggleGlyph } from '../shared/lineIcons.jsx';
+import EntityStage from './EntityStage.jsx';
 import { EntityBadge, EntityFlag, entityTone } from './EntityParts.jsx';
 import { OrgLabelsContext, makeOrgLabels } from './orgchart-labels.jsx';
 
@@ -16,7 +18,7 @@ import { OrgLabelsContext, makeOrgLabels } from './orgchart-labels.jsx';
  * 조직도 «법인» 탭 (pivit-work PW-3939 · 기획 screen-org-chart-entity.policy.md §2 · §5 · §6 · §7).
  *
  * 위 «법인 지도»(법인 카드를 모법인 깊이 줄로 놓고 모법인 → 자법인을 2px 선으로 잇는다) · 아래 «법인 상세»(① 조직 · ② 법인을 넘는 스쿼드 · ③ 사람).
- * 무대 판 · [2D | 3D] 는 PW-3957 이 이 지도를 고쳐 쓴다 — 지금은 근무지 탭 카드(`.op-city`) 규격의 카드 지도다.
+ * `stage` 면 지도가 스쿼드 «한눈에»와 같은 무대 판(EntityStage · PW-3957), 아니면 근무지 탭 카드(`.op-city`) 규격의 카드 지도다.
  * 묶음 · 순서 · 수 · 문구 값은 소비자가 `model` 로 넘긴다(pivit-work `orgEntityModel.ts`) — 이 부품은 그리기만 한다.
  * 틀(머리 · 판 · 툴바 · 찾기 칸)은 근무지 탭(`OrgPlaceCanvas`)과 같다. 새 모양 값은 org_entity.css 머리 주석.
  *
@@ -32,6 +34,7 @@ import { OrgLabelsContext, makeOrgLabels } from './orgchart-labels.jsx';
  * @param {(squadId: string) => void} [props.onOpenSquad]  ② 스쿼드 줄 — 스쿼드 탭에서 그 스쿼드
  * @param {(person: object) => void} [props.onOpenPerson]  ③ 사람 줄 — 퍼블릭 카드
  * @param {() => void} [props.onMorePeople]  ③ «n명 더 보기»
+ * @param {boolean} [props.stage]  법인 지도를 무대 판([2D | 3D])으로 — 앱의 공개 전 기능이 켠다
  * @param {string} props.headcount  서브라인 인원 글자
  * @param {(tab: string) => void} [props.onSubTabChange]
  * @param {boolean} [props.showProjectTab]
@@ -57,12 +60,17 @@ export default function OrgEntityCanvas({
   titleHelp,
   labels,
   baseUrl = '',
+  stage = false,
 }) {
   const L = makeOrgLabels(labels);
   const entityPicker = useOrgEntity()?.picker ?? null;
   const query = search?.value ?? '';
   const viewRef = useRef(null);
   usePinPageX();
+  // 무대 위 휠은 확대하면서 머리 · 탭 줄을 함께 접고, 위 가장자리 «메뉴» 손잡이로 꺼낸다 — 스쿼드 «한눈에»와 같다(정책 §2 «법인 지도 보기»)
+  useOrgChrome(stage);
+  const chromeHidden = useOrgChromeHidden();
+  const edgeReveal = useOrgChromeEdgeReveal();
   useFillToBottom(viewRef, { prop: 'minHeight', key: 'entity' });
 
   const toolbar = (
@@ -99,7 +107,7 @@ export default function OrgEntityCanvas({
   if (status === 'loading') {
     body = (
       <div aria-busy="true" data-testid="org-entity-loading">
-        <Skeleton width="100%" height={160} radius="var(--radius-lg)" />
+        <Skeleton width="100%" height={stage ? 560 : 160} radius="var(--radius-lg)" />
         <div className="oe-detail-loading">
           {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} width="100%" height={20} radius="var(--radius-xs)" />)}
         </div>
@@ -119,7 +127,7 @@ export default function OrgEntityCanvas({
   } else {
     body = (
       <>
-        <EntityMap model={model} onPickCard={onPickCard} L={L} />
+        {stage ? <EntityStage model={model} onPick={onPickCard} L={L} /> : <EntityMap model={model} onPickCard={onPickCard} L={L} />}
         {model.detail && (
           <EntityDetail
             detail={model.detail}
@@ -139,6 +147,13 @@ export default function OrgEntityCanvas({
   return (
     <OrgLabelsContext.Provider value={L}>
       <div className="content-area pj-content-area org-view-page" data-testid="org-entity-canvas" {...{ [ORG_VIEW_ATTR]: '' }}>
+        {stage && chromeHidden && (
+          <div className="sq-menu-edge-anchor">
+            <div className="sq-menu-edge" data-testid="glance-menu-edge" role="button" tabIndex={0} aria-label={L('squad.pillar.menuEdgeLabel')} {...edgeReveal}>
+              <span className="sq-menu-edge-tab" aria-hidden><span className="sq-menu-edge-glyph"><FoldToggleGlyph /></span>{L('squad.pillar.menuEdge')}</span>
+            </div>
+          </div>
+        )}
         <div className="content-canvas">
           <div className="pj-header org-head org-title-row">
             <OrgTabNav active="entity" onSubTabChange={onSubTabChange} showProjectTab={showProjectTab} L={L} help={titleHelp} />

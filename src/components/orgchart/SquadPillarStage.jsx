@@ -26,6 +26,7 @@ import { GAUGE_SCALE, OVER_HATCH, gaugeSegWidth, gaugeSegs } from './squad-const
 import Tooltip from '../shared/Tooltip.jsx';
 import { useFillToBottom, useHoldInPlace, isAutoCentered, ORG_CHROME_SHIFT_EVENT, ORG_GLANCE_STAGE_ATTR, ORG_GLANCE_ZOOM_ATTR } from './orgChrome.js';
 import SquadPillarScene3D from './SquadPillarScene3D.jsx';
+import { roundPath, textW } from './squadPillarShapes.js';
 import useSquadDrop from './useSquadDrop.js';
 import SquadDropLayer from './SquadDropLayer.jsx';
 import { judgeSquadDrop } from './squadDropRules.js';
@@ -93,6 +94,9 @@ const MINE_TOP = 250;
 const MINE_LABEL_ROOM = 16;
 /** 이보다 기둥이 많으면 재생하지 않는다 — 움직임이 끊긴다(PW-2607 과 같은 값 · 개발이 정함). */
 const PLAY_MAX = 500;
+const NO_TOKENS = [];
+/** 바깥 판(board)은 이 거리(px) 안에서 떼면 판 누름이다(법인 정책 §2) */
+const BOARD_PRESS_PX = 6;
 
 /** 무대가 창 아래로 나간 높이 — 둘레 여백의 아래쪽을 이만큼은 둬야 끝까지 끌었을 때 맨 아래 판 이름이 창 안에 들어온다(pivit-work PW-3639) */
 const belowWindow = (el) => Math.max(0, Math.ceil(el.getBoundingClientRect().bottom - window.innerHeight));
@@ -115,18 +119,6 @@ const translate = (x, y, z, iso = pillarIso) => {
   return `translate(${sx.toFixed(1)} ${sy.toFixed(1)})`;
 };
 
-/** 둥근 판 윗면 */
-function roundPath(x, y, w, d, r, z, iso = pillarIso) {
-  const P = [];
-  const arc = (cx, cy, a0) => {
-    for (let i = 0; i <= 5; i++) {
-      const a = a0 + (i / 5) * (Math.PI / 2);
-      P.push(iso(cx + Math.cos(a) * r, cy + Math.sin(a) * r, z));
-    }
-  };
-  arc(x + r, y + r, Math.PI); arc(x + w - r, y + r, -Math.PI / 2); arc(x + w - r, y + d - r, 0); arc(x + r, y + d - r, Math.PI / 2);
-  return `M${P.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}Z`;
-}
 const faceFront = (x0, x1, y, z, h) => pillarPts([[x0, y, z], [x1, y, z], [x1, y, z - h], [x0, y, z - h]]);
 const faceRight = (x, y0, y1, z, h) => pillarPts([[x, y1, z], [x, y0, z], [x, y0, z - h], [x, y1, z - h]]);
 
@@ -448,28 +440,6 @@ const LEAD_GLYPH = [
   'M0 6.327V0H1.224V5.238H4.122V6.327H0Z',
 ];
 
-/**
- * 이름표 글자의 실제 너비(무대 단위) — 글자 수로 어림하면 숫자·영문이 섞인 이름에서 알약 좌우 여백이 달라진다.
- * 캔버스로 재고, 못 재면(캔버스 없음) 종전 어림값을 쓴다
- */
-const textWCache = new Map();
-let textWCtx;
-function textW(text, size = 11.5, weight = 600) {
-  const key = `${weight}|${size}|${text}`;
-  const hit = textWCache.get(key);
-  if (hit != null) return hit;
-  if (textWCtx === undefined) {
-    textWCtx = typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
-    // 글꼴이 늦게 실리면 잰 값이 달라진다 — 다 실린 뒤 다시 잰다
-    document.fonts?.ready?.then(() => textWCache.clear());
-  }
-  if (!textWCtx) return [...text].length * size;
-  textWCtx.font = `${weight} ${size}px ${getComputedStyle(document.body).fontFamily}`;
-  const w = textWCtx.measureText(text).width;
-  textWCache.set(key, w);
-  return w;
-}
-
 /** 이름표 — 리드 = LEAD 알약 · 조직장 = «이름 · 팀장» 알약 · 나 = 초록 테두리 두 줄 · 고른 사람 = 민트 알약 · 그 밖 = 이름만 */
 const Tag = memo(function Tag({ tk, side, name, mine, L, picked, pickFill, flat = false }) {
   const p = tk.x;
@@ -636,6 +606,9 @@ export default function SquadPillarStage({
   focusId = null,
   // 무대 오른쪽 위 [2D | 3D] 전환 — 바깥이 같은 전환을 따로 세울 때 false(pivit-work PW-3920 · AX 조직도 무대 머리)
   dimToggle = true,
+  // 사람 · 스쿼드 대신 바깥이 만든 판을 세운다(pivit-work PW-3957 · 조직도 «법인 지도») — { model, tints, onPick(판 id), render(그림 값) }.
+  //   카메라 · 단추 줄 · 끌기 · 확대는 그대로 쓰고, 찾기 · 살펴보기 · 범례 · 사람 카드는 없다. 판 그림은 render 가 SVG 로 그린다(EntityStage)
+  board = null,
 }) {
   // 법인(PW-3939) — 판 이름표 «법인 N곳» · 법인을 고르면 다른 법인 사람 기둥을 흐리게(.4)
   const entityCtx = useOrgEntity();
@@ -650,8 +623,9 @@ export default function SquadPillarStage({
   const uid = useId().replace(/:/g, '');
   const gradId = `pl-cyl-${uid}`; const hatchId = `pl-hatch-${uid}`; const barMaskId = `pl-barmask-${uid}`; const pickGradId = `pl-pick-${uid}`; const linkGradId = `pl-link-${uid}`;
   const model = useMemo(
-    () => pillarModel({ squads, people, orgUnits, groupLevelNames, squadGroups, agents, emptyUnits }),
-    [squads, people, orgUnits, groupLevelNames, squadGroups, agents, emptyUnits],
+    // 바깥 판의 기둥은 3D 장면에만 넘긴다 — 무대의 사람 이름표 · 카드 · 거르기가 사람으로 읽지 않게
+    () => (board ? { ...board.model, tokens: NO_TOKENS } : pillarModel({ squads, people, orgUnits, groupLevelNames, squadGroups, agents, emptyUnits })),
+    [board?.model, squads, people, orgUnits, groupLevelNames, squadGroups, agents, emptyUnits],
   );
   const [canPlay] = useState(() => !!playFrom && playFrom !== side && !prefersReducedMotion() && model.tokens.length <= PLAY_MAX);
   const [view, setView] = useState(canPlay ? playFrom : side);
@@ -746,6 +720,8 @@ export default function SquadPillarStage({
   useLayoutEffect(() => { projRef.current = proj; });
   // 위에서 내려다본 평면 — 높이가 화면에서 사라져 기둥 대신 윗면 + 캐파 숫자로 그린다
   const flat = isFlatProj(proj);
+  // 바깥 판은 평면에서 기둥 대신 원을 그린다(render) — 3D 기둥은 걷는다
+  const sceneModel = board && !flat ? board.model : model;
   const VB = useMemo(() => pillarViewBox(tree, proj.iso), [tree, proj]);
   const fitZoom = pillarFitZoom(box.w, box.h, VB, barsH);
   const z = zoom == null ? fitZoom : zoom;
@@ -1230,7 +1206,7 @@ export default function SquadPillarStage({
     const onKey = (e) => {
       const ae = document.activeElement;
       const typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
-      if (e.key === 'Escape' && (ae === qRef.current || !typing)) { clearAll(); qRef.current?.blur(); return; }
+      if (!board && e.key === 'Escape' && (ae === qRef.current || !typing)) { clearAll(); qRef.current?.blur(); return; }
       if (typing || playing) return;
       if (e.key === '+' || e.key === '=') zoomAtView(1);
       else if (e.key === '-') zoomAtView(-1);
@@ -1241,7 +1217,7 @@ export default function SquadPillarStage({
     const onSlash = (e) => {
       const ae = document.activeElement;
       const typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable);
-      if (e.key !== '/' || typing || playing || e.metaKey || e.ctrlKey) return;
+      if (board || e.key !== '/' || typing || playing || e.metaKey || e.ctrlKey) return;
       e.preventDefault(); e.stopPropagation(); qRef.current?.focus();
     };
     window.addEventListener('keydown', onKey);
@@ -1609,6 +1585,8 @@ export default function SquadPillarStage({
     const on = !front;
     const pitch = !on ? PILLAR_PITCH0 : tilt.current ? tilt.current.to : proj.pitch;
     setFront(on);
+    // 바깥 판(법인 지도)은 «맞춤» 그대로면 새 각의 «맞춤» 자리로 간다 — 붙들면 맨 윗줄 기둥 위 글이 단추 줄 밑으로 들어갔다
+    if (board && !moved.current) { turnTo(on ? PILLAR_FRONT_YAW : 0, pitch, on ? 1 : 0); return; }
     turnHeld(on ? PILLAR_FRONT_YAW : 0, pitch, on ? 1 : 0);
   };
 
@@ -1629,7 +1607,8 @@ export default function SquadPillarStage({
     }
     const d = drag.current; const el = scrollRef.current;
     if (!d || !el) return;
-    if (Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) > 4) { d.moved = true; hideCard(); }
+    const dx = Math.abs(e.clientX - d.x); const dy = Math.abs(e.clientY - d.y);
+    if (board ? Math.hypot(dx, dy) > BOARD_PRESS_PX : dx + dy > 4) { d.moved = true; hideCard(); }
     if (!d.moved) return; // 누르다 조금 흔들린 것은 끌기가 아니다
     recenter.current = false;
     markMoved();
@@ -1681,6 +1660,11 @@ export default function SquadPillarStage({
   const onLeave = () => { setHov(null); hideCard(); armLift(null); };
   const onClick = (e) => {
     if (drag.current?.moved || playing || drop.justDropped() || shaping.justDropped()) return;
+    if (board) {
+      const id = e.target.closest?.('[data-board-plate]')?.getAttribute('data-board-plate');
+      if (id) board.onPick?.(id);
+      return;
+    }
     const tk = tokenAt(e.target);
     if (tk) {
       if (view === 'squad' && isMine(tk) && onOpenMine) { openMine(tk); return; }
@@ -1692,7 +1676,7 @@ export default function SquadPillarStage({
   };
   const onKeyDown = (e) => {
     if (!isEnterKey(e) && e.key !== ' ') return;
-    if (!e.target.closest?.('[data-pillar-key]')) return;
+    if (!e.target.closest?.(board ? '[data-board-plate]' : '[data-pillar-key]')) return;
     e.preventDefault();
     onClick(e);
   };
@@ -1864,7 +1848,8 @@ export default function SquadPillarStage({
   const hasMine = !!currentUserId && tokens.some((t) => isMine(t));
 
   return (
-    <div className={`sq-pillar${far ? ' is-far' : ''}${solid ? ' is-3d' : ''}${intro ? ' is-intro' : ''}${dropOn ? ' can-drop' : ''}${editOn ? ' can-edit' : ''}${carry?.phase === 'drag' || shape ? ' is-carrying' : ''}`} data-testid="squad-pillar-stage" onMouseDownCapture={flushPinch} data-phase={playing ? 'play' : 'done'} data-side={view} data-zoom={z.toFixed(2)}>
+    <div className={`sq-pillar${far ? ' is-far' : ''}${solid ? ' is-3d' : ''}${intro ? ' is-intro' : ''}${dropOn ? ' can-drop' : ''}${editOn ? ' can-edit' : ''}${carry?.phase === 'drag' || shape ? ' is-carrying' : ''}${board ? ' is-board' : ''}`} data-testid="squad-pillar-stage" onMouseDownCapture={flushPinch} data-phase={playing ? 'play' : 'done'} data-side={view} data-zoom={z.toFixed(2)}>
+      {!board && (
       <div className="sq-pillar-head">
         <div className="sq-pillar-head-lead">
         {headStart}
@@ -1910,6 +1895,7 @@ export default function SquadPillarStage({
           </div>
         </div>
       </div>
+      )}
 
       {chip === 'over' && (
         <div className="sq-overload sq-pillar-overload" data-testid="squad-pillar-overload" role="status">
@@ -1927,6 +1913,7 @@ export default function SquadPillarStage({
       <div className="sq-pillar-wrap" {...{ [ORG_GLANCE_STAGE_ATTR]: '' }}>
         {/* 살펴보기 칩 + 알림 — 캔버스 왼쪽 위에 얹는다 (Figma 17946:81144) */}
         {/* 왼쪽 카드가 뜨면 그 자리의 칩 줄은 물러난다(겹치지 않게) — 카드를 닫으면 돌아온다 */}
+        {!board && (
         <div ref={chipsRef} className={`sq-pillar-tools${dock ? ' is-away' : ''}`} inert={dock ? true : undefined} data-testid="squad-pillar-chips" role="group" aria-label={L('squad.pillar.chipsLabel')}>
           {PILLAR_CHIPS.map(([key, fn]) => (
             <Button
@@ -1939,6 +1926,7 @@ export default function SquadPillarStage({
           ))}
           {notice}
         </div>
+        )}
         <div ref={zoomBarRef} className="org-toolbar org-toolbar-right sq-pillar-zoom" data-testid="squad-iso-tools">
           <div className="org-toolbar-group">
             {/* 보는 방식 — 3D(기둥) · 2D(위에서 내려다본 평면). 3D 캔버스가 떠야 카메라를 옮길 수 있다 */}
@@ -1973,8 +1961,8 @@ export default function SquadPillarStage({
           {dock}
         </div>
         <SquadPillarScene3D
-          svgRef={svgRef} model={model} side={view} shapeSide={shapeSide} plates={platesUp}
-          playing={playing} flightRef={flight} projRef={projRef} dimKeys={dimKeys} flowKeys={flowKeys} tints={tints} lift={liftProp} fades={fades} grow={grow.key ? `${grow.key}\t${grow.n}` : ''} onReady={onSceneReady}
+          svgRef={svgRef} model={sceneModel} side={view} shapeSide={shapeSide} plates={platesUp}
+          playing={playing} flightRef={flight} projRef={projRef} dimKeys={dimKeys} flowKeys={flowKeys} tints={board ? board.tints : tints} lift={liftProp} fades={fades} grow={grow.key ? `${grow.key}\t${grow.n}` : ''} onReady={onSceneReady}
         />
         <div
           ref={scrollRef}
@@ -2023,7 +2011,8 @@ export default function SquadPillarStage({
                 );
               })}
             </defs>
-            {['org', 'squad'].map((s) => (
+            {board?.render({ proj, solid, k, z, uid, vb: VB })}
+            {!board && ['org', 'squad'].map((s) => (
               <g key={s} className="sq-pillar-plates" data-side={s} style={{ opacity: platesUp === s ? 1 : 0, pointerEvents: platesUp === s && !playing ? 'auto' : 'none' }}>
                 {flattenNodes(s === 'squad' ? model.sTree : model.oTree).map((n) => (
                   <g key={n.id} data-pillar-node={n.id} className="sq-pillar-node" style={s === 'squad' && dropMarks.plates.has(n.id) ? { opacity: DROP_PLATE_FADE } : undefined}>
@@ -2119,13 +2108,13 @@ export default function SquadPillarStage({
                 </g>
               ))}
             </g>
-            {['org', 'squad'].map((s) => (
+            {!board && ['org', 'squad'].map((s) => (
               <g key={s} className="sq-pillar-labels" style={{ opacity: platesUp === s ? 1 : 0 }}>
                 {flattenNodes(s === 'squad' ? model.sTree : model.oTree).map((n) => <PlateLabel key={n.id} n={n} name={nodeName(n)} ghost={solid} proj={proj} part={solid ? 'text' : 'all'} room={labelRooms.get(n.id)} fade={s === 'squad' && dropMarks.plates.has(n.id) ? DROP_PLATE_FADE : undefined} note={s === 'squad' ? entityNote(n)?.text : n.team?.unitId ? plateNoteOf?.(n.team.unitId) || undefined : undefined} />)}
               </g>
             ))}
             {/* 3D 무대의 달성률 막대 — 바닥에 누운 것이라 앞 판에 선 기둥이 가린다(막대가 기둥을 덮지 않는다) */}
-            {solid && (
+            {solid && !board && (
               <>
                 <mask id={barMaskId} maskUnits="userSpaceOnUse" x={VB.x} y={VB.y} width={VB.w} height={VB.h}>
                   <rect x={VB.x} y={VB.y} width={VB.w} height={VB.h} fill="white" />
@@ -2188,6 +2177,7 @@ export default function SquadPillarStage({
         )}
       </div>
 
+      {!board && (
       <div className="sq-pillar-legend" data-testid="squad-iso-legend">
         {flat ? (
           <>
@@ -2224,6 +2214,7 @@ export default function SquadPillarStage({
         {atSquad && hasMine && <span className="sq-pillar-legend-item">{L('squad.pillar.legendMine')}</span>}
         {atSquad && assign && <span className="sq-pillar-legend-item" data-testid="squad-drop-hint">{L('squad.drop.hint')}</span>}
       </div>
+      )}
       <div className="sq-pillar-hovercard" ref={cardRef} aria-hidden data-testid="squad-pillar-hovercard">
         {hovPerson && personCard(hovPerson, false)}
       </div>

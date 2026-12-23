@@ -631,6 +631,11 @@ export function pillarViewBox(tree, iso = pillarIso) {
       X.push(a); Y.push(b);
     });
   });
+  // 판 자리만으로는 모자란 그림(법인 지도의 높은 기둥 · 판 밑 두 줄) — 그 점에서 위 up · 아래 down 만큼 더 넣는다(아래 96 · 32 는 여기서 뺀다)
+  (tree.peaks || []).forEach((p) => {
+    const [a, b] = iso(p.x, p.y, p.z);
+    X.push(a); Y.push(b + 96 - p.up, b - 32 + p.down);
+  });
   if (X.length === 0) return { x: -200, y: -100, w: 400, h: 200 };
   const x0 = Math.min(...X); const x1 = Math.max(...X); const y0 = Math.min(...Y); const y1 = Math.max(...Y);
   // 위 96 = 기둥 · 이름표 자리, 아래 32 = 맨 아래 받침 이름 자리(16 이면 위에서 본 평면에서 글자 밑이 4px 잘렸다 · pivit-work PW-3864)

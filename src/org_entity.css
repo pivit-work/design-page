@@ -137,3 +137,22 @@
 .oe-card .oe-card-label { white-space: normal; word-break: keep-all; max-width: calc(100% - 18px - var(--spacing-md)); }
 /* «파견 받은 사람 k명» — «n명» 바로 아랫줄 · 오른쪽 맞춤(정책 §2-1) */
 .oe-card-dispatched { display: block; }
+
+/* ── 법인 지도 무대 (pivit-work PW-3957 · 기획 screen-org-chart-entity.policy.md §2) ──
+   무대 틀 · 단추 줄 · 3D 는 스쿼드 «한눈에»(org_squad.css .sq-pillar) 그대로. 바닥 선 = 조직도 연결선(.connector-svg) · 고른 판 = .sq-drop-plate 와 같은 색 */
+.sq-pillar.is-board .sq-pillar-wrap { margin: var(--spacing-lg) 0 0; }
+.sq-pillar.is-board .sq-pillar-scroll { height: 560px; scrollbar-width: none; }
+.sq-pillar.is-board .sq-pillar-scroll::-webkit-scrollbar { display: none; }
+.es-link { fill: none; stroke: var(--border-primary); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.es-plate, .es-text { cursor: pointer; }
+.es-plate:focus { outline: none; }
+.es-plate:focus-visible .es-plate-top { stroke: var(--focus-ring); stroke-width: 4; vector-effect: non-scaling-stroke; }
+.es-picked { fill: none; stroke: var(--border-brand); stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
+.es-ink { fill: var(--text-primary); }
+.es-sub { fill: var(--text-secondary); }
+.es-halo { paint-order: stroke; stroke: var(--sq-pillar-floor); stroke-width: 3; stroke-linejoin: round; }
+.es-hq { fill: var(--colors-brand-600); }
+.es-hq-text { fill: var(--text-primary-on-brand); }
+.es-rep { fill: var(--bg-primary); stroke: var(--border-primary); }
+.es-band { fill: var(--oe-c); }
+.es-circle { stroke: var(--bg-primary); stroke-width: 1.5; }

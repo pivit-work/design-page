@@ -232,7 +232,7 @@ function dotTexture(dot) {
  * @param {boolean} [opts.motion]  고른 판 빛 물결 · 기둥 그라데이션 흐름을 틀지 — 기본 intro 와 같다(움직임 줄이기면 false)
  * @param {() => (Map<string, [number, number, number]> | null)} opts.getFlight  재생 중 기둥 자리(바닥 좌표) — 없으면 null
  */
-export async function createPillarScene(canvas, { palette, getView, getFlight, denoiseWeightsUrl = null, intro = true, motion = intro }) {
+export async function createPillarScene(canvas, { palette, cssColor = (v) => v, getView, getFlight, denoiseWeightsUrl = null, intro = true, motion = intro }) {
   const renderer = new THREE.WebGPURenderer({ canvas, antialias: true, trackTimestamp: true });
   await renderer.init();
   const traced = PATH_TRACE && renderer.backend?.isWebGPUBackend === true;
@@ -348,17 +348,29 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
   // 기둥 그림자(실시간 그림) — 그림자 지도 대신 판 위에 눕힌 그림으로 그린다: 발치는 짙고 멀수록 옅게 퍼지며, 발치에 기둥 색이 되비친다.
   // 판·받침이 바닥에 드리우는 그림자는 그림자 지도가 그대로 맡는다
   // 색·짙기는 셰이더가 uv 로 계산한다 — 발치(v=0)에서 가장 짙고, 멀어질수록 옅어지며 가장자리가 넓게 풀린다
-  const shadowMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
-  {
+  const shadowOf = (accent) => {
+    const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
     const v = uv().y; // 0 = 발치, 1 = 끝
     const d = uv().x.sub(0.5).abs().mul(2);
     const soft = v.mul(0.5).add(0.1);
     const lateral = smoothstep(soft.mul(-1).add(0.6), soft.mul(0.7).add(0.6), d).oneMinus();
-    const tintC = col(palette.accent);
+    const tintC = col(accent);
     const sc = palette.shade ? col(palette.shade) : new THREE.Color(0.1, 0.13, 0.17); // 다크는 검정 토큰 — 푸른 회색은 어두운 판보다 밝았다
-    shadowMat.colorNode = mix(vec3(sc.r, sc.g, sc.b), vec3(tintC.r, tintC.g, tintC.b), v.oneMinus().pow(3).mul(0.3));
-    shadowMat.opacityNode = v.oneMinus().pow(1.5).mul(lateral).mul(0.8).mul(sideFade);
-  }
+    m.colorNode = mix(vec3(sc.r, sc.g, sc.b), vec3(tintC.r, tintC.g, tintC.b), v.oneMinus().pow(3).mul(0.3));
+    m.opacityNode = v.oneMinus().pow(1.5).mul(lateral).mul(0.8).mul(sideFade);
+    return m;
+  };
+  const shadowMat = shadowOf(palette.accent);
+  // 제 색이 있는 기둥(법인 지도의 최상위 조직 · pivit-work PW-3957) — 몸 · 비친 그림 · 그림자를 그 색으로. 색마다 한 번 만든다
+  const ownMats = new Map();
+  const ownOf = (css) => {
+    if (!ownMats.has(css)) {
+      const c = cssColor(css);
+      ownMats.set(css, { body: bodyMaterial(c, c, 0.6), reflect: reflectOf(c), shadow: shadowOf(c) });
+    }
+    return ownMats.get(css);
+  };
+  const isOwnUnder = (m) => [...ownMats.values()].some((o) => o.reflect === m || o.shadow === m);
   // 해 방향(0.82, -0.3)에서 본 네모 기둥 — 옆쪽 모서리가 한가운데보다 0.595 : 1.283 만큼 그림자 쪽에 있다
   const SUN_DIR = new THREE.Vector2(0.82, -0.3).normalize();
   const BOX_SHADOW_SHEAR = (SUN_DIR.x - Math.abs(SUN_DIR.y)) / (SUN_DIR.x + Math.abs(SUN_DIR.y));
@@ -742,7 +754,9 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
       return out;
     }
     const hot = !traced && tk.x?.total > PILLAR_OVER;
-    const body = dim ? mat.dim : a.unset ? mat.glass : flow ? (hot ? mat.bodyHotFlow : mat.bodyFlow) : hot ? mat.bodyHot : mat.body;
+    const own = tk.color ? ownOf(tk.color) : null;
+    const half = tk.half ?? PILLAR.half;
+    const body = dim ? mat.dim : own ? own.body : a.unset ? mat.glass : flow ? (hot ? mat.bodyHotFlow : mat.bodyFlow) : hot ? mat.bodyHot : mat.body;
     let y0 = 0;
     if (isCyl && (side === 'squad' || tk.bottom)) {
       out.push(mesh(geo('coaster', () => prismGeometry(circleOutline(PILLAR.rad + 5.5), 1.4, 0.4, 3)), base, 0, 0, 0));
@@ -753,17 +767,17 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
     if (isCyl) {
       out.push(mesh(geo(`cyl:${hk}`, () => prismGeometry(circleOutline(PILLAR.rad), hh, 0.8, 4, true)), body, 0, y0, 0));
     } else {
-      const s = PILLAR.half * 2;
-      out.push(mesh(geo(`box:${hk}`, () => prismGeometry(roundRectOutline(s, s, 1.4, 4), hh, 0.7, 4, true)), body, 0, y0, 0));
+      const s = half * 2;
+      out.push(mesh(geo(`box:${half}:${hk}`, () => prismGeometry(roundRectOutline(s, s, 1.4, 4), hh, 0.7, 4, true)), body, 0, y0, 0));
     }
     if (!traced && body !== mat.dim) {
       // 비치는 깊이 — 코스터(리드) 둘레를 넘겨야 보인다. 판 가장자리를 넘기 전에 사라질 만큼만
       const R = Math.min(hh, isCyl ? 32 : 20);
       const rg = isCyl
         ? geo(`rcyl:${R.toFixed(1)}`, () => prismGeometry(circleOutline(PILLAR.rad), R, 0.05, 1, true))
-        : geo(`rbox:${R.toFixed(1)}`, () => prismGeometry(roundRectOutline(PILLAR.half * 2, PILLAR.half * 2, 1.4, 4), R, 0.05, 1, true));
+        : geo(`rbox:${half}:${R.toFixed(1)}`, () => prismGeometry(roundRectOutline(half * 2, half * 2, 1.4, 4), R, 0.05, 1, true));
       // 색 기둥의 발치는 모두 브랜드 색이다 — 그라데이션이 흐르는 기둥만 그때그때 발치 색을 따른다
-      const r = new THREE.Mesh(rg, body === mat.glass ? reflectGlass : body === mat.bodyFlow ? reflectFlow : body === mat.bodyHotFlow ? reflectHotFlow : reflectMat);
+      const r = new THREE.Mesh(rg, own ? own.reflect : body === mat.glass ? reflectGlass : body === mat.bodyFlow ? reflectFlow : body === mat.bodyHotFlow ? reflectHotFlow : reflectMat);
       r.scale.y = -1; // 판 윗면(y=0)을 거울 삼아 뒤집는다
       r.position.set(0, -y0, 0);
       r.renderOrder = REFLECT_ORDER;
@@ -772,8 +786,8 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
       out.push(r);
     }
     if (!traced && !dim && a) {
-      const wd = (isCyl ? PILLAR.rad * 2 : PILLAR.half * 2.8) * 1.5;
-      const sh = new THREE.Mesh(shadowGeo(wd, Math.min(84, 34 + H * 1.1), isCyl ? 0 : BOX_SHADOW_SHEAR), shadowMat);
+      const wd = (isCyl ? PILLAR.rad * 2 : half * 2.8) * 1.5;
+      const sh = new THREE.Mesh(shadowGeo(wd, Math.min(84, 34 + H * 1.1), isCyl ? 0 : BOX_SHADOW_SHEAR), own ? own.shadow : shadowMat);
       sh.position.set(0, 0.1, 0);
       out.push(sh);
       if (isCyl && side === 'squad') {
@@ -787,7 +801,7 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
       out.forEach((o) => { o.castShadow = false; o.receiveShadow = false; });
     }
     // 기둥은 비친 그림 위에 그린다 — 같은 «투명» 차례에 넣어야 순서를 정할 수 있다(재질은 불투명 그대로다)
-    if (!traced) out.forEach((o) => { if (o.material !== reflectMat && o.material !== reflectGlass && o.material !== shadowMat && o.material !== glowMat) o.renderOrder = TOKEN_ORDER; });
+    if (!traced) out.forEach((o) => { if (o.material !== reflectMat && o.material !== reflectGlass && o.material !== shadowMat && o.material !== glowMat && !isOwnUnder(o.material)) o.renderOrder = TOKEN_ORDER; });
     return out;
   }
 
@@ -1119,6 +1133,7 @@ export async function createPillarScene(canvas, { palette, getView, getFlight, d
       floorGeo.dispose();
       Object.values(mat).forEach((m) => { m.map?.dispose(); m.dispose(); });
       tintMaterial.dispose();
+      ownMats.forEach((o) => { o.body.map?.dispose(); [o.body, o.reflect, o.shadow].forEach((m) => m.dispose()); });
       stepMats.forEach((m) => m.dispose());
       fadedMats.forEach((m) => m.dispose());
       pulseMats.forEach((m) => m.dispose());
