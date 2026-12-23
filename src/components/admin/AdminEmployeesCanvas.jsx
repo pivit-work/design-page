@@ -3286,7 +3286,7 @@ function EmployeesListView({
   // 미주입이면 종전처럼 instantSaveNotice.
   orgSaveNotice,
   // 명부 내보내기 — 시트와 **같은 부품**을 쓴다(PW-411). 미주입이면 버튼이 없다.
-  onExportRoster, exporting = false, exportRetry = null, onExportRetryClose, onExportPick, exportLabels, fullExport = false,
+  onExportRoster, exporting = false, exportRetry = null, onExportRetryClose, onExportPick, onExportGateChange, exportLabels, fullExport = false,
   // 「업로드 양식 그대로」(PW-2057) — `{ columnCount, compAllowed }`. 안 주면 항목이 없다.
   uploadForm = null,
   /* 대표(CEO) 지정·해제 (§3.6-A · PW-576 로 시트에서 옮겨 왔다). 미주입이면 행 메뉴에
@@ -4951,6 +4951,12 @@ function EmployeesListView({
     setSalaryGateScope(null);
     if (exportRetry) onExportRetryClose?.();
   };
+  const gateOpen = gateScope !== null;
+  useEffect(() => {
+    if (!gateOpen) return undefined;
+    onExportGateChange?.(true);
+    return () => onExportGateChange?.(false);
+  }, [gateOpen, onExportGateChange]);
 
   /** `lock` = 확인 창에서 받은 `{ reason, password }` — 민감 열을 포함해 받을 때만 있다. */
   function runExport(scope, includeSalary, lock) {
@@ -10116,6 +10122,7 @@ export default function AdminEmployeesCanvas({
   exportRetry = null,
   onExportRetryClose,
   onExportPick,
+  onExportGateChange,
   exportLabels,
   // 「전체 필드」 범위(PW-1913) — 어드민 화면만 켠다. 안 주면 항목이 없다.
   fullExport = false,
@@ -10548,6 +10555,7 @@ export default function AdminEmployeesCanvas({
             exportRetry={exportRetry}
             onExportRetryClose={onExportRetryClose}
             onExportPick={onExportPick}
+            onExportGateChange={onExportGateChange}
             exporting={exporting}
             exportLabels={exportLabels}
             fullExport={fullExport}
