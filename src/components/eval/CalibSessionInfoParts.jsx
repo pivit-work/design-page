@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import Button from '../shared/Button.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import ConfirmModal from '../shared/ConfirmModal.jsx';
+import { revealIfHidden } from '../shared/scrollToFocus.js';
 
 /*
  * «위원 관리» 창 — 인사 담당자 · 세션 «예정»(캘리브레이션 시작 전) 몫 (pivit-work PW-3743).
@@ -28,10 +29,10 @@ export function CalibSessionInfoSave({ L, state, failText, pending, disabled, on
         <span className="evs-cw-info-saved" role="status" data-testid="evs-cw-info-saved">{L.cwInfoSaved}</span>
       )}
       {state === 'failed' && (
-        <span className="evs-cw-info-error" role="alert" data-testid="evs-cw-info-error">{failText || L.cwInfoSaveFailed}</span>
+        <span ref={revealIfHidden} className="evs-cw-info-error" role="alert" data-testid="evs-cw-info-error">{failText || L.cwInfoSaveFailed}</span>
       )}
       {state === 'deleteFailed' && (
-        <span className="evs-cw-info-error" role="alert" data-testid="evs-cw-delete-error">{failText || L.cwDeleteFailed}</span>
+        <span ref={revealIfHidden} className="evs-cw-info-error" role="alert" data-testid="evs-cw-delete-error">{failText || L.cwDeleteFailed}</span>
       )}
       <Button
         variant="primary"

@@ -67,6 +67,7 @@ import {
 } from './CalibChangeHistory.jsx';
 import { appFailureText, failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import { highestFirst } from '../shared/hierarchyPickOrder.js';
+import { revealIfHidden } from '../shared/scrollToFocus.js';
 import EmptyPaper from '../shared/EmptyPaper.jsx';
 import EvalDashHeadCard from './EvalDashHeadCard.jsx';
 import EvalDashSummaryTab from './EvalDashSummaryTab.jsx';
@@ -3688,6 +3689,8 @@ export default function EvalCycleSummaryCanvas({
   // PW-129 위원회 생성 후 위원 추가·제외.
   // 별도 화면을 만들지 않고 위 생성 모달을 '관리' 모드로 재사용한다.
   sessionCommittee = null,
+  /** PW-3743 — 위원회를 못 불러왔다. 창 머리 줄에 L.cwManageDesc(실패 글)를 보이고 «불러오는 중»은 걷는다. */
+  committeeLoadFailed = false,
   onOpenCommittee,
   onSaveCommittee,
   // PW-3743 — 인사 담당자 · 세션 «예정»: «위원 관리» 창 «세션 정보» 저장과 위원회 지우기. (config) => Promise · (sessionId) => Promise
@@ -4284,10 +4287,11 @@ export default function EvalCycleSummaryCanvas({
   // PW-3743 — 인사 담당자 · 세션 «예정»이면 같은 창에서 세션 정보 · 위원을 고친다(페이지가 hrCanEdit 로 알려 준다 · 서버가 시작 뒤를 409 로 막는다).
   const hrEdit = committeeManage && sessionCommittee?.hrCanEdit === true;
   const committeeLocked = committeeManage && !hrEdit && sessionCommittee?.locked === true;
+  // PW-3743 — 위원회를 불러오는 동안은 고칠 수 있는지 아직 모른다. 위원에게 편집 모양이 잠깐 보이지 않게 조회 전용으로 둔다.
   const committeeReadOnly =
     committeeManage &&
     !hrEdit &&
-    (committeeLocked || sessionCommittee?.canManage === false);
+    (!sessionCommittee || committeeLocked || sessionCommittee.canManage === false);
   // PW-3743 — 조회 전용은 위원회 명단(서버 순서 = 위원장 → 합류일) 그대로, 고칠 수 있으면 후보 전체(검색 반영).
   // 후보 목록에서 거르지 않는다 — 서버가 퇴사 예정자를 후보에서 빼고, 위원에게는 후보를 주지 않는다.
   // 후보에 있으면 직무 구분 · 퇴사 예정 표시만 덧붙인다.
@@ -9601,7 +9605,7 @@ export default function EvalCycleSummaryCanvas({
           )}
           description={
             committeeManage
-              ? committeeReadOnly
+              ? committeeReadOnly && !committeeLoadFailed
                 ? /* PW-3743 · §10.G.2-D — 조회 전용은 칸 없이 창 머리 줄(제목 · 개최일 · 대상자 N명)만 */
                   manageHeadLine || undefined
                 : L.cwManageDesc
@@ -10050,7 +10054,11 @@ export default function EvalCycleSummaryCanvas({
                   <span data-testid="evs-cw-create-committee-info"><FieldInfo description={L.cwCreateCommitteeHint} /></span>
                 )}
               </div>
-              {committeeCandidates.length === 0 && !committeeReadOnly ? (
+              {committeeManage && !sessionCommittee ? (
+                committeeLoadFailed ? null : (
+                  <LoadingState size="inline" data-testid="evs-cw-committee-loading">{L.cwHoverLoading}</LoadingState>
+                )
+              ) : committeeCandidates.length === 0 && !committeeReadOnly ? (
                 <div className="evs-cw-create-muted">{L.cwCreateNoCommittee}</div>
               ) : (
                 <>
@@ -10289,6 +10297,7 @@ export default function EvalCycleSummaryCanvas({
               {/* 저장 실패 글은 같은 창의 «세션 정보 저장» 실패 줄(.evs-cw-info-error)과 같은 모양 — PW-3750 */}
               {committeeError && (
                 <div
+                  ref={revealIfHidden}
                   className="evs-cw-info-error"
                   role="alert"
                   data-testid="evs-cw-committee-error"
@@ -10471,6 +10480,7 @@ export default function EvalCycleSummaryCanvas({
           onConfirm={() => {
             setDeleteBusy(true);
             setCommitteeError('');
+            setInfoState('');
             Promise.resolve(onDeleteSession?.(sessionCommittee.sessionId)).then(
               () => { setDeleteBusy(false); setDeleteAsk(false); closeCreateModal(); },
               (err) => { setDeleteBusy(false); setDeleteAsk(false); failInfo('deleteFailed', err, L.cwDeleteFailed); },

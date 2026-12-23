@@ -56,4 +56,17 @@ export default function scrollToFocus(el, { settleMs = 1500 } = {}) {
   return stop;
 }
 
+/**
+ * 실패 글이 막 생긴 자리가 창에 가려 있으면 가운데로 가져온다 (pivit-work PW-3743). 이미 다 보이면 움직이지 않는다 —
+ * 바로 옆 버튼을 누른 사람의 화면이 튀지 않게. 글 요소의 `ref` 에 그대로 넘긴다(생길 때 한 번 · 사라지면 멈춘다).
+ */
+export function revealIfHidden(el) {
+  const parent = el && scrollParent(el);
+  if (!parent) return undefined;
+  const r = el.getBoundingClientRect();
+  const pr = parent.getBoundingClientRect();
+  if (r.top >= pr.top && r.bottom <= pr.bottom) return undefined;
+  return scrollToFocus(el);
+}
+
 const USER_INPUT = ['wheel', 'touchmove', 'keydown', 'mousedown'];
