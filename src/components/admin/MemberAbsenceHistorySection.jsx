@@ -35,7 +35,11 @@ export function absenceEditError(draft, period, periods, L, today) {
     )
   )
     return L.overlap;
-  if (period.source === 'leave_request' && period.leave && (draft.start < period.leave.start || draft.end > period.leave.end))
+  // 지금 구간보다 넓힐 때만 막는다 — 일찍 복직한 휴가는 끝이 마지막 휴가 날(금요일)이라 구간 끝(일요일)보다 앞일 수 있다(서버와 같은 판정)
+  const widened = period.leave && (
+    (draft.start < period.leave.start && draft.start < period.start)
+    || (draft.end > period.leave.end && draft.end > (period.end ?? period.leave.end)));
+  if (period.source === 'leave_request' && widened)
     return fill(L.outsideLeave, { start: period.leave.start, end: period.leave.end });
   return null;
 }
@@ -162,9 +166,9 @@ export default function MemberAbsenceHistorySection({
     const reasonText = (key) => (key ? reasonLabels?.[key] ?? '' : null);
     const base = {
       seq: Date.now(),
-      // 변경 이력에 남는 줄과 같다 — 사유만 바꾸면 앞뒤가 같은 기간 줄을 두지 않는다
+      // 변경 이력에 남는 줄과 같다
       changes: [
-        ...(after !== before || !reasonChanged ? [{ field: 'absencePeriod', label: L.historyField, before, after }] : []),
+        { field: 'absencePeriod', label: L.historyField, before, after },
         ...(reasonChanged
           ? [{ field: 'leaveOfAbsenceReason', label: L.reason, before: reasonText(period.reason), after: reasonText(reasonAfter) }]
           : []),
