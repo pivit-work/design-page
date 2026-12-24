@@ -156,22 +156,22 @@ const countText = (card, L) => `${L('entity.cardCount', { count: card.count })}$
  * 이름과 인원을 room 안에 놓는다. 넘치면 글자를 NAME_MIN · COUNT_MIN 까지 작게 쓰고, 그래도 넘치면 이름만 «…» 로 줄인다.
  * wrap 이면 인원이 아랫줄이라 이름이 room 을 혼자 쓴다
  */
-function fitLabel({ card, count, size, countSize, countWeight, room, gap, wrap, L }) {
+function fitLabel({ card, count, size, countSize, countWeight, room, minApart, wrap, L }) {
   const nameW = nameLine(card, size, Infinity, L).end;
   const fullCountW = textW(count, countSize, countWeight);
-  const countK = Math.max(COUNT_MIN, Math.min(1, (room - gap) / (wrap ? fullCountW : nameW + fullCountW)));
-  const nameRoom = wrap ? room : room - gap - fullCountW * countK;
+  const countK = Math.max(COUNT_MIN, Math.min(1, (room - minApart) / (wrap ? fullCountW : nameW + fullCountW)));
+  const nameRoom = wrap ? room : room - minApart - fullCountW * countK;
   // 0.99 — 딱 맞는 폭에서 소수점 차이로 마지막 글자가 잘리지 않게
   const nameK = Math.max(NAME_MIN, Math.min(1, (nameRoom / nameW) * 0.99));
   const countW = textW(count, countSize * countK, countWeight);
-  return { size: size * nameK, countSize: countSize * countK, countW, line: nameLine(card, size * nameK, wrap ? room : room - gap - countW, L) };
+  return { size: size * nameK, countSize: countSize * countK, countW, line: nameLine(card, size * nameK, wrap ? room : room - minApart - countW, L) };
 }
 
 const floorFit = (n, s, wrap, L) => fitLabel({
-  card: n.card, count: countText(n.card, L), size: 20 * s, countSize: 17 * s, countWeight: 600, room: n.w + LABEL_OVER, gap: 8 * s, wrap, L,
+  card: n.card, count: countText(n.card, L), size: 20 * s, countSize: 17 * s, countWeight: 600, room: n.w + LABEL_OVER, minApart: 8 * s, wrap, L,
 });
 const flatFit = (n, w, k, wrap, L) => fitLabel({
-  card: n.card, count: countText(n.card, L), size: 17 * k, countSize: 15 * k, countWeight: 500, room: w - FLAT_PAD * 2, gap: 12, wrap, L,
+  card: n.card, count: countText(n.card, L), size: 17 * k, countSize: 15 * k, countWeight: 500, room: w - FLAT_PAD * 2, minApart: 12, wrap, L,
 });
 
 /** 국기 · 이름 · 본사 알약 한 줄 — 원점은 글자 밑줄 왼쪽. room 안에 이름만 줄인다 */
