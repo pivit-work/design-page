@@ -109,7 +109,11 @@ export function ObjectionContent({
         <div className="evs-cw-review-k">{L.disclosureLabel}</div>
         <div className="evs-cw-review-v" data-testid="evobj-disclosure">
           <Stack gap="xs">
-            <span>{fill(L.disclosureFrom, { round: item.disclosureRound ?? '' })}</span>
+            <span>
+              {item.line && item.line.length === 0
+                ? L.disclosureNoLine
+                : fill(L.disclosureFrom, { round: item.disclosureRound ?? '' })}
+            </span>
             {item.disclosureWidenedAt && item.initialDisclosureRound !== item.disclosureRound ? (
               <NoteText>
                 {fill(L.disclosureWidened, {
@@ -225,6 +229,12 @@ export function ObjectionDecisionForm({
   confirmTitle,
   confirmBody,
   onSubmit,
+  /** 칸을 꺼 두는 이유 한 줄 — 이의를 낸 인사 담당자 본인(pivit-work PW-4125). 주면 모든 칸이 꺼진다. */
+  blockedText = null,
+  /** 공유 대상으로 고를 사람이 아예 없는 건 — 공유 칸을 두지 않는다. */
+  hideShare = false,
+  /** 고를 판단자가 없어 인사 담당자가 직접 판단하는 건 — 결정 사유 자리 글이 다르다. */
+  hrJudges = false,
   errorText,
   maxLength,
   labels,
@@ -245,11 +255,13 @@ export function ObjectionDecisionForm({
     !!result && !!reason.trim() && (!needsAi || !!aiText.trim());
   const gradeLabel = (k) => grades.find((g) => g.gradeKey === k)?.label ?? k;
   const changed = result === 'accepted' && gradeTarget && grade && grade !== item.currentGradeKey;
+  const off = !!blockedText;
+  const introText = blockedText ?? intro;
   return (
     <div className="evs-cw-review-form" data-testid="evobj-decision-form">
       <Stack gap="lg">
         <div className="evs-cw-review-k">{L.decisionTitle}</div>
-        {intro ? <NoteText tone="read" data-testid="evobj-decision-intro">{intro}</NoteText> : null}
+        {introText ? <NoteText tone="read" data-testid="evobj-decision-intro">{introText}</NoteText> : null}
         <FormField label={L.resultLabel} required group>
           <Stack gap="md">
             {['accepted', 'rejected'].map((r) => (
@@ -258,6 +270,7 @@ export function ObjectionDecisionForm({
                 name={`evobj-result-${item.id}`}
                 value={r}
                 checked={result === r}
+                disabled={off}
                 onChange={() => setResult(r)}
                 label={r === 'accepted' ? L.resultAccepted : L.resultRejected}
                 data-testid={`evobj-result-${r}`}
@@ -286,9 +299,11 @@ export function ObjectionDecisionForm({
             </Stack>
           </FormField>
         ) : null}
-        <FormField label={L.decisionReasonLabel} required hint={L.decisionReasonHint}>
+        <FormField label={L.decisionReasonLabel} required hint={hideShare ? L.decisionReasonHintNoShare : L.decisionReasonHint}>
           <TextArea
             rows={4}
+            disabled={off}
+            placeholder={hrJudges ? L.decisionReasonPlaceholderHr : undefined}
             value={reason}
             maxLength={maxLength}
             aria-label={L.decisionReasonLabel}
@@ -306,6 +321,7 @@ export function ObjectionDecisionForm({
             ) : null}
             <TextArea
               rows={5}
+              disabled={off}
               value={aiText}
               maxLength={maxLength}
               aria-label={L.aiExplanationLabel}
@@ -314,7 +330,7 @@ export function ObjectionDecisionForm({
             />
           </FormField>
         ) : null}
-        <FormField label={L.shareLabel} group hint={L.shareHint}>
+        {hideShare ? null : <FormField label={L.shareLabel} group hint={L.shareHint}>
           {shareCandidates.length ? (
             <Stack gap="md">
               {shareCandidates.map((c) => (
@@ -338,12 +354,12 @@ export function ObjectionDecisionForm({
           ) : (
             <NoteText>{L.shareNone}</NoteText>
           )}
-        </FormField>
+        </FormField>}
         {errorText ? <FieldError data-testid="evobj-decision-error">{errorText}</FieldError> : null}
         <div className="evc-card-buttons">
           <Button
             className="evc-btn is-primary"
-            disabled={!ready}
+            disabled={!ready || off}
             onClick={() => {
               setFailed(null);
               setConfirming(true);
@@ -364,7 +380,9 @@ export function ObjectionDecisionForm({
                 {result === 'accepted' ? L.resultAccepted : L.resultRejected}
                 {changed ? <>{' · '}{gradeLabel(item.currentGradeKey)} <span className="ev-flow-arrow" aria-hidden="true"><ArrowRightIcon size={12} /></span> {gradeLabel(grade)}</> : ''}
               </NoteText>
-              <NoteText tone="read">{fill(L.confirmRecipients, { n: share.length })}</NoteText>
+              <NoteText tone="read" data-testid="evobj-confirm-recipients">
+                {hideShare ? L.confirmRecipientsNoShare : fill(L.confirmRecipients, { n: share.length })}
+              </NoteText>
               {failed ? <FieldError data-testid="evobj-confirm-error">{failed}</FieldError> : null}
             </Stack>
           }

@@ -197,6 +197,7 @@ export const LEADER_TOOL_LABELS = {
   leaderBulkApplied: "{{x}}칸에 적용했습니다",
   leaderBulkSelf: "본인이라 지정하지 않은 {{y}}칸",
   leaderBulkSubmitted: "제출된 {{z}}칸은 바꾸지 않았습니다",
+  leaderBulkSent: "리포트를 보낸 사람의 {{s}}칸은 바꾸지 않았습니다",
   leaderEvColEvaluator: "평가자",
   leaderEvColTotal: "합계",
   leaderEvColState: "상태",
@@ -208,12 +209,13 @@ export const LEADER_TOOL_LABELS = {
 };
 
 /** 결과 줄 — 0 인 항목은 뺀다(HR §5.13.10 「적용 뒤」). */
-export function bulkResultText(L, { applied = 0, skippedSelf = 0, skippedSubmitted = 0 }) {
+export function bulkResultText(L, { applied = 0, skippedSelf = 0, skippedSubmitted = 0, skippedSent = 0 }) {
   const T = { ...LEADER_TOOL_LABELS, ...L };
   return [
     applied > 0 && fill(T.leaderBulkApplied, { x: applied }),
     skippedSelf > 0 && fill(T.leaderBulkSelf, { y: skippedSelf }),
     skippedSubmitted > 0 && fill(T.leaderBulkSubmitted, { z: skippedSubmitted }),
+    skippedSent > 0 && fill(T.leaderBulkSent, { s: skippedSent }),
   ]
     .filter(Boolean)
     .join(" · ");

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import ModalShell from '../shared/ModalShell.jsx';
 import Checkbox from '../shared/Checkbox.jsx';
+import Stack from '../shared/Stack.jsx';
+import { WarningText } from '../shared/SharedText.jsx';
 
 /**
  * EvalSendChannelModal — 리포트 발송 직전의 «발송 채널 선택» 창 (PW-1228 · 정책 §8.4).
@@ -20,6 +22,7 @@ import Checkbox from '../shared/Checkbox.jsx';
  *   defaults             처음 체크할 id 목록
  *   lockedNote           잠긴 칩 옆 문구
  *   submitLabel, cancelLabel, closeLabel
+ *   warning              채널 아래 주의 한 줄(보내기는 막지 않는다 · pivit-work PW-4125) | null
  *   busy                 보내는 중 — 확인 버튼을 막는다
  *   onSubmit(ids)        체크된 id 목록 (잠긴 것 포함, options 순서)
  *   onClose
@@ -34,6 +37,7 @@ export default function EvalSendChannelModal({
   submitLabel,
   cancelLabel,
   closeLabel,
+  warning = null,
   busy = false,
   onSubmit,
   onClose,
@@ -63,6 +67,7 @@ export default function EvalSendChannelModal({
       onClose={onClose}
       onSubmit={() => onSubmit?.(chosen)}
     >
+      <Stack gap="lg">
       <div className="evc-check-row" data-testid="evrr-channel-options">
         {options.map((o) => {
           const on = isOn(o);
@@ -83,6 +88,8 @@ export default function EvalSendChannelModal({
           );
         })}
       </div>
+      {warning ? <WarningText data-testid="evrr-channel-warning">{warning}</WarningText> : null}
+      </Stack>
     </ModalShell>
   );
 }

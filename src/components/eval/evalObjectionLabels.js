@@ -25,6 +25,13 @@ export const OBJECTION_DEFAULT_LABELS = {
   /** 판단자 표기 — 위원회 경로 / 평가자 경로(`{name}` 맨 위 차수 평가자). 뒤 조사는 `이(가)` 꼴로 적고 화면이 고른다. */
   objectionJudgeCommittee: '평가위원회',
   objectionJudgeEvaluator: '최종 평가자({name})',
+  /** 하향 평가자가 한 명도 없던 사람(pivit-work PW-4125 · member §7.6-A) — 인사 담당자가 판단 / 지정되기 전 / 지정된 뒤. */
+  objectionJudgeHr: '인사 담당자',
+  objectionJudgePending: '인사 담당자가 지정한 판단자',
+  objectionJudgeAssigned: '판단자({name})',
+  /** 공개 시작 단계 칸이 없을 때의 안내 ②. */
+  objectionNoticeScopeNoLine: '이의 내용(대상·사유·첨부)은 {judge}와 인사 담당자가 봅니다.',
+  objectionNoticeScopeHr: '이의 내용(대상·사유·첨부)은 인사 담당자가 봅니다.',
   objectionDisclosureLabel: '공개 시작 단계',
   objectionDisclosureHint:
     '평가 라인에서 어느 단계 평가자부터 이의 내용을 볼지 고르십시오. 접수한 뒤에는 넓힐 수만 있고 좁힐 수 없습니다.',
@@ -164,6 +171,12 @@ export const OBJECTION_WORKSPACE_LABELS = {
   assignConfirmBody: '{name} 님이 이 이의를 판단합니다. 대상 · 사유 · 증빙이 이 사람에게 보입니다.',
   assignConfirm: '지정',
   decideIntro: '위원회의 판단을 입력하는 칸입니다',
+  /** pivit-work PW-4125 · hr §8.7-A — 고를 판단자가 없어 인사 담당자가 판단하는 건. */
+  decideIntroHr: '판단자로 고를 사람이 없어 인사 담당자가 판단합니다',
+  decideSelfBlocked: '본인이 낸 이의라 판단할 수 없습니다. 다른 인사 담당자가 판단합니다.',
+  needsOtherHr: '이 사이클에 다른 인사 담당자를 더해야 판단할 수 있습니다',
+  decideConfirmBodyNoShare: '결정을 보내면 바꿀 수 없습니다. 피평가자에게 바로 알림이 갑니다.',
+  decidedToastNoShare: '결정을 보냈습니다. 피평가자에게 알림이 갔습니다.',
   decideConfirmBody: '결정을 보내면 바꿀 수 없습니다. 피평가자와 공유 대상에게 바로 알림이 갑니다.',
   decidedConflict: '다른 인사 담당자가 이미 결정을 입력했습니다',
   withdrawnConflict: '본인이 철회해 결정을 보낼 수 없습니다',
@@ -233,6 +246,11 @@ export const OBJECTION_JUDGE_LABELS = {
   currentGradeTag: '지금 등급',
   decisionReasonLabel: '결정 사유',
   decisionReasonHint: '구성원에게 가는 답변이자, 공유 대상에게 가는 글입니다.',
+  /** 공유 대상으로 고를 사람이 없을 때(pivit-work PW-4125). */
+  decisionReasonHintNoShare: '피평가자에게 가는 답변입니다',
+  decisionReasonPlaceholderHr: '다시 본 내용과 결론을 적어 주십시오',
+  confirmRecipientsNoShare: '받는 사람: 구성원 본인(답변) · 인사 담당자(결정과 변경 기록)',
+  disclosureNoLine: '하향 평가자 없음',
   aiExplanationLabel: 'AI 관여 설명',
   aiExplanationHint: '기록에서 읽은 사실을 미리 채웠습니다. 고쳐서 확정해 주십시오.',
   /** pivit-work PW-3424 — 위원 자격으로 좁힌 미리 채움에서 빠진 하향 항목 줄이 있을 때 칸 위 안내(이름·개수 없음). */

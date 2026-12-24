@@ -14,6 +14,9 @@ import ModalShell from '../shared/ModalShell.jsx';
 import TextArea from '../shared/TextArea.jsx';
 import Spinner from '../shared/Spinner.jsx';
 import Tabs from '../shared/Tabs.jsx';
+import Select from '../shared/Select.jsx';
+import Stack from '../shared/Stack.jsx';
+import { NoteText } from '../shared/SharedText.jsx';
 import SearchInput from '../shared/SearchInput.jsx';
 import AnchoredLayer from '../shared/AnchoredLayer.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
@@ -186,6 +189,20 @@ const DEFAULT_LABELS = {
   aisBlocked: 'AI 요약 {count}건의 확인이 남았습니다',
   aisExcluded: 'AI 요약 확인 미완 {count}명은 제외됩니다',
   toastSkippedAiSummary: 'AI 요약 확인 미완 {count}명',
+  /** pivit-work PW-4125 · hr §8.4 — 하향 차수를 모두 건너뛴 사람의 최종 등급을 인사담당자가 고른다. */
+  noGradeBadge: '등급 없음',
+  gradePick: '등급 선택',
+  gradePickName: '{name} 최종 등급',
+  gradeEntered: '{name} 님이 {date}에 입력',
+  gradeRequired: '최종 등급을 선택해야 승인하고 보낼 수 있습니다',
+  gradeSelf: '본인의 등급은 다른 어드민이 넣어야 합니다.',
+  downwardRequired: '하향 리뷰가 제출되어야 승인하고 보낼 수 있습니다',
+  remakeRequired: '리포트를 다시 만든 뒤에 승인하고 보낼 수 있습니다.',
+  noGradeExcluded: '등급 없음 {count}명은 제외됩니다',
+  toastSkippedNoGrade: '등급 없음 {count}명 제외',
+  toastSkippedRemake: '리포트를 다시 만들어야 하는 {count}명 제외',
+  toastGradeSaved: '최종 등급을 저장했습니다',
+  openDownwardNote: '아직 내지 않은 하향 리뷰 {count}건은 보낸 뒤 쓸 수 없습니다.',
   // PW-978 — 대상자 탭에서 「제외됨」인 사람 (정책 §5.3.6 「발송하지 않는다 · `제외됨` 으로 표시」)
   statusExcluded: '제외됨',
   excludedNote: '대상자에서 제외된 {count}명은 발송하지 않습니다',
@@ -341,11 +358,21 @@ const STATUS_META = {
  */
 function isSendBlocked(row) {
   return (
+    isApproveBlocked(row) ||
     (row.unresolvedPeerRefinements ?? 0) > 0 ||
     (row.pendingAiSummaries ?? 0) > 0 ||
     row.aiInsightState === 'generating' ||
     row.aiInsightState === 'waiting_peer_review'
   );
+}
+
+/** pivit-work PW-4125 — 최종 등급이 없다(인사담당자가 고르기 전 · 늦게 지정한 하향 리뷰를 기다림). */
+function lacksGrade(row) {
+  return row.gradeState === 'missing' || row.gradeState === 'leader_pending';
+}
+/** 승인 · 발송을 함께 막는 줄 — 등급 없음 · 등급이나 하향 리뷰가 바뀐 뒤 리포트를 다시 만들기 전. 서버도 같은 셋으로 거절한다. */
+function isApproveBlocked(row) {
+  return lacksGrade(row) || row.remakeRequired === true;
 }
 
 function rowCheckState(row, canSend, myUserId) {
@@ -358,7 +385,10 @@ function rowCheckState(row, canSend, myUserId) {
         !excluded;
   const blocked = isSendBlocked(row);
   const sendable = canSend && row.status === 'hr_approved' && !excluded;
-  return { selectable: sendable || canApprove, locked: sendable && blocked && !canApprove };
+  return {
+    selectable: sendable || canApprove,
+    locked: canApprove ? isApproveBlocked(row) : sendable && blocked,
+  };
 }
 
 const STAGE_TABS = [
@@ -1470,7 +1500,11 @@ function ReviewRow({
   onPolishComment,
   onApproveErrorClose = null,
   commentMax = 500,
+  gradeOptions = [],
+  onEnterGrade = null,
+  fmtDate = (iso) => String(iso ?? '').slice(0, 10),
 }) {
+  const [gradeBusy, setGradeBusy] = useState(false);
   const [comment, setComment] = useState('');
   // [PW-2591] 「✓ 다듬은 문구를 썼습니다」 — 칸을 다시 고치면 지운다. 창을 닫으면 칸과 함께 사라진다.
   const [commentPolished, setCommentPolished] = useState(false);
@@ -1553,6 +1587,31 @@ function ReviewRow({
   const aiPending = row.pendingAiSummaries ?? 0;
   const aiTargets = row.aiSummaryTargets ?? 0;
   const blocked = unresolved > 0 || aiPending > 0;
+
+  const noGrade = !excluded && lacksGrade(row);
+  const approveBlocked = !excluded && row.status !== 'sent' && isApproveBlocked(row);
+  // 등급을 고를 수 있나는 서버가 줄마다 준 값(`canEnterGrade`)만 본다 — 본인 줄 · 발송한 줄에는 선택 칸이 없다.
+  const gradePick = row.canEnterGrade === true && !!onEnterGrade;
+  const blockedNote = !approveBlocked
+    ? null
+    : row.gradeState === 'leader_pending'
+      ? L.downwardRequired
+      : row.gradeState === 'missing'
+        ? canSend && row.memberId === myUserId
+          ? L.gradeSelf
+          : L.gradeRequired
+        : aiState === 'generating'
+          ? null
+          : L.remakeRequired;
+  const enterGrade = async (gradeKey) => {
+    if (!gradeKey || gradeKey === row.gradeKey) return;
+    setGradeBusy(true);
+    try {
+      await onEnterGrade(row.memberId, gradeKey);
+    } finally {
+      setGradeBusy(false);
+    }
+  };
 
   const goalLines = parseGoals(goalsText);
   const goalsInvalid =
@@ -1691,6 +1750,11 @@ function ReviewRow({
               {L.aiBadge}
             </StatusBadge>
           )}
+          {noGrade && (
+            <StatusBadge className="evrr-badge" tone="warning" data-testid={`evrr-no-grade-${row.memberId}`}>
+              {L.noGradeBadge}
+            </StatusBadge>
+          )}
         </span>
         {/* PW-1463 — 위원회가 등급을 바꾼 사람(서버 판정). 승인하기 전까지만 — 승인했으면 이미
             코멘트를 본 것이다(리더 정책 §8.5 엣지). */}
@@ -1707,7 +1771,33 @@ function ReviewRow({
           </span>
         )}
       </div>
-      <div className="evrr-cell evrr-grade">{(row.gradeKey ? (gradeLabels?.[row.gradeKey] ?? row.gradeKey) : '')}</div>
+      <div className="evrr-cell evrr-grade">
+        <Stack gap="xs">
+        {gradePick ? (
+          <Select
+            size="sm"
+            value={row.gradeKey ?? ''}
+            placeholder={L.gradePick}
+            options={gradeOptions.map((g) => ({ value: g.gradeKey, label: g.label }))}
+            disabled={gradeBusy}
+            aria-label={L.gradePickName.replace('{name}', row.name || row.memberId)}
+            onChange={(e) => enterGrade(e.target.value)}
+            data-testid={`evrr-grade-pick-${row.memberId}`}
+          />
+        ) : row.gradeKey ? (
+          (gradeLabels?.[row.gradeKey] ?? row.gradeKey)
+        ) : (
+          ''
+        )}
+        {row.gradeEnteredByName && row.gradeEnteredAt && (
+          <NoteText tone="read" data-testid={`evrr-grade-entered-${row.memberId}`}>
+            {L.gradeEntered
+              .replace('{name}', row.gradeEnteredByName)
+              .replace('{date}', fmtDate(row.gradeEnteredAt))}
+          </NoteText>
+        )}
+        </Stack>
+      </div>
       <div className="evrr-cell evrr-leader">{row.leaderName ?? ''}</div>
       <div className="evrr-cell evrr-refine-cell">
         {refineMeta ? (
@@ -1753,6 +1843,23 @@ function ReviewRow({
           <span className="evrr-name-sub" data-testid={`evrr-rejected-reason-${row.memberId}`}>
             {L.rejectedReason.replace('{reason}', row.rejectionReason)}
           </span>
+        )}
+        {blockedNote && (
+          <span className="evrr-ai-state" data-testid={`evrr-grade-blocked-${row.memberId}`}>
+            {blockedNote}
+          </span>
+        )}
+        {/* 다시 만들어야 하는데 실패 · 소진 줄이 아니면(끝남 알림을 놓침) 그대로 두지 않게 [재생성]을 준다. */}
+        {!excluded && row.remakeRequired === true && (aiState === 'none' || (aiState === 'ready' && row.aiInsightPeerChanged !== true)) && canReject && onRegenerate && (
+          <button
+            type="button"
+            className="evc-link-btn evrr-regen-link"
+            disabled={regenBusy}
+            onClick={regenerate}
+            data-testid={`evrr-ai-regenerate-${row.memberId}`}
+          >
+            {L.aiRegenerate}
+          </button>
         )}
         {!excluded && aiState === 'generating' && (
           <span className="evrr-ai-state" data-testid={`evrr-ai-generating-${row.memberId}`}>
@@ -1826,7 +1933,7 @@ function ReviewRow({
           <button
             type="button"
             className="evc-btn is-primary is-sm evrr-approve"
-            disabled={busy || goalsInvalid}
+            disabled={busy || goalsInvalid || approveBlocked}
             // PW-1922 — 최종 코멘트는 리더 단계에서만 받는다. 그 단계면 작은 창에서 적고(선택) 승인하고,
             // 본부장·인사담당자 단계는 받을 것이 없어 바로 승인한다.
             onClick={
@@ -2067,6 +2174,14 @@ export default function EvalReportReviewCanvas({
    */
   onRegenerate = null,
   /**
+   * pivit-work PW-4125 · hr §8.4 — 하향 차수를 모두 건너뛴 사람의 최종 등급 넣기 `(memberId, gradeKey)`. 실패하면 throw.
+   * 선택 칸은 줄의 `canEnterGrade` 가 참일 때만 그린다. `gradeOptions` 는 그 사이클의 등급 체계 `[{ gradeKey, label }]`.
+   */
+  onEnterGrade = null,
+  gradeOptions = [],
+  /** `(iso) => 글` — 등급을 넣은 날짜. */
+  fmtDate,
+  /**
    * PW-1853 — 체험 AI 횟수를 다 써서 리포트 해설(`aiInsightState: 'trial_exhausted'`)이나 톤 정제
    * (`peerRefinementTrialSkipped`)를 건너뛴 줄 아래에 «누르지 않아도» 띄울 결제 안내 노드(정책 §9.4 ①②).
    * 호출부가 지금도 소진인지 보고 넘긴다 — 결제한 뒤에는 안 준다. 안 주면 그리지 않는다.
@@ -2213,8 +2328,10 @@ export default function EvalReportReviewCanvas({
   const aiExcludedCount = refinedRows.length - aiCheckedRows.length;
   // PW-3054 — «종합 요약»을 만드는 중인 사람은 끝날 때까지 빠진다(hr §9.3-A · 1인당 30초 이내).
   const approvedIds = aiCheckedRows
-    .filter((r) => r.aiInsightState !== 'generating' && r.aiInsightState !== 'waiting_peer_review')
+    .filter((r) => !isApproveBlocked(r) && r.aiInsightState !== 'generating' && r.aiInsightState !== 'waiting_peer_review')
     .map((r) => r.memberId);
+  // pivit-work PW-4125 — 등급이 없는 사람은 일괄 승인 · 전체 발송에서 빠진다(hr §8.4 `등급 없음 N명은 제외됩니다`).
+  const noGradeCount = q.rows.filter((r) => r.excluded !== true && r.status !== 'sent' && lacksGrade(r)).length;
   // PW-1839 — HR 승인 전인 줄 전부(리더 작성 중·본부장 승인 대기·HR 검수 대기). 발송에서 빠진다.
   const c = q.counts ?? {};
   const notYetApproved =
@@ -2240,13 +2357,16 @@ export default function EvalReportReviewCanvas({
   };
 
   // PW-1839 — 고른 줄 중 «내가 승인할 줄»과 «보낼 줄»을 따로 센다(한 사람이 둘 다일 수는 없다).
-  const approvableIds = new Set(q.rows.filter((r) => r.canApprove === true).map((r) => r.memberId));
+  const approvableIds = new Set(
+    q.rows.filter((r) => r.canApprove === true && !isApproveBlocked(r)).map((r) => r.memberId),
+  );
+  const approveBlockedIds = new Set(q.rows.filter((r) => r.canApprove === true && isApproveBlocked(r)).map((r) => r.memberId));
   const selectedApprovable = [...selected].filter((id) => approvableIds.has(id));
   // PW-3054 — 고른 뒤 막힌 사람(종합 요약을 만드는 중 · [재생성] 응답 대기 · 검수 잔여)은 [선택 발송] 수에서 뺀다.
   // 세어 두면 버튼은 눌리는데 보내기 직전 거름(`send`)에서 다 빠져 아무 일도 안 일어났다(hr §9.3-A «만드는 동안 발송 비활성»).
   const sendBlockedIds = new Set(q.rows.filter(isSendBlocked).map((r) => r.memberId));
   const selectedSendable = [...selected].filter((id) => !approvableIds.has(id) && !sendBlockedIds.has(id));
-  const showToolbar = q.canSend || approvableIds.size > 0;
+  const showToolbar = q.canSend || approvableIds.size > 0 || approveBlockedIds.size > 0;
 
   /**
    * 선택 항목 일괄 승인(정책 §8.6) — 한 명씩 보내고, 실패한 수를 알린다(나머지는 승인된다).
@@ -2310,6 +2430,15 @@ export default function EvalReportReviewCanvas({
     // 전부 앱이 이미 알린 실패면 더할 글이 없다(PW-2907).
     if (parts.length === 0) return;
     showToast(parts.join(' · '), failedIds.length > 0 ? 'error' : heldIds.length > 0 ? 'warning' : 'success');
+  };
+
+  const handleEnterGrade = async (memberId, gradeKey) => {
+    try {
+      await onEnterGrade?.(memberId, gradeKey);
+      showToast(L.toastGradeSaved);
+    } catch (e) {
+      if (!isNotifiedFailure(e)) showToast(appFailureText(e, L.toastError), 'error');
+    }
   };
 
   const handlePromote = async (memberId, seenStatus) => {
@@ -2397,6 +2526,12 @@ export default function EvalReportReviewCanvas({
         if (result.aiSummaryBlocked > 0) {
           parts.push(L.toastSkippedAiSummary.replace('{count}', String(result.aiSummaryBlocked)));
         }
+        if (result.noGrade > 0) {
+          parts.push(L.toastSkippedNoGrade.replace('{count}', String(result.noGrade)));
+        }
+        if (result.remakeRequired > 0) {
+          parts.push(L.toastSkippedRemake.replace('{count}', String(result.remakeRequired)));
+        }
         showToast(parts.join(' · '));
         setFailedIds(Array.isArray(result.failedMemberIds) ? result.failedMemberIds : []);
       } else {
@@ -2406,6 +2541,11 @@ export default function EvalReportReviewCanvas({
       if (!isNotifiedFailure(e)) showToast(appFailureText(e, L.toastError), 'error');
     }
   };
+
+  // hr §4.1-C «쓰는 중에 보내기» — 보내면 그 사람의 하향 칸이 닫힌다. 막지 않고 발송 확인 창에 알린다.
+  const openDownward = channelAsk
+    ? q.rows.filter((r) => channelAsk.includes(r.memberId)).reduce((n, r) => n + (r.pendingDownward ?? 0), 0)
+    : 0;
 
   const submitChannels = async (channels) => {
     setChannelSending(true);
@@ -2427,6 +2567,9 @@ export default function EvalReportReviewCanvas({
           options={sendChannels.options ?? []}
           defaults={sendChannels.defaults ?? []}
           lockedNote={L.channelLocked}
+          warning={
+            openDownward > 0 ? L.openDownwardNote.replace('{count}', String(openDownward)) : null
+          }
           submitLabel={L.channelModalSubmit}
           cancelLabel={L.channelModalCancel}
           closeLabel={L.channelModalClose}
@@ -2680,6 +2823,13 @@ export default function EvalReportReviewCanvas({
           </p>
         )}
 
+        {q.canSend && noGradeCount > 0 && (
+          <p className="evrr-alert" data-testid="evrr-no-grade-excluded">
+            <AlertGlyph />
+            <span className="evrr-alert-text">{L.noGradeExcluded.replace('{count}', String(noGradeCount))}</span>
+          </p>
+        )}
+
         {q.canSend && excludedIds.size > 0 && (
           <p className="evc-empty-sub" data-testid="evrr-excluded-note">
             {L.excludedNote.replace('{count}', String(excludedIds.size))}
@@ -2701,7 +2851,7 @@ export default function EvalReportReviewCanvas({
             <>
             <span className="evc-empty-sub">{q.canSend ? L.selectHint : ''}</span>
             <span className="evrr-toolbar-actions">
-              {approvableIds.size > 0 && (
+              {(approvableIds.size > 0 || approveBlockedIds.size > 0) && (
                 <button
                   type="button"
                   className="evc-btn evrr-btn-sec"
@@ -2795,6 +2945,9 @@ export default function EvalReportReviewCanvas({
                 onPolishComment={onPolishComment}
                 onApproveErrorClose={onApproveErrorClose}
                 commentMax={commentMax}
+                gradeOptions={gradeOptions}
+                onEnterGrade={onEnterGrade ? handleEnterGrade : null}
+                fmtDate={fmtDate}
               />
             ))
           )}

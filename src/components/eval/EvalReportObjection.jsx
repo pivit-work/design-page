@@ -48,19 +48,25 @@ const FILE_MAX_BYTES = 10 * 1024 * 1024;
 const FILE_EXT = /\.(pdf|jpe?g|png)$/i;
 const FILE_ACCEPT = '.pdf,.jpg,.jpeg,.png';
 
-/** 판단자 표기 — `평가위원회` / `최종 평가자({이름})`. */
-function objectionJudgeText(judge, L) {
+/**
+ * 판단자 표기 — `평가위원회` / `최종 평가자({이름})`. 하향 평가자가 없던 사람은 `인사 담당자` /
+ * `인사 담당자가 지정한 판단자`(정해지기 전) / `판단자({이름})`(pivit-work PW-4125 · member §7.6-A).
+ */
+function objectionJudgeText(judge, L, hasLine = true) {
   if (!judge) return '';
   if (judge.route === 'committee') return L.objectionJudgeCommittee;
+  if (judge.byHr) return L.objectionJudgeHr;
+  if (!hasLine) return judge.name ? fill(L.objectionJudgeAssigned, { name: judge.name }) : L.objectionJudgePending;
   return fill(L.objectionJudgeEvaluator, { name: judge.name ?? '' });
 }
 
 /** 결정한 쪽 표기 — 결정의 경로로 고른다(평가자 경로면 결정한 사람 이름, 없으면 접수 때 판단자). */
-function decisionJudgeText(decision, judge, L) {
-  if (!decision) return objectionJudgeText(judge, L);
+function decisionJudgeText(decision, judge, L, hasLine) {
+  if (!decision || (judge?.byHr && decision.route === 'evaluator')) return objectionJudgeText(judge, L, hasLine);
   return objectionJudgeText(
     { route: decision.route, name: decision.deciderName ?? judge?.name ?? '' },
     L,
+    hasLine,
   );
 }
 
@@ -150,7 +156,7 @@ export function ObjectionPanel({
   const state = objection?.state;
   if (!state || state === 'none') return null;
   const line = objection.line ?? [];
-  const judge = objectionJudgeText(objection.judge, L);
+  const judge = objectionJudgeText(objection.judge, L, (objection.line ?? []).length > 0);
 
   if (state === 'open') {
     if (!formOpen) return null;
@@ -348,7 +354,13 @@ export function ObjectionPanel({
           </FormField>
           <Stack gap="xs" data-testid="evr-objection-notice">
             <NoteText tone="read">{L.objectionNoticeSafe}</NoteText>
-            <NoteText tone="read">{fill(L.objectionNoticeScope, { judge })}</NoteText>
+            <NoteText tone="read" data-testid="evr-objection-notice-scope">
+              {line.length > 0
+                ? fill(L.objectionNoticeScope, { judge })
+                : objection.judge?.byHr
+                  ? L.objectionNoticeScopeHr
+                  : fill(L.objectionNoticeScopeNoLine, { judge })}
+            </NoteText>
             <NoteText tone="read">{resolveKoreanParticles(fill(L.objectionReplyNotice, { judge, days: objection.replyDays }))}</NoteText>
           </Stack>
           {error ? <FieldError data-testid="evr-objection-error">{error}</FieldError> : null}
@@ -389,7 +401,7 @@ export function ObjectionPanel({
               />
             </span>
             <NoteText className="evs-cw-review-status" data-testid="evr-objection-decided-meta">
-              {fill(L.objectionDecidedMeta, { date: d.decidedLabel, judge: decisionJudgeText(d, objection.judge, L) })}
+              {fill(L.objectionDecidedMeta, { date: d.decidedLabel, judge: decisionJudgeText(d, objection.judge, L, line.length > 0) })}
             </NoteText>
           </div>
           {gradeChanged ? (
@@ -578,7 +590,7 @@ function bodyMarks(objection, L) {
     gradeChanged: targets.includes('grade') && !!d.gradeAfterLabel,
     contentNote: targets.includes('content')
       ? {
-          meta: fill(L.objectionDecidedMeta, { date: d.decidedLabel, judge: decisionJudgeText(d, objection.judge, L) }),
+          meta: fill(L.objectionDecidedMeta, { date: d.decidedLabel, judge: decisionJudgeText(d, objection.judge, L, (objection.line ?? []).length > 0) }),
           reason: d.reason,
         }
       : null,

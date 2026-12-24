@@ -75,6 +75,7 @@ function judgeText(item, L) {
   if (item.route === 'committee') {
     return item.committee?.inputter === 'hr' ? L.judgeHr : item.committee?.chairName ?? '';
   }
+  if (item.judgedByHr) return L.judgeHr;
   return item.judgeName ?? '';
 }
 
@@ -314,7 +315,7 @@ function RouteSection({ item, fmtDateTime, L }) {
           <div className="evs-cw-review-v" data-testid="evrr-obj-judge">
             {item.judgeRound != null
               ? fill(L.judgeRound, { name: item.judgeName ?? '', round: item.judgeRound })
-              : item.judgeName ?? ''}
+              : judgeText(item, L)}
           </div>
         )}
         {item.judgeAssigned && !item.judgeMissing ? (
@@ -407,6 +408,8 @@ function Panel({
   const [conflict, setConflict] = useState(null);
   const [fileFailed, setFileFailed] = useState(false);
   const open = isOpen(item.status);
+  // 평가 라인이 비어 공유 대상으로 고를 사람이 없는 건(pivit-work PW-4125) — 공유 칸 · 공유 문구를 두지 않는다.
+  const noShare = !!item.judgedByHr && (item.shareCandidates ?? []).length === 0;
   const withdrawn = item.status === 'withdrawn';
   const due = open ? dueLabel(item) : null;
   const meta = OBJECTION_STATUS_META[item.status];
@@ -480,7 +483,12 @@ function Panel({
         {item.status === 'decided' && item.decision ? (
           <div data-testid="evrr-obj-decision">
             <div className="evs-cw-review-k">{L.decisionTitle}</div>
-            <ObjectionDecisionResult decision={item.decision} fmtDate={fmtDateTime} labels={JL} />
+            <ObjectionDecisionResult
+              decision={item.decision}
+              fmtDate={fmtDateTime}
+              showShare={!(item.judgedByHr && item.line?.length === 0)}
+              labels={JL}
+            />
           </div>
         ) : null}
 
@@ -495,20 +503,25 @@ function Panel({
               <AssignJudge item={item} onAssignJudge={onAssignJudge} onToast={onToast} L={L} />
             ) : item.assignJudgeBlocked ? (
               <AssignJudgeBlocked reason={item.assignJudgeBlocked} L={L} />
+            ) : item.needsOtherHr ? (
+              <NoteText tone="read" data-testid="evrr-obj-needs-other-hr">{L.needsOtherHr}</NoteText>
             ) : null}
             {/* `canSendInterim: false` — 중간 답변 칸을 그리지 않는다(회사 대표 «보기» · pivit-work PW-3583). 안 주면 지금처럼 늘 있다. */}
             {item.canSendInterim !== false ? (
               <InterimBox item={item} onSendInterim={onSendInterim} maxLength={interimMaxLength} L={L} />
             ) : null}
-            {item.canDecide ? (
+            {item.canDecide || item.decideBlocked === 'self' ? (
               <Stack gap="xs">
                 <ObjectionDecisionForm
                   item={item}
                   grades={item.grades}
                   shareCandidates={item.shareCandidates}
                   aiSummary={item.aiSummary}
-                  intro={L.decideIntro}
-                  confirmBody={L.decideConfirmBody}
+                  intro={item.judgedByHr ? L.decideIntroHr : L.decideIntro}
+                  blockedText={item.decideBlocked === 'self' ? L.decideSelfBlocked : null}
+                  hideShare={noShare}
+                  hrJudges={item.judgedByHr === true}
+                  confirmBody={noShare ? L.decideConfirmBodyNoShare : L.decideConfirmBody}
                   errorText={conflict === 'decided' ? L.decidedConflict : null}
                   maxLength={decisionMaxLength}
                   labels={{ ...JL, sending: L.sending }}
@@ -516,7 +529,7 @@ function Panel({
                     setConflict(null);
                     try {
                       await onDecide?.(item.id, input);
-                      onToast(L.decidedToast);
+                      onToast(noShare ? L.decidedToastNoShare : L.decidedToast);
                     } catch (err) {
                       // 앱이 이미 알린 실패(이용 정지 등)는 그대로 넘겨 창이 글을 겹쳐 쓰지 않게 한다(PW-2907).
                       if (isNotifiedFailure(err)) throw err;

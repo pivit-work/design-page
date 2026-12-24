@@ -14,7 +14,12 @@
  */
 export const LEADER_LIVE_READONLY_STATUSES = ['report_review', 'hr_review', 'done', 'revoked'];
 
-export function isLeaderLiveReadOnly(status) {
+/**
+ * `reopenable` — 캘리브레이션을 끈 사이클은 리포트 검수 · 결과 발송 중에도 하향 평가자를 바꿀 수 있다
+ * (pivit-work PW-4125 · hr §4.1-C · 서버 assertEditableAfterOpen 과 같다).
+ */
+export function isLeaderLiveReadOnly(status, { reopenable = false } = {}) {
+  if (reopenable && (status === 'report_review' || status === 'hr_review')) return false;
   return LEADER_LIVE_READONLY_STATUSES.includes(String(status ?? ''));
 }
 
