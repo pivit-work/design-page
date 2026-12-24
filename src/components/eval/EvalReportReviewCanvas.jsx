@@ -391,6 +391,9 @@ function rowCheckState(row, canSend, myUserId) {
   };
 }
 
+/** pivit-work PW-4125 — 1차로 검수할 조직장이 없어 HR 이 바로 승인하는 줄은 «HR 검수 대기»다. 탭과 상태 딱지가 같은 판정을 쓴다. */
+const stageStatusOf = (row) => (row.hrReviewsFirst === true && row.status === 'pending' ? 'leader_approved' : row.status);
+
 const STAGE_TABS = [
   { key: 'all', label: 'tabAll', statuses: null },
   { key: 'leader', label: 'tabLeader', statuses: ['pending', 'leader_rejected'], count: (c) => (c.pending ?? 0) + (c.leaderRejected ?? 0) },
@@ -1550,7 +1553,7 @@ function ReviewRow({
   const insightCarriesTrial = insightOpen && !!insights && aiState === 'trial_exhausted' && row.peerRefinementTrialSkipped !== true;
   const meta = excluded
     ? EXCLUDED_META
-    : (STATUS_META[row.status] ?? STATUS_META.pending);
+    : (STATUS_META[stageStatusOf(row)] ?? STATUS_META.pending);
   const overrideCount = row.overrideCount ?? 0;
   const hasSections = sectionOrder.length > 0;
   // PW-711 — 검수 잔여는 **서버가 센 값**을 그대로 쓴다. 화면이 다시 세면 발송을 막는
@@ -2234,7 +2237,7 @@ export default function EvalReportReviewCanvas({
   const objectionsShown = stage === 'objections' && !!objectionTab;
   const stageTab = STAGE_TABS.find((tab) => tab.key === stage) ?? STAGE_TABS[0];
   const shownRows = stageTab.statuses
-    ? q.rows.filter((r) => r.excluded !== true && stageTab.statuses.includes(r.status))
+    ? q.rows.filter((r) => r.excluded !== true && stageTab.statuses.includes(stageStatusOf(r)))
     : q.rows;
   /**
    * PW-2684 — 표 위 검색칸. 피평가자·담당 리더 이름으로 거른다(대소문자·앞뒤 빈칸 무시). 단계 탭과 함께 걸린다.
