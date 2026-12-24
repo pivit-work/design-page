@@ -4048,7 +4048,7 @@ function EmployeesListView({
     { id: 'jobDuty', label: cl.jobDuty, width: 140 },
     { id: 'jobPosition', label: cl.jobPosition, width: 100 },
     { id: 'jobLevel', label: cl.jobLevel, width: 100 },
-    ...(optOn('jobRank') ? [{ id: 'jobRank', label: cl.jobRank, width: 90 }] : []),
+    ...(optOn('jobRank') ? [{ id: 'jobRank', label: cl.jobRank, width: 100 }] : []),
     /* 직함 — ② 덩어리의 맨 뒤(대외 명칭). 근무 위치 앞이라는 자리는 그대로다. */
     ...(optOn('businessTitle') ? [{ id: 'businessTitle', label: cl.businessTitle, width: 110 }] : []),
     /* 고용형태·근무지·FTE 는 머리에 «발령» 표시와 ▾ 가 함께 선다 — 머리 칸 안쪽 폭(열 폭 − 여백 24)이 그 합보다 넓어야
