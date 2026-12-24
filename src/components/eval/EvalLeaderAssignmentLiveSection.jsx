@@ -44,7 +44,7 @@ const DEFAULT_LABELS = {
   liveSub: '{{rounds}}차 · 오픈 뒤 조정',
   liveExpand: '펼치기',
   liveCollapse: '접기',
-  liveHint: '제출되지 않은 칸만 바꿀 수 있습니다. 앞 차수를 기다리는 칸은 「앞 차수 없이 열기」로 열 수 있습니다.',
+  liveHint: '제출되지 않은 칸만 바꿀 수 있습니다. 앞 차수를 기다리는 칸은 ‘앞 차수 없이 열기’로 열 수 있습니다.',
   liveHintReadOnly: '캘리브레이션이 확정되어 조회만 할 수 있습니다.',
   liveColTarget: '대상자',
   liveColRound: '{{round}}차',
@@ -75,7 +75,7 @@ const DEFAULT_LABELS = {
   liveConcurrentCellAria: '{{name}} 겸직 조직장 평가자 바꾸기',
   liveTransferred: '이관됨 · {{from}}에서 {{to}}에게 · {{date}}',
   liveFormerLeader: '제출 · {{name}}(이전 조직장)',
-  liveNewLeader: '새 조직장 {{name}}이(가) 지정됐습니다 — 평가자 바꾸기',
+  liveNewLeader: '새 조직장 {{name}}이(가) 지정됐습니다. 평가자 바꾸기',
 };
 
 /**

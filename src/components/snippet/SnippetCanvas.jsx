@@ -199,7 +199,7 @@ export default function SnippetCanvas({
             {titleHelp}
             {/* 개발 확인용 매니저 뷰 토글 */}
             {showManagerToggle && (
-              <label className="snippet-view-switch" title="개발 확인용 — 매니저/멤버 뷰 전환">
+              <label className="snippet-view-switch" title="개발 확인용: 매니저/멤버 뷰 전환">
                 <Switch checked={isManagerView} onChange={() => onToggleManagerView?.()} />
                 매니저 모드
               </label>

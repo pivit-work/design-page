@@ -73,7 +73,7 @@ const DEFAULT_LABELS = {
     loadError: '보상 정보를 불러오지 못했습니다.',
     ssot: '보상 데이터는 어드민(HR)이 관리하는 단일 출처이며, 이 화면은 표시·마스킹 전용입니다.',
   },
-  dash: '—',
+  dash: '',
 };
 
 function merge(base, provided) {
@@ -197,7 +197,7 @@ export default function MyProfileCanvas({
   const manager = cur.manager
     ? `${cur.manager.name}${cur.manager.title ? ` (${cur.manager.title})` : ''}`
     : dash;
-  // 정책 §3 «직급 / 직책» · §8 직급이 비면 `— / {직책}` — 둘 다 비면 `—` 하나.
+  // 정책 §3 «직급 / 직책» · §8 직급이 비면 ` / {직책}`, 둘 다 비면 빈칸.
   // 빈 값 표시(dash)를 빈 글로 넘기면(pivit-work PW-3482 «빈 값은 공란») 기획 화면(settings-app.jsx «${level} / ${position}»)대로 « / 팀 리드».
   const hasLevel = Boolean(cur.level && String(cur.level).trim());
   const position =

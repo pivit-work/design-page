@@ -109,7 +109,7 @@ const DEFAULT_LABELS = {
   /* ── AI 분석 상태 배너 (policy §6.1) ── */
   bannerTranscribing: 'AI가 녹음을 분석하고 있습니다… (약 1~3분)',
   bannerSummarizing: '미팅 요약을 만들고 있습니다…',
-  bannerReady: 'AI 분석 완료 — 미팅 요약 및 액션아이템이 생성되었습니다.',
+  bannerReady: 'AI 분석 완료: 미팅 요약 및 액션아이템이 생성되었습니다.',
   bannerFailed: '녹음을 처리하지 못했습니다. 요약은 대화 원문 없이 만들어집니다.',
   bannerSummaryFailed: '미팅 요약을 만들지 못했습니다.',
   bannerRetry: '다시 시도',
@@ -162,8 +162,8 @@ const DEFAULT_LABELS = {
   okrActual: '실제',
   okrSelf: '자가 평가',
   okrDiscussed: '미팅 중 논의됨',
-  okrGapHigh: '갭 {gap}%p — 자가 평가가 높음',
-  okrGapLow: '갭 {gap}%p — 자가 평가가 낮음',
+  okrGapHigh: '갭 {gap}%p: 자가 평가가 높음',
+  okrGapLow: '갭 {gap}%p: 자가 평가가 낮음',
 
   /* ── 역량 평가 비교 (Figma 16954:15284) ── */
   capTitle: '역량 평가 비교',
@@ -173,7 +173,7 @@ const DEFAULT_LABELS = {
   capDelta: '변화',
   capHint: '준비 때 매니저 점수에서 완료 후 바뀐 만큼이 표시됩니다.',
   capHintEditable: '준비 때 매니저 점수에서 완료 후 바뀐 만큼이 표시됩니다. 클릭해서 수정 가능합니다.',
-  capAiDraft: 'AI 초안 — 반드시 검토 후 확정해주세요. 미확정 내용은 1on1 완료 후 피드백에 반영되지 않습니다.',
+  capAiDraft: 'AI 초안: 반드시 검토 후 확정해주세요. 미확정 내용은 1on1 완료 후 피드백에 반영되지 않습니다.',
 
   /* ── 대화 분위기 ── */
   sentimentTitle: '대화 분위기',
@@ -253,7 +253,7 @@ const DEFAULT_LABELS = {
   evidenceToggle: '근거 발췌 {count}',
   evidenceCaption: '이 피드백의 근거가 된 대화 발췌입니다',
   evidenceMemberHidden: '멤버 비공개',
-  evidenceEdited: '본문을 수정했습니다 — 발췌는 원본 대화 기준입니다',
+  evidenceEdited: '본문을 수정했습니다. 발췌는 원본 대화 기준입니다',
   evidenceLoading: '근거 발췌 불러오는 중…',
   evidenceError: '근거를 불러올 수 없습니다.',
   evidenceRetry: '다시 시도',

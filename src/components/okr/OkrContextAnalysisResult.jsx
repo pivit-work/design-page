@@ -32,7 +32,7 @@ const ANALYSIS_RESULT_LABELS = {
   keywords: '추출된 핵심 키워드',
   moreKeywords: '+ {{count}}개',
   noKeywords: '의미 있는 키워드를 찾지 못했습니다',
-  confirm: '확인 — OKR 마법사에서 사용',
+  confirm: '확인: OKR 마법사에서 사용',
 };
 
 const fill = (tpl, vars) =>

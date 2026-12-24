@@ -148,7 +148,7 @@ const DEFAULT_LABELS = {
   feedbackSupport: '지원 계획',
   evidenceToggle: '근거 발췌 {count}',
   evidenceCaption: '이 피드백의 근거가 된 대화 발췌입니다',
-  evidenceEdited: '매니저가 본문을 다듬었습니다 — 발췌는 원본 대화 기준입니다',
+  evidenceEdited: '매니저가 본문을 다듬었습니다. 발췌는 원본 대화 기준입니다',
   evidenceLoading: '근거 발췌 불러오는 중…',
   evidenceError: '근거를 불러올 수 없습니다.',
   evidenceRetry: '다시 시도',

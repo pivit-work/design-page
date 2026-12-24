@@ -7,7 +7,7 @@ export const LEADER_COMMENT_POLISH_LABELS = {
   polishCardTitle: '다듬은 문구',
   polishUnconfirmed: '미확인',
   polishNoEvidence: '근거 데이터가 없어 표현만 다듬었습니다',
-  polishStale: '원문이 바뀌었습니다 — 다시 다듬어 주세요',
+  polishStale: '원문이 바뀌었습니다. 다시 다듬어 주세요',
   polishNoChange: '고칠 표현이 없습니다',
   polishClose: '닫기',
   polishOriginal: '원문',

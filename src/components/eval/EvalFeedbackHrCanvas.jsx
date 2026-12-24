@@ -65,7 +65,7 @@ const DEFAULT_LABELS = {
   kpiInterval: '평균 주기',
   kpiReaction: '답변 완료율',
   // 값이 없는(집계 대상 0) 지표 자리 (시안 feedback-admin.html?state=no-data · reply-rate-none)
-  emptyValue: '—',
+  emptyValue: '\u00a0',
   unitPeople: '명',
   unitDays: '일',
   teamCoverageTitle: '팀별 피드백 커버리지 (30일 기준)',
@@ -87,7 +87,7 @@ const DEFAULT_LABELS = {
   nudgeManager: '매니저 알림',
   sent: '발송됨',
   noManager: '매니저 없음',
-  noManagerTooltip: '담당 매니저 미지정 — HR이 직접 배정 필요',
+  noManagerTooltip: '담당 매니저 미지정: HR이 직접 배정 필요',
   sentTooltip: '최근 발송됨 (24시간 후 재발송 가능)',
   managerActivityTitle: '매니저별 피드백 활동',
   managerActivitySub: '활동 점수 = 커버리지 × 50% + 주기 × 30% + 품질 × 20%',

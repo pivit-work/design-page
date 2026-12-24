@@ -315,7 +315,7 @@ function refundBadgeItem(refund, labels, index) {
   const tip = [reason, ...notes].filter(Boolean).join(' · ');
   return {
     key: `refund-${index}`,
-    text: [word, reason].filter(Boolean).join(' — '),
+    text: [word, reason].filter(Boolean).join(': '),
     // 환불 실패는 운영팀 연락을 기다려야 하는 줄이라 먼저 보인다
     urgent: refund.status === 'failed',
     node: (
@@ -671,7 +671,7 @@ export default function BillingHistoryCanvas({
           ...refunds.map((r, i) => refundBadgeItem(r, labels, i)),
           approval && {
             key: 'approval',
-            text: [labels.refundApprovalLabel, refundReasonText(labels, approval.reason)].filter(Boolean).join(' — '),
+            text: [labels.refundApprovalLabel, refundReasonText(labels, approval.reason)].filter(Boolean).join(': '),
             urgent: canReceiveRefund,
             node: (
               // 받기 전 «환불 승인» 딱지 — 사유와 안내(+문의 번호)는 말풍선 (PW-2525 · history policy §2·§4·§6)

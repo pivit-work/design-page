@@ -61,9 +61,9 @@ const DEFAULT_LABELS = {
   title: '셀프 리뷰',
   notActive: '셀프 리뷰 기간이 아닙니다',
   notActiveSub: '셀프 리뷰 단계가 시작되면 작성할 수 있습니다.',
-  submittedBanner: '제출 완료 — 마감 전까지 다시 제출할 수 있습니다.',
+  submittedBanner: '제출 완료: 마감 전까지 다시 제출할 수 있습니다.',
   // §4.2 활동 요약 박스
-  actTitle: '아래 정보는 작성 참고용입니다 — 리뷰 기간 활동 요약',
+  actTitle: '아래 정보는 작성 참고용입니다. 리뷰 기간 활동 요약',
   actSub: '셀프 리뷰 작성 전 아래 내용을 참고하세요. 잘 기억나지 않는 성과를 확인하고 정리해보세요.',
   actOneOnOne: '1:1 미팅',
   actFeedback: '받은 피드백',
@@ -77,7 +77,7 @@ const DEFAULT_LABELS = {
   // 맨 위 띠(dataShortage)는 아래 항목을 누르면 화면 밖이라 «눌러도 아무 일 없음»으로 보였다. 앱이 리뷰 종류마다 문장을 넘긴다.
   aiDraftItemEmpty: '데이터가 부족하여 일부 항목은 직접 작성이 필요합니다',
   // §4.2.1 OKR KR 달성률 수기입력
-  actKrTitle: 'OKR 달성 현황 — KR별 달성률을 직접 입력하세요',
+  actKrTitle: 'OKR 달성 현황: KR별 달성률을 직접 입력하세요',
   actKrHint: 'AI 자동 산출은 제공하지 않습니다 · 매니저 화면에 실시간 반영',
   // sheetLook='pds' 에서 KR 상자 아래 [달성률 저장] 줄 왼쪽 안내 — 비면 없다
   actKrNote: '',
@@ -126,7 +126,7 @@ const DEFAULT_LABELS = {
   aiDraftDone: '초안 생성 완료',
   cancel: '취소',
   // TC-140 달성률 미입력 경고(제출은 가능)
-  actKrUnfilledWarn: '달성률 미입력 KR {{count}}개 — 제출 전 입력을 권장합니다(제출은 가능).',
+  actKrUnfilledWarn: '달성률 미입력 KR {{count}}개: 제출 전 입력을 권장합니다(제출은 가능).',
   workTitle: '성과',
   workPlaceholder: '이번 기간의 핵심 성과와 결과를 기록하세요.',
   competencyTitle: '역량',
@@ -166,7 +166,7 @@ const DEFAULT_LABELS = {
   selfVisibleCommittee: '캘리브레이션 위원회',
   pageNotice: '',
   missingCount: '작성하지 않은 항목이 {{count}}개 있습니다',
-  allDone: '모든 항목 작성 완료 — 제출 가능합니다',
+  allDone: '모든 항목 작성 완료: 제출 가능합니다',
   showMissing: '미작성 항목 보기',
   // [PW-2064] §4.11 ② 2단 근거 패널 제목
   evidenceSelfTitle: '근거 · 내 활동',
@@ -193,7 +193,7 @@ const DEFAULT_LABELS = {
   aiPolishNoChange: '고칠 표현이 없습니다',
   polishCardTitle: '다듬은 문구',
   polishUnconfirmed: '미확인',
-  polishStale: '원문이 바뀌었습니다 — 다시 다듬어 주세요',
+  polishStale: '원문이 바뀌었습니다. 다시 다듬어 주세요',
   polishOriginal: '원문',
   polishPolished: '다듬은 문구',
   polishUse: '다듬은 문구 쓰기',

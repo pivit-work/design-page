@@ -151,7 +151,7 @@ const DEFAULT_LABELS = {
   aiDraftAction: '추천 받기',
   aiDrafting: '생성 중...',
   aiHintIdle: 'KR 달성률·최근 스니핏 기반 추천',
-  aiHintDone: 'AI 초안 — 수정 후 전달하세요',
+  aiHintDone: 'AI 초안: 수정 후 전달하세요',
   // PW-2481 — 한 글자라도 고친 초안(확인). 정책 §4.3 의 «✓» 는 글자 대신 체크 아이콘으로 그린다(PW-315 글리프 금지).
   aiHintConfirmed: 'AI 초안 확인됨',
   // PW-2481 — 그 팀원의 OKR 을 못 불러왔을 때 꺼진 [AI 추천 받기] 의 말풍선 (§4.3 · §5 · EC-3)

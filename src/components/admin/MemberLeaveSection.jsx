@@ -14,7 +14,7 @@ const fill = (tpl, map) =>
   Object.entries(map).reduce((acc, [k, v]) => acc.split(`{${k}}`).join(v ?? ''), String(tpl ?? ''));
 
 /** 읽기 칸 한 개 — 같은 페이지 읽기 칸(«성과» 묶음 `ReadField`)과 같은 모양: 라벨 위 · 값 아래. */
-function ReadField({ label, value, testId, empty = value === '—', full = false }) {
+function ReadField({ label, value, testId, empty = !String(value ?? '').trim(), full = false }) {
   return (
     <div className={`admin-emp-field${full ? ' is-full' : ''}`} data-testid={testId}>
       <span className="admin-emp-field-label">{label}</span>
@@ -97,7 +97,7 @@ function LeaveHistoryModal({ requests, labels, onClose, onOpenOverview }) {
               width: 124,
               render: (r) => <StatusBadge look="text" className="admin-pill" tone={r.statusTone || 'neutral'}>{r.statusLabel}</StatusBadge>,
             },
-            { key: 'approver', header: L.colApprover, width: 220, render: (r) => r.approver || '—' },
+            { key: 'approver', header: L.colApprover, width: 220, render: (r) => r.approver || '' },
           ]}
         />
       )}
@@ -134,7 +134,7 @@ function FailRow({ text, retryLabel, onRetry, testId }) {
  * [수정] 중에도 같은 모습이다.
  *
  * 휴가 세 칸(휴가 사용일수 · 남은 연차 · 사용 가능 휴가)은 셋 다 연차이고 글자는 호스트가 «N일 N시간»으로 만들어 준다.
- * 병가는 두지 않는다. 불러오는 중은 세 칸 자리 회색 블록 · 실패는 세 칸 «—» + 안내 + [다시 시도](이 묶음만).
+ * 병가는 두지 않는다. 불러오는 중은 세 칸 자리 회색 블록 · 실패는 세 칸 빈칸 + 안내 + [다시 시도](이 묶음만).
  *
  * 근태 두 줄(pivit-work PW-3747 · admin-spec §3.2.10 «PW-3747» · TC-ADM-835) — `attendance` 를 받았을 때만. 휴가 칸 앞에
  * 같은 읽기 칸으로 «총 근무 시간 (이번 달)» · «초과 근무 시간 (이번 달)»(글자는 호스트가 만든다), 잠긴 사람(직급 역전)은 두 값 자리에
@@ -157,7 +157,7 @@ export default function MemberLeaveSection({ state, labels, onRetry, onOpenOverv
   const view = state?.status === 'ready' ? state.view : null;
   const failed = state?.status === 'error';
   const leaveLoading = leaveOn && !view && !failed;
-  const dash = '—';
+  const dash = '\u00a0'; // 값을 못 받은 칸 — 비우되 줄 높이는 지킨다
   const requests = view?.requests || [];
   const attOn = attendanceShown(attendance);
   const attState = attendance?.state;

@@ -20,7 +20,7 @@ export default function AdminActivityLogRow({ log, logTypes }) {
         <span className={`admin-activity-actor${log.isSystem ? ' is-system' : ''}`}>
           {log.actor}
         </span>
-        <span className="admin-activity-text">{` — ${log.text}`}</span>
+        <span className="admin-activity-text">{`: ${log.text}`}</span>
       </div>
     </div>
   );

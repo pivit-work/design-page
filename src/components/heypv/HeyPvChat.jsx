@@ -211,7 +211,7 @@ function Card({ card, labels, secure = null, hidden = false, onReveal = () => {}
         <section data-testid="heypv-cannot" style={sec}>
           <h3 style={{ margin: '0 0 var(--spacing-xs)', fontSize: 'var(--font-size-text-sm)', fontWeight: 600, color: 'var(--text-secondary)' }}>{labels.cannotTitle}</h3>
           {cannot.map((c, i) => (
-            <p key={i} style={{ ...SUB, padding: 'var(--spacing-xxs) 0' }}>{`${c.what} — ${c.why}`}</p>
+            <p key={i} style={{ ...SUB, padding: 'var(--spacing-xxs) 0' }}>{`${c.what}: ${c.why}`}</p>
           ))}
         </section>
       )}

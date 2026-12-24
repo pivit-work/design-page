@@ -37,7 +37,7 @@ export const OKR_LABELS = {
   // ── 미정렬 딱지 ──
   'unaligned.label': '미정렬',
   'unaligned.count': '미정렬 {{count}}',
-  'unaligned.rowTitle': '상위 연결이 없는 KR {{count}}개 — 아직 어느 팀도 받지 않았습니다',
+  'unaligned.rowTitle': '상위 연결이 없는 KR {{count}}개: 아직 어느 팀도 받지 않았습니다',
 
   // ── AI 인사이트 상자 ──
   'insights.label': 'AI 인사이트',
@@ -94,7 +94,7 @@ export const OKR_LABELS = {
   'context.uploadAria': '지식 소스 파일 업로드',
   'context.uploadClick': '업로드하려면 클릭하세요',
   'context.uploadOr': '또는 끌어서 놓기',
-  'context.analysisTitle': 'AI 분석 — 키워드·전략 테마 추출',
+  'context.analysisTitle': 'AI 분석: 키워드·전략 테마 추출',
   'context.analysisDesc': '소스가 1건 이상일 때 분석할 수 있습니다. 선택 사항이며 수동으로 실행됩니다.',
 
   // ── KR 피드백 옛 창 (앱은 열지 않는다 — OkrBoard.jsx 머리 주석) ──

@@ -56,7 +56,7 @@ const DEFAULT_LABELS = {
   badgeRequested: '신청함',
   badgeAssigned: '이미 리뷰 대상입니다',
   reasonLabel: '신청 사유',
-  reasonGuide: '선택한 대상별로 작성 — 함께 일한 맥락과 리뷰 필요성을 적어주세요',
+  reasonGuide: '선택한 대상별로 작성: 함께 일한 맥락과 리뷰 필요성을 적어주세요',
   reasonPlaceholder: '이 동료를 리뷰하고 싶은 이유를 구체적으로 작성해 주세요. (최소 20자)',
   reasonCount: '{{n}}자',
   reasonMin: '(최소 {{min}}자)',

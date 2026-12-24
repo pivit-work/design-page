@@ -952,7 +952,7 @@ function OrgSnapshotStatusView({
                 <div>
                   {employment.map((e) => (
                     <ShareBarRow
-                      key={e.type || '—'}
+                      key={e.type || 'none'}
                       name={e.type || ''}
                       count={e.count}
                       max={empMax}

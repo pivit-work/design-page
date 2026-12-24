@@ -52,7 +52,7 @@ const HEY_PV_SHORTCUT_LABELS = {
   shortcutsRetry: '다시 불러오기',
   shortcutsOffline: '인터넷에 연결되어 있지 않습니다',
   noRecord: '기록 없음',
-  valueDash: '—',
+  valueDash: '\u00a0',
   shortcutGroups: { report: '리포트', goal: '목표와 사람', money: '돈과 인원', signal: '조직 신호' },
   shortcutKeys: {
     rTeam: '팀 보고서',

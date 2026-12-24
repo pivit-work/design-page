@@ -407,7 +407,7 @@ const PillarFlat = memo(function PillarFlat({ tk, side }) {
   const isCyl = side === 'squad' ? tk.lead : tk.head;
   // 스쿼드 쪽 = 그 스쿼드 몫 · 조직도 쪽 = 쌓인 기둥의 꼭대기 조각에만 그 사람의 합
   let text = null;
-  if (a && side === 'squad') text = a.unset ? '–' : `${a.capa}%`;
+  if (a && side === 'squad') text = a.unset ? null : `${a.capa}%`; // 시간을 안 적은 사람은 숫자 없이
   else if (a && tk.top) text = `${tk.x.total}%`;
   const over = !!a && tk.x.total > PILLAR_OVER;
   // 겸임 점(맡은 스쿼드 수) — 3D 윗면의 점과 같다. 숫자 아래에 둔다
@@ -2187,7 +2187,7 @@ export default function SquadPillarStage({
             <span className="sq-pillar-legend-item"><FlatMini c={PILLAR_FAMILY_COLOR.dev} text="60%" /><b>{L(atSquad ? 'squad.pillar.legendNumber' : 'squad.pillar.legendNumberOrg')}</b></span>
             <span className="sq-pillar-legend-item"><FlatMini c={PILLAR_FAMILY_COLOR.dev} cyl />{L(atSquad ? 'squad.pillar.legendLeadFlat' : 'squad.pillar.legendHeadFlat')}</span>
             {atSquad && <span className="sq-pillar-legend-item"><FlatMini c={PILLAR_FAMILY_COLOR.dev} text="30%" dots={2} />{L('squad.pillar.legendDotsFlat')}</span>}
-            <span className="sq-pillar-legend-item"><FlatMini c={PILLAR_FAMILY_COLOR.dev} text="–" />{L('squad.pillar.legendUnsetFlat')}</span>
+            <span className="sq-pillar-legend-item"><FlatMini c={PILLAR_FAMILY_COLOR.dev} />{L('squad.pillar.legendUnsetFlat')}</span>
             <span className="sq-pillar-legend-item"><FlatMini c={PILLAR_FAMILY_COLOR.dev} text="120%" warn />{L('squad.pillar.legendOverFlat')}</span>
           </>
         ) : (

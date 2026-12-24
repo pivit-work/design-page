@@ -24,7 +24,7 @@ export const SIGNUP_LABELS = {
   noticeShow: '자세히 보기',
   noticeHide: '접기',
   noticeLead: 'PALBIT 은 회원 가입과 서비스 제공(계약의 이행)을 위해 아래 정보를 처리합니다.',
-  noticeBasis: '이 정보는 「개인정보 보호법」 제15조 제1항 제4호에 따라 별도 동의 없이 처리됩니다.',
+  noticeBasis: '이 정보는 ‘개인정보 보호법’ 제15조 제1항 제4호에 따라 별도 동의 없이 처리됩니다.',
   noticeItems: '· 처리 항목: 이메일, 비밀번호(이메일 가입 시) 또는 소셜 식별자(Google SSO 시), 이름(한글/영문)',
   noticePurpose: '· 처리 목적: 가입 의사 확인, 본인 식별·인증, 회원자격 유지·관리, 부정이용 방지',
   noticeRetention: '· 보유 기간: 회원 탈퇴 시까지. 탈퇴하면 지체 없이 파기하며, 부정이용 방지와 탈퇴 철회를 위해 계정 식별자(이메일 해시)와 탈퇴 일시만 30일 동안 분리 보관한 뒤 파기합니다.',
@@ -94,7 +94,7 @@ export const SIGNUP_LABELS = {
   confirmPwPlaceholder: '비밀번호를 다시 입력해주세요',
   resultAllowedDomain: '{{domain}} 계정으로 구성원을 초대할 수 있습니다.',
   resultStart: '시작하기',
-  resultNextSteps: '다음 단계 — 구성원 초대 → 연동 설정 → 완료',
+  resultNextSteps: '다음 단계: 구성원 초대 → 연동 설정 → 완료',
   // 7 구성원 초대
   inviteTitle: '구성원 초대',
   inviteDescription: '함께 사용할 구성원을 초대하세요.',

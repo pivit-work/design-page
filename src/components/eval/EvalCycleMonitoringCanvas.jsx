@@ -42,7 +42,7 @@ const DEFAULT_LABELS = {
   // [PW-1458] 진행 중일 때 같은 자리의 [평가 일시 중단] + 확인 창 (정책 §6.6 — 사이클 목록과 같은 문구)
   hold: '평가 일시 중단',
   confirmHoldTitle: '평가를 일시 중단할까요?',
-  confirmHoldBody: '«{{name}}»의 제출이 재개할 때까지 막힙니다. 작성 중인 내용은 지워지지 않습니다.',
+  confirmHoldBody: '‘{{name}}’의 제출이 재개할 때까지 막힙니다. 작성 중인 내용은 지워지지 않습니다.',
   confirmHoldCancel: '취소',
   // [PW-2063 · 정책 §5.7.2] 사이클 회수 — 버튼 · 기록이 있으면 비활성 + 버튼 줄 아래 이유 한 줄(PW-2077 정정)
   revoke: '사이클 회수',
@@ -52,11 +52,11 @@ const DEFAULT_LABELS = {
   confirmRevokeTitle: '사이클을 회수하시겠습니까?',
   revokeEffectsTitle: '회수하면 일어나는 일',
   revokeEffectDraft: '초안으로 돌아갑니다. 설정은 그대로 남고, 고쳐서 다시 오픈하거나 초안을 삭제할 수 있습니다.',
-  withdrawEffectNotify: '오픈 알림을 받은 {{count}}명에게 「평가가 취소되었습니다」 알림이 갑니다(인앱 + 이메일).',
+  withdrawEffectNotify: '오픈 알림을 받은 {{count}}명에게 ‘평가가 취소되었습니다’ 알림이 갑니다(인앱 + 이메일).',
   revokeEffectSent: '이미 보낸 오픈 알림과 리마인더 {{count}}건은 거둘 수 없습니다.',
-  withdrawEffectNotifyUnknown: '「평가가 취소되었습니다」 알림을 받을 인원: {{status}}',
+  withdrawEffectNotifyUnknown: '‘평가가 취소되었습니다’ 알림을 받을 인원: {{status}}',
   revokeEffectSentUnknown: '이미 보낸 오픈 알림과 리마인더: {{status}}',
-  revokeEffectNoRecords: '작성된 응답 0건 · 제출된 리뷰 0건 — 구성원이 남긴 기록이 없어 회수할 수 있습니다.',
+  revokeEffectNoRecords: '작성된 응답 0건 · 제출된 리뷰 0건: 구성원이 남긴 기록이 없어 회수할 수 있습니다.',
   revokeRejected: '그사이 구성원이 작성을 시작해 회수할 수 없습니다. 멈추려면 평가 일시 중단을 쓰십시오.',
   revoking: '회수하는 중…',
   // [PW-2085 · 정책 §5.7.3] 오픈한 사이클 삭제
@@ -71,7 +71,7 @@ const DEFAULT_LABELS = {
   deleteEffectNoRecords: '구성원이 남긴 기록은 없습니다. 고쳐서 다시 오픈하려면 삭제 대신 사이클 회수를 쓰십시오.',
   deleteEffectAudit: '삭제한 사람·시각·지운 기록 수는 감사 기록에 남습니다.',
   deleteReasonLabel: '삭제 사유 (필수 · {{max}}자 이내)',
-  deleteReasonPlaceholder: '예) 대상자를 잘못 넣어 오픈했습니다 — 다시 만들어 엽니다',
+  deleteReasonPlaceholder: '예) 대상자를 잘못 넣어 오픈했습니다. 다시 만들어 엽니다',
   deleteReasonHint: '사유는 감사 기록에 남습니다.',
   deleteNameLabel: '확인을 위해 사이클 이름을 입력하십시오',
   deleteChanged: '그사이 기록이 바뀌었습니다. 바뀐 수를 확인하고 다시 삭제하십시오.',
@@ -130,7 +130,7 @@ const DEFAULT_LABELS = {
   exportAnswersCounting: '내려받을 행 수를 세는 중입니다…',
   exportAnswersCountFailed: '내려받을 행 수를 불러오지 못했습니다. 창을 닫고 다시 열어 주세요.',
   exportReasonLabel: '반출 사유',
-  exportReasonPlaceholder: '예) 2026 상반기 평가 이력 보관 — 인사팀 아카이브',
+  exportReasonPlaceholder: '예) 2026 상반기 평가 이력 보관: 인사팀 아카이브',
   exportReasonRequired: '사유를 입력해 주세요 (200자 이내).',
   exportCancel: '취소',
   /* 창 오른쪽 위 닫기 X 의 이름 — [취소]와 같은 이름이면 화면 읽기 프로그램이 둘을 못 가른다(pivit-work PW-2744) */

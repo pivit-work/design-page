@@ -17,7 +17,7 @@ const fill = (tpl, map) =>
  */
 export function SeatLockedBox({ member, seat, labels, typeOptions = [], onOpenSeat }) {
   const L = labels || {};
-  const typeLabel = typeOptions.find((o) => o.value === member.seatType)?.label || '—';
+  const typeLabel = typeOptions.find((o) => o.value === member.seatType)?.label || '';
   const rows = [
     ['workBuilding', member.workBuilding],
     ['workFloor', member.workFloor],
@@ -30,11 +30,11 @@ export function SeatLockedBox({ member, seat, labels, typeOptions = [], onOpenSe
         {rows.map(([key, value]) => (
           <div key={key} className="admin-emp-leader-of-row" data-testid={`employees-panel-seat-locked-${key}`}>
             <span className="admin-emp-manager-note">{L[key]}:</span>
-            <span className="admin-emp-manager-name">{value || '—'}</span>
+            <span className="admin-emp-manager-name">{value || ''}</span>
           </div>
         ))}
         <span className="admin-emp-manager-note" data-testid="employees-panel-seat-locked-note">
-          {fill(L.seatLocked, { line: seat.seatLine || '—' })}
+          {fill(L.seatLocked, { line: seat.seatLine || '' }).replace(/\s*·\s*$/, '')}
         </span>
         {onOpenSeat && (
           <div>

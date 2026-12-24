@@ -95,7 +95,7 @@ export function EntityCountBadge({ mix, L, className = '' }) {
   const detail = mix.map((m) => `${m.shortName} ${m.count}`).join(' · ');
   return (
     <Tooltip content={detail} wrap={false}>
-      <span className={`oe-count ${className}`.trim()} data-entity-count={mix.length} aria-label={`${L('entity.countBadge', { count: mix.length })} — ${detail}`}>
+      <span className={`oe-count ${className}`.trim()} data-entity-count={mix.length} aria-label={`${L('entity.countBadge', { count: mix.length })}: ${detail}`}>
         {L('entity.countBadge', { count: mix.length })}
       </span>
     </Tooltip>

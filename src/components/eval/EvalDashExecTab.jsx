@@ -176,7 +176,7 @@ export default function EvalDashExecTab({
                       return (
                         <div className="evd-nine-cell" key={x} data-testid={`evs-nb-cell-${y}-${x}`}>
                           {ms.length === 0 ? (
-                            <span className="evd-muted">—</span>
+                            <span className="evd-muted">{'\u00a0'}</span>
                           ) : (
                             <>
                               <span className="evd-nine-count">{ms.length}{L.unit}</span>

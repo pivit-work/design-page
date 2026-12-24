@@ -92,14 +92,14 @@ const DEFAULT_LABELS = {
   approveClose: '닫기',
   approveError: '승인하지 못했습니다. 다시 시도해 주세요.',
   // [PW-2591 · leader.policy §8.4·§8.5 · spec R-11·R-14·R-15] 승인 창 최종 코멘트
-  approveCommentStartOther: '{round}차 평가자 {name}의 코멘트로 시작합니다 — 고쳐서 보낼 수 있습니다',
+  approveCommentStartOther: '{round}차 평가자 {name}의 코멘트로 시작합니다. 고쳐서 보낼 수 있습니다',
   approveCommentCount: '{count}/{max}',
   approveCommentOver: '최대 {max}자까지 입력 가능합니다.',
   approveGradeAdjustedWarn:
     '캘리브레이션에서 등급이 조정되었습니다. 리더 코멘트가 최종 등급과 맞는지 확인한 뒤 승인하세요.',
-  bulkApprovedSkipped: '{ok}명을 승인했습니다. {count}명은 하나씩 승인해 주세요 — {names}',
-  bulkNoneApprovedSkipped: '승인한 사람이 없습니다. {count}명은 하나씩 승인해 주세요 — {names}',
-  bulkApproveFailed: '{ok}명을 승인했습니다. {count}명은 승인하지 못했습니다 — 다시 시도해 주세요',
+  bulkApprovedSkipped: '{ok}명을 승인했습니다. {count}명은 하나씩 승인해 주세요: {names}',
+  bulkNoneApprovedSkipped: '승인한 사람이 없습니다. {count}명은 하나씩 승인해 주세요: {names}',
+  bulkApproveFailed: '{ok}명을 승인했습니다. {count}명은 승인하지 못했습니다. 다시 시도해 주세요',
   ...LEADER_COMMENT_POLISH_LABELS,
   sendSelected: '선택 발송',
   sendAllApproved: '승인분 일괄 발송',
@@ -111,7 +111,7 @@ const DEFAULT_LABELS = {
   // PW-863 — 한 사람만의 리포트 구성 예외 (정책 §8.3)
   sectionsOpen: '리포트 구성',
   sectionsClose: '접기',
-  sectionsHint: '이 사람의 리포트에만 걸립니다. 사이클 전체 구성은 「리포트」 탭에서 바꿉니다.',
+  sectionsHint: '이 사람의 리포트에만 걸립니다. 사이클 전체 구성은 ‘리포트’ 탭에서 바꿉니다.',
   sectionsRequired: '필수',
   sectionsLocked: '이미 발송해 바꿀 수 없습니다.',
   sectionsReadOnly: '리포트 구성은 인사담당자만 바꿀 수 있습니다.',
@@ -167,7 +167,7 @@ const DEFAULT_LABELS = {
   refineExcluded: '검수 미완 {count}명은 제외됩니다',
   // PW-2686 — «AI 요약으로만 공개» 동료 항목 요약 (hr 정책 §9.2-A-1). 인사담당자만 만들고 확인한다.
   /** PW-2686 — «AI 요약으로만 공개» 항목 답. 검수 잔여로 세지 않는다(hr §8.5 엣지). */
-  refineSummaryOnlyNote: '원문 비공개 — 요약으로만 실림',
+  refineSummaryOnlyNote: '원문 비공개: 요약으로만 실림',
   aisMenu: 'AI 요약으로만 공개',
   aisTitle: 'AI 요약으로만 공개',
   aisMake: '요약 만들기',
@@ -211,7 +211,7 @@ const DEFAULT_LABELS = {
   toastSkippedExcluded: '제외되어 보내지 않음 {count}명',
   /** PW-1228 — 발송 직전 채널 선택 창 (정책 §8.4). `sendChannels` 를 줄 때만 뜬다. */
   channelModalTitle: '평가 결과 발송',
-  channelModalDesc: '{count}명에게 보낼 채널을 고르세요. 리포트 탭의 «발송 채널 기본값»이 미리 체크돼 있습니다.',
+  channelModalDesc: '{count}명에게 보낼 채널을 고르세요. 리포트 탭의 ‘발송 채널 기본값’이 미리 체크돼 있습니다.',
   channelModalSubmit: '발송',
   channelModalCancel: '취소',
   channelModalClose: '닫기',
@@ -219,7 +219,7 @@ const DEFAULT_LABELS = {
   // PW-1458 — 인사담당자의 「리더에게 반려」 (정책 §8.2·§8.4)
   countRejected: '리더 반려',
   statusRejected: '리더 반려',
-  rejectedNote: '리더에게 반려됨 — 재검수 대기',
+  rejectedNote: '리더에게 반려됨: 재검수 대기',
   rejectedReason: '반려 사유: {reason}',
   reject: '리더에게 반려',
   rejectModalTitle: '리더에게 반려',
@@ -232,7 +232,7 @@ const DEFAULT_LABELS = {
   rejectError: '반려하지 못했습니다. 다시 시도해 주세요.',
   toastRejected: '리더에게 반려했습니다',
   // PW-1463 — 캘리브레이션에서 등급이 바뀐 사람 · HR 이 끈 항목 (리더 정책 §8.3·§8.5)
-  gradeAdjusted: '등급 조정됨 — 코멘트 검토 필요',
+  gradeAdjusted: '등급 조정됨: 코멘트 검토 필요',
   sectionOffNote: '(이 섹션은 최종 리포트에 포함되지 않습니다)',
   // PW-1458 — 캘리브레이션 확정 직후 만드는 AI 해설 (정책 §8.1·§9.3)
   aiBadge: 'AI 생성',
@@ -269,7 +269,7 @@ const DEFAULT_LABELS = {
   resend: '재발송',
   // PW-1458 — 동료 피드백 다듬기 예외 (정책 §8.5 엣지)
   refineUnchanged: '톤 정제 완료 (수정 없음)',
-  refineHiddenNote: '미공개 설정 — 발송 시 미포함',
+  refineHiddenNote: '미공개 설정: 발송 시 미포함',
   // 2026-12-09 시안 «목록 | 고른 한 사람» 배치(layout="split" · report-review.html)
   splitTabReports: '리포트',
   splitListTitle: '리포트 목록',

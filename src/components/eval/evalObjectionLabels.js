@@ -38,7 +38,7 @@ export const OBJECTION_DEFAULT_LABELS = {
   /** `{round}` 차수 · `{name}` 이름. */
   objectionLineItem: '{round}차 · {name}',
   /** `{names}` 그 차수부터 맨 위까지 이름. */
-  objectionLineSees: '이 단계와 그 위가 봅니다 — {names}',
+  objectionLineSees: '이 단계와 그 위가 봅니다: {names}',
   /** `{names}` 아래 차수 이름 — 위 문장 뒤에 « · »로 잇는다. */
   objectionLineHidden: '{names}에게는 보이지 않습니다',
   objectionFilesLabel: '증빙 (선택)',

@@ -113,7 +113,7 @@ const DEFAULT_LABELS = {
   aiGradeChip: 'AI 제안 {grade}',
   aiGradeNote: '최종 등급은 리더가 근거를 종합하여 직접 결정합니다 · AI 제안 등급은 참고용입니다',
   aiGradeInsufficient: '근거가 부족해 등급을 제안하지 않았습니다',
-  aiGradeFailed: '등급 제안을 만들지 못했습니다 — 등급은 직접 골라 주세요',
+  aiGradeFailed: '등급 제안을 만들지 못했습니다. 등급은 직접 골라 주세요',
   aiGradeSourceOkr: 'OKR',
   aiGradeSourcePeer: '동료 피드백',
   aiGradeSourceSelf: '셀프 리뷰',
@@ -166,13 +166,13 @@ const DEFAULT_LABELS = {
   // PW-486 캘리브레이션을 끈 사이클 — 조정 단계가 없다는 사실을 채점 «전에» 알린다.
   // 「뒤에서 조정된다」고 믿고 매긴 등급과 「이게 최종」임을 알고 매긴 등급은 다르다.
   calibOffGradeNote:
-    '이 사이클은 캘리브레이션을 사용하지 않습니다 — 지금 고른 등급이 그대로 최종 등급이 됩니다.',
+    '이 사이클은 캘리브레이션을 사용하지 않습니다. 지금 고른 등급이 그대로 최종 등급이 됩니다.',
   calibOffSubmittedNote: '제출한 등급이 최종 등급으로 확정되었습니다.',
   // PW-1045 위원회가 이 팀원의 등급을 바꿨다 — 등급 칸만 잠그고 까닭을 카드 안에 적는다.
   gradeLockedNote: '',
   // PW-1594 하향 차수(리더 정책 §5.13). `{name}`·`{round}`·`{next}`·`{at}`·`{date}` 자리를 채운다.
-  roundTitle: '{name} — 하향 리뷰 · {round}차',
-  concurrentTitle: '{name} — 하향 리뷰 · 겸직 조직장',
+  roundTitle: '{name}: 하향 리뷰 · {round}차',
+  concurrentTitle: '{name}: 하향 리뷰 · 겸직 조직장',
   gradeRoundNote: '이 등급은 {next}차가 제출되면 참고 등급이 됩니다',
   // PW-2737 leader §5.3 「고른 최종 등급을 비우는 길」 — 고른 등급을 다시 누르면 비워진다는 안내.
   gradeClearHint: '고른 등급을 다시 누르면 선택이 풀립니다',
@@ -188,10 +188,10 @@ const DEFAULT_LABELS = {
   alignVerdictMismatch: '불일치',
   alignCount: '기대 키워드 {total}개 중 {matched}개',
   // 을(를) — 키워드 받침에 맞춰 고른다(`resolveKoreanParticles`)
-  alignSuggestion: '「{keyword}」을(를) 보여 주는 사례를 덧붙여 보세요',
-  alignFootnote: '참고용 — 제출을 막지 않습니다',
-  alignStale: '글이나 등급이 바뀌었습니다 — 다시 검토해 주세요',
-  alignNoCriteria: '이 등급에 등록된 기대 키워드가 없어 검토할 수 없습니다 — 사이클 관리자가 템플릿 등급에 넣을 수 있습니다',
+  alignSuggestion: '‘{keyword}’을(를) 보여 주는 사례를 덧붙여 보세요',
+  alignFootnote: '참고용: 제출을 막지 않습니다',
+  alignStale: '글이나 등급이 바뀌었습니다. 다시 검토해 주세요',
+  alignNoCriteria: '이 등급에 등록된 기대 키워드가 없어 검토할 수 없습니다. 사이클 관리자가 템플릿 등급에 넣을 수 있습니다',
   alignTooShort: '평가 내용이 너무 짧아 검토할 수 없습니다',
   alignFailed: '검토하지 못했습니다. 다시 눌러 주세요',
   priorTitle: '앞 차수 리뷰',
@@ -199,7 +199,7 @@ const DEFAULT_LABELS = {
   priorHeadName: '{round}차 · {name}',
   priorHeadAt: '제출 {at}',
   priorUnknownEvaluator: '',
-  priorSkipped: '{round}차 — 평가자 없이 건너뛰었습니다',
+  priorSkipped: '{round}차: 평가자 없이 건너뛰었습니다',
   priorOpenedByHr: 'HR 이 {round}차 제출 없이 이 차수를 열었습니다 ({date})',
   priorPending: '{round}차 리뷰가 아직 제출되지 않았습니다.',
   priorLate: '늦게 제출됨',
@@ -314,7 +314,7 @@ const DEFAULT_LABELS = {
   promotionDeferred: '판단 유보',
   promotionReasonLabel: '승진 판단 사유',
   promotionReasonPh:
-    "예: '이번 기간 리드 역할 수행 및 OKR 초과 달성으로 승진 대상 추천', '직무 이동 1년 미만으로 아직 대상 아님 — 다음 사이클 재검토 예정', '이해관계자 피드백 확인 후 판단 예정'",
+    "예: '이번 기간 리드 역할 수행 및 OKR 초과 달성으로 승진 대상 추천', '직무 이동 1년 미만으로 아직 대상 아님: 다음 사이클 재검토 예정', '이해관계자 피드백 확인 후 판단 예정'",
   compensationStatusLabel: '보상 조정 필요 수준',
   compensationUrgent: '시급한 조정 필요',
   compensationModerate: '어느 정도 필요',

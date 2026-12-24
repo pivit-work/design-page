@@ -55,7 +55,7 @@ export default function OrgSnapshotTurnoverView({ turnover, labels }) {
           ? fill(L.range, { from: data.from, to: data.to, n: data.monthCount })
           : turnover.requestedRange
             ? fill(L.range, turnover.requestedRange)
-            : '—'}
+            : ''}
       </span>
       {view === 'dept' && depthOptions.length > 0 && (<>
         <span className="admin-snap-querybar-label">{L.depth}</span>
@@ -85,7 +85,7 @@ export default function OrgSnapshotTurnoverView({ turnover, labels }) {
     value:
       status === 'loading' ? <Skeleton width="60%" height={24} />
         : ok ? value
-          : '—',
+          : '',
   }));
 
   let body;
@@ -214,8 +214,8 @@ function NameCell({ row, labels: L }) {
 
 function NumCell({ row, col, labels: L }) {
   const text = row.cells[col.index];
-  const zero = text === '—' || /^0(\D|$)/.test(text);
-  // 굵게는 «전사» 줄만(정책 §2) — 다른 줄 숫자는 표 글 굵기 그대로, 0 · «—» 는 흐리게(인원 나무 표와 같은 뜻)
+  const zero = text === '' || /^0(\D|$)/.test(text);
+  // 굵게는 «전사» 줄만(정책 §2) — 다른 줄 숫자는 표 글 굵기 그대로, 0 은 흐리게(인원 나무 표와 같은 뜻)
   const cls = row.total ? `admin-snap-num${zero ? ' is-zero' : ''}` : zero ? 'admin-snap-num is-zero' : undefined;
   return (
     <span className={cls} style={NUM_STYLE}>
@@ -255,13 +255,13 @@ function chunk(list, size) {
 function fill(text, vars) {
   return Object.entries(vars).reduce((s, [k, v]) => s.split(`{${k}}`).join(v ?? ''), String(text ?? ''));
 }
-const persons = (L, n) => (n == null ? '—' : fill(L.persons, { n: n.toLocaleString('ko-KR') }));
+const persons = (L, n) => (n == null ? '' : fill(L.persons, { n: n.toLocaleString('ko-KR') }));
 /** 평균 인원 — 소수 첫째 자리 · 천 단위 쉼표는 같은 표 다른 인원 칸(«1,262명»)과 같게(PW-3575 되돌림 3 «1109.3명») */
-const avgText = (L, n) => (n == null ? '—' : fill(L.persons, { n: n.toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }));
-const pct = (L, n) => (n == null ? '—' : fill(L.percent, { n: n.toFixed(1) }));
+const avgText = (L, n) => (n == null ? '' : fill(L.persons, { n: n.toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) }));
+const pct = (L, n) => (n == null ? '' : fill(L.percent, { n: n.toFixed(1) }));
 /** 부호 붙은 정수 — «+3» · «−1» · «0» (정책 §2 숫자 모양) */
 export function signed(n) {
-  if (n == null) return '—';
+  if (n == null) return '';
   if (n > 0) return `+${n}`;
   if (n < 0) return `−${Math.abs(n)}`;
   return '0';
@@ -271,14 +271,14 @@ function summaryCells(L, data, typesVisible) {
   const s = data?.summary;
   const S = L.summary;
   return [
-    ['start', S.start, s ? persons(L, s.start) : '—'],
-    ['hires', S.hires, s ? persons(L, s.hires) : '—'],
-    ['exits', S.exits, s ? persons(L, s.exits) : '—'],
-    ['end', S.end, s ? persons(L, s.end) : '—'],
-    ['net', S.net, s ? signed(s.net) : '—'],
-    ['avg', S.avg, s ? avgText(L, s.avg) : '—'],
-    ['rate', S.rate, s ? pct(L, s.rate) : '—'],
-    ...(typesVisible ? [['voluntaryRate', S.voluntaryRate, s ? pct(L, s.voluntaryRate) : '—']] : []),
+    ['start', S.start, s ? persons(L, s.start) : ''],
+    ['hires', S.hires, s ? persons(L, s.hires) : ''],
+    ['exits', S.exits, s ? persons(L, s.exits) : ''],
+    ['end', S.end, s ? persons(L, s.end) : ''],
+    ['net', S.net, s ? signed(s.net) : ''],
+    ['avg', S.avg, s ? avgText(L, s.avg) : ''],
+    ['rate', S.rate, s ? pct(L, s.rate) : ''],
+    ...(typesVisible ? [['voluntaryRate', S.voluntaryRate, s ? pct(L, s.voluntaryRate) : '']] : []),
   ];
 }
 

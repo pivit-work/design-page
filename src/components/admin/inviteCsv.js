@@ -430,7 +430,7 @@ export const INVITE_CSV_DEFAULT_LABELS = {
   csvColSkills: '스킬셋',
   csvColCurrentWorks: '수행 중인 주요 업무',
   csvColEducation: '학력',
-  csvErrHrbpUnknown: '담당 HRBP «{value}» 은(는) 이 회사의 재직 구성원이 아닙니다',
+  csvErrHrbpUnknown: '담당 HRBP ‘{value}’ 은(는) 이 회사의 재직 구성원이 아닙니다',
   // 내부 추천인 — 그 칸만 오류 · 행은 보낸다(pivit-work PW-3618 · 초대 정책 탭 4 «⑦» 사유 칩 문구 그대로)
   csvNoteReferrerUnknown: '내부 추천인: 구성원이 아닌 이메일',
   csvNoteReferrerResigned: '내부 추천인: 퇴사한 구성원',
@@ -477,16 +477,16 @@ export const INVITE_CSV_DEFAULT_LABELS = {
   csvErrEmpty: '내용이 없는 파일이에요.',
   csvErrNoRows: '헤더만 있고 읽을 행이 없어요.',
   csvErrMissingColumns: '필수 열이 없어요: {columns}',
-  csvErrTooManyRows: '{count}행이라 올릴 수 없어요. 한 번에 최대 {max}행까지 가능합니다 — 파일을 나눠 올려주세요.',
+  csvErrTooManyRows: '{count}행이라 올릴 수 없어요. 한 번에 최대 {max}행까지 가능합니다. 파일을 나눠 올려주세요.',
   errInvalidEmail: '유효하지 않은 이메일',
   errAlreadyMember: '이미 멤버입니다',
   errTerminatedMember: '퇴사한 구성원에게는 초대를 보낼 수 없어요',
   errPendingInvite: '초대 대기 중',
   // [PW-1331 · V5] 가입 전 구성원은 «이미 멤버»로 막고, 다시 보내는 곳을 알려 준다
-  csvNoteUnjoinedMember: '가입 전 구성원이에요 — 전체 구성원 탭에서 «초대 보내기»로 보내세요',
+  csvNoteUnjoinedMember: '가입 전 구성원이에요. 전체 구성원 탭에서 ‘초대 보내기’로 보내세요',
   /* 재입사(PW-1355 · 초대 V17) — 명부의 퇴사자 이메일 행. 칩 말풍선이 권한 칸을 무시한다고 알린다. */
   rehireBadge: '재입사',
-  csvNoteRehire: '이전에 퇴사한 구성원이에요 — 재입사 초대로 보냅니다. 권한 칸은 무시하고 멤버로 보냅니다',
+  csvNoteRehire: '이전에 퇴사한 구성원이에요. 재입사 초대로 보냅니다. 권한 칸은 무시하고 멤버로 보냅니다',
   errRehireHireDate: '재입사는 새 입사일이 필요해요',
   errDuplicate: '이 발송에 중복된 이메일이에요',
   errName: '이름을 입력해주세요',
@@ -494,7 +494,7 @@ export const INVITE_CSV_DEFAULT_LABELS = {
   errNameEmail: '이름에 이메일 주소를 넣을 수 없어요. 실명을 입력해주세요',
   errPrimaryTeam: '주 소속을 지정해주세요',
   csvErrUnknownRole: "'{value}'은(는) 알 수 없는 역할이에요",
-  csvErrRoleManagerRetired: "'{value}'은(는) 이제 권한 값이 아니에요. 조직장으로 지정되면 자동으로 매니저가 됩니다 — 멤버나 어드민으로 고쳐 주세요",
+  csvErrRoleManagerRetired: "'{value}'은(는) 이제 권한 값이 아니에요. 조직장으로 지정되면 자동으로 매니저가 됩니다. 멤버나 어드민으로 고쳐 주세요",
   csvErrUnknownOption: "{column} '{value}'은(는) 회사에 등록된 값이 아니에요",
   // 고용형태는 회사가 등록하는 값이 아니라 시스템 고정값이다(PW-1299 · V15) — 「등록된 값이 아니에요」로는
   // 고칠 곳이 없어, 받는 값을 그대로 알려 준다.
@@ -515,11 +515,11 @@ export const INVITE_CSV_DEFAULT_LABELS = {
   csvErrStatus: '고용상태는 재직·수습·휴직·퇴사 중 하나로 적어 주세요',
   csvErrStatusNotInvitable: "초대에는 고용상태 '{value}'을(를) 쓸 수 없어요",
   csvErrFte: 'FTE 는 1~100 사이 정수로 적어 주세요',
-  csvErrBool: '{column} 칸은 예/아니오로 적어 주세요 — 「{value}」은(는) 읽을 수 없습니다',
-  csvErrHours: '{column} 칸은 시간(숫자)으로 적어 주세요 — 「{value}」은(는) 읽을 수 없습니다',
+  csvErrBool: '{column} 칸은 예/아니오로 적어 주세요. ‘{value}’은(는) 읽을 수 없습니다',
+  csvErrHours: '{column} 칸은 시간(숫자)으로 적어 주세요. ‘{value}’은(는) 읽을 수 없습니다',
   csvErrSalary: '연봉은 소수점·단위 없는 정수로 적어 주세요',
   csvErrMoney: '{column} 칸은 소수점·단위 없는 정수로 적어 주세요',
-  csvErrUnknownChoice: "{column} '{value}'은(는) 쓸 수 없는 값이에요 — {choices} 중에서 적어 주세요",
+  csvErrUnknownChoice: "{column} '{value}'은(는) 쓸 수 없는 값이에요. {choices} 중에서 적어 주세요",
   csvErrContractNeedsStart: '계약 종료일을 적었으면 계약 시작일도 적어 주세요',
   csvErrContractOrder: '계약 종료일이 시작일보다 앞설 수 없어요',
   csvErrManagerUnknown: "상급자 '{value}'은(는) 회사에도 이 파일에도 없는 사람이에요",
@@ -533,7 +533,7 @@ export const INVITE_CSV_DEFAULT_LABELS = {
   csvErrSquadUnknown: "스쿼드 '{value}'을(를) 찾을 수 없어요",
   csvErrEmployeeCodeTaken: "사번 '{value}'은(는) 이미 다른 구성원이 쓰고 있어요",
   csvErrEmployeeCodeUsedBefore: "사번 '{value}'은(는) 전에 다른 구성원이 쓰던 사번이라 다시 쓸 수 없어요",
-  csvNoteManagerIgnored: '조직장이 상급자가 됩니다 — 적은 상급자는 쓰지 않습니다',
+  csvNoteManagerIgnored: '조직장이 상급자가 됩니다. 적은 상급자는 쓰지 않습니다',
   csvNoteLeaderReplace: '교체 예정 · ‘{name}’님',
 };
 

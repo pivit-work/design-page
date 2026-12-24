@@ -257,7 +257,7 @@ export function SalaryExportModal({ count, columnCount, labels, riskyLast = true
         </div>
         <div className="adm-warn-box" data-testid="export-salary-audit">
           <AlertTriangleGlyph size={18} />
-          <span>{L.salaryAudit || '이 반출은 감사 로그에 기록됩니다 — 실행자·시각·조건·행 수'}</span>
+          <span>{L.salaryAudit || '이 반출은 감사 로그에 기록됩니다: 실행자·시각·조건·행 수'}</span>
         </div>
         {/* 파일에 없는 기록 안내(«업로드 양식 그대로» · §2-5 「안내」) — 주는 범위만 줄이 생긴다. */}
         {L.salaryNote && (

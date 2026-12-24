@@ -119,8 +119,8 @@ const DEFAULT_LABELS = {
         ? '첫 주기라 좌석 추가분은 즉시 일할 청구됩니다'
         : `첫 주기라 좌석 추가분은 즉시 일할 청구됩니다 (잔여 ${days}일분)`,
     nextCycle: (date) => `좌석 증감은 다음 청구일(${date})에 반영`,
-    billingBlocked: '결제수단 미등록 — 좌석을 늘릴 수 없습니다',
-    seatCapReached: 'Free 상한 도달 — 업그레이드 필요',
+    billingBlocked: '결제수단 미등록: 좌석을 늘릴 수 없습니다',
+    seatCapReached: 'Free 상한 도달: 업그레이드 필요',
     goBilling: '결제·구독',
     suspendedStatus: '이용 정지',
     suspendedNote: '정지 중에는 구성원을 늘리거나 줄일 수 없습니다. 결제하시면 그 순간 다시 이용하고, 결제한 날이 새 청구일이 됩니다.',
@@ -170,14 +170,14 @@ const DEFAULT_LABELS = {
     /** 걸린 열 필터 칩의 ✕ 이름 (PW-1545) — `{label}` 은 열 이름. */
     chipRemove: '{label} 필터 풀기',
     /* 열 머리 — 이름은 정렬, 깔때기는 거르기 (PW-3188 · admin-spec §3.1-G-2). */
-    sortTip: '누르면 정렬돼요 — 오름차순 → 내림차순 → 해제',
+    sortTip: '누르면 정렬돼요. 오름차순 → 내림차순 → 해제',
     funnel: '{label} 거르기',
-    funnelOn: '{label} 거르기 — {value} 적용 중',
+    funnelOn: '{label} 거르기: {value} 적용 중',
     /* 이름 머리 깔때기 — 권한 · 추가된 날 두 묶음 (§3.1-G-2 «둘째 회차» 물음 1). */
     nameFunnel: '권한 · 추가된 날 거르기',
-    nameFunnelOn: '권한 · 추가된 날 거르기 — {value} 적용 중',
+    nameFunnelOn: '권한 · 추가된 날 거르기: {value} 적용 중',
     nameFunnelTip: '권한 · 추가된 날로 거르기',
-    optionsUnavailable: '선택지를 불러오지 못했어요 — 새로 고침해 주세요',
+    optionsUnavailable: '선택지를 불러오지 못했어요. 새로 고침해 주세요',
     /* 칸이 빈(«—») 사람만 — 깔때기 목록 맨 아래 줄과 칩 값 (PW-3299 · admin-spec §3.1-G-2 «셋째 회차»).
        `{count}` = 다른 거르기 · 검색은 그대로 둔 채 이 열을 «값 없음»으로 고르면 남을 사람 수. */
     emptyOption: '값 없음 ({count}명)',
@@ -249,7 +249,7 @@ const DEFAULT_LABELS = {
     assign: '+ 매니저 배정',
     /* 대표 행 — 상급자를 가질 수 없다. 「미배정」 으로 그리면 영원히 처리되지 않는
        빨간 칸이 남는다(§1-3-c R4). */
-    ceoTop: '조직 최상위 — 상급자를 가질 수 없습니다',
+    ceoTop: '조직 최상위: 상급자를 가질 수 없습니다',
   },
   listPagination: { of: '/', prev: '이전', next: '다음' },
   /* 행 선택 · 「일괄 처리」 드롭다운 (PW-608 · 기획 §3.1).
@@ -272,7 +272,7 @@ const DEFAULT_LABELS = {
     // «소속 일괄 이동» (pivit-work PW-2814 · admin-spec §3.1-G-1 ③)
     orgMove: '소속 일괄 이동',
     orgMoveOverMax: '소속 일괄 이동 (50명까지)',
-    orgMoveOverMaxHint: '한 번에 50명까지 옮길 수 있어요. 더 많으면 «발령 이력 › 대량 발령»이나 조직단위 설정의 개편을 쓰세요',
+    orgMoveOverMaxHint: '한 번에 50명까지 옮길 수 있어요. 더 많으면 ‘발령 이력 › 대량 발령’이나 조직단위 설정의 개편을 쓰세요',
     /* 나머지 3종 (PW-610 · 기획 §3.1). 드롭다운의 나열 순서도 그 절 그대로다 —
        매니저 일괄 배정 / 소속 일괄 추가 / 상태 일괄 변경 / 일괄 비활성화. */
     managerAssign: '매니저 일괄 배정',
@@ -297,7 +297,7 @@ const DEFAULT_LABELS = {
     statusReasonApply: '바꾸기',
     statusPending: '바꾸는 중…',
     statusRetry: '다시 시도',
-    statusRetryError: '바꾸지 못했어요 — 고른 값은 그대로 있어요',
+    statusRetryError: '바꾸지 못했어요. 고른 값은 그대로 있어요',
     leaveEndBeforeStart: '휴직 종료일은 시작일보다 앞설 수 없습니다',
     leaveFutureHint: '{date}에 휴직으로 바뀌어요. 그때까지 발령 이력에 예정으로 보이고, 발효 전에는 취소할 수 있어요',
     /* 「여러 칸 한 번에 고치기」 (PW-901). 스프레드시트 뷰가 폐기되며(PW-576) 함께
@@ -309,7 +309,7 @@ const DEFAULT_LABELS = {
     /* 고른 사람이 `bulkEditFieldsMax` 를 넘으면 항목을 막고 이 라벨·안내를 단다 (PW-1330 · 기획
        admin-spec §3.1-C 「인원」). `{max}` 는 그 상한이다. */
     fieldsEditOverMax: '여러 칸 한 번에 고치기 ({max}명까지)',
-    fieldsEditOverMaxHint: '한 번에 {max}명까지 고칠 수 있어요. 더 많으면 «구성원 정보 일괄 수정»(CSV)을 쓰세요',
+    fieldsEditOverMaxHint: '한 번에 {max}명까지 고칠 수 있어요. 더 많으면 ‘구성원 정보 일괄 수정’(CSV)을 쓰세요',
     /* 「초대 보내기」 (PW-1331 · PW-1352) — 고른 사람을 그대로 넘긴다. 가입한 사람·퇴사자를 건너뛰는 판정과
        확인 창은 부르는 쪽이 한다. 모두 가입했어도 항목은 켜 둔다(admin-spec §3.1-D 엣지 ① — 누르면 토스트). */
     inviteSend: '초대 보내기',
@@ -419,7 +419,7 @@ const DEFAULT_LABELS = {
     position: '직책',
     joined: '입사일',
     serviceStart: '기산일',
-    none: '— 미지정 —',
+    none: '미지정',
     /* PW-576 — 폐기된 스프레드시트에서만 고칠 수 있던 칸들이 여기로 왔다.
        라벨은 그 화면의 열 이름을 그대로 쓴다(같은 값을 다른 이름으로 부르지 않는다). */
     nickname: '닉네임',
@@ -463,9 +463,9 @@ const DEFAULT_LABELS = {
     workFloorPlaceholder: '예: 3층 · 3F · B1',
     seatType: '자리 유형',
     seatDeskRefused: '자유석 · 원격은 책상 칸을 받지 않습니다',
-    seatRoomHint: '개인실이면 방 이름을 적습니다 — 예: 대표실 · 301호',
+    seatRoomHint: '개인실이면 방 이름을 적습니다. 예: 대표실 · 301호',
     seatPreview: '동료에게 보이는 자리 · {line} (조직도 퍼블릭 카드)',
-    seatLocked: '책상 배치에서 정한 자리입니다 — 동료에게 보이는 자리 · {line}',
+    seatLocked: '책상 배치에서 정한 자리입니다. 동료에게 보이는 자리 · {line}',
     seatGoLayout: '배치도에서 보기',
     /* «지급된 자산» 묶음 (pivit-work PW-2600 · admin-spec §3.2.13 · spec-company-assets §10) */
     assets: {
@@ -476,7 +476,7 @@ const DEFAULT_LABELS = {
       empty: '지급된 자산이 없습니다',
       issue: '자산 지급',
       issuedOn: '지급 {date}',
-      resignedNote: '퇴사한 구성원이 가진 자산은 회사 자산 목록에 «퇴사자 보유»로 보입니다. 회수는 회사 자산에서 합니다.',
+      resignedNote: '퇴사한 구성원이 가진 자산은 회사 자산 목록에 ‘퇴사자 보유’로 보입니다. 회수는 회사 자산에서 합니다.',
     },
     /* 상세 «HR 기록» 탭 «성과» 묶음 (pivit-work PW-2818 · admin-spec §3.2-D «PW-2818») */
     performance: {
@@ -544,9 +544,9 @@ const DEFAULT_LABELS = {
     recordSection: '기록',
     education: '학력',
     // 학력 한 줄은 학력 목록에서 만든다 — 칸 아래 안내 세 갈래(admin-spec §3.2.4 «구성원 창 «학력» 칸» · pivit-work PW-2714)
-    educationNoteDesignated: '학력 목록의 «최종 학력» 줄을 보여요 — 아래 학력 [관리 →]에서 고쳐요',
+    educationNoteDesignated: '학력 목록의 ‘최종 학력’ 줄을 보여요. 아래 학력 [관리 →]에서 고쳐요',
     educationNoteLatest: '최종 학력으로 지정한 줄이 없어 졸업이 가장 늦은 줄을 보여요',
-    educationNoteEmpty: '학력 목록이 비어 있어요 — 아래 학력 [관리 →]에서 더해요',
+    educationNoteEmpty: '학력 목록이 비어 있어요. 아래 학력 [관리 →]에서 더해요',
     hrProfile: 'HR 기록',
     hrProfileHint: '학력·경력·자격증·부양가족·서류·신원 정보',
     orgAssign: '소속',
@@ -557,7 +557,7 @@ const DEFAULT_LABELS = {
     ceoToggle: '대표(CEO) 지정',
     ceoToggleHint: '켜거나 끄면 확인 창이 뜹니다',
     managerSection: '매니저',
-    managerWhere: '매니저 배정은 «미배정 관리» 탭에서 합니다',
+    managerWhere: '매니저 배정은 ‘미배정 관리’ 탭에서 합니다',
     /* 로그인 잠김 줄 (admin-spec §3.2.12 «로그인 잠금» 행 · pivit-work PW-2286) */
     loginSecuritySection: '로그인 보안',
     loginLockRow: '로그인 잠금',
@@ -574,9 +574,9 @@ const DEFAULT_LABELS = {
     leaveFutureHint: '{date}에 휴직으로 바뀌어요. 그때까지 발령 이력에 예정으로 보이고, 발효 전에는 취소할 수 있어요',
     /* 휴직 사유 (pivit-work PW-2520 · admin-spec §3.2.1 «휴직 사유» 6종) — 휴가 메뉴가 켜진 회사는 필수다. */
     leaveReason: '휴직 사유',
-    leaveReasonNone: '— 미지정 —',
-    leaveReasonRequired: '휴직 사유를 골라야 저장할 수 있습니다 — 연차 출근율 계산이 이 값을 씁니다',
-    leaveReasonOptional: '선택 입력입니다 — 휴가 애드온을 켜면 연차 출근율 계산이 이 값을 씁니다',
+    leaveReasonNone: '미지정',
+    leaveReasonRequired: '휴직 사유를 골라야 저장할 수 있습니다. 연차 출근율 계산이 이 값을 씁니다',
+    leaveReasonOptional: '선택 입력입니다. 휴가 애드온을 켜면 연차 출근율 계산이 이 값을 씁니다',
     leaveReasonCounts: '연차 출근율 계산에서 이 휴직 기간을 출근한 것으로 봅니다',
     leaveReasonExcludes: '연차 출근율 계산에서 이 휴직 기간을 소정근로일에서 뺍니다',
     leaveReasons: {
@@ -613,14 +613,14 @@ const DEFAULT_LABELS = {
       typePlaceholder: '유형을 골라 주세요',
       typeUnknownLevel: '직급이 목록 밖 값이라 승진·강등을 가를 수 없어 미리 고르지 않았어요. 유형을 골라야 저장할 수 있어요',
       /* 직급이 빈 사람에게 처음 직급을 넣음(다른 발령 칸 그대로) — 직급 칸 아래 · [발령] 꺼짐 · [수정]으로 저장(PW-3299 · 발령 정책서 E52). */
-      firstLevelFill: '빈 직급에 처음 넣은 값은 발령으로 남지 않아요 — 수정으로 남겨 주세요',
+      firstLevelFill: '빈 직급에 처음 넣은 값은 발령으로 남지 않아요. 수정으로 남겨 주세요',
       reason: '사유 (선택)',
       reasonPlaceholder: '발령 사유',
       scheduled: (date) => `적용일(${date})에 반영돼요. 그때까지 발령 이력에 예정으로 보이고, 발효 전에는 취소할 수 있어요`,
       /* 조직도 미리 보기 (pivit-work PW-2349 · §6-5) — 사유 칸 아래 보조 버튼 */
       preview: '조직도 미리 보기',
       /* 임시저장한 발령안을 불러왔는데 그 칸의 지금 값이 그 뒤 바뀌었다 (§6-4 «낡음») */
-      staleAfterDraft: (value) => `임시저장한 뒤 바뀌었어요 — 지금 ${value}`,
+      staleAfterDraft: (value) => `임시저장한 뒤 바뀌었어요. 지금 ${value}`,
     },
     /* 소속 팝업 아래 상시 안내 (PW-2034 · admin-spec §3.1) */
     orgPickerFooter: '부서를 만들거나 옮기는 개편은 조직단위 설정에서 합니다',
@@ -691,7 +691,7 @@ const DEFAULT_LABELS = {
     /* 퇴사자 행(PW-1355 · admin-spec §3.1 `⋯` 행 · 초대 §9 E8). 초대 창을 재입사 모드로 연다.
        정정 기간(퇴사일 + 14일) 안에도 뜨고, 그때는 «퇴사 취소»를 먼저 떠올리게 풍선을 단다. */
     rehire: '재입사 초대',
-    rehireRevertHint: '퇴사를 없던 일로 하려면 구성원 상세 «근무·고용» 탭에서 «퇴사 취소»를 쓰세요 — 재입사는 새 재직 구간을 엽니다.',
+    rehireRevertHint: '퇴사를 없던 일로 하려면 구성원 상세 ‘근무·고용’ 탭에서 ‘퇴사 취소’를 쓰세요. 재입사는 새 재직 구간을 엽니다.',
     /* 재입사자 보조 배지(PW-1355 · offboarding §5-G 「화면 표시」). 풍선은 부르는 쪽이 만든다(`member.rehireNote`). */
     rehireBadge: '재입사',
     cancelOffboardingTip: '퇴사일 {date}(으)로 예약되어 있습니다',
@@ -784,8 +784,8 @@ const DEFAULT_LABELS = {
   // 소속 트리 팝업(OrgTreePicker) — 미배정 탭·소속 셀이 같은 라벨을 쓴다(PW-112).
   orgPicker: {
     title: '소속 선택', hint: '상위 조직도 선택할 수 있습니다.',
-    search: '조직 검색', empty: '검색 결과가 없어요', unassigned: '— 미배정 —',
-    none: '선택 없음 — 저장하면 미배정이 됩니다',
+    search: '조직 검색', empty: '검색 결과가 없어요', unassigned: '미배정',
+    none: '선택 없음: 저장하면 미배정이 됩니다',
     apply: '적용', cancel: '취소', expand: '펼치기', collapse: '접기',
   },
   /* 스쿼드 셀·선택 팝업(PW-438) — 목록 뷰가 시트 뷰와 **같은 부품**을 쓰므로 문구도
@@ -5709,7 +5709,7 @@ function EmployeesListView({
                 salaryBody: exportLabels?.compBody || '대상 {count}명 · {columns}열 · 급여·보상·복리후생 열 포함',
                 salaryExclude: exportLabels?.compExclude || '보상 열 빼고 내보내기',
                 salaryInclude: exportLabels?.compInclude || '포함해 내보내기',
-                salaryNote: exportLabels?.uploadNote || '학력 목록·경력·부양가족·증빙서류·보상 이력은 파일에 없어요 — 앱에서만 관리해요',
+                salaryNote: exportLabels?.uploadNote || '학력 목록·경력·부양가족·증빙서류·보상 이력은 파일에 없어요. 앱에서만 관리해요',
                 // 잠근 ZIP 은 그대로 다시 올릴 수 없다 — 이 범위에만 한 문장이 더 붙는다(§2-3-A «안내 한 줄»).
                 lockGuide: exportLabels?.lockGuideUpload
                   || '포함해 내보내려면 아래를 채워 주세요. 파일은 비밀번호로 잠근 압축 파일(ZIP)이고, 풀면 CSV가 나옵니다. 다시 올릴 때는 압축을 푼 CSV를 올려 주세요.',
@@ -5884,32 +5884,32 @@ const CONTRACT_DEFAULT_LABELS = {
   startFollowsHire: '비어 있으면 입사일({date})을 따릅니다',
   startFollowsTypeStart: '비어 있으면 현 고용형태 시작일({date})을 따릅니다',
   startFollowsNone: '비어 있으면 입사일을 따릅니다',
-  startClearHire: '비우기 — 입사일 따르기',
-  startClearTypeStart: '비우기 — 현 고용형태 시작일 따르기',
+  startClearHire: '비우기: 입사일 따르기',
+  startClearTypeStart: '비우기: 현 고용형태 시작일 따르기',
   startReadHire: '{date} (입사일을 따름)',
   startReadTypeStart: '{date} (현 고용형태 시작일을 따름)',
   endHint: '마지막으로 일하는 날입니다',
-  endHintLeave: '마지막으로 일하는 날입니다. 연차 정책에서 «계약 기간에 맞춰 줍니다»를 켠 회사는 이 기간의 개월 수로 연차를 줍니다',
+  endHintLeave: '마지막으로 일하는 날입니다. 연차 정책에서 ‘계약 기간에 맞춰 줍니다’를 켠 회사는 이 기간의 개월 수로 연차를 줍니다',
   endBeforeStart: '계약 종료일은 계약 시작일({date})보다 앞설 수 없습니다',
-  overTwoYears: '계약 기간이 2년을 넘습니다({start} ~ {end}) — 기간의 정함이 없는 계약으로 보는지 노무 담당과 확인해 주세요',
+  overTwoYears: '계약 기간이 2년을 넘습니다({start} ~ {end}). 기간의 정함이 없는 계약으로 보는지 노무 담당과 확인해 주세요',
   resignFill: '퇴사일을 {date}(으)로 함께 채웁니다(위 퇴사일 칸에서 고칠 수 있습니다). 그날 퇴사 처리가 자동 실행되고, 만료 1개월 전 알림도 퇴사일을 따릅니다',
   resignChange: '퇴사일을 {before} → {after}(으)로 함께 고칩니다(위 퇴사일 칸에서 고칠 수 있습니다). 그날 퇴사 처리가 자동 실행되고, 만료 1개월 전 알림도 퇴사일을 따릅니다',
   resignClear: '퇴사일({date})도 함께 비웁니다',
-  resignPast: '계약 종료일 다음 날이 오늘이거나 지나서 퇴사일은 채우지 않습니다 — 퇴사했으면 목록 행 ⋯ > 비활성화에서 처리하세요',
-  resignScheduled: '퇴사 예약({date})이 걸려 있어 퇴사일은 그대로 둡니다 — 계속 일하면 목록 행 메뉴에서 퇴사 예약을 취소하세요',
+  resignPast: '계약 종료일 다음 날이 오늘이거나 지나서 퇴사일은 채우지 않습니다. 퇴사했으면 목록 행 ⋯ > 비활성화에서 처리하세요',
+  resignScheduled: '퇴사 예약({date})이 걸려 있어 퇴사일은 그대로 둡니다. 계속 일하면 목록 행 메뉴에서 퇴사 예약을 취소하세요',
   resignGuarded: '퇴사일 칸이 잠겨 있어 퇴사일은 채우지 않습니다',
-  resignMismatch: '퇴사일({term})이 계약 종료일 다음 날({next})이 아닙니다 — 마지막 근무일이 계약 종료일이면 퇴사일은 {next}입니다',
-  extendAsk: '계약을 연장했는데 퇴사일({date})이 새 계약 종료일까지 오지 않습니다 — 그날 퇴사 처리가 자동 실행됩니다. 퇴사일을 어떻게 할지 골라 주세요',
+  resignMismatch: '퇴사일({term})이 계약 종료일 다음 날({next})이 아닙니다. 마지막 근무일이 계약 종료일이면 퇴사일은 {next}입니다',
+  extendAsk: '계약을 연장했는데 퇴사일({date})이 새 계약 종료일까지 오지 않습니다. 그날 퇴사 처리가 자동 실행됩니다. 퇴사일을 어떻게 할지 골라 주세요',
   resignSetNext: '퇴사일을 {date}(으)로 바꾸기',
   resignKeep: '퇴사일 그대로 두기',
   resignKept: '퇴사일을 그대로 둡니다',
-  typeLeaveCleared: '계약 종료일 다음 날이던 퇴사일({date})을 비웁니다 — 남겨 두면 그날 퇴사 처리가 자동 실행됩니다',
-  typeLeaveRemains: '퇴사일({date})이 남아 있습니다 — 그날 퇴사 처리가 자동 실행됩니다. 계속 일하면 퇴사일을 비워 주세요',
-  typeLeaveScheduled: '퇴사 예약({date})이 걸려 있습니다 — 계속 일하면 목록 행 메뉴에서 퇴사 예약을 취소하세요',
+  typeLeaveCleared: '계약 종료일 다음 날이던 퇴사일({date})을 비웁니다. 남겨 두면 그날 퇴사 처리가 자동 실행됩니다',
+  typeLeaveRemains: '퇴사일({date})이 남아 있습니다. 그날 퇴사 처리가 자동 실행됩니다. 계속 일하면 퇴사일을 비워 주세요',
+  typeLeaveScheduled: '퇴사 예약({date})이 걸려 있습니다. 계속 일하면 목록 행 메뉴에서 퇴사 예약을 취소하세요',
   typeLeaveRestore: '퇴사일 되돌리기',
   resignHint: '재직 중이면 비워 두거나 퇴사 예정일을 넣습니다. 아래 계약 종료일을 넣으면 그 다음 날로 채웁니다. 넣어도 바로 퇴사로 바뀌지 않고, 퇴사일이 되면 회사 기본값으로 퇴사 처리가 자동 실행됩니다.',
   historyLine: '{before} → {after} · {kind}',
-  historyPending: '저장하면 한 줄 남습니다 — {before} → {after} · {kind}',
+  historyPending: '저장하면 한 줄 남습니다: {before} → {after} · {kind}',
   historyCleared: '(비움)',
   historyLoading: '불러오는 중…',
   historyLoadError: '계약 연장 이력을 불러오지 못했습니다',
@@ -8389,7 +8389,7 @@ function EmployeesEditPanel({
                   data-testid="employees-panel-serviceStartDate-clear"
                   onClick={() => setIdentityDraft((d) => ({ ...(d || {}), [SERVICE_START_FIELD]: '' }))}
                 >
-                  {recordLabels.hrServiceStartClear || '비우기 — 입사일 따르기'}
+                  {recordLabels.hrServiceStartClear || '비우기: 입사일 따르기'}
                 </Button>
               </div>
             )}

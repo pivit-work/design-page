@@ -12,7 +12,7 @@ const fill = (tpl, map) =>
   Object.entries(map).reduce((acc, [k, v]) => acc.split(`{${k}}`).join(v ?? ''), String(tpl ?? ''));
 
 /** 읽기 칸 한 개 — 같은 페이지 읽기 칸(`DetailReadField`)과 같은 모양: 라벨 위 · 값 아래. */
-function ReadField({ label, value, testId, empty = value === '—', full = false }) {
+function ReadField({ label, value, testId, empty = !String(value ?? '').trim(), full = false }) {
   return (
     <div className={`admin-emp-field${full ? ' is-full' : ''}`} data-testid={testId}>
       <span className="admin-emp-field-label">{label}</span>
@@ -27,7 +27,7 @@ function ReadField({ label, value, testId, empty = value === '—', full = false
  *
  * ① 평가 이력 — 확정 사이클마다 한 줄(최근이 위): «{기간}» + 등급 딱지 / «평가자 {이름} · 확정 {날짜}» / 오른쪽 «공개 {날짜}» 또는 «공개 전»
  *    · 줄이 있으면 [성과평가 대시보드 열기 →] · 없으면 «확정된 평가 결과가 없어요» · 퇴직 보관 중이면 옮긴 칸 한 줄(`archivedNote`)
- * ② 승진 이력 «N회»(0 이면 «—») ③ 개인 OKR «달성률 N% · 목표 M개» / «이번 분기 개인 OKR 이 없어요» — `individualOkr` 가 null 이면 칸이 없다
+ * ② 승진 이력 «N회»(0 이면 빈칸) ③ 개인 OKR «달성률 N% · 목표 M개» / «이번 분기 개인 OKR 이 없어요» — `individualOkr` 가 null 이면 칸이 없다
  * 불러오는 중은 회색 자리 · 실패는 묶음 자리에 안내 + [다시 시도](이 묶음만).
  *
  * 모양 — 디자이너 «구성원 프로필 창» 줄(profile-card.css `.profile-row` 아래 가는 선 · `.profile-project-name` 600 · `.profile-history-period`
@@ -80,7 +80,7 @@ export default function MemberPerformanceSection({ state, labels, archivedNote =
                   <GradeBadge grade={r.grade} level={r.gradeLevel} size="sm" />
                 </span>
                 <span className="admin-emp-perf-meta">
-                  {fill(L.rowMeta, { evaluator: r.evaluator || '—', date: r.confirmedAt || '—' })}
+                  {fill(L.rowMeta, { evaluator: r.evaluator || '', date: r.confirmedAt || '' })}
                 </span>
               </span>
               {r.releasedAt ? (
@@ -106,7 +106,7 @@ export default function MemberPerformanceSection({ state, labels, archivedNote =
         </div>
       );
     }
-    const promo = view.promotionCount ? fill(L.promotionCount, { count: view.promotionCount }) : '—';
+    const promo = view.promotionCount ? fill(L.promotionCount, { count: view.promotionCount }) : '\u00a0';
     body = (
       <Stack gap="lg">
         <div className="admin-emp-detail-read-grid">

@@ -97,6 +97,7 @@
     "check:grade-badge": "node --test scripts/check-grade-badge.test.mjs && node scripts/check-grade-badge.mjs",
     "check:stacks": "node scripts/check-stacks.mjs",
     "check:close-labels": "node scripts/check-close-labels.mjs",
+    "check:copy-glyphs": "node --test scripts/check-copy-glyphs.test.mjs && node scripts/check-copy-glyphs.mjs",
     "check:direct-paint": "node scripts/check-direct-paint.mjs",
     "check:direct-paint:test": "node --test scripts/check-direct-paint.test.mjs",
     "check:frames-import": "node --test scripts/check-frames-import.test.mjs",

@@ -39,7 +39,7 @@ const DEFAULT_LABELS = {
   sectionsTitle: '리포트 구성',
   sectionsHint: '이 사이클의 모든 리포트에 들어갈 섹션입니다.',
   required: '필수',
-  requiredHint: '필수 섹션 — 끌 수 없습니다',
+  requiredHint: '필수 섹션: 끌 수 없습니다',
   // pivit-work PW-2636 · hr.policy §8.7 — 구성원 본인 이의 기간·기한(사이클마다).
   objectionTitle: '구성원 이의',
   objectionHint:
@@ -56,7 +56,7 @@ const DEFAULT_LABELS = {
   objectionDeciderChair: '위원장',
   objectionDeciderHr: '인사 담당자',
   objectionDeciderHint:
-    '캘리브레이션 위원회가 판단한 이의의 결정을 누가 입력할지 정합니다. 인사 담당자가 캘리브레이션에 참석해 최종 등급을 입력하는 회사는 «인사 담당자»를 고르십시오.',
+    '캘리브레이션 위원회가 판단한 이의의 결정을 누가 입력할지 정합니다. 인사 담당자가 캘리브레이션에 참석해 최종 등급을 입력하는 회사는 ‘인사 담당자’를 고르십시오.',
   objectionDeciderNoCalibration:
     '이 사이클은 캘리브레이션이 꺼져 있어 모든 이의를 최종 차수 평가자가 판단합니다',
   objectionGradeChangeNotice: '공개 뒤 등급이 바뀌면 인사 담당자에게 늘 알림이 갑니다(끌 수 없음)',
@@ -67,14 +67,14 @@ const DEFAULT_LABELS = {
   objectionOffAskAdmin: '회사 관리자에게 요청하십시오',
   channelsTitle: '발송 채널 기본값',
   channelsHint:
-    '발송은 「리포트 검수」에서 하고, 여기서 정한 값이 그 화면의 기본 선택이 됩니다.',
+    '발송은 ‘리포트 검수’에서 하고, 여기서 정한 값이 그 화면의 기본 선택이 됩니다.',
   channelLocked: '항상 보냄',
   timelineTitle: '리포트가 보이는 시점',
-  timelineHint: '정해진 순서입니다 — 여기서 바꾸지 않습니다.',
+  timelineHint: '정해진 순서입니다. 여기서 바꾸지 않습니다.',
   timelineNow: '지금 여기',
-  timelineBefore: '아직 리포트 단계 전입니다 — 캘리브레이션이 확정되면 시작됩니다.',
+  timelineBefore: '아직 리포트 단계 전입니다. 캘리브레이션이 확정되면 시작됩니다.',
   timelineFootnote:
-    '위 «본부장 승인 단계»를 켜 두면 조직장 승인 뒤 본부장이 한 번 더 승인합니다.',
+    '위 ‘본부장 승인 단계’를 켜 두면 조직장 승인 뒤 본부장이 한 번 더 승인합니다.',
   // PW-1839 — 회사 단위 «본부장 승인 단계» (PW-1854 커트 결정 ② 2026-10-17)
   execApprovalTitle: '본부장 승인 단계',
   execApprovalLabel: '사용',
@@ -84,7 +84,7 @@ const DEFAULT_LABELS = {
   execApprovalSaveError: '본부장 승인 단계를 바꾸지 못했습니다. 잠시 뒤 다시 시도해 주세요.',
   execApprovalLoadError: '본부장 승인 단계 설정을 불러오지 못했습니다.',
   generatedWarn:
-    '이미 생성된 리포트 {{count}}건에는 적용되지 않습니다 — 구성 변경은 다음 생성부터 반영됩니다. 한 사람만 다르게 하려면 「리포트 검수」에서 그 구성원의 예외로 두십시오.',
+    '이미 생성된 리포트 {{count}}건에는 적용되지 않습니다. 구성 변경은 다음 생성부터 반영됩니다. 한 사람만 다르게 하려면 ‘리포트 검수’에서 그 구성원의 예외로 두십시오.',
   openReportReview: '대상자별 리포트 보기',
   save: '변경사항 저장',
   saving: '저장 중…',
@@ -120,12 +120,12 @@ const DEFAULT_TIMELINE = {
   hr: {
     when: '조직장 승인 후',
     who: 'HR',
-    what: '최종 검수하고 발송합니다 — 「리포트 검수」 화면이 그 자리입니다',
+    what: '최종 검수하고 발송합니다. ‘리포트 검수’ 화면이 그 자리입니다',
   },
   member: {
     when: 'HR 이 발송한 뒤',
     who: '당사자',
-    what: '그때부터 본인 리포트가 보입니다. 그 전에는 「아직 발송되지 않았습니다」',
+    what: '그때부터 본인 리포트가 보입니다. 그 전에는 ‘아직 발송되지 않았습니다’',
   },
 };
 

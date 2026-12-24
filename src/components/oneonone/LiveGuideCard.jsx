@@ -92,18 +92,18 @@ const DEFAULT_LABELS = {
   recommend: '권장',
   stageRange: (from, to) => `${from}~${to}분`,
   elapsed: (min) => `경과 ${min}분`,
-  paceLate: (late) => `⚠ 권장 페이스보다 ${late}분 초과 — 다음 단계 전환을 고려하세요`,
+  paceLate: (late) => `⚠ 권장 페이스보다 ${late}분 초과: 다음 단계 전환을 고려하세요`,
   scriptSection: '이렇게 말해보세요',
   questionSection: '추천 질문',
   questionPrefix: 'Q',
   stepperLabel: '대화 단계',
   prevStage: '이전',
   completeStage: '다음',
-  completeLast: '이 단계 완료 — 가이드 마침',
+  completeLast: '이 단계 완료: 가이드 마침',
   allDone: '전체 단계 완료',
   inputsChanged: '생성 이후 준비 내용이 바뀌었습니다',
   footnote:
-    '가이드는 참고용입니다 — 대화 흐름에 따라 자유롭게 건너뛰세요. 이 내용은 1on1 완료 후 요약·피드백에 포함되지 않으며 멤버에게 보이지 않습니다.',
+    '가이드는 참고용입니다. 대화 흐름에 따라 자유롭게 건너뛰세요. 이 내용은 1on1 완료 후 요약·피드백에 포함되지 않으며 멤버에게 보이지 않습니다.',
 };
 
 const REASON_KEY = {

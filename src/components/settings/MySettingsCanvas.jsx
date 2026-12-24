@@ -96,7 +96,7 @@ const DEFAULT_LABELS = {
     retry: '다시 시도',
     more: '더 보기',
     readOnly:
-      '변경 이력은 읽기 전용입니다 — 본인도 인사 담당자도 기록을 지우거나 고칠 수 없습니다.',
+      '변경 이력은 읽기 전용입니다. 본인도 인사 담당자도 기록을 지우거나 고칠 수 없습니다.',
   },
   myProfile: {
     edit: '편집',
@@ -135,7 +135,7 @@ const DEFAULT_LABELS = {
     addDependent: '부양가족 추가',
     editing: '고치는 중',
     delete: '삭제',
-    dependentSwitchNote: '연말정산·4대보험에 쓰입니다. 끄면 「비부양」으로 저장됩니다.',
+    dependentSwitchNote: '연말정산·4대보험에 쓰입니다. 끄면 ‘비부양’으로 저장됩니다.',
     dependentName: '이름',
     dependentRelation: '관계',
     dependentDob: '생년월일',
@@ -212,7 +212,7 @@ const DEFAULT_LABELS = {
       searching: '검색 중…',
       noResults: '검색 결과가 없습니다.',
       searchFailed: '검색을 불러오지 못했습니다. 입력한 이름 그대로 등록할 수 있습니다.',
-      customRow: '「{q}」 직접 입력',
+      customRow: '‘{q}’ 직접 입력',
       customSchoolHint: '목록에 없는 학교(해외·폐교 등)는 입력한 이름 그대로 등록합니다',
       customMajorHint: '목록에 없는 전공은 입력한 이름 그대로 등록합니다(이 학력에만 저장)',
       customTag: '직접 입력',
@@ -272,7 +272,7 @@ const DEFAULT_LABELS = {
     nicknameHint: '사내에서 부르는 호칭입니다. 괄호나 본명은 붙이지 않습니다.',
     nicknamePlaceholder: '예: 데이빗',
     displayName: '표시 이름',
-    displayNameHint: '평가·조직도·슬랙 표시명으로 사용됩니다. 비우면 «닉네임(이름)»으로 표시됩니다.',
+    displayNameHint: '평가·조직도·슬랙 표시명으로 사용됩니다. 비우면 ‘닉네임(이름)’으로 표시됩니다.',
     displayNamePlaceholder: '예: 데이빗(민현식)',
     title: '직함',
     email: '이메일',
@@ -308,7 +308,7 @@ const DEFAULT_LABELS = {
     nicknameEnHint: '닉네임의 영문 대응입니다. 비우면 닉네임을 그대로 사용합니다.',
     nicknameEnPlaceholder: '예: David',
     tshirtSize: '티셔츠 사이즈',
-    tshirtSizeHint: '사내 굿즈 발송에 사용됩니다. 목록에 없는 사이즈는 «직접 입력»을 고르세요.',
+    tshirtSizeHint: '사내 굿즈 발송에 사용됩니다. 목록에 없는 사이즈는 ‘직접 입력’을 고르세요.',
     tshirtSizePlaceholder: '예: XXS, 5XL',
     tshirtSizeNone: '선택 안 함',
     tshirtSizeCustom: '직접 입력',
@@ -422,7 +422,7 @@ const DEFAULT_LABELS = {
       },
       {
         label: '보유 기간',
-        text: '동의 철회·삭제 또는 회원 탈퇴 시까지. 워크스페이스 계약 종료 시 처리방침 §3 「업무·인사 데이터」 기간에 따름',
+        text: '동의 철회·삭제 또는 회원 탈퇴 시까지. 워크스페이스 계약 종료 시 처리방침 §3 ‘업무·인사 데이터’ 기간에 따름',
       },
       {
         label: '거부권과 불이익',
@@ -475,8 +475,8 @@ const DEFAULT_LABELS = {
       same_day: '같은 날',
       within_24h: '24시간 내',
       async: '비동기',
-      morning: '오전 (09–12)',
-      afternoon: '오후 (13–17)',
+      morning: '오전 (09~12)',
+      afternoon: '오후 (13~17)',
       evening: '저녁 (17 이후)',
       executor: '실행형',
       analyst: '분석형',
@@ -782,7 +782,7 @@ function WorkLeaveCard({ workLeave, labels }) {
   const att = workLeave.attendance || null;
   const leave = workLeave.leave || null;
   if (!att && !leave) return null;
-  const dash = '—';
+  const dash = '\u00a0'; // 값을 못 받은 칸 — 비우되 줄 높이는 지킨다
   const attReady = att?.status === 'ready';
   const leaveReady = leave?.status === 'ready';
   const pairs = [];

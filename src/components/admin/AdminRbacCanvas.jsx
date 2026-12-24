@@ -105,7 +105,7 @@ function fill(str, vars) {
   return s;
 }
 
-/** 허용은 초록 체크 선, 아니면 옅은 «–». */
+/** 허용은 초록 체크 선, 아니면 빈칸. */
 function ReadMark({ on }) {
   if (on) {
     return (
@@ -116,7 +116,7 @@ function ReadMark({ on }) {
       </span>
     );
   }
-  return <span className="rbac-mark is-off" data-mark="off">–</span>;
+  return <span className="rbac-mark is-off" data-mark="off" />;
 }
 
 /** 권한 이름 칸 — 이름(+ 잠금 딱지) · 설명 · 잠긴 이유 */

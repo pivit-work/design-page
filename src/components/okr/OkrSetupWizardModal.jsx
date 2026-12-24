@@ -81,8 +81,8 @@ import OkrMemberPicker from './OkrMemberPicker.jsx';
  */
 const DEFAULT_SCOPE_CARD = {
   individual: { label: '개인 OKR', desc: '내 OKR을 직접 설계', badge: '단위 고정' },
-  team: { label: '팀 OKR', desc: '팀 단위 OKR — 팀장 권한', badge: '단위 고정' },
-  company: { label: '전사 OKR', desc: '회사 전체 OKR — 어드민', badge: '단위 고정' },
+  team: { label: '팀 OKR', desc: '팀 단위 OKR: 팀장 권한', badge: '단위 고정' },
+  company: { label: '전사 OKR', desc: '회사 전체 OKR: 어드민', badge: '단위 고정' },
 };
 
 /** 창 안 글자 기본값 — 시안 그대로의 한국어. 소비자가 `labels` 로 덮는다. */

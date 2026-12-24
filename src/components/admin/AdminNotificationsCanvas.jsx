@@ -115,10 +115,10 @@ const DEFAULT_LABELS = {
   channels: { push: '푸시', slack: 'Slack', email: '이메일' },
   modal: {
     enableThis: '이 알림 활성화',
-    alwaysOn: '끌 수 없음 — 채널만 바꿀 수 있어요',
+    alwaysOn: '끌 수 없음: 채널만 바꿀 수 있어요',
     mandatory: '필수 알림',
     mandatoryDesc: '켜면 구성원이 내 설정 › 알림에서 끌 수 없습니다. 이메일 알림을 끈 사람과 집중 시간인 사람에게도 보냅니다.',
-    mandatoryFixed: '늘 필수 — 바꿀 수 없어요',
+    mandatoryFixed: '늘 필수: 바꿀 수 없어요',
     mandatoryOffNote: '지금은 이 알림이 꺼져 있어 아무에게도 가지 않습니다',
     perRuleFixed: '알림마다 고정', // 받는 사람이 알림마다 정해진 칸의 딱지
     stageColumn: '단계',

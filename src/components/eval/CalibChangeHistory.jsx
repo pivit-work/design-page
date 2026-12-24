@@ -32,7 +32,7 @@ export const CALIB_HISTORY_TEXT = {
   cwColHistory: '변경 이력',
   cwSelfHidden: '비공개',
   cwNotSubmitted: '미제출',
-  cwRoundSkipped: '—',
+  cwRoundSkipped: '',
   cwHistCount: '이력 {n}',
   cwHistChanged: '바뀜 {n}',
   cwHistOpen: '{name} 변경 이력 열기',
@@ -102,7 +102,7 @@ export function CalibSelfScore({ L, value }) {
   );
 }
 
-/** 하향 차수 칸 — 등급 딱지 · «미제출» · 건너뛴 차수 «—». */
+/** 하향 차수 칸 — 등급 딱지 · «미제출» · 건너뛴 차수는 빈칸. */
 export function CalibRoundGrade({ L, grade, toneOf }) {
   if (!grade || grade.state === 'skipped') {
     return (

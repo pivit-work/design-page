@@ -79,13 +79,13 @@ const DEFAULT_LABELS = {
   seatsLoading: '활성 좌석 확인 중',
   // 좌석은 수락 시점에 증가한다 — 반드시 미래형(§4-4).
   seatsWillGrow: '초대 시 {n}명 증가',
-  seatShort: '남은 좌석 {left}석 — {need}명을 초대하려면 플랜을 변경해야 합니다.',
+  seatShort: '남은 좌석 {left}석: {need}명을 초대하려면 플랜을 변경해야 합니다.',
   seatNone: '남은 좌석이 없습니다. 플랜을 변경해야 초대할 수 있습니다.',
   /* pivit-work PW-3506 — 연간 구독 머리(`seatsVacant`): «남은 좌석»·«활성 좌석» 대신 «빈 자리» */
   seatsVacant: '빈 자리 {n}석',
   goBilling: '결제·구독',
   // 협의 단가 계약 좌석 범위 초과 (§4-4-B) — 막지 않는다. 금액이 늘어난다는 안내일 뿐이다.
-  contractOverMax: '계약 좌석 범위({max}명) 초과 — 초대는 그대로 발송되며, 수락 후 초과분은 ₩{price} 단가로 청구되고 영업팀에 통지됩니다',
+  contractOverMax: '계약 좌석 범위({max}명) 초과: 초대는 그대로 발송되며, 수락 후 초과분은 ₩{price} 단가로 청구되고 영업팀에 통지됩니다',
   bulkTitle: '일괄 지정',
   bulkHint: '여러 명에게 같은 값을 넣을 때 씁니다. 값을 바꿔도 이미 입력한 사람에게는 반영되지 않습니다.',
   // [PW-1310] 종전 「전체 적용」은 넣어 둔 값을 덮어쓴다는 것을 이름이 말하지 않았다(§4-2).
@@ -96,8 +96,8 @@ const DEFAULT_LABELS = {
   bulkUndo: '실행 취소',
   // 안내 줄(§2-3) — 어드민이 넣는 값과 본인이 채우는 값을 가른다
   guideLine1: '필수는 이메일·이름 둘이고 나머지는 아는 만큼 넣습니다. 여기서 넣는 값은 회사가 정하는 조직 배치 정보입니다.',
-  guideLine2: '전화번호·생년월일·집 주소·비상연락처는 가입 후 본인이 «내 설정»에서 채웁니다.',
-  singleHint: '여러 명이면 같은 값을 한꺼번에 넣는 칸이 열립니다 · 수십 명은 «CSV로 일괄 초대»가 빠릅니다',
+  guideLine2: '전화번호·생년월일·집 주소·비상연락처는 가입 후 본인이 ‘내 설정’에서 채웁니다.',
+  singleHint: '여러 명이면 같은 값을 한꺼번에 넣는 칸이 열립니다 · 수십 명은 ‘CSV로 일괄 초대’가 빠릅니다',
   personN: '{n}번째 사람',
   extraInfo: '추가 정보',
   extraInfoCount: '추가 정보 · {n}개 입력됨',
@@ -125,7 +125,7 @@ const DEFAULT_LABELS = {
   // 빈 칸 글은 짧게, 어느 칸이 비었는지·어디서 추가하는지는 창 위 안내 한 줄에 한 번만 (pivit-work PW-2695 —
   // 칸마다 긴 글이 잘리고 [조직 설정] 이 여섯 번 반복됐다)
   optionsEmptyShort: '옵션 없음',
-  optionsEmptyNotice: '{fields} 칸은 옵션이 없습니다 — 조직 설정에서 추가',
+  optionsEmptyNotice: '{fields} 칸은 옵션이 없습니다. 조직 설정에서 추가',
   // 선택지 조회가 실패했을 때 — 「옵션 없음」과 가른다. 그 칸만 막고 창은 그대로 쓴다(§3)
   optionsLoadFailed: '옵션을 불러오지 못했어요',
   goFieldOptions: '조직 설정',
@@ -140,12 +140,12 @@ const DEFAULT_LABELS = {
   addRow: '한 명 더 추가',
   maxRows: '한 번에 최대 {n}명까지 초대할 수 있어요',
   teams: '소속',
-  teamsEmpty: '조직이 없습니다 — 팀 관리에서 먼저 만들어주세요',
+  teamsEmpty: '조직이 없습니다. 팀 관리에서 먼저 만들어주세요',
   // 조직 조회 실패(§8) — 「조직이 없습니다」로 보이면 원인을 잘못 가리킨다. 소속 없는 초대는 그대로 된다
   teamsLoadFailed: '조직을 불러오지 못했어요',
   teamSearch: '조직 이름으로 검색',
-  teamSearchExample: '조직 이름으로 검색 — 예: {name}',
-  teamSearchNone: '검색 결과가 없어요 — 초대에서는 조직을 새로 만들지 않습니다',
+  teamSearchExample: '조직 이름으로 검색. 예: {name}',
+  teamSearchNone: '검색 결과가 없어요. 초대에서는 조직을 새로 만들지 않습니다',
   teamPicked: '고른 소속',
   teamAdd: '소속 추가 (겸직)',
   teamAddCancel: '추가 그만두기',
@@ -159,7 +159,7 @@ const DEFAULT_LABELS = {
   summary: '{n}명에게 초대를 보냅니다',
   /* [PW-1331 · 초대 V5·V6 2026-10-06 기획 확정] 이 창은 다시 보내지 않는다 — 가입 전 구성원은 목록의
      «초대 보내기», 대기 중인 초대는 그 줄의 [재발송]으로 보낸다. */
-  noteUnjoinedMember: '가입 전 구성원이에요 — 전체 구성원 탭에서 «초대 보내기»로 보내세요',
+  noteUnjoinedMember: '가입 전 구성원이에요. 전체 구성원 탭에서 ‘초대 보내기’로 보내세요',
   resendPending: '재발송',
   resendingPending: '보내는 중…',
   resendPendingError: '재발송하지 못했어요. 잠시 후 다시 시도해주세요.',
@@ -167,7 +167,7 @@ const DEFAULT_LABELS = {
   send: '초대 보내기',
   sending: '보내는 중…',
   sendingProgress: '{m}명 중 {n}명 보내는 중',
-  partialFail: '{n}건 실패 — 사유를 확인하세요',
+  partialFail: '{n}건 실패: 사유를 확인하세요',
   sendError: '초대를 보내지 못했어요. 잠시 후 다시 시도해주세요.',
   // 검증 문구 V1~V7
   errInvalidEmail: '유효하지 않은 이메일',
@@ -176,9 +176,9 @@ const DEFAULT_LABELS = {
   /* 재입사 모드(PW-1355 · 초대 §9 E8 · 퇴사 처리 §5-G) — 명부의 퇴사자 이메일을 넣은 행 */
   rehireBadge: '재입사',
   rehireNotice: '이전에 퇴사한 구성원이에요. 수락하면 이전 기록에 이어서 재입사로 등록됩니다.',
-  rehireRevertNotice: '퇴사를 없던 일로 하려면 구성원 상세 «근무·고용» 탭에서 «퇴사 취소»를 쓰세요 — 재입사는 새 재직 구간을 엽니다.',
+  rehireRevertNotice: '퇴사를 없던 일로 하려면 구성원 상세 ‘근무·고용’ 탭에서 ‘퇴사 취소’를 쓰세요. 재입사는 새 재직 구간을 엽니다.',
   rehireConfirmedNotice: '퇴직 처리가 완료된 구성원이라 이메일·이름·사번만 미리 채웠어요. 소속·직급·직무 등은 새로 정해 주세요.',
-  rehireRoleLocked: '재입사자는 멤버로 시작합니다 — 가입 뒤 권한을 바꾸세요',
+  rehireRoleLocked: '재입사자는 멤버로 시작합니다. 가입 뒤 권한을 바꾸세요',
   errRehireHireDate: '재입사는 새 입사일이 필요해요',
   errPendingInvite: '초대 대기 중',
   errDuplicate: '이 발송에 중복된 이메일이에요',
@@ -255,7 +255,7 @@ const DEFAULT_LABELS = {
   csvErrNoRows: '헤더만 있고 읽을 행이 없어요.',
   csvErrMissingColumns: '필수 열이 없어요: {columns}',
   // 초과분을 잘라내지 않고 업로드 자체를 거부한다(§5 V10)
-  csvErrTooManyRows: '{count}행이라 올릴 수 없어요. 한 번에 최대 {max}행까지 가능합니다 — 파일을 나눠 올려주세요.',
+  csvErrTooManyRows: '{count}행이라 올릴 수 없어요. 한 번에 최대 {max}행까지 가능합니다. 파일을 나눠 올려주세요.',
 };
 
 /**

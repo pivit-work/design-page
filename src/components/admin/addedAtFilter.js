@@ -82,13 +82,13 @@ export function formatAddedAtRange(value, locale) {
   if (isMidnight(r.from) && isMidnight(r.to)) {
     const a = day.format(r.from);
     const b = day.format(last);
-    return a === b ? a : `${a} – ${b}`;
+    return a === b ? a : `${a} ~ ${b}`;
   }
   const sameDay = ymdOf(new Date(r.from)) === ymdOf(new Date(last));
   const t1 = time.format(r.from);
   const t2 = time.format(last);
   if (sameDay) {
-    return t1 === t2 ? `${day.format(r.from)} ${t1}` : `${day.format(r.from)} ${t1}–${t2}`;
+    return t1 === t2 ? `${day.format(r.from)} ${t1}` : `${day.format(r.from)} ${t1}~${t2}`;
   }
-  return `${day.format(r.from)} ${t1} – ${day.format(last)} ${t2}`;
+  return `${day.format(r.from)} ${t1} ~ ${day.format(last)} ${t2}`;
 }

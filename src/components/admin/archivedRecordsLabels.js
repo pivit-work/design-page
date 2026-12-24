@@ -19,11 +19,11 @@ export const ARCHIVED_RECORDS_DEFAULT_LABELS = {
   confirmBody: '감독기관 제출·분쟁 대응처럼 법령이 정한 목적에만 씁니다. 화면에는 펼치지 않고 CSV 파일로만 받습니다. 내려받은 사람·시각·사유는 아래 기록과 감사 로그에 남고 지울 수 없습니다.',
   /** 서류가 있으면 CSV 하나가 아니라 ZIP 으로 받는다 */
   confirmBodyZip: '감독기관 제출·분쟁 대응처럼 법령이 정한 목적에만 씁니다. 화면에는 펼치지 않고 파일로만 받습니다. CSV와 서류 {count}개를 담은 압축 파일(ZIP)입니다. 내려받은 사람·시각·사유는 아래 기록과 감사 로그에 남고 지울 수 없습니다.',
-  reasonPlaceholder: '사유 (필수) — 예: 노동청 자료 제출 요구(공문 날짜)',
+  reasonPlaceholder: '사유 (필수). 예: 노동청 자료 제출 요구(공문 날짜)',
   cancel: '취소',
   confirm: '내려받기',
   downloading: '내려받는 중…',
-  failed: '내려받지 못했습니다 — 다시 시도하세요',
+  failed: '내려받지 못했습니다. 다시 시도하세요',
   logTitle: '내려받은 기록',
   logEmpty: '아직 내려받은 사람이 없습니다.',
   loading: '따로 보관한 기록을 불러오는 중…',

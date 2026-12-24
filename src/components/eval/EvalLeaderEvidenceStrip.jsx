@@ -19,7 +19,7 @@ const DEFAULT_LABELS = {
   /** `{period}` 기간 일수 · `{rate}` 작성률. */
   snippetSub: '/ {period}일 · {rate}% 작성률',
   days: '일',
-  none: '—',
+  none: '\u00a0',
 };
 
 function pctTone(pct) {

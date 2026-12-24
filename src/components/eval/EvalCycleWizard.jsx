@@ -2615,7 +2615,7 @@ function CommitteeCard({
             )}
             {/* PW-2646 — 늘 보이던 명단 안내는 ⓘ 로 · PW-3362 위원 겸 대상자는 명단에 남는다 */}
             <EvalHintTip
-              text={L.wizardCommitteeRosterHint ?? '위원도 대상 조건에 들면 대상자로 남고 «이해상충» 표시가 붙습니다. 본인 등급은 본인이 조정할 수 없습니다.'}
+              text={L.wizardCommitteeRosterHint ?? '위원도 대상 조건에 들면 대상자로 남고 ‘이해상충’ 표시가 붙습니다. 본인 등급은 본인이 조정할 수 없습니다.'}
               testId="evc-wiz-committee-roster-tip"
             />
           </div>
@@ -11514,8 +11514,8 @@ export default function EvalCycleWizard({
                               {phaseName(ph)}
                             </button>
                           </RosterTable.Cell>
-                          <RosterTable.Cell>{schedShown(ph.id, 'start') || '—'} <span className="evc-s3-time">{(sc.start ?? '').slice(11, 16)}</span></RosterTable.Cell>
-                          <RosterTable.Cell>{schedShown(ph.id, 'end') || '—'} <span className="evc-s3-time">{(sc.end ?? '').slice(11, 16)}</span></RosterTable.Cell>
+                          <RosterTable.Cell>{schedShown(ph.id, 'start') || ''} <span className="evc-s3-time">{(sc.start ?? '').slice(11, 16)}</span></RosterTable.Cell>
+                          <RosterTable.Cell>{schedShown(ph.id, 'end') || ''} <span className="evc-s3-time">{(sc.end ?? '').slice(11, 16)}</span></RosterTable.Cell>
                           <RosterTable.Cell>{fill(L.reminderCount, { count: remindersOf(ph.id).length })}</RosterTable.Cell>
                           <RosterTable.Cell>{phaseOwner(ph)}</RosterTable.Cell>
                           <RosterTable.Cell className={on ? 'evc-s3-on' : 'evc-s3-off'}>{on ? L.s3UseOn : L.s3UseOff}</RosterTable.Cell>
@@ -13350,7 +13350,7 @@ export default function EvalCycleWizard({
                     <span className="evc-wiz-calib-uncovered" data-testid="evc-wiz-calib-uncovered">
                       {fill(
                         L.wizardCalibUncovered ??
-                          '아직 어느 캘리브레이션에도 없는 대상 — {{labels}}',
+                          '아직 어느 캘리브레이션에도 없는 대상: {{labels}}',
                         { labels: uncoveredCommitteeLabels.slice(0, UNCOVERED_LABEL_FOLD).join(', ') },
                       )}
                       {/* 2026-12-09 — 팀이 100개를 넘는 회사에서는 묶음이 수백 개라 안내가 화면 한 장을 덮었다. 앞의 몇 개만 적고 나머지는 수로. */}
@@ -14537,7 +14537,7 @@ export default function EvalCycleWizard({
               {fill((bulkMode === 'same' ? L.scheduleBulkConfirmBodySame : L.scheduleBulkConfirmBody) ?? '', {
                 date: scheduleStart,
                 days: Math.max(1, Math.min(60, Math.trunc(Number(bulkDays)) || 1)),
-                names: pendingBulk.map((n) => `«${n}»`).join(', '),
+                names: pendingBulk.map((n) => `‘${n}’`).join(', '),
               })}
             </span>
           }

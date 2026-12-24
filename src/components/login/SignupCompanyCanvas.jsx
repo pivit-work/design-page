@@ -32,9 +32,9 @@ export default function SignupCompanyCanvas({
   const l = { ...SIGNUP_LABELS, ...labelsProp };
   const set = (k) => (e) => onChange?.({ [k]: e.target.value });
   const sizes = sizeOptions ?? [
-    { value: '1-10', label: `1–10${l.sizeUnit}` },
-    { value: '11-50', label: `11–50${l.sizeUnit}` },
-    { value: '51-200', label: `51–200${l.sizeUnit}` },
+    { value: '1-10', label: `1~10${l.sizeUnit}` },
+    { value: '11-50', label: `11~50${l.sizeUnit}` },
+    { value: '51-200', label: `51~200${l.sizeUnit}` },
     { value: '200+', label: l.size200Plus },
   ];
   const plans = planOptions ?? [

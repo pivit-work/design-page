@@ -281,7 +281,7 @@ export function CeoConfirmModal({ row, mode, otherCeoNames = [], labels, positio
         {assigning && (
           <ul className="adm-modal-notes" data-testid="ceo-notes">
             <li className="adm-modal-note">{L.ceoNoteManager || '매니저가 없어지고 이후 매니저가 생기지 않습니다 (조직 최상위)'}</li>
-            <li className="adm-modal-note">{L.ceoNoteRole || '권한은 바뀌지 않습니다 — 권한 관리 화면에서 따로 조정하세요.'}</li>
+            <li className="adm-modal-note">{L.ceoNoteRole || '권한은 바뀌지 않습니다. 권한 관리 화면에서 따로 조정하세요.'}</li>
             <li className="adm-modal-note is-hint">{L.ceoNoteHistory || '이 변경은 발령 이력에 기록됩니다.'}</li>
             {/* 대표는 핵심인재 «관리 · 전사»를 갖는다 — 대표가 이미 있으면 그 권한은 그대로이고 이 사람에게도 생긴다(정책 §4-A). */}
             {/* 앱이 이 줄 문구를 빈 글자('')로 넘기면 줄을 그리지 않는다 — 핵심인재를 쓸 수 없는 회사(TC-ADM-821 · PW-3580). 넘기지 않으면(undefined) 예시 문구. */}
@@ -541,7 +541,7 @@ export function serviceStartHintText(L, serviceStartDate, hireDate) {
       ? (L.hrServiceStartFollows || '비어 있으면 입사일({date})을 따릅니다').replace('{date}', hire)
       : L.hrServiceStartFollowsNoHire || '비어 있으면 입사일을 따릅니다'
     : hire && own !== hire
-      ? (L.hrServiceStartDiffers || '입사일({date})과 다릅니다 — 그룹 입사일이나 재입사자의 이전 근속이 아니면 비워 두세요').replace('{date}', hire)
+      ? (L.hrServiceStartDiffers || '입사일({date})과 다릅니다. 그룹 입사일이나 재입사자의 이전 근속이 아니면 비워 두세요').replace('{date}', hire)
       : '';
   return tail ? `${about} ${tail}` : about;
 }
@@ -763,7 +763,7 @@ function HrNationalIdRow({ memberId, present, onReveal, labels }) {
   const [state, setState] = useState('idle');
   const label = L.hrNationalId || '주민등록번호';
   if (!present) {
-    return <HrPair k={label} v={L.hrNationalIdEmpty || '미입력 — 본인이 내 프로필에서 등록합니다'} />;
+    return <HrPair k={label} v={L.hrNationalIdEmpty || '미입력: 본인이 내 프로필에서 등록합니다'} />;
   }
   const reveal = () => {
     setState('loading');
@@ -2242,7 +2242,7 @@ export function HrProfileInline({
         {hasText && (
           <HrEditPairNote>
             <Button variant="ghost" size="sm" data-testid="hr-daily-work-clear" onClick={() => setDailyWork({ hours: '', minutes: '' })}>
-              {D.clear || '비우기 — 회사 1일 근무시간 쓰기'}
+              {D.clear || '비우기: 회사 1일 근무시간 쓰기'}
             </Button>
           </HrEditPairNote>
         )}
@@ -3363,7 +3363,7 @@ export function SalaryHistoryModal({ row, labels, onLoad, onAdd, onUpdate, onDel
       {/* 가장 민감한 등급(T3)이라 위에 고정 안내 (admin-spec §3.2.4). 자물쇠는 인라인 SVG. */}
       <div className="admin-emp-sal-hronly" data-testid="salary-history-hr-only">
         <IconLock size={12} />
-        {L.salaryHistoryHrOnly || 'HR 전용 — 본인·HR(어드민)만 열람'}
+        {L.salaryHistoryHrOnly || 'HR 전용: 본인·HR(어드민)만 열람'}
       </div>
       {loading ? (
         <div className="admin-emp-sal-status">{L.loading || '불러오는 중…'}</div>

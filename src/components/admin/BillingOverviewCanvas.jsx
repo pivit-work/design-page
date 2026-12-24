@@ -120,7 +120,7 @@ const DEFAULT_LABELS = {
   annualSeatsVacantWithPending: (vacant, pending) => `${seatNum(vacant)}(초대 대기 ${seatNum(pending)}명 포함)`,
   annualSeatsContractEnd: '계약 끝',
   annualSeatsVacantNote: '새 구성원은 빈 자리를 추가 결제 없이 씁니다.',
-  annualSeatsFullNote: '좌석이 모두 찼습니다 — 새 구성원을 더하려면 좌석을 추가해 주세요.',
+  annualSeatsFullNote: '좌석이 모두 찼습니다. 새 구성원을 더하려면 좌석을 추가해 주세요.',
   annualSeatsAdd: '좌석 추가',
   annualSeatsAutoNote: '연간은 구매한 좌석을 계약 끝까지 유지합니다. 인원이 줄면 빈 자리로 남고, 늘리려면 [좌석 추가]에서 신청한 달을 뺀 남은 달 몫을 결제합니다(계약 마지막 달은 남은 날만큼 일할).',
   // 송금으로 갱신하는 연간 회사의 다음 기간 예상 증가 인원 (pivit-work PW-4175 · overview §2)

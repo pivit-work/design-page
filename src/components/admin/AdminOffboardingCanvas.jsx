@@ -109,18 +109,12 @@ function Notice({ tone, title, children, testId, role, action }) {
 }
 
 /*
- * 글 나누기 (PW-2998 · 커트 11-18 시안) — 안내 글은 기획서 문구 그대로 두고 마침표 · « — » 자리에서만 줄로 나눈다.
+ * 글 나누기 (PW-2998 · 커트 11-18 시안) — 안내 글은 기획서 문구 그대로 두고 마침표 자리에서만 줄로 나눈다.
  * 첫 조각은 진하게(lead), 이어지는 것은 보통(text), 고치는 법 · 끝 문장은 옅게(muted). 앱(pivit-work
  * `offboardingLeaveSettlement.ts`)도 같은 규칙으로 «휴가 정산» 안내를 조각으로 넘긴다.
  */
 function splitSentences(text) {
   return String(text ?? '').split(/(?<=\.)\s+/).filter(Boolean);
-}
-
-function splitDash(text) {
-  const s = String(text ?? '');
-  const i = s.indexOf(' — ');
-  return i < 0 ? [s, undefined] : [s.slice(0, i), s.slice(i + 3)];
 }
 
 /** 조각 한 묶음 — lead · text · muted · items(건별 표: 종류 · 기간 · 일수 · 상태 딱지)
@@ -208,7 +202,7 @@ function groupNotices(notices) {
   return out;
 }
 
-/* 섹션 3 보존 안내 — 일곱 문장을 «파기 · 분리 보관과 받는 법 · 급여 장부 · 설정 없음» 네 줄로.
+/* 섹션 3 보존 안내 — 여덟 문장을 «파기 · 분리 보관과 받는 법 · 급여 장부 · 설정 없음» 네 줄로.
    문장 수가 다르면(문구가 바뀌면) 문장마다 한 줄. */
 function retentionGroups(text, vars) {
   // 채우기 전 문구에서 나눈다 — 날짜 표기가 «2026. 11. 18.»로 바뀌어도 묶음이 갈리지 않게
@@ -222,14 +216,7 @@ function retentionGroups(text, vars) {
       { muted: [`${s[6]} ${s[7]}`] },
     ];
   }
-  if (s.length !== 7) return s.map((x) => ({ text: [x] }));
-  const [taxLead, taxRest] = splitDash(s[4]);
-  return [
-    { lead: s[0], text: [s[1]] },
-    { text: [s[2]], muted: [s[3]] },
-    taxRest ? { lead: taxLead, muted: [taxRest] } : { text: [s[4]] },
-    { muted: [`${s[5]} ${s[6]}`] },
-  ];
+  return s.map((x) => ({ text: [x] }));
 }
 
 function RetentionBox({ text, vars }) {

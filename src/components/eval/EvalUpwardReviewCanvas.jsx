@@ -52,7 +52,7 @@ const DEFAULT_LABELS = {
   noticeHrOnly: '원문은 인사담당자(HR)만 열람합니다. 직속 리더는 평가 대상 본인이라 열람할 수 없습니다.',
   counterOk: '현재 대상 팀원 {{count}}명 · 최소 {{min}}인 충족',
   counterWarn:
-    '지금 이 리더를 평가하는 팀원이 {{count}}명입니다 — {{min}}인에 못 미치면 요약이 만들어지지 않고 아무에게도 전달되지 않습니다.',
+    '지금 이 리더를 평가하는 팀원이 {{count}}명입니다. {{min}}인에 못 미치면 요약이 만들어지지 않고 아무에게도 전달되지 않습니다.',
   counterNoMin: '현재 대상 팀원 {{count}}명',
   noLeaderTitle: '평가할 리더가 지정되어 있지 않습니다',
   noLeaderSub:
