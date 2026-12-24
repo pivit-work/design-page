@@ -69,6 +69,7 @@ const DEFAULT_LABELS = {
   nextFocus: '다음 주 포커스',
   aiSuggested: '(AI 제안)',
   viewHistory: '지난 히스토리 보기',
+  tagText: (name) => name,
 };
 
 export default function TimelineWeeklyView({
@@ -253,7 +254,7 @@ export default function TimelineWeeklyView({
               {e.tags?.length > 0 && (
                 <div className="tl-weekly-entry-tags">
                   {e.tags.map((t) => (
-                    <StatusBadge key={t} className="tl-weekly-entry-tag">#{t}</StatusBadge>
+                    <StatusBadge key={t} className="tl-weekly-entry-tag">#{L.tagText(t)}</StatusBadge>
                   ))}
                 </div>
               )}
@@ -315,7 +316,7 @@ export default function TimelineWeeklyView({
                   return (
                     // label 은 표시용일 뿐 unique 보장이 없으므로 index 를 함께 키로 쓴다.
                     <li key={`${t.label}-${i}`} className="tl-weekly-tag-row">
-                      <span className="tl-weekly-tag-name">#{t.label}</span>
+                      <span className="tl-weekly-tag-name">#{L.tagText(t.label)}</span>
                       <span className="tl-weekly-tag-track">
                         <span style={{ width: `${(t.count / max) * 100}%` }} />
                       </span>

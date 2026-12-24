@@ -667,21 +667,21 @@ function AvatarBox({ photoUrl, initial, color, className, testId }) {
 
 /* ── 보상 마스킹 ─────────────────────────────────────── */
 /* 원화는 «원», 그 밖의 통화는 통화 코드를 붙인다 — 금액을 넣을 때 어드민이 고른 통화다(PW-1477). */
-const unitOf = (currency) => (!currency || currency === 'KRW' ? '원' : currency);
+const withCurrency = (text, currency, won) => (!currency || currency === 'KRW' ? won(text) : `${text} ${currency}`);
 const SALARY_MASK = '●●●,●●●,●●●';
-function formatAmount(amount, currency) {
+function formatAmount(amount, currency, won) {
   if (amount == null || amount === '') return '';
   const n = typeof amount === 'string' ? Number(amount) : amount;
   if (Number.isNaN(n)) return '';
-  return `${n.toLocaleString('ko-KR')} ${unitOf(currency)}`;
+  return withCurrency(n.toLocaleString('ko-KR'), currency, won);
 }
-function MaskedAmount({ amount, currency, revealed, testId }) {
+function MaskedAmount({ amount, currency, revealed, won = (text) => `${text} 원`, testId }) {
   return (
     <span
       className={`msc-amount${revealed ? '' : ' is-masked'}`}
       data-testid={testId}
     >
-      {revealed ? formatAmount(amount, currency) : `${SALARY_MASK} ${unitOf(currency)}`}
+      {revealed ? formatAmount(amount, currency, won) : withCurrency(SALARY_MASK, currency, won)}
     </span>
   );
 }
@@ -988,7 +988,7 @@ function MyProfileTab({ me, activePhoto, myProfile, labels, onEdit, titleHelp })
           <div className="msc-comp-grid">
             <div>
               <div className="msc-pair-label">{L.salaryTotal}</div>
-              <MaskedAmount amount={mp.compCurrent.amount} currency={mp.compCurrent.currency} revealed={revealComp} testId="myprofile-comp-amount" />
+              <MaskedAmount amount={mp.compCurrent.amount} currency={mp.compCurrent.currency} revealed={revealComp} won={L.won} testId="myprofile-comp-amount" />
             </div>
             <div>
               <div className="msc-pair-label">{L.effectiveDate}</div>
@@ -1704,7 +1704,7 @@ function CompensationTab({ compensation, isAdmin, labels }) {
               <div className="msc-comp-grid">
                 <div>
                   <div className="msc-pair-label">{L.salaryTotal}</div>
-                  <MaskedAmount amount={comp.current.amount} currency={comp.current.currency} revealed={showCurrent} testId="compensation-current-amount" />
+                  <MaskedAmount amount={comp.current.amount} currency={comp.current.currency} revealed={showCurrent} won={L.won} testId="compensation-current-amount" />
                 </div>
                 <div>
                   <div className="msc-pair-label">{L.effectiveDate}</div>
@@ -1729,7 +1729,7 @@ function CompensationTab({ compensation, isAdmin, labels }) {
                 {comp.history.map((h, i) => (
                   <div key={i} className="msc-list-row" data-testid={`comp-history-${i}`}>
                     <span className="msc-mono" style={{ minWidth: 88 }}>{h.effectiveDate}</span>
-                    <MaskedAmount amount={h.amount} currency={h.currency} revealed={showHistory} />
+                    <MaskedAmount amount={h.amount} currency={h.currency} revealed={showHistory} won={L.won} />
                     {h.reason && <StatusBadge className="msc-reason-chip">{h.reason}</StatusBadge>}
                   </div>
                 ))}

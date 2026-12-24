@@ -65,6 +65,7 @@ const DEFAULT_LABELS = {
   comp: {
     section: '보상 정보',
     sensitive: '본인만 열람 · 민감',
+    won: (text) => `${text} 원`,
     reveal: '보기',
     hide: '가리기',
     salaryTotal: '기본급 (연)',
@@ -99,13 +100,13 @@ function orDash(value, dash) {
 
 /* ── 보상 마스킹 ── */
 /* 원화는 «원», 그 밖의 통화는 통화 코드 — 내 설정 보상 탭과 같다(PW-1477). */
-const unitOf = (currency) => (!currency || currency === 'KRW' ? '원' : currency);
+const withCurrency = (text, currency, won) => (!currency || currency === 'KRW' ? won(text) : `${text} ${currency}`);
 const SALARY_MASK = '●●●,●●●,●●●';
-function formatAmount(amount, currency) {
+function formatAmount(amount, currency, won) {
   if (amount == null || amount === '') return '';
   const n = typeof amount === 'string' ? Number(amount) : amount;
   if (Number.isNaN(n)) return '';
-  return `${n.toLocaleString('ko-KR')} ${unitOf(currency)}`;
+  return withCurrency(n.toLocaleString('ko-KR'), currency, won);
 }
 
 function Card({ children, className = '', testId }) {
@@ -340,7 +341,7 @@ export default function MyProfileCanvas({
                   className={`msc-amount${compRevealed ? '' : ' is-masked'}`}
                   data-testid="myprofile-comp-amount"
                 >
-                  {compRevealed ? formatAmount(comp.amount, comp.currency) : `${SALARY_MASK} ${unitOf(comp && comp.currency)}`}
+                  {compRevealed ? formatAmount(comp.amount, comp.currency, L.comp.won) : withCurrency(SALARY_MASK, comp && comp.currency, L.comp.won)}
                 </span>
               </div>
               <div>
