@@ -726,8 +726,9 @@ export default function SquadPillarStage({
   // 바깥 판(법인 지도)은 법인이 많아도 «맞춤»이 전부를 담는다 — 최저 배율보다 더 줄여야 하면 거기까지 줄인다(법인 정책 §7 엣지 2)
   const fitFloor = board ? 0.01 : PILLAR_ZOOM_MIN;
   const fitZoom = pillarFitZoom(box.w, box.h, VB, barsH, fitFloor);
-  const zoomMin = Math.min(PILLAR_ZOOM_MIN, fitZoom);
   const z = zoom == null ? fitZoom : zoom;
+  // 지금 배율도 하한에 넣는다 — 줄여 둔 채 기울기를 바꾸면 새 «맞춤» 배율이 더 커서 [−]가 거꾸로 키웠다
+  const zoomMin = Math.min(PILLAR_ZOOM_MIN, fitZoom, z);
   const k = Math.min(PILLAR_TAG_SCALE_MAX, Math.max(1, 0.95 / z));
   const far = z * k * 10 < PILLAR_MIN_NAME_PX;
   // 고르거나 마우스 올린 사람의 이름표는 상한(1.45) 없이 같은 공식으로 — 겸임 기둥 둘을 함께 넣는 먼 배율에서도
