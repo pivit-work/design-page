@@ -10,6 +10,8 @@ const CELL_X = 100; const CELL_Y = 84; const PAD = 26; const STRIP = 64; // STRI
 const GAP_X = 50; const GAP_Y = 130; const COLS = 3;
 // PILLAR_MAX — 앞줄 판의 기둥과 그 위 글이 뒤 판(모법인)의 이름까지 올라가지 않는 높이. 넘으면 글이 모법인 조직처럼 읽혔다
 const HALF = 15; const PER_PERSON = 2.2; const PILLAR_MAX = 56;
+/** 판 밑 글 세 줄(이름 · 인원 · 파견)이 판 앞변에서 바닥으로 내려가는 길이 */
+const LABEL_DOWN = 108;
 /** 2D 에서 원은 판 앞쪽으로 내려선다 — 위쪽은 이름 · 대표 줄이 쓴다 */
 export const FLAT_SHIFT = 52;
 
@@ -68,10 +70,12 @@ export function entityStageModel(rows, links) {
       a: { unset: false }, x: { id: `${n.id}:${b.key}`, total: 0 }, lead: false, head: false, top: true, bottom: true, O: at, S: at,
     };
   }));
-  // 그림 범위에 기둥 위 글과 판 밑 두 줄까지 넣는다(pillarViewBox)
+  // 그림 범위에 기둥 위 글과 판 밑 글까지 넣는다(pillarViewBox)
   const peaks = [
     ...tokens.map((t) => ({ x: t.O.x, y: t.O.y, z: t.O.z + t.h, up: 36, down: 0 })),
     ...plates.flatMap((n) => [n.ax, n.ax + n.w].map((x) => ({ x, y: n.ay + n.d, z: 0, up: 0, down: 84 }))),
+    // 바닥에 누운 아랫줄은 비스듬한 각에서 판보다 왼쪽으로 나간다 — 옆으로만 넓힌다(up 128 = 위아래 여백 없이 그 점까지)
+    ...plates.map((n) => ({ x: n.ax, y: n.ay + n.d + LABEL_DOWN, z: 0, up: 128, down: 0 })),
   ];
   const tree = { kind: 'root', id: 'root', children: plates, w: 0, d: 0, peaks };
   const spread = Math.min(2.8, 26 / Math.sqrt(max));

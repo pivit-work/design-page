@@ -35,8 +35,12 @@ const NONE = [];
 const LABEL_OVER = 34;
 /** 2D 글자를 멀리서 키우는 상한 — 판 안에 들어가는 만큼 */
 const FLAT_K_MAX = 1.75;
-/** 3D 판 밑 글을 멀리서 키우는 상한 — 앞줄 판과의 사이에 들어가는 만큼(두 줄이면 1.5) */
-const LABEL_K = [2.2, 1.5];
+/** 2D 에서 인원을 아랫줄로 내린 판에 파견 줄까지 있을 때의 상한 — 세 줄이 조직 원 위에서 끝나는 만큼 */
+const FLAT_K_THREE = 1.3;
+/** 2D 판 안쪽 좌우 여백 */
+const FLAT_PAD = 16;
+/** 3D 판 밑 글을 멀리서 키우는 상한 — 앞줄 판과의 사이에 들어가는 만큼(한 줄 · 두 줄 · 세 줄) */
+const LABEL_K = [2.2, 1.8, 1.45];
 /** 판 폭을 넘치는 이름 줄에서 이름 · 인원 글자를 이만큼까지만 작게 쓴다 — 더 줄이면 멀리서 안 읽힌다 */
 const NAME_MIN = 0.75; const COUNT_MIN = 0.85;
 const toneName = (color) => entityTone(color).slice('oe-c-'.length);
@@ -66,8 +70,9 @@ const EntityStageArt = memo(function EntityStageArt({ laid, selectedId, L, proj,
   const pillars = flat ? [] : [...tokens].sort((a, b) => proj.depth(a.O.x, a.O.y) - proj.depth(b.O.x, b.O.y));
   const lineMask = `es-line-${uid}`; const frontMask = `es-front-${uid}`;
   const selected = plates.find((n) => n.id === selectedId);
+  const wrap = plates.some((n) => isNameCut(n, L));
   const bodies = pillars.flatMap((t) => pillarFaces(t, iso).map((pts, i) => <polygon key={`${t.key}|${i}`} points={pts} />));
-  const labels = new Map(plates.map((n) => [n.id, flat ? null : floorLabel(n, proj, z, L)]));
+  const labels = new Map(plates.map((n) => [n.id, flat ? null : floorLabel(n, proj, z, wrap, L)]));
   const mids = new Map(plates.map((n) => [n.id, flat ? null : plateMid(n, proj, k, L)]));
   const tagSize = 15 * k;
   const tags = pillars.map((t) => {
@@ -115,7 +120,7 @@ const EntityStageArt = memo(function EntityStageArt({ laid, selectedId, L, proj,
       {plates.map((n) => (
         <g key={n.id} data-board-plate={n.id} data-entity-text={n.id} className={`es-text ${entityTone(n.card.color)}`}>
           <title>{n.card.name}</title>
-          {flat ? <FlatPlate n={n} tokens={tokens} radius={radius} proj={proj} k={Math.min(FLAT_K_MAX, Math.max(1, 0.75 / z))} uid={uid} L={L} /> : (
+          {flat ? <FlatPlate n={n} tokens={tokens} radius={radius} proj={proj} k={Math.min(FLAT_K_MAX, Math.max(1, 0.75 / z))} wrap={wrap} uid={uid} L={L} /> : (
             <>
               {labels.get(n.id).node}
               {mids.get(n.id).node}
@@ -143,13 +148,33 @@ function UnitText({ name, count, size }) {
 
 const countText = (card, L) => `${L('entity.cardCount', { count: card.count })}${card.concurrent > 0 ? ` ${L('entity.cardConcurrent', { count: card.concurrent })}` : ''}`;
 
-/** 이름 줄이 room 을 넘칠 때 이름 · 인원을 작게 쓰는 비율 — NAME_MIN · COUNT_MIN 아래로는 안 줄이고, 그다음은 nameLine 이 이름을 «…» 로 줄인다 */
-function fitLine(card, size, countW, room, L) {
+/**
+ * 이름과 인원을 room 안에 놓는다. 넘치면 글자를 NAME_MIN · COUNT_MIN 까지 작게 쓰고, 그래도 넘치면 이름만 «…» 로 줄인다.
+ * wrap 이면 인원이 아랫줄이라 이름이 room 을 혼자 쓴다
+ */
+function fitLabel({ card, count, size, countSize, countWeight, room, gap, wrap, L }) {
   const nameW = nameLine(card, size, Infinity, L).end;
-  const count = Math.max(COUNT_MIN, Math.min(1, room / (nameW + countW)));
+  const fullCountW = textW(count, countSize, countWeight);
+  const countK = Math.max(COUNT_MIN, Math.min(1, (room - gap) / (wrap ? fullCountW : nameW + fullCountW)));
+  const nameRoom = wrap ? room : room - gap - fullCountW * countK;
   // 0.99 — 딱 맞는 폭에서 소수점 차이로 마지막 글자가 잘리지 않게
-  return { name: Math.max(NAME_MIN, Math.min(1, ((room - countW * count) / nameW) * 0.99)), count };
+  const nameK = Math.max(NAME_MIN, Math.min(1, (nameRoom / nameW) * 0.99));
+  const countW = textW(count, countSize * countK, countWeight);
+  return { size: size * nameK, countSize: countSize * countK, countW, line: nameLine(card, size * nameK, wrap ? room : room - gap - countW, L) };
 }
+
+const floorFit = (n, s, wrap, L) => fitLabel({
+  card: n.card, count: countText(n.card, L), size: 20 * s, countSize: 17 * s, countWeight: 600, room: n.w + LABEL_OVER, gap: 8 * s, wrap, L,
+});
+const flatFit = (n, w, k, wrap, L) => fitLabel({
+  card: n.card, count: countText(n.card, L), size: 17 * k, countSize: 15 * k, countWeight: 500, room: w - FLAT_PAD * 2, gap: 12, wrap, L,
+});
+
+/**
+ * 이름과 인원을 한 줄에 쓰면 이름이 잘리는 판인가. 한 곳이라도 그러면 모든 판이 인원을 아랫줄로 내린다(판마다 줄 자리가 같게).
+ * 글자가 가장 클 때(멀리서 볼 때)로 재서, 확대 · 기울기 · 2D 전환에 줄 수가 바뀌지 않는다
+ */
+const isNameCut = (n, L) => floorFit(n, LABEL_K[n.card.dispatched > 0 ? 1 : 0], false, L).line.cut || flatFit(n, n.w, FLAT_K_MAX, false, L).line.cut;
 
 /** 국기 · 이름 · 본사 알약 한 줄 — 원점은 글자 밑줄 왼쪽. room 안에 이름만 줄인다 */
 function nameLine(card, size, room, L) {
@@ -162,6 +187,7 @@ function nameLine(card, size, room, L) {
   const x = flagW ? flagW + size * 0.3 : 0;
   const nameEnd = x + textW(name, size, 700);
   return {
+    cut: name !== card.name,
     end: pill ? nameEnd + size * 0.4 + pillW : nameEnd,
     node: (
       <>
@@ -178,23 +204,22 @@ function nameLine(card, size, room, L) {
   };
 }
 
-/** 3D — 판 앞변 바닥에 누운 두 줄(정면이면 선다). boxes = 기둥 위 글이 피할 자리 */
-function floorLabel(n, proj, z, L) {
+/** 3D — 판 앞변 바닥에 누운 이름 · 인원(wrap 이면 아랫줄) · 파견 줄(정면이면 선다). boxes = 기둥 위 글이 피할 자리 */
+function floorLabel(n, proj, z, wrap, L) {
   const { card } = n;
-  // 앞줄 판과의 사이가 화면에서 좁아지면(많이 기울였을 때) 선 글자가 앞 판을 덮지 않게 줄인다
-  const lines = card.dispatched > 0 ? 2 : 1;
-  const up = Math.min(1, Math.max(0, proj.up || 0));
   const count = countText(card, L);
+  // 앞줄 판과의 사이가 화면에서 좁아지면(많이 기울였을 때) 선 글자가 앞 판을 덮지 않게 줄인다
+  const lines = 1 + (wrap ? 1 : 0) + (card.dispatched > 0 ? 1 : 0);
+  const up = Math.min(1, Math.max(0, proj.up || 0));
   const k = Math.min(LABEL_K[lines - 1], Math.max(1, 0.95 / z));
   const tight = Math.min(k, (124 * Math.abs(proj.uy[1])) / (28 * lines));
   const s = k + (tight - k) * up;
-  const fit = fitLine(card, 20 * s, textW(count, 17 * s, 600), n.w + LABEL_OVER - 8 * s, L);
-  const size = 20 * s * fit.name; const sub = 16 * s; const countSize = 17 * s * fit.count;
-  const countW = textW(count, countSize, 600);
-  const line = nameLine(card, size, n.w + LABEL_OVER - countW - size * 0.4, L);
+  const { size, countSize, countW, line } = floorFit(n, s, wrap, L);
+  const sub = 16 * s;
   const { lx, ly, m } = plateLabelFrame(n, proj, { v0: 4 });
-  const base = 4 + Math.max(size, countSize) * 0.9;
-  const width = line.end + size * 0.4 + countW; const height = base + (lines - 1) * sub * 1.5 + 6;
+  const base = 4 + Math.max(size, wrap ? 0 : countSize) * 0.9;
+  const countX = wrap ? 0 : line.end + size * 0.4; const countY = wrap ? sub * 1.5 : 0;
+  const width = Math.max(line.end, countX + countW); const height = base + (lines - 1) * sub * 1.5 + 6;
   const at = (u, v) => [lx + m[0] * u + m[2] * v, ly + m[1] * u + m[3] * v];
   const boxes = [];
   for (let u = 0; u < width; u += 24) {
@@ -208,8 +233,8 @@ function floorLabel(n, proj, z, L) {
       <g transform={`matrix(${m.map((v) => v.toFixed(4)).join(' ')} ${lx.toFixed(1)} ${ly.toFixed(1)})`} data-entity-label={n.id}>
         <g transform={translate(0, base)}>
           {line.node}
-          <text x={line.end + size * 0.4} y={0} className="es-sub es-halo" fontSize={countSize} fontWeight={600} data-entity-count={n.id}>{count}</text>
-          {card.dispatched > 0 && <text x={0} y={sub * 1.5} className="es-sub es-halo" fontSize={sub} fontWeight={500} data-entity-dispatched={n.id}>{L('entity.dispatchedIn', { count: card.dispatched })}</text>}
+          <text x={countX} y={countY} className="es-sub es-halo" fontSize={countSize} fontWeight={600} data-entity-count={n.id}>{count}</text>
+          {card.dispatched > 0 && <text x={0} y={countY + sub * 1.5} className="es-sub es-halo" fontSize={sub} fontWeight={500} data-entity-dispatched={n.id}>{L('entity.dispatchedIn', { count: card.dispatched })}</text>}
         </g>
       </g>
     ),
@@ -256,32 +281,33 @@ function plateMid(n, proj, k, L) {
   };
 }
 
-/** 2D 판 — 위 띠(법인 색) · 이름 줄 · 대표 줄 · 최상위 조직 원 */
-function FlatPlate({ n, tokens, radius, proj, k, uid, L }) {
+/** 2D 판 — 위 띠(법인 색) · 이름 줄 · 대표 줄 · 최상위 조직 원. 오른쪽 끝은 위에서부터 인원 · 파견(wrap 이면 한 줄씩 내려선다) */
+function FlatPlate({ n, tokens, radius, proj, k: far, wrap, uid, L }) {
   const { card } = n;
   const [x0, y0] = proj.iso(n.ax, n.ay, n.top); const [x1, y1] = proj.iso(n.ax + n.w, n.ay + n.d, n.top);
-  const w = x1 - x0; const pad = 16;
+  const w = x1 - x0; const pad = FLAT_PAD;
   const clip = `es-band-${uid}-${n.id}`;
+  const k = wrap && card.dispatched > 0 ? Math.min(far, FLAT_K_THREE) : far;
   const sub = 13 * k;
   const count = countText(card, L);
-  const fit = fitLine(card, 17 * k, textW(count, 15 * k, 500), w - pad * 2 - 12, L);
-  const size = 17 * k * fit.name; const countSize = 15 * k * fit.count;
-  const countW = textW(count, countSize, 500);
-  const line = nameLine(card, size, w - pad * 2 - countW - 12, L);
-  const y1st = y0 + 10 + Math.max(size, countSize); const y2nd = y1st + sub * 1.7;
+  const { size, countSize, countW, line } = flatFit(n, w, k, wrap, L);
+  const y1st = y0 + 10 + Math.max(size, wrap ? 0 : countSize); const y2nd = y1st + sub * 1.7;
   const away = card.dispatched > 0 ? L('entity.dispatchedIn', { count: card.dispatched }) : null;
-  const rep = card.rep ? repPill({ name: card.rep, size: sub * 0.92, room: w - pad * 2 - (away ? textW(away, sub, 500) + 12 : 0), L }) : null;
+  const awayW = away ? textW(away, sub, 500) : 0;
+  // 대표와 한 줄을 나눠 쓰는 오른쪽 글 — wrap 이면 인원, 아니면 파견
+  const besideW = wrap ? countW : awayW;
+  const rep = card.rep ? repPill({ name: card.rep, size: sub * 0.92, room: w - pad * 2 - (besideW ? besideW + 12 : 0), L }) : null;
   const px = proj.iso(1, 0)[0] - proj.iso(0, 0)[0];
   return (
     <>
       <clipPath id={clip}><path d={platePath(n, proj.iso)} /></clipPath>
       <rect x={x0} y={y0} width={w} height={5} clipPath={`url(#${clip})`} className="es-band" data-entity-band={n.id} />
       <g transform={translate(x0 + pad, y1st)} data-entity-label={n.id}>{line.node}</g>
-      <text x={x1 - pad} y={y1st} textAnchor="end" className="es-sub" fontSize={countSize} fontWeight={500} data-entity-count={n.id}>{count}</text>
+      <text x={x1 - pad} y={wrap ? y2nd : y1st} textAnchor="end" className="es-sub" fontSize={countSize} fontWeight={500} data-entity-count={n.id}>{count}</text>
       {rep
         ? <g transform={translate(x0 + pad, y2nd - sub * 1.2)} data-entity-rep={n.id}>{rep.node}</g>
         : <text x={x0 + pad} y={y2nd} className="es-sub" fontSize={sub * 0.92} fontWeight={600} data-entity-norep={n.id}>{L('entity.detailRepNone')}</text>}
-      {away && <text x={x1 - pad} y={y2nd} textAnchor="end" className="es-sub" fontSize={sub} fontWeight={500} data-entity-dispatched={n.id}>{away}</text>}
+      {away && <text x={x1 - pad} y={wrap ? y2nd + sub * 1.5 : y2nd} textAnchor="end" className="es-sub" fontSize={sub} fontWeight={500} data-entity-dispatched={n.id}>{away}</text>}
       {isEmptyCard(card) && <text x={(x0 + x1) / 2} y={y0 + (y1 - y0) * 0.68} textAnchor="middle" className="es-sub" fontSize={15 * k} fontWeight={600} data-entity-empty={n.id}>{L('entity.cardEmpty')}</text>}
       {tokens.filter((t) => t.entityId === n.id).map((t) => {
         const [cx, cy] = proj.iso(t.O.x, t.O.y + FLAT_SHIFT, n.top);

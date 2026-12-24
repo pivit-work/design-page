@@ -631,7 +631,7 @@ export function pillarViewBox(tree, iso = pillarIso) {
       X.push(a); Y.push(b);
     });
   });
-  // 판 자리만으로는 모자란 그림(법인 지도의 높은 기둥 · 판 밑 두 줄) — 그 점에서 위 up · 아래 down 만큼 더 넣는다(아래 96 · 32 는 여기서 뺀다)
+  // 판 자리만으로는 모자란 그림(법인 지도의 높은 기둥 · 판 밑 글) — 그 점에서 위 up · 아래 down 만큼 더 넣는다(아래 96 · 32 는 여기서 뺀다)
   (tree.peaks || []).forEach((p) => {
     const [a, b] = iso(p.x, p.y, p.z);
     X.push(a); Y.push(b + 96 - p.up, b - 32 + p.down);
