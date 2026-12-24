@@ -10057,6 +10057,8 @@ export default function AdminEmployeesCanvas({
      말풍선·직군 필터, 편집 창 직군 칸·미등록 조합 안내가 이걸로 그린다. 고르기·저장은 저장 값 그대로다.
      미주입이면 저장 값을 그대로 그린다. */
   valueLabels,
+  /** pivit-work PW-3931 — 초대 창만 쓰는 이름표(양식 예시 줄의 이름 · 주소까지). 안 넘기면 `valueLabels` 그대로다. */
+  inviteValueLabels,
   /* 초대 창 — 선택지·조직 조회가 실패했나와 다시 부르는 길 (초대 §3 · §8). */
   fieldOptionsFailed = false,
   onRetryFieldOptions,
@@ -10732,7 +10734,7 @@ export default function AdminEmployeesCanvas({
         <AdminInviteModal
           open
           canInviteAdmin={canInviteAdmin}
-          valueLabels={valueLabels}
+          valueLabels={inviteValueLabels ?? valueLabels}
           onClose={() => { setInviteOpen(false); setRehireOf(null); }}
           onSend={onSendInvites}
           orgUnits={orgUnits}
