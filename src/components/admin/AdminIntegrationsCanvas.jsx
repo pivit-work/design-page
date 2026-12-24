@@ -361,7 +361,7 @@ function AppCard({ card, labels, baseUrl, onConnect, onDisconnect, onReconnect, 
         value={
           <>
             {card.lastSyncLabel ?? labels.sync.noSyncHistory}
-            {showRecords && ` · ${card.recordsLast7Days.toLocaleString()}${labels.sync.count}`}
+            {showRecords && ` · ${typeof labels.sync.count === 'function' ? labels.sync.count(card.recordsLast7Days) : `${card.recordsLast7Days.toLocaleString()}${labels.sync.count}`}`}
           </>
         }
         tone={card.lastSyncLabel ? undefined : 'muted'}
