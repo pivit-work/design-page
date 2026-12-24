@@ -36,7 +36,7 @@ const LABEL_OVER = 34;
 /** 2D 글자를 멀리서 키우는 상한 — 판 안에 들어가는 만큼 */
 const FLAT_K_MAX = 1.75;
 /** 2D 에서 인원을 아랫줄로 내린 판에 파견 줄까지 있을 때의 상한 — 세 줄이 조직 원 위에서 끝나는 만큼 */
-const FLAT_K_THREE = 1.6;
+const FLAT_K_THREE = 1.7;
 /** 2D 판 안쪽 좌우 여백 */
 const FLAT_PAD = 16;
 /** 3D 판 밑 글을 멀리서 키우는 상한 — 앞줄 판과의 사이에 들어가는 만큼(한 줄 · 두 줄 · 세 줄) */
@@ -74,7 +74,7 @@ const EntityStageArt = memo(function EntityStageArt({ laid, selectedId, L, proj,
   const selected = plates.find((n) => n.id === selectedId);
   // 인원을 이름 뒤에 쓰면 이름이 잘리는 판이 한 곳이라도 있으면 모든 판이 인원을 아랫줄에 쓴다(판마다 줄 순서가 같게).
   // 글자가 가장 클 때(멀리서 볼 때)로 재서, 확대 · 기울기에 줄 수가 바뀌지 않는다
-  const wrap = plates.some((n) => (flat ? flatFit(n, n.w, FLAT_K_MAX, false, L) : floorFit(n, LABEL_K[n.card.dispatched > 0 ? 1 : 0], false, L)).line.cut);
+  const wrap = plates.some((n) => (flat ? flatFit(n, n.w * proj.ux[0], FLAT_K_MAX, false, L) : floorFit(n, LABEL_K[n.card.dispatched > 0 ? 1 : 0], false, L)).line.cut);
   const bodies = pillars.flatMap((t) => pillarFaces(t, iso).map((pts, i) => <polygon key={`${t.key}|${i}`} points={pts} />));
   const labels = new Map(plates.map((n) => [n.id, flat ? null : floorLabel(n, proj, z, wrap, L)]));
   const mids = new Map(plates.map((n) => [n.id, flat ? null : plateMid(n, proj, k, L)]));
@@ -245,6 +245,7 @@ function floorLabel(n, proj, z, wrap, L) {
 function repPill({ name, size: base, room, L }) {
   const full = L('entity.cardRep', { name });
   const size = base * Math.max(NAME_MIN, Math.min(1, (room / (textW(full, base, 600) + base * 1.4)) * 0.99));
+  const dy = (base - size) * 0.9; // 작아져도 줄 가운데에 선다
   const text = cutName(full, room - size * 1.4, measure(size, 600));
   const w = textW(text, size, 600) + size * 1.4;
   return {
@@ -252,8 +253,8 @@ function repPill({ name, size: base, room, L }) {
     node: (
       <>
         {text !== full && <title>{full}</title>}
-        <rect width={w} height={size * 1.8} rx={size * 0.9} className="es-rep" />
-        <text x={w / 2} y={size * 1.25} textAnchor="middle" className="es-ink" fontSize={size} fontWeight={600}>{text}</text>
+        <rect y={dy} width={w} height={size * 1.8} rx={size * 0.9} className="es-rep" />
+        <text x={w / 2} y={dy + size * 1.25} textAnchor="middle" className="es-ink" fontSize={size} fontWeight={600}>{text}</text>
       </>
     ),
   };

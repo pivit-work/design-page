@@ -13,7 +13,7 @@ const HALF = 15; const PER_PERSON = 2.2; const PILLAR_MAX = 56;
 /** 판 밑 글 세 줄(이름 · 인원 · 파견)이 판 앞변에서 바닥으로 내려가는 길이 */
 const LABEL_DOWN = 108;
 /** 2D 에서 원은 판 앞쪽으로 내려선다 — 위쪽은 이름 · 대표 줄이 쓴다 */
-export const FLAT_SHIFT = 60;
+export const FLAT_SHIFT = 52;
 
 /** 최상위 조직 색 — 카드 막대(`.op-tone-*` · org_place.css)와 같은 토큰 · 같은 순서 */
 const TONES = ['blue', 'pink', 'purple', 'green', 'orange', 'indigo', 'fuchsia', 'brand'];
