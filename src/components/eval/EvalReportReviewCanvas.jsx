@@ -1796,7 +1796,7 @@ function ReviewRow({
           <NoteText tone="read" data-testid={`evrr-grade-entered-${row.memberId}`}>
             {L.gradeEntered
               .replace('{name}', row.gradeEnteredByName)
-              .replace('{date}', fmtDate(row.gradeEnteredAt))}
+              .replace('{date}', fmtDate(row.gradeEnteredAt).replace(/ /g, '\u00a0'))}
           </NoteText>
         )}
         </Stack>
