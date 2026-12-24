@@ -1667,7 +1667,8 @@ export function HrProfileModal({
                 confirmDelete={confirmDelete}
               />
             )}
-            {onLoadBenefits && (
+            {onLoadBenefits && archived && <HrArchivedSection title={L.hrBenefits || '복리후생'} text={archivedText} />}
+            {onLoadBenefits && !archived && (
               <HrBenefitsSection memberId={row?.id} labels={L} onLoad={onLoadBenefits} onSave={onSaveBenefits} />
             )}
             <HrSection title={L.hrFamily || '가족'}>
@@ -2339,7 +2340,9 @@ export function HrProfileInline({
           </>
         )}
       </HrSection>
-      {onLoadBenefits && (
+      {/* 복리후생도 퇴직 처리가 끝나면 따로 보관한다 (pivit-work PW-4188 · 퇴사 정책 v1.74 §3-C) */}
+      {onLoadBenefits && archived && <HrArchivedSection title={L.hrBenefits || '복리후생'} text={archivedText} />}
+      {onLoadBenefits && !archived && (
         <HrBenefitsSection
           memberId={memberId}
           cacheScope={onLoad}

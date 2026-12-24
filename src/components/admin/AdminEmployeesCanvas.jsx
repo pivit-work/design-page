@@ -7553,8 +7553,10 @@ function EmployeesEditPanel({
   /* 휴직 사유 (pivit-work PW-2520 · §3.2.1) — 휴직 날짜 칸과 같은 자리·같은 경로다. 휴가 메뉴가 켜진 회사는 필수라
      비면 저장을 막는다 — 사유 없이 저장돼 있던 기존 휴직자도 같다(다른 칸을 고쳐 저장하려면 사유부터). */
   const showLeaveReason = dateFields.some((f) => f.field === 'leaveStartDate');
+  /* 휴직 중 퇴사한 사람의 사유는 따로 보관 중이다 — 퇴사를 취소하면 돌아오므로 비어 있어도 저장을 막지 않는다 (pivit-work PW-4188 · 퇴사 정책 E138) */
+  const leaveReasonArchived = archivedNow && !archivedPurged && leaveLive && identityReady && !identity?.leaveOfAbsenceReason;
   const leaveReasonMissing =
-    showLeaveReason && Boolean(leaveAddon) && identityReady && !identityDraft?.leaveOfAbsenceReason;
+    showLeaveReason && !leaveReasonArchived && Boolean(leaveAddon) && identityReady && !identityDraft?.leaveOfAbsenceReason;
   /* 계약 칸 (pivit-work PW-3194 · admin-spec §3.2.2 «PW-3190 · PW-3194») — 상세 페이지 «근무·고용» 고용 정보에만 선다.
      HR 정보를 부를 수 없는 화면(어드민 아님)에는 칸이 없다 — 읽을 수도 저장할 수도 없는 값이다. */
   const contractNow = isContractEmploymentType(draft.employmentType);
@@ -9114,18 +9116,18 @@ function EmployeesEditPanel({
                   className="admin-emp-field"
                   labelClassName="admin-emp-field-label"
                   label={labels.panel.leaveReason}
-                  required={Boolean(leaveAddon)}
+                  required={Boolean(leaveAddon) && !leaveReasonArchived}
                   error={leaveReasonMissing ? labels.panel.leaveReasonRequired : undefined}
                   errorTestId="employees-panel-leave-reason-error"
-                  hint={leaveReasonHint(identityDraft?.leaveOfAbsenceReason, leaveAddon, labels.panel)}
+                  hint={leaveReasonArchived ? undefined : leaveReasonHint(identityDraft?.leaveOfAbsenceReason, leaveAddon, labels.panel)}
                 >
-                  <LeaveReasonSelect
+                  {leaveReasonArchived ? <ArchivedNote text={archivedLabels.note} testId="employees-panel-archived-leave-reason" /> : <LeaveReasonSelect
                     value={identityDraft?.leaveOfAbsenceReason}
                     onChange={(v) => setIdentityDraft((d) => ({ ...(d || {}), leaveOfAbsenceReason: v }))}
                     disabled={!canEdit || identityState !== 'ready'}
                     L={labels.panel}
                     testId="employees-panel-leave-reason"
-                  />
+                  />}
                 </FormField>
               )}
               {dateFields.some((f) => f.via === 'identity') && identityBusy && (
@@ -9195,6 +9197,7 @@ function EmployeesEditPanel({
               reasonHint={(reason) => leaveReasonHint(reason, leaveAddon, labels.panel)}
               today={todayIsoInZone()}
               canEdit={canEdit}
+              archivedNote={archivedNow ? archivedLabels.note : null}
               renderReason={(prompt) => <ChangeReasonModal key={prompt.seq} prompt={prompt} labels={labels} />}
             />
           )}

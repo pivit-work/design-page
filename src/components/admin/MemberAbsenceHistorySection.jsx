@@ -121,10 +121,11 @@ function AbsenceEditModal({
  * @param {boolean} [props.reasonRequired] 휴가 애드온이 켜진 회사 — [고치기]의 휴직 사유가 필수(비면 `reasonRequiredText` · 저장 막음)
  * @param {(reason: string) => string|undefined} [props.reasonHint] 휴직 사유 칸 아래 한 줄(고른 사유의 출근율 안내)
  * @param {string|null} [props.reloadKey] 패널 [저장]으로 재직 상태 · 휴직 칸이 바뀌면 달라지는 값 — 바뀌면 다시 읽는다(처음 null → 값은 빼고)
+ * @param {string|null} [props.archivedNote] 퇴직 처리가 끝난 사람 — 따로 보관한 사유(`reasonSeparated`) 자리의 한 줄이고 [고치기] · [지우기]를 감춘다(pivit-work PW-4188 · 퇴사 정책 v1.74 §3-C)
  */
 export default function MemberAbsenceHistorySection({
   memberId, absences, reasonLabels, reasonKeys = [], reasonNone, reasonRequired = false, reasonRequiredText, reasonHint,
-  today, canEdit = true, renderReason, reloadKey = null,
+  today, canEdit = true, renderReason, reloadKey = null, archivedNote = null,
 }) {
   const L = absences?.labels || {};
   const [state, setState] = useState({ status: 'loading', periods: [] });
@@ -223,7 +224,7 @@ export default function MemberAbsenceHistorySection({
     body = (
       <Stack gap="sm" testId="member-absence-history-list">
         {periods.map((p) => {
-          const reason = p.reason ? reasonLabels?.[p.reason] ?? '' : '';
+          const reason = p.reason ? reasonLabels?.[p.reason] ?? '' : p.reasonSeparated && archivedNote ? archivedNote : '';
           return (
             <div key={p.id} className="admin-emp-manager-readonly admin-emp-absence-row" data-testid={`member-absence-row-${p.id}`}>
               <span className="admin-emp-ceo-text admin-emp-perf-text">
@@ -235,7 +236,7 @@ export default function MemberAbsenceHistorySection({
                   </StatusBadge>
                 </span>
               </span>
-              {p.editable ? (
+              {archivedNote ? null : p.editable ? (
                 canEdit && (
                   <span className="admin-emp-section-head-actions admin-emp-perf-side">
                     <Button variant="secondary" size="sm" onClick={() => setEditing(p)} data-testid={`member-absence-row-${p.id}-edit`}>
