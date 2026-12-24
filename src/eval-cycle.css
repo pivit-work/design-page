@@ -7541,6 +7541,8 @@ button.evm-ai-source {
   font-size: var(--font-size-text-sm);
   color: var(--text-primary);
 }
+/* 넣은 사람 줄은 등급의 굵기를 물려받지 않는다(pivit-work PW-4125) */
+.evrr-grade .dp-note-text { font-weight: 400; }
 .evrr-head .evrr-grade,
 .evrr-head .evrr-leader {
   font-size: var(--font-size-text-xs);
