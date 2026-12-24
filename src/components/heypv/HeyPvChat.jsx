@@ -135,11 +135,14 @@ function FaceIcon({ running }) {
   );
 }
 
-function Row({ row, hidden, labels }) {
+function Row({ row, hidden, labels, onPress }) {
   const masked = hidden && row.secret;
+  const Line = onPress ? 'button' : 'div';
+  const pressable = onPress ? { type: 'button', onClick: onPress, 'data-testid': 'heypv-row-press' } : {};
+  const buttonReset = onPress ? { width: '100%', padding: 0, border: 0, background: 'none', color: 'inherit', font: 'inherit', textAlign: 'left', cursor: 'pointer' } : null;
   return (
     <div style={{ padding: 'var(--spacing-xs) 0' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 'var(--spacing-lg)', fontSize: 'var(--font-size-text-md)' }}>
+      <Line {...pressable} style={{ ...buttonReset, display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 'var(--spacing-lg)', fontSize: 'var(--font-size-text-md)' }}>
         {/* 이름 칸은 남는 폭을 다 쓰되 30% 아래로 눌리지 않고, 값 칸은 60% 를 넘으면 줄을 바꾼다 — 긴 값이 오면
             이름이 한 글자 폭으로 눌려 «송근/호»처럼 꺾였다(2026-12-19 · 아이폰). 짧은 값은 예전과 같은 모양. */}
         <span style={{ flex: '1 1 0%', minWidth: '30%', wordBreak: 'keep-all' }}>
@@ -149,9 +152,10 @@ function Row({ row, hidden, labels }) {
         {row.value != null && (
           <span data-secret={row.secret ? (masked ? 'hidden' : 'shown') : undefined} style={{ flex: '0 1 auto', maxWidth: '60%', minWidth: 0, fontWeight: 600, fontVariantNumeric: 'tabular-nums', textAlign: 'right', ...(masked ? { color: 'var(--text-secondary)', fontWeight: 400 } : null) }}>
             {masked ? labels.masked : row.value}
+            {onPress && <span aria-hidden="true" style={{ marginLeft: 'var(--spacing-xs)', color: 'var(--text-secondary)' }}>›</span>}
           </span>
         )}
-      </div>
+      </Line>
       {typeof row.bar === 'number' && (
         <div style={{ marginTop: 'var(--spacing-xs)', height: 4, borderRadius: 2, background: 'var(--border-secondary)', overflow: 'hidden' }}>
           <i style={{ display: 'block', height: '100%', width: `${Math.max(0, Math.min(100, row.bar))}%`, background: 'var(--text-primary)' }} />
@@ -172,7 +176,7 @@ function SecureMark({ mark }) {
   );
 }
 
-function Card({ card, labels, secure = null, hidden = false, onReveal = () => {} }) {
+function Card({ card, labels, secure = null, hidden = false, onReveal = () => {}, onRowPress = () => {} }) {
   const sections = card.sections || [];
   const hasSecret = sections.some((s) => s.secret || (s.rows || []).some((r) => r.secret));
   const cannot = card.cannot || [];
@@ -191,7 +195,7 @@ function Card({ card, labels, secure = null, hidden = false, onReveal = () => {}
               {hidden && s.secret ? labels.masked : s.text}
             </p>
           )}
-          {(s.rows || []).map((r, j) => <Row key={j} row={r} hidden={hidden} labels={labels} />)}
+          {(s.rows || []).map((r, j) => <Row key={j} row={r} hidden={hidden} labels={labels} onPress={r.reveal ? () => onRowPress(r) : undefined} />)}
         </section>
       ))}
       {docs.length > 0 && (
@@ -219,7 +223,7 @@ function Card({ card, labels, secure = null, hidden = false, onReveal = () => {}
   );
 }
 
-function Turn({ turn, labels, onFollowUp, onPick, onRetry, onReveal }) {
+function Turn({ turn, labels, onFollowUp, onPick, onRetry, onReveal, onRowPress }) {
   const shown = turn.reveal == null ? turn.question : turn.question.slice(0, turn.reveal);
   const a = turn.answer;
   return (
@@ -252,7 +256,7 @@ function Turn({ turn, labels, onFollowUp, onPick, onRetry, onReveal }) {
               ))}
             </div>
           )}
-          {a.card && <Card card={a.card} labels={labels} secure={a.secure || null} hidden={!!turn.hidden} onReveal={() => onReveal(turn.id)} />}
+          {a.card && <Card card={a.card} labels={labels} secure={a.secure || null} hidden={!!turn.hidden} onReveal={() => onReveal(turn.id)} onRowPress={(row) => onRowPress(turn.id, row)} />}
           {a.sources && a.sources.length > 0 && (
             <div data-testid="heypv-sources" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 'var(--spacing-xs)', marginTop: 'var(--spacing-md)', fontSize: 'var(--font-size-text-xs)', color: 'var(--text-secondary)' }}>
               {a.sources.map((s) => (
@@ -301,6 +305,7 @@ export default function HeyPvChat({
   onRetry = () => {},
   onMode = () => {},
   onReveal = () => {},
+  onRowPress = () => {},
   onVerify = () => {},
   onVerifyCancel = () => {},
   onRegisterPasskey = () => {},
@@ -348,7 +353,7 @@ export default function HeyPvChat({
       )}
       <main ref={bodyRef} data-testid="heypv-chat-body" style={{ flex: 1, overflowY: 'auto', padding: '0 var(--spacing-xl)' }}>
         {turns.map((turn) => (
-          <Turn key={turn.id} turn={turn} labels={labels} onFollowUp={onFollowUp} onPick={onPick} onRetry={onRetry} onReveal={onReveal} />
+          <Turn key={turn.id} turn={turn} labels={labels} onFollowUp={onFollowUp} onPick={onPick} onRetry={onRetry} onReveal={onReveal} onRowPress={onRowPress} />
         ))}
       </main>
       <footer style={{ padding: 'var(--spacing-md) var(--spacing-xl) var(--spacing-xl)', borderTop: '1px solid var(--border-secondary)' }}>
