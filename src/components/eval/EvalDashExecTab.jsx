@@ -27,6 +27,7 @@ import { ChevronDownGlyph, DownloadGlyph, FunnelGlyph, InfoGlyph } from '../shar
  * @param {Array}    props.depts         deptStats
  * @param {Array}    props.patterns      leaderPatterns
  * @param {boolean}  [props.calibrationEnabled]
+ * @param {ReactNode} [props.nineBoxPending]  이름을 아직 못 받았을 때 9블록 자리에 대신 그릴 것(받는 중 · 실패)
  * @param {object}   [props.nineBox]     { assessedCount, viewableCount?, cells: { recommended|not_yet|deferred: { urgent|moderate|maintain: [{ memberId, name }] } } }
  * @param {Array}    props.requests      promotionRequests
  * @param {object}   props.statusMeta    { [status]: { label, tone } } — 승진 요청 상태
@@ -57,6 +58,7 @@ export default function EvalDashExecTab({
   patterns,
   calibrationEnabled = true,
   nineBox,
+  nineBoxPending = null,
   requests,
   statusMeta,
   presets,
@@ -162,7 +164,7 @@ export default function EvalDashExecTab({
               <p className="evd-foot" data-testid="evs-nb-no-viewable">{L.nbNoViewable}</p>
             ) : !nineBox || nineBox.assessedCount === 0 ? (
               <p className="evd-foot" data-testid="evs-nb-empty">{L.nbEmpty}</p>
-            ) : (
+            ) : nineBoxPending ?? (
               <div className="evd-nine" data-testid="evs-ninebox">
                 <span />
                 {X_KEYS.map((x) => (

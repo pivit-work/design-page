@@ -3487,6 +3487,19 @@ function PeriodSelector({ periods, selectedCycleId, onChange, L }) {
   );
 }
 
+/** 늦게 받는 명단 자리 — 받는 중은 막대, 못 받았으면 노란 한 줄 + [다시 시도](위원 관리 창과 같은 모양). */
+function SummaryListPending({ L, state, onRetry, testId }) {
+  if (state !== 'failed') return <SkeletonList count={5} height={40} data-testid={`${testId}-loading`} />;
+  return (
+    <div className="evx-notice is-warn" role="alert" data-testid={`${testId}-load-failed`}>
+      <span>{L.cwManageLoadFailed}</span>
+      <Button variant="secondary" size="sm" onClick={() => onRetry?.()} data-testid={`${testId}-load-retry`}>
+        {L.cwManageRetry}
+      </Button>
+    </div>
+  );
+}
+
 export default function EvalCycleSummaryCanvas({
   /** 제목 바로 오른쪽 «?» 튜토리얼 도움말 버튼 (pivit-work PW-2567). 안 주면 지금과 같다. */
   titleHelp,
@@ -3516,6 +3529,17 @@ export default function EvalCycleSummaryCanvas({
   maxGradeScore = 0,
   previousCycle = null,
   nonSubmitters = [],
+  /**
+   * 명단을 화면을 열 때 받는 호출부용(회사가 커지면 요약 한 번에 전원을 싣지 못한다). 안 주면 종전과 같다.
+   * `nonSubmitterCount` — 명단을 받기 전 «리마인드 받을 사람» 수. `nonSubmittersState` · `peopleState` — 'loading' | 'failed' | null
+   * (`peopleState` 는 `integrated` · `nineBox.cells` · `scopeRoster` 를 함께 말한다). 'loading' 은 막대, 'failed' 는 노란 한 줄 + [다시 시도].
+   * `onNeedNonSubmitters` · `onNeedPeople` — 그 명단이 보이는 탭 · 창이 열릴 때와 [다시 시도]에 부른다.
+   */
+  nonSubmitterCount,
+  nonSubmittersState = null,
+  onNeedNonSubmitters,
+  peopleState = null,
+  onNeedPeople,
   leaderStats = [],
   leaderPatterns = [],
   deptStats = [],
@@ -4460,7 +4484,7 @@ export default function EvalCycleSummaryCanvas({
     };
   };
   const infoInvalid =
-    !createName.trim() || (scopeRoster.length > 0 && createRoster.length === 0);
+    !createName.trim() || !!peopleState || (scopeRoster.length > 0 && createRoster.length === 0);
   const saveSessionInfo = () => {
     if (!sessionCommittee || infoInvalid) return;
     setInfoSaving(true);
@@ -4609,11 +4633,12 @@ export default function EvalCycleSummaryCanvas({
     : [];
 
   // §4.A 미제출자 리마인드 모달 — pendingCount = 리마인드 받을 사람(M, 작성자 줄 수)
-  const pendingCount = nonSubmitters.length;
+  const pendingCount = nonSubmitterCount ?? nonSubmitters.length;
   // PW-1809 — 독촉 손잡이가 없으면(끝난 평가 등) 카드를 누를 수 없다. 창이 열리고 [발송]이 거절되는 일을 막는다.
   const canRemind = pendingCount > 0 && Boolean(onSendReminders);
   const [showRemind, setShowRemind] = useState(false);
-  const [selected, setSelected] = useState(() => new Set());
+  // null = 아직 고르지 않음 → 보낼 수 있는 사람 모두(명단이 창을 연 뒤에 와도 모두 골라진 채로 시작한다).
+  const [picked, setSelected] = useState(null);
   const [sent, setSent] = useState(() => new Set());
   const [remindBusy, setRemindBusy] = useState(false);
   // [PW-1054] { sent, skipped } — 토스트는 «고른 수»가 아니라 서버가 실제로 보낸 수를 적는다.
@@ -4631,17 +4656,19 @@ export default function EvalCycleSummaryCanvas({
   const openRemind = () => {
     if (!canRemind) return;
     setRemindOpenedAt(Date.now());
-    setSelected(new Set(nonSubmitters.filter((n) => !sent.has(n.memberId)).map((n) => n.memberId)));
+    setSelected(null);
     setShowRemind(true);
+    onNeedNonSubmitters?.();
   };
+  const selectableIds = nonSubmitters.filter((n) => !sent.has(n.memberId)).map((n) => n.memberId);
+  const selected = picked ?? new Set(selectableIds);
   const toggleOne = (id) =>
     setSelected((prev) => {
-      const next = new Set(prev);
+      const next = new Set(prev ?? selectableIds);
       if (next.has(id)) next.delete(id);
       else next.add(id);
       return next;
     });
-  const selectableIds = nonSubmitters.filter((n) => !sent.has(n.memberId)).map((n) => n.memberId);
   const allSelected = selectableIds.length > 0 && selectableIds.every((id) => selected.has(id));
   const toggleAll = () =>
     setSelected(allSelected ? new Set() : new Set(selectableIds));
@@ -4707,6 +4734,20 @@ export default function EvalCycleSummaryCanvas({
   ];
   // 고른 탭이 아직 안 열린 단계면 열린 첫 탭을 보인다 — 하나도 안 열렸으면 아무 탭도 그리지 않는다.
   const shownTab = workspaceOnly || tabOpen(tab) ? tab : (tabs.find((t) => tabOpen(t.key))?.key ?? null);
+
+  const peoplePending = peopleState ? (
+    <SummaryListPending L={L} state={peopleState} onRetry={onNeedPeople} testId="evs-people" />
+  ) : null;
+  const needsPeople =
+    shownTab === 'integrated' ||
+    (shownTab === 'exec' && (!!headCard || execSection === 'j3') && nineBox?.assessedCount > 0 && nineBox.viewableCount !== 0) ||
+    showNineBox ||
+    (showCreate && (!committeeManage || hrEdit));
+  const needPeopleRef = useRef(onNeedPeople);
+  useEffect(() => { needPeopleRef.current = onNeedPeople; });
+  useEffect(() => {
+    if (needsPeople) needPeopleRef.current?.();
+  }, [needsPeople]);
 
   // §6.C 경향 배너 버킷 + 색.
   const tendencyMeta = {
@@ -6073,6 +6114,7 @@ export default function EvalCycleSummaryCanvas({
             patterns={leaderPatterns}
             calibrationEnabled={calibrationEnabled}
             nineBox={nineBox}
+            nineBoxPending={peoplePending}
             requests={promotionRequests}
             statusMeta={prStatusMeta}
             presets={filterPresets}
@@ -6228,7 +6270,7 @@ export default function EvalCycleSummaryCanvas({
                       <p className="evc-empty-sub" data-testid="evs-nb-no-viewable">{L.nbNoViewable}</p>
                     ) : !nineBox || nineBox.assessedCount === 0 ? (
                       <p className="evc-empty-sub" data-testid="evs-nb-empty">{L.nbEmpty}</p>
-                    ) : (() => {
+                    ) : peoplePending ?? (() => {
                       const yKeys = ['recommended', 'deferred', 'not_yet'];
                       const xKeys = ['urgent', 'moderate', 'maintain'];
                       const yLabel = { recommended: L.nbYRecommended, not_yet: L.nbYNotYet, deferred: L.nbYDeferred };
@@ -6338,7 +6380,7 @@ export default function EvalCycleSummaryCanvas({
         )}
 
         {/* 2026-12-09 시안(dashboard-reviewee.html) — 한 패널: 목록 | 상세(결론 → 근거) */}
-        {shownTab === 'integrated' && showHeadCard && (
+        {shownTab === 'integrated' && showHeadCard && (peoplePending ?? (
           <EvalDashRevieweeTab
             L={L}
             groups={revieweeGroups.map((g) => ({
@@ -6360,7 +6402,7 @@ export default function EvalCycleSummaryCanvas({
             onQuery={integrated.length > 12 ? setRevieweeQuery : undefined}
             total={integrated.length}
           />
-        )}
+        ))}
         {shownTab === 'integrated' && !showHeadCard && (
           <div className="evs-re" data-testid="evs-reviewee">
             {/* 좌: 피평가자 목록 */}
@@ -6370,7 +6412,7 @@ export default function EvalCycleSummaryCanvas({
                 {L.reListTitle}
                 <span data-testid="evs-re-access-info"><FieldInfo description={L.reAccessNote} /></span>
               </h3>
-              {integrated.length > 0 && (
+              {!peoplePending && integrated.length > 0 && (
                 <div className="evs-re-filter">
                   <SearchInput
                     className="dp-search evs-re-search"
@@ -6382,7 +6424,7 @@ export default function EvalCycleSummaryCanvas({
                   <span className="evs-re-count" data-testid="evs-re-count">{fmt(L.reCount, { n: shownReviewees.length })}</span>
                 </div>
               )}
-              {integrated.length === 0 ? (
+              {peoplePending ? peoplePending : integrated.length === 0 ? (
                 <p className="evc-empty-sub">{L.reEmptyList}</p>
               ) : shownReviewees.length === 0 ? (
                 <p className="evs-re-search-empty" data-testid="evs-re-search-empty">{L.reSearchEmpty}</p>
@@ -6734,7 +6776,7 @@ export default function EvalCycleSummaryCanvas({
                 className="evc-shell is-xwide"
                 overlayTestId="evs-cw-ninebox-modal"
               >
-                {(() => {
+                {peoplePending ?? (() => {
                   const yKeys = ['recommended', 'deferred', 'not_yet'];
                   const xKeys = ['urgent', 'moderate', 'maintain'];
                   const yLabel = {
@@ -9720,6 +9762,7 @@ export default function EvalCycleSummaryCanvas({
                     committeeSaving ||
                     !createName.trim() ||
                     createCommittee.length === 0 ||
+                    !!peopleState ||
                     (scopeRoster.length > 0 && createRoster.length === 0)
                   }
                   onClick={() => {
@@ -9799,6 +9842,7 @@ export default function EvalCycleSummaryCanvas({
                 {L.cwCreateTargetLabel}
                 <span data-testid="evs-cw-create-target-info"><FieldInfo description={L.cwCreateTargetHint} /></span>
               </div>
+              {peoplePending ?? (<>
               {sessionDeptOptions.length === 0 ? (
                 <div className="evs-cw-create-muted">{L.cwCreateNoDept}</div>
               ) : (
@@ -10031,6 +10075,7 @@ export default function EvalCycleSummaryCanvas({
                   )}
                 </div>
               )}
+              </>)}
             </div>
             )}
 
@@ -10549,7 +10594,7 @@ export default function EvalCycleSummaryCanvas({
               <button
                 type="button"
                 className="tl-group-modal-btn tl-group-modal-btn-primary"
-                disabled={selected.size === 0 || remindBusy}
+                disabled={selected.size === 0 || remindBusy || !!nonSubmittersState}
                 onClick={handleSend}
                 data-testid="evs-remind-send"
               >
@@ -10561,12 +10606,14 @@ export default function EvalCycleSummaryCanvas({
           <div className="evc-shell-body">
             {/* PW-1892 — 브라우저 기본 체크박스 대신 공용 체크박스(새 평가 사이클 마법사와 같은 모양). */}
             <div className="evs-remind-selectall">
-              <Checkbox checked={allSelected} onChange={toggleAll} label={L.remindSelectAll} data-testid="evs-remind-selectall" />
+              <Checkbox checked={allSelected} disabled={!!nonSubmittersState} onChange={toggleAll} label={L.remindSelectAll} data-testid="evs-remind-selectall" />
               <span className="evs-remind-counter">{fmt(L.remindSelectedOf, { sel: selected.size, total: selectableIds.length })}</span>
             </div>
 
             <div className="evs-remind-list">
-              {nonSubmitters.map((n) => {
+              {nonSubmittersState ? (
+                <SummaryListPending L={L} state={nonSubmittersState} onRetry={onNeedNonSubmitters} testId="evs-remind" />
+              ) : nonSubmitters.map((n) => {
                 const isSent = sent.has(n.memberId);
                 const warn = recentlyReminded(n.lastRemindedAt);
                 return (
