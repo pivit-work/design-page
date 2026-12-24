@@ -1699,7 +1699,7 @@ export function HrProfileModal({
                 {...recordHandlers('career')}
               />
             )}
-            {archived ? <HrArchivedSection title={L.hrCertifications || '자격증'} text={archivedText} /> : (
+            {archived ? <HrArchivedSection title={L.hrCert || '자격증'} text={archivedText} /> : (
               <HrRecordListSection
                 {...recordDefs.certifications}
                 items={org.certifications ?? []}
@@ -2370,7 +2370,7 @@ export function HrProfileInline({
         ? <HrArchivedSection title={L.hrCareer || '경력'} text={archivedText} />
         : <HrRecordListSection {...recordDefs.career} items={shownRows('career', org.career ?? [])} {...recordProps('career')} />}
       {archived
-        ? <HrArchivedSection title={L.hrCertifications || '자격증'} text={archivedText} />
+        ? <HrArchivedSection title={L.hrCert || '자격증'} text={archivedText} />
         : <HrRecordListSection {...recordDefs.certifications} items={shownRows('certifications', org.certifications ?? [])} {...recordProps('certifications')} />}
       {onLoadTrainings && archived && <HrArchivedSection title={L.hrTrainings || '수료한 교육 과정'} text={archivedText} />}
       {onLoadTrainings && !archived && (

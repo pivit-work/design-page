@@ -1495,7 +1495,7 @@ function PrepScreen({ session, manager, avatar, okrStatus, readinessPct, healthH
                 <button
                   type="button"
                   className="ono-mem-topic-x"
-                  aria-label={`${topic} 삭제`}
+                  aria-label={(L.topicRemove ?? '{topic} 삭제').replace('{topic}', () => topic)}
                   onClick={() => onTopicsChange(topics.filter((_, idx) => idx !== i))}
                 >
                   ×

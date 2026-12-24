@@ -2521,7 +2521,7 @@ export default function MySettingsCanvas({
                             <button
                               type="button"
                               className="msc-photo-tile-del"
-                              aria-label={`${labels.profile.photoSection} 삭제`}
+                              aria-label={labels.profile.photoDelete ?? `${labels.profile.photoSection} 삭제`}
                               data-testid={`photo-delete-${photo.id}`}
                               disabled={photoBusy}
                               onClick={(e) => {
