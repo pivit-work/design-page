@@ -143,6 +143,7 @@ export const OBJECTION_WORKSPACE_LABELS = {
   /** pivit-work PW-3490 — [지정] 사이 다른 인사 담당자가 먼저 지정함(앱이 목록을 다시 읽어 그 판단자를 그린다). */
   assignConflictToast: '다른 인사 담당자가 먼저 판단자를 지정했습니다',
   judgeMissingNote: '판단자가 퇴사했거나 권한이 없습니다. 기한 알림은 인사 담당자가 받습니다.',
+  judgeNeverNote: '기한 알림은 인사 담당자가 받습니다.',
   aiSummaryTitle: 'AI 관여 기록',
   aiSummaryHint: '평가 기록에서 읽은 사실입니다. AI 가 쓴 글이 아닙니다.',
   logsTitle: '독촉 기록',

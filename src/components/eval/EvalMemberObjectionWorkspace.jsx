@@ -310,7 +310,7 @@ function RouteSection({ item, fmtDateTime, L }) {
       <div className="evs-cw-review-k">{L.routeTitle}</div>
       <Stack gap="xs">
         {item.judgeMissing ? (
-          <NoteText tone="read" data-testid="evrr-obj-judge-missing-note">{L.judgeMissingNote}</NoteText>
+          <NoteText tone="read" data-testid="evrr-obj-judge-missing-note">{item.line?.length === 0 && !item.judgeAssigned ? L.judgeNeverNote : L.judgeMissingNote}</NoteText>
         ) : (
           <div className="evs-cw-review-v" data-testid="evrr-obj-judge">
             {item.judgeRound != null
