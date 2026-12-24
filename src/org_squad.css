@@ -2135,7 +2135,8 @@
 .dp-btn.sq-pillar-ov-person { min-height: 0; height: auto; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; font-size: 12px; font-weight: 600; line-height: 18px; }
 .dp-btn.sq-pillar-ov-person:hover { text-decoration: underline; }
 .sq-pillar-wrap { position: relative; margin: 0 var(--spacing-3xl); border-radius: 14px; background: var(--bg-tertiary); overflow: hidden; }
-.sq-pillar-scroll { overflow: auto; height: clamp(560px, calc(100vh - 300px), 760px); cursor: grab; display: flex; user-select: none; }
+/* 높이는 --sq-pillar-height 로 바꿀 수 있다 — 안 주면 창 높이를 따른다 (pivit-work PW-4194 AX 조직도 620) */
+.sq-pillar-scroll { overflow: auto; height: var(--sq-pillar-height, clamp(560px, calc(100vh - 300px), 760px)); cursor: grab; display: flex; user-select: none; }
 .sq-pillar-scroll:active { cursor: grabbing; }
 /* 들어오는 움직임 동안(is-intro) 이름표는 감췄다가 끝날 즈음 떠오른다 */
 /* 집는 동안(트랙패드 집기 · 휠) 이동 · 배율을 덧거는 상자 — svg 를 감싸기만 한다 (pivit-work PW-3726).
