@@ -136,7 +136,8 @@ const Plate = memo(function Plate({ n, ghost, proj = PILLAR_PROJ0 }) {
   const isStep = n.kind !== 'plate';
   const r = isStep ? 12 : 7;
   const c = n.squad?.color || n.color || (n.family ? PILLAR_FAMILY_COLOR[n.family] : null);
-  const topFill = n.dashed ? 'transparent' : isStep ? (n.kind === 'group' ? C.groupTop : mixWhite(c, 9)) : (c && n.squad ? mixWhite(c, 11) : C.paper);
+  // 직군이 정해진 사람이 없는 부문은 색이 없다 — 빈 색을 섞으면 깨진 값이 돼 검게 칠해지므로 옆면 색을 쓴다(pivit-work PW-4192)
+  const topFill = n.dashed ? 'transparent' : isStep ? (n.kind === 'group' ? C.groupTop : c ? mixWhite(c, 9) : C.side) : (c && n.squad ? mixWhite(c, 11) : C.paper);
   const side = n.kind === 'group' ? mixWhite(C.sideDark, 60) : C.side;
   const dark = n.kind === 'group' ? C.sideDark : mixWhite(C.sideDark, 70);
   const x0 = n.ax + 7; const x1 = n.ax + n.w - 7; const y = n.ay + n.d; const W = x1 - x0;
