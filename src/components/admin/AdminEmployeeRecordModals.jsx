@@ -2840,7 +2840,7 @@ function HrRecordListSection({
 
 /**
  * 인사서류 — 종류를 고르고 파일을 올린다. 고치기는 없다(다시 올리고 옛 것을 지운다).
- * 파일 이름을 누르면 내려받는다.
+ * 파일 이름을 누르면 내려받는다. 보는 사람이 받을 수 없는 서류(downloadLockedHint · adminOnly)는 이름만 두고 그 까닭을 아래에 보인다(pivit-work PW-3323).
  */
 function HrDocumentsSection({
   title, items, docTypeOptions, emptyText, onUpload, onDownload, onDelete, confirmDelete, labels,
@@ -2887,6 +2887,7 @@ function HrDocumentsSection({
   };
 
   const list = items ?? [];
+  const lockedHint = (d) => d.downloadLockedHint || (d.adminOnly ? (L.hrDocAdminOnly || '주민등록번호 칸이 든 서식은 어드민만 내려받을 수 있습니다') : null);
   return (
     <HrSection title={title} count={list.length}>
       <div data-testid="hr-documents">
@@ -2898,7 +2899,9 @@ function HrDocumentsSection({
               <div key={d.id} data-testid="hr-documents-row" className="adm-hr-card">
                 <span className="adm-hr-card-text">
                   <span className="adm-hr-card-title">
-                    {onDownload && !d.__pending ? (
+                    {lockedHint(d) ? (
+                      <span data-testid="hr-documents-locked" title={lockedHint(d)}>{d.fileName}</span>
+                    ) : onDownload && !d.__pending ? (
                       <button type="button" className="admin-emp-btn" onClick={() => onDownload(d)} style={{ fontSize: 12, padding: 0, border: 'none', background: 'none', color: '#4F46E5', textDecoration: 'underline' }}>
                         {d.fileName}
                       </button>
@@ -2906,6 +2909,11 @@ function HrDocumentsSection({
                   </span>
                   {[typeLabel(d.docType), d.uploadedAt].some(Boolean) && <span className="adm-hr-card-sep"> · </span>}
                   <span className="adm-hr-card-sub">{[typeLabel(d.docType), d.uploadedAt].filter(Boolean).join(' · ')}</span>
+                  {lockedHint(d) && (
+                    <span data-testid="hr-documents-locked-hint" style={{ display: 'block', marginTop: 'var(--spacing-xxs)', fontSize: 13, lineHeight: '20px', color: 'var(--text-secondary)' }}>
+                      {lockedHint(d)}
+                    </span>
+                  )}
                 </span>
                 {onDelete && (
                   <button type="button" className="admin-emp-btn is-danger-ghost is-sm" onClick={async () => {
