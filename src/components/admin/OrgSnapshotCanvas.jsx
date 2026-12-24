@@ -219,7 +219,8 @@ const DEFAULT_LABELS = {
   prev: '이전',
   downloadTemplate: '템플릿 다운로드 (CSV)',
   templateColumnsPrefix: '이름, 사번,',
-  /* 양식 열 이름(선택) — templateTarget · templateEmployeeCode · templateFieldLabels. 없으면 target · '사번' · fieldLabels */
+  /* 양식 열 이름(선택) — templateTarget · templateEmployeeCode · templateFieldLabels. 없으면 target · '사번' · fieldLabels.
+     예시 줄의 이름은 templateSampleName, 없으면 '홍길동' */
   templateColumnsSuffix: '컬럼 포함',
   dragOrClick: '파일을 드래그하거나 클릭하여 업로드',
   supportedFormats: 'xlsx, csv 지원',
@@ -1595,7 +1596,7 @@ function AppointmentBulkView({
     const headers = [labels.templateTarget ?? labels.target, labels.templateEmployeeCode ?? '사번', ...fieldLabels, ...extraCols];
     const sampleByField = affiliationTemplate?.sampleByField ?? {};
     const sample = [
-      '홍길동', 'EMP001',
+      labels.templateSampleName ?? '홍길동', 'EMP001',
       ...fields.map((f) => sampleByField[f] ?? ''),
       ...(affiliationTemplate?.sample ?? extraCols.map(() => '')),
     ];
