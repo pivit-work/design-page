@@ -492,7 +492,7 @@ function HrEditPairNote({ children, testId }) {
 }
 
 /* 실제 지급 식대(월) — 0 이상 정수 · 비움은 «값 없음»(0원과 다르다). 서버 `moneyDigits` 와 같은 판정(공백·₩·끝 «원»은 걷는다). */
-const MEAL_ALLOWANCE_HINT = '연봉에 포함된 월 식대입니다. 없으면 0을 넣습니다. 계약서의 «월 식비» · «월 기본급»에 쓰입니다.';
+const MEAL_ALLOWANCE_HINT = '연봉에 포함된 월 식대입니다. 없으면 0을 넣습니다. 계약서의 ‘월 식비’ · ‘월 기본급’에 쓰입니다.';
 function mealAllowanceInvalid(value) {
   const text = String(value ?? '').replace(/[\s₩]|원$/g, '');
   return text !== '' && !isMoneyCellText(text);
