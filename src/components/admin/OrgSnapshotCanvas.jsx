@@ -2288,7 +2288,8 @@ function AppointmentHistoryView({
     }
   };
 
-  const openRevision = async (rev) => {
+  const openRevision = async (rev, row) => {
+    if (row) rowFocus.remember(row);
     setSelected(null);
     setRevision({ version: rev.version, savedAt: rev.savedAt, status: 'loading' });
     try {
@@ -2632,7 +2633,7 @@ function AppointmentHistoryView({
             ariaLabel={`${labels.historyTypeRevision} #${revision.version}`}
             state={revision.status === 'loading' ? 'loading' : revision.status === 'error' ? 'failed' : 'ready'}
             onRetry={() => openRevision(revision)}
-            onClose={() => setRevision(null)}
+            onClose={() => { setRevision(null); restoreRowFocus(); }}
             labels={labels.revisionDrawer}
             testId="snap-revision-panel"
           >
@@ -2692,8 +2693,12 @@ function StructureRevisionTable({ revisions, error, selectedVersion, labels, onO
               key={rev.version}
               className="admin-snap-hist-row"
               tone={selectedVersion === rev.version ? 'selected' : undefined}
-              onClick={() => onOpen(rev)}
-              data-testid={`snap-revision-row-${rev.version}`}
+              {...rowOpenProps({
+                onOpen: (row) => onOpen(rev, row),
+                selected: selectedVersion === rev.version,
+                rowKey: `revision-${rev.version}`,
+                testId: `snap-revision-row-${rev.version}`,
+              })}
             >
               <RosterTable.Cell className="admin-snap-hist-name">#{rev.version}</RosterTable.Cell>
               {/* 발령 이력 표와 같은 줄 규칙 — 저장 시각·«상세 ▸»는 한 줄, 저장한 사람은 «처리자»처럼 «…» + 전체 title(pivit-work PW-3002) */}

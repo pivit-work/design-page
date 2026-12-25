@@ -720,14 +720,14 @@ export default function AdminAiPromptsCanvas({
           >
             {v && (
               <>
-                <span className="aip-type-cell" data-testid="version-drawer-settings">
+                <span className="aip-type-cell" data-testid="version-drawer-settings" style={{ fontSize: 'var(--font-size-text-sm)', fontWeight: 500, lineHeight: '24px' }}>
                   <span className="aip-by">{labels.versionDrawer.active} {v.isActive ? labels.versionDrawer.on : labels.versionDrawer.off}</span>
                   <span className="aip-by">{labels.versionDrawer.mode} {v.mode === 'override' ? labels.modeOverride : labels.modeAppend}</span>
                 </span>
                 <div className="ono-my-readbox aip-readbox" data-testid="version-drawer-prompt" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
                   {v.customPrompt}
                 </div>
-                <span className="aip-by" data-testid="version-drawer-count">
+                <span className="aip-count" data-testid="version-drawer-count">
                   {fill(labels.charCount, { count: (v.customPrompt ?? '').length.toLocaleString('ko-KR') })}
                 </span>
               </>
