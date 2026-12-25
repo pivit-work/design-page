@@ -9,11 +9,14 @@ import { useLayoutEffect } from 'react';
  */
 export const WINDOW_CLOSE_LABEL = '창 닫기';
 
+const HANGUL = /[가-힣]/;
+const windowCloseLabelFor = (closeLabel) => (HANGUL.test(closeLabel) ? WINDOW_CLOSE_LABEL : 'Close window');
+
 export function closeButtonLabel(closeLabel, footerLabels) {
   if (typeof closeLabel !== 'string') return closeLabel;
   const name = closeLabel.trim();
   const clash = footerLabels.some((l) => typeof l === 'string' && l.trim() === name);
-  return clash ? WINDOW_CLOSE_LABEL : closeLabel;
+  return clash ? windowCloseLabelFor(name) : closeLabel;
 }
 
 function accessibleName(el) {
@@ -44,7 +47,7 @@ export function useDistinctCloseName(scopeRef, closeTarget, closeLabel) {
       const clash = Array.from(scope.querySelectorAll('button')).some(
         (b) => b !== x && accessibleName(b) === closeLabel.trim(),
       );
-      const want = clash ? WINDOW_CLOSE_LABEL : closeLabel;
+      const want = clash ? windowCloseLabelFor(closeLabel) : closeLabel;
       if (x.getAttribute('aria-label') !== want) x.setAttribute('aria-label', want);
     };
     apply();
