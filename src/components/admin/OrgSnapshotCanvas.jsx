@@ -2561,7 +2561,7 @@ function AppointmentHistoryView({
                       )}
                     </div>
                     <HistoryChangesTable changes={m.changes} labels={labels} />
-                    {m.applyFailure && <div className="admin-snap-warnbox" data-testid="snap-hist-apply-failure">{m.applyFailure}</div>}
+                    {m.applyFailure && <div className="admin-snap-warnbox" data-testid="snap-hist-apply-failure" style={{ marginTop: 12 }}>{m.applyFailure}</div>}
                     <HistoryApprovalBlock rec={m} onApprovalAction={onApprovalAction} onOpenRecord={openRecord} />
                   </div>
                 ))
@@ -2584,7 +2584,7 @@ function AppointmentHistoryView({
                 </>
               )}
               {/* 적용일에 반영하지 못한 예정 발령 — 알림 본문과 같은 문장(pivit-work PW-4188 · 발령 정책 v1.29) */}
-              {selected.applyFailure && <div className="admin-snap-warnbox" data-testid="snap-hist-apply-failure">{selected.applyFailure}</div>}
+              {selected.applyFailure && <div className="admin-snap-warnbox" data-testid="snap-hist-apply-failure" style={{ marginTop: 12 }}>{selected.applyFailure}</div>}
               <HistoryApprovalBlock rec={selected} onApprovalAction={onApprovalAction} onOpenRecord={openRecord} />
               {/* «퇴직» 상세: 퇴사 유형 한 줄 + 세부 사유는 구성원 상세에서 — 앱이 `offboardTypeLabel` 을 실어 줄 때만
                   (p003 어드민). 위 «사유»에는 퇴사 사유를 싣지 않는다 (pivit-work PW-1693 · org-snapshot-spec §4) */}
