@@ -201,6 +201,8 @@ const EDIT_ZONE_D = 24;
 const NO_AGENTS = [];
 /** 안 준 목록 — 기본값을 `[]` 로 적으면 그릴 때마다 새 목록이라, 마우스만 올려도 무대 자료와 3D 그림을 처음부터 다시 지었다(pivit-work PW-4212) */
 const NO_LIST = [];
+/** 스크롤 자리와 스크롤할 수 있는 범위 */
+const scrollSpot = (el) => ({ x: el.scrollLeft, y: el.scrollTop, w: el.scrollWidth - el.clientWidth, h: el.scrollHeight - el.clientHeight });
 
 /**
  * 에이전트 낮은 기둥(pivit-work PW-3920 · AX 조직도 정책 §3.3-A) — 사람 기둥보다 낮은 회색 면 · 채울 자리는 점선.
@@ -760,8 +762,25 @@ export default function SquadPillarStage({
     [el, ...bars].forEach((x) => ro.observe(x));
     return () => ro.disconnect();
   }, []);
+  // 스크롤 막대(· 키보드 스크롤)로 옮긴 것도 끌기와 똑같이 «사람이 옮긴 자리»다 — 모르면 기둥에 마우스만 올려도(다시 그림)
+  // 처음 자리로 튀었다(pivit-work PW-4236). 무대가 스스로 놓은 자리를 적어 두고(settle), 스크롤 범위는 그대로인데 그 자리와 다르면
+  // 사람이 옮긴 것이다(판 · 그림 크기가 바뀌어 브라우저가 자리를 당긴 것은 범위도 바뀐다). 기울기 · 정면 뒤에도 같게 센다 —
+  // 무대가 스크롤을 직접 쓰는 자리를 더하면 쓴 뒤에 settle 을 부른다
+  const settled = useRef(null);
+  const settle = useCallback(() => { if (scrollRef.current) settled.current = { ...scrollSpot(scrollRef.current), box: scrollRef.current.clientHeight, hold: holdY.current }; }, []);
+  const noteBarScroll = useCallback(() => {
+    const el = scrollRef.current; const was = settled.current;
+    if (!el || !was) return;
+    settle();
+    const now = settled.current;
+    // 머리 줄이 접히고 펴지는 동안에는 «제자리» 이동이 범위를 도로 채워 범위만으로는 못 가른다 — 판 높이 · 그 이동도 그대로여야 한다
+    if (now.w !== was.w || now.h !== was.h || now.box !== was.box || now.hold !== was.hold) return;
+    if (Math.abs(now.x - was.x) <= 1 && Math.abs(now.y - was.y) <= 1) { settled.current = was; return; }
+    recenter.current = false;
+    markMoved();
+  }, [markMoved, settle]);
   // 배율을 단추·키·맞춤으로 바꾸면 가운데로 — 휠·다가가기는 스스로 자리를 잡는다
-  useLayoutEffect(() => {
+  const toCenter = () => {
     const el = scrollRef.current;
     // 창이 접히고 펴져 그림을 «제자리» 이동(translateY)으로 붙들고 있는 동안은 세로를 건너뛴다(가로는 이동과 무관해 맞춘다) — 그 이동으로 늘어난 스크롤 높이로 가운데를 다시 잡아
     // 접혀 있는 동안(재생이 끝난 뒤 포함) 판이 113px 위로 올라가 있었다(pivit-work PW-3454 로컬 확인 25 · 12-05 «빠진 것 1»).
@@ -770,8 +789,14 @@ export default function SquadPillarStage({
     el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
     // 최저 배율에 걸려 그림이 판을 넘치는 큰 조직은 위부터 보인다 — 가운데로 두면 떠 있는 줄 몫으로 비운 위 여백이 밀려 나가 이름표가 다시 덮인다(PW-3864)
     if (!holdY.current) el.scrollTop = barsClear && barsH ? 0 : (el.scrollHeight - el.clientHeight) / 2;
-  });
-  const setZoomCentered = (v) => { flyRef.current++; recenter.current = true; moved.current = false; foldGive.current = {}; setSlack(null); setBarsClear(true); resetHold(); setZoom(v); };
+    settle();
+  };
+  useLayoutEffect(() => { noteBarScroll(); toCenter(); });
+  const setZoomCentered = (v) => {
+    flyRef.current++; recenter.current = true; moved.current = false; foldGive.current = {}; setSlack(null); setBarsClear(true); resetHold(); setZoom(v);
+    // 이미 «맞춤» 배율이면 바뀌는 상태가 없어 다시 그리지 않는다 — 막대나 끌기로 옮긴 자리를 여기서 바로 되돌린다(PW-4236)
+    toCenter();
+  };
 
   // ── 창(머리 · 탭 줄)이 접히고 펴져도 무대 그림은 화면 제자리 · 배율 그대로 (pivit-work PW-3314 · 기획 §5.1) ──
   // 판 높이가 바뀌면 «맞춤» 배율이 따라 바뀌므로, 창이 움직이기 직전 지금 배율로 묶는다(멈춘 뒤에도 다시 맞추지 않는다).
@@ -792,8 +817,9 @@ export default function SquadPillarStage({
     holdY.current = 0;
     if (svgRef.current) svgRef.current.style.transform = '';
     el.scrollLeft = f.x; el.scrollTop = f.y;
+    settle();
     f.then?.();
-  }, []);
+  }, [settle]);
   useLayoutEffect(() => {
     if (flyScroll.current && flyScroll.current.z === zoom) applyFlyScroll();
   });
@@ -904,6 +930,7 @@ export default function SquadPillarStage({
     });
     flight.current = null;
     recenter.current = true;
+    settled.current = null;
     moved.current = false;
     setSlack(null);
     setBarsClear(true);
@@ -1042,6 +1069,7 @@ export default function SquadPillarStage({
     // 이후 스크롤(이동 없이 셈한 값)과도 맞는다. 남겨 두면 다가간 뒤 그 이동만큼 어긋난 자리에 멈췄다
     resetHold();
     el.scrollLeft += ox - offX; el.scrollTop += oy - offY;
+    settle();
     setSlack(useSl);
     setBarsClear(false);
     // «맞춤»(배율 없음)에서 떠날 때 지금 배율로 묶는다 — 여백이 붙어 스크롤 줄이 생기면 맞춤 배율이 줄어, 다가가기 전에 한 번 물러났다
@@ -1059,7 +1087,7 @@ export default function SquadPillarStage({
       if (u < 1) requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
-  }, [z, VB, applyFlyScroll, markMoved]);
+  }, [z, VB, applyFlyScroll, markMoved, settle]);
 
   const tokenTopOnScreen = (tk) => { const qq = at(tk, view); return proj.iso(qq.x, qq.y, qq.z + tk.h / 2); };
   const selectPerson = (pid) => {
@@ -1121,10 +1149,11 @@ export default function SquadPillarStage({
         sc.scrollTop += d;
       }
     }
+    settle();
     requestAnimationFrame(() => {
       onOpenMine({ squadId: tk.a.squadId, userId: tk.x.id, rect: el.getBoundingClientRect(), selector, fitWhole });
     });
-  }, [onOpenMine]);
+  }, [onOpenMine, settle]);
   const focusKey = focusMine ? `${focusMine.squadId}:${focusMine.n}` : null;
   useEffect(() => {
     if (!focusMine || playing || view !== 'squad' || !currentUserId) return;
@@ -1247,6 +1276,7 @@ export default function SquadPillarStage({
     // 이동을 함께 걷는다. 남겨 두면 휠 한 번마다 그 이동만큼 그림이 밀려, 접힌 뒤 무대를 굴리면 그림이 통째로 화면 밖으로 사라졌다
     resetHold();
     el.scrollLeft = f.x; el.scrollTop = f.y;
+    settle();
   });
   // 집기가 멎었다 — 지금 화면 자리 그대로 배율 · 여백 · 스크롤을 상태로 넘긴다. 덧건 이동 · 배율은 그려진 바로 뒤(위 layout effect)에 걷는다
   const [, setPinchEpoch] = useState(0);
@@ -1633,8 +1663,9 @@ export default function SquadPillarStage({
     // 맨 아래 이름까지 다 보이던 그림은 아래 끝이 밀려 나간 만큼만 더 올린다. 기울이는 도중 확대했으면(배율이 1% 넘게 다름) 가리킨 자리를 놓치지 않게 그만둔다
     if (o.below != null && Math.abs(s / o.s - 1) > 0.01) o.below = null;
     if (o.below != null) el.scrollTop += Math.max(0, svg.getBoundingClientRect().bottom - viewBottom(el.getBoundingClientRect()) - o.below);
+    settle();
     if (o === tilt.current && o.done) tilt.current = null;
-  }, [proj, VB]);
+  }, [proj, VB, settle]);
 
   // ── 마우스 올림 카드 — 매 움직임마다 화면 전체를 다시 그리지 않게 자리만 직접 옮긴다 ──
   function hideCard() { if (cardRef.current) cardRef.current.style.display = 'none'; }
@@ -1974,6 +2005,7 @@ export default function SquadPillarStage({
           className="sq-pillar-scroll"
           data-testid="squad-iso-scroll"
           {...{ [ORG_GLANCE_ZOOM_ATTR]: '' }}
+          onScroll={noteBarScroll}
           onMouseDown={onDown}
           onMouseMove={onMove}
           onMouseUp={onUp}
