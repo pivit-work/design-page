@@ -92,6 +92,7 @@ export default function EvalTeamCommitteeSubjectDetail({ s, L, grades, labelOf, 
                       <CheckGlyph size={16} />
                     </span>
                   )}
+                  {h.at && <span className="evtcx-status is-plain evtcx-xs">{h.at}</span>}
                 </div>
                 {h.note && <p className="evtcm-text">{h.note}</p>}
               </li>
