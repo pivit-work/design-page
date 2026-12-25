@@ -91,7 +91,7 @@ const DEFAULT_LABELS = {
   versionsEmpty: '변경 이력이 없습니다.',
   restore: '이 버전으로 복구',
   historyColumns: { at: '날짜 · 수정자', type: '변경 유형 · 적용 방식' },
-  versionDrawer: { title: '프롬프트 전문', prompt: '프롬프트', promptEmpty: '비어 있는 프롬프트입니다.' },
+  versionDrawer: { title: '프롬프트 전문', active: '사용 여부', on: '켬', off: '끔', mode: '적용 방식' },
   drawer: { loading: '로딩 중...', loadFailed: '내용을 불러오지 못했습니다.', retry: '다시 시도', gone: '지워진 항목입니다.', close: '닫기' },
   changeTypes: {
     edit: '수정',
@@ -698,7 +698,14 @@ export default function AdminAiPromptsCanvas({
         return (
           <RowDrawer
             title={v?.changedAt ?? labels.versionDrawer.title}
-            sub={v?.changedByName}
+            sub={v && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-md)', flexWrap: 'wrap' }}>
+                {v.changeType && labels.changeTypes[v.changeType] && (
+                  <StatusBadge tone="neutral" className="rbac-badge">{labels.changeTypes[v.changeType]}</StatusBadge>
+                )}
+                {v.changedByName}
+              </span>
+            )}
             ariaLabel={labels.versionDrawer.title}
             state={state}
             onRetry={() => onRetryVersions?.()}
@@ -713,15 +720,16 @@ export default function AdminAiPromptsCanvas({
           >
             {v && (
               <>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-md)', flexWrap: 'wrap' }}>
-                  {v.changeType && labels.changeTypes[v.changeType] && (
-                    <StatusBadge tone="neutral" className="rbac-badge">{labels.changeTypes[v.changeType]}</StatusBadge>
-                  )}
-                  <span className="aip-by">{v.mode === 'override' ? labels.modeOverride : labels.modeAppend}</span>
+                <span className="aip-type-cell" data-testid="version-drawer-settings">
+                  <span className="aip-by">{labels.versionDrawer.active} {v.isActive ? labels.versionDrawer.on : labels.versionDrawer.off}</span>
+                  <span className="aip-by">{labels.versionDrawer.mode} {v.mode === 'override' ? labels.modeOverride : labels.modeAppend}</span>
                 </span>
                 <div className="ono-my-readbox aip-readbox" data-testid="version-drawer-prompt" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>
-                  {v.customPrompt || labels.versionDrawer.promptEmpty}
+                  {v.customPrompt}
                 </div>
+                <span className="aip-by" data-testid="version-drawer-count">
+                  {fill(labels.charCount, { count: (v.customPrompt ?? '').length.toLocaleString('ko-KR') })}
+                </span>
               </>
             )}
           </RowDrawer>

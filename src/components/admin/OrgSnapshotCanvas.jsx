@@ -316,7 +316,8 @@ const DEFAULT_LABELS = {
   revisionBefore: '개정 전',
   revisionAfter: '개정 후',
   revisionNoChanges: '바뀐 부서가 없습니다',
-  revisionLoading: '불러오는 중…',
+  revisionLoading: '로딩 중...',
+  revisionDrawer: { loading: '로딩 중...', loadFailed: '내용을 불러오지 못했습니다.', retry: '다시 시도', close: '닫기' },
   /** As Of 배너 뒤에 붙는다. `{version}` · `{date}` */
   asofTreeRevision: ' · 부서 트리는 구조 개정 #{version}({date}) 기준입니다',
   fieldLabels: {},
@@ -2629,15 +2630,13 @@ function AppointmentHistoryView({
             title={`${labels.historyTypeRevision} #${revision.version}`}
             sub={revision.savedAt}
             ariaLabel={`${labels.historyTypeRevision} #${revision.version}`}
+            state={revision.status === 'loading' ? 'loading' : revision.status === 'error' ? 'failed' : 'ready'}
+            onRetry={() => openRevision(revision)}
             onClose={() => setRevision(null)}
-            labels={{ close: labels.historyDetailClose }}
+            labels={labels.revisionDrawer}
             testId="snap-revision-panel"
           >
             <HistoryDetailBody framed={framed}>
-              {revision.status === 'loading' && <LoadingState>{labels.revisionLoading}</LoadingState>}
-              {revision.status === 'error' && (
-                <div className="admin-snap-warnbox" role="alert">{revision.error}</div>
-              )}
               {revision.status === 'ready' && revision.note && (
                 <div className="admin-snap-sched-hint" data-testid="snap-revision-note">{revision.note}</div>
               )}
