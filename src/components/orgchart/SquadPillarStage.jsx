@@ -199,6 +199,8 @@ const DROP_PLATE_FADE = 0.4;
 /** 다듬기 끌어 놓기(pivit-work PW-3920) — 판 머리(조직장 · 리드 자리) · 아래 가장자리 놓는 띠의 깊이(바닥 단위) */
 const EDIT_ZONE_D = 24;
 const NO_AGENTS = [];
+/** 안 준 목록 — 기본값을 `[]` 로 적으면 그릴 때마다 새 목록이라, 마우스만 올려도 무대 자료와 3D 그림을 처음부터 다시 지었다(pivit-work PW-4212) */
+const NO_LIST = [];
 
 /**
  * 에이전트 낮은 기둥(pivit-work PW-3920 · AX 조직도 정책 §3.3-A) — 사람 기둥보다 낮은 회색 면 · 채울 자리는 점선.
@@ -577,7 +579,7 @@ function FlatMini({ c, cyl, text, warn, dots = 0 }) {
  */
 export default function SquadPillarStage({
   side, playFrom = null,
-  squads, people, orgUnits = [], groupLevelNames = [], squadGroups = [],
+  squads, people, orgUnits = NO_LIST, groupLevelNames = NO_LIST, squadGroups = NO_LIST,
   currentUserId = null, onOpenMine, onOpenProfile, onDone, focusMine = null,
   // fill — 판을 화면 아래 끝까지 채운다(스쿼드 탭 «한눈에» · pivit-work PW-3314 · 기획 §5.1 «보기 영역»). 안 주면 종전 높이
   fill = false,

@@ -589,7 +589,7 @@ export async function createPillarScene(canvas, { palette, cssColor = (v) => v, 
   function syncPulses() {
     const want = new Map();
     if (!traced && motion && state.model) state.tint?.forEach((v, id) => { if (v.endsWith('|1')) want.set(id, v); }); // 움직임을 줄이라고 한 사람에게는 틀지 않는다
-    pulses.forEach((pl, id) => { if (want.get(id) !== pl.key) { fx.remove(pl.o); pulses.delete(id); dirty = true; } });
+    pulses.forEach((pl, id) => { if (want.get(id) !== pl.key) { discard(pl.o); fx.remove(pl.o); pulses.delete(id); dirty = true; } });
     if (!want.size) return;
     const tree = state.plates === 'squad' ? state.model.sTree : state.model.oTree;
     const nodes = flattenNodes(tree);
@@ -599,7 +599,7 @@ export async function createPillarScene(canvas, { palette, cssColor = (v) => v, 
     want.forEach((key, id) => {
       const n = nodes.find((x) => x.id === id);
       const had = pulses.get(id);
-      if (!n || n.kind !== 'plate') { if (had) { fx.remove(had.o); pulses.delete(id); } return; }
+      if (!n || n.kind !== 'plate') { if (had) { discard(had.o); fx.remove(had.o); pulses.delete(id); } return; }
       let pl = had;
       if (!pl) {
         const par = parentOf.get(n);
@@ -877,7 +877,19 @@ export async function createPillarScene(canvas, { palette, cssColor = (v) => v, 
     if (u >= 1) { growing.o = null; growing.key = ''; }
   }
 
+  // 버린 메시 — three.js 렌더러는 그린 메시마다 그리기 자료를 쥐고, 여러 메시가 나눠 쓰는 재질 · 도형에 «치워라» 신호를 걸어 둔다.
+  // 장면에서 빼기만 하면 그 신호가 메시를 계속 붙들어 다시 지을 때마다 수십 MB 가 쌓였다(pivit-work PW-4212). 메시에 dispose 를 알려 풀어 준다.
+  // 새 그림을 한 번 그린 뒤에 푼다 — 먼저 풀면 쓰는 메시가 0이 된 셰이더까지 지워져 다시 지을 때마다 새로 엮는다
+  let trash = [];
+  const discard = (root) => root.traverse((o) => { if (o.isMesh) trash.push(o); });
+  function emptyTrash() {
+    if (!trash.length) return;
+    const list = trash; trash = [];
+    list.forEach((o) => o.dispatchEvent({ type: 'dispose' }));
+  }
+
   function rebuild() {
+    discard(content);
     content.clear();
     tokenMesh.clear();
     plateBody.clear();
@@ -961,6 +973,7 @@ export async function createPillarScene(canvas, { palette, cssColor = (v) => v, 
     content.updateMatrixWorld(true);
     dirty = true;
     version++;
+    canvas.dataset.builds = String(version); // 장면을 지은 횟수 — 시험·확인용 표시
     ready = false;
   }
 
@@ -1014,6 +1027,7 @@ export async function createPillarScene(canvas, { palette, cssColor = (v) => v, 
     key.visible = false;
     scene.add(sun, sun.target, fill, bounce);
     renderer.render(scene, camera);
+    emptyTrash();
     scene.remove(sun, sun.target, fill, bounce);
     key.visible = true;
   }
