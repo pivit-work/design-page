@@ -7,6 +7,8 @@
   color-scheme: only light;
   --text-primary-on-brand: var(--fg-primary);
 }
+/* 눕힌 휴대폰에서도 패스키 등록 창의 버튼이 화면 안에 — 넘치는 글은 창 안에서 넘긴다 */
+[data-heypv] .tl-group-modal { max-height: calc(100dvh - 32px); }
 
 .hpv {
   /* 글자 배율 — 본문 · 큰 글자(18 이상) · 가장 작은 글자의 아래 한계 */
@@ -33,6 +35,8 @@
   overflow-wrap: anywhere;
   word-break: keep-all;
 }
+/* 누른 뒤 남는 짙은 초록에서는 짙은 글자가 덜 읽힌다(3.9) — 눌러도 같은 초록 */
+.hpv .dp-btn--primary:hover:not(:disabled) { background: var(--bg-brand-solid); }
 .hpv p,
 .hpv h1,
 .hpv h2,
@@ -45,7 +49,8 @@
 
 .hpv-frame { position: relative; display: flex; flex-direction: column; width: 100%; min-height: 100dvh; overflow-x: hidden; }
 .hpv-frame.is-fixed { height: 100dvh; }
-.hpv-frame.is-home { touch-action: pan-y; }
+.hpv-frame.is-home { height: 100dvh; touch-action: pan-y; }
+.hpv-chat { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 /* 버튼을 길게 눌러도 글자 선택 · 휴대폰 메뉴 없이 그냥 누름(home.policy §5) — 답 글은 그대로 고를 수 있다 */
 .hpv-frame.is-home button,
 .hpv-frame.is-fixed button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -69,7 +74,11 @@
 .hpv-logo span { max-width: min(220px, calc(100vw - 232px)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; font-weight: 700; }
 
 /* 첫 화면 */
-.hpv-home { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--spacing-md) var(--spacing-3xl); text-align: center; }
+.hpv-home { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: none; display: flex; flex-direction: column; align-items: center; padding: var(--spacing-md) var(--spacing-3xl); text-align: center; }
+/* 남는 자리는 위아래로 나누고, 넘치면 맨 위부터 넘겨 본다 */
+.hpv-home::before,
+.hpv-home::after { content: ''; margin: auto; }
+.hpv-home > * { flex: none; }
 .hpv-namecard {
   display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
   box-sizing: border-box; width: 100%; max-width: 360px; aspect-ratio: 1.586; padding: var(--spacing-3xl);
@@ -115,8 +124,9 @@
 .hpv-lockicon { display: grid; place-items: center; width: 80px; height: 80px; margin-bottom: var(--spacing-3xl); border: 1px solid var(--border-secondary); border-radius: 18px; background: var(--bg-quaternary); color: var(--hpv-sub); }
 .hpv .hpv-only { font-size: var(--hpv-body); line-height: 1.55; color: var(--hpv-strong); }
 
-/* 설정 */
-.hpv-set { flex: 1; padding: var(--spacing-xs) var(--hpv-side) calc(var(--spacing-3xl) + env(safe-area-inset-bottom, 0px)); }
+/* 설정 — 대화에서 열면 대화 위에 겹친다 */
+.hpv-set-screen { position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; background: var(--bg-primary); }
+.hpv-set { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: var(--spacing-xs) var(--hpv-side) calc(var(--spacing-3xl) + env(safe-area-inset-bottom, 0px)); }
 .hpv-card { position: relative; border: 1px solid var(--border-secondary); border-radius: 16px; background: var(--bg-quaternary); overflow: hidden; box-shadow: 0 1px 2px var(--colors-effects-shadows-shadowXs); }
 .hpv-sec.is-joined { padding-top: 0; border-top: 0; }
 .hpv-card + .hpv-card { margin-top: var(--spacing-xl); }
@@ -242,6 +252,26 @@
 .hpv-face.is-running { animation: hpv-face 1s ease-in-out infinite; }
 @keyframes hpv-face { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 
+/* 글자 크기 — «가가»와 견본 글자는 배율을 따르지 않는다(home.policy §2-2) */
+.hpv-over.is-top { position: fixed; z-index: 10; }
+.hpv-over.is-top .hpv-sheet { animation: hpv-rise 0.2s ease-out; }
+@keyframes hpv-rise { from { transform: translateY(100%); } }
+.hpv .hpv-gaga { min-width: 48px; padding: 0 var(--spacing-sm); font-size: 14px; line-height: 1; font-weight: 700; }
+.hpv-gaga b { margin-left: var(--spacing-xxs); font-size: 21px; }
+.hpv-sizes { display: flex; flex-direction: column; gap: var(--spacing-md); margin: var(--spacing-md) 0; }
+.hpv-sheet .hpv-sizes { margin: var(--spacing-xl) 0; }
+.hpv-sizes label { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-lg); min-height: 56px; box-sizing: border-box; padding: var(--spacing-md) var(--spacing-xl); border: 1px solid var(--border-primary); border-radius: 12px; background: var(--bg-quaternary); cursor: pointer; }
+.hpv-sizes input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.hpv-sizes b { font-size: 16px; line-height: 1.35; font-weight: 600; }
+.hpv-sizes [data-step='lg'] b { font-size: 20px; }
+.hpv-sizes [data-step='xl'] b { font-size: 24px; }
+.hpv-sizes i { flex: none; display: grid; place-items: center; width: 24px; height: 24px; box-sizing: border-box; border: 2px solid var(--border-primary); border-radius: 50%; color: transparent; }
+.hpv-sizes label:has(input:checked) { border-color: var(--bg-brand-solid); background: var(--bg-brand-primary); box-shadow: inset 0 0 0 1px var(--bg-brand-solid); }
+.hpv-sizes label:has(input:focus-visible) { outline: 2px solid var(--fg-brand-primary); outline-offset: 2px; }
+.hpv-sizes input:checked ~ i { border-color: var(--bg-brand-solid); background: var(--bg-brand-solid); color: var(--fg-primary); }
+.hpv .hpv-say { color: var(--hpv-brand-deep); }
+.hpv .hpv-undo { min-height: 44px; padding: 0; background: transparent; color: var(--hpv-brand-deep); text-decoration: underline; text-underline-offset: 3px; }
+
 /* 리포트 — 대화의 듣기 창 · 얼굴 확인 창(8) 아래, 대화 위 */
 .hpv-report { position: fixed; top: 0; left: 0; right: 0; z-index: 7; display: flex; flex-direction: column; }
 .hpv-report-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--spacing-xs) var(--hpv-side) var(--spacing-2xl); }
@@ -286,9 +316,11 @@ ol.hpv-list { list-style: decimal; }
   .hpv-keygroup:nth-child(even) { border-left: 1px solid var(--border-secondary); }
   .hpv-sheet { max-width: 640px; margin-inline: auto; }
 }
-/* 가로로 눕힌 휴대폰 — 이름 · 인사 · 버튼을 줄이고 안내를 숨긴다(home.policy E3) */
-@media (max-height: 520px) {
-  .hpv-home { display: grid; grid-template-columns: auto auto; column-gap: var(--spacing-2xl); align-content: center; }
+/* 가로로 눕힌 휴대폰 — 이름 · 인사 · 버튼을 줄이고 안내를 숨긴다(home.policy E3). 세로 분할 화면처럼 폭도 좁으면 한 열 그대로 넘겨 본다 */
+@media (max-height: 520px) and (min-width: 520px) {
+  .hpv-home::before,
+  .hpv-home::after { display: none; }
+  .hpv-home { display: grid; grid-template-columns: auto auto; justify-content: center; column-gap: var(--spacing-2xl); align-content: center; }
   .hpv-namecard { grid-row: 1 / span 3; width: 212px; padding: var(--spacing-lg) var(--spacing-xl); }
   .hpv .hpv-word { padding-bottom: var(--spacing-xs); font-size: 31px; }
   .hpv .hpv-bigmic { margin-top: 0; justify-self: center; }
@@ -296,6 +328,103 @@ ol.hpv-list { list-style: decimal; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hpv-keys-panel { transition: none; }
+  .hpv-over.is-top .hpv-sheet,
   .hpv-wave i,
   .hpv-face.is-running { animation: none; }
+}
+
+/* ── 키운 글자(home.policy §2-2 · CA46) — 앱이 문서에 `data-heypv-text="lg|xl"` 을 단다. 본문 1.25 · 1.5배, 큰 글자 1.2 · 1.36배,
+   가장 작은 글자 17 · 20. 이름과 값은 자르지 않고 다음 줄로 내리고, 누르는 곳도 커지고, 옅은 회색은 한 단계 진해진다. ── */
+:root[data-heypv-text] {
+  /* 패스키 등록 창처럼 공용 부품을 그대로 쓰는 창 */
+  --font-size-text-xs: 17px;
+  --font-size-text-sm: 17.5px;
+  --font-size-text-md: 20px;
+  --font-size-text-lg: 21.6px;
+  --font-size-text-xl: 24px;
+  --line-height-text-xs: 1.5;
+  --line-height-text-sm: 1.5;
+  --line-height-text-md: 1.5;
+  --text-tertiary: var(--colors-text-textSecondary);
+  --text-secondary: var(--colors-text-textPrimary);
+  --text-primary: var(--colors-foreground-fgPrimary);
+}
+:root[data-heypv-text='xl'] {
+  --font-size-text-xs: 20px;
+  --font-size-text-sm: 21px;
+  --font-size-text-md: 24px;
+  --font-size-text-lg: 24.5px;
+  --font-size-text-xl: 27.2px;
+}
+:root[data-heypv-text] .hpv { --hpv-fs: 1.25; --hpv-fh: 1.2; --hpv-fm: 17px; --hpv-bar: 62px; }
+:root[data-heypv-text='xl'] .hpv { --hpv-fs: 1.5; --hpv-fh: 1.36; --hpv-fm: 20px; --hpv-bar: 64px; }
+/* 패스키 등록 창 — 공용 창의 고정 크기(제목 30 · 설명 14 · 칸 이름 18 · 버튼 14)를 같은 배율로. 넘치면 창 안에서 넘긴다 */
+:root[data-heypv-text] { --hpv-win: 1.25; --hpv-win-title: 1.2; }
+:root[data-heypv-text='xl'] { --hpv-win: 1.5; --hpv-win-title: 1.36; }
+[data-heypv-text] .tl-group-modal-title { font-size: calc(30px * var(--hpv-win-title)); line-height: 1.35; }
+[data-heypv-text] .tl-group-modal-desc { font-size: calc(14px * var(--hpv-win)); line-height: 1.5; }
+[data-heypv-text] .tl-group-modal-label { font-size: calc(18px * var(--hpv-win)); line-height: 1.5; }
+[data-heypv-text] .tl-group-modal-btn { min-height: 52px; font-size: calc(14px * var(--hpv-win)); line-height: 1.4; }
+[data-heypv-text] .tl-group-modal .admin-emp-input { min-height: 58px; line-height: 1.5; }
+[data-heypv-text] .tl-group-modal-content { padding-inline: var(--spacing-3xl); gap: var(--spacing-3xl); }
+[data-heypv-text] .tl-group-modal-actions { padding: var(--spacing-xl) var(--spacing-3xl); }
+/* 위 줄 */
+[data-heypv-text] .hpv .hpv-ic { min-width: 50px; min-height: 50px; padding: 0 var(--spacing-sm); }
+/* 리포트의 [읽어 줘] — 좁은 폭에서도 한 줄. 줄어드는 쪽은 제목이다 */
+[data-heypv-text] .hpv .hpv-bar .dp-btn { white-space: nowrap; }
+[data-heypv-text] .hpv .hpv-bar-side .dp-btn:not(.hpv-ic) { min-height: 48px; padding-inline: var(--spacing-md); }
+[data-heypv-text] .hpv-ic svg { transform: scale(1.18); }
+[data-heypv-text='xl'] .hpv-ic svg { transform: scale(1.3); }
+[data-heypv-text] .hpv .hpv-gaga { min-width: 54px; font-size: 16px; }
+[data-heypv-text] .hpv-gaga b { font-size: 25px; }
+[data-heypv-text] .hpv-logo img,
+[data-heypv-text] .hpv-logo span { max-width: min(132px, calc(100vw - 260px)); }
+/* 버튼 — 긴 이름은 줄을 바꾼다 */
+[data-heypv-text] .hpv .dp-btn { white-space: normal; }
+[data-heypv-text] .hpv .dp-btn--sm { min-height: 44px; }
+[data-heypv-text] .hpv .hpv-act .dp-btn,
+[data-heypv-text] .hpv .hpv-stack .dp-btn { min-height: 58px; }
+[data-heypv-text='xl'] .hpv .hpv-stack .dp-btn { min-height: 66px; }
+/* 첫 화면 */
+[data-heypv-text] .hpv-namecard { aspect-ratio: auto; min-height: 212px; }
+[data-heypv-text] .hpv .hpv-bigmic { width: 100%; max-width: 360px; min-height: 64px; }
+[data-heypv-text='xl'] .hpv .hpv-bigmic { min-height: 74px; }
+[data-heypv-text] .hpv-bigmic svg { width: 24px; height: 24px; }
+[data-heypv-text] .hpv .hpv-home-row .dp-btn { min-height: 52px; padding: 0 var(--spacing-lg); white-space: nowrap; }
+[data-heypv-text] .hpv-pull-dot { display: none; }
+[data-heypv-text] .hpv-pull-note { display: block; }
+/* 단축 화면 — 한 줄에 하나, 리포트 넷만 두 열 */
+[data-heypv-text] .hpv-first-title { display: block; overflow: visible; }
+[data-heypv-text] .hpv-keygrid:not(.is-plain) { grid-template-columns: minmax(0, 1fr); }
+[data-heypv-text] .hpv-keygrid:not(.is-plain) > button { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 0 var(--spacing-lg); min-height: 60px; }
+[data-heypv-text] .hpv-keygrid.is-plain > button { min-height: 60px; padding-inline: var(--spacing-sm); }
+[data-heypv-text='xl'] .hpv-keygrid > button { min-height: 68px; }
+[data-heypv-text] .hpv-keyvalue { margin-left: auto; text-align: right; }
+/* 대화 — 한 줄에 안 들어가면 값이 다음 줄로 */
+[data-heypv-text] .hpv .hpv-me { max-width: 94%; }
+[data-heypv-text] .hpv-row { flex-wrap: wrap; gap: 0 var(--spacing-lg); }
+[data-heypv-text] .hpv-row-name { display: contents; }
+[data-heypv-text] .hpv-row-name small { order: 2; flex: 0 0 100%; }
+[data-heypv-text] .hpv-row-value { order: 1; max-width: 100%; margin-left: auto; }
+[data-heypv-text] .hpv-track { height: 11px; border-radius: 6px; }
+[data-heypv-text] .hpv .hpv-buttons .dp-btn { min-height: 52px; }
+[data-heypv-text='xl'] .hpv .hpv-buttons .dp-btn { min-height: 58px; }
+[data-heypv-text] .hpv .hpv-dock-row .dp-btn { min-height: 52px; }
+[data-heypv-text] .hpv-type input { min-height: 58px; }
+[data-heypv-text] .hpv .hpv-undo { min-height: 48px; }
+/* 리포트 */
+[data-heypv-text] .hpv .hpv-tabs .dp-btn { min-height: 52px; border-radius: 26px; white-space: nowrap; }
+[data-heypv-text] .hpv .seg-control { height: auto; flex-wrap: wrap; }
+[data-heypv-text] .hpv .seg-control.is-equal > .seg-tip { flex: 1 0 auto; }
+[data-heypv-text] .hpv .seg-item { min-height: 48px; line-height: 1.4; }
+[data-heypv-text] .hpv-period { grid-template-columns: 50px 1fr 50px; }
+[data-heypv-text] .hpv .mgr-krd-pill { font-size: var(--hpv-fm); line-height: 1.5; white-space: normal; }
+[data-heypv-text] .hpv .ono-my-ai-btn { font-size: calc(15px * var(--hpv-fs)); line-height: 1.4; }
+@media (max-width: 599.9px) {
+  /* 큰 숫자는 한 줄에 하나 — 설명 왼쪽 · 숫자 오른쪽 */
+  [data-heypv-text] .hpv-stats { grid-template-columns: minmax(0, 1fr); gap: var(--spacing-xs); }
+  [data-heypv-text] .hpv-stats > div { display: flex; flex-flow: row wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--spacing-lg); }
+  [data-heypv-text] .hpv-stats b { order: 1; margin-left: auto; }
+  [data-heypv-text] .hpv-stats p + p { order: 2; flex: 0 0 100%; }
+  [data-heypv-text] .hpv .hpv-buttons.is-next .dp-btn { width: 100%; }
 }

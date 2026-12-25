@@ -1,4 +1,7 @@
+import { useRef } from 'react';
 import Button from '../shared/Button.jsx';
+import useKeepReadingSpot from './useKeepReadingSpot.js';
+
 /**
  * Hey, PV 단축 화면(pivit-work PW-4075 · 기획 `V. CEO-비서/screen-ceo-assistant-home.policy.md` §3 · §3-1 · §4 · 시연판 «단축 화면»).
  *
@@ -74,6 +77,8 @@ export default function HeyPvShortcuts({
     shortcutGroups: { ...HEY_PV_SHORTCUT_LABELS.shortcutGroups, ...(labelsIn.shortcutGroups ?? {}) },
     shortcutKeys: { ...HEY_PV_SHORTCUT_LABELS.shortcutKeys, ...(labelsIn.shortcutKeys ?? {}) },
   };
+  const bodyRef = useRef(null);
+  useKeepReadingSpot(bodyRef);
   const showFirst = state === 'ready' || state === 'loading';
   const title =
     state === 'ready' && firstLooks.length
@@ -82,6 +87,8 @@ export default function HeyPvShortcuts({
   return (
     <section
       data-testid="heypv-shortcuts"
+      // 앱의 밀기 판정(pivit-work useHeyPvSwipe)이 이 표시로 단축 화면을 찾는다
+      data-heypv-shortcuts=""
       data-open={open ? 'true' : 'false'}
       aria-label={labels.shortcutsAria}
       aria-hidden={open ? undefined : 'true'}
@@ -99,7 +106,7 @@ export default function HeyPvShortcuts({
         <span>{labels.closeShortcuts}</span>
       </button>
 
-      <div data-testid="heypv-shortcuts-body" className="hpv-keys-body">
+      <div ref={bodyRef} data-testid="heypv-shortcuts-body" className="hpv-keys-body">
         {state === 'failed' && (
           <div role="alert" data-testid="heypv-shortcuts-failed" className="hpv-alert">
             <span>{labels.shortcutsFailed}</span>

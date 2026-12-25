@@ -1,8 +1,12 @@
+import { useRef } from 'react';
 import Button from '../shared/Button.jsx';
 import { FieldError } from '../shared/FormField.jsx';
 import { HeyPvBackGlyph, KeyboardGlyph, MicGlyph } from '../shared/lineIcons.jsx';
 import HeyPvChat from './HeyPvChat.jsx';
+import GearIcon from './GearIcon.jsx';
 import HeyPvShortcuts from './HeyPvShortcuts.jsx';
+import HeyPvTextSizeSheet, { HeyPvTextSizeButton, HeyPvTextSizeOptions } from './HeyPvTextSize.jsx';
+import useKeepReadingSpot from './useKeepReadingSpot.js';
 
 /**
  * 대표 앱 Hey, PV 웹앱(pivit-work PW-3428 · 기획 `V. CEO-비서/` · 시연판 `ceo-assistant-prototype.html`).
@@ -66,15 +70,6 @@ function LockIcon() {
   );
 }
 
-function GearIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
-    </svg>
-  );
-}
-
 /** 열 수 없을 때의 한 화면 — 자물쇠 · 제목 · 설명 · 버튼 하나(home.policy §6). */
 function Locked({ testId, title, sub, actionLabel, onAction, pending = false, secondaryLabel = null, onSecondary = () => {}, secondaryPending = false, error = null }) {
   return (
@@ -101,7 +96,7 @@ function Locked({ testId, title, sub, actionLabel, onAction, pending = false, se
   );
 }
 
-function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon, onOpenSettings, onSpeak, onOpenType, onOpenShortcuts, firstLookNote, offlineNote }) {
+function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon, onOpenSettings, onSpeak, onOpenType, onOpenShortcuts, firstLookNote, offlineNote, textSize }) {
   return (
     <>
       <header className="hpv-bar">
@@ -111,6 +106,7 @@ function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon
           {logoSrc ? <img src={logoSrc} alt={companyName} /> : <span>{companyName}</span>}
         </div>
         <span className="hpv-bar-side">
+          {textSize && <HeyPvTextSizeButton label={textSize.labels?.title} onClick={textSize.onOpen} />}
           <Button variant="ghost" className="hpv-ic" aria-label={labels.settings} onClick={onOpenSettings}>
             <GearIcon />
           </Button>
@@ -147,7 +143,10 @@ function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon
         <span aria-hidden="true" className="hpv-dots"><i /><i /></span>
         {/* 맨 아래 줄 — «옆으로 밀면 단축 화면 › · 먼저 보실 것 N가지»(home.policy §2 · 0가지 · 실패면 뒤를 그리지 않는다 · PW-4075) */}
         <Button variant="ghost" className="hpv-pull" data-testid="heypv-open-shortcuts" onClick={onOpenShortcuts}>
-          {firstLookNote ? `${labels.swipeToShortcuts} · ${firstLookNote}` : labels.swipeToShortcuts}
+          <span>
+            {labels.swipeToShortcuts}
+            {firstLookNote && <><span className="hpv-pull-dot"> · </span><span className="hpv-pull-note">{firstLookNote}</span></>}
+          </span>
         </Button>
         <span data-testid="heypv-powered-by" className="hpv-powered">
           {labels.poweredBy}
@@ -159,9 +158,11 @@ function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon
   );
 }
 
-function Settings({ labels, userRow, priceRow, priceSub, viewLog, onCloseSettings, onRetrySettings }) {
+function Settings({ labels, userRow, priceRow, priceSub, viewLog, onCloseSettings, onRetrySettings, textSize }) {
+  const bodyRef = useRef(null);
+  useKeepReadingSpot(bodyRef);
   return (
-    <>
+    <div data-testid="heypv-settings" className="hpv-set-screen">
       <header className="hpv-bar">
         <Button variant="ghost" className="hpv-ic" aria-label={labels.settingsBack} onClick={onCloseSettings}>
           <HeyPvBackGlyph />
@@ -169,11 +170,20 @@ function Settings({ labels, userRow, priceRow, priceSub, viewLog, onCloseSetting
         <h1>{labels.settingsTitle}</h1>
         <span />
       </header>
-      <main className="hpv-set">
+      <main ref={bodyRef} className="hpv-set">
         {viewLog && viewLog.state === 'failed' && (
           <div role="alert" data-testid="heypv-settings-failed" className="hpv-alert is-card">
             <span>{labels.settingsFailed}</span>
             <Button variant="secondary" size="sm" onClick={onRetrySettings}>{labels.settingsRetry}</Button>
+          </div>
+        )}
+        {textSize && (
+          <div className="hpv-card">
+            <section data-testid="heypv-settings-text-size" className="hpv-sec">
+              <h2>{textSize.labels?.title}</h2>
+              <HeyPvTextSizeOptions value={textSize.value} labels={textSize.labels} onPick={textSize.onPick} />
+              <p className="hpv-sub hpv-say">{textSize.labels?.say}</p>
+            </section>
           </div>
         )}
         <div className="hpv-card">
@@ -206,7 +216,7 @@ function Settings({ labels, userRow, priceRow, priceSub, viewLog, onCloseSetting
           )}
         </div>
       </main>
-    </>
+    </div>
   );
 }
 
@@ -240,6 +250,10 @@ export default function HeyPvCanvas({
   offlineNote = null,
   shortcuts = null,
   gesture = {},
+  // 글자 크기(PW-4257) — { value, open, labels, onOpen, onClose, onPick } · 넘기면 «가가»와 설정 첫 섹션이 생긴다
+  textSize = null,
+  // 대화에서 설정을 열면 대화를 그대로 두고 그 위에 겹친다 — 넘겨 둔 자리 · 적던 글이 남게
+  chatUnderSettings = false,
   // 누를 때 짧은 딸깍 소리(home.policy §5 · PW-4075) — 소리를 내는 것은 앱이 한다
   onPress = null,
 }) {
@@ -251,7 +265,7 @@ export default function HeyPvCanvas({
       // 딸깍은 누름이 확정될 때(click) — 손가락이 닿자마자 내면 밀기도 딸깍이 났다. 민 직후 누름은 앱의 막기(capture)가 여기까지 오지 않게 한다
       onClick={onPress ? (e) => { if (e.target instanceof Element && e.target.closest('button')) onPress(); } : undefined}
       // 첫 화면은 세로 넘김만 브라우저에 맡기고 가로 밀기는 앱이 받는다(home.policy §3 · E4 — `.is-home`)
-      className={`hpv hpv-frame${view === 'chat' ? ' is-fixed' : view === 'home' ? ' is-home' : ''}`}
+      className={`hpv hpv-frame${view === 'chat' || view === 'settings' ? ' is-fixed' : view === 'home' ? ' is-home' : ''}`}
     >
       {view === 'loading' && (
         <div role="status" className="hpv-center hpv-sub">{labels.loading}</div>
@@ -291,12 +305,13 @@ export default function HeyPvCanvas({
           onOpenShortcuts={onOpenShortcuts}
           firstLookNote={firstLookNote}
           offlineNote={offlineNote}
+          textSize={textSize}
         />
       )}
       {view === 'home' && shortcuts && <HeyPvShortcuts {...shortcuts} />}
-      {view === 'chat' && (
+      {(view === 'chat' || (view === 'settings' && chatUnderSettings)) && (
         <>
-          <HeyPvChat {...chat} />
+          <HeyPvChat {...chat} covered={view === 'settings'} textSize={textSize} onOpenSettings={onOpenSettings} settingsLabel={labels.settings} />
           {comingSoon && (
             <p role="status" data-testid="heypv-coming-soon" className="hpv-sub hpv-note">
               {labels.comingSoon}
@@ -305,8 +320,9 @@ export default function HeyPvCanvas({
         </>
       )}
       {view === 'settings' && (
-        <Settings labels={labels} userRow={userRow} priceRow={priceRow} priceSub={priceSub} viewLog={viewLog} onCloseSettings={onCloseSettings} onRetrySettings={onRetrySettings} />
+        <Settings labels={labels} userRow={userRow} priceRow={priceRow} priceSub={priceSub} viewLog={viewLog} onCloseSettings={onCloseSettings} onRetrySettings={onRetrySettings} textSize={textSize} />
       )}
+      {textSize?.open && <HeyPvTextSizeSheet value={textSize.value} labels={textSize.labels} onPick={textSize.onPick} onClose={textSize.onClose} />}
     </div>
   );
 }

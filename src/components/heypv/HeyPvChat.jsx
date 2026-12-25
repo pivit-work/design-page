@@ -2,6 +2,9 @@ import { useEffect, useRef } from 'react';
 import Button from '../shared/Button.jsx';
 import { HeyPvBackGlyph, KeyboardGlyph, MicGlyph } from '../shared/lineIcons.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
+import GearIcon from './GearIcon.jsx';
+import { HeyPvTextSizeButton } from './HeyPvTextSize.jsx';
+import useKeepReadingSpot from './useKeepReadingSpot.js';
 
 /**
  * Hey, PV 대화 화면(pivit-work PW-3428 · 기획 `V. CEO-비서/screen-ceo-assistant-chat.policy.md` §2 · §3).
@@ -15,6 +18,7 @@ import useDismissLayer from '../shared/useDismissLayer.js';
  *     notice — 'failed' 인데 다시 물어도 같은 까닭(AI 실행 횟수를 다 씀)이면 앱이 주는 안내. 실패 글과 [다시 묻기] 대신 선다
  *     answer: { lead, card, sources, asOf, followUps, choices }
  *       card: { header, sections: [{ title, rows: [{ label, sub, value, bar }], text }], cannot: [{ what, why }], docs: [{ name, uploadedAt }] }
+ *     answer.undo: { label, done, doneLabel } — 말로 바꾼 설정의 카드 아래 [되돌리기] · 누르면 onUndo(turn.id), 되돌린 뒤엔 doneLabel 만(settings.policy §4)
  *     answer.secure: { mark } — 얼굴 확인 뒤 보인 연봉 · 평가(§4-2) — 카드 위에 «{대표 이름} · {날짜 시각}»을 옅게 깐다(spec CA40)
  *     turn.hidden — 10초가 지나 secret 값을 «가려짐»으로 · [다시 보기]는 onReveal(turn.id)
  *     PALBIT 웹 화면으로 넘어가는 [{화면}에서 보기]는 카드에 두지 않는다(spec CA41 ② · PW-4021)
@@ -193,7 +197,7 @@ function Card({ card, labels, secure = null, hidden = false, onReveal = () => {}
   );
 }
 
-function Turn({ turn, labels, onFollowUp, onPick, onRetry, onReveal, onRowPress }) {
+function Turn({ turn, labels, onFollowUp, onPick, onRetry, onReveal, onRowPress, onUndo }) {
   const shown = turn.reveal == null ? turn.question : turn.question.slice(0, turn.reveal);
   const a = turn.answer;
   return (
@@ -219,6 +223,16 @@ function Turn({ turn, labels, onFollowUp, onPick, onRetry, onReveal, onRowPress 
               {a.choices.map((c) => (
                 <Button key={c.id} variant="secondary" onClick={() => onPick(turn.id, c)}>{c.label}</Button>
               ))}
+            </div>
+          )}
+          {a.undo && (
+            <div data-testid="heypv-undo-card" className="hpv-card hpv-sec">
+              {a.undo.done ? <p className="hpv-text">{a.undo.doneLabel}</p> : (
+                <>
+                  <Row row={a.undo.row} labels={labels} />
+                  <Button variant="ghost" className="hpv-undo" onClick={() => onUndo(turn.id)}>{a.undo.label}</Button>
+                </>
+              )}
             </div>
           )}
           {a.card && <Card card={a.card} labels={labels} secure={a.secure || null} hidden={!!turn.hidden} onReveal={() => onReveal(turn.id)} onRowPress={(row) => onRowPress(turn.id, row)} />}
@@ -274,10 +288,16 @@ export default function HeyPvChat({
   onVerify = () => {},
   onVerifyCancel = () => {},
   onRegisterPasskey = () => {},
+  onUndo = () => {},
+  covered = false,
+  textSize = null,
+  onOpenSettings = null,
+  settingsLabel,
 }) {
   const labels = { ...HEY_PV_CHAT_DEFAULT_LABELS, ...labelsIn };
   const bodyRef = useRef(null);
   const formRef = useRef(null);
+  useKeepReadingSpot(bodyRef);
   const last = turns[turns.length - 1];
   useEffect(() => {
     const el = bodyRef.current;
@@ -286,17 +306,21 @@ export default function HeyPvChat({
 
   // 입력 칸 밖을 누르면 닫는다(TC-CEO-015 단계 2) — 공용 바깥 누르기 훅.
   // 버튼을 누를 땐 칸을 닫지 않는다 — 칸이 닫히며 화면이 밀려 그 버튼 누름이 빗나가지 않게.
-  useDismissLayer(onCloseType, formRef, 'button', typeOpen);
+  // 글자 크기를 고르거나 설정을 여는 동안에도 적던 칸을 닫지 않는다
+  useDismissLayer(onCloseType, formRef, ['button', '[data-testid="heypv-text-size"]', '[data-testid="heypv-settings"]'], typeOpen);
 
   return (
-    <>
+    <div className="hpv-chat" inert={covered}>
       <header className="hpv-bar">
         <Button variant="ghost" className="hpv-ic" aria-label={labels.backAria} onClick={onBack}>
           <HeyPvBackGlyph width={10} height={18} />
           {labels.back}
         </Button>
         <span />
-        <span className="hpv-bar-side" />
+        <span className="hpv-bar-side">
+          {textSize && <HeyPvTextSizeButton label={textSize.labels?.title} onClick={textSize.onOpen} />}
+          {onOpenSettings && <Button variant="ghost" className="hpv-ic" aria-label={settingsLabel} onClick={onOpenSettings}><GearIcon /></Button>}
+        </span>
       </header>
       {offline && (
         <p role="alert" data-testid="heypv-offline" className="hpv-sub hpv-note has-line">
@@ -317,7 +341,7 @@ export default function HeyPvChat({
       )}
       <main ref={bodyRef} data-testid="heypv-chat-body" className="hpv-chat-body">
         {turns.map((turn) => (
-          <Turn key={turn.id} turn={turn} labels={labels} onFollowUp={onFollowUp} onPick={onPick} onRetry={onRetry} onReveal={onReveal} onRowPress={onRowPress} />
+          <Turn key={turn.id} turn={turn} labels={labels} onFollowUp={onFollowUp} onPick={onPick} onRetry={onRetry} onReveal={onReveal} onRowPress={onRowPress} onUndo={onUndo} />
         ))}
       </main>
       <footer className="hpv-dock">
@@ -396,6 +420,6 @@ export default function HeyPvChat({
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }

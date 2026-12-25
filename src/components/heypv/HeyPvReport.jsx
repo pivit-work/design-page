@@ -5,6 +5,8 @@ import { HeyPvBackGlyph } from '../shared/lineIcons.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import Spinner from '../shared/Spinner.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
+import { HeyPvTextSizeButton } from './HeyPvTextSize.jsx';
+import useKeepReadingSpot from './useKeepReadingSpot.js';
 
 /**
  * Hey, PV 리포트 보기(pivit-work PW-3428 · PW-4051 · 기획 `V. CEO-비서/screen-ceo-assistant-chat.policy.md` §2-5 · 시연판 «리포트 보기»).
@@ -148,7 +150,10 @@ export default function HeyPvReport({
   reading = false,
   sections = [],
   baseUrl = '',
+  textSize = null,
 }) {
+  const bodyRef = useRef(null);
+  useKeepReadingSpot(bodyRef);
   const bottom = useDockHeight();
   const backRef = useRef(null);
   const pickedTeam = useRef(null);
@@ -183,6 +188,7 @@ export default function HeyPvReport({
         </span>
         <h1>{title}</h1>
         <span className="hpv-bar-side">
+          {textSize && <HeyPvTextSizeButton label={textSize.labels?.title} onClick={textSize.onOpen} />}
           <Button variant="ghost" disabled={!lead || !onRead} onClick={() => onRead?.()}>{labels.read}</Button>
         </span>
       </header>
@@ -191,7 +197,7 @@ export default function HeyPvReport({
           {notice}
         </p>
       )}
-      <main data-testid="heypv-report-body" className="hpv-report-body">
+      <main ref={bodyRef} data-testid="heypv-report-body" className="hpv-report-body">
         {teams && teams.items.length > 0 && (
           <div role="tablist" aria-label={teams.ariaLabel} data-testid="heypv-report-teams" className="hpv-tabs">
             {teams.items.map((x) => (
