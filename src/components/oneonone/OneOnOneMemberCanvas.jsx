@@ -387,10 +387,11 @@ function Blockers({ items, L, icons, baseUrl }) {
  * 팀원 준비 화면의 «AI 요약» 칸 — 매니저가 만든 브리핑의 요약 · 시그널 · 막힌 일. 그릴 것이 없으면 칸째 없다.
  * 디자이너 새 화면(MemberOneOnOneView)에도 같은 칸을 세우려고 준비 화면에서 꺼냈다 (pivit-work PW-4176 · 1on1 policy §4.3.4).
  */
-export function AiSummarySection({ briefing, L, icons, baseUrl }) {
+export function AiSummarySection({ briefing, L, icons, baseUrl, translate = null }) {
   if (!hasBriefingContent(briefing, { signals: true })) return null;
   return (
-    <Section title={L.aiSummary} icon={icons.aiSummary} icons={icons} baseUrl={baseUrl}>
+    <Section title={L.aiSummary} icon={icons.aiSummary} icons={icons} baseUrl={baseUrl} collapsible={!translate} badge={translate?.action}>
+      {translate?.notice}
       {briefing.summary?.trim() && (
         <div className="ono-start-briefing-text-box">
           <p className="ono-start-briefing-text">{briefing.summary}</p>
