@@ -167,6 +167,7 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
       return true;
     }
     savingRef.current = true;
+    aiRun.current += 1;
     setSaving(true);
     setError(null);
     try {
@@ -349,6 +350,8 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
       }
     } catch (err) {
       if (aiRun.current !== run) return;
+      // 실패는 이 화면에만 보인다 — 떠나려고 묻던 중이면 머물러 보게 한다.
+      answerLeave(false);
       // 앱이 이미 알린 실패(이용 정지 등 · `notified`)도 겹치지 않는다(PW-2907).
       // 앱이 사유 글(`inlineMessage`)을 실어 던지면 그 글을 캔버스 위 빨간 줄로 쓴다 (PW-3055).
       // AI 한도 소진처럼 소비자가 그 자리 안내로 대신하면 빨간 실패 줄을 겹치지 않는다(PW-3343).
