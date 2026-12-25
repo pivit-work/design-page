@@ -12,6 +12,7 @@ import useDismissLayer from '../shared/useDismissLayer.js';
  * 앱이 넘기는 것:
  *   turns — [{ id, question, reveal(한 글자씩 나타나는 중인 글자 수 · null 이면 다 보임), status, answer }]
  *     status: 'pending'(알아보는 중) · 'slow'(3초 넘음) · 'failed'(가져오지 못함) · 'done'
+ *     notice — 'failed' 인데 다시 물어도 같은 까닭(AI 실행 횟수를 다 씀)이면 앱이 주는 안내. 실패 글과 [다시 묻기] 대신 선다
  *     answer: { lead, card, sources, asOf, followUps, choices }
  *       card: { header, sections: [{ title, rows: [{ label, sub, value, bar }], text }], cannot: [{ what, why }], docs: [{ name, uploadedAt }] }
  *     answer.secure: { mark } — 얼굴 확인 뒤 보인 연봉 · 평가(§4-2) — 카드 위에 «{대표 이름} · {날짜 시각}»을 옅게 깐다(spec CA40)
@@ -239,6 +240,8 @@ function Turn({ turn, labels, onFollowUp, onPick, onRetry, onReveal, onRowPress 
           {turn.status === 'slow' ? labels.slow : labels.thinking}
           <Dots />
         </p>
+      ) : turn.status === 'failed' && turn.notice ? (
+        turn.notice
       ) : turn.status === 'failed' ? (
         <div data-testid="heypv-failed-answer">
           <p style={{ margin: '0 0 var(--spacing-md)', fontSize: 'var(--font-size-text-lg)', fontWeight: 700 }}>{labels.failed}</p>

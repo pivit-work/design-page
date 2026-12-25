@@ -242,7 +242,7 @@ export default function HeyPvReport({
         )}
         {unmade && (
           <div data-testid="heypv-report-unmade" style={{ ...CARD, ...SECTION, display: 'flex', flexDirection: 'column', gap: 'var(--spacing-lg)' }}>
-            <p role={unmade.role} style={TEXT}>{unmade.message}</p>
+            {unmade.notice ?? <p role={unmade.role} style={TEXT}>{unmade.message}</p>}
             <MemberAiButton aiWord={false} label={unmade.action} pending={unmade.busy} style={{ width: '100%', minHeight: 44, justifyContent: 'center' }} baseUrl={baseUrl} onClick={unmade.onMake} />
             <p style={{ ...SUB, textAlign: 'center' }}>{unmade.note}</p>
           </div>
