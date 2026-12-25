@@ -693,6 +693,8 @@ export default function AdminAiPromptsCanvas({
         const v = versions.find((x) => x.id === openVersionId);
         const state = versionsLoading ? 'loading' : versionsError ? 'failed' : v ? 'ready' : 'gone';
         const close = () => { setOpenVersionId(null); versionFocus.restore(); };
+        // 확인 창은 이 창 위에 뜬다. 복구까지 끝나면(호스트가 true 를 돌려준다) 둘 다 닫고, 취소 · 실패면 이 창은 남는다 (pivit-work PW-4195 · §5-2-B)
+        const restoreAndClose = async (id) => { if ((await onRestoreVersion?.(id)) === true) close(); };
         return (
           <RowDrawer
             title={v?.changedAt ?? labels.versionDrawer.title}
@@ -704,7 +706,7 @@ export default function AdminAiPromptsCanvas({
             labels={labels.drawer}
             testId="version-drawer"
             foot={v && canRestore && (
-              <Button variant="primary" size="sm" disabled={saving} onClick={() => { onRestoreVersion?.(v.id); }} data-testid={`restore-${v.id}`}>
+              <Button variant="primary" size="sm" disabled={saving} onClick={() => { restoreAndClose(v.id); }} data-testid={`restore-${v.id}`}>
                 {labels.restore}
               </Button>
             )}

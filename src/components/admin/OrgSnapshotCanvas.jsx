@@ -29,6 +29,7 @@ import OrgChartTreeView from '../orgchart/OrgChartTreeView.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
 import { rowOpenProps, useRowFocusReturn } from '../shared/rowOpen.js';
 import { BadgeCap } from '../shared/RowBadgeCap.jsx';
+import RowDrawer from '../shared/RowDrawer.jsx';
 import { failureText } from '../shared/notifiedFailure.js';
 import OrgSnapshotTurnoverView, { TURNOVER_DEFAULT_LABELS } from './OrgSnapshotTurnoverView.jsx';
 
@@ -40,7 +41,7 @@ import OrgSnapshotTurnoverView, { TURNOVER_DEFAULT_LABELS } from './OrgSnapshotT
  *   - snapshot : 조직 현황 스냅샷 (요약 카드 + 조직트리/고용/직군/연령 탭 + CSV 내보내기)
  *   - single   : 인사발령 단건 (대상자 검색 + 변경 항목 + 변경 전/후)
  *   - bulk     : 인사발령 대량 (3-step: 항목선택 → 파일업로드 → 검증/확정)
- *   - history  : 발령 이력 (테이블 + 우측 상세 패널)
+ *   - history  : 발령 이력 (테이블 + 화면 가운데 상세 창)
  *
  * 모든 데이터·라벨은 props 로 받는다 (page wrapper 가 fetch·매핑·i18n·persist·CSV 소유).
  * UI 상태(현재 탭/검색/선택 항목/스텝/파일 파싱/선택 행)만 내부에서 관리한다.
@@ -260,6 +261,7 @@ const DEFAULT_LABELS = {
   historyMode: '처리 유형',
   historyHandler: '처리자',
   historyDetail: '상세',
+  historyDetailClose: '닫기',
   historyModeSingle: '단건',
   historyModeBulk: '대량',
   /** 조직단위 설정 편집기의 저장·예약 개편 (PW-2349 · 발령 이력 정책 E6) */
@@ -2080,6 +2082,15 @@ function HistoryChangesTable({ changes, labels }) {
 const HISTORY_TABLE_MAX_HEIGHT = 620;
 /** 앱이 넘기는 승인 딱지 뜻 → 딱지 색 클래스 */
 const APPROVAL_BADGE_TONE = { amber: 'amber', red: 'red' };
+/** 상세 창 본문 — 창은 body 로 나가 표 틀(`.is-framed`) 밖이라, 그 틀의 글자색 규칙을 여기서 다시 단다 (pivit-work PW-4195) */
+function HistoryDetailBody({ framed, children }) {
+  return (
+    <div className={framed ? 'is-framed' : undefined}>
+      <div className="admin-snap-hist-panel-body">{children}</div>
+    </div>
+  );
+}
+
 /** 조직 스냅샷(framed)에서는 거르는 줄 · 표를 흰 판 하나에 담는다 — 아니면 종전처럼 그대로 */
 function HistoryMainFrame({ framed, children }) {
   return framed ? <Panel testId="snap-hist-panel">{children}</Panel> : children;
@@ -2165,7 +2176,9 @@ function AppointmentHistoryView({
   // 상세 안 링크로 다른 발령을 연다 — 묶음 줄이면 그 사람이 든 묶음(pivit-work PW-3854). 필터에 가려도 전체 목록에서 찾는다
   const openRecord = (id) => {
     const row = rows.find((r) => r.id === id || (r.members ?? []).some((m) => m.id === id));
-    if (row) setSelected(row);
+    if (!row) return;
+    setCancelError('');
+    setSelected(row);
   };
   // 링크로 연 발령 — 목록이 들어온 뒤 한 번 펼친다(렌더 중 상태 맞추기 · 효과 없이)
   const [focusedId, setFocusedId] = useState(null);
@@ -2293,7 +2306,7 @@ function AppointmentHistoryView({
     <div className="admin-snap-canvas">
       {bulkHeader}
       {draftsSlot}
-      <div className={`admin-snap-hist-layout${framed ? ' is-framed' : ''}${framed && (selected || revision) ? ' is-open' : ''}`}>
+      <div className={`admin-snap-hist-layout${framed ? ' is-framed' : ''}`}>
         <div className="admin-snap-hist-main">
           <HistoryMainFrame framed={framed}>
           <div className="admin-snap-hist-toolbar" data-testid="snap-hist-toolbar">
@@ -2361,7 +2374,7 @@ function AppointmentHistoryView({
           </div>
           {/* 승인 필터 칩(PW-2597 · 정책 §3) — 승인 대기 건이 1건 이상일 때만. 0건이면 줄째 그리지 않는다 */}
           {!framed && approvalPendingCount > 0 && !showRevisions && approvalChips}
-          {cancelError && (
+          {cancelError && !selected && (
             <div className="admin-snap-warnbox" role="alert">{cancelError}</div>
           )}
           {!loading && error && !showRevisions && (
@@ -2396,9 +2409,9 @@ function AppointmentHistoryView({
                     key={rec.id}
                     className="admin-snap-hist-row"
                     tone={selected?.id === rec.id ? 'selected' : undefined}
-                    // 줄 전체가 오른쪽 상세를 연다 — 줄 안 버튼은 그것만, Enter 로 열고 닫으면 초점이 줄로(§7.1-A 분류 나 · PW-3451)
+                    // 줄 전체가 상세 창을 연다 — 줄 안 버튼은 그것만, Enter 로 열고 닫으면 초점이 줄로(§7.1-A 분류 나 · PW-3451)
                     {...rowOpenProps({
-                      onOpen: (row) => { rowFocus.remember(row); setRevision(null); setSelected(rec); },
+                      onOpen: (row) => { rowFocus.remember(row); setCancelError(''); setRevision(null); setSelected(rec); },
                       selected: selected?.id === rec.id,
                       rowKey: `appt-${rec.id}`,
                       testId: `snap-hist-row-${rec.id}`,
@@ -2525,20 +2538,24 @@ function AppointmentHistoryView({
           </HistoryMainFrame>
         </div>
 
+        {/* 줄 상세는 화면 가운데 창 (admin-spec §7.1-A 분류 나 · pivit-work PW-4195) */}
         {selected && !showRevisions && (
-          <div className="admin-snap-hist-panel">
-            <div className="admin-snap-hist-panel-head">
-              <div>
-                <div className="admin-snap-hist-panel-name">{selected.name}</div>
-                <div className="admin-snap-hist-panel-meta">
-                  <span className="admin-snap-mono">{selected.date}</span>
-                  {selected.scheduled && <> {labels.historyScheduled}</>}
-                  {selected.typeKey && <>{' · '}{labels.typeLabels[selected.typeKey] ?? selected.typeKey}</>}
-                </div>
-              </div>
-              <button type="button" className="admin-snap-hist-panel-close" onClick={() => setSelected(null)}>×</button>
-            </div>
-            <div className="admin-snap-hist-panel-body">
+          <RowDrawer
+            title={selected.name}
+            sub={(
+              <>
+                {selected.date}
+                {selected.scheduled && <> {labels.historyScheduled}</>}
+                {selected.typeKey && <>{' · '}{labels.typeLabels[selected.typeKey] ?? selected.typeKey}</>}
+              </>
+            )}
+            ariaLabel={selected.name || labels.historyDetail}
+            onClose={() => setSelected(null)}
+            labels={{ close: labels.historyDetailClose }}
+            testId="snap-hist-detail"
+          >
+            <HistoryDetailBody framed={framed}>
+              {cancelError && <div className="admin-snap-warnbox" role="alert">{cancelError}</div>}
               {selected.members ? (
                 /* 대량 발령 묶음 — 사람마다 이름 + 변경 전/후 (§4 «전체 N명») */
                 selected.members.map((m) => (
@@ -2602,22 +2619,20 @@ function AppointmentHistoryView({
                   .replace('{at}', selected.processedAt || '')
                   .replace(/\s*·\s*$/, '')}
               </div>
-            </div>
-          </div>
+            </HistoryDetailBody>
+          </RowDrawer>
         )}
 
         {revision && showRevisions && (
-          <div className="admin-snap-hist-panel" data-testid="snap-revision-panel">
-            <div className="admin-snap-hist-panel-head">
-              <div>
-                <div className="admin-snap-hist-panel-name">{labels.historyTypeRevision} #{revision.version}</div>
-                <div className="admin-snap-hist-panel-meta">
-                  <span className="admin-snap-mono">{revision.savedAt}</span>
-                </div>
-              </div>
-              <button type="button" className="admin-snap-hist-panel-close" onClick={() => setRevision(null)}>×</button>
-            </div>
-            <div className="admin-snap-hist-panel-body">
+          <RowDrawer
+            title={`${labels.historyTypeRevision} #${revision.version}`}
+            sub={revision.savedAt}
+            ariaLabel={`${labels.historyTypeRevision} #${revision.version}`}
+            onClose={() => setRevision(null)}
+            labels={{ close: labels.historyDetailClose }}
+            testId="snap-revision-panel"
+          >
+            <HistoryDetailBody framed={framed}>
               {revision.status === 'loading' && <LoadingState>{labels.revisionLoading}</LoadingState>}
               {revision.status === 'error' && (
                 <div className="admin-snap-warnbox" role="alert">{revision.error}</div>
@@ -2645,8 +2660,8 @@ function AppointmentHistoryView({
                   </RosterTable.Body>
                 </RosterTable>
               ))}
-            </div>
-          </div>
+            </HistoryDetailBody>
+          </RowDrawer>
         )}
       </div>
     </div>

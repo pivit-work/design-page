@@ -1,6 +1,7 @@
-import { forwardRef, useLayoutEffect, useRef } from 'react';
+import { forwardRef, useImperativeHandle, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { confirmOpen, isTopLayer, pushLayer } from './dismissStack.js';
+import { isLastModal, useModalFocus } from './modalFocus.js';
 
 /**
  * SidePanelShell — 오른쪽에서 밀려 나오는 패널의 공용 껍데기 (PW-893).
@@ -44,6 +45,9 @@ import { confirmOpen, isTopLayer, pushLayer } from './dismissStack.js';
  *   centered         (2026-12-09 사용자 결정 «오른쪽 패널은 안 쓴다 · 창은 무조건 가운데») true 면 오른쪽에 붙이지 않고
  *                    화면 가운데 창(모서리 16 · 높이는 내용만큼, 화면을 넘치면 화면 높이-48)으로 띄운다. 막·Esc·겹침은 그대로.
  *                    기본 false 라 안 주는 패널(어드민 등)은 지금 그대로다
+ *   width            패널 폭(px). 안 주면 CSS 의 420. 좁은 화면에서는 CSS 의 최대 폭이 이긴다 (pivit-work PW-4195 — 공지 창 560)
+ *   manageFocus      true 면 보통 창처럼 초점을 맡는다 — 열리면 창 안으로 · Tab 은 창 안에서만 · 닫히면 연 자리로
+ *                    (`useModalFocus`). 기본 false 라 안 주는 패널은 지금 그대로다 (pivit-work PW-4195)
  *   children         패널 안 전부
  * ref 는 패널 요소로 간다(스크롤 위치를 옮기는 소비자가 있다).
  */
@@ -60,10 +64,20 @@ const SidePanelShell = forwardRef(function SidePanelShell(
     zIndex,
     modeless = false,
     centered = false,
+    width,
+    manageFocus = false,
     children,
   },
   ref,
 ) {
+  const rootRef = useRef(null);
+  const panelRef = useRef(null);
+  useImperativeHandle(ref, () => panelRef.current);
+  // 이 패널 위에 다른 창 · 확인 창이 떠 있으면 Tab 은 그 창 몫이다
+  useModalFocus(panelRef, manageFocus, {
+    isTop: () => !confirmOpen() && (!rootRef.current || isLastModal(rootRef.current)),
+  });
+
   // onClose 는 ref 로 읽는다 — 인라인 함수가 렌더마다 바뀌어도 층을 내렸다 올리지 않게(층 순서가 흔들린다).
   const onCloseRef = useRef(onClose);
   useLayoutEffect(() => {
@@ -89,6 +103,7 @@ const SidePanelShell = forwardRef(function SidePanelShell(
 
   return createPortal(
     <div
+      ref={rootRef}
       className={`pw-side-panel-root${centered ? ' is-centered' : ''}${modeless ? ' is-modeless' : ''}`}
       style={{
         ...(zIndex != null ? { zIndex } : {}),
@@ -105,9 +120,12 @@ const SidePanelShell = forwardRef(function SidePanelShell(
         />
       )}
       <Tag
-        ref={ref}
+        ref={panelRef}
         className={`pw-side-panel${centered ? ' is-centered' : ''} ${className}`.trim()}
-        style={modeless ? { pointerEvents: 'auto' } : undefined}
+        style={{
+          ...(modeless ? { pointerEvents: 'auto' } : {}),
+          ...(width != null ? { width } : {}),
+        }}
         role="dialog"
         aria-modal={modeless ? undefined : 'true'}
         aria-label={ariaLabel}

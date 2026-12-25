@@ -3583,35 +3583,7 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
 .admin-snap-lock { display: inline-flex; vertical-align: middle; margin-left: 5px; color: var(--text-tertiary); cursor: help; }
 .admin-snap-timemachine-revision { font-weight: 400; }
 
-/* 이력 상세 패널 */
-.admin-snap-hist-panel {
-  flex: 0 0 320px;
-  align-self: flex-start;
-  position: sticky;
-  top: 16px;
-  background: var(--bg-quaternary);
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-2xl, 16px);
-  overflow: hidden;
-}
-.admin-snap-hist-panel-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--bg-secondary);
-}
-.admin-snap-hist-panel-name { font-family: var(--font-family-body); font-size: 13px; font-weight: 800; color: var(--text-primary); }
-.admin-snap-hist-panel-meta { font-family: var(--font-family-body); font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
-.admin-snap-hist-panel-meta .admin-snap-mono { font-family: var(--font-family-body); }
-.admin-snap-hist-panel-close {
-  border: none; background: transparent; cursor: pointer;
-  color: var(--text-tertiary); font-size: 16px; line-height: 1; padding: 2px 4px;
-  border-radius: 6px;
-  transition: color 0.15s ease, background 0.15s ease;
-}
-.admin-snap-hist-panel-close:hover { color: var(--text-primary); background: var(--bg-secondary); }
-.admin-snap-hist-panel-body { padding: 14px 16px; }
+/* 이력 상세 창 본문 — 틀 · 머리는 RowDrawer 가 그린다 (pivit-work PW-4195) */
 .admin-snap-hist-panel-body .admin-snap-ba-before { color: var(--text-error-primary); }
 .admin-snap-hist-panel-body .admin-snap-ba-after { color: var(--utility-green-600); }
 .admin-snap-hist-reason-label {
@@ -5608,23 +5580,15 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
 /* 표 아래 각주 한 묶음 — 정보 아이콘 + 옅은 줄(PW-3134 · 종전엔 줄마다 선과 큰 빈칸으로 떨어졌다) */
 .admin-snap-footnotes { display: flex; align-items: flex-start; gap: var(--spacing-md); color: var(--text-secondary); min-width: 0; }
 .admin-snap-footnotes > svg { flex-shrink: 0; margin-top: var(--spacing-xxs); }
-/* 조직 스냅샷 › 발령 이력(PW-3134 · framed) — 표 흰 판 하나 · 판 안 스크롤 · 상세 판 폭 고정.
+/* 조직 스냅샷 › 발령 이력(PW-3134 · framed) — 표 흰 판 하나 · 판 안 스크롤.
    구성원 설정 › 발령 이력은 이 클래스가 없어 종전 모양이다. */
 .admin-snap-hist-layout.is-framed { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-xl); align-items: start; }
-.admin-snap-hist-layout.is-framed.is-open { grid-template-columns: minmax(0, 1fr) 360px; }
 .is-framed .admin-snap-hist-toolbar { margin-bottom: 0; flex-wrap: wrap; row-gap: var(--spacing-md); }
 .is-framed .admin-snap-hist-tablebox { min-width: 0; }
 /* 칸 글 한 줄은 «처리 유형»·«처리자»(.admin-snap-hist-clip)·행 끝 링크(.admin-snap-hist-actions)에만 — 대상자 이름을 비롯한 다른 칸은 꺾인다.
    칸 전부를 한 줄로 막으면 상세 창을 연 1280 에서 표가 판보다 넓어져 행 끝 «발효 전 취소 · 상세 ▸»가 잘렸다(pivit-work PW-3002 11-22 되돌림). */
 .is-framed .admin-snap-hist-name { max-width: 200px; }
 .is-framed .admin-snap-hist-outcome { margin-left: var(--spacing-sm); font-weight: 600; }
-.is-framed .admin-snap-hist-panel {
-  position: sticky;
-  top: var(--spacing-xl);
-  border: 0;
-  border-radius: var(--radius-2xl);
-  min-width: 0;
-}
 .is-framed .admin-snap-hist-panel-body .admin-snap-ba-before { color: var(--text-tertiary); text-decoration: line-through; }
 .is-framed .admin-snap-hist-panel-body .admin-snap-ba-after { color: var(--text-primary); font-weight: 600; }
 .is-framed .admin-snap-hist-panel-body .admin-snap-ba-field { white-space: nowrap; }
