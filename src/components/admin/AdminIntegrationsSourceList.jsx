@@ -15,7 +15,7 @@ import { isEnterKey } from '../shared/enterKey.js';
  * - [등록] · 입력칸 Enter → `onCheck(url, items)` 를 부른다. 앱이 `{ item }` 을 주면 목록 끝에 더하고 칸을 비운다.
  *   `{ error }` 면 칸 아래 빨간 글(칸에 틀림 표시). 확인하는 동안 [등록]은 잠기고 «확인 중»이 된다.
  * - [빼기] 는 목록에서만 뺀다 — [저장]을 눌러야 적용된다(정책서 §7).
- * - `sourceList.emptyNotice` 는 0개일 때, `footNotice` 는 늘 칸 맨 아래에 보인다.
+ * - `sourceList.emptyNotice` 는 0개일 때, `footNotice` 는 늘 칸 맨 아래에 보인다(여러 줄이면 배열).
  */
 export default function AdminIntegrationsSourceList({ field, items, onChange, onCheck }) {
   const cfg = field.sourceList ?? {};
@@ -108,7 +108,9 @@ export default function AdminIntegrationsSourceList({ field, items, onChange, on
           </Button>
         </div>
         {error && <FieldError id={errorId}>{error}</FieldError>}
-        {cfg.footNotice && <span className="intg-picker-hint">{cfg.footNotice}</span>}
+        {[cfg.footNotice].flat().filter(Boolean).map((line) => (
+          <span key={line} className="intg-picker-hint">{line}</span>
+        ))}
       </div>
     </FormModal.Field>
   );

@@ -2305,6 +2305,7 @@ export default function MySettingsCanvas({
   const [currentPw, setCurrentPw] = useState('');
   const [newPw, setNewPw] = useState('');
   const [confirmPw, setConfirmPw] = useState('');
+  const [sentPw, setSentPw] = useState(null);
   const pwSavedPrev = useRef(passwordState.saved);
   useEffect(() => {
     if (passwordState.saved && !pwSavedPrev.current) {
@@ -3399,7 +3400,7 @@ export default function MySettingsCanvas({
                   <Field
                     label={labels.security.newPassword}
                     hint={labels.security.newPwHint}
-                    error={newPwError}
+                    error={newPwError || (newPw === sentPw ? passwordState.newPasswordError : null)}
                     errorTestId="pw-policy"
                   >
                     <PasswordInput
@@ -3440,15 +3441,15 @@ export default function MySettingsCanvas({
                   className={`msc-save-btn${passwordState.saved ? ' is-saved' : ''}`}
                   style={{ marginTop: 12, padding: '10px 0', fontSize: 13 }}
                   disabled={!pwReady || passwordState.saving || !!passwordState.lockAction}
-                  onClick={() =>
-                    onChangePassword &&
-                    onChangePassword({
+                  onClick={() => {
+                    setSentPw(newPw);
+                    onChangePassword?.({
                       // 최초 설정에는 보낼 현재 비밀번호가 없다 — 빈 문자열을 보내면
                       // 서버가 "현재 비밀번호가 올바르지 않습니다" 로 거절한다.
                       currentPassword: needsCurrentPw ? currentPw : undefined,
                       newPassword: newPw,
-                    })
-                  }
+                    });
+                  }}
                   data-testid="pw-save-btn"
                 >
                   {passwordState.saving
