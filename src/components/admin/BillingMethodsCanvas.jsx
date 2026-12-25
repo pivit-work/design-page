@@ -378,7 +378,8 @@ export default function BillingMethodsCanvas({
                 <div style={ROW_NAME_STYLE}>{regularMethod.label}</div>
                 <div style={ROW_HINT_STYLE}>{[regularMethod.nextBillingLabel, regularMethod.desc].filter(Boolean).join(' · ')}</div>
               </div>
-              {canEdit && (
+              {/* 월간 전환을 예약한 송금 회사는 바꿀 방법이 없어 버튼 없이 안내만 (pivit-work PW-4203 · methods 정책 §2) */}
+              {canEdit && regularMethod.onChange && (
                 <div style={ROW_ACTIONS_STYLE}>
                   <Btn kind="secondary" size="sm" onClick={regularMethod.onChange}
                     data-testid="billing-methods-regular-change">

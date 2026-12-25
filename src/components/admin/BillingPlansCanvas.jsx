@@ -1624,6 +1624,11 @@ export default function BillingPlansCanvas({
     && confirmKind && confirmKind !== 'change' && labels.confirmReservedCancel
     ? <span data-testid="billing-plans-confirm-reserved-cancel" style={WARN_TEXT}>{labels.confirmReservedCancel(reservedInterval)}</span>
     : null;
+  // 앱이 만든 덧붙임 — 송금 연간 회사가 월간으로 바꾸면 «다음 청구일부터 등록된 카드로 …» 한 줄, 등록된 카드가 없으면 확인 버튼 글자도
+  // [카드 등록하고 월간으로 바꾸기] (pivit-work PW-4203 · plans 정책 §4 «확인 창의 주기 안내»). 주기를 바꾸지 않거나 Free 로 내리면 없다.
+  const switchTarget = confirmTarget && switchedInterval && !isFreeTarget ? confirmTarget.code : null;
+  const intervalSwitchNote = switchTarget ? labels.confirmIntervalSwitchNote?.(switchTarget, switchedInterval) ?? null : null;
+  const intervalSwitchCta = switchTarget ? labels.confirmIntervalSwitchCta?.(switchTarget, switchedInterval) ?? null : null;
   const downgradeBody = isFreeTarget && labels.confirmDowngradeFreeBody
     ? labels.confirmDowngradeFreeBody
     : typeof labels.confirmDowngradeBody === 'function'
@@ -2156,6 +2161,7 @@ export default function BillingPlansCanvas({
                     ? labels.confirmBusyCta
                     : confirmFailed
                       ? labels.confirmRetryCta
+                      : intervalSwitchCta ? intervalSwitchCta
                       : confirmKind === 'upgrade'
                         ? labels.confirmUpgradeCta
                         : confirmKind === 'same'
@@ -2174,6 +2180,7 @@ export default function BillingPlansCanvas({
                     ...upgradeNotes,
                     // 주기 안내 — 상위 창에도 붙인다(pivit-work PW-3509 · plans §4 «확인 창의 주기 안내»)
                     switchedInterval && labels.confirmIntervalSwitch ? labels.confirmIntervalSwitch(switchedInterval) : null,
+                    intervalSwitchNote,
                     reservedCancelNote,
                   ]
                   : confirmKind === 'same'
@@ -2181,6 +2188,7 @@ export default function BillingPlansCanvas({
                       labels.confirmSameBody(confirmTarget.label, lostFeatureText),
                       limitedOneOnOneNote,
                       switchedInterval && labels.confirmIntervalSwitch ? labels.confirmIntervalSwitch(switchedInterval) : null,
+                      intervalSwitchNote,
                       // 사 둔 패키지는 세 기능이 든 요금제로 바꾸는 날 끝난다 — 같은 값(목표 → 워크)도 서버가 끝낸다(정책서 §2-B «→ Work 확인 창» · 시안 confirmAddonEnd)
                       ownedAddon && confirmTarget.includesOps ? labels.confirmUpgradeAddonEndsNote(labels.addonName, confirmTarget.label) : null,
                       bundlePlan ? labels.confirmSameBothHint(bundlePlan.label) : null,
@@ -2188,6 +2196,7 @@ export default function BillingPlansCanvas({
                     ]
                     : [
                       isDowngrade ? downgradeBody : labels.confirmChangeBody,
+                      intervalSwitchNote,
                       // 목표 + 워크 · Pro → 워크 패키지로 내리는 창에도 같은 1on1 한 줄(pivit-work PW-3260 · plans §2-D «버튼 — 하위» 2026-12-09).
                       // Free 로 내리는 창은 따로 «Free 다운그레이드» 본문이라 그대로 둔다.
                       isDowngrade && !isFreeTarget ? limitedOneOnOneNote : null,
