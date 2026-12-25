@@ -1,16 +1,15 @@
 import Button from '../shared/Button.jsx';
 import { FieldError } from '../shared/FormField.jsx';
-import { KeyboardGlyph, MicGlyph } from '../shared/lineIcons.jsx';
+import { HeyPvBackGlyph, KeyboardGlyph, MicGlyph } from '../shared/lineIcons.jsx';
 import HeyPvChat from './HeyPvChat.jsx';
 import HeyPvShortcuts from './HeyPvShortcuts.jsx';
 
 /**
  * 대표 앱 Hey, PV 웹앱(pivit-work PW-3428 · 기획 `V. CEO-비서/` · 시연판 `ceo-assistant-prototype.html`).
  *
- * 피빗 웹과 다른 **어두운 단일 테마의 별도 휴대폰 앱**이다(spec §0). 디자이너 원본이 아직 없어
- * 기획 시연판 첫 화면의 배치 · 크기를 따랐고(.wm · .greet · .bigmic · .pull · .pvby), 색은 어두운 테마 토큰만 쓴다
- * — 앱이 문서에 `data-theme="dark"` 를 건 동안 피빗 토큰(`--bg-primary` 등)이 어두운 값이 된다.
- * design-review 대상(개발이 먼저 만든 화면).
+ * 피빗 웹과 다른 **밝은 단일 테마의 별도 휴대폰 앱**이다(spec CA45 · PW-4253). 디자이너 원본이 아직 없어
+ * 기획 시연판 첫 화면의 배치 · 크기를 따랐고(.pc · .wm · .greet · .bigmic · .pull · .pvby), 모양은 `heypv.css` 한 곳에 있다.
+ * 색은 밝은 테마 토큰이라 앱이 문서에서 `data-theme="dark"` 를 떼어 둔다. design-review 대상(개발이 먼저 만든 화면).
  *
  * 화면 갈래(`view`):
  *   loading · failed(불러오기 실패 → [다시 시도]) · notCeo(대표가 아님) · notContracted(계약에 없음 · 끝남 · 동의 전)
@@ -58,35 +57,6 @@ const HEY_PV_DEFAULT_LABELS = {
   settingsRetry: '다시 불러오기',
 };
 
-const FRAME = {
-  minHeight: '100dvh',
-  maxWidth: 480,
-  margin: '0 auto',
-  display: 'flex',
-  flexDirection: 'column',
-  background: 'var(--bg-primary)',
-  color: 'var(--text-primary)',
-  position: 'relative',
-  overflowX: 'hidden',
-};
-
-const CENTER = {
-  margin: 'auto',
-  padding: '0 var(--spacing-4xl)',
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  textAlign: 'center',
-};
-
-const SUB_TEXT = {
-  margin: 0,
-  fontSize: 'var(--font-size-text-sm)',
-  lineHeight: 1.55,
-  color: 'var(--text-secondary)',
-  wordBreak: 'keep-all',
-};
-
 function LockIcon() {
   return (
     <svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -108,36 +78,22 @@ function GearIcon() {
 /** 열 수 없을 때의 한 화면 — 자물쇠 · 제목 · 설명 · 버튼 하나(home.policy §6). */
 function Locked({ testId, title, sub, actionLabel, onAction, pending = false, secondaryLabel = null, onSecondary = () => {}, secondaryPending = false, error = null }) {
   return (
-    <div data-testid={testId} style={CENTER}>
-      <div
-        style={{
-          width: 80,
-          height: 80,
-          borderRadius: 18,
-          border: '1px solid var(--border-secondary)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          color: 'var(--text-secondary)',
-          marginBottom: 'var(--spacing-3xl)',
-        }}
-      >
+    <div data-testid={testId} className="hpv-center">
+      <div className="hpv-lockicon">
         <LockIcon />
       </div>
-      <h1 style={{ margin: 0, fontSize: 'var(--font-size-text-lg)', fontWeight: 700, lineHeight: 1.45, wordBreak: 'keep-all' }}>
-        {title}
-      </h1>
-      {sub && <p style={{ ...SUB_TEXT, marginTop: 'var(--spacing-md)' }}>{sub}</p>}
-      <div style={{ marginTop: 'var(--spacing-4xl)' }}>
+      <h1>{title}</h1>
+      {sub && <p className="hpv-sub">{sub}</p>}
+      <div className="hpv-act">
         <Button variant="primary" pending={pending} onClick={onAction}>{actionLabel}</Button>
       </div>
       {secondaryLabel && (
-        <div style={{ marginTop: 'var(--spacing-md)' }}>
+        <div>
           <Button variant="ghost" pending={secondaryPending} onClick={onSecondary}>{secondaryLabel}</Button>
         </div>
       )}
       {error && (
-        <div style={{ marginTop: 'var(--spacing-md)' }}>
+        <div>
           <FieldError data-testid="heypv-locked-error">{error}</FieldError>
         </div>
       )}
@@ -148,84 +104,55 @@ function Locked({ testId, title, sub, actionLabel, onAction, pending = false, se
 function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon, onOpenSettings, onSpeak, onOpenType, onOpenShortcuts, firstLookNote, offlineNote }) {
   return (
     <>
-      <header
-        style={{
-          display: 'grid',
-          gridTemplateColumns: '44px 1fr 44px',
-          alignItems: 'center',
-          padding: 'var(--spacing-lg) var(--spacing-lg) 0',
-          minHeight: 56,
-        }}
-      >
+      <header className="hpv-bar">
         <span />
-        <div data-testid="heypv-logo" style={{ display: 'flex', justifyContent: 'center', minWidth: 0 }}>
-          {logoSrc ? (
-            // 회사 로고를 흰 단색으로(home.policy §2) · 높이 24 · 최대 너비 132(E1)
-            <img src={logoSrc} alt={companyName} style={{ display: 'block', height: 24, maxWidth: 132, objectFit: 'contain', filter: 'brightness(0) invert(1)' }} />
-          ) : (
-            <span style={{ fontSize: 'var(--font-size-text-md)', fontWeight: 700, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {companyName}
-            </span>
-          )}
+        <div data-testid="heypv-logo" className="hpv-logo">
+          {/* 회사 로고는 올린 그림의 색 그대로(home.policy §2) · 높이 24 · 최대 너비 132(E1) */}
+          {logoSrc ? <img src={logoSrc} alt={companyName} /> : <span>{companyName}</span>}
         </div>
-        <Button variant="ghost" aria-label={labels.settings} onClick={onOpenSettings}>
-          <GearIcon />
-        </Button>
+        <span className="hpv-bar-side">
+          <Button variant="ghost" className="hpv-ic" aria-label={labels.settings} onClick={onOpenSettings}>
+            <GearIcon />
+          </Button>
+        </span>
       </header>
       {/* 연결 없음 — 맨 위에 한 줄(home.policy §4 · 대화 화면과 같은 문구 · PW-4075) */}
-      {offlineNote && (
-        <p role="alert" data-testid="heypv-home-offline" style={{ ...SUB_TEXT, margin: 0, padding: 'var(--spacing-sm) var(--spacing-xl)', textAlign: 'center', borderBottom: '1px solid var(--border-secondary)' }}>
-          {offlineNote}
-        </p>
-      )}
+      {offlineNote && <p role="alert" data-testid="heypv-home-offline" className="hpv-sub hpv-note has-line">{offlineNote}</p>}
 
-      <main style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', padding: '0 var(--spacing-3xl)' }}>
-        <h1 style={{ margin: '0 0 var(--spacing-lg)', fontSize: 'clamp(38px, 12vw, 53px)', lineHeight: 1.04, letterSpacing: '-0.04em', whiteSpace: 'nowrap' }}>
-          <span style={{ fontWeight: 300 }}>{labels.wordHey}</span> <span style={{ fontWeight: 800 }}>{labels.wordPv}</span>
-        </h1>
-        <p style={{ ...SUB_TEXT, fontSize: 'var(--font-size-text-md)', fontWeight: 500 }}>
-          {greeting}
-          <span style={{ display: 'block', fontSize: 'var(--font-size-text-sm)', fontWeight: 400 }}>{labels.askAnything}</span>
-        </p>
-        <div style={{ marginTop: 'var(--spacing-3xl)' }}>
-          <Button variant="primary" onClick={onSpeak}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-md)' }}>
-              <MicGlyph size={18} strokeWidth={2.4} />
-              {labels.speak}
-            </span>
-          </Button>
+      <main className="hpv-home">
+        <div data-testid="heypv-namecard" className="hpv-namecard">
+          <h1 className="hpv-word"><span>{labels.wordHey}</span> <span>{labels.wordPv}</span></h1>
+          <p className="hpv-greet">
+            {greeting}
+            <span>{labels.askAnything}</span>
+          </p>
         </div>
-        <p style={{ ...SUB_TEXT, marginTop: 'var(--spacing-lg)' }}>{labels.hint}</p>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)', marginTop: 'var(--spacing-md)' }}>
+        <Button variant="primary" className="hpv-bigmic" onClick={onSpeak}>
+          <MicGlyph size={18} strokeWidth={2.4} />
+          {labels.speak}
+        </Button>
+        <p className="hpv-sub hpv-hint">{labels.hint}</p>
+        <div className="hpv-home-row">
           <Button variant="ghost" onClick={onOpenType}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-sm)' }}>
-              <KeyboardGlyph width={20} height={16} strokeWidth={1.8} />
-              {labels.typeInstead}
-            </span>
+            <KeyboardGlyph width={20} height={16} strokeWidth={1.8} />
+            {labels.typeInstead}
           </Button>
-          <span aria-hidden="true" style={{ width: 1, height: 14, background: 'var(--border-secondary)' }} />
+          <i aria-hidden="true" />
           <Button variant="ghost" onClick={onComingSoon}>{labels.modeShort}</Button>
         </div>
-        {comingSoon && (
-          <p role="status" data-testid="heypv-coming-soon" style={{ ...SUB_TEXT, marginTop: 'var(--spacing-xl)' }}>
-            {labels.comingSoon}
-          </p>
-        )}
+        {comingSoon && <p role="status" data-testid="heypv-coming-soon" className="hpv-sub hpv-soon">{labels.comingSoon}</p>}
       </main>
 
-      <footer style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--spacing-sm)', padding: 'var(--spacing-lg) 0 var(--spacing-xl)' }}>
-        <span aria-hidden="true" style={{ display: 'flex', gap: 'var(--spacing-sm)' }}>
-          <i style={{ width: 6, height: 6, borderRadius: 3, background: 'var(--text-primary)' }} />
-          <i style={{ width: 6, height: 6, borderRadius: 3, background: 'var(--border-secondary)' }} />
-        </span>
+      <footer className="hpv-foot">
+        <span aria-hidden="true" className="hpv-dots"><i /><i /></span>
         {/* 맨 아래 줄 — «옆으로 밀면 단축 화면 › · 먼저 보실 것 N가지»(home.policy §2 · 0가지 · 실패면 뒤를 그리지 않는다 · PW-4075) */}
-        <Button variant="ghost" data-testid="heypv-open-shortcuts" onClick={onOpenShortcuts}>
+        <Button variant="ghost" className="hpv-pull" data-testid="heypv-open-shortcuts" onClick={onOpenShortcuts}>
           {firstLookNote ? `${labels.swipeToShortcuts} · ${firstLookNote}` : labels.swipeToShortcuts}
         </Button>
-        <span data-testid="heypv-powered-by" style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-sm)', fontSize: 'var(--font-size-text-xs)', color: 'var(--text-secondary)' }}>
+        <span data-testid="heypv-powered-by" className="hpv-powered">
           {labels.poweredBy}
-          {/* 확정 PALBIT 로고 흰색(PW-3859 brand/palbit · David 2026-12-14) */}
-          <img src="/brand/palbit/logo-white.png" alt={labels.palbit} style={{ display: 'block', height: 15, width: 'auto', opacity: 0.62 }} />
+          {/* 확정 PALBIT 로고 검정(PW-3859 brand/palbit · home.policy v0.14) */}
+          <img src="/brand/palbit/logo-black.png" alt={labels.palbit} />
         </span>
       </footer>
     </>
@@ -233,64 +160,51 @@ function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon
 }
 
 function Settings({ labels, userRow, priceRow, priceSub, viewLog, onCloseSettings, onRetrySettings }) {
-  const rows = [
-    { section: labels.userSection, title: userRow, testId: 'heypv-settings-user' },
-    { section: labels.priceSection, title: priceRow, sub: priceSub, testId: 'heypv-settings-price' },
-  ];
   return (
     <>
-      <header style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)', padding: 'var(--spacing-lg) var(--spacing-md) 0', minHeight: 56 }}>
-        <Button variant="ghost" aria-label={labels.settingsBack} onClick={onCloseSettings}>
-          <span aria-hidden="true">‹</span>
+      <header className="hpv-bar">
+        <Button variant="ghost" className="hpv-ic" aria-label={labels.settingsBack} onClick={onCloseSettings}>
+          <HeyPvBackGlyph />
         </Button>
-        <h1 style={{ margin: 0, fontSize: 'var(--font-size-text-md)', fontWeight: 700 }}>{labels.settingsTitle}</h1>
+        <h1>{labels.settingsTitle}</h1>
+        <span />
       </header>
-      <main style={{ padding: 'var(--spacing-md) var(--spacing-2xl) var(--spacing-4xl)' }}>
+      <main className="hpv-set">
         {viewLog && viewLog.state === 'failed' && (
-          <div role="alert" data-testid="heypv-settings-failed" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--spacing-md)', marginTop: 'var(--spacing-md)', padding: 'var(--spacing-md) var(--spacing-xl)', borderRadius: 12, border: '1px solid var(--border-secondary)', background: 'var(--bg-secondary)' }}>
-            <span style={{ fontSize: 'var(--font-size-text-md)', fontWeight: 600, wordBreak: 'keep-all' }}>{labels.settingsFailed}</span>
+          <div role="alert" data-testid="heypv-settings-failed" className="hpv-alert is-card">
+            <span>{labels.settingsFailed}</span>
             <Button variant="secondary" size="sm" onClick={onRetrySettings}>{labels.settingsRetry}</Button>
           </div>
         )}
-        {rows.map((row) => (
-          <section key={row.testId} style={{ marginTop: 'var(--spacing-2xl)' }}>
-            <h2 style={{ margin: '0 0 var(--spacing-md)', fontSize: 'var(--font-size-text-sm)', fontWeight: 600, color: 'var(--text-secondary)' }}>
-              {row.section}
-            </h2>
-            <div
-              data-testid={row.testId}
-              style={{ padding: 'var(--spacing-lg) var(--spacing-xl)', borderRadius: 12, border: '1px solid var(--border-secondary)', background: 'var(--bg-secondary)' }}
-            >
-              <div style={{ fontSize: 'var(--font-size-text-md)', fontWeight: 600, lineHeight: 1.5, wordBreak: 'keep-all' }}>{row.title}</div>
-              {row.sub && <div style={{ ...SUB_TEXT, marginTop: 'var(--spacing-xxs)' }}>{row.sub}</div>}
+        <div className="hpv-card">
+          <section className="hpv-sec">
+            <h2>{labels.userSection}</h2>
+            <div data-testid="heypv-settings-user" className="hpv-line">{userRow}</div>
+          </section>
+          <section className="hpv-sec">
+            <h2>{labels.priceSection}</h2>
+            <div data-testid="heypv-settings-price">
+              <div className="hpv-line">{priceRow}</div>
+              {priceSub && <div className="hpv-sub">{priceSub}</div>}
             </div>
           </section>
-        ))}
-        {viewLog && (
-          <section style={{ marginTop: 'var(--spacing-2xl)' }}>
-            <h2 style={{ margin: '0 0 var(--spacing-md)', fontSize: 'var(--font-size-text-sm)', fontWeight: 600, color: 'var(--text-secondary)' }}>
-              {labels.viewLogSection}
-            </h2>
-            <div
-              data-testid="heypv-settings-viewlog"
-              style={{ padding: 'var(--spacing-md) var(--spacing-xl)', borderRadius: 12, border: '1px solid var(--border-secondary)', background: 'var(--bg-secondary)' }}
-            >
-              {viewLog.state === 'loading' ? (
-                <div role="status" aria-busy="true" style={{ height: 14, margin: 'var(--spacing-xs) 0', borderRadius: 4, background: 'var(--border-secondary)' }} />
-              ) : viewLog.state === 'failed' ? (
-                <div aria-hidden="true" style={{ height: 14, margin: 'var(--spacing-xs) 0', borderRadius: 4, background: 'var(--border-secondary)' }} />
-              ) : viewLog.rows.length === 0 ? (
-                <div style={{ ...SUB_TEXT, padding: 'var(--spacing-xs) 0' }}>{labels.viewLogEmpty}</div>
-              ) : (
-                viewLog.rows.map((r) => (
-                  <div key={r.id} data-testid="heypv-viewlog-row" style={{ padding: 'var(--spacing-xs) 0', fontSize: 'var(--font-size-text-md)', lineHeight: 1.5, wordBreak: 'keep-all' }}>
-                    {r.text}
-                  </div>
-                ))
-              )}
-            </div>
-          </section>
-        )}
+          {viewLog && (
+            <section className="hpv-sec">
+              <h2>{labels.viewLogSection}</h2>
+              <div data-testid="heypv-settings-viewlog">
+                {viewLog.state === 'loading' ? (
+                  <div role="status" aria-busy="true" className="hpv-skel" />
+                ) : viewLog.state === 'failed' ? (
+                  <div aria-hidden="true" className="hpv-skel" />
+                ) : viewLog.rows.length === 0 ? (
+                  <div className="hpv-sub">{labels.viewLogEmpty}</div>
+                ) : (
+                  viewLog.rows.map((r) => <div key={r.id} data-testid="heypv-viewlog-row" className="hpv-line">{r.text}</div>)
+                )}
+              </div>
+            </section>
+          )}
+        </div>
       </main>
     </>
   );
@@ -336,13 +250,11 @@ export default function HeyPvCanvas({
       {...(view === 'home' ? gesture : {})}
       // 딸깍은 누름이 확정될 때(click) — 손가락이 닿자마자 내면 밀기도 딸깍이 났다. 민 직후 누름은 앱의 막기(capture)가 여기까지 오지 않게 한다
       onClick={onPress ? (e) => { if (e.target instanceof Element && e.target.closest('button')) onPress(); } : undefined}
-      // 첫 화면은 세로 넘김만 브라우저에 맡기고 가로 밀기는 앱이 받는다(home.policy §3 · E4)
-      style={view === 'chat' ? { ...FRAME, height: '100dvh' } : view === 'home' ? { ...FRAME, touchAction: 'pan-y' } : FRAME}
+      // 첫 화면은 세로 넘김만 브라우저에 맡기고 가로 밀기는 앱이 받는다(home.policy §3 · E4 — `.is-home`)
+      className={`hpv hpv-frame${view === 'chat' ? ' is-fixed' : view === 'home' ? ' is-home' : ''}`}
     >
-      {/* 버튼을 길게 눌러도 글자 선택 · 휴대폰 메뉴 없이 그냥 누름(home.policy §5) — 답 글은 그대로 고를 수 있다 */}
-      {(view === 'home' || view === 'chat') && <style>{'[data-testid="heypv-app"] button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}'}</style>}
       {view === 'loading' && (
-        <div role="status" style={{ ...CENTER, ...SUB_TEXT }}>{labels.loading}</div>
+        <div role="status" className="hpv-center hpv-sub">{labels.loading}</div>
       )}
       {view === 'failed' && (
         <Locked testId="heypv-failed" title={labels.failedTitle} sub={labels.failedSub} actionLabel={labels.retry} onAction={onRetry} />
@@ -363,7 +275,7 @@ export default function HeyPvCanvas({
         <Locked testId="heypv-enroll-unsupported" title={labels.enrollTitle} sub={labels.enrollUnsupported} actionLabel={labels.logout} onAction={onLogout} pending={logoutPending} error={logoutError} />
       )}
       {view === 'appOnly' && (
-        <p data-testid="heypv-app-only" style={{ ...SUB_TEXT, margin: 'auto', padding: '0 var(--spacing-4xl)', textAlign: 'center', color: 'var(--text-primary)', fontSize: 'var(--font-size-text-md)' }}>{labels.appOnly}</p>
+        <p data-testid="heypv-app-only" className="hpv-center hpv-only">{labels.appOnly}</p>
       )}
       {view === 'home' && (
         <Home
@@ -386,7 +298,7 @@ export default function HeyPvCanvas({
         <>
           <HeyPvChat {...chat} />
           {comingSoon && (
-            <p role="status" data-testid="heypv-coming-soon" style={{ ...SUB_TEXT, padding: '0 var(--spacing-xl) var(--spacing-lg)', textAlign: 'center' }}>
+            <p role="status" data-testid="heypv-coming-soon" className="hpv-sub hpv-note">
               {labels.comingSoon}
             </p>
           )}

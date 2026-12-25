@@ -13,6 +13,7 @@
 @import './shared-text.css';
 @import './stack.css';
 @import './frames.css';
+@import './heypv.css';
 
 :root {
   /* 작은 녹음 위젯이 가리는 높이 — 위젯이 떠 있는 동안 호스트가 덮어쓴다 (PW-4048) */

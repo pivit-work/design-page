@@ -74,6 +74,7 @@
     "./styles/datepicker.css": "./src/datepicker.css",
     "./styles/tokens.css": "./src/tokens.css",
     "./styles/tokens-dark.css": "./src/tokens-dark.css",
+    "./styles/heypv.css": "./src/heypv.css",
     "./styles/index.css": "./src/index.css"
   },
   "scripts": {
