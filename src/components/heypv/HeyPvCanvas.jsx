@@ -177,16 +177,14 @@ function Settings({ labels, userRow, priceRow, priceSub, viewLog, onCloseSetting
             <Button variant="secondary" size="sm" onClick={onRetrySettings}>{labels.settingsRetry}</Button>
           </div>
         )}
-        {textSize && (
-          <div className="hpv-card">
+        <div className="hpv-card">
+          {textSize && (
             <section data-testid="heypv-settings-text-size" className="hpv-sec">
               <h2>{textSize.labels?.title}</h2>
               <HeyPvTextSizeOptions value={textSize.value} labels={textSize.labels} onPick={textSize.onPick} />
               <p className="hpv-sub hpv-say">{textSize.labels?.say}</p>
             </section>
-          </div>
-        )}
-        <div className="hpv-card">
+          )}
           <section className="hpv-sec">
             <h2>{labels.userSection}</h2>
             <div data-testid="heypv-settings-user" className="hpv-line">{userRow}</div>
