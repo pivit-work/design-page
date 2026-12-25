@@ -156,6 +156,8 @@ export default function MemberOneOnOneView({
   generateLocked = false,
   /** «AI 요약» 칸(앱이 `AiSummarySection` 으로 그려 넘긴다) — AI 보고서 위. */
   aiSummary = null,
+  /** 진행 화면의 «준비 요약» 칸(앱이 `AiSummarySection` 으로 그려 넘긴다) — 이전 액션아이템 위 (pivit-work PW-4188). */
+  prepSummary = null,
   widget = null,
   /** 「‹ 목록으로」(Figma 17733:20287) — 넘기면 카드 위에 그린다. 진행 중에도 지난 회차 목록으로 갈 수 있게
    *  하고, 목록은 진행 중인 회차를 맨 위에 「현재 진행 중」으로 둔다(`OneOnOnePastSessionList.current`). */
@@ -383,6 +385,8 @@ export default function MemberOneOnOneView({
             )}
 
             {reportFeedback}
+
+            {prepSummary}
 
             {/* 이전 액션아이템 점검 (Figma 17416:28473) */}
             <div className="ono-start-section" data-testid="ono-my-prev-actions">
