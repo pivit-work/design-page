@@ -2558,7 +2558,7 @@ function AppointmentHistoryView({
             testId="snap-hist-detail"
           >
             <HistoryDetailBody framed={framed}>
-              {cancelError && <div className="admin-snap-warnbox" role="alert">{cancelError}</div>}
+              {cancelError && <div className="admin-snap-warnbox" role="alert" ref={showInView}>{cancelError}</div>}
               {selected.members ? (
                 /* 대량 발령 묶음 — 사람마다 이름 + 변경 전/후 (§4 «전체 N명») */
                 selected.members.map((m) => (
@@ -2668,6 +2668,8 @@ function AppointmentHistoryView({
     </div>
   );
 }
+
+const showInView = (el) => el?.scrollIntoView?.({ block: 'nearest' });
 
 /**
  * 구조 개정 목록 (§4 「구조 개정」 필터 · PW-1422) — 행 = 개정 번호 · 저장 시각 · 저장한 사람 ·
