@@ -358,6 +358,8 @@ export default function BillingDepositCanvas({
    * `{ state, kind, prepay, planName, total, subtotal, vat, receivedAmount, remainingAmount, receivedAtLabel, dueLabel,
    *    account:{bank,accountNo,holder}, senderNames:{companyName,alias}, summary, periodLabel, renewalDateLabel,
    *    lockDateLabel, cardPayable, recipientEmail, taxInvoices:[{id,kind,status,issuedDateLabel,documentUrl,approvalNo}], feedDelayed }`
+   * `contract` — 운영자가 낸 계약 고객사 청구서(pivit-work PW-4219). 문장은 앱이 다 만들어 넘긴다.
+   *   `{ topNote, notes, periodLabel, checkingBody, confirmedSummary, expiredLines }`. [입금 대기 취소] · [청구서 다시 받기] 대신 [고객지원 문의].
    */
   deposit = null,
   /** 환불 받을 계좌 `{ mode:'new'|'edit', amount, bankOptions:[{value,label}], bankName, holder, currentBankLabel, currentLast4 }` */
@@ -482,7 +484,7 @@ export default function BillingDepositCanvas({
           <Stack gap="md">
             <div>{badgeEl}</div>
             <div style={TITLE_STYLE}>{L.checkingTitle}</div>
-            <NoticeLines lines={[L.checkingBody, L.checkingHint]} />
+            <NoticeLines lines={[deposit.contract?.checkingBody ?? L.checkingBody, L.checkingHint]} />
             <div style={ACTIONS_STYLE}>
               <Button variant="primary" size="sm" onClick={onViewDeposit}>{L.viewDeposit}</Button>
               <Button variant="secondary" size="sm" onClick={onSupport}>{L.support}</Button>
@@ -525,7 +527,7 @@ export default function BillingDepositCanvas({
             <span style={CONFIRMED_MARK_STYLE} aria-hidden="true"><CheckGlyph size={28} /></span>
             {badgeEl}
             <div style={TITLE_STYLE}>{L.confirmedTitle}</div>
-            <NoticeLines lines={[L.confirmedSummary(deposit.summary), L.confirmedTax(deposit.recipientEmail)]} />
+            <NoticeLines lines={[deposit.contract?.confirmedSummary ?? L.confirmedSummary(deposit.summary), L.confirmedTax(deposit.recipientEmail)]} />
             <TaxInvoiceLines deposit={deposit} L={L} onOpenTaxInvoice={onOpenTaxInvoice} onCopyApproval={onCopyApproval} />
             <div style={{ ...ACTIONS_STYLE, justifyContent: 'center' }}>
               <Button variant="primary" size="sm" onClick={onGoOverview}>{L.goOverview}</Button>
@@ -545,9 +547,12 @@ export default function BillingDepositCanvas({
           <Stack gap="md">
             <div>{badgeEl}</div>
             <div style={TITLE_STYLE}>{L.expiredTitle}</div>
-            <NoticeLines lines={[deposit.prepay ? L.expiredBodyPrepay : L.expiredBody, L.expiredRefundNote]} />
+            <NoticeLines lines={[...(deposit.contract?.expiredLines ?? [deposit.prepay ? L.expiredBodyPrepay : L.expiredBody]), L.expiredRefundNote]} />
             <div style={ACTIONS_STYLE}>
-              {!readOnly && (
+              {deposit.contract && (
+                <Button variant="primary" size="sm" onClick={onSupport} data-testid="deposit-contract-support">{L.support}</Button>
+              )}
+              {!readOnly && !deposit.contract && (
                 <Button variant="primary" size="sm" onClick={onReissueInvoice} disabled={!!busy.reissue}
                   data-testid="deposit-reissue">
                   {busy.reissue ? L.reissuing : L.reissueInvoice}
@@ -597,7 +602,8 @@ export default function BillingDepositCanvas({
   const amountLabel = partial
     ? L.amountLabelPartial(deposit.receivedAmount)
     : renewal || seatAdd || renewalDiff ? L.amountLabelRenewal : L.amountLabel;
-  const notes = partial
+  const contract = deposit.contract ?? null;
+  const notes = contract?.notes ?? (partial
     ? renewalDiff
       ? [L.notes.renewalDiffPartial, L.notes.renewalDiffDue]
       : [annualSeats ? L.notes.annualSeatsPartial(deposit.seatsAdded) : L.notes.partialStarts(deposit.planName), L.notes.partialExpires]
@@ -613,7 +619,7 @@ export default function BillingDepositCanvas({
         ? [L.notes.autoMatch, L.notes.seatAddTax, L.notes.renewalDiffDue]
         : deposit.prepay
           ? [L.notes.autoMatch, L.notes.split, L.notes.starts(deposit.planName), L.notes.expiresPrepay]
-          : [L.notes.autoMatch, L.notes.split, L.notes.starts(deposit.planName), L.notes.noCashReceipt, L.notes.expiresNoDebt];
+          : [L.notes.autoMatch, L.notes.split, L.notes.starts(deposit.planName), L.notes.noCashReceipt, L.notes.expiresNoDebt]);
 
   return (
     <BillingPage width={BILLING_PAGE_WIDTH.checkout} testId={`${testId}-awaiting`}>
@@ -631,6 +637,9 @@ export default function BillingDepositCanvas({
       {renewal && !partial && !deposit.lockDateLabel && (
         <BillingNotice tone="warn" icon={<AlertTriangleGlyph size={16} />} testId="deposit-renewal-warn"
           title={L.renewalWarnTitle(deposit.renewalDateLabel)} lines={[L.renewalWarnBody]} />
+      )}
+      {contract?.topNote?.length > 0 && (
+        <BillingNotice tone="warn" icon={<AlertTriangleGlyph size={16} />} testId="deposit-contract-start" title={contract.topNote[0]} lines={contract.topNote.slice(1)} />
       )}
       <Panel>
         <Stack gap="lg">
@@ -665,7 +674,9 @@ export default function BillingDepositCanvas({
               )}
             />
             {!partial && deposit.summary && <Row label={L.rowSummary} value={deposit.summary} />}
-            {!partial && firstLike && deposit.kind === 'initial' && <Row label={L.rowStarts} value={L.startsValue} />}
+            {!partial && firstLike && deposit.kind === 'initial' && (contract?.periodLabel
+              ? <Row label={L.rowPeriod} value={contract.periodLabel} testId="deposit-contract-period" />
+              : <Row label={L.rowStarts} value={L.startsValue} />)}
             {!partial && renewal && deposit.periodLabel && <Row label={L.rowPeriod} value={deposit.periodLabel} />}
             {!partial && deposit.kind === 'initial' && deposit.subtotal != null && (
               <>
@@ -686,13 +697,18 @@ export default function BillingDepositCanvas({
           {deposit.prepay && issuedTax && (
             <TaxInvoiceLines deposit={deposit} L={L} onOpenTaxInvoice={onOpenTaxInvoice} onCopyApproval={onCopyApproval} />
           )}
-          {!readOnly && (
+          {(!readOnly || contract) && (
             <div style={ACTIONS_STYLE}>
-              <Button variant="primary" size="sm" onClick={onCheck} disabled={!!busy.check}
-                data-testid="deposit-check">
-                {busy.check ? L.checking : L.checkDeposit}
-              </Button>
-              {firstLike && (
+              {!readOnly && (
+                <Button variant="primary" size="sm" onClick={onCheck} disabled={!!busy.check}
+                  data-testid="deposit-check">
+                  {busy.check ? L.checking : L.checkDeposit}
+                </Button>
+              )}
+              {contract && (
+                <Button variant="secondary" size="sm" onClick={onSupport} data-testid="deposit-contract-support">{L.support}</Button>
+              )}
+              {firstLike && !contract && (
                 <Button variant="secondary" size="sm" onClick={() => setConfirmCancel(true)} data-testid="deposit-cancel-open">
                   {L.cancelWaiting}
                 </Button>

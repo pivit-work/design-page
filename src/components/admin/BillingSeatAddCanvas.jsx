@@ -192,6 +192,11 @@ export default function BillingSeatAddCanvas({
   loadFailReason = '',
   /** 지금은 좌석을 추가할 수 없는 때(갱신일이 지났고 입금 전)의 까닭 — 판 대신 안내 한 줄. 고장이 아니라 [다시 불러오기]가 없다 (pivit-work PW-4175). */
   closedReason = '',
+  /**
+   * 입금을 기다리는 계약 청구서가 있어 따로 추가할 수 없다 (pivit-work PW-4219) — 지금 상태 한 줄과 안내만 그린다.
+   * `{ statusLine, note, supportLabel, onSupport, viewLabel, onViewDeposit }`
+   */
+  hold = null,
   labels: providedLabels,
 }) {
   const labels = { ...DEFAULT_LABELS, ...(providedLabels || {}) };
@@ -225,7 +230,20 @@ export default function BillingSeatAddCanvas({
        {labels.backToOverview}</button>
       <BillingPageHead title={labels.pageTitle} />
 
-      {closedReason && !quote ? (
+      {hold ? (
+        <>
+          <Panel>
+            <div data-testid="billing-seat-add-status" style={STATUS_LINE_STYLE}>{hold.statusLine}</div>
+          </Panel>
+          <BillingNotice tone="info" icon={<InfoGlyph size={16} />} testId="billing-seat-add-hold" role="status" title={hold.note}
+            actions={(
+              <>
+                <Button variant="secondary" size="sm" onClick={hold.onSupport}>{hold.supportLabel}</Button>
+                <Button variant="secondary" size="sm" onClick={hold.onViewDeposit}>{hold.viewLabel}</Button>
+              </>
+            )} />
+        </>
+      ) : closedReason && !quote ? (
         <BillingNotice tone="info" icon={<InfoGlyph size={16} />} testId="billing-seat-add-closed" role="status" title={closedReason} />
       ) : loadFailed && !quote ? (
         <BillingNotice

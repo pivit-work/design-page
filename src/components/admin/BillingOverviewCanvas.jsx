@@ -658,6 +658,10 @@ export default function BillingOverviewCanvas({
   onSaveExpectedSeats,
   /** 연간 좌석 줄의 [좌석 추가] — 결제 권한자(`canEdit`)에게만 보인다. 안 주면 버튼이 없다. */
   onAddSeats,
+  /** 지금 좌석을 따로 추가할 수 없는 까닭 `{ note, actionLabel, onAction }` — 연간 좌석 안내 아래 한 줄 + 글자 단추 (pivit-work PW-4219). */
+  annualSeatsHold = null,
+  /** 좌석에 세지 않는 계정 안내 한 줄 — 좌석 게이지 · 연간 좌석 줄 바로 아래 (pivit-work PW-4219). */
+  seatFreeNote = null,
   /**
    * 녹음 풀 배너 (PW-1023 · screen-billing-overview.policy.md 「녹음 풀 배너」 행).
    * 회사 녹음 시간을 80% 이상 썼거나 다 썼을 때만 채운다 — `null` 이면 그리지 않는다.
@@ -1321,6 +1325,12 @@ export default function BillingOverviewCanvas({
                 ) : (
                   <p data-testid="billing-annual-seats-note" role="status" style={{ ...TEXT_XS, color: TONE_COLOR.warn }}>{labels.annualSeatsFullNote}</p>
                 )}
+                {annualSeatsHold && (
+                  <p data-testid="billing-annual-seats-hold" style={TEXT_XS}>
+                    {annualSeatsHold.note}{' '}
+                    <LinkButton onClick={annualSeatsHold.onAction}>{annualSeatsHold.actionLabel}</LinkButton>
+                  </p>
+                )}
               </>
             )}
             {!annualSeats && (
@@ -1342,6 +1352,7 @@ export default function BillingOverviewCanvas({
             {plan.seatLimit && (
               <div style={BAR}><div style={barFill(seatPct, seatBarColor)} /></div>
             )}
+            {seatFreeNote && <p data-testid="billing-seat-free-note" style={TEXT_XS}>{seatFreeNote}</p>}
             {/* 좌석 한도 근접 경고: Free에서만 — 상한 미만일 때만 */}
             {nearLimit && (
               <p style={{ ...TEXT_XS, color: TONE_COLOR.warn }}>{labels.nearLimitWarning}</p>

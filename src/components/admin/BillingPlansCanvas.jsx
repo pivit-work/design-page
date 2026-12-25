@@ -418,7 +418,7 @@ function FeatureIcon({ status }) {
 /** 견적 칸 값 밑 안내(«최소 N명은 청구 하한» 등) — 읽을 설명이라 설명 글 색(pivit-work PW-3302 · 흐린 회색 금지). 크기는 전과 같다. */
 const QUOTE_NOTE_STYLE = { fontSize: 11, color: 'var(--text-secondary)' };
 
-function QuoteCard({ quote, canEdit, actionHidden = false, onPay, billedSeats, seatsOverMax, labels, renewalLocked = false, newPaymentBlockedHint = null }) {
+function QuoteCard({ quote, canEdit, actionHidden = false, onPay, billedSeats, seatsOverMax, labels, renewalLocked = false, newPaymentBlockedHint = null, contractWait = null }) {
   // 갱신 동의만 잠근다 — 새 견적 [결제하기]는 서버가 따로 막고, 해지된 회사에는 갱신 견적이 오지 않는다.
   const locked = Boolean(quote.isRenewal && renewalLocked);
   const dLeft = quote.daysUntilValidUntil;
@@ -432,12 +432,18 @@ function QuoteCard({ quote, canEdit, actionHidden = false, onPay, billedSeats, s
         <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
           {quote.isRenewal ? labels.quoteCardTitleRenewal : labels.quoteCardTitle}
         </div>
-        <StatusBadge tone={urgent ? 'warning' : 'accent'} className="ono-done-badge">
+        {!contractWait && <StatusBadge tone={urgent ? 'warning' : 'accent'} className="ono-done-badge">
           {dLeft != null && dLeft > 0
             ? labels.quoteValidBadge(dLeft)
             : labels.quoteExpiredBadge}
-        </StatusBadge>
+        </StatusBadge>}
       </div>
+      {contractWait && (
+        <div data-testid="billing-quote-contract-wait" style={{ marginTop: 'var(--spacing-lg)', fontSize: 'var(--font-size-text-sm)', color: 'var(--text-secondary)' }}>
+          {contractWait.cardNote}{' '}
+          <LinkButton onClick={contractWait.onViewDeposit}>{contractWait.viewLabel}</LinkButton>
+        </div>
+      )}
 
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
         {showStrike && (
@@ -473,8 +479,8 @@ function QuoteCard({ quote, canEdit, actionHidden = false, onPay, billedSeats, s
           </div>
         </div>
         <div>
-          <div style={{ color: T.sub, marginBottom: 2 }}>{labels.quoteValidUntil}</div>
-          <div style={{ fontWeight: 700 }}>{quote.validUntil}</div>
+          <div style={{ color: T.sub, marginBottom: 'var(--spacing-xxs)' }}>{contractWait ? contractWait.dueLabel : labels.quoteValidUntil}</div>
+          <div style={{ fontWeight: 700 }}>{contractWait ? contractWait.dueOn : quote.validUntil}</div>
         </div>
         {/* PW-2473 — 녹음 시간이 없는 옛 견적은 칸을 그리지 않는다. 옆 칸(계약 좌석·계약 기간)과 같은 이름표·값·보조 줄 모양. */}
         {quote.recordHoursPerSeat != null && (
@@ -517,7 +523,7 @@ function QuoteCard({ quote, canEdit, actionHidden = false, onPay, billedSeats, s
       )}
 
       <div style={{ marginTop: 14, fontSize: 12, color: T.sub }}>
-        {quote.isRenewal ? labels.quoteRenewalNote : labels.quotePayNote(billedSeats)}
+        {contractWait ? contractWait.payNote(billedSeats) : quote.isRenewal ? labels.quoteRenewalNote : labels.quotePayNote(billedSeats)}
       </div>
 
       {(!actionHidden || locked) && (
@@ -1309,6 +1315,12 @@ export default function BillingPlansCanvas({
    */
   commitment = null,
   /**
+   * 운영자가 낸 계약 고객사 청구서의 입금을 기다린다 (pivit-work PW-4219). 견적 카드가 유효기간 대신 청구서 안내를 보이고,
+   * 계약 요금제 밖의 카드는 잠긴다. 문장은 앱이 만든다.
+   * `{ planCode, cardNote, viewLabel, onViewDeposit, dueLabel, dueOn, payNote(seats), lockNote, supportLabel, onSupport }`
+   */
+  contractWait = null,
+  /**
    * 구독 조회가 실패해 현재 플랜을 모른다. 플랜 비교는 그대로 보이고, 현재 플랜 자리는 「–」,
    * 플랜 카드 버튼은 꺼진다 — 어느 쪽이 올리기·내리기인지 모르는 채 바꾸게 두지 않는다.
    */
@@ -1839,6 +1851,7 @@ export default function BillingPlansCanvas({
             labels={labels}
             renewalLocked={renewalLocked}
             newPaymentBlockedHint={newPaymentBlockedHint}
+            contractWait={contractWait}
             onPay={() =>
               validQuote.isRenewal
                 ? onAcceptQuoteRenewal(validQuote.quoteId)
@@ -1875,7 +1888,8 @@ export default function BillingPlansCanvas({
                 // 체험 중 Free 카드 — 지금 Free 를 쓰는 것이 아니지만 Free 로 바꾸는 길도 없다 (PW-2657)
                 !(trialPlan && !suspension && rankOf(plan) === 0) &&
                 !subscription.cancelAtPeriodEnd &&
-                !(commitment?.lockedPlanCodes ?? []).includes(plan.code)
+                !(commitment?.lockedPlanCodes ?? []).includes(plan.code) &&
+                !(contractWait && plan.code !== contractWait.planCode)
               }
               isCustomCta={plan.isCustom}
               featureKeys={featureKeys}
@@ -1895,6 +1909,13 @@ export default function BillingPlansCanvas({
             />
           ))}
         </div>
+
+        {contractWait && (
+          <div data-testid="billing-contract-wait-notice" style={{ fontSize: 'var(--font-size-text-sm)', color: 'var(--text-secondary)' }}>
+            {contractWait.lockNote}{' '}
+            <LinkButton onClick={contractWait.onSupport}>{contractWait.supportLabel}</LinkButton>
+          </div>
+        )}
 
         {/* 약정 기간 중 하향 차단 안내 (PW-344) */}
         {commitment && canEdit && (commitment.lockedPlanCodes ?? []).length > 0 && (

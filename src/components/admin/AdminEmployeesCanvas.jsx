@@ -112,6 +112,7 @@ const DEFAULT_LABELS = {
     activeSeats: '활성 좌석',
     // 활성 좌석 중 가입 전인 사람 — 좌석에서 빼지 않고 «그중»으로 보인다 (admin-spec §3.7 · PW-2059)
     unjoinedSeats: (n) => `(그중 미가입 ${n}명)`,
+    supportAccounts: (n) => `PALBIT 지원 계정 ${n}명은 좌석에 세지 않습니다`,
     unjoinedSeatsHint: '가입 전이어도 등록된 재직·수습 구성원은 좌석이에요',
     perSeat: (price) => `좌석당 ${won(price)}/월`,
     firstCycle: (days) =>
@@ -918,6 +919,9 @@ function BillingSummaryBanner({ summary, labels, onGoBilling }) {
         )}
         {summary.seatPrice > 0 && <> · {labels.perSeat(summary.seatPrice)}</>}
         {cycleText && <span style={{ marginLeft: 8, color: '#94A3B8' }}>· {cycleText}</span>}
+        {summary.supportAccounts > 0 && (
+          <div data-testid="employees-billing-banner-support">{labels.supportAccounts(summary.supportAccounts)}</div>
+        )}
       </div>
       )}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -9968,6 +9972,7 @@ export default function AdminEmployeesCanvas({
   inviteBillingNotice = null,
   /** 초대 창의 좌석 차지 행 수가 바뀔 때 `(n) => void` — 초대 창 `onSeatNeedChange` 로 간다 (W60). */
   onInviteSeatNeedChange,
+  onInviteSeatFreeChange,
   /** 좌석 부족 배너의 `결제·구독` 이동. */
   onGoBilling,
   /**
@@ -10796,6 +10801,7 @@ export default function AdminEmployeesCanvas({
           {...(inviteRules || {})}
           billingNotice={inviteBillingNotice}
           onSeatNeedChange={onInviteSeatNeedChange}
+          onSeatFreeChange={onInviteSeatFreeChange}
           labels={inviteLabels}
           ai={inviteAi}
         />

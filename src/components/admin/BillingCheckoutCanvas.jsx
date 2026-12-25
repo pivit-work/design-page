@@ -444,6 +444,13 @@ export default function BillingCheckoutCanvas({
   pendingDeposit = null,
   onViewDeposit,
   onCancelDeposit,
+  /**
+   * 운영자가 낸 계약 고객사 청구서가 입금을 기다린다 (pivit-work PW-4219) — 막지 않고 맨 위 한 줄로 알린다. 회사 통장 송금을 고르면
+   * 새 청구서를 만들지 않고 그 청구서의 입금 안내로 간다(동의를 기다리지 않는다). `{ note, viewLabel, onView }`
+   */
+  contractInvoice = null,
+  /** 좌석에 세지 않는 계정 안내 한 줄 — 주문 요약 좌석 줄 아래 (pivit-work PW-4219). */
+  seatFreeNote = null,
 }) {
   const labels = mergeLabels(providedLabels);
   const [confirmCancelDeposit, setConfirmCancelDeposit] = useState(false);
@@ -539,8 +546,9 @@ export default function BillingCheckoutCanvas({
   const blocked = !hasProfile || !agreeRefund || busy
     || (needCommitment && !agreeCommitment) || noPayableMethod || wireCeoMissing || Boolean(newPaymentBlockedHint)
     || Boolean(seatPick?.pending);
+  const toInvoice = Boolean(contractInvoice) && wirePicked;
   // 동의와 상관없이 버튼이 꺼진 채인 이유 — 이때는 «동의해 주세요» 안내가 거짓 약속이 된다.
-  const consentCannotUnlock = noPayableMethod || wireCeoMissing || Boolean(newPaymentBlockedHint);
+  const consentCannotUnlock = noPayableMethod || wireCeoMissing || Boolean(newPaymentBlockedHint) || toInvoice;
   // 카드 상한 안내 — 토스페이먼츠 결제창이 열리는 방법(카드)을 골랐을 때 · 초과면 어느 방법이든(checkout policy 72행)
   const showCardLimit = cardPayLimit != null && (!wirePicked || overCardLimit);
 
@@ -703,6 +711,16 @@ export default function BillingCheckoutCanvas({
           </Panel>
         ) : (
           <>
+            {contractInvoice && (
+              <BillingNotice
+                tone="info"
+                icon={<InfoGlyph size={16} />}
+                testId="billing-checkout-contract-invoice"
+                role="status"
+                title={contractInvoice.note}
+                actions={<Button variant="secondary" size="sm" onClick={contractInvoice.onView}>{contractInvoice.viewLabel}</Button>}
+              />
+            )}
             {/* ① 주문 — 주문 요약 + 청구 정보 두 구역 (pivit-work PW-3132) */}
             <Panel>
               <Panel.Section
@@ -784,6 +802,11 @@ export default function BillingCheckoutCanvas({
                     {seatPick.value <= seatPick.min ? `${labels.seatFloorNote(seatPick.min)} · ` : ''}
                     {annual ? labels.seatPickHint : labels.seatPickHintMonthly}
                   </span>
+                </div>
+              )}
+              {seatFreeNote && (
+                <div data-testid="checkout-seat-free-note" style={{ fontSize: 'var(--font-size-text-xs)', color: 'var(--text-secondary)' }}>
+                  {seatFreeNote}
                 </div>
               )}
               {launchBenefit && (
@@ -1151,9 +1174,11 @@ export default function BillingCheckoutCanvas({
             {/* 가격 확정 전 새 결제 막기(pivit-work PW-3291) — 막을 때만 말풍선 두름을 씌운다. 평소 버튼 자리는 그대로 */}
             {(() => {
               const payButton = (
-                <Button variant="primary" onClick={() => { if (!blocked) onPay?.(); }} disabled={blocked}
+                <Button variant="primary" onClick={() => { if (toInvoice) contractInvoice.onView?.(); else if (!blocked) onPay?.(); }}
+                  disabled={toInvoice ? busy : blocked}
                   data-testid="checkout-pay" style={{ width: '100%' }}>
-                  {noPayableMethod && !busy ? labels.payBlockedOverLimit
+                  {toInvoice && !busy ? contractInvoice.viewLabel
+                    : noPayableMethod && !busy ? labels.payBlockedOverLimit
                     : wirePicked && payState === 'processing' ? labels.payProcessingWire
                     : wirePicked && payState !== 'fail' ? labels.payCtaWire(total, Boolean(wire?.prepay))
                     : payState === 'processing' ? (opensCardWindow ? labels.payProcessing : labels.payProcessingSavedCard)
@@ -1164,7 +1189,7 @@ export default function BillingCheckoutCanvas({
                     : labels.payCtaSavedCard(savedCard, total)}
                 </Button>
               );
-              return newPaymentBlockedHint
+              return newPaymentBlockedHint && !toInvoice
                 ? <Tooltip content={newPaymentBlockedHint} className="is-block">{payButton}</Tooltip>
                 : payButton;
             })()}

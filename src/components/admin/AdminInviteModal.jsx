@@ -79,6 +79,7 @@ const DEFAULT_LABELS = {
   seatsLoading: '활성 좌석 확인 중',
   // 좌석은 수락 시점에 증가한다 — 반드시 미래형(§4-4).
   seatsWillGrow: '초대 시 {n}명 증가',
+  seatFreeNote: 'PALBIT 지원 계정 {k}명은 좌석에 세지 않습니다',
   seatShort: '남은 좌석 {left}석: {need}명을 초대하려면 플랜을 변경해야 합니다.',
   seatNone: '남은 좌석이 없습니다. 플랜을 변경해야 초대할 수 있습니다.',
   /* pivit-work PW-3506 — 연간 구독 머리(`seatsVacant`): «남은 좌석»·«활성 좌석» 대신 «빈 자리» */
@@ -802,6 +803,8 @@ export default function AdminInviteModal({
   billingNotice = null,
   /** 좌석을 차지할 유효 행 수가 바뀔 때 `(n) => void` — 앱이 이 수로 청구 미리보기를 다시 부른다. */
   onSeatNeedChange,
+  /** 받는 사람 가운데 좌석에 세지 않는 사람 수가 바뀔 때 (pivit-work PW-4219). */
+  onSeatFreeChange,
   /**
    * { jobLevel: [], jobFamily: [], jobTitle: [], workLocation: [], employmentType: [] } — `jobTitle` 은 **직렬**.
    * `employmentType` 은 회사가 등록하는 값이 아니라 시스템 고정 4종이다(PW-1299) — 비어 있어도
@@ -899,6 +902,8 @@ export default function AdminInviteModal({
    * 이 이메일의 줄은 좌석 부족 판정에서 세지 않는다(서버와 같은 셈).
    */
   seatExemptEmails = [],
+  /** 좌석으로 세지 않는 이메일인가 (pivit-work PW-4219 · 초대 정책 §4-4-D). 안 넘기면 모두 좌석으로 센다. */
+  isSeatFreeEmail = null,
   /*
     ── 다른 화면이 이 창을 빌려 쓸 때 (PW-1233 · 온보딩 「구성원 초대」의 CSV) ──
     안 넘기면 어드민 창 그대로다.
@@ -1189,12 +1194,15 @@ export default function AdminInviteModal({
   const validCount = validRows.length;
   const seatsLeft = seats && seats.limit !== null ? seats.remaining : null;
   const seatExempt = new Set(seatExemptEmails.map(normEmail));
+  const rowEmail = (r) => (isCsv ? r.values.email : r.email);
+  const seatFreeCount = isSeatFreeEmail ? validRows.filter((r) => isSeatFreeEmail(rowEmail(r))).length : 0;
+  const onlySeatFree = seatFreeCount > 0 && seatFreeCount === validCount;
   const seatNeed = validRows
-    .filter((r) => !seatExempt.has(normEmail(isCsv ? r.values.email : r.email)))
+    .filter((r) => !seatExempt.has(normEmail(rowEmail(r))) && !isSeatFreeEmail?.(rowEmail(r)))
     .length;
   const seatShort = seatsLeft !== null && seatNeed > seatsLeft;
   // 남은 좌석 0 은 넣은 사람이 없어도 바로 빨간 배너다(§2-1) — 모자람(amber)과 따로 본다.
-  const seatNone = seatsLeft === 0;
+  const seatNone = seatsLeft === 0 && !onlySeatFree;
   const contractOverMax = Boolean(
     contract && contract.maxSeats != null && seatNeed > 0
       && contract.activeSeats + seatNeed > contract.maxSeats,
@@ -1202,6 +1210,9 @@ export default function AdminInviteModal({
   useEffect(() => {
     if (open) onSeatNeedChange?.(seatNeed);
   }, [open, seatNeed, onSeatNeedChange]);
+  useEffect(() => {
+    if (open) onSeatFreeChange?.(seatFreeCount);
+  }, [open, seatFreeCount, onSeatFreeChange]);
   // 사번 미리 검사 짝 — 글자로 묶어 같은 짝이면 다시 부르지 않는다(pivit-work PW-3701)
   const employeeCodePairs = JSON.stringify(
     (isCsv
@@ -1705,10 +1716,10 @@ export default function AdminInviteModal({
     <ModalShell
       title={labels.title}
       description={
-        !showSeatSummary && !billingNotice?.text ? undefined : (
+        !showSeatSummary && !billingNotice?.text && seatFreeCount === 0 ? undefined : (
         <>
-          {showSeatSummary && `${seatHeader} · ${fmt(labels.seatsWillGrow, { n: seatNeed })}`}
-          {billingNotice?.text && (
+          {showSeatSummary && (onlySeatFree ? seatHeader : `${seatHeader} · ${fmt(labels.seatsWillGrow, { n: seatNeed })}`)}
+          {billingNotice?.text && !onlySeatFree && (
             <>
               {showSeatSummary && ' · '}
               <span
@@ -1718,6 +1729,11 @@ export default function AdminInviteModal({
                 {billingNotice.text}
               </span>
             </>
+          )}
+          {seatFreeCount > 0 && (
+            <span data-testid="admin-invite-seat-free" style={{ display: 'block' }}>
+              {fmt(labels.seatFreeNote, { k: seatFreeCount })}
+            </span>
           )}
         </>
         )
