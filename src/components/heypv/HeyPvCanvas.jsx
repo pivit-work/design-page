@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import Button from '../shared/Button.jsx';
 import { FieldError } from '../shared/FormField.jsx';
+import Skeleton from '../shared/Skeleton.jsx';
 import { HeyPvBackGlyph, KeyboardGlyph, MicGlyph } from '../shared/lineIcons.jsx';
 import HeyPvChat from './HeyPvChat.jsx';
 import GearIcon from './GearIcon.jsx';
@@ -201,9 +202,9 @@ function Settings({ labels, userRow, priceRow, priceSub, viewLog, onCloseSetting
               <h2>{labels.viewLogSection}</h2>
               <div data-testid="heypv-settings-viewlog">
                 {viewLog.state === 'loading' ? (
-                  <div role="status" aria-busy="true" className="hpv-skel" />
+                  <div role="status" aria-busy="true" className="hpv-wait"><Skeleton height={14} radius={4} /></div>
                 ) : viewLog.state === 'failed' ? (
-                  <div aria-hidden="true" className="hpv-skel" />
+                  <div className="hpv-wait"><Skeleton height={14} radius={4} /></div>
                 ) : viewLog.rows.length === 0 ? (
                   <div className="hpv-sub">{labels.viewLogEmpty}</div>
                 ) : (

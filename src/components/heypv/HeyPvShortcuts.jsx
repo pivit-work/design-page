@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import Button from '../shared/Button.jsx';
+import Skeleton from '../shared/Skeleton.jsx';
 import useKeepReadingSpot from './useKeepReadingSpot.js';
 
 /**
@@ -23,7 +24,7 @@ function pressProps() {
 
 function KeyValue({ state, value, tone, labels }) {
   if (state === 'loading') {
-    return <i data-testid="heypv-key-skeleton" aria-hidden="true" className="hpv-keyskel" />;
+    return <Skeleton data-testid="heypv-key-skeleton" inline width={56} height={12} radius={4} className="hpv-keywait" />;
   }
   const text = state === 'failed' || state === 'offline' ? labels.valueDash : value ?? labels.noRecord;
   const toned = state === 'ready' && value != null && tone;

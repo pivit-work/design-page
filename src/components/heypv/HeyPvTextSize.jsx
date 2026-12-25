@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef } from 'react';
 import Button from '../shared/Button.jsx';
+import Radio from '../shared/Radio.jsx';
 import { CheckGlyph } from '../shared/lineIcons.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
 
@@ -37,11 +38,10 @@ export function HeyPvTextSizeOptions({ value = 'md', labels: labelsIn = {}, onPi
   return (
     <div role="radiogroup" aria-label={labels.title} className="hpv-sizes">
       {HEY_PV_TEXT_STEPS.map((s) => (
-        <label key={s} data-step={s}>
-          <input type="radio" name={name} value={s} checked={value === s} onChange={() => onPick(s)} />
-          <b>{labels[s]}</b>
+        <Radio key={s} className="hpv-size" name={name} value={s} checked={value === s} onChange={() => onPick(s)}>
+          <b data-step={s}>{labels[s]}</b>
           <i aria-hidden="true"><CheckGlyph size={14} strokeWidth={2.4} /></i>
-        </label>
+        </Radio>
       ))}
     </div>
   );
