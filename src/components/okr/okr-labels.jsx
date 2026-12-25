@@ -74,6 +74,8 @@ export const OKR_LABELS = {
   'strategy.setupProgress': '일곱 칸 중 {{filled}}칸 채움',
   'strategy.setupProgressPending': '일곱 칸 중 {{filled}}칸 채움 · 확인할 AI 초안 {{count}}개',
   'strategy.savePending': '확인하지 않은 AI 초안 {{count}}개가 남았습니다',
+  'strategy.leaveAiRunning': 'AI가 칸을 채우고 있습니다. 끝난 뒤 저장할 수 있습니다',
+  'strategy.leaveNoAccess': '작성 권한이 없어 저장할 수 없습니다',
   'strategy.draftAi': 'AI 초안 (미확인)',
   'strategy.draftConfirmed': '확인됨',
   'strategy.draftConfirm': '확인',

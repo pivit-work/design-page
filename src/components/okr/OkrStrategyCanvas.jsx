@@ -146,7 +146,7 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
   const inSetup = setup && editing;
   const endSetup = () => {
     setAiDrafts({});
-    if (setup) onSetupExit?.();
+    if (setupRef.current) onSetupExit?.();
   };
   const cancelEdit = () => {
     aiRun.current += 1;
@@ -198,8 +198,9 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
     return true;
   };
   // 떠날 때 묻기 — 저장하지 않은 글이 있으면(편집 중 AI 가 도는 동안도) 먼저 묻는다(§2I.5 F1).
-  const dirty = editing && (aiLoading !== false
-    || (draft != null && toDraft(rows).some((v, i) => (v ?? '') !== (draft[i] ?? ''))));
+  // 읽기 상태의 AI 도 저장까지 이 화면이 하므로 도는 동안은 묻는다 — 떠난 뒤 실패하면 알릴 곳이 없다.
+  const dirty = aiLoading !== false
+    || (editing && draft != null && toDraft(rows).some((v, i) => (v ?? '') !== (draft[i] ?? '')));
   const dirtyCb = useRef(onDirtyChange);
   useEffect(() => {
     dirtyCb.current = onDirtyChange;
@@ -227,6 +228,16 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
       });
     },
   }), [dirty]);
+  // 창이 떠 있는 사이 저장이 끝나 잃을 글이 없어졌으면 묻던 것을 거두고 보낸다.
+  if (leaving && !dirty && !saving) setLeaving(false);
+  useEffect(() => {
+    if (leaving) return;
+    leaveAnswer.current?.(true);
+    leaveAnswer.current = null;
+  }, [leaving]);
+  const leaveLockReason = !canEdit
+    ? L('strategy.leaveNoAccess')
+    : pendingReason ?? (aiLoading !== false ? L('strategy.leaveAiRunning') : null);
   const leaveDiscard = () => {
     cancelEdit();
     answerLeave(true);
@@ -252,10 +263,12 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
   const runAi = async (rowId) => {
     if (!onAiAutocomplete) return;
     // 소비자가 누름을 안내로 대신하면(한도 소진을 이미 앎) 판정·기다리는 표시·AI 호출 없이 끝낸다 — 빨간 줄도 걷는다(PW-3343).
+    const asked = aiRun.current;
     if (askAiClick && (await askAiClick(rowId ?? null))) {
       setError(null);
       return;
     }
+    if (aiRun.current !== asked) return;
     // checkPrerequisites 가 false 면 소비자(서버)가 판정한다 — «먼저 입력»은 여기서 건너뛴다(PW-3343).
     if (checkPrerequisites && rowId) {
       const missing = missingPrerequisites(rowId);
@@ -289,12 +302,12 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
         });
       // 응답이 온 때 편집 중이면 AI 가 도는 동안 칸에 쓴 글은 덮지 않는다 — 보낸 글(base)과 달라진 칸은 지금 글을 둔다.
       // 갱신 함수 밖에서 읽는다 — 안에서 읽으면 다른 상태 변경이 먼저 반영된 렌더에서 돈다 (PW-3055).
-      if (editingRef.current) {
+      const landInDraft = (asDrafts) => {
         const now = draftRef.current ?? base;
         const next = fill(now);
         setDraft(next);
         // 작성 상태에서 AI 가 바꾼 칸은 노란 초안(미확인)이다 — 확인한 칸도 다시 미확인으로(§2I.2 · 절대 규칙 3).
-        if (setupRef.current) {
+        if (asDrafts && setupRef.current) {
           const changed = rows.filter((row, i) => (next[i] ?? '') !== (now[i] ?? '')).map((row) => row.id);
           if (changed.length > 0) {
             setAiDrafts((prev) => {
@@ -304,6 +317,9 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
             });
           }
         }
+      };
+      if (editingRef.current) {
+        landInDraft(true);
         return;
       }
       // 읽기 모드에서 눌렀으면 바로 반영한다(기획 okr-app.jsx aiGenerateField·aiGenerateAll «onChange» · TC-OKR-003A 4 · PW-3055).
@@ -316,9 +332,15 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
       setSaving(true);
       try {
         await onSave(fromDraft(rows, next));
+        // 저장되는 사이 편집을 열었으면 옛 글로 열려 있다 — 방금 저장된 글로 맞춘다(그대로 저장하면 AI 글이 지워진다).
+        if (editingRef.current) landInDraft(false);
       } catch (err) {
-        setDraft(next);
-        setEditing(true);
+        if (editingRef.current) {
+          landInDraft(true);
+        } else {
+          setDraft(next);
+          setEditing(true);
+        }
         if (!isNotifiedFailure(err) && err?.response?.status !== 403) {
           setError({ rowId: null, message: appFailureText(err, L('strategy.saveFailed')) });
         }
@@ -516,7 +538,7 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
         <ConfirmModal
           testId="okr-s-leave-confirm"
           title={L('strategy.leaveTitle')}
-          body={pendingReason}
+          body={leaveLockReason}
           confirmDisabled={saveLocked}
           cancelLabel={L('strategy.leaveStay')}
           extraLabel={L('strategy.leaveDiscard')}
