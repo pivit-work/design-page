@@ -11,7 +11,7 @@ import { makeOkrLabels } from './okr-labels.jsx';
  * PW-836)에 `okr-wz-modal` 크기 변형을 얹는다. 제목 줄(배지·「선택사항」)은 틀의 제목 칸 안에 둔다.
  *
  * 구성: 타이틀 + [관리자 전용] 배지 + '선택사항' → 안내 2줄 → 지식 소스 업로드
- * 드롭존 → AI 분석(키워드·전략 테마 추출) 섹션 → 푸터 [OKR설정 시작].
+ * 드롭존 → AI 분석(키워드·전략 테마 추출) 섹션 → 푸터 [전략 캔버스 작성 →] [OKR 설정 시작 →].
  *
  * 콜백은 전부 선택 주입:
  *  - onAddFiles(File[]) — 드롭존 클릭/드래그앤드롭. 미주입이면 표시 전용(데모).
@@ -25,6 +25,7 @@ import { makeOkrLabels } from './okr-labels.jsx';
  *  - analyzeDisabledReason — 주면 [AI 분석]을 끄고 이 문구를 툴팁(title)으로 단다(다 읽은 소스 0건 등).
  *  - analysisNotice — 분석 칸 위에 그릴 호스트 노드(체험 AI 소진 안내 등).
  *  - analysisLabels — 분석 칸 문구 { run, rerun, running, failed, retry, result: {...} }.
+ *  - onStartCanvas() — 푸터 [전략 캔버스 작성 →]. 미주입이면 그리지 않는다 (okr-policy §2I.1 «나가는 길은 둘» · pivit-work PW-4258).
  *  - onStartOkr() — 푸터 CTA. 미주입이면 버튼 비활성(시안의 disabled 상태).
  *
  * 문구 주입(선택):
@@ -47,6 +48,7 @@ export default function OkrContextSetupModal({
   onAddFiles,
   onAnalyze,
   onStartOkr,
+  onStartCanvas,
   dropzoneHint,
   analysis = null,
   analyzing = false,
@@ -89,6 +91,11 @@ export default function OkrContextSetupModal({
       footer={(
         <>
           <span className="okr-wz-footer-hint">{L('context.footerHint')}</span>
+          {onStartCanvas && (
+            <button type="button" className="okr-btn is-outline" onClick={() => onStartCanvas()}>
+              {L('context.startCanvas')}
+            </button>
+          )}
           <button type="button" className="okr-btn is-brand" disabled={!onStartOkr} onClick={() => onStartOkr?.()}>
             {L('context.start')}
           </button>

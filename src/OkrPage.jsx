@@ -21,6 +21,7 @@ const AVATARS = {
 
 const TABS = [
   { id: 'dashboard', label: '대시보드' },
+  { id: 'strategy-canvas', label: '전략 캔버스' },
   { id: 'company', label: '전사 OKR' },
   { id: 'team', label: '팀 OKR' },
   { id: 'personal', label: '개인 OKR' },
@@ -760,6 +761,7 @@ export default function OkrPage({ icons, baseUrl }) {
   const teamMemberRow = TEAM_MEMBERS.find((m) => m.value === teamMember) ?? null;
   const [setupOpen, setSetupOpen] = useState(false);
   const [ctxOpen, setCtxOpen] = useState(false);
+  const [canvasSetup, setCanvasSetup] = useState(false);
   // [오늘 보지 않기] — 지금 화면에서만 닫는다(저장 안 함). 다른 메뉴로 나갔다
   // 돌아오면 OkrPage 가 재마운트되므로 배너가 다시 보인다. 배너가 안 그려지면
   // .app:has() 배너-공존 규칙도 함께 풀려 셸이 원위치로 올라온다.
@@ -769,6 +771,7 @@ export default function OkrPage({ icons, baseUrl }) {
   // 탭 전환 시 대시보드 상세 모달이 남아 화면을 덮지 않도록 닫는다.
   const handleTabChange = (tab) => {
     setOpenGroupId(null);
+    setCanvasSetup(false);
     setActiveTab(tab);
   };
 
@@ -789,7 +792,7 @@ export default function OkrPage({ icons, baseUrl }) {
       {!bannerHidden && (
         <OkrContextBanner onSetup={() => setCtxOpen(true)} onDismiss={dismissBanner} />
       )}
-      <OkrTabNav tabs={TABS} activeTab={activeTab} onTabChange={handleTabChange} year={`${year}년`} quarter={quarter} />
+      <OkrTabNav tabs={TABS} activeTab={activeTab} onTabChange={handleTabChange} {...(activeTab === 'strategy-canvas' ? {} : { year: `${year}년`, quarter })} />
 
       {activeTab === 'dashboard' ? (
         <>
@@ -802,6 +805,14 @@ export default function OkrPage({ icons, baseUrl }) {
           />
           <OkrDashboardCanvas key={knobKey(knobs)} data={{ ...tree, quarter }} icons={icons} baseUrl={baseUrl} onBlockClick={setOpenGroupId} objectivesExpanded={objectivesExpanded} />
         </>
+      ) : activeTab === 'strategy-canvas' ? (
+        <>
+          <div className="okr-header-actions">
+            <button className="okr-ghost-btn" onClick={() => setCtxOpen(true)}>컨텍스트 설정</button>
+            <button className="okr-write-btn is-inline" onClick={() => setCanvasSetup(true)}>전략 캔버스 작성</button>
+          </div>
+          <OkrStrategyCanvas view="canvas" rows={STRATEGY_ROWS} icons={icons} baseUrl={baseUrl} setup={canvasSetup} setupSourceCount={2} onSetupExit={() => setCanvasSetup(false)} />
+        </>
       ) : activeTab === 'company' ? (
         <>
           <div className="okr-header-actions">
@@ -812,7 +823,7 @@ export default function OkrPage({ icons, baseUrl }) {
               <span>작성</span>
             </button>
           </div>
-          <OkrStrategyCanvas rows={STRATEGY_ROWS} companyBoard={COMPANY_BOARD} history={PERSONAL_HISTORY} icons={icons} baseUrl={baseUrl} />
+          <OkrStrategyCanvas view="company" rows={STRATEGY_ROWS} companyBoard={COMPANY_BOARD} history={PERSONAL_HISTORY} icons={icons} baseUrl={baseUrl} />
         </>
       ) : activeTab === 'team' ? (
         <>
@@ -880,6 +891,7 @@ export default function OkrPage({ icons, baseUrl }) {
           icons={icons}
           baseUrl={baseUrl}
           onClose={() => { setCtxOpen(false); clearModalKnob(); }}
+          onStartCanvas={() => { setCtxOpen(false); clearModalKnob(); setActiveTab('strategy-canvas'); setCanvasSetup(true); }}
           onStartOkr={() => { setCtxOpen(false); clearModalKnob(); setSetupOpen(true); }}
         />
       )}

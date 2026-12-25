@@ -49,7 +49,6 @@ export const OKR_LABELS = {
   'dashboard.dragHint': '화면을 드래그하면 좀 더 쉽게 OKR를 보실 수 있습니다.',
 
   // ── 전략 캔버스 ──
-  'strategy.tabCanvas': '전략 캔버스',
   'strategy.tabCompany': 'Company OKR',
   'strategy.tabHistory': '히스토리',
   'strategy.aiAll': '전략 전체 AI 자동완성',
@@ -67,12 +66,14 @@ export const OKR_LABELS = {
   'strategy.missingFirst': '{{fields}}을(를) 먼저 입력해주세요.',
   'strategy.aiFailed': 'AI 자동완성에 실패했습니다. 잠시 후 다시 시도해주세요.',
   'strategy.missionVisionFirst': 'Mission 또는 Vision을 먼저 입력해주세요.',
-  // 설정 상태 (pivit-specs okr-policy §2I.2 · pivit-work PW-3881)
-  'strategy.setupStep': 'OKR 설정 2 / 3 · 전략 캔버스',
-  'strategy.setupGuideSources': '등록한 지식 소스 {{count}}건을 바탕으로 [전략 전체 AI 자동완성]을 누르면 빈 칸을 채웁니다. 일곱 칸을 모두 채우고 확인하면 Objective · KR 설정으로 넘어갑니다.',
-  'strategy.setupGuideNoSources': '지식 소스가 없어 AI 는 지금 적힌 칸만 참고합니다. 일곱 칸을 모두 채우고 확인하면 Objective · KR 설정으로 넘어갑니다.',
-  'strategy.setupContinue': '저장하고 OKR 설정 →',
-  'strategy.setupBlocked': '빈 칸 {{empty}}개 · 확인하지 않은 AI 초안 {{pending}}개가 남았습니다',
+  // 작성 상태 (pivit-specs okr-policy §2I.2 · pivit-work PW-3881 · PW-4258)
+  'strategy.setupTitle': '전략 캔버스 작성',
+  'strategy.setupGuideSources': '등록한 지식 소스 {{count}}건을 바탕으로 [전략 전체 AI 자동완성]을 누르면 빈 칸을 채웁니다.',
+  'strategy.setupGuideNoSources': '지식 소스가 없어 AI 는 지금 적힌 칸만 참고합니다.',
+  'strategy.setupGuideDrafts': 'AI가 채운 칸은 노란색입니다. 읽어 보고 [확인]을 눌러야 저장할 수 있습니다. 빈 칸은 나중에 채워도 됩니다.',
+  'strategy.setupProgress': '일곱 칸 중 {{filled}}칸 채움',
+  'strategy.setupProgressPending': '일곱 칸 중 {{filled}}칸 채움 · 확인할 AI 초안 {{count}}개',
+  'strategy.savePending': '확인하지 않은 AI 초안 {{count}}개가 남았습니다',
   'strategy.draftAi': 'AI 초안 (미확인)',
   'strategy.draftConfirmed': '확인됨',
   'strategy.draftConfirm': '확인',
@@ -86,7 +87,8 @@ export const OKR_LABELS = {
   'context.adminOnly': '관리자 전용',
   'context.optional': '선택사항',
   'context.footerHint': 'AI 분석은 선택입니다. 확인하지 않은 분석 결과는 컨텍스트로 주입되지 않습니다.',
-  'context.start': 'OKR설정 시작',
+  'context.start': 'OKR 설정 시작 →',
+  'context.startCanvas': '전략 캔버스 작성 →',
   'context.intro': 'AI가 우리 회사를 이해하는 기반 지식입니다. 회사 문서·링크·전략 메모를 한 곳에 등록해두면, 이후 모든 OKR 수립(전사→부문→팀→개인)에서 AI 제안의 정확도가 높아집니다.',
   'context.introNote': '비워두고도 OKR 설정을 진행할 수 있어요.',
   'context.sourcesTitle': '지식 소스',

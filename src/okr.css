@@ -491,6 +491,8 @@ body:has(.okr-tab-header.is-actions-below) :is(.okr-header-actions, .okr-write-b
 .okr-s-setup { display: flex; flex-direction: column; gap: var(--spacing-xs); }
 .okr-s-setup-step { margin: 0; font-size: var(--font-size-text-sm); font-weight: 700; line-height: 20px; color: var(--text-primary); }
 .okr-s-setup-guide { margin: 0; font-size: var(--font-size-text-sm); font-weight: 500; line-height: 20px; color: var(--text-secondary); }
+.okr-s-setup-progress { margin: 0; font-size: var(--font-size-text-sm); font-weight: 700; line-height: 20px; color: var(--text-secondary); }
+.okr-s-setup-progress.is-pending { color: var(--utility-warning-700); }
 /* 칩은 <button> 이다(행 단위 AI 자동완성). border/font 는 브라우저 기본값을 지워
    기존 span 시절과 동일하게 보이도록 맞춘다 — 시각 변화 없음. */
 .okr-s-ai-chip { flex-shrink: 0; display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border: none; border-radius: 8px; background: var(--utility-purple-50); font-family: inherit; font-size: 12px; font-weight: 600; line-height: normal; color: var(--utility-purple-500); cursor: pointer; }

@@ -35,6 +35,7 @@ import { failureText } from '../shared/notifiedFailure.js';
  *     어드민이 아닌데 «OKR 운영» 역할을 받은 사람은 `canEdit=false` · `settingsEditable=true` — 지식 소스 ·
  *     AI 분석 · 다음 단계 · [OKR 설정 시작]은 열람자와 같고 두 칸만 고친다(spec-access-control §4-1 v1.7 · PW-3286).
  *   onAddUrl / onAddText / onAddFile / onRemove — 미주입이면 열람 전용.
+ *   onStartCanvas — [전략 캔버스 작성 →]. 주면 onStartOkr 버튼 왼쪽(인라인 푸터 · 하단 고정 줄 둘 다)에 그린다 (PW-4258).
  *   onStartOkr — 다음 퍼널(OKR 설정 마법사)로 나가는 액션. 주면 카드 맨 아래 인라인 푸터
  *     (§3-2A — 안내 + [OKR 설정 시작])와 하단 스티키 CTA(§6)가 함께 렌더된다 — 정책상 둘 중 하나만 두지 않는다.
  *     다만 **동시에 보이지는 않는다**: 인라인 푸터의 시작 버튼이 화면 안에 있는 동안 하단 바를 접어
@@ -500,6 +501,24 @@ function StartOkrButton({ labels, onClick, disabled, testId, btnRef, small = fal
   );
 }
 
+/** `전략 캔버스 작성` — [OKR 설정 시작] 왼쪽의 보조 버튼. 디자이너 마법사 발 줄의 outline + brand 짝 (okr-policy §2I.1 · pivit-work PW-4258). */
+function StartCanvasButton({ labels, onClick, disabled, testId, small = false }) {
+  if (!onClick) return null;
+  return (
+    <Tooltip content={disabled ? labels.startCanvasAdminOnly : undefined}>
+      <button
+        type="button"
+        className={`okr-btn is-outline${small ? ' is-sm' : ''}`}
+        data-testid={testId}
+        onClick={onClick}
+        disabled={disabled}
+      >
+        {labels.startCanvas}
+      </button>
+    </Tooltip>
+  );
+}
+
 /**
  * 인라인 푸터 (§3-2A · PW-46) — 디자이너 창 푸터 모양(.okr-wz-footer-hint + .okr-btn.is-brand).
  * 등록 상태 안내와 [OKR 설정 시작] 하나. AI 분석 버튼은 분석 절에 하나만 둔다(PW-2219).
@@ -510,7 +529,7 @@ function StartOkrButton({ labels, onClick, disabled, testId, btnRef, small = fal
  * `startBtnRef` 는 하단 스티키 CTA 가 **이 푸터의 시작 버튼**이 화면에 보이는지 관측하는
  * 데 쓴다(같은 버튼이 동시에 둘 보이지 않게 — `useOnScreen`).
  */
-function NextStepFooter({ sources, labels, onStartOkr, startBtnRef }) {
+function NextStepFooter({ sources, labels, onStartOkr, onStartCanvas, startBtnRef }) {
   const ready = countBy(sources, 'ready');
   const processing = countBy(sources, 'processing');
   const allFailed = ready === 0 && processing === 0;
@@ -533,6 +552,7 @@ function NextStepFooter({ sources, labels, onStartOkr, startBtnRef }) {
         )}{' '}
         {desc}
       </span>
+      <StartCanvasButton labels={labels} onClick={onStartCanvas} testId="okr-context-next-step-canvas" />
       <StartOkrButton
         labels={labels}
         onClick={onStartOkr}
@@ -690,7 +710,7 @@ function LibraryIcon({ size = 12 }) {
   );
 }
 
-function StickyFooterCta({ sources, labels, canEdit, onStartOkr, analysisShown, analysisConfirmed }) {
+function StickyFooterCta({ sources, labels, canEdit, onStartOkr, onStartCanvas, analysisShown, analysisConfirmed }) {
   return (
     <div className="okr-ctx-sticky" data-testid="okr-context-footer">
       <StatusBadge tone={sources.length > 0 ? 'success' : 'neutral'} className="okr-ctx-sticky-pill">
@@ -716,6 +736,7 @@ function StickyFooterCta({ sources, labels, canEdit, onStartOkr, analysisShown, 
               ? labels.footerHintConfirmed
               : labels.footerHintUnconfirmed}
       </span>
+      <StartCanvasButton labels={labels} onClick={onStartCanvas} disabled={!canEdit} testId="okr-context-footer-canvas" small />
       <StartOkrButton
         labels={labels}
         onClick={onStartOkr}
@@ -861,6 +882,7 @@ export default function OkrContextSetupCanvas({
   onAddFile,
   onRemove,
   onStartOkr,
+  onStartCanvas,
   onAnalyze,
   analysis,
   analyzing = false,
@@ -1030,6 +1052,7 @@ export default function OkrContextSetupCanvas({
             sources={sources}
             labels={L}
             onStartOkr={onStartOkr}
+            onStartCanvas={onStartCanvas}
             startBtnRef={nextStepBtnRef}
           />
         )}
@@ -1046,6 +1069,7 @@ export default function OkrContextSetupCanvas({
           labels={L}
           canEdit={editable}
           onStartOkr={onStartOkr}
+          onStartCanvas={onStartCanvas}
           analysisShown={analysisShown}
           analysisConfirmed={analysis?.status === 'confirmed'}
         />
