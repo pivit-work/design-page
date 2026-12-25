@@ -90,6 +90,7 @@ const DEFAULT_START_LABELS = {
   sectionSbi: '개선 피드백 (SBI 형식)',
   sectionSupport: '지원 계획',
   sectionCaps: '역량 매니저 평가',
+  upwardFeedback: 'Upward Feedback',
   textareaPlaceholder: 'AI 초안 생성 또는 직접 입력',
   // AI 초안 실패 박스 — 대상 이름·사유·버튼
   failTargetAll: 'AI 브리핑 및 매니저 관점 초안',
@@ -999,7 +1000,7 @@ export default function StartOneOnOneView({
                   ))}
                   {upwardFeedback && (
                     <div className="ono-start-upward">
-                      <span className="ono-start-upward-label">Upward Feedback</span>
+                      <span className="ono-start-upward-label">{L.upwardFeedback}</span>
                       <p className="ono-start-upward-text">{upwardFeedback}</p>
                     </div>
                   )}

@@ -67,6 +67,7 @@ export const DEFAULT_LABELS = {
   severityGood: '양호',
   severityPraise: '칭찬',
   scheduleChange: '일정변경',
+  healthCheck: 'Health Check',
 };
 
 /**
@@ -655,7 +656,7 @@ function MemberCard({ member, tone, icons, baseUrl, onAction, onCardClick, rende
       <div className="ono-member-body">
         <div className="ono-member-health">
           <div className="ono-member-health-row">
-            <span className="ono-member-health-label">Health Check</span>
+            <span className="ono-member-health-label">{labels.healthCheck}</span>
             <span className="ono-member-health-value" style={{ color: healthConf.text }}>
               {member.healthScore}
             </span>
