@@ -299,12 +299,19 @@ export default function HeyPvChat({
   const formRef = useRef(null);
   useKeepReadingSpot(bodyRef);
   const last = turns[turns.length - 1];
-  // 기다리는 사이 다른 줄이 아래에 붙었어도 앞 질문의 답이 오면 그 답으로 간다
-  const answered = turns.filter((t) => t.status === 'done').length;
   useEffect(() => {
     const el = bodyRef.current;
     if (el && typeof el.scrollTo === 'function') el.scrollTo({ top: el.scrollHeight });
-  }, [turns.length, answered, last && last.status, last && last.reveal]);
+  }, [turns.length, last && last.status, last && last.reveal]);
+  // 맨 아래가 아닌 질문의 답이 오면 그 질문 자리로 간다 — 기다리는 사이 다른 줄이 붙었거나 옛 질문을 다시 물었을 때
+  const waiting = useRef([]);
+  useEffect(() => {
+    const el = bodyRef.current;
+    const at = turns.findIndex((t, i) => i < turns.length - 1 && t.status === 'done' && waiting.current.includes(t.id));
+    waiting.current = turns.filter((t) => t.status === 'pending' || t.status === 'slow').map((t) => t.id);
+    const spot = at < 0 || !el ? null : el.querySelectorAll('[data-testid="heypv-turn"]')[at];
+    if (spot && typeof el.scrollTo === 'function') el.scrollTo({ top: el.scrollTop + spot.getBoundingClientRect().top - el.getBoundingClientRect().top });
+  }, [turns]);
 
   // 입력 칸 밖을 누르면 닫는다(TC-CEO-015 단계 2) — 공용 바깥 누르기 훅.
   // 버튼을 누를 땐 칸을 닫지 않는다 — 칸이 닫히며 화면이 밀려 그 버튼 누름이 빗나가지 않게.

@@ -383,7 +383,7 @@ ol.hpv-list { list-style: decimal; }
 [data-heypv-text] .hpv .hpv-gaga { min-width: 54px; font-size: 16px; }
 [data-heypv-text] .hpv-gaga b { font-size: 25px; }
 [data-heypv-text] .hpv-logo img { max-width: min(132px, calc(100vw - 260px)); }
-[data-heypv-text] .hpv-logo span { max-width: min(260px, calc(100vw - 240px)); font-size: var(--hpv-fm); -webkit-line-clamp: 3; }
+[data-heypv-text] .hpv-logo span { max-width: min(260px, calc(100vw - 240px)); font-size: var(--hpv-fm); line-height: 1.05; -webkit-line-clamp: 3; }
 /* 버튼 — 긴 이름은 줄을 바꾼다 */
 [data-heypv-text] .hpv .dp-btn { white-space: normal; }
 [data-heypv-text] .hpv .dp-btn--sm { min-height: 44px; }
@@ -400,7 +400,7 @@ ol.hpv-list { list-style: decimal; }
 [data-heypv-text] .hpv-pull-note { display: block; }
 [data-heypv-text] .hpv-first > button { grid-template-columns: 10px minmax(0, 1fr) auto; }
 [data-heypv-text] .hpv-first > button > span:last-child { font-size: calc(16px * var(--hpv-fs)); }
-[data-heypv-text] .hpv-type input::placeholder { color: var(--text-secondary); }
+[data-heypv-text] .hpv-type input::placeholder { color: var(--text-tertiary); }
 /* 단축 화면 — 한 줄에 하나, 리포트 넷만 두 열 */
 [data-heypv-text] .hpv-first-title { display: block; overflow: visible; }
 [data-heypv-text] .hpv-keygrid:not(.is-plain) { grid-template-columns: minmax(0, 1fr); }
