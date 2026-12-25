@@ -2541,6 +2541,7 @@ function AppointmentHistoryView({
         {/* 줄 상세는 화면 가운데 창 (admin-spec §7.1-A 분류 나 · pivit-work PW-4195) */}
         {selected && !showRevisions && (
           <RowDrawer
+            key={selected.id}
             title={selected.name}
             sub={(
               <>
