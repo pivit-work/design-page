@@ -8464,7 +8464,7 @@ function EmployeesEditPanel({
               {tags.map((tag) => (
                 <Chip key={tag}>
                   {tag}
-                  <ToneBadge tone="warning" className="admin-emp-tag-unapproved">
+                  <ToneBadge tone="warning" className="admin-pill admin-emp-tag-unapproved">
                     {labels.panel.tagUnapproved}
                   </ToneBadge>
                 </Chip>
