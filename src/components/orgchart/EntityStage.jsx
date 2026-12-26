@@ -45,6 +45,8 @@ const LABEL_K = [2.2, 1.8, 1.55];
 const linePitch = (lines) => (lines > 2 ? 1.35 : 1.5);
 /** 판 폭을 넘치는 이름 줄에서 이름 · 인원 글자를 이만큼까지만 작게 쓴다 — 더 줄이면 멀리서 안 읽힌다 */
 const NAME_MIN = 0.75; const COUNT_MIN = 0.85;
+/** 2D 조직 이름 · 인원 글자(보조 글자의 배수) · 옆 이름과의 틈 */
+const FLAT_UNIT = 0.92; const UNIT_GAP = 6;
 const toneName = (color) => entityTone(color).slice('oe-c-'.length);
 
 const translate = (x, y) => `translate(${x.toFixed(1)} ${y.toFixed(1)})`;
@@ -58,6 +60,14 @@ function pillarFaces(t, iso) {
     pillarPts([[x + s, y + s, top], [x + s, y - s, top], [x + s, y - s, z], [x + s, y + s, z]], iso),
     pillarPts([[x - s, y - s, top], [x + s, y - s, top], [x + s, y + s, top], [x - s, y + s, top]], iso),
   ];
+}
+/** 기둥이 보이는 자리 — 마름모라 네 귀퉁이가 비어, 폭은 조금 좁혀 잰다 */
+function pillarBox(t, iso) {
+  const { x, y, z } = t.O; const s = t.half;
+  const pts = [z, z + t.h].flatMap((h) => [[-s, -s], [s, -s], [s, s], [-s, s]].map(([dx, dy]) => iso(x + dx, y + dy, h)));
+  const xs = pts.map((p) => p[0]); const ys = pts.map((p) => p[1]);
+  const top = Math.min(...ys); const bottom = Math.max(...ys); const l = Math.min(...xs); const r = Math.max(...xs);
+  return { key: t.key, x: (l + r) / 2, y: bottom, w: (r - l) * 0.8, h: bottom - top };
 }
 const platePath = (n, iso, z = n.top) => roundPath(n.ax, n.ay, n.w, n.d, 8, z, iso);
 const plateLayers = (n) => { const out = []; for (let z = n.z; z < n.top; z += 2) out.push(z); return out; };
@@ -75,6 +85,11 @@ const EntityStageArt = memo(function EntityStageArt({ laid, selectedId, L, proj,
   // 인원을 이름 뒤에 쓰면 이름이 잘리는 판이 한 곳이라도 있으면 모든 판이 인원을 아랫줄에 쓴다(판마다 줄 순서가 같게).
   // 글자가 가장 클 때(멀리서 볼 때)로 재서, 확대 · 기울기에 줄 수가 바뀌지 않는다
   const wrap = plates.some((n) => (flat ? flatFit(n, n.w * proj.ux[0], FLAT_K_MAX, false, L) : floorFit(n, LABEL_K[n.card.dispatched > 0 ? 1 : 0], false, L)).line.cut);
+  // 2D 원 아래 «{조직} n명»이 한 줄에 다 안 들어가는 조직이 한 곳이라도 있으면 모든 원이 인원을 이름 아랫줄에 쓴다 — 위 wrap 과 같은 까닭 · 같은 재는 법
+  const stack = flat && tokens.some((t) => {
+    const size = 13 * FLAT_K_MAX * FLAT_UNIT;
+    return textW(t.name, size, 700) + unitCountW(L('entity.stageUnitCount', { count: t.count }), size) > t.flatCell * proj.ux[0] - UNIT_GAP;
+  });
   const bodies = pillars.flatMap((t) => pillarFaces(t, iso).map((pts, i) => <polygon key={`${t.key}|${i}`} points={pts} />));
   const labels = new Map(plates.map((n) => [n.id, flat ? null : floorLabel(n, proj, z, wrap, L)]));
   const mids = new Map(plates.map((n) => [n.id, flat ? null : plateMid(n, proj, k, L)]));
@@ -85,8 +100,8 @@ const EntityStageArt = memo(function EntityStageArt({ laid, selectedId, L, proj,
     const name = cutName(t.name, 210 - countW, measure(tagSize, 700));
     const [x, y] = iso(t.O.x, t.O.y, t.O.z + t.h);
     return { key: t.key, t, name, count, x, y: y - 6, w: textW(name, tagSize, 700) + countW + 4, h: tagSize * 1.2 };
-  });
-  const lifted = liftEntityTags(tags, [...labels.values(), ...mids.values()].flatMap((l) => l?.boxes ?? []));
+  }).map((t) => ({ ...t, side: Math.max(0, t.w / 2 - tagSize) }));
+  const lifted = liftEntityTags(tags, [...labels.values(), ...mids.values()].flatMap((l) => l?.boxes ?? []), pillars.map((t) => pillarBox(t, iso)));
 
   return (
     <g data-testid="entity-stage-art" data-dim={flat ? '2d' : '3d'}>
@@ -124,7 +139,7 @@ const EntityStageArt = memo(function EntityStageArt({ laid, selectedId, L, proj,
       {plates.map((n) => (
         <g key={n.id} data-board-plate={n.id} data-entity-text={n.id} className={`es-text ${entityTone(n.card.color)}`}>
           <title>{n.card.name}</title>
-          {flat ? <FlatPlate n={n} tokens={tokens} radius={radius} proj={proj} k={Math.min(FLAT_K_MAX, Math.max(1, 0.75 / z))} wrap={wrap} uid={uid} L={L} /> : (
+          {flat ? <FlatPlate n={n} tokens={tokens} radius={radius} proj={proj} k={Math.min(FLAT_K_MAX, Math.max(1, 0.75 / z))} wrap={wrap} stack={stack} uid={uid} L={L} /> : (
             <>
               {labels.get(n.id).node}
               {mids.get(n.id).node}
@@ -133,7 +148,7 @@ const EntityStageArt = memo(function EntityStageArt({ laid, selectedId, L, proj,
         </g>
       ))}
       {tags.map(({ key, t, name, count, x }) => (
-        <g key={key} data-board-plate={t.entityId} data-entity-tag={key} className="es-text" transform={translate(x, lifted.get(key))}>
+        <g key={key} data-board-plate={t.entityId} data-entity-tag={key} className="es-text" transform={translate(lifted.get(key).x, lifted.get(key).y)}>
           <title>{`${t.name} ${count}`}</title>
           <UnitText name={name} count={count} size={tagSize} />
         </g>
@@ -142,7 +157,24 @@ const EntityStageArt = memo(function EntityStageArt({ laid, selectedId, L, proj,
   );
 });
 
-function UnitText({ name, count, size }) {
+/** 한 줄로 쓸 때 이름 뒤에 붙는 인원의 폭(빈칸 포함) */
+const unitCountW = (count, size) => textW(count, size, 500) + size * 0.3;
+
+/** 판 하나의 2D 조직 이름 크기 — 가장 긴 이름에 맞춰 NAME_MIN 까지 함께 줄인다. 그래도 안 들어가는 아주 긴 이름은 «…» 로 줄이므로 세지 않는다 */
+function flatUnitSize(tokens, base, roomOf) {
+  const fits = tokens.map((t) => (roomOf(t) / textW(t.name, base, 700)) * 0.99).filter((v) => v >= NAME_MIN);
+  return base * Math.min(1, ...fits);
+}
+
+function UnitText({ name, count, size, stack = false }) {
+  if (stack) {
+    return (
+      <>
+        <text className="es-ink es-halo" textAnchor="middle" fontSize={size} fontWeight={700}>{name}</text>
+        <text className="es-sub es-halo" y={size * 1.15} textAnchor="middle" fontSize={size} fontWeight={500}>{count}</text>
+      </>
+    );
+  }
   return (
     <text className="es-ink es-halo" textAnchor="middle" fontSize={size} fontWeight={700}>
       {name} <tspan className="es-sub" fontWeight={500}>{count}</tspan>
@@ -284,7 +316,7 @@ function plateMid(n, proj, k, L) {
 }
 
 /** 2D 판 — 위 띠(법인 색) · 이름 줄 · 대표 줄 · 최상위 조직 원. 오른쪽 끝은 위에서부터 인원 · 파견(wrap 이면 한 줄씩 내려선다) */
-function FlatPlate({ n, tokens, radius, proj, k: far, wrap, uid, L }) {
+function FlatPlate({ n, tokens, radius, proj, k: far, wrap, stack, uid, L }) {
   const { card } = n;
   const [x0, y0] = proj.iso(n.ax, n.ay, n.top); const [x1, y1] = proj.iso(n.ax + n.w, n.ay + n.d, n.top);
   const w = x1 - x0; const pad = FLAT_PAD;
@@ -301,6 +333,9 @@ function FlatPlate({ n, tokens, radius, proj, k: far, wrap, uid, L }) {
   const besideW = wrap ? countW : awayW;
   const rep = card.rep ? repPill({ name: card.rep, size: sub * 0.92, room: w - pad * 2 - (besideW ? besideW + 12 : 0), L }) : null;
   const px = proj.iso(1, 0)[0] - proj.iso(0, 0)[0];
+  const units = tokens.filter((t) => t.entityId === n.id);
+  const roomOf = (t) => t.flatCell * px - UNIT_GAP;
+  const unitSize = stack ? flatUnitSize(units, sub * FLAT_UNIT, roomOf) : sub * FLAT_UNIT;
   return (
     <>
       <clipPath id={clip}><path d={platePath(n, proj.iso)} /></clipPath>
@@ -312,16 +347,16 @@ function FlatPlate({ n, tokens, radius, proj, k: far, wrap, uid, L }) {
         : <text x={x0 + pad} y={y2nd} className="es-sub" fontSize={sub * 0.92} fontWeight={600} data-entity-norep={n.id}>{L('entity.detailRepNone')}</text>}
       {away && <text x={x1 - pad} y={three ? y2nd + sub * linePitch(3) : y2nd} textAnchor="end" className="es-sub" fontSize={sub} fontWeight={500} data-entity-dispatched={n.id}>{away}</text>}
       {isEmptyCard(card) && <text x={(x0 + x1) / 2} y={y0 + (y1 - y0) * 0.68} textAnchor="middle" className="es-sub" fontSize={15 * k} fontWeight={600} data-entity-empty={n.id}>{L('entity.cardEmpty')}</text>}
-      {tokens.filter((t) => t.entityId === n.id).map((t) => {
-        const [cx, cy] = proj.iso(t.O.x, t.O.y + FLAT_SHIFT, n.top);
+      {units.map((t) => {
+        const [cx, cy] = proj.iso(t.flatX, t.O.y + FLAT_SHIFT, n.top);
         const r = radius(t.count);
         const text = L('entity.stageUnitCount', { count: t.count });
-        const name = cutName(t.name, t.cell * px - 8 - textW(text, sub * 0.92, 500) - sub * 0.3, measure(sub * 0.92, 700));
+        const name = cutName(t.name, roomOf(t) - (stack ? 0 : unitCountW(text, unitSize)), measure(unitSize, 700));
         return (
           <g key={t.key} data-entity-circle={t.key} data-count={t.count}>
             <title>{`${t.name} ${text}`}</title>
             <circle cx={cx} cy={cy} r={r.toFixed(2)} className="es-circle" style={{ fill: mixWhite(t.color, 55) }} />
-            <g transform={translate(cx, cy + r + sub * 1.1)}><UnitText name={name} count={text} size={sub * 0.92} /></g>
+            <g transform={translate(cx, cy + r + sub * 1.1)}><UnitText name={name} count={text} size={unitSize} stack={stack} /></g>
           </g>
         );
       })}
