@@ -7128,12 +7128,12 @@ function EmployeesEditPanel({
    */
   const panelRef = useRef(null);
   useEffect(() => {
-    if (!saveError || !panelRef.current) return;
+    if (!(saveError || dateError) || !panelRef.current) return;
     const target = panelRef.current.querySelector(
-      '[data-testid^="employees-panel-error-"], [data-testid="employees-panel-save-error"], [data-testid="employees-panel-date-leaveEndDate-error"]',
+      '[data-testid^="employees-panel-error-"], [data-testid="employees-panel-save-error"], [data-testid="employees-panel-date-leaveEndDate-error"], [data-testid="employees-panel-date-save-error"]',
     );
     target?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
-  }, [saveError]);
+  }, [saveError, dateError]);
   /**
    * 패널 안의 탭 — `info`(편집) / `history`(조회). 편집 흐름과 조회 흐름을 섞지 않는다.
    * 이 패널은 이미 섹션이 열 개가 넘어서, 이력을 또 하나의 섹션으로 붙이면 편집 흐름
@@ -8924,7 +8924,7 @@ function EmployeesEditPanel({
   if (contractShown) shownFieldKeys.add('contractEndDate');
 
   const frame = (children) => (page ? (
-    <div className={`admin-emp-detail${page.editing ? ' is-editing' : ''}`} data-testid="employees-detail-page">{children}</div>
+    <div ref={panelRef} className={`admin-emp-detail${page.editing ? ' is-editing' : ''}`} data-testid="employees-detail-page">{children}</div>
   ) : (
     <SidePanelShell ref={panelRef} className="admin-emp-panel" onClose={onClose} closeOnEscape testId="employees-edit-panel">{children}</SidePanelShell>
   ));
@@ -9332,7 +9332,7 @@ function EmployeesEditPanel({
                 />
               </FormField>
               {dateError && (
-                <span className="admin-emp-status-date-note is-error" role="alert">{dateError}</span>
+                <span className="admin-emp-status-date-note is-error" role="alert" data-testid="employees-panel-date-save-error">{dateError}</span>
               )}
           </div>
           </>)}
