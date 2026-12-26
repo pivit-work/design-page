@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { CloseGlyph } from '../shared/lineIcons.jsx';
 import EvalTemplateItemSettings from './EvalTemplateItemSettings.jsx';
 import Select from '../shared/Select.jsx';
@@ -53,6 +54,28 @@ const noteRowText = (q, L) =>
 /* ── 등급 체계 ───────────────────────────────────────────────────────── */
 
 /**
+ * 앱이 넣어 둔 기본 글을 화면 언어로 보이는 입력칸(pivit-work PW-3930). `value` 는 저장값, `shown` 은 보이는 글자다.
+ * 치는 동안에는 적은 글자 그대로 둔다 — «탁월»까지 친 순간 «Exceeds»로 바뀌면 이어 친 «함»이 뒤에 붙는다.
+ */
+export function PresetTextInput({ value, shown, onChange, onBlur, as: Input = 'input', ...rest }) {
+  const [typing, setTyping] = useState(false);
+  return (
+    <Input
+      {...rest}
+      value={typing ? value : shown}
+      onChange={(e) => {
+        setTyping(true);
+        onChange(e);
+      }}
+      onBlur={(e) => {
+        setTyping(false);
+        onBlur?.(e);
+      }}
+    />
+  );
+}
+
+/**
  * 등급 줄 목록 — ⋮⋮ 손잡이 · 순번 · 이름 · 설명 · 기대 키워드(PW-1840) · (상대평가면) 비율 · 삭제.
  *
  * 순서는 평가 항목과 같은 드래그 앤 드롭으로 바꾼다 (policy §5.4.4, PW-433 후속 2026-10-14).
@@ -76,6 +99,8 @@ export function EvalTemplateGradeRows({
   onUpdate,
   onRemove,
   testPrefix = 'evc-tpl-grade',
+  /** 입력칸에 보이는 글자를 바꾸는 함수 `(kind, text) => text` — 기본 등급 이름 · 설명용(pivit-work PW-3930). 저장값(`grades`)은 그대로이고, 고친 글자만 `onUpdate` 로 나간다 */
+  displayText = keepRowText,
 }) {
   // 고리 이름은 꺼내 쓴다 — 묶음째 들고 있으면 렌더 검사가 `ref` 에 건 값과 한 덩어리로 본다.
   const { bindList, rowProps, rowClass, handleProps } = useHandleReorder({
@@ -87,7 +112,7 @@ export function EvalTemplateGradeRows({
   // 쓰는 법(L.gradeKeywordsHelp)은 이 부품이 아니라 부르는 쪽의 «등급 체계» 제목 옆 ⓘ 에 둔다(같은 덧붙임 ③).
   // 예시는 기본 등급 이름일 때만 그 등급 것, 이름을 바꾼 등급은 공통 예시.
   const keywordsPlaceholderOf = (g) => {
-    const name = String(g.label ?? '').trim();
+    const name = String(displayText('grade', g.label ?? '')).trim();
     const hit = ['Top', 'Mid', 'Low'].find((k) => name && L[`gradeKeywordsEx${k}Grade`] === name);
     return (hit && L[`gradeKeywordsEx${hit}`]) || L.gradeKeywordsPlaceholder;
   };
@@ -120,17 +145,19 @@ export function EvalTemplateGradeRows({
           <span className="evc-tpl-grade-no" data-testid={`${testPrefix}-no-${i}`}>
             {i + 1}
           </span>
-          <input
+          <PresetTextInput
             className={`evc-input${invalidAt(g, i) ? ' is-invalid' : ''}`}
             value={g.label}
+            shown={displayText('grade', g.label ?? '')}
             aria-label={L.gradeRowLabel ? fill(L.gradeRowLabel, { n: i + 1 }) : undefined}
             placeholder={L.gradeLabelPlaceholder}
             onChange={(e) => onUpdate(i, 'label', e.target.value)}
             data-testid={`${testPrefix}-label-${i}`}
           />
-          <input
+          <PresetTextInput
             className="evc-input"
             value={g.desc ?? ''}
+            shown={displayText('gradeDescription', g.desc ?? '')}
             placeholder={L.gradeDescPlaceholder}
             onChange={(e) => onUpdate(i, 'desc', e.target.value)}
             data-testid={`${testPrefix}-desc-${i}`}
@@ -397,9 +424,10 @@ export function EvalTemplateItemRow({
         <span className="evc-tpl-item-section">{displayText('evalSection', sectionDisplayName(q.section))}</span>
       )}
       {textInput && (
-        <input
+        <PresetTextInput
           className={`evc-input evc-tpl-item-input${textInput.invalid ? ' is-invalid' : ''}`}
           value={textInput.value}
+          shown={displayText('evalQuestion', textInput.value ?? '')}
           aria-label={textInput.ariaLabel}
           placeholder={textInput.placeholder}
           onChange={textInput.onChange}

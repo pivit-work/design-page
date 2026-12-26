@@ -74,6 +74,7 @@ import { autoCommitteeIdsOf } from './calibrationAutoCommittee.js';
 import {
   EvalTemplateGradeFoot,
   EvalTemplateGradeRows,
+  PresetTextInput,
   EvalTemplateItemRow,
   GripIcon,
   ReorderHandle,
@@ -1646,7 +1647,7 @@ const ADD_ROW_INITIAL_SECTION = SECTION_WORK;
 /** [PW-1831 J-13] 최종 등급 섹션 이름 — 프리셋(`evalTemplatePresets.js`)의 섹션 문자열과 같다. */
 const FINAL_GRADE_SECTION = '최종 등급 결정';
 const ADD_ROW_INITIAL_TYPE = 'textarea';
-function AddQuestionRow({ onAdd, reviewType, labels: L }) {
+function AddQuestionRow({ onAdd, reviewType, labels: L, displayText = keepPeekText }) {
   const [section, setSection] = useState(ADD_ROW_INITIAL_SECTION);
   const [text, setText] = useState('');
   const [type, setType] = useState(ADD_ROW_INITIAL_TYPE);
@@ -1678,9 +1679,11 @@ function AddQuestionRow({ onAdd, reviewType, labels: L }) {
   };
   return (
     <div className="evc-tpl-additem">
-      <TextInput
+      <PresetTextInput
+        as={TextInput}
         className="evc-input"
         value={section}
+        shown={displayText('evalSection', section)}
         onChange={(e) => setSection(e.target.value)}
         placeholder={L.templateSectionPlaceholder}
         data-testid="evc-tpl-add-section"
@@ -11016,6 +11019,7 @@ export default function EvalCycleWizard({
                 onReorder={reorderGrade}
                 onUpdate={updateGrade}
                 onRemove={removeGrade}
+                displayText={displayText}
               />
               <EvalTemplateGradeFoot
                 issues={tplGradeIssues}
@@ -11197,7 +11201,7 @@ export default function EvalCycleWizard({
                   {fill(L.tplFinalGradeDupWarn ?? '', { count: finalGradeItemCount })}
                 </p>
               )}
-              <AddQuestionRow onAdd={addQuestion} reviewType={tplType} labels={L} />
+              <AddQuestionRow onAdd={addQuestion} reviewType={tplType} labels={L} displayText={displayText} />
 
               <div className="evc-tpl-lib">
                 {/* PW-434 ⑤ 하단에는 «저장» 만 남는다 — 저장은 «다 만든 뒤» 의 행위다. 불러오기 목록은 최상단으로 올라갔다.
