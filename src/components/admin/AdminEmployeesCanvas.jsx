@@ -598,6 +598,7 @@ const DEFAULT_LABELS = {
     resignedAtRequired: '퇴사 상태에서는 퇴사일을 넣어야 저장할 수 있습니다.',
     leaveStartRequired: '휴직 상태에서는 휴직 시작일을 넣어야 저장할 수 있습니다.',
     leaveStartNeeded: '휴직 시작일을 넣어 주세요',
+    leaveEndBeforeStart: '휴직 종료일은 시작일보다 앞설 수 없습니다',
     leaveFutureHint: '{date}에 휴직으로 바뀌어요. 그때까지 발령 이력에 예정으로 보이고, 발효 전에는 취소할 수 있어요',
     /* 휴직 사유 (pivit-work PW-2520 · admin-spec §3.2.1 «휴직 사유» 6종) — 휴가 메뉴가 켜진 회사는 필수다. */
     leaveReason: '휴직 사유',
@@ -7680,6 +7681,12 @@ function EmployeesEditPanel({
     dateFields.some((f) => f.field === 'leaveStartDate') && !ymdOf(identityDraft?.leaveStartDate);
   /* 휴직이 아닌 사람을 «휴직»으로 고른 동안 — 빈 시작일 안내는 «휴직 시작일을 넣어 주세요»(admin-spec §3.2.1 «PW-3236» ③) */
   const becomingLeave = member.employmentStatus !== 'on_leave' && draft.employmentStatus === 'on_leave';
+  /* 종료일이 시작일보다 앞이면 막는다 — «상태 일괄 변경 → 휴직» 창과 같은 문장 (pivit-work PW-4252).
+     이미 거꾸로 저장된 사람의 다른 칸 저장은 막지 않게, 날짜를 고쳤거나 휴직으로 바꾸는 동안만 본다. */
+  const leaveEndReversed = dateFields.some((f) => f.field === 'leaveEndDate') && identityReady
+    && (becomingLeave || ['leaveStartDate', 'leaveEndDate'].some((k) => ymdOf(identityDraft?.[k]) !== ymdOf(identity?.[k])))
+    && Boolean(ymdOf(identityDraft?.leaveStartDate)) && Boolean(ymdOf(identityDraft?.leaveEndDate))
+    && ymdOf(identityDraft?.leaveEndDate) < ymdOf(identityDraft?.leaveStartDate);
   const seatBlock = seatBlockFor ? seatBlockFor(member, draft.employmentStatus) : null;
   const fieldIssues = fieldIssueFor ? fieldIssueFor(member, draft) : null;
   const fieldIssueBlock = !!fieldIssues && Object.values(fieldIssues).some(Boolean);
@@ -8097,7 +8104,7 @@ function EmployeesEditPanel({
   async function handleSave() {
     if (!dirty && !(page && inlineDirty)) { if (page) cancelPage(); else onClose(); return; }
     forgetHrProfile(onLoadHrProfile, member?.id);
-    if (terminationProblem || terminationRuleError || leaveStartMissing || leaveReasonMissing || contractBlocked) return;
+    if (terminationProblem || terminationRuleError || leaveStartMissing || leaveEndReversed || leaveReasonMissing || contractBlocked) return;
     if (apptTypeMissing || firstLevelFill || (showAppointment && !apptDate)) return;
     setSaving(true);
     setDateError('');
@@ -9238,7 +9245,7 @@ function EmployeesEditPanel({
                   error={
                     f.field === 'leaveStartDate' && leaveStartMissing && identityReady
                       ? (becomingLeave ? labels.panel.leaveStartNeeded || labels.panel.leaveStartRequired : labels.panel.leaveStartRequired)
-                      : undefined
+                      : f.field === 'leaveEndDate' && leaveEndReversed ? labels.panel.leaveEndBeforeStart : undefined
                   }
                   errorTestId={`employees-panel-date-${f.field}-error`}
                 >
@@ -9827,7 +9834,7 @@ function EmployeesEditPanel({
               <Button
                 className="admin-emp-btn is-secondary admin-emp-btn-block"
                 onClick={handleCorrect}
-                disabled={saving || !canEdit || Boolean(terminationProblem) || Boolean(terminationRuleError) || leaveStartMissing || leaveReasonMissing || contractBlocked || axisIncomplete || inlineInvalid || Boolean(seatBlock) || fieldIssueBlock}
+                disabled={saving || !canEdit || Boolean(terminationProblem) || Boolean(terminationRuleError) || leaveStartMissing || leaveEndReversed || leaveReasonMissing || contractBlocked || axisIncomplete || inlineInvalid || Boolean(seatBlock) || fieldIssueBlock}
                 data-testid="employees-panel-correct"
               >
                 {labels.panel.correct}
@@ -9837,7 +9844,7 @@ function EmployeesEditPanel({
               type="button"
               className="admin-emp-btn is-primary admin-emp-btn-block"
               onClick={handleSave}
-              disabled={saving || !canEdit || !(dirty || (page && inlineDirty)) || Boolean(terminationProblem) || Boolean(terminationRuleError) || leaveStartMissing || leaveReasonMissing || contractBlocked || axisIncomplete || apptTypeMissing || firstLevelFill || (showAppointment && !apptDate) || Boolean(saveError?.retry) || inlineInvalid || Boolean(seatBlock) || fieldIssueBlock}
+              disabled={saving || !canEdit || !(dirty || (page && inlineDirty)) || Boolean(terminationProblem) || Boolean(terminationRuleError) || leaveStartMissing || leaveEndReversed || leaveReasonMissing || contractBlocked || axisIncomplete || apptTypeMissing || firstLevelFill || (showAppointment && !apptDate) || Boolean(saveError?.retry) || inlineInvalid || Boolean(seatBlock) || fieldIssueBlock}
               data-testid="employees-panel-save"
             >
               {saving ? labels.panel.saving : flowWired ? labels.panel.appoint : labels.panel.save}

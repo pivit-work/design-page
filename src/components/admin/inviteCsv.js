@@ -522,6 +522,7 @@ export const INVITE_CSV_DEFAULT_LABELS = {
   csvErrUnknownChoice: "{column} '{value}'은(는) 쓸 수 없는 값이에요. {choices} 중에서 적어 주세요",
   csvErrContractNeedsStart: '계약 종료일을 적었으면 계약 시작일도 적어 주세요',
   csvErrContractOrder: '계약 종료일이 시작일보다 앞설 수 없어요',
+  csvErrLeaveOrder: '휴직 종료일은 시작일보다 앞설 수 없습니다',
   csvErrManagerUnknown: "상급자 '{value}'은(는) 회사에도 이 파일에도 없는 사람이에요",
   csvErrManagerSelf: '자기 자신을 상급자로 둘 수 없어요',
   csvErrLeaderFormat: '조직장은 조직경로와 같은 개수의 Y/N 을 | 로 이어 적어 주세요',
@@ -1368,6 +1369,11 @@ export function inviteCsvIssues(row, ctx) {
   else if (cStart && cEnd && isIsoDate(cStart) && isIsoDate(cEnd) && cEnd < cStart) {
     add('contractEndDate', l.csvErrContractOrder);
   }
+
+  // 휴직 기간 — 서버와 같은 규칙 · «상태 일괄 변경 → 휴직» 창과 같은 문장 (pivit-work PW-4252).
+  const lStart = normalize(v.leaveStartDate);
+  const lEnd = normalize(v.leaveEndDate);
+  if (lStart && lEnd && isIsoDate(lStart) && isIsoDate(lEnd) && lEnd < lStart) add('leaveEndDate', l.csvErrLeaveOrder);
 
   if (ctx.squadNames) {
     for (const s of splitList(v.squad)) {
