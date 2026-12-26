@@ -1198,7 +1198,7 @@ export default function BillingOverviewCanvas({
             trialOverCap && <span style={{ color: TONE_COLOR.warn }}>{labels.trialOverCap(trial.seatCap)}</span>,
           ]}
           fix={[showNoPerm && labels.trialNoPerm]}
-          actions={!hideEdit && <Btn onClick={onNavigatePlans} disabled={!canEdit}>{labels.trialAction}</Btn>}
+          actions={!hideEdit && labels.trialAction && <Btn onClick={onNavigatePlans} disabled={!canEdit}>{labels.trialAction}</Btn>}
         />
       )}
 
