@@ -1,3 +1,4 @@
+import { ArchivedNote } from './ArchivedRecordsSection.jsx';
 import DetailNoteLines from './DetailNoteLines.jsx';
 import { useState } from 'react';
 import SectionLabel from './SectionLabel.jsx';
@@ -143,7 +144,7 @@ function FailRow({ text, retryLabel, onRetry, testId }) {
  *
  * 모양 — «HR 기록» 탭 «성과» 묶음(MemberPerformanceSection)과 같은 머리 · 읽기 칸 · 실패 줄 · 회색 줄.
  *
- * @param {{ status: 'idle'|'loading'|'ready'|'error', view: { used: string, remaining: string, available: string,
+ * @param {{ status: 'idle'|'loading'|'ready'|'error', view: { used: string, remaining: string, available: string, archivedNote?: string|null,
  *   requests: Array<{ id: string, typeName: string, period: string, periodUnit?: string|null, amount: string, amountNote?: string|null, statusLabel: string,
  *   statusTone?: 'warning'|'success'|'neutral', approver: string|null }> } | null } | null} props.state 휴가 — 없으면 휴가 칸이 없다
  * @param {{ state: { status: 'idle'|'loading'|'ready'|'error', view: { locked: boolean, total?: string, overtime?: string } | null },
@@ -159,6 +160,8 @@ export default function MemberLeaveSection({ state, labels, onRetry, onOpenOverv
   const leaveLoading = leaveOn && !view && !failed;
   const dash = '\u00a0'; // 값을 못 받은 칸 — 비우되 줄 높이는 지킨다
   const requests = view?.requests || [];
+  /* 휴가 기록을 따로 보관으로 옮긴 퇴사자 — 세 칸 · [휴가 이력] · 회색 줄 대신 한 줄 (pivit-work PW-4269 · admin-spec §3.2.10) */
+  const archivedNote = view?.archivedNote || null;
   const attOn = attendanceShown(attendance);
   const attState = attendance?.state;
   const attView = attState?.status === 'ready' ? attState.view : null;
@@ -177,7 +180,7 @@ export default function MemberLeaveSection({ state, labels, onRetry, onOpenOverv
       {(attLoading || leaveLoading) && (
         <SkeletonList count={2} height={44} aria-label={L.loading} data-testid={leaveLoading ? 'employees-detail-leave-loading' : 'employees-detail-attendance-loading'} />
       )}
-      {((attOn && !attLoading) || (leaveOn && !leaveLoading)) && (
+      {((attOn && !attLoading) || (leaveOn && !leaveLoading && !archivedNote)) && (
         <div className="admin-emp-detail-read-grid">
           {attOn && !attLoading && (
             <>
@@ -185,7 +188,7 @@ export default function MemberLeaveSection({ state, labels, onRetry, onOpenOverv
               <ReadField label={L.attendanceOvertime} value={attValue(attView?.overtime)} empty={!attView} testId="employees-detail-attendance-overtime" />
             </>
           )}
-          {leaveOn && !leaveLoading && (
+          {leaveOn && !leaveLoading && !archivedNote && (
             <>
               <ReadField label={L.used} value={view ? view.used : dash} testId="employees-detail-leave-used" />
               <ReadField label={L.remaining} value={view ? view.remaining : dash} testId="employees-detail-leave-remaining" />
@@ -198,7 +201,8 @@ export default function MemberLeaveSection({ state, labels, onRetry, onOpenOverv
         <FailRow text={L.attendanceLoadError} retryLabel={L.retry} onRetry={attendance?.onRetry} testId="employees-detail-attendance" />
       )}
       {failed && <FailRow text={L.loadError} retryLabel={L.retry} onRetry={onRetry} testId="employees-detail-leave" />}
-      {leaveOn && !leaveLoading && <DetailNoteLines text={L.note} testId="employees-detail-leave-note" />}
+      {archivedNote && <ArchivedNote text={archivedNote} testId="employees-detail-leave-archived" />}
+      {leaveOn && !leaveLoading && !archivedNote && <DetailNoteLines text={L.note} testId="employees-detail-leave-note" />}
     </Stack>
   );
   return (
@@ -208,7 +212,7 @@ export default function MemberLeaveSection({ state, labels, onRetry, onOpenOverv
         <SectionLabel>{L.section}</SectionLabel>
         <StatusBadge tone="neutral" className="admin-pill" data-testid="employees-detail-leave-tag">{L.readOnlyTag}</StatusBadge>
         {/* [근태 기록 ›] · [휴가 이력 (N) ›]은 묶음 제목 줄 오른쪽(PW-2895 시안) — 불러온 뒤에만 */}
-        {(openRecords || (view && !failed)) && (
+        {(openRecords || (view && !failed && !archivedNote)) && (
           <div className="admin-emp-section-head-actions">
             {openRecords && (
               <Button variant="secondary" size="sm" onClick={openRecords} data-testid="employees-detail-attendance-open">
@@ -216,7 +220,7 @@ export default function MemberLeaveSection({ state, labels, onRetry, onOpenOverv
                 <IconChevronRight size={14} />
               </Button>
             )}
-            {view && !failed && (
+            {view && !failed && !archivedNote && (
               <Button variant="secondary" size="sm" onClick={() => setHistoryOpen(true)} data-testid="employees-detail-leave-history">
                 {fill(L.history, { count: requests.length })}
                 <IconChevronRight size={14} />

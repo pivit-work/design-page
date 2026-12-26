@@ -6151,6 +6151,8 @@ const PANEL_PATCH_FIELDS = [
 
 /** 자리 네 칸 — 책상 배치에 앉은 사람이면 배치도가 정해 패널에서 고치지 못한다(spec-company-assets §13-A-5). */
 const SEAT_FIELD_KEYS = new Set(['workBuilding', 'workFloor', 'seatType', 'workDesk']);
+/* 퇴직 처리가 끝난 밤에 프로필과 함께 따로 보관하는 칸 (pivit-work PW-4269 · admin-spec §3.2 «따로 보관한 기록») */
+const ARCHIVED_PROFILE_KEYS = new Set([...SEAT_FIELD_KEYS, 'hrbpId', 'referrerId']);
 
 /**
  * 권한 select 의 값 — **둘뿐이다** (PW-847). admin 승격은 서버가 초대로만 허용한다.
@@ -7296,7 +7298,8 @@ function EmployeesEditPanel({
     member?.employmentStatus === 'terminated' &&
     (archive.view?.segments ?? []).some((seg) => seg.terminationDate === member?.terminationDate);
   /* 값 대신 한 줄을 두는 기본 정보 칸 — 휴대폰은 보관하는 동안 값이 보이고 파기한 뒤에만 (pivit-work PW-4139) */
-  const isArchivedField = (key) => archivedNow && (key === 'employmentType' || (key === 'phone' && archivedPurged));
+  const isArchivedField = (key) =>
+    archivedNow && (key === 'employmentType' || ARCHIVED_PROFILE_KEYS.has(key) || (key === 'phone' && archivedPurged));
   /* HR 기록 칸의 «따로 보관 중» 줄도 같은 글을 쓴다 — 파기한 뒤에는 파기 문구 (pivit-work PW-4139) */
   const hrLabels = archivedNow ? { ...labels.records, hrArchivedNote: archivedLabels.note } : labels.records;
   /* 자기소개 — 본인이 내 프로필에서만 쓰는 값이라 고칠 칸이 없다(상세 «인사 정보» 탭 · admin-spec §3.2-D) */
@@ -8473,7 +8476,9 @@ function EmployeesEditPanel({
       return (
         <div key={field} className="admin-emp-field">
           <div className="admin-emp-field-label">{labels.panel[labelKey]}</div>
-          {tags.length === 0 ? (
+          {archivedNow && field !== 'currentWorks' ? (
+            <ArchivedNote text={archivedLabels.note} testId={`employees-panel-archived-${field}`} />
+          ) : tags.length === 0 ? (
             <div className="admin-emp-manager-note" data-testid={`employees-panel-${field}-empty`}>
               {labels.panel.tagsEmpty}
             </div>
@@ -8935,7 +8940,9 @@ function EmployeesEditPanel({
             <DetailReadField label={detailL.photoBio || '프로필 사진 · 자기소개'} full testId="employees-detail-photo-bio">
               <span className="admin-emp-manager-readonly is-wrap">
                 {renderAvatar ? renderAvatar(member, 44) : <AvatarFallback row={member} size={44} />}
-                {bioText
+                {archivedNow
+                  ? <ArchivedNote text={archivedLabels.note} testId="employees-detail-archived-bio" />
+                  : bioText
                   ? <span className="msc-pair-value" data-testid="employees-detail-bio">{bioText}</span>
                   : <span className="admin-emp-manager-note" data-testid="employees-detail-bio">{detailL.bioEmpty || '자기소개 미입력'}</span>}
               </span>

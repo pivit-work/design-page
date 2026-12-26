@@ -35,6 +35,7 @@ export function ArchivedNote({ text, testId = 'employees-panel-archived-note' })
  * @param {string} props.memberName
  * @param {{ status: 'loading'|'error'|'ready', view?: { pendingTerminationDate: string|null, pendingDocumentCount?: number,
  *   segments: Array<{ terminationDate: string, movedAt: string, purgeAt: string, purged?: boolean, documentCount?: number,
+ *   hasPhoto?: boolean, leave?: 'none'|'kept'|'purged',
  *   downloads: Array<{ at: string, byName: string, reason: string }> }> } }} props.state
  *   불러오기 상태. `ready` 인데 구간·«오늘 밤»이 모두 없으면 칸을 그리지 않는다(E31·E34).
  * @param {() => void} [props.onRetry] 불러오기 실패 때 [다시 시도]
@@ -94,8 +95,18 @@ export default function ArchivedRecordsSection({ memberName, state, onRetry, onD
   );
 }
 
-/* 여섯째 «서류 N개»는 따로 보관한 서류가 있을 때만 */
-const itemsWith = (L, count) => (count > 0 ? [...L.items, fill(L.documentsItem, { count })] : L.items);
+/* «서류 N개»는 따로 보관한 서류가 있을 때만 · «휴가 기록»은 휴가를 옮긴 사람에게만 */
+const itemsWith = (L, count, leave = 'none') => [
+  ...L.items,
+  ...(count > 0 ? [fill(L.documentsItem, { count })] : []),
+  ...(leave === 'none' ? [] : [L.leaveItem]),
+];
+
+/* 받는 파일이 무엇인가 — 사진도 서류도 없으면 CSV 하나 */
+const confirmBodyOf = (L, { hasPhoto, documentCount: count }) => {
+  if (hasPhoto) return count > 0 ? fill(L.confirmBodyZipPhotoDocuments, { count }) : L.confirmBodyZipPhoto;
+  return count > 0 ? fill(L.confirmBodyZip, { count }) : L.confirmBody;
+};
 
 function ItemChips({ items }) {
   return (
@@ -133,7 +144,7 @@ function Segment({ seg, L, memberName, onDownload }) {
       <div className="admin-emp-archived-intro">
         {seg.purged ? fill(L.introPurged, { purge: dot(seg.purgeAt) }) : L.intro}
       </div>
-      <ItemChips items={itemsWith(L, seg.documentCount)} />
+      <ItemChips items={itemsWith(L, seg.documentCount, seg.leave)} />
       <div className="admin-emp-archived-meta">
         {fill(seg.purged ? L.metaPurged : L.meta, { retire: dot(seg.terminationDate), moved: dot(seg.movedAt), purge: dot(seg.purgeAt) })}
       </div>
@@ -148,7 +159,7 @@ function Segment({ seg, L, memberName, onDownload }) {
         <div className="admin-emp-archived-confirm" data-testid={`${tid}-confirm`}>
           <div className="admin-emp-archived-confirm-title">{fill(L.confirmTitle, { name: memberName })}</div>
           <div className="admin-emp-archived-confirm-body">
-            {seg.documentCount > 0 ? fill(L.confirmBodyZip, { count: seg.documentCount }) : L.confirmBody}
+            {confirmBodyOf(L, seg)}
           </div>
           <TextArea
             className="admin-emp-input"

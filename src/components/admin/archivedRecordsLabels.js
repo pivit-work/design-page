@@ -11,6 +11,8 @@ export const ARCHIVED_RECORDS_DEFAULT_LABELS = {
   items: ['근로계약', '임금·보상 이력', '급여 계좌', '평가 최종 등급·승진 심의 결과', '인적 사항'],
   /** 따로 보관한 서류가 있을 때만 붙는 여섯째 배지 */
   documentsItem: '서류 {count}개',
+  /** 휴가 기록을 옮긴 사람에게만 붙는 배지 (pivit-work PW-4269) */
+  leaveItem: '휴가 기록',
   meta: '{retire} 퇴사 구간 · {moved} 옮김 · {purge} 파기 예정',
   metaPurged: '{retire} 퇴사 구간 · {moved} 옮김 · {purge} 파기됨',
   metaPending: '{retire} 퇴사 구간 · 오늘 밤 옮김',
@@ -19,6 +21,9 @@ export const ARCHIVED_RECORDS_DEFAULT_LABELS = {
   confirmBody: '감독기관 제출·분쟁 대응처럼 법령이 정한 목적에만 씁니다. 화면에는 펼치지 않고 CSV 파일로만 받습니다. 내려받은 사람·시각·사유는 아래 기록과 감사 로그에 남고 지울 수 없습니다.',
   /** 서류가 있으면 CSV 하나가 아니라 ZIP 으로 받는다 */
   confirmBodyZip: '감독기관 제출·분쟁 대응처럼 법령이 정한 목적에만 씁니다. 화면에는 펼치지 않고 파일로만 받습니다. CSV와 서류 {count}개를 담은 압축 파일(ZIP)입니다. 내려받은 사람·시각·사유는 아래 기록과 감사 로그에 남고 지울 수 없습니다.',
+  /** 올린 프로필 사진이 있으면 서류가 없어도 ZIP 이다 (pivit-work PW-4269) */
+  confirmBodyZipPhoto: '감독기관 제출·분쟁 대응처럼 법령이 정한 목적에만 씁니다. 화면에는 펼치지 않고 파일로만 받습니다. CSV와 프로필 사진을 담은 압축 파일(ZIP)입니다. 내려받은 사람·시각·사유는 아래 기록과 감사 로그에 남고 지울 수 없습니다.',
+  confirmBodyZipPhotoDocuments: '감독기관 제출·분쟁 대응처럼 법령이 정한 목적에만 씁니다. 화면에는 펼치지 않고 파일로만 받습니다. CSV와 프로필 사진, 서류 {count}개를 담은 압축 파일(ZIP)입니다. 내려받은 사람·시각·사유는 아래 기록과 감사 로그에 남고 지울 수 없습니다.',
   reasonPlaceholder: '사유 (필수). 예: 노동청 자료 제출 요구(공문 날짜)',
   cancel: '취소',
   confirm: '내려받기',
