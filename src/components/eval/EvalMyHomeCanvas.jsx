@@ -286,6 +286,8 @@ export default function EvalMyHomeCanvas({
   onOpenPeerReview,
   /** 빈 상태 종이 그림(public/paper-empty*.svg) 경로 기준 — assetUrl 과 같다. 안 주면 앱 루트 */
   baseUrl = '',
+  /** PW-4270 — 평가 카드가 없을 때 «진행 중인 평가가 없습니다» 대신 띠 아래에 세울 내용(제외 안내). */
+  emptyContent = null,
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
   // 제외 사유를 펼친 카드(사이클 id). 처음에는 모두 접혀 있다.
@@ -389,7 +391,9 @@ export default function EvalMyHomeCanvas({
         </section>
       )}
 
-      {cycles.length === 0 ? (
+      {cycles.length === 0 && emptyContent ? (
+        emptyContent
+      ) : cycles.length === 0 ? (
         // Figma PDS 17982:83125 «평가 - 없음» — 평가 화면 공용 빈 상태(판 · 종이 그림 · 옅은 한 줄)
         <EvalPageEmpty fill data-testid="evmh-empty" baseUrl={baseUrl} title={L.empty} description={L.emptySub} />
       ) : (
