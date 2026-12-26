@@ -2234,10 +2234,14 @@ export default function EvalReportReviewCanvas({
   const [regenerating, setRegenerating] = useState(() => new Set());
   const q = useMemo(() => {
     const base = queue ?? { rows: [], counts: { pending: 0, leaderApproved: 0, sent: 0 }, canSend: false, canApproveAsLeader: false };
-    if (regenerating.size === 0) return base;
+    // PW-4264 — 리포트가 없어 막는 것은 인사담당자뿐이다. 조직장 · 본부장에게는 막힘을 싣지 않는다.
+    const rows = base.canSend
+      ? base.rows
+      : base.rows.map((r) => (r.reportMissing === true ? { ...r, reportMissing: false } : r));
+    if (regenerating.size === 0) return { ...base, rows };
     return {
       ...base,
-      rows: base.rows.map((r) =>
+      rows: rows.map((r) =>
         regenerating.has(r.memberId) ? { ...r, aiInsightState: 'generating', aiInsightPeerChanged: false } : r,
       ),
     };
