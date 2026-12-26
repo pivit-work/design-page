@@ -314,6 +314,8 @@ export default function ProjectDetailCanvas({
   const openEdit = () => {
     setMenuOpen(false);
     setFormError('');
+    // 폼은 개요 탭에만 있다 — 다른 탭의 ⋯ › 수정에서도 보이게 옮긴다
+    if (showTabs && activeTab !== 'overview') onChangeTab('overview');
     formBaseRef.current = formValuesOf(project, palette);
     setDraft(formBaseRef.current);
   };
