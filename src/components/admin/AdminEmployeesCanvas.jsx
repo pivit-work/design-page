@@ -8477,7 +8477,9 @@ function EmployeesEditPanel({
         <div key={field} className="admin-emp-field">
           <div className="admin-emp-field-label">{labels.panel[labelKey]}</div>
           {archivedNow && field !== 'currentWorks' ? (
-            <ArchivedNote text={archivedLabels.note} testId={`employees-panel-archived-${field}`} />
+            <div>
+              <ArchivedNote text={archivedLabels.note} testId={`employees-panel-archived-${field}`} />
+            </div>
           ) : tags.length === 0 ? (
             <div className="admin-emp-manager-note" data-testid={`employees-panel-${field}-empty`}>
               {labels.panel.tagsEmpty}
