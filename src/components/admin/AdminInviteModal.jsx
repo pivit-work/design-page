@@ -220,6 +220,11 @@ const DEFAULT_LABELS = {
   adminConfirmP2: '연봉·계좌 등 민감 정보 열람',
   adminConfirmP3: '조직 구조·권한·필드 옵션 변경',
   adminConfirmOk: '어드민으로 초대',
+  // 직접 입력 탭의 어드민 확인 — 이메일을 다시 볼지, 초대를 함께 보낼지 고른다(§6-1 · pivit-work PW-4293). CSV 탭은 위 문구 그대로
+  directAdminConfirmTitle: '구성원이 아닌 이메일입니다',
+  directAdminConfirmBody: '{names}은 아직 구성원이 아닙니다.\n이메일을 다시 검토해 주세요. 맞는 이메일이면 구성원 초대를 함께 보냅니다.\n가입 즉시 다음을 할 수 있습니다.',
+  directAdminConfirmReview: '이메일 다시 검토',
+  directAdminConfirmOk: '구성원 초대 함께 보내기',
   // 닫기 확인(§6-2)
   discardTitle: '작성 중인 초대가 있습니다',
   discardBody: '입력한 {n}명의 정보가 사라집니다.',
@@ -969,6 +974,15 @@ export default function AdminInviteModal({
   useEffect(() => {
     if (confirmDiscard) discardKeepRef.current?.focus();
   }, [confirmDiscard]);
+  // [이메일 다시 검토]로 확인 창을 닫으면 첫 어드민의 이메일 칸으로 돌아가 글자를 골라 둔다(§6-1 · PW-4293)
+  const reviewEmailId = useRef(null);
+  useEffect(() => {
+    if (confirmAdmin || !reviewEmailId.current) return;
+    const input = document.getElementById(reviewEmailId.current);
+    reviewEmailId.current = null;
+    input?.focus();
+    input?.select();
+  }, [confirmAdmin]);
   const [banner, setBanner] = useState('');
   /* PW-3506 — 보내는 순간 서버가 좌석으로 거절함(`renderSeatBlock` 이 있을 때만). 앱이 좌석을 다시 읽어 오면(seats 바뀜) 푼다. */
   const seatKey = seats ? `${seats.limit}/${seats.remaining}` : '';
@@ -1227,7 +1241,12 @@ export default function AdminInviteModal({
     ? csvValidRows
       .filter((r) => resolveInviteCsvRow(r, csvCtx).role === 'admin')
       .map((r) => ({ name: r.values.name, email: r.values.email }))
-    : validRows.filter((r) => r.role === 'admin');
+    // 재입사자는 «모두 덮어쓰기»로 어드민이 들어가도 멤버로 보낸다(E8 ③) — 어드민으로 세지 않는다
+    : validRows.filter((r) => r.role === 'admin' && !rehireOfEmail(r.email));
+  const cancelAdminConfirm = () => {
+    if (!isCsv && adminRows.length > 0) reviewEmailId.current = `inv-${adminRows[0].key}-email`;
+    setConfirmAdmin(false);
+  };
 
   /* 발송 버튼 활성 조건 E1~E7.
      · 직접 입력 — 오류 행이 하나라도 있으면 막는다. 오류 행을 조용히 빼고 보내면 어드민은 그
@@ -2044,6 +2063,7 @@ export default function AdminInviteModal({
                   <label className="admin-inv-field admin-inv-field-email">
                     <span className="admin-inv-label">{labels.email}</span>
                     <input
+                      id={`inv-${r.key}-email`}
                       type="email"
                       className="admin-inv-input"
                       value={r.email}
@@ -2256,15 +2276,17 @@ export default function AdminInviteModal({
     </ModalShell>
 
       {/* 어드민 역할 초대 확인(§6-1) — 건수만 쓰지 않고 **이름을 나열**한다.
-          건수만 보여주면 누구인지 확인하지 않고 넘긴다. */}
+          건수만 보여주면 누구인지 확인하지 않고 넘긴다.
+          직접 입력은 손으로 친 이메일이 틀렸을 수 있어 «다시 검토 / 함께 보내기»를 고르게 한다(PW-4293). CSV 탭은 종전 창 그대로. */}
       {confirmAdmin && (
         <ConfirmModal
           testId="admin-invite-admin-confirm"
-          title={labels.adminConfirmTitle}
+          title={isCsv ? labels.adminConfirmTitle : labels.directAdminConfirmTitle}
+          wide={!isCsv}
           body={
             <>
               <p className="admin-inv-confirm-body">
-                {fmt(labels.adminConfirmBody, {
+                {fmt(isCsv ? labels.adminConfirmBody : labels.directAdminConfirmBody, {
                   names: adminRows.map((r) => `${r.name}(${r.email})`).join(', '),
                 })}
               </p>
@@ -2275,9 +2297,9 @@ export default function AdminInviteModal({
               </ul>
             </>
           }
-          cancelLabel={labels.cancel}
-          confirmLabel={labels.adminConfirmOk}
-          onCancel={() => setConfirmAdmin(false)}
+          cancelLabel={isCsv ? labels.cancel : labels.directAdminConfirmReview}
+          confirmLabel={isCsv ? labels.adminConfirmOk : labels.directAdminConfirmOk}
+          onCancel={cancelAdminConfirm}
           onConfirm={() => { setConfirmAdmin(false); doSend(); }}
         />
       )}
