@@ -859,6 +859,9 @@ export default function AdminInviteModal({
   jobCategoryEnabled = false,
   /** 층 · 자리 유형 열 — 앱이 회사 자산을 끈 곳(pivit-work prod)은 `false` 로 넘겨 양식 · 표 · 검사에서 뺀다(PW-2834). */
   seatFieldsEnabled = true,
+  /** 직접 입력에서 어드민으로 보낼 때 «이메일 다시 검토 / 구성원 초대 함께 보내기»를 고르게 한다(§6-1 · PW-4293).
+   *  보내지 않고 명단에 담기만 하는 곳(회사 세팅)은 `false` — 종전 «어드민 권한으로 초대합니다» 창. */
+  adminEmailReview = true,
   onGoBilling,
   /**
    * pivit-work PW-3506 (초대 정책 §4-4-C «연간 구독 — 보낼 때 막힘») — 주면 좌석 막힘 줄을 앱이 그린다.
@@ -1243,8 +1246,9 @@ export default function AdminInviteModal({
       .map((r) => ({ name: r.values.name, email: r.values.email }))
     // 재입사자는 «모두 덮어쓰기»로 어드민이 들어가도 멤버로 보낸다(E8 ③) — 어드민으로 세지 않는다
     : validRows.filter((r) => r.role === 'admin' && !rehireOfEmail(r.email));
+  const asksEmailReview = !isCsv && adminEmailReview;
   const cancelAdminConfirm = () => {
-    if (!isCsv && adminRows.length > 0) reviewEmailId.current = `inv-${adminRows[0].key}-email`;
+    if (asksEmailReview && adminRows.length > 0) reviewEmailId.current = `inv-${adminRows[0].key}-email`;
     setConfirmAdmin(false);
   };
 
@@ -2281,12 +2285,12 @@ export default function AdminInviteModal({
       {confirmAdmin && (
         <ConfirmModal
           testId="admin-invite-admin-confirm"
-          title={isCsv ? labels.adminConfirmTitle : labels.directAdminConfirmTitle}
-          wide={!isCsv}
+          title={asksEmailReview ? labels.directAdminConfirmTitle : labels.adminConfirmTitle}
+          wide={asksEmailReview}
           body={
             <>
               <p className="admin-inv-confirm-body">
-                {fmt(isCsv ? labels.adminConfirmBody : labels.directAdminConfirmBody, {
+                {fmt(asksEmailReview ? labels.directAdminConfirmBody : labels.adminConfirmBody, {
                   names: adminRows.map((r) => `${r.name}(${r.email})`).join(', '),
                 })}
               </p>
@@ -2297,8 +2301,8 @@ export default function AdminInviteModal({
               </ul>
             </>
           }
-          cancelLabel={isCsv ? labels.cancel : labels.directAdminConfirmReview}
-          confirmLabel={isCsv ? labels.adminConfirmOk : labels.directAdminConfirmOk}
+          cancelLabel={asksEmailReview ? labels.directAdminConfirmReview : labels.cancel}
+          confirmLabel={asksEmailReview ? labels.directAdminConfirmOk : labels.adminConfirmOk}
           onCancel={cancelAdminConfirm}
           onConfirm={() => { setConfirmAdmin(false); doSend(); }}
         />
