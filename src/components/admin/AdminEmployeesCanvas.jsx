@@ -486,6 +486,8 @@ const DEFAULT_LABELS = {
     /* 층 · 자리 유형 · 자리 미리 보기 · 책상 배치에 앉은 사람의 읽기 전용 상자 (pivit-work PW-2600 · admin-spec §3.2.5) */
     workFloor: '층',
     workFloorPlaceholder: '예: 3층 · 3F · B1',
+    nicknamePlaceholder: '예: 데이빗',
+    nicknameNote: '사내에서 부르는 호칭입니다. 괄호나 본명은 붙이지 않습니다.',
     seatType: '자리 유형',
     seatDeskRefused: '자유석 · 원격은 책상 칸을 받지 않습니다',
     seatRoomHint: '개인실이면 방 이름을 적습니다. 예: 대표실 · 301호',
@@ -2178,8 +2180,7 @@ const LIST_OPTIONAL_COLS = [
   { id: 'employeeCode', width: 100 },
   /** 주 법인 — 법인이 둘 이상인 회사만 · 기본 숨김(pivit-work PW-3940 · admin-spec §3.2-F «목록 열») */
   { id: 'legalEntity', width: 120 },
-  /* 닉네임은 여기 없다 — 목록 열이 아니라 «전체 구성원» 반출 열이다(admin-spec §3.1 [L]
-     2026-08-22 · TC-ADM-128). 고치는 자리는 편집 패널 › 기본 정보뿐이다(PW-2028). */
+  /* 닉네임은 여기 없다 — 더 켜는 직원 필드(`extraCols` · admin-spec §3.1-I)로 온다. 고치는 자리는 편집 패널 › 기본 정보뿐이다(PW-2028). */
   { id: 'displayName', width: 130 },
   { id: 'phone', width: 130 },
   /** 직종 — 근로 형태 대분류(사무직·연구직). 선택 적용 항목이고 인사 분류의
@@ -4415,7 +4416,9 @@ function EmployeesListView({
     extraNeedRef.current?.(needRows ? needRows.split('|') : [], needCols ? needCols.split('|') : []);
   }, [needRows, needCols]);
   const rangeKeysRef = useRef(null);
-  rangeKeysRef.current = { rangeBox, pageRows, rangeCols, editing, te, copyTextOf };
+  /** 아직 못 받은 새 열 칸 — 빈칸으로 복사하면 «값 없음»과 구분되지 않는다(PW-4306). 보상 칸은 어차피 비운다. */
+  const copyPending = (m, colId) => extraById.has(colId) && extraById.get(colId).group !== 'pay' && !extraCols?.cell(m.id, colId);
+  rangeKeysRef.current = { rangeBox, pageRows, rangeCols, editing, te, copyTextOf, copyPending, onCopyPending: extraCols?.onLoadFailed };
   // 표에서 고칠 수 있을 때만 듣는다. 최신 상태는 rangeKeysRef 로 읽어, 렌더마다 듣기를 다시 걸지 않는다.
   const rangeListening = !!te;
   useEffect(() => {
@@ -4438,6 +4441,11 @@ function EmployeesListView({
       for (let r = st.rangeBox.r0; r <= st.rangeBox.r1 && r < st.pageRows.length; r++) {
         const cells = [];
         for (let c = st.rangeBox.c0; c <= st.rangeBox.c1; c++) {
+          if (st.copyPending(st.pageRows[r], st.rangeCols[c])) {
+            e.preventDefault();
+            st.onCopyPending?.();
+            return;
+          }
           const text = st.copyTextOf(st.pageRows[r], st.rangeCols[c]);
           if (text === null && st.rangeCols[c] === 'salary') salarySkipped = true;
           else if (text === null) paySkipped = true;
@@ -6179,7 +6187,7 @@ const PANEL_FIELD_GROUPS = [
       { key: 'middleName', labelKey: 'middleName', kind: 'text' },
       { key: 'nameEn', labelKey: 'nameEn', kind: 'text' },
       { key: 'email', labelKey: 'email', kind: 'text', note: 'emailNote' },
-      { key: 'nickname', labelKey: 'nickname', kind: 'text' },
+      { key: 'nickname', labelKey: 'nickname', kind: 'text', maxLength: 50, placeholderKey: 'nicknamePlaceholder', note: 'nicknameNote' },
       { key: 'displayName', labelKey: 'displayName', kind: 'text' },
       { key: 'phone', labelKey: 'phone', kind: 'text' },
       { key: 'employeeCode', labelKey: 'employeeCode', kind: 'text' },
