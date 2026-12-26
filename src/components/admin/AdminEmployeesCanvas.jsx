@@ -3924,20 +3924,11 @@ function EmployeesListView({
     bulkItems.push({
       id: 'copy-rows',
       label: labels.listBulk.copyRows,
-      onPick: async () => {
+      onPick: () => {
         const shown = cols.filter((c) => c.id !== 'select' && c.id !== 'actions');
         // 다른 쪽 사람의 새 열 값은 아직 받지 않았다 — 먼저 받고, 못 받으면 빈칸으로 복사하지 않는다(PW-4306)
         const need = extraShown.filter((c) => c.group !== 'pay').map((c) => c.id);
-        let cellOf = extraCols?.cell;
-        if (need.length > 0 && extraCols.load) {
-          try {
-            cellOf = await extraCols.load(selectedRows.map((m) => m.id), need);
-          } catch {
-            extraCols.onLoadFailed?.();
-            return;
-          }
-        }
-        onCopySelectedRows({
+        const payloadOf = (cellOf) => ({
           paySkipped: extraShown.some((c) => c.group === 'pay'),
           columns: shown.map((c) => ({ id: c.id, label: c.label })),
           rows: selectedRows.map((m) => ({
@@ -3945,6 +3936,8 @@ function EmployeesListView({
             cells: Object.fromEntries(shown.map((c) => [c.id, extraById.has(c.id) ? extraTextOf(m, c.id, cellOf) : plainTextOf(m, c.id)])),
           })),
         });
+        const ids = selectedRows.map((m) => m.id);
+        onCopySelectedRows(need.length > 0 && extraCols.load ? extraCols.load(ids, need).then(payloadOf) : payloadOf(extraCols?.cell));
       },
     });
   }
@@ -4116,7 +4109,9 @@ function EmployeesListView({
         on: locked || (extraById.has(c.id) ? optCols[c.id] === true : optCols[c.id] !== false),
       };
     });
-  const allColsOn = pickCols.every((c) => c.on);
+  /** 새 열 목록이 오기 전에는 무엇이 «모두»인지 모른다 — 그때 켜면 돌아갈 열을 잃는다(PW-4306). */
+  const allColsKnown = !extraCols || extraCols.ready !== false;
+  const allColsOn = allColsKnown && pickCols.every((c) => c.on);
   const setColsOn = (ids, on) => {
     const changed = Object.fromEntries(ids.map((id) => [id, on]));
     setOptCols({ ...optCols, ...changed }, { changed });
@@ -4148,7 +4143,10 @@ function EmployeesListView({
     const first = liveGroups.find((x) => x.g === g)?.list[0];
     const head = first && box.querySelector(`[data-testid="list-head-${first.id}"]`);
     const pinned = cols.filter((c) => c.id === 'select' || c.id === 'name').reduce((n, c) => n + c.width, 0);
-    return head ? Math.max(0, head.offsetLeft - pinned) : 0;
+    if (!head) return 0;
+    // 머리 칸은 붙는 칸이라 offsetLeft 가 표가 아닌 바깥 기준이다 — 표 틀과의 거리로 잰다
+    const inTable = head.getBoundingClientRect().left - box.getBoundingClientRect().left + box.scrollLeft;
+    return Math.max(0, inTable - pinned);
   };
   const jumpToGroup = (g) => {
     const box = scrollBox();
@@ -5472,7 +5470,7 @@ function EmployeesListView({
           )}
           {/* 「일괄 처리 (N)」 은 표 바로 위 선택 바로 옮겼다 (PW-3188 · §3.1-G-2 «일괄 처리»). */}
           {/* 볼 수 있는 열을 한 번에 켜고 되돌린다 (pivit-work PW-4306 · §3.1-I) */}
-          <AdminButton tone="ghost" size="sm" data-testid="employees-list-all-cols" onClick={toggleAllCols}>
+          <AdminButton tone="ghost" size="sm" data-testid="employees-list-all-cols" disabled={!allColsKnown} onClick={toggleAllCols}>
             {allColsOn ? labels.listCols.showOriginal : labels.listCols.showAll}
           </AdminButton>
           <ColumnPanel

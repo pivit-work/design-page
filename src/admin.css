@@ -1347,6 +1347,7 @@
 .admin-emp-colpanel-top > .admin-emp-count { white-space: nowrap; }
 .admin-emp-colpanel-body { display: flex; gap: var(--spacing-lg); }
 .admin-emp-colpanel-groups { flex: 0 0 150px; display: flex; flex-direction: column; gap: var(--spacing-xxs); }
+.admin-emp-colpanel-groups .admin-emp-count { font-size: 13px; font-weight: 400; }
 .admin-emp-colpanel-list { flex: 1; min-width: 0; height: 320px; overflow-y: auto; }
 .admin-emp-colpanel-head { display: flex; align-items: center; justify-content: space-between; }
 .admin-emp-colpanel-note { padding: 0 var(--spacing-sm) var(--spacing-sm); font-size: 12px; line-height: 18px; color: var(--text-secondary); }
@@ -1356,6 +1357,9 @@
 .admin-emp-coljump { display: flex; align-items: center; flex-wrap: wrap; gap: var(--spacing-md); margin-bottom: var(--spacing-lg); }
 /* 묶음이 시작하는 열 왼쪽 세로선 (PW-4306) */
 .admin-emp-table [data-group-start] { box-shadow: inset 1px 0 0 var(--border-secondary); }
+.rt-scroll.is-scroll-both.admin-emp-table-wrap .rt-table th[data-group-start] {
+  box-shadow: inset 1px 0 0 var(--border-secondary), inset 0 -1px 0 var(--border-primary);
+}
 .admin-emp-cell-blank { display: block; height: 20px; }
 .admin-emp-select-title {
   padding: 2px 6px 6px;
