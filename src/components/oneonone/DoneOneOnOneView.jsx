@@ -1210,8 +1210,9 @@ function NextMemoCard({ value, L, icons, baseUrl, memo }) {
       <textarea
         className="ono-done-memo"
         rows={5}
+        readOnly={!!memo?.readOnly}
         value={draft}
-        placeholder={L.nextMemoPlaceholder}
+        placeholder={memo?.readOnly ? '' : L.nextMemoPlaceholder}
         data-testid="ono-done-memo"
         onChange={(e) => {
           touched.current = true;
@@ -1449,7 +1450,7 @@ function DoneFeedbackList({ session, evidence, loading, error, onRetry, managerN
                   type="button"
                   className="ono-feedback-confirm"
                   onClick={() => confirm.onConfirm?.(item.key)}
-                  disabled={!!confirm.busyKey}
+                  disabled={!!confirm.disabled || !!confirm.busyKey}
                   data-testid={`ono-feedback-confirm-${item.key}`}
                 >
                   {confirm.busyKey === item.key ? L.feedbackConfirmBusy : L.feedbackConfirm}
@@ -1548,6 +1549,7 @@ function ShareControl({ shared, memberName, L, share, confirmedCount = null, unc
   // 지난번에 켜 둔 값이 남아 있으면 매니저가 모르는 채 원문까지 공개한다.
   const [withTranscript, setWithTranscript] = useState(false);
 
+  const locked = !!share?.disabled;
   const busy = !!share?.busy;
 
   if (shared) {
@@ -1568,7 +1570,7 @@ function ShareControl({ shared, memberName, L, share, confirmedCount = null, unc
               setWithTranscript(false);
               share?.onUnshare?.();
             }}
-            disabled={busy}
+            disabled={locked || busy}
             data-testid="ono-done-unshare"
           >
             {busy ? L.unshareBusy : L.unshareCta}
@@ -1616,7 +1618,7 @@ function ShareControl({ shared, memberName, L, share, confirmedCount = null, unc
               onClick={() =>
                 share?.onShare?.({ shareTranscript: !!share?.transcriptOption && withTranscript })
               }
-              disabled={busy}
+              disabled={locked || busy}
               data-testid="ono-done-share-confirm-go"
             >
               {busy ? L.shareBusy : L.shareConfirm}
@@ -1650,7 +1652,7 @@ function ShareControl({ shared, memberName, L, share, confirmedCount = null, unc
         type="button"
         className="ono-done-share-cta"
         onClick={() => setConfirming(true)}
-        disabled={busy || confirmedCount === 0}
+        disabled={locked || busy || confirmedCount === 0}
         data-testid="ono-done-share"
       >
         {memberName ? fill(L.shareCta, { name: memberName }) : L.shareCtaNoName}
@@ -2130,9 +2132,9 @@ export default function DoneOneOnOneView({
               type="button"
               className={`ono-done-notify${slack.done ? ' is-done' : ''}`}
               data-testid="ono-done-notify-slack"
-              disabled={!!slack.busy}
+              disabled={!!slack.disabled || !!slack.busy}
               onClick={() => {
-                if (slack.done || slack.busy) return;
+                if (slack.disabled || slack.done || slack.busy) return;
                 slack.onSend?.();
               }}
             >

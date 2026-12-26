@@ -4630,6 +4630,7 @@ button.ono-add-modal-input { cursor: pointer; }
   outline: none;
 }
 .ono-done-memo::placeholder { color: var(--text-placeholder); }
+.ono-done-memo:read-only { cursor: default; }
 /* 푸터 (17590:23928) — brand solid 「다음 원온원 예약하기」 */
 .ono-done-book {
   display: flex;
