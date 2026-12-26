@@ -41,6 +41,8 @@ const DEFAULT_LABELS = {
   prevTitle: '지난 평가 결과',
   prevOpen: '리포트 보기',
   // reason titles
+  loadFailedTitle: '데이터를 불러오지 못했습니다.',
+  loadFailedMsg: '새로고침 후 다시 시도해 주세요.',
   probationTitle: '수습 기간 중 평가 제외',
   probationMsg: '입사일 기준 수습 기간이 종료되지 않아 이번 평가에서 제외됩니다. 수습 종료 후 첫 사이클부터 참여합니다.',
   leaveTitle: '휴직 기간 중 평가 제외',
@@ -75,6 +77,8 @@ const DEFAULT_LABELS = {
 
 // 체크박스/개별 유형(고정 안내문). 날짜 기반·커스텀은 렌더에서 동적 구성.
 const REASON_META = {
+  // PW-4270 — 제외됐는데 사유를 못 불러왔다. 사유를 단정하지 않는다(구성원 정책 §3.2-B X6).
+  load_failed: { Icon: InfoIcon, titleKey: 'loadFailedTitle', msgKey: 'loadFailedMsg' },
   probation: { Icon: LeafIcon, titleKey: 'probationTitle', msgKey: 'probationMsg' },
   leave: { Icon: LeafIcon, titleKey: 'leaveTitle', msgKey: 'leaveMsg' },
   manual: { Icon: InfoIcon, titleKey: 'manualTitle', msgKey: 'manualMsg' },
@@ -122,7 +126,7 @@ function mergeLabels(base, provided) {
  *
  * PW-2739 — 대상자가 아니어도 맡은 일이 있는 사람의 «내 평가» 홈 카드에서 «제외 사유 보기»를 누르면 이 카드가
  * 그 아래 펼쳐진다(구성원 정책 §3.2-B). 홈에서는 [홈으로]·[매니저에게 문의]를 넘기지 않아 버튼 줄이 비고,
- * 버튼이 하나도 없으면 줄을 그리지 않는다.
+ * 버튼이 하나도 없으면 줄을 그리지 않는다. `exclusion.action`(요소)을 주면 그 줄에 함께 선다 — 못 불러온 안내의 [다시 시도].
  */
 export function ExclusionReasonCard({
   exclusion,
@@ -164,9 +168,10 @@ export function ExclusionReasonCard({
           <b>{exclusion.reason}</b>
         </div>
       )}
-      {(onHome || contact) && (
+      {(onHome || contact || exclusion.action) && (
         <div className="evc-card-actions">
           <div className="evc-card-buttons">
+            {exclusion.action}
             {onHome && (
               <button type="button" className="evc-btn is-ghost" onClick={onHome} data-testid="evx-home">
                 {L.home}
