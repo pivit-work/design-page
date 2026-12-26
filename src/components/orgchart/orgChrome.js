@@ -81,7 +81,7 @@ function trackPageClamp() {
   const memo = { el, before: el.scrollTop, settled: null, clamped: false };
   pageMemo = memo;
   let prev = el.scrollTop;
-  const t0 = now();
+  const done = settleClock();
   let quiet = 0;
   const gen = pageGen;
   const loop = () => {
@@ -91,8 +91,7 @@ function trackPageClamp() {
     else if (Math.abs(cur - prev) > 0.5) { pageMemo = null; pageRaf = 0; return; }
     else quiet += 1;
     prev = cur;
-    const t = now() - t0;
-    if ((t >= ORG_CHROME_SETTLE_MS && quiet >= 5) || t >= ORG_CHROME_MAX_MS) { memo.settled = cur; pageRaf = 0; return; }
+    if (done(quiet)) { memo.settled = cur; pageRaf = 0; return; }
     pageRaf = raf(loop);
   };
   pageRaf = raf(loop);
@@ -124,7 +123,7 @@ function restorePageClamp() {
     window.removeEventListener('keydown', onInput, true);
     el.removeEventListener('pointerdown', onInput, true);
   };
-  const t0 = now();
+  const done = settleClock();
   let lastMax = -1;
   let still = 0;
   const gen = pageGen;
@@ -141,7 +140,7 @@ function restorePageClamp() {
     lastMax = max;
     // 닿았거나 · 내용이 다섯 화면 잇달아 그대로라 더 못 닿거나 · 최대 1.5초
     // «못 닿음»은 펴짐(0.45초)이 끝난 뒤에만 — 느린 화면에서 내용이 늘기 전 프레임들을 «더 안 는다»로 잘못 보지 않게
-    if (el.scrollTop >= target - 0.5 || (still >= 5 && now() - t0 >= ORG_CHROME_SETTLE_MS) || now() - t0 >= ORG_CHROME_MAX_MS) { stopPageLoop(); return; }
+    if (done(still) || el.scrollTop >= target - 0.5) { stopPageLoop(); return; }
     pageRaf = raf(loop);
   };
   pageRaf = raf(loop);
@@ -344,37 +343,18 @@ function scrollParent(el) {
 }
 
 /**
- * 그림(child)이 판(board) 세로 가운데에 놓였나 — CSS `margin: auto` 로 가운데 두는 그림에서 판보다 낮을 때만 그렇다.
- * 휠 확대 · 축소가 둘레 여백을 px 로 붙이면(inline margin) 그림은 판 위에 붙는다 — 그때 «가운데»로 보면
- * 창을 펼 때 판 높이 변화의 절반만큼 덜 되돌려 그림이 밀렸다(pivit-work PW-3454 David 12-10 QA: 접고 축소한 뒤 펴면 47.5px).
- */
-export function isAutoCentered(child, board, box) {
-  if (!child || !board) return false;
-  if (child.style.marginTop) return false;
-  // box — 그림을 감싸 가운데에 놓이는 상자. 주면 그 상자의 자리 잡은 높이(offsetHeight)로 잰다: 화면 크기(getBoundingClientRect)에는 집는 동안
-  // 덧건 배율이 들어가, 확대하며 접을 때 아직 가운데인 상자를 «가운데 아님»으로 읽었다(pivit-work PW-4031 리뷰 1회차 1 · 32px 밀림)
-  if (box) return box.offsetHeight <= board.clientHeight;
-  return child.getBoundingClientRect().height <= board.clientHeight;
-}
-
-/**
  * 창이 움직여도 안의 그림은 제자리 (§5.1) — 캔버스의 윗변 · 높이가 바뀐 만큼 그림을 되돌린다. 배율은 건드리지 않는다.
  *
  *   apply(dy) — 그림을 화면에서 dy 만큼 옮겨 달라는 요청(양수 = 아래로). 캔버스가 위로 d 올라가면 dy = +d 다.
- *   center    — 그림이 캔버스 세로 가운데에 놓이는 부품(«한눈에» 무대처럼 판보다 작으면 가운데)이면
- *               높이 변화의 절반도 움직였다고 본다. 함수로 주면 그때그때 묻는다.
+ * 캔버스 «안에서» 그림이 밀리는 몫(가운데 맞춤 · 당겨진 스크롤)은 보지 않는다 — «한눈에» 무대는 그것까지 재려고 useChromeShiftRect 를 직접 쓴다.
  *
  * 언제 — 캔버스 크기가 바뀔 때(ResizeObserver)와 창이 접히고 펴지는 동안(ORG_CHROME_SHIFT_EVENT 뒤 0.45초 매 프레임).
  * 사용자가 스크롤 · 확대 · 끌기로 옮긴 것은 건드리지 않는다 — 캔버스 자체의 페이지 안 자리와 높이만 본다.
  * 멈춘 뒤에도 다시 맞추지 않는다(§5.1 «크기 조정»).
  */
-export function useHoldInPlace(ref, apply, { center = false, key = '', enabled = true } = {}) {
-  const centerRef = useRef(center);
-  useLayoutEffect(() => { centerRef.current = center; });
+export function useHoldInPlace(ref, apply, { key = '', enabled = true } = {}) {
   useChromeShiftRect(ref, (prev, cur) => {
-    let moved = cur.top - prev.top;
-    const c = typeof centerRef.current === 'function' ? centerRef.current() : centerRef.current;
-    if (c) moved += (cur.h - prev.h) / 2;
+    const moved = cur.top - prev.top;
     if (Math.abs(moved) > 0.3) apply(-moved);
   }, { key, enabled });
 }
@@ -383,6 +363,23 @@ export function useHoldInPlace(ref, apply, { center = false, key = '', enabled =
 export const ORG_CHROME_SETTLE_MS = 450;
 /** 판이 계속 움직여도 이 뒤로는 세지 않는다. */
 export const ORG_CHROME_MAX_MS = 1500;
+/** 한 화면에 치는 시간의 위 끝(ms). */
+const FRAME_CAP_MS = 34;
+/**
+ * 창이 움직인 뒤 다 멎었나 — 0.45초가 지나고 다섯 화면 잇달아 그대로거나, 최대 시간이 지났으면 참. 최대 시간은 시계가 아니라 그린 화면만큼만 센다:
+ * 큰 회사에서 키운 그림은 접는 순간 다시 그리는 데 1초 넘게 걸려, 시계로 세면 판이 아직 움직이는데 끊겨 마지막 이동(15 ~ 40px)을 못 되돌렸다(pivit-work PW-4276).
+ */
+function settleClock() {
+  const t0 = now();
+  let last = t0;
+  let drawn = 0;
+  return (quiet) => {
+    const t = now();
+    drawn += Math.min(t - last, FRAME_CAP_MS);
+    last = t;
+    return (t - t0 >= ORG_CHROME_SETTLE_MS && quiet >= 5) || drawn >= ORG_CHROME_MAX_MS;
+  };
+}
 
 /**
  * 창이 움직이는 동안 판의 자리 · 크기가 바뀔 때마다 onChange(전, 후)를 부른다 — {top(페이지 안 · 스크롤 0 기준), h, w}.
@@ -403,7 +400,7 @@ export function useChromeShiftRect(ref, onChange, { key = '', enabled = true } =
       return { top: r.top, scroll: sp ? sp.scrollTop : 0, h: r.height, w: r.width };
     };
     let last = read();
-    let until = 0;
+    let following = false;
     let quiet = 0;
     // 휠이 오고 페이지가 실제로 굴러가기까지 한두 화면 걸린다(부드러운 스크롤) — 막히지 않은 휠 뒤 0.15초 동안을 «사용자가 굴림»으로 본다
     let userWheelUntil = 0;
@@ -413,7 +410,7 @@ export function useChromeShiftRect(ref, onChange, { key = '', enabled = true } =
       const prev = last;
       last = cur;
       const wheeled = now() < userWheelUntil;
-      if (now() > until) return false;   // 창이 움직이는 때가 아니다 — 기준만 새로
+      if (!following) return false;   // 창이 움직이는 때가 아니다 — 기준만 새로
       const prevTop = wheeled ? prev.top + prev.scroll : prev.top;
       const curTop = wheeled ? cur.top + cur.scroll : cur.top;
       if (Math.abs(curTop - prevTop) > 0.3 || Math.abs(cur.h - prev.h) > 0.3) {
@@ -431,15 +428,15 @@ export function useChromeShiftRect(ref, onChange, { key = '', enabled = true } =
     const onShift = () => {
       cancelAnimationFrame(raf);
       last = read();
-      const t0 = now();
-      until = t0 + ORG_CHROME_MAX_MS;
+      const done = settleClock();
+      following = true;
       quiet = 0;
       // 0.45초가 지나도 판이 아직 움직이면(화면이 느리게 그려질 때) 멎을 때까지 — 다섯 화면 잇달아 그대로면 끝(최대 1.5초).
       // 일찍 끊으면 남은 이동을 못 되돌려 접고 펼 때마다 그림이 조금씩 밀렸다(로컬 확인 16 · 느린 그리기)
       const loop = () => {
         quiet = check() ? 0 : quiet + 1;
-        if (now() - t0 >= ORG_CHROME_SETTLE_MS && quiet >= 5) { until = 0; return; }
-        if (now() < until) raf = requestAnimationFrame(loop);
+        if (done(quiet)) { following = false; return; }
+        raf = requestAnimationFrame(loop);
       };
       raf = requestAnimationFrame(loop);
     };
@@ -494,6 +491,7 @@ export function useFillToBottom(ref, { enabled = true, key = '', prop = 'height'
   useLayoutEffect(() => {
     const el = ref.current;
     if (!enabled || !el || typeof window === 'undefined') return undefined;
+    let lastTop = 0;
     const fit = () => {
       const sp = scrollParent(el) || el.closest('.content-area');
       const r = el.getBoundingClientRect();
@@ -504,7 +502,10 @@ export function useFillToBottom(ref, { enabled = true, key = '', prop = 'height'
       const below = sp ? spaceBelow(el, sp) : ORG_VIEW_BOTTOM_GAP;
       const bottom = sp ? sp.getBoundingClientRect().bottom : vh;
       const h = Math.max(orgViewMinHeight(vh), Math.floor(bottom - below - topAtZero));
-      if (el.style[prop] === `${h}px`) return false;
+      // 최소 높이에 걸려 있어도 판이 올라오는 중이면 아직 멎은 것이 아니다 — 여기서 끊으면 접힌 뒤에도 최소 높이로 남아 아래가 빈다(PW-4276)
+      const still = Math.abs(topAtZero - lastTop) < 0.3;
+      lastTop = topAtZero;
+      if (el.style[prop] === `${h}px`) return !still;
       el.style[prop] = `${h}px`;
       return true;
     };
@@ -512,13 +513,12 @@ export function useFillToBottom(ref, { enabled = true, key = '', prop = 'height'
     let raf = 0;
     const onShift = () => {
       cancelAnimationFrame(raf);
-      const t0 = now();
+      const done = settleClock();
       let quiet = 0;
       // 창이 멎을 때까지 다시 잰다 — 0.45초 뒤 다섯 화면 잇달아 그대로면 끝(최대 1.5초 · useChromeShiftRect 와 같다)
       const loop = () => {
         quiet = fit() ? 0 : quiet + 1;
-        const t = now() - t0;
-        if ((t >= ORG_CHROME_SETTLE_MS && quiet >= 5) || t >= ORG_CHROME_MAX_MS) return;
+        if (done(quiet)) return;
         raf = requestAnimationFrame(loop);
       };
       raf = requestAnimationFrame(loop);

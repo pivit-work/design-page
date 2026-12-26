@@ -24,7 +24,7 @@ import { EntityBadge, EntityCountBadge } from './EntityParts.jsx';
 import { LeadTag, UserIcon, WarningIcon } from './squadIcons.jsx';
 import { GAUGE_SCALE, OVER_HATCH, gaugeSegWidth, gaugeSegs } from './squad-constants.js';
 import Tooltip from '../shared/Tooltip.jsx';
-import { useFillToBottom, useHoldInPlace, isAutoCentered, ORG_CHROME_SHIFT_EVENT, ORG_GLANCE_STAGE_ATTR, ORG_GLANCE_ZOOM_ATTR } from './orgChrome.js';
+import { useChromeShiftRect, useFillToBottom, ORG_CHROME_SHIFT_EVENT, ORG_GLANCE_STAGE_ATTR, ORG_GLANCE_ZOOM_ATTR } from './orgChrome.js';
 import SquadPillarScene3D from './SquadPillarScene3D.jsx';
 import { roundPath, textW } from './squadPillarShapes.js';
 import useSquadDrop from './useSquadDrop.js';
@@ -683,6 +683,8 @@ export default function SquadPillarStage({
   // «맞춤» 뒤 사람이 확대 · 끌기 · 다가가기로 그림을 옮겼나 — 보는 방식을 바꿀 때 «맞춤» 그대로인지 가린다(PW-4151). 누르기만 한 것 · 기울기 · 정면 · 창 접힘은 아니다
   const moved = useRef(false);
   const foldGive = useRef({}); // 정면에서 창이 접힐 때 덜 되돌린 길이(pillarFoldShift) — 그림을 옮기면 잊는다
+  // 머리 줄이 펴지며 «제자리» 이동을 스크롤로 바꿔 둔 자리 — 이동이 걷혔어도 다시 그릴 때 가운데로 튀지 않게 세로 맞춤을 건너뛴다(PW-4276)
+  const held = useRef(false);
   const markMoved = useCallback(() => { moved.current = true; foldGive.current = {}; }, []);
   // 카메라가 그림 끝까지 다가가도록 그림 둘레에 붙이는 빈 여백(px) — 없으면 null(가운데 맞춤 그대로)
   const [slack, setSlack] = useState(null);
@@ -767,18 +769,26 @@ export default function SquadPillarStage({
   // 사람이 옮긴 것이다(판 · 그림 크기가 바뀌어 브라우저가 자리를 당긴 것은 범위도 바뀐다). 기울기 · 정면 뒤에도 같게 센다 —
   // 무대가 스크롤을 직접 쓰는 자리를 더하면 쓴 뒤에 settle 을 부른다
   const settled = useRef(null);
-  const settle = useCallback(() => { if (scrollRef.current) settled.current = { ...scrollSpot(scrollRef.current), box: scrollRef.current.clientHeight, hold: holdY.current }; }, []);
+  // 무대 윗변에서 잰 그림 윗변 — 무대가 스스로 옮긴 뒤마다 다시 적는다(settle). 그 뒤 달라진 몫은 머리 줄이 접히고 펴지며 무대 높이가 바뀐 탓이다:
+  // 가운데 맞춤이 밀린 것도, 스크롤 범위가 줄어 브라우저가 스크롤을 당긴 것도 함께 들어 있다(pivit-work PW-4276)
+  const picTop = useRef(null);
+  const notePicTop = useCallback(() => {
+    if (scrollRef.current && svgRef.current) picTop.current = svgRef.current.getBoundingClientRect().top - scrollRef.current.getBoundingClientRect().top;
+  }, []);
+  const snapScroll = useCallback(() => { if (scrollRef.current) settled.current = { ...scrollSpot(scrollRef.current), box: scrollRef.current.clientHeight, hold: holdY.current }; }, []);
+  const settle = useCallback(() => { notePicTop(); snapScroll(); }, [notePicTop, snapScroll]);
   const noteBarScroll = useCallback(() => {
     const el = scrollRef.current; const was = settled.current;
     if (!el || !was) return;
-    settle();
+    snapScroll();
     const now = settled.current;
     // 머리 줄이 접히고 펴지는 동안에는 «제자리» 이동이 범위를 도로 채워 범위만으로는 못 가른다 — 판 높이 · 그 이동도 그대로여야 한다
     if (now.w !== was.w || now.h !== was.h || now.box !== was.box || now.hold !== was.hold) return;
     if (Math.abs(now.x - was.x) <= 1 && Math.abs(now.y - was.y) <= 1) { settled.current = was; return; }
     recenter.current = false;
+    notePicTop();
     markMoved();
-  }, [markMoved, settle]);
+  }, [markMoved, notePicTop, snapScroll]);
   // 배율을 단추·키·맞춤으로 바꾸면 가운데로 — 휠·다가가기는 스스로 자리를 잡는다
   const toCenter = () => {
     const el = scrollRef.current;
@@ -788,7 +798,9 @@ export default function SquadPillarStage({
     if (!el || !recenter.current) return;
     el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
     // 최저 배율에 걸려 그림이 판을 넘치는 큰 조직은 위부터 보인다 — 가운데로 두면 떠 있는 줄 몫으로 비운 위 여백이 밀려 나가 이름표가 다시 덮인다(PW-3864)
-    if (!holdY.current) el.scrollTop = barsClear && barsH ? 0 : (el.scrollHeight - el.clientHeight) / 2;
+    const home = barsClear && barsH ? 0 : (el.scrollHeight - el.clientHeight) / 2;
+    if (Math.abs(el.scrollTop - home) <= 1) held.current = false;
+    if (!holdY.current && !held.current) el.scrollTop = home;
     settle();
   };
   useLayoutEffect(() => { noteBarScroll(); toCenter(); });
@@ -814,7 +826,7 @@ export default function SquadPillarStage({
     flyScroll.current = null;
     if (!f || !el || f.id !== flyRef.current) return;
     // 스크롤은 «제자리» 이동(translateY) 없이 셈한 값이다 — 이동을 같은 때 걷는다(휠 확대와 같다 · resetHold)
-    holdY.current = 0;
+    holdY.current = 0; held.current = false;
     if (svgRef.current) svgRef.current.style.transform = '';
     el.scrollLeft = f.x; el.scrollTop = f.y;
     settle();
@@ -865,23 +877,30 @@ export default function SquadPillarStage({
     requestAnimationFrame(frame);
   };
   useEffect(() => {
-    const onShift = () => { if (zoomNowRef.current == null) setZoom(zNowRef.current); };
+    const onShift = () => {
+      if (zoomNowRef.current == null) setZoom(zNowRef.current);
+      // 움직이기 직전 자리 — 막대로 옮겨 두고 아직 다시 그리지 않은 자리도 여기서 센다
+      noteBarScroll();
+      settle();
+    };
     window.addEventListener(ORG_CHROME_SHIFT_EVENT, onShift);
     return () => window.removeEventListener(ORG_CHROME_SHIFT_EVENT, onShift);
-  }, []);
+  }, [noteBarScroll, settle]);
   const holdY = useRef(0);
   // 집는 중(휠 · 트랙패드 집기 · pivit-work PW-3726) — 배율을 상태로 넘기지 않고 svg 를 감싼 상자에 이동 · 배율만 덧건 동안. { x, y, k, z, mx, my, timer }
   // 휠마다 상태로 넘기면 무대 전체(큰 조직 요소 12,000개)를 다시 그려 한 프레임에 200ms 가 걸렸다. svg 에 바로 걸면 안의 글자 전부를
   // 다시 배치해(브라우저가 svg 글자를 배율마다 다시 잰다) 여전히 100ms 였다. 3D 캔버스는 svg 의 화면 자리를 읽어 저절로 따라온다.
   const pinch = useRef(null);
   const pinchBox = useRef(null);
+  // 휠이 마지막으로 가리킨 마우스 자리(mx · my)와 그 밑 그림 자리(x · y, viewBox 길이)
+  const aim = useRef(null);
   // 정면으로 · 정면에서 도는 중이면 그 끝 모습을 바로 그리는 함수(turnHeld) — 도는 중에 다른 조작이 들어오면 먼저 끝내고 그 조작을 한다
   const turnEnd = useRef(null);
   function drawPinch(p) {
     pinchBox.current.style.transform = `translate(${p.x}px, ${p.y}px) scale(${p.k})`;
   }
   function resetHold() {
-    holdY.current = 0;
+    holdY.current = 0; held.current = false;
     if (svgRef.current) svgRef.current.style.transform = '';
     const box = pinchBox.current;
     if (!box) return;
@@ -892,28 +911,43 @@ export default function SquadPillarStage({
   const liveStyle = (barsClear && barsH) || slack
     ? { ...(barsClear && barsH ? { paddingTop: barsH } : null), ...(slack ? { marginTop: 0, marginBottom: 0, alignSelf: 'flex-start' } : null) }
     : undefined;
-  useHoldInPlace(scrollRef, (dy) => {
-    const s = svgRef.current;
-    if (!s) return;
+  useChromeShiftRect(scrollRef, (prev, cur) => {
+    const s = svgRef.current; const el = scrollRef.current;
+    if (!s || !el) return;
+    // 무대가 옮겨 간 만큼 + 무대 안에서 그림이 밀린 만큼 되돌린다. 안에서 밀린 몫은 셈하지 않고 잰다 — «가운데면 높이의 절반»으로 셈했더니
+    // 그림이 무대보다 커서 스크롤이 당겨진 몫이 빠져, 기울인 채 접었다 펴면 그림이 내려가 있었다(PW-4276)
+    const top0 = picTop.current;
+    // 끄는 중에 브라우저가 스크롤을 당겼으면 끌기 시작 자리도 그만큼 옮긴다 — 안 그러면 다음 움직임에 당겨지기 전 자리로 튄다
+    if (drag.current && settled.current) drag.current.st += el.scrollTop - settled.current.y;
+    const top1 = s.getBoundingClientRect().top - el.getBoundingClientRect().top;
+    let dy = -((cur.top - prev.top) + (top0 == null ? 0 : top1 - top0));
     // 정면이면 맨 아래 판 이름이 접히며 올라온 무대 아래 끝에 잘리지 않는 데까지만 되돌린다(PW-3639). 그 뒤 그림을 옮겼으면 덜 되돌린 길이는 잊는다
-    if (front) {
-      const a = s.getBoundingClientRect(); const b = scrollRef.current.getBoundingClientRect();
+    if (front && Math.abs(dy) > 0.3) {
+      const a = s.getBoundingClientRect(); const b = el.getBoundingClientRect();
       const bottom = Math.min(b.bottom, window.innerHeight);
       const r = pillarFoldShift(dy, { picBottom: a.bottom, picH: a.height, viewBottom: bottom, viewH: bottom - b.top - barsHRef.current }, foldGive.current);
       foldGive.current = r;
       dy = r.dy;
-      if (!dy) return;
     }
-    if (pinch.current) { pinch.current.y += dy; drawPinch(pinch.current); return; } // 집는 중이면 덧건 이동에 더한다 — 멎어 넘길 때 함께 넘어간다
+    if (Math.abs(dy) <= 0.3) { settle(); return; }
+    if (pinch.current) { pinch.current.y += dy; drawPinch(pinch.current); settle(); return; } // 집는 중이면 덧건 이동에 더한다 — 멎어 넘길 때 함께 넘어간다
     holdY.current += dy;
     // 접었다 펴면 1px 안쪽 찌꺼기가 남는다(0.3px 미만 프레임은 버림) — 그 찌꺼기가 가운데 맞춤을 영영 막지 않게 0 으로 걷는다(PW-3454 리뷰 2회차)
     if (Math.abs(holdY.current) <= 1) holdY.current = 0;
     s.style.transform = holdY.current ? `translateY(${holdY.current}px)` : '';
-  }, {
-    // 판보다 작으면 가운데에 놓여 높이 변화의 절반만큼도 움직인다 — 휠 확대 · 축소가 둘레 여백(slack)을 붙인 뒤엔 가운데가 아니다
-    // 떠 있는 줄 몫의 위 여백까지 더해 판보다 크면 가운데가 아니라 위에 붙는다
-    // 상자 높이는 자리 잡은 높이로 잰다(isAutoCentered 셋째 값 · PW-4031 리뷰 1회차 1)
-    center: () => isAutoCentered(svgRef.current, scrollRef.current, pinchBox.current),
+    // 위로 옮긴 몫은 스크롤로 바꾼다 — 접히며 브라우저가 당긴 스크롤이 펴질 때 제자리로 돌아온다. 이동으로 남겨 두면 막대를 맨 위로 올려도
+    // 그림 위쪽이 안 보인다. 범위가 모자라면 되는 데까지만 — 나머지는 다음 화면에
+    if (holdY.current < 0) {
+      const at = el.scrollTop;
+      el.scrollTop = at - holdY.current;
+      const back = el.scrollTop - at;
+      holdY.current += back;
+      if (back) held.current = true;
+      if (drag.current) drag.current.st += back; // 끄는 중이면 끌기 시작 자리도 함께 옮긴다
+      if (Math.abs(holdY.current) <= 1) holdY.current = 0;
+      s.style.transform = holdY.current ? `translateY(${holdY.current}px)` : '';
+    }
+    settle();
   });
 
   // ── 재생: 기둥이 떠올라 포물선으로 날아 도착 판에 내려앉는다 ──
@@ -1276,6 +1310,13 @@ export default function SquadPillarStage({
     // 이동을 함께 걷는다. 남겨 두면 휠 한 번마다 그 이동만큼 그림이 밀려, 접힌 뒤 무대를 굴리면 그림이 통째로 화면 밖으로 사라졌다
     resetHold();
     el.scrollLeft = f.x; el.scrollTop = f.y;
+    // 그림 크기 · 스크롤이 정수로 맞춰져 가리킨 자리가 1px 넘게 벗어나면 그려진 자리를 재서 바로잡는다(PW-4276).
+    // 반올림 몫(2px 안)만 — [정면]에서 접히며 함께 올라간 그림은 되돌리지 않는다
+    const at = f.at; const m = at && svgRef.current?.getScreenCTM?.();
+    if (m) {
+      const ex = m.e + at.ux * m.a - at.mx; const ey = m.f + at.uy * m.d - at.my;
+      if (Math.max(Math.abs(ex), Math.abs(ey)) <= 2) { el.scrollLeft += Math.round(ex); el.scrollTop += Math.round(ey); }
+    }
     settle();
   });
   // 집기가 멎었다 — 지금 화면 자리 그대로 배율 · 여백 · 스크롤을 상태로 넘긴다. 덧건 이동 · 배율은 그려진 바로 뒤(위 layout effect)에 걷는다
@@ -1295,7 +1336,7 @@ export default function SquadPillarStage({
     const sx = ((p.mx - a.left) / zDom) * next - px; const sy = ((p.my - a.top) / zDom) * next - py;
     const W = Math.round(vb.width * next); const H = Math.round(vb.height * next);
     const sl = { l: Math.ceil(Math.max(0, -sx)), t: Math.ceil(Math.max(barsHRef.current, -sy)), r: Math.ceil(Math.max(0, sx + el.clientWidth - W)), b: Math.ceil(Math.max(belowWindow(el), sy + el.clientHeight - H)) };
-    wheelFix.current = { x: sl.l + sx, y: sl.t + sy };
+    wheelFix.current = { x: sl.l + sx, y: sl.t + sy, at: p.at };
     setSlack(sl.l || sl.t || sl.r || sl.b ? sl : null);
     setBarsClear(false);
     setZoom(next);
@@ -1346,20 +1387,31 @@ export default function SquadPillarStage({
         hideCard();
       }
       // 마우스 밑 그림 자리가 그대로 남게 — 지금 자리에서 모자란 만큼 옮긴다
-      p.x += (e.clientX - a.left) * (1 - next / zDom);
-      p.y += (e.clientY - a.top) * (1 - next / zDom);
+      // 마우스를 안 옮기고 이어 굴리면 처음 가리킨 그림 자리를 계속 쓴다 — 넘길 때마다 스크롤이 정수로 맞춰져 생긴 1px 안쪽 오차가 굴릴수록 쌓였다(PW-4276)
+      let wx = (e.clientX - a.left) / zDom; let wy = (e.clientY - a.top) / zDom;
+      const was = aim.current;
+      if (was && was.mx === e.clientX && was.my === e.clientY && Math.max(Math.abs(was.x - wx), Math.abs(was.y - wy)) * zDom <= 1.5) { wx = was.x; wy = was.y; aim.current = was; }
+      else {
+        const m = svg.getScreenCTM?.();
+        aim.current = { mx: e.clientX, my: e.clientY, x: wx, y: wy, ux: m ? (e.clientX - m.e) / m.a : vb.x + wx, uy: m ? (e.clientY - m.f) / m.d : vb.y + wy };
+      }
+      p.x += e.clientX - a.left - wx * next;
+      p.y += e.clientY - a.top - wy * next;
       p.k = next / p.z;
-      p.mx = e.clientX; p.my = e.clientY;
+      p.mx = e.clientX; p.my = e.clientY; p.at = aim.current;
       recenter.current = false;
       moved.current = true;
       zRef.current = next; // 그리기 전에 휠이 또 와도 이어서 센다
       drawPinch(p);
+      notePicTop();
       clearTimeout(p.timer);
-      p.timer = setTimeout(commitPinch, LIVE_COMMIT_MS);
+      // 잰 자리와 그 자리를 그리는 일을 한 번에 끝낸다 — 큰 회사는 그리기가 다음 화면으로 밀려, 그 사이 머리 줄이 접히며 되돌린 이동이나
+      // 새로 굴린 휠의 이동을 그린 뒤 함께 걷어 버렸다(가리킨 기둥이 226px 밀림 · PW-4276)
+      p.timer = setTimeout(() => flushSync(commitPinch), LIVE_COMMIT_MS);
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [commitPinch]);
+  }, [commitPinch, notePicTop]);
 
   // ── 사람을 끌어 판 · 프로젝트에 놓아 배정 (§5-7-A) ──
   const dropOn = !!assign && !edit && view === 'squad' && !playing;
@@ -1649,6 +1701,7 @@ export default function SquadPillarStage({
     markMoved();
     el.scrollLeft = d.sl - (e.clientX - d.x);
     el.scrollTop = d.st - (e.clientY - d.y);
+    settle(); // 머리 줄이 접히는 중이면 끈 거리를 «머리 줄이 민 것»으로 세어 되돌리지 않게
   };
   const onUp = () => { orbit.current = null; setTimeout(() => { drag.current = null; }, 0); };
   // 돌리는 동안 축(화면 가운데가 가리키던 바닥 자리)이 화면 가운데에 그대로 남게 스크롤을 맞춘다 — 각도가 바뀌면 그림 범위도 바뀐다
@@ -2012,8 +2065,8 @@ export default function SquadPillarStage({
           onMouseLeave={onUp}
           onContextMenu={(e) => { if (solid || drop.active()) e.preventDefault(); }}
         >
-          {/* 휠 확대 · 축소가 둘레 여백(slack)을 붙였으면 상자를 판 위에 붙인다(세로 margin auto 를 끈다) — 그림 제자리 판정(isAutoCentered)은 여백이 있으면
-              «가운데가 아니다»로 보는데, 창이 접혀 판이 커지면 상자가 다시 가운데로 가 그림이 높이 변화의 절반(32px)만큼 밀렸다(pivit-work PW-4031 로컬 확인 13) */}
+          {/* 휠 확대 · 축소가 둘레 여백(slack)을 붙였으면 상자를 판 위에 붙인다(세로 margin auto 를 끈다) — 그림을 되돌리는 셈은 여백이 있으면
+              가운데를 치지 않는데, 창이 접혀 판이 커지면 상자가 다시 가운데로 가 그림이 높이 변화의 절반(32px)만큼 밀렸다(pivit-work PW-4031 로컬 확인 13) */}
           <div ref={pinchBox} className="sq-pillar-live" style={liveStyle}>
           <svg
             ref={svgRef}
