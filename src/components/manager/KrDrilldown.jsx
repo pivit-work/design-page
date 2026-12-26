@@ -44,6 +44,7 @@ const OBJECTIVE_ROW_LIMIT = 4;
 
 const DEFAULT_LABELS = {
   objectiveLabel: '팀 OKR',
+  krEyebrow: 'Key Result',
   trendLabel: '달성도 추이',
   goal: '목표 100%',
   contribTitle: (n) => `팀원별 기여 - ${n}명`,
@@ -222,7 +223,7 @@ export default function KrDrilldown({
       {/* Key Result 히어로 — 눈썹·제목 아래 두 단: 왼쪽 설명 + 진행 바, 오른쪽 달성도 추이 (시안 y=421) */}
       <div className="mgr-kr-hero">
         <p className="mgr-kr-eyebrow">
-          Key Result
+          {l.krEyebrow}
           <KrStatus status={selectedKr.status} />
         </p>
         <h2 className="mgr-kr-title">{selectedKr.title} ･ {selectedKr.percent}%</h2>
