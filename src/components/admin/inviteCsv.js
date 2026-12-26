@@ -1371,7 +1371,9 @@ export function inviteCsvIssues(row, ctx) {
   }
 
   // 휴직 기간 — 서버와 같은 규칙 · «상태 일괄 변경 → 휴직» 창과 같은 문장 (pivit-work PW-4252).
-  const lStart = normalize(v.leaveStartDate);
+  // «휴직»인데 시작일이 비면 서버가 가입하는 날로 채운다 — 빨라야 오늘(한국 날짜)이다.
+  const lStart = normalize(v.leaveStartDate)
+    || (r.employmentStatus === 'on_leave' ? new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10) : '');
   const lEnd = normalize(v.leaveEndDate);
   if (lStart && lEnd && isIsoDate(lStart) && isIsoDate(lEnd) && lEnd < lStart) add('leaveEndDate', l.csvErrLeaveOrder);
 
