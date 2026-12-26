@@ -792,13 +792,11 @@ export default function OkrPage({ icons, baseUrl }) {
       {!bannerHidden && (
         <OkrContextBanner onSetup={() => setCtxOpen(true)} onDismiss={dismissBanner} />
       )}
-      <OkrTabNav tabs={TABS} activeTab={activeTab} onTabChange={handleTabChange} {...(activeTab === 'strategy-canvas' ? {} : { year: `${year}년`, quarter })} />
+      <OkrTabNav tabs={TABS} activeTab={activeTab} onTabChange={handleTabChange} baseUrl={baseUrl} {...(['strategy-canvas', 'my-resource'].includes(activeTab) ? {} : { periodSelect: { year, years: YEARS, onYearChange: setYear, quarter, quarters: QUARTERS, onQuarterChange: setQuarter, icons } })} />
 
       {activeTab === 'dashboard' ? (
         <>
           <OkrToolbar
-            year={year} years={YEARS} onYearChange={setYear}
-            quarter={quarter} quarters={QUARTERS} onQuarterChange={setQuarter}
             objectivesExpanded={objectivesExpanded}
             onToggleObjectivesExpanded={() => setObjectivesExpanded((v) => !v)}
             icons={icons} baseUrl={baseUrl}

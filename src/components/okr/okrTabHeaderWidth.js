@@ -20,7 +20,8 @@ function measureActionsBox(header, doc) {
   doc.querySelectorAll(HEADER_ACTIONS_SELECTOR).forEach((el) => {
     const box = el.getBoundingClientRect();
     // 탭 줄 높이에 걸친 버튼만 센다 — 아래 본문 안의 같은 이름 버튼은 탭을 가리지 않는다.
-    if (box.width > 0 && box.top < headerBottom) {
+    // 선택 칸이 없는 탭은 내린 버튼의 위 끝이 머리 끝과 같다(131) — 빼면 버튼이 도로 올라가 탭을 덮는다(pivit-work PW-4294).
+    if (box.width > 0 && box.top < headerBottom + 1) {
       left = Math.min(left, box.left);
       right = Math.max(right, box.right);
     }

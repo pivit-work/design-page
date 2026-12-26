@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { measureHeaderLayout } from './okrTabHeaderWidth.js';
 import StepNavButton, { StepNav } from '../shared/StepNav.jsx';
 import { spanTabProps } from '../shared/tabRole.js';
+import OkrPeriodSelect from './OkrPeriodSelect.jsx';
 
 const DEFAULT_LABELS = { prevTabs: '이전 탭 보기', nextTabs: '다음 탭 보기' };
 
@@ -50,10 +51,13 @@ function nextHiddenTab(nav, dir) {
  * 목표 체계 이름이 긴 회사). 넘칠 때만 탭 줄 오른쪽 끝에 `‹` `›` 한 쌍을 둔다 — 버튼은 내 리소스 `‹ 2026년 9월 ›`
  * 와 같은 공용 `StepNav` 다. 넘치지 않으면 그리지 않아 화면이 종전과 같다(OKR 정책서 §2B.3).
  *
+ * `periodSelect` 를 주면 서브타이틀 글자 대신 연도 · 분기 선택 칸을 그린다(OkrPeriodSelect 의 속성 그대로) —
+ * 같은 값을 두 번 보이지 않는다(정책서 okr-policy §1.3.1 · pivit-work PW-4294).
+ *
  * @param {{ prevTabs?: string, nextTabs?: string }} [labels] ‹ › 툴팁·읽기 이름. 빠진 키는 한국어 기본값
  * @param {string} [baseUrl] 화살표 아이콘 경로 앞머리(`Icon` 과 같다)
  */
-export default function OkrTabNav({ tabs, activeTab, onTabChange, year, quarter, labels, baseUrl = '' }) {
+export default function OkrTabNav({ tabs, activeTab, onTabChange, year, quarter, periodSelect, labels, baseUrl = '' }) {
   const L = { ...DEFAULT_LABELS, ...labels };
   const headerRef = useRef(null);
   const rowRef = useRef(null);
@@ -194,7 +198,9 @@ export default function OkrTabNav({ tabs, activeTab, onTabChange, year, quarter,
           </StepNav>
         )}
       </div>
-      {(year != null || quarter != null) && (
+      {periodSelect ? (
+        <OkrPeriodSelect {...periodSelect} baseUrl={baseUrl} />
+      ) : (year != null || quarter != null) && (
         <div className="header-subtitle">
           <b>{year}</b>
           <span className="dot">&#8729;</span>

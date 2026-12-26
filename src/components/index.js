@@ -293,6 +293,7 @@ export {
 export {
   OkrTabNav,
   OkrToolbar,
+  OkrPeriodSelect,
   OkrSelectMenu,
   OkrDashboardCanvas,
   OkrGroupCard,
