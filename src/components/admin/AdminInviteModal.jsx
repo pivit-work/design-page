@@ -1246,6 +1246,7 @@ export default function AdminInviteModal({
       .map((r) => ({ name: r.values.name, email: r.values.email }))
     // 재입사자는 «모두 덮어쓰기»로 어드민이 들어가도 멤버로 보낸다(E8 ③) — 어드민으로 세지 않는다
     : validRows.filter((r) => r.role === 'admin' && !rehireOfEmail(r.email));
+  const adminNames = adminRows.map((r) => `${r.name}(${r.email})`).join(', ');
   const asksEmailReview = !isCsv && adminEmailReview;
   const cancelAdminConfirm = () => {
     if (asksEmailReview && adminRows.length > 0) reviewEmailId.current = `inv-${adminRows[0].key}-email`;
@@ -2289,11 +2290,10 @@ export default function AdminInviteModal({
           wide={asksEmailReview}
           body={
             <>
-              <p className="admin-inv-confirm-body">
-                {fmt(asksEmailReview ? labels.directAdminConfirmBody : labels.adminConfirmBody, {
-                  names: adminRows.map((r) => `${r.name}(${r.email})`).join(', '),
-                })}
-              </p>
+              {/* 새 창의 글은 공용 확인 창 본문 값 그대로(14/20 · 보조 글자색). CSV 탭 · 회사 세팅의 종전 창은 모양도 그대로 둔다 */}
+              {asksEmailReview
+                ? fmt(labels.directAdminConfirmBody, { names: adminNames })
+                : <p className="admin-inv-confirm-body">{fmt(labels.adminConfirmBody, { names: adminNames })}</p>}
               <ul className="admin-inv-confirm-list">
                 <li>{labels.adminConfirmP1}</li>
                 <li>{labels.adminConfirmP2}</li>
