@@ -28,7 +28,7 @@
  *  4. ■ ✎ 👁 ⚠ ✕ 글리프 대신 색 네모 · 인라인 SVG. `主` 는 한자 글자라 그대로 둔다.
  */
 
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AnchoredLayer from '../shared/AnchoredLayer.jsx';
 import Button from '../shared/Button.jsx';
 import ConfirmModal from '../shared/ConfirmModal.jsx';
@@ -140,14 +140,14 @@ export function ProjectDetailCanvasSkeleton({ label, showTabs = true }) {
   );
 }
 
-/** 수정 폼의 값 → 저장할 값. */
-const toSaveValues = (d) => ({
-  name: d.name.trim(),
-  description: d.description.trim(),
-  startDate: d.startDate || null,
-  endDate: d.endDate || null,
-  color: d.color,
-  progress: clampProgress(d.progress),
+/** 원장 → 수정 폼의 처음 값. */
+const formValuesOf = (project, palette) => ({
+  name: project.name || '',
+  description: project.description || '',
+  startDate: project.startDate || '',
+  endDate: project.endDate || '',
+  color: project.color || palette[0],
+  progress: clampProgress(project.progress),
 });
 
 export default function ProjectDetailCanvas({
@@ -174,10 +174,7 @@ export default function ProjectDetailCanvas({
   deleteBlockedReason = null,
   /** `(status) => Promise` — 허용 전이만 부른다. */
   onChangeStatus,
-  /**
-   * `({ name, description, startDate, endDate, color, progress }, opened) => Promise` — 상태는 보내지 않는다(§5-2).
-   * `opened` 는 폼을 연 때의 같은 여섯 값이다. 호스트가 견줘 바뀐 칸만 저장한다 — 폼을 연 사이 남이 바꾼 칸을 옛 값으로 덮지 않게(pivit-work PW-3905).
-   */
+  /** `({ name, description, startDate, endDate, color, progress }) => Promise` — 상태는 보내지 않는다(§5-2). */
   onSave,
   /** `() => Promise` — 이름을 똑같이 친 뒤에만 부른다. 성공 뒤 화면 이동은 호스트가 한다. */
   onDelete,
@@ -234,13 +231,25 @@ export default function ProjectDetailCanvas({
   const L = useMemo(() => makeOrgLabels(labels), [labels]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [draft, setDraft] = useState(null); // 수정 폼 { name, description, startDate, endDate, color, progress }
-  const openedRef = useRef(null); // 폼을 연 때의 저장 값
+  const formBaseRef = useRef(null); // 폼이 마지막으로 받은 저장 값 — 이것과 다른 칸이 사용자가 고친 칸이다
   const [formError, setFormError] = useState('');
   const [delAsk, setDelAsk] = useState(null); // { typed, busy, error }
   const [actionError, setActionError] = useState('');
   const menuRef = useRef(null);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   useDismissLayer(closeMenu, menuRef, MORE_ANCHOR, menuOpen);
+
+  // 폼을 연 채 원장을 다시 받으면(저장이 충돌로 거절됨 · 主 지정 등) 손대지 않은 칸만 새 값으로 맞춘다.
+  // 옛 값을 쥐고 있으면 다시 저장할 때 남이 바꾼 이름·기간을 되돌린다 (pivit-work PW-3905)
+  useEffect(() => {
+    const base = formBaseRef.current;
+    if (!project || !base) return;
+    const next = formValuesOf(project, palette);
+    formBaseRef.current = next;
+    setDraft((d) => d && Object.fromEntries(
+      Object.keys(next).map((key) => [key, d[key] === base[key] ? next[key] : d[key]]),
+    ));
+  }, [project, palette]);
 
   if (!project) return null;
 
@@ -305,16 +314,8 @@ export default function ProjectDetailCanvas({
   const openEdit = () => {
     setMenuOpen(false);
     setFormError('');
-    const first = {
-      name: project.name || '',
-      description: project.description || '',
-      startDate: project.startDate || '',
-      endDate: project.endDate || '',
-      color: project.color || palette[0],
-      progress: clampProgress(project.progress),
-    };
-    openedRef.current = toSaveValues(first);
-    setDraft(first);
+    formBaseRef.current = formValuesOf(project, palette);
+    setDraft(formBaseRef.current);
   };
 
   const save = async () => {
@@ -331,7 +332,14 @@ export default function ProjectDetailCanvas({
     }
     setFormError('');
     try {
-      const saved = await onSave(toSaveValues(draft), openedRef.current);
+      const saved = await onSave({
+        name,
+        description: draft.description.trim(),
+        startDate: draft.startDate || null,
+        endDate: draft.endDate || null,
+        color: draft.color,
+        progress: clampProgress(draft.progress),
+      });
       // 호스트가 저장하지 않았다고 알리면(false — 확인 창 [취소] 등) 폼과 입력을 그대로 둔다
       if (saved === false) return;
       setDraft(null);
