@@ -140,6 +140,16 @@ export function ProjectDetailCanvasSkeleton({ label, showTabs = true }) {
   );
 }
 
+/** 수정 폼의 값 → 저장할 값. */
+const toSaveValues = (d) => ({
+  name: d.name.trim(),
+  description: d.description.trim(),
+  startDate: d.startDate || null,
+  endDate: d.endDate || null,
+  color: d.color,
+  progress: clampProgress(d.progress),
+});
+
 export default function ProjectDetailCanvas({
   /** `{ id, name, description, color, status, progress, startDate, endDate, squads: [{ squadId, name, isPrimary }] }` */
   project,
@@ -164,7 +174,10 @@ export default function ProjectDetailCanvas({
   deleteBlockedReason = null,
   /** `(status) => Promise` — 허용 전이만 부른다. */
   onChangeStatus,
-  /** `({ name, description, startDate, endDate, color, progress }) => Promise` — 상태는 보내지 않는다(§5-2). */
+  /**
+   * `({ name, description, startDate, endDate, color, progress }, opened) => Promise` — 상태는 보내지 않는다(§5-2).
+   * `opened` 는 폼을 연 때의 같은 여섯 값이다. 호스트가 견줘 바뀐 칸만 저장한다 — 폼을 연 사이 남이 바꾼 칸을 옛 값으로 덮지 않게(pivit-work PW-3905).
+   */
   onSave,
   /** `() => Promise` — 이름을 똑같이 친 뒤에만 부른다. 성공 뒤 화면 이동은 호스트가 한다. */
   onDelete,
@@ -221,6 +234,7 @@ export default function ProjectDetailCanvas({
   const L = useMemo(() => makeOrgLabels(labels), [labels]);
   const [menuOpen, setMenuOpen] = useState(false);
   const [draft, setDraft] = useState(null); // 수정 폼 { name, description, startDate, endDate, color, progress }
+  const openedRef = useRef(null); // 폼을 연 때의 저장 값
   const [formError, setFormError] = useState('');
   const [delAsk, setDelAsk] = useState(null); // { typed, busy, error }
   const [actionError, setActionError] = useState('');
@@ -291,14 +305,16 @@ export default function ProjectDetailCanvas({
   const openEdit = () => {
     setMenuOpen(false);
     setFormError('');
-    setDraft({
+    const first = {
       name: project.name || '',
       description: project.description || '',
       startDate: project.startDate || '',
       endDate: project.endDate || '',
       color: project.color || palette[0],
       progress: clampProgress(project.progress),
-    });
+    };
+    openedRef.current = toSaveValues(first);
+    setDraft(first);
   };
 
   const save = async () => {
@@ -315,14 +331,7 @@ export default function ProjectDetailCanvas({
     }
     setFormError('');
     try {
-      const saved = await onSave({
-        name,
-        description: draft.description.trim(),
-        startDate: draft.startDate || null,
-        endDate: draft.endDate || null,
-        color: draft.color,
-        progress: clampProgress(draft.progress),
-      });
+      const saved = await onSave(toSaveValues(draft), openedRef.current);
       // 호스트가 저장하지 않았다고 알리면(false — 확인 창 [취소] 등) 폼과 입력을 그대로 둔다
       if (saved === false) return;
       setDraft(null);
