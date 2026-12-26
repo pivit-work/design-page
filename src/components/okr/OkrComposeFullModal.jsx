@@ -4,9 +4,11 @@ import AnchoredLayer from '../shared/AnchoredLayer.jsx';
 import Icon from '../shared/Icon.jsx';
 import { appFailureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import ModalShell from '../shared/ModalShell.jsx';
+import { ReorderHandle } from '../shared/ReorderHandle.jsx';
 import SearchSelect from '../shared/SearchSelect.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
+import { useHandleReorder } from '../eval/useHandleReorder.js';
 import { ChevronDownGlyph, PdsCheckCircleSolidGlyph, PlusCircleGlyph } from '../shared/lineIcons.jsx';
 import { isKoreanLocale } from '../shared/uiLocale.js';
 import { isEnterKey } from '../shared/enterKey.js';
@@ -111,6 +113,7 @@ const DEFAULT_LABELS = {
   addObjective: 'Objective 추가',
   // × 버튼의 화면 읽기용 이름
   removeObjective: 'Objective 삭제',
+  objectiveHandle: '끌어서 순서를 바꿉니다 · 키보드: Tab 으로 손잡이에 간 뒤 ↑/↓',
   removeKr: 'KR 삭제',
   addFirst: '직접추가',
   objectiveTitlePlaceholder: 'Objective 내용',
@@ -189,6 +192,9 @@ function weightsOf(list) {
 
 let seq = 0;
 const nextId = () => { seq += 1; return `cf-${seq}`; };
+// 줄이 창에 들어온 차례(처음 받은 순서 → 더한 순서). 지금 줄이 이 차례와 다르면 손으로 옮긴 것이다.
+const enteredAt = (row) => Number(row.key.slice(3));
+const movedByHand = (rows) => rows.some((row, i) => i > 0 && enteredAt(rows[i - 1]) > enteredAt(row));
 
 function emptyKr(linked, selfId) {
   // 참조는 표시 번호(`id`)가 아니라 실제 KR id(`krId`)로 잡는다 — `KR 1` 은 그룹마다
@@ -436,6 +442,9 @@ export default function OkrComposeFullModal({
   // 주인이 곧 쓰는 사람인 경로는 앱이 끈다.
   showObjectiveOwner = false,
   initialObjectives,
+  // Objective 카드를 ⋮⋮ 손잡이로 옮길 수 있게 한다(okr-policy §3.5 · pivit-work PW-4297). 둘 이상일 때만 손잡이가 보인다.
+  // 저장하면 onSubmit 두 번째 값 `{ reordered }` 로 손으로 옮겼는지 알린다. 안 주면 종전 그대로.
+  reorderable = false,
   labels,
   showCompanyCard = true,
   // 제목 칸 길이 한도 — 서버 INPUT_LIMITS 와 같은 값을 앱이 넘긴다(저장 컬럼 255 · PW-1505). 안 주면 안 막는다(데모).
@@ -599,6 +608,16 @@ export default function OkrComposeFullModal({
     if (row?.id) removedRows.current.objectives.push({ row, index });
     setObjectives((p) => p.filter((o) => o.key !== key));
   };
+  const canReorder = reorderable && !readOnly && objectives.length > 1;
+  const { bindList, rowProps, rowClass, handleProps } = useHandleReorder({
+    count: objectives.length,
+    edgeDrop: true,
+    onReorder: (from, to) => setObjectives((p) => {
+      const next = [...p];
+      next.splice(to, 0, ...next.splice(from, 1));
+      return next;
+    }),
+  });
   const patchObjective = (key, patch) => setObjectives((p) => p.map((o) => (o.key === key ? { ...o, ...patch } : o)));
   const addKr = (objKey) => setObjectives((p) => p.map((o) => (o.key === objKey ? { ...o, krs: [...o.krs, emptyKr(null, selfId)] } : o)));
   const removeKr = (objKey, krKey) => {
@@ -854,7 +873,7 @@ export default function OkrComposeFullModal({
     // 성공 시에만 닫는다 — 실패 시 폼을 유지하고 인라인 에러 노출(작성 데이터 보존).
     // onSubmit 이 false 를 돌려주면 **소비 측이 저장을 중단한 것**이다(예: 삭제
     // 확인창에서 취소). 실패가 아니므로 에러를 띄우지 않고 폼만 그대로 둔다.
-    Promise.resolve(onSubmit?.(payload))
+    Promise.resolve(onSubmit?.(payload, ...(reorderable ? [{ reordered: movedByHand(objectives) }] : [])))
       .then((result) => {
         if (result === false) { setSaving(false); return; }
         onDirtyChange?.(false);
@@ -1036,14 +1055,23 @@ export default function OkrComposeFullModal({
               </p>
             </div>
           ) : (
-            objectives.map((objective) => {
+            <div className="okr-cf-objectives" ref={bindList}>
+            {objectives.map((objective, index) => {
               const krSum = objective.krs.reduce((a, k) => a + (Number(k.weight) || 0), 0);
               const isCollapsed = !!collapsed[objective.key];
               const objectiveLock = objective.id ? removeLocks?.objectives?.[objective.id] : undefined;
               const objectiveLockId = `okr-cf-remove-lock-${objective.key}`;
               return (
                 // 시안 17168:17819 — [꺾쇠 44] [본문] [닫기 X 44] 세 칸. 본문은 제목 · 가중치 줄 묶음과 KR 묶음.
-                <div className="okr-cf-objective" key={objective.key}>
+                <div className={`okr-cf-objective dp-reorder-row ${rowClass(index)}`.trim()} key={objective.key} {...rowProps(index)}>
+                  {canReorder && (
+                    <ReorderHandle
+                      handleProps={handleProps(index)}
+                      label={L.objectiveHandle}
+                      className="dp-reorder-handle okr-cf-obj-handle"
+                      testId={`okr-cf-obj-handle-${index}`}
+                    />
+                  )}
                   <button
                     type="button"
                     className="okr-cf-obj-toggle"
@@ -1401,7 +1429,8 @@ export default function OkrComposeFullModal({
                   </button>
                 </div>
               );
-            })
+            })}
+            </div>
           )}
         </div>
       </div>

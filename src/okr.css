@@ -1,4 +1,5 @@
 @import './status-badge.css';
+@import './reorder.css';
 
 /* ══ OKR 페이지 전용 스타일 ══
    헤더 탭(.content-header/.tab-nav)과 캔버스 공통(.canvas-area/.drag-hint/
@@ -744,6 +745,20 @@ body:has(.okr-tab-header .okr-toolbar-left, .okr-tab-header.is-actions-below) :i
 /* Objective 카드(17168:17819) — [꺾쇠 44] 19 [본문] 19 [닫기 X 44] · 여백 16/6 · 모서리 16 · border-secondary · 그림자 없음.
    시안의 테두리는 안쪽에 그려져 있어, 이 창의 카드 여백은 테두리 두께만큼 뺀다. */
 .okr-cf-shell .okr-cf-objective { flex: none; flex-direction: row; align-items: flex-start; gap: 19px; padding: calc(var(--spacing-xl) - 1px) calc(var(--spacing-sm) - 1px); background: var(--bg-quaternary); border-radius: var(--radius-2xl); box-shadow: none; }
+/* 목표 카드 순서 손잡이(pivit-work PW-4297) — 모양은 공용 .dp-reorder-handle. 꺾쇠 버튼의 왼쪽 빈자리에 얹어 카드 안 폭 · 여백은 그대로다. */
+.okr-cf-objectives { flex: none; display: flex; flex-direction: column; gap: var(--spacing-3xl); }
+.okr-cf-shell .okr-cf-objective { position: relative; }
+.okr-cf-objective .okr-cf-obj-handle { position: absolute; z-index: 1; top: calc(var(--spacing-xl) - 1px); left: calc(var(--spacing-sm) - 1px); width: 12px; height: 44px; }
+/* 잡는 폭 24px 은 카드 왼쪽 바깥으로 넓힌다 — 오른쪽으로 넓히면 꺾쇠를 누르는 자리를 막는다. */
+.okr-cf-objective .okr-cf-obj-handle::before { inset: 0 0 0 -12px; }
+/* 카드가 길어 놓일 자리 선이 화면 밖일 수 있어, 놓일 카드에 테두리도 함께 두른다. */
+.okr-cf-shell .okr-cf-objective.is-over { border-color: var(--bg-brand-solid); }
+.okr-cf-shell .okr-cf-objective.is-over-before { box-shadow: inset 0 2px 0 var(--bg-brand-solid); }
+.okr-cf-shell .okr-cf-objective.is-over-after { box-shadow: inset 0 -2px 0 var(--bg-brand-solid); }
+/* 따라오는 그림은 제목 줄만 — 카드를 통째로 띄우면 놓일 자리와 아래 버튼을 덮는다. */
+.okr-cf-shell .okr-cf-objective.dp-reorder-ghost { position: fixed; box-shadow: var(--shadows-shadow-md); }
+.okr-cf-objective.dp-reorder-ghost .okr-cf-obj-main > :not(.okr-cf-obj-top),
+.okr-cf-objective.dp-reorder-ghost .okr-cf-obj-meta { display: none; }
 .okr-cf-obj-toggle { flex: none; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: var(--spacing-lg); background: none; border: none; border-radius: var(--radius-md); cursor: pointer; }
 .okr-cf-obj-toggle > * { transition: transform 0.15s; }
 .okr-cf-obj-toggle[aria-expanded="false"] > * { transform: rotate(-90deg); }

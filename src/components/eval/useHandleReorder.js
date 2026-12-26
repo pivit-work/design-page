@@ -6,6 +6,8 @@ const DRAG_START_DISTANCE = 5;
 // 끄는 동안 목록의 위·아래 끝에 이만큼 다가가면 화면을 그 쪽으로 민다.
 const AUTO_SCROLL_EDGE = 40;
 const AUTO_SCROLL_STEP = 10;
+// `edgeDrop` 목록에서 줄 옆으로 이만큼 벗어나도 그 줄로 본다 — 줄 바깥으로 나온 손잡이를 잡고 곧장 내릴 때.
+const EDGE_DROP_SIDE = 24;
 
 const scrollParentOf = (el) => {
   for (let n = el?.parentElement; n; n = n.parentElement) {
@@ -60,6 +62,8 @@ function makeGhost(rowEl, host) {
  *
  * 놓을 자리는 목록 안의 `rowProps` 줄뿐이다 — 그 줄들 위아래를 벗어나면(기본 정책 행·표 아래 빈자리) 놓아도
  * 옮기지 않는다. 줄 사이 틈에서는 가까운 줄을 고른다.
+ * `edgeDrop` 을 주면 맨 위 줄보다 위는 맨 위, 맨 아래 줄보다 아래는 맨 아래로 본다 — 모든 줄을 옮길 수 있고 줄이
+ * 커서 끝까지 밀어 올리는 목록(OKR 편집 창, PW-4297)이 쓴다.
  *
  * 두 목록(등급·항목)이 한 화면에 있어 줄은 목록 안에서만 찾는다. 목록은 `bindList` 를 목록 요소의
  * `ref` 에 건다 — 콜백 ref 라 렌더 중에 ref 를 읽지 않는다(react-hooks/refs).
@@ -70,7 +74,7 @@ function makeGhost(rowEl, host) {
  * 목록(단계 카드의 하향 차수, PW-2097)은 «한 칸» 이 이웃 묶음 하나를 넘는 것이라 순번 ±1 이 아니다.
  * 옮긴 뒤 포커스할 줄의 순번을, 옮길 수 없으면 null 을 돌려준다.
  */
-export function useHandleReorder({ count, onReorder, onStep }) {
+export function useHandleReorder({ count, onReorder, onStep, edgeDrop = false }) {
   const [listEl, setListEl] = useState(null);
   const [dragIdx, setDragIdx] = useState(null);
   const [overIdx, setOverIdx] = useState(null);
@@ -112,8 +116,10 @@ export function useHandleReorder({ count, onReorder, onStep }) {
       rect: r.getBoundingClientRect(),
     }));
     if (rows.length === 0) return null;
-    const inX = rows.some(({ rect }) => x >= rect.left && x <= rect.right);
-    const inY = y >= Math.min(...rows.map((r) => r.rect.top)) && y <= Math.max(...rows.map((r) => r.rect.bottom));
+    const side = edgeDrop ? EDGE_DROP_SIDE : 0;
+    const inX = rows.some(({ rect }) => x >= rect.left - side && x <= rect.right + side);
+    const inY = edgeDrop
+      || (y >= Math.min(...rows.map((r) => r.rect.top)) && y <= Math.max(...rows.map((r) => r.rect.bottom)));
     if (!inX || !inY) return null;
     const gap = ({ rect }) => Math.abs(y - (rect.top + rect.bottom) / 2);
     return rows.reduce((a, b) => (gap(b) < gap(a) ? b : a)).i;

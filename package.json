@@ -53,6 +53,7 @@
     "./styles/admin.css": "./src/admin.css",
     "./styles/admin-kit.css": "./src/admin-kit.css",
     "./styles/invite-csv.css": "./src/invite-csv.css",
+    "./styles/reorder.css": "./src/reorder.css",
     "./styles/roster-table.css": "./src/roster-table.css",
     "./styles/status-badge.css": "./src/status-badge.css",
     "./styles/button.css": "./src/button.css",

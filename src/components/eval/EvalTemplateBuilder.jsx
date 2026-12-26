@@ -3,7 +3,7 @@ import EvalTemplateItemSettings from './EvalTemplateItemSettings.jsx';
 import Select from '../shared/Select.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import AiMark from '../shared/AiMark.jsx';
-import Tooltip from '../shared/Tooltip.jsx';
+import { GripIcon, ReorderHandle } from '../shared/ReorderHandle.jsx';
 import { FieldInfo } from './evalFieldMeta.jsx';
 import { useHandleReorder } from './useHandleReorder.js';
 import { MAX_GRADE_KEYWORDS, parseGradeKeywords } from './evalGradeKeywords.js';
@@ -16,6 +16,8 @@ import {
   scaleMaxOf,
   sectionDisplayName,
   shownIdentity, isAiDraftOn, supportsGrowthType } from './evalTemplateItemModel.js';
+
+export { GripIcon, ReorderHandle };
 
 /**
  * [PW-602 ④] 설명 항목의 행 제목. 제목은 «선택»이라 비어 있을 수 있는데, 그때 행이
@@ -49,36 +51,6 @@ const noteRowText = (q, L) =>
  */
 
 /* ── 등급 체계 ───────────────────────────────────────────────────────── */
-
-// 드래그 핸들 그립 아이콘 — 6점 그립(표준 유틸리티 글리프, 인라인 SVG).
-// 평가 항목 줄(위자드)과 등급 줄이 같은 손잡이를 쓰도록 여기 둔다.
-export function GripIcon({ size = 14 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-      <circle cx="6" cy="4" r="1.3" />
-      <circle cx="10" cy="4" r="1.3" />
-      <circle cx="6" cy="8" r="1.3" />
-      <circle cx="10" cy="8" r="1.3" />
-      <circle cx="6" cy="12" r="1.3" />
-      <circle cx="10" cy="12" r="1.3" />
-    </svg>
-  );
-}
-
-/**
- * ⋮⋮ 손잡이 — 평가 항목 줄과 등급 줄이 같은 것을 쓴다. 조작(마우스·키보드·터치)은
- * `useHandleReorder` 가 갖고, 이 부품은 그 조작을 손잡이 모양에 얹기만 한다.
- * 잠긴 목록에는 그리지 않는다 — 손잡이가 보이면 끌린다고 읽힌다 (spec-eval-cycle §4.2.2-A).
- */
-export function ReorderHandle({ handleProps, label, className = 'evc-tpl-item-handle', testId }) {
-  return (
-    <Tooltip content={label}>
-      <span className={className} aria-label={label} data-testid={testId} {...handleProps}>
-        <GripIcon size={12} />
-      </span>
-    </Tooltip>
-  );
-}
 
 /**
  * 등급 줄 목록 — ⋮⋮ 손잡이 · 순번 · 이름 · 설명 · 기대 키워드(PW-1840) · (상대평가면) 비율 · 삭제.
