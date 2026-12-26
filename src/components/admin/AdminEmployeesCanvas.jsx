@@ -7130,7 +7130,7 @@ function EmployeesEditPanel({
   useEffect(() => {
     if (!saveError || !panelRef.current) return;
     const target = panelRef.current.querySelector(
-      '[data-testid^="employees-panel-error-"], [data-testid="employees-panel-save-error"]',
+      '[data-testid^="employees-panel-error-"], [data-testid="employees-panel-save-error"], [data-testid="employees-panel-date-leaveEndDate-error"]',
     );
     target?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
   }, [saveError]);
@@ -7687,6 +7687,7 @@ function EmployeesEditPanel({
     && (becomingLeave || ['leaveStartDate', 'leaveEndDate'].some((k) => ymdOf(identityDraft?.[k]) !== ymdOf(identity?.[k])))
     && Boolean(ymdOf(identityDraft?.leaveStartDate)) && Boolean(ymdOf(identityDraft?.leaveEndDate))
     && ymdOf(identityDraft?.leaveEndDate) < ymdOf(identityDraft?.leaveStartDate);
+  if (inTab('work') && dateFields.some((f) => f.field === 'leaveEndDate')) shownFieldKeys.add('leaveEndDate');
   const seatBlock = seatBlockFor ? seatBlockFor(member, draft.employmentStatus) : null;
   const fieldIssues = fieldIssueFor ? fieldIssueFor(member, draft) : null;
   const fieldIssueBlock = !!fieldIssues && Object.values(fieldIssues).some(Boolean);
@@ -7739,8 +7740,12 @@ function EmployeesEditPanel({
       : toDateInput(draft[f.field]);
   const setDateValue = (f, v) => {
     setDateError('');
-    if (f.via === 'identity') setIdentityDraft((d) => ({ ...(d || {}), [f.field]: v }));
-    else set(f.field, v);
+    if (f.via === 'identity') {
+      setIdentityDraft((d) => ({ ...(d || {}), [f.field]: v }));
+      if (f.field === 'leaveStartDate' || f.field === 'leaveEndDate') {
+        setSaveError((prev) => (prev && prev.fields.includes('leaveEndDate') ? null : prev));
+      }
+    } else set(f.field, v);
   };
 
   /** 바뀐 칸만 담은 patch — 시트의 dirty → patch 와 같은 모양이다. */
@@ -9245,7 +9250,8 @@ function EmployeesEditPanel({
                   error={
                     f.field === 'leaveStartDate' && leaveStartMissing && identityReady
                       ? (becomingLeave ? labels.panel.leaveStartNeeded || labels.panel.leaveStartRequired : labels.panel.leaveStartRequired)
-                      : f.field === 'leaveEndDate' && leaveEndReversed ? labels.panel.leaveEndBeforeStart : undefined
+                      : f.field === 'leaveEndDate' && leaveEndReversed ? labels.panel.leaveEndBeforeStart
+                        : f.field === 'leaveEndDate' && saveError?.fields.includes('leaveEndDate') ? saveError.message : undefined
                   }
                   errorTestId={`employees-panel-date-${f.field}-error`}
                 >
