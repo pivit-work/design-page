@@ -59,14 +59,16 @@ import {
 import RosterTable from '../shared/RosterTable.jsx';
 import {
   IconAlert, IconCheck, IconCheckmark, IconChevronDown, IconChevronLeft, IconChevronRight,
-  IconMore, IconPlus, IconSettings, IconUser, IconX,
+  IconMore, IconPlus, IconUser, IconX,
 } from './employeesIcons.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
 import { isEnterKey } from '../shared/enterKey.js';
 import { ArrowDownGlyph, ArrowUpGlyph, CalendarGlyph, FunnelGlyph, PencilGlyph } from '../shared/lineIcons.jsx';
 import { filterSearchOptions } from '../shared/searchOptions.js';
 import Pagination from '../shared/Pagination.jsx';
-import { SkeletonList } from '../shared/Skeleton.jsx';
+import Skeleton, { SkeletonList } from '../shared/Skeleton.jsx';
+import { ColumnJump, ColumnPanel } from './EmployeesColumnPanel.jsx';
+import { COLUMN_GROUPS, extraColWidth, orderExtraCols } from './employeesExtraCols.js';
 import LoadingState from '../shared/LoadingState.jsx';
 import Spinner from '../shared/Spinner.jsx';
 import Stack from '../shared/Stack.jsx';
@@ -340,6 +342,28 @@ const DEFAULT_LABELS = {
   listCols: {
     trigger: '컬럼',
     title: '표시할 열',
+    /* 모든 필드 보기 · 묶음 · 열 찾기 · 바로 가기 (pivit-work PW-4306 · admin-spec §3.1-I) */
+    showAll: '모든 필드 보기',
+    showOriginal: '원래 열로 보기',
+    search: '열 이름 찾기',
+    searchNone: '그 이름의 열이 없어요',
+    count: '{on} / {total}열',
+    reset: '기본으로',
+    allOn: '모두 켜기',
+    allOff: '모두 끄기',
+    lockedTip: '늘 보이는 열이에요',
+    payNote: '연봉 열람 권한이 있는 어드민에게만 보이는 묶음이에요. 켜면 명부를 내보낼 때 사유와 파일 비밀번호를 물어요',
+    jump: '바로 가기',
+    jumpAria: '열 묶음으로 이동',
+    groups: { basic: '기본 정보', hr: '인사 정보', work: '조직 · 근무', pay: '보상', record: 'HR 기록' },
+    extraFailed: '일부 필드를 불러오지 못했어요',
+    extraRetry: '다시 시도',
+    extraLoading: '불러오는 중',
+    separatedTip: '퇴직 처리가 완료되어 따로 보관 중입니다',
+    maskedTips: {
+      nationalId: '주민번호는 가려서 보여요. 실제 값은 구성원 상세의 [열람]에서 봐요',
+      bankAccount: '뒤 4자리만 보여요. 실제 값은 구성원 상세의 [열람]에서 봐요',
+    },
     /* 거르기가 있는 열 항목 끝 작은 깔때기 (PW-3188 · §3.1-G-2 «숨긴 열의 거르기»). */
     filterTip: '켜면 열 머리에서 거를 수 있어요',
     cols: {
@@ -2398,6 +2422,23 @@ function ReferrerCell({ m, labels }) {
   return <TextCell value={m.referrerName} suffix={m.referrerResigned ? labels.referrerResigned : ''} />;
 }
 
+/**
+ * 더 켠 직원 필드 칸 (pivit-work PW-4306 · admin-spec §3.1-I) — 보기만 한다. 아직 안 왔으면 회색 자리 표시(빈칸이면 값이
+ * 없는 것으로 읽는다), 값이 없으면 빈칸, 퇴직 처리로 따로 보관한 칸은 비우고 말풍선으로 알린다.
+ */
+function ExtraCell({ colId, value, labels }) {
+  const L = labels.listCols;
+  if (!value) return <Skeleton height={14} role="img" aria-label={L.extraLoading} data-testid="employees-extra-loading" />;
+  if (value.separated) {
+    return <Tooltip content={L.separatedTip}><span className="admin-emp-cell-blank" role="img" aria-label={L.separatedTip} /></Tooltip>;
+  }
+  if (!value.text) return null;
+  const masked = L.maskedTips[colId];
+  return masked
+    ? <Tooltip content={masked}><span className="admin-emp-cell-text">{value.text}</span></Tooltip>
+    : <TextCell value={value.text} />;
+}
+
 /** 말풍선이 이미 있는 칸 — 안의 글이 잘렸으면 전체 글자를 첫 줄에, 칸 말풍선을 다음 줄에 둔다. */
 function CellTip({ tip, children }) {
   const [clipped, setClipped] = useState(null);
@@ -3154,55 +3195,6 @@ function FillMenu({ te, fillCols, selectedIds, hiddenCount, labels }) {
   );
 }
 
-function ColumnMenu({ cols, value, onChange, labels, filterableIds = null }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-  useDismissLayer(() => setOpen(false), ref, null, open);
-
-  return (
-    <div ref={ref} className={`admin-emp-select is-right${open ? ' is-open' : ''}`}>
-      <button
-        type="button"
-        className="admin-emp-btn is-ghost is-sm"
-        aria-haspopup="true"
-        aria-expanded={open}
-        data-testid="employees-list-colmenu-trigger"
-        onClick={() => setOpen((o) => !o)}
-      >
-        <IconSettings size={14} />{labels.listCols.trigger}
-      </button>
-      {open && (
-        <div className="admin-emp-select-menu is-cols" data-testid="employees-list-colmenu">
-          <div className="admin-emp-select-title">{labels.listCols.title}</div>
-          {cols.map((c) => (
-            <Checkbox
-              key={c.id}
-              className="admin-emp-select-check"
-              inputClassName="dp-check-input"
-              checked={value[c.id] !== false}
-              data-testid={`employees-list-col-${c.id}`}
-              onChange={() => onChange({ ...value, [c.id]: value[c.id] === false })}
-              label={(
-                <span className="admin-emp-col-item">
-                  <span>{labels.listCols.cols[c.id] || c.id}</span>
-                  {/* 거르기가 있는 열 — ⚙ 에서 켜고 그 머리에서 거른다 (PW-3188 · §3.1-G-2 «숨긴 열의 거르기») */}
-                  {filterableIds?.has(c.id) && labels.listCols.filterTip && (
-                    <Tooltip content={labels.listCols.filterTip}>
-                      <span className="admin-emp-col-funnel" data-testid={`employees-list-col-${c.id}-funnel`}>
-                        <FunnelGlyph size={10} />
-                      </span>
-                    </Tooltip>
-                  )}
-                </span>
-              )}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 /**
  * 매니저(개인 상급자) 셀 — 배정 여부로 세 갈래 (§3.1 · §3.2).
  *
@@ -3268,7 +3260,7 @@ function EmployeesListView({
   members, orgUnits, labels, canEdit, pageSize, renderAvatar, jobAxis, valueLabels,
   /* 법인(pivit-work PW-3940 · admin-spec §3.2-F) — `{ list: [{ id, name, shortName, color }], hqId, unitEntity }` · 하나뿐이면 null · 아직 모르면 undefined */
   legalEntities,
-  canViewSalary, referrerHidden = false, managerCandidates, optCols: providedOptCols, onOptColsChange,
+  canViewSalary, referrerHidden = false, managerCandidates, optCols: providedOptCols, onOptColsChange, optColsBefore: providedColsBefore, extraCols = null,
   /* pivit-work PW-3747 — 출퇴근 상품이 켜진 회사면 ⚙ 에 «출근 시간(최근)»이 생긴다(값은 행의 `clockInLast`) */
   clockInColumn = false,
   leaderUnitIdsByMember, onToggleOrgLeader, onChangeAffiliations, affiliationApproval, affiliationLockedIds,
@@ -3466,7 +3458,18 @@ function EmployeesListView({
     () => ({ ...LIST_DEFAULT_OPT_COLS, ...(providedOptCols ?? ownOptCols) }),
     [providedOptCols, ownOptCols],
   );
-  const setOptCols = onOptColsChange ?? setOwnOptCols;
+  /* [원래 열로 보기]로 돌아갈 열(pivit-work PW-4306 · §3.1-I) — 켠 열과 같이 소비자가 든다. */
+  const [ownColsBefore, setOwnColsBefore] = useState(null);
+  const colsBefore = onOptColsChange ? providedColsBefore ?? null : ownColsBefore;
+  /** 바뀐 열(`changed`)도 함께 알린다 — 저장해 둔 열을 아직 못 읽은 소비자가 기본값으로 덮지 않고 바뀐 것만 얹게. */
+  const setOptCols = (next, { before = null, changed = next, restored = false } = {}) => {
+    if (onOptColsChange) { onOptColsChange(next, { before, changed, restored }); return; }
+    setOwnOptCols(next);
+    setOwnColsBefore(before);
+  };
+  /* 더 켤 수 있는 직원 필드 열(§3.1-I) — 볼 수 있는 열만 온다. 기본은 모두 꺼짐이고 켠 것만 표 뒤에 묶음 차례로 붙는다. */
+  const extraAll = useMemo(() => orderExtraCols(extraCols?.columns), [extraCols?.columns]);
+  const extraById = useMemo(() => new Map(extraAll.map((c) => [c.id, c])), [extraAll]);
 
   const orgTree = useMemo(() => buildOrgTree(orgUnits), [orgUnits]);
   /** 매니저 칸이 상급자의 **실제 행**(아바타 사진·이니셜)을 찾는 색인. */
@@ -3920,13 +3923,25 @@ function EmployeesListView({
     bulkItems.push({
       id: 'copy-rows',
       label: labels.listBulk.copyRows,
-      onPick: () => {
+      onPick: async () => {
         const shown = cols.filter((c) => c.id !== 'select' && c.id !== 'actions');
+        // 다른 쪽 사람의 새 열 값은 아직 받지 않았다 — 먼저 받고, 못 받으면 빈칸으로 복사하지 않는다(PW-4306)
+        const need = extraShown.filter((c) => c.group !== 'pay').map((c) => c.id);
+        let cellOf = extraCols?.cell;
+        if (need.length > 0 && extraCols.load) {
+          try {
+            cellOf = await extraCols.load(selectedRows.map((m) => m.id), need);
+          } catch {
+            extraCols.onLoadFailed?.();
+            return;
+          }
+        }
         onCopySelectedRows({
+          paySkipped: extraShown.some((c) => c.group === 'pay'),
           columns: shown.map((c) => ({ id: c.id, label: c.label })),
           rows: selectedRows.map((m) => ({
             id: m.id,
-            cells: Object.fromEntries(shown.map((c) => [c.id, plainTextOf(m, c.id)])),
+            cells: Object.fromEntries(shown.map((c) => [c.id, extraById.has(c.id) ? extraTextOf(m, c.id, cellOf) : plainTextOf(m, c.id)])),
           })),
         });
       },
@@ -4017,8 +4032,8 @@ function EmployeesListView({
    * ③ 을 ⚙ 로 대신할 수 없다 — ⚙ 는 「내가 지금 보고 싶은가」이고, ③ 은 「이 회사가
    * 이 항목을 쓰는가」다. 안 쓰는 회사에는 켤 수 있는 항목으로도 보이면 안 된다.
    */
-  const optOn = (id) => {
-    if (optCols[id] === false) return false;
+  const optOn = (id) => optCols[id] !== false && optAvailable(id);
+  const optAvailable = (id) => {
     if (id === 'salary' && !canViewSalary) return false;
     // 내부 추천인은 어드민(HR)만(pivit-work PW-3618 · §3.2.2 «누가 보나») — 앱이 후보를 null 로 주면 열도 없다
     if (id === 'referrer' && referrerHidden) return false;
@@ -4027,7 +4042,8 @@ function EmployeesListView({
     const field = LIST_OPTIONAL_COLS.find((c) => c.id === id)?.optionalField;
     return !field || optionalFields[field] === true;
   };
-  const cols = [
+  const extraShown = extraAll.filter((c) => optCols[c.id] === true);
+  const buildCols = (optOn, extras) => [
     /* 체크박스 — 상시 컬럼 **첫 항목**이다(§3.1). 권한이 없으면 열째 없다. */
     ...(selectable ? [{ id: 'select', label: '', width: 40 }] : []),
     { id: 'name', label: cl.name, width: 200 },
@@ -4078,11 +4094,76 @@ function EmployeesListView({
     ...(optOn('salary') ? [{ id: 'salary', label: cl.salary, width: 120 }] : []),
     ...(optOn('terminationDate') ? [{ id: 'terminationDate', label: cl.terminationDate, width: 110 }] : []),
     ...(optOn('education') ? [{ id: 'education', label: cl.education, width: 120 }] : []),
+    ...extras.map((c) => ({ id: c.id, label: c.label, width: extraColWidth(c.id) })),
     { id: 'actions', label: '', width: 90 },
   ];
+  const cols = buildCols(optOn, extraShown);
   // 열이 스물 가까이 늘면 고정 minWidth 로는 칸이 눌려 글자가 세로로 쪼개진다.
   // **보이는 열 폭의 합**으로 잡고, 넘치는 만큼은 가로 스크롤로 읽는다.
   const minWidth = cols.reduce((n, c) => n + c.width, 0);
+
+  /* ── 모든 필드 보기 · 묶음 · 바로 가기 (pivit-work PW-4306 · admin-spec §3.1-I) ── */
+  const pickCols = buildCols(optAvailable, extraAll)
+    .filter((c) => c.id !== 'select' && c.id !== 'actions')
+    .map((c) => {
+      const locked = !extraById.has(c.id) && !(c.id in LIST_DEFAULT_OPT_COLS);
+      return {
+        id: c.id,
+        label: c.label,
+        group: extraById.get(c.id)?.group ?? COLUMN_GROUPS[0],
+        locked,
+        on: locked || (extraById.has(c.id) ? optCols[c.id] === true : optCols[c.id] !== false),
+      };
+    });
+  const allColsOn = pickCols.every((c) => c.on);
+  const setColsOn = (ids, on) => {
+    const changed = Object.fromEntries(ids.map((id) => [id, on]));
+    setOptCols({ ...optCols, ...changed }, { changed });
+  };
+  const resetCols = () => setOptCols(LIST_DEFAULT_OPT_COLS, {
+    changed: { ...LIST_DEFAULT_OPT_COLS, ...Object.fromEntries(extraAll.map((c) => [c.id, false])) },
+  });
+  const tableBoxRef = useRef(null);
+  const [seenGroup, setSeenGroup] = useState(COLUMN_GROUPS[0]);
+  const scrollBox = () => tableBoxRef.current?.querySelector('[data-testid="employees-list-table-wrap"]');
+  const toggleAllCols = () => {
+    if (allColsOn) {
+      setOptCols(colsBefore ?? LIST_DEFAULT_OPT_COLS, { restored: true });
+    } else {
+      const changed = Object.fromEntries(pickCols.filter((c) => !c.locked).map((c) => [c.id, true]));
+      setOptCols({ ...optCols, ...changed }, { before: optCols, changed });
+    }
+    const box = scrollBox();
+    if (box) box.scrollLeft = 0;
+    setSeenGroup(COLUMN_GROUPS[0]);
+  };
+  const liveGroups = COLUMN_GROUPS
+    .map((g) => ({ g, list: pickCols.filter((c) => c.group === g && c.on) }))
+    .filter((x) => x.list.length > 0);
+  const groupStarts = new Set(liveGroups.slice(1).map((x) => x.list[0].id));
+  /** 그 묶음의 첫 열이 고정 열(체크박스 · 이름) 바로 오른쪽에 오는 가로 자리. */
+  const groupLeft = (box, g) => {
+    if (g === COLUMN_GROUPS[0]) return 0;
+    const first = liveGroups.find((x) => x.g === g)?.list[0];
+    const head = first && box.querySelector(`[data-testid="list-head-${first.id}"]`);
+    const pinned = cols.filter((c) => c.id === 'select' || c.id === 'name').reduce((n, c) => n + c.width, 0);
+    return head ? Math.max(0, head.offsetLeft - pinned) : 0;
+  };
+  const jumpToGroup = (g) => {
+    const box = scrollBox();
+    if (box) box.scrollLeft = groupLeft(box, g);
+    setSeenGroup(g);
+  };
+  const onTableScroll = () => {
+    const box = scrollBox();
+    if (!box || liveGroups.length < 2) return;
+    // 맨 끝까지 밀면 마지막 묶음이다 — 폭이 좁은 마지막 묶음은 첫 열이 왼쪽까지 오지 못한다
+    const atEnd = box.scrollLeft > 0 && box.scrollLeft + box.clientWidth >= box.scrollWidth - 2;
+    setSeenGroup(atEnd
+      ? liveGroups[liveGroups.length - 1].g
+      : liveGroups.reduce((cur, x) => (groupLeft(box, x.g) <= box.scrollLeft + 2 ? x.g : cur), liveGroups[0].g));
+  };
+  const currentGroup = liveGroups.some((x) => x.g === seenGroup) ? seenGroup : COLUMN_GROUPS[0];
 
   /* 열 머리 깔때기의 거르기 (PW-3188 · admin-spec §3.1-G-2 · 종전 PW-1545 의 «머리 ▾ · 필터 줄» 두 자리를 하나로).
      열 id → 거르기. 거르는 자리는 그 열 머리 깔때기 하나다 — 소속 · 재직상태도 머리로 왔고, ⚙ 로 끈 열은 ⚙ 에서 켠 뒤
@@ -4245,9 +4326,15 @@ function EmployeesListView({
   const shownReportRef = useRef(null);
   shownReportRef.current = te?.onShownChange ?? null;
   useEffect(() => { shownReportRef.current?.(orderedKey ? orderedKey.split('|') : []); }, [orderedKey]);
+  /** 새 열 칸 글자(가린 글자 그대로) — 보상 묶음은 연봉처럼 null(비운다) (pivit-work PW-4306 · §3.1-G-1). */
+  function extraTextOf(m, colId, cellOf = extraCols?.cell) {
+    if (extraById.get(colId)?.group === 'pay') return null;
+    return cellOf?.(m.id, colId)?.text ?? '';
+  }
   /** 값에서 만든 칸 글자 — «선택한 줄 복사»(PW-3601)가 쓴다. 다른 쪽 사람은 줄이 그려져 있지 않아 `copyTextOf` 처럼 화면을 읽을 수 없다.
       글자는 그 칸이 그리는 값과 같다(배지 · 조직장 표시 같은 꾸밈은 뺀다). 연봉은 null(비운다). 저장된 값이다 — 일괄 처리는 저장 전 칸이 있으면 꺼진다. */
   function plainTextOf(m, colId) {
+    if (extraById.has(colId)) return extraTextOf(m, colId);
     const s = (v) => (v === null || v === undefined ? '' : String(v));
     switch (colId) {
       case 'salary': return null;
@@ -4286,6 +4373,7 @@ function EmployeesListView({
   /** 복사할 칸 글자 — 화면에 보이는 글자(저장 전 칸이면 저장 전 값). 빈 칸 «—» 은 빈 글자. 연봉은 null(비운다). */
   function copyTextOf(m, colId) {
     if (colId === 'salary') return null;
+    if (extraById.has(colId)) return extraTextOf(m, colId);
     if (colId === 'name') return m.displayName || m.name || '';
     const el = document.querySelector(`[data-testid="employees-list-row-${m.id}"] td[data-col="${colId}"]`);
     if (!el) return '';
@@ -4318,6 +4406,14 @@ function EmployeesListView({
     const text = textOf(el, '.admin-emp-edit-error, .admin-emp-edit-note, [aria-hidden="true"]');
     return text;
   }
+  /* 지금 쪽에 보이는 사람과 켠 새 열을 알린다 — 소비자가 그만큼만 받아 온다 (PW-4306) */
+  const extraNeedRef = useRef(null);
+  extraNeedRef.current = extraCols?.onNeed ?? null;
+  const needRows = pageRows.map((m) => m.id).join('|');
+  const needCols = extraShown.map((c) => c.id).join('|');
+  useEffect(() => {
+    extraNeedRef.current?.(needRows ? needRows.split('|') : [], needCols ? needCols.split('|') : []);
+  }, [needRows, needCols]);
   const rangeKeysRef = useRef(null);
   rangeKeysRef.current = { rangeBox, pageRows, rangeCols, editing, te, copyTextOf };
   // 표에서 고칠 수 있을 때만 듣는다. 최신 상태는 rangeKeysRef 로 읽어, 렌더마다 듣기를 다시 걸지 않는다.
@@ -4337,12 +4433,14 @@ function EmployeesListView({
       if (!st.rangeBox || st.editing || elsewhere()) return;
       if (String(window.getSelection?.() ?? '').length > 0) return; // 글자를 골라 복사하는 것은 브라우저 몫
       let salarySkipped = false;
+      let paySkipped = false;
       const lines = [];
       for (let r = st.rangeBox.r0; r <= st.rangeBox.r1 && r < st.pageRows.length; r++) {
         const cells = [];
         for (let c = st.rangeBox.c0; c <= st.rangeBox.c1; c++) {
           const text = st.copyTextOf(st.pageRows[r], st.rangeCols[c]);
-          if (text === null) salarySkipped = true;
+          if (text === null && st.rangeCols[c] === 'salary') salarySkipped = true;
+          else if (text === null) paySkipped = true;
           cells.push(String(text ?? '').replace(/[\t\n]/g, ' '));
         }
         lines.push(cells.join('\t'));
@@ -4350,7 +4448,7 @@ function EmployeesListView({
       if (!e.clipboardData) return;
       e.clipboardData.setData('text/plain', lines.join('\n'));
       e.preventDefault();
-      st.te.onCopied?.({ salarySkipped });
+      st.te.onCopied?.({ salarySkipped, ...(paySkipped ? { paySkipped } : {}) });
     };
     const onPaste = (e) => {
       const st = rangeKeysRef.current;
@@ -4714,7 +4812,7 @@ function EmployeesListView({
         </span>
       );
     }
-    const sortable = !LIST_NO_SORT_COLS.has(c.id);
+    const sortable = !LIST_NO_SORT_COLS.has(c.id) && !extraById.has(c.id);
     const active = sortable && sort?.col === c.id;
     const Arrow = sort?.dir === 'desc' ? ArrowDownGlyph : ArrowUpGlyph;
     let labelEl = sortable ? (
@@ -4823,17 +4921,6 @@ function EmployeesListView({
     );
   }
 
-  // 켤 수 없는 항목은 메뉴에도 두지 않는다 — 연봉(권한 없음)도, 이 회사가 안 쓰기로
-  // 한 선택 적용 항목도 마찬가지다(§1-3-a M8).
-  const optionalForMenu = LIST_OPTIONAL_COLS.filter(
-    (c) =>
-      (c.id !== 'salary' || canViewSalary) &&
-      (c.id !== 'referrer' || !referrerHidden) &&
-      (c.id !== 'legalEntity' || legalEntities) &&
-      (c.id !== 'clockInLast' || clockInColumn) &&
-      (!c.optionalField || optionalFields[c.optionalField] === true),
-  );
-
   /* ── 명부 내보내기 (PW-411 · screen-admin-employees-export.policy.md) ──────
    * 🔴 이 뷰의 **자기 상태**로 payload 를 만든다. 종전에는 버튼이 시트 쪽에만 있어,
    *    목록을 보고 있어도 「현재 화면 그대로」 가 시트의 열·시트의 필터를 셌다.
@@ -4856,6 +4943,9 @@ function EmployeesListView({
     .map((c) => (c.id in EXPORT_COLUMN_BY_LIST_COL ? EXPORT_COLUMN_BY_LIST_COL[c.id] : c.id))
     .filter(Boolean);
   const salaryVisible = exportColumns.includes('salary');
+  // 보상 묶음(PW-4306 · 내보내기 정책서 §2-3-B) — 하나라도 켜졌으면 확인 창이 «보상 열»을 묻고, 빼면 연봉과 함께 빠진다
+  const payVisible = extraShown.some((c) => c.group === 'pay');
+  const withoutPay = (ids) => ids.filter((id) => id !== 'salary' && extraById.get(id)?.group !== 'pay');
 
   /* 필터 11축 → 반출 조건. 키는 **시트의 컬럼 id** 로 맞춘다 — 소비자
      (`employeeExportParams.ts`)가 그 이름으로 서버 파라미터를 번역하고, 그 표에 없는
@@ -4986,7 +5076,7 @@ function EmployeesListView({
     }
     onExportRoster({
       scope,
-      columns: includeSalary ? exportColumns : exportColumns.filter((id) => id !== 'salary'),
+      columns: includeSalary ? exportColumns : withoutPay(exportColumns),
       /* ②「선택한 N명」 은 **고른 사람 id 기준**이다 — 검색어·필터를 함께 보내지 않는다.
          체크한 뒤 필터를 바꿔 그 행이 화면에서 사라져도 파일에는 그대로 담겨야 하고,
          조건을 함께 보내면 서버가 교집합을 내 그 사람들이 빠진다(정책 §9 E5). */
@@ -4996,7 +5086,7 @@ function EmployeesListView({
       // 페이지네이션은 무시한다 — 현재 페이지 20행이 아니라 **필터 결과 전체**다(§4-0).
       // ② 만 필터 결과가 아니라 «고른 사람 수»를 센다.
       rowCount: scope === 'selected' ? selectedCount : ordered.length,
-      includeSalary: includeSalary && salaryVisible,
+      includeSalary: includeSalary && (salaryVisible || payVisible),
       /* 파일 줄 순서 = 화면 정렬 순서(admin-spec §3.1 «내보내기»). 서버가 같은 규칙으로 줄 세운다. */
       sort,
       ...lock,
@@ -5007,7 +5097,7 @@ function EmployeesListView({
   function rerunExport(request, includeSalary, lock) {
     onExportRoster?.({
       ...request,
-      columns: includeSalary ? request.columns : request.columns.filter((id) => id !== 'salary'),
+      columns: includeSalary ? request.columns : withoutPay(request.columns),
       includeSalary,
       ...lock,
     });
@@ -5024,7 +5114,7 @@ function EmployeesListView({
     }
     // 전체 필드(④)는 열 상태와 무관하게 **늘** 확인 창을 거친다(§2-4 · PW-1913).
     // 전체(③)는 연봉을 포함하지 않으므로 확인 모달을 띄우지 않는다(E13).
-    if (scope === 'full' || (scope !== 'all' && salaryVisible)) {
+    if (scope === 'full' || (scope !== 'all' && (salaryVisible || payVisible))) {
       setSalaryGateScope(scope);
       return;
     }
@@ -5042,6 +5132,7 @@ function EmployeesListView({
     columnCount: exportColumns.length,
     hasActiveFilter: Boolean(hasFilter),
     salaryVisible,
+    payVisible,
     selectedRows,
     includeFull: fullExport,
     uploadForm,
@@ -5074,6 +5165,7 @@ function EmployeesListView({
   }
 
   function cell(m, id) {
+    if (extraById.has(id)) return <ExtraCell colId={id} value={extraCols?.cell?.(m.id, id)} labels={labels} />;
     switch (id) {
       /* 행 체크박스 (PW-608). 이름 칸의 버튼과 달리 **편집 패널을 열지 않는다** —
          고르는 동작과 여는 동작이 같은 행에 나란히 있으므로 서로를 삼키지 않게
@@ -5371,7 +5463,17 @@ function EmployeesListView({
             />
           )}
           {/* 「일괄 처리 (N)」 은 표 바로 위 선택 바로 옮겼다 (PW-3188 · §3.1-G-2 «일괄 처리»). */}
-          <ColumnMenu cols={optionalForMenu} value={optCols} onChange={setOptCols} labels={labels} filterableIds={filterableColIds} />
+          {/* 볼 수 있는 열을 한 번에 켜고 되돌린다 (pivit-work PW-4306 · §3.1-I) */}
+          <AdminButton tone="ghost" size="sm" data-testid="employees-list-all-cols" onClick={toggleAllCols}>
+            {allColsOn ? labels.listCols.showOriginal : labels.listCols.showAll}
+          </AdminButton>
+          <ColumnPanel
+            cols={pickCols.map((c) => ({ ...c, filterable: filterableColIds.has(c.id) }))}
+            onSet={setColsOn}
+            onReset={resetCols}
+            labels={labels}
+            filterMark={<FunnelGlyph size={10} />}
+          />
           {/* 「⚙ 컬럼」 과 「CSV 업로드」 **사이**다(정책 §2-1) — 업로드와 방향이
               헷갈리지 않게 라벨도 「명부 내보내기」 로 둔다. */}
           {onExportRoster && (
@@ -5505,8 +5607,26 @@ function EmployeesListView({
         </LoadingState>
       ) : null}
 
+      {/* 새 열 값을 못 받음 — 이미 보이던 열은 그대로 쓴다 (PW-4306 · §3.1-I «늦거나 실패할 때») */}
+      {extraCols?.failed && (
+        <div className="admin-emp-banner is-error" role="alert" data-testid="employees-list-extra-failed">
+          <span className="admin-emp-banner-icon" aria-hidden="true"><IconAlert size={18} /></span>
+          <div className="admin-emp-banner-main">
+            <div className="admin-emp-banner-title">{labels.listCols.extraFailed}</div>
+          </div>
+          <div className="admin-emp-banner-actions">
+            <Button variant="secondary" size="sm" data-testid="employees-list-extra-retry" onClick={() => extraCols.onRetry?.()}>
+              {labels.listCols.extraRetry}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <ColumnJump groups={liveGroups} current={currentGroup} onJump={jumpToGroup} labels={labels} />
+
       {/* 표는 이 컨테이너 안에서만 가로로 흐른다 — 페이지가 통째로 옆으로 밀리면
           스크롤 막대가 화면 밖으로 나가 손이 닿지 않는다(PW-400 §3). */}
+      <div ref={tableBoxRef} onScrollCapture={onTableScroll}>
       <RosterTable
         scroll="both"
         scrollClassName="admin-emp-table-wrap"
@@ -5525,12 +5645,14 @@ function EmployeesListView({
              읽는다(PW-463). 라벨로 견주면 i18n 을 바꿀 때마다 테스트가 깨진다. */
           headerProps: {
             'data-testid': `list-head-${c.id}`,
+            'data-group-start': groupStarts.has(c.id) || undefined,
             // 정렬 상태는 머리 칸(th)이 알린다 — 화면 읽기 프로그램은 버튼이 아니라 칸에서 읽는다(조직 현황 목록과 같다).
             'aria-sort': sort?.col === c.id ? (sort.dir === 'desc' ? 'descending' : 'ascending') : undefined,
           },
           cellProps: te && rangeCols.includes(c.id)
             ? (m, ri) => ({
                 'data-col': c.id,
+                'data-group-start': groupStarts.has(c.id) || undefined,
                 /* 고른 칸 (PW-2814 · §3.1-G-1 ① «범위 고르기») — 입력이 열린 칸은 표시하지 않는다(입력 글자를 덮지 않게) */
                 'data-range': inRange(ri, c.id) && !(editing && editing.id === m.id && editing.colId === c.id) ? 'true' : undefined,
                 onMouseDown: (e) => rangeDown(e, ri, c.id),
@@ -5538,7 +5660,7 @@ function EmployeesListView({
                 onClickCapture: (e) => { if (e.shiftKey) e.stopPropagation(); },
                 onMouseEnter: () => rangeEnter(ri, c.id),
               })
-            : { 'data-col': c.id },
+            : { 'data-col': c.id, 'data-group-start': groupStarts.has(c.id) || undefined },
           header: c.id === 'select' ? (
             /* 지금 보고 있는 «쪽»만 켜고 끈다 — 안 보이는 쪽까지 켜면 화면이
                몇 명을 골랐는지 말해 주지 않은 채 숫자만 뛴다. */
@@ -5560,6 +5682,7 @@ function EmployeesListView({
         // 서버 모드에서 받는 중 · 못 받았을 때는 «맞는 사람 없음»이 아니다 — 위 한 줄이 말한다(PW-1137)
         empty={pageWaiting || serverList?.failed ? '' : labels.listEmptyFiltered}
       />
+      </div>
       {/* 저장 바 (PW-1333 · §3.1-G «저장 바») — 부르는 쪽이 그린다. 표 바로 아래에 붙는다. */}
       {te?.footer ?? null}
 
@@ -5717,7 +5840,15 @@ function EmployeesListView({
                 lockGuide: exportLabels?.lockGuideUpload
                   || '포함해 내보내려면 아래를 채워 주세요. 파일은 비밀번호로 잠근 압축 파일(ZIP)이고, 풀면 CSV가 나옵니다. 다시 올릴 때는 압축을 푼 CSV를 올려 주세요.',
               }
-              : exportLabels}
+              : (exportRetry ? exportRetry.request.columns.some((id) => extraById.get(id)?.group === 'pay') : payVisible)
+                ? {
+                  ...exportLabels,
+                  salaryTitle: exportLabels?.compTitle || '보상 열이 포함된 명부를 내보냅니다',
+                  salaryBody: exportLabels?.compBody || '대상 {count}명 · {columns}열 · 급여·보상·복리후생 열 포함',
+                  salaryExclude: exportLabels?.compExclude || '보상 열 빼고 내보내기',
+                  salaryInclude: exportLabels?.compInclude || '포함해 내보내기',
+                }
+                : exportLabels}
           onClose={closeSalaryGate}
           onExclude={() => {
             const scope = gateScope;
@@ -9791,6 +9922,14 @@ export default function AdminEmployeesCanvas({
    */
   listOptCols,
   onListOptColsChange,
+  /** [모든 필드 보기]를 누르기 전에 켜 둔 열 — [원래 열로 보기]로 돌아갈 곳 (pivit-work PW-4306 · §3.1-I). */
+  listOptColsBefore,
+  /**
+   * 더 켤 수 있는 직원 필드 열 (PW-4306) — 볼 수 있는 열만 넘긴다. 미주입이면 새 열이 없다.
+   * `{ columns: [{ id, label, group: 'hr'|'work'|'pay'|'record' }], cell(userId, colId) → { text, separated } | undefined(아직),
+   *    failed, onRetry(), onNeed(userIds, colIds), load(userIds, colIds) → Promise<cell>, onLoadFailed() }`
+   */
+  extraCols = null,
   /**
    * 그 구성원이 **조직장인 조직 id 목록** `{ [memberId]: string[] }` (PW-400).
    *
@@ -10554,6 +10693,8 @@ export default function AdminEmployeesCanvas({
             managerCandidates={managerCandidates}
             optCols={listOptCols}
             onOptColsChange={onListOptColsChange}
+            optColsBefore={listOptColsBefore}
+            extraCols={extraCols}
             leaderUnitIdsByMember={leaderUnitIdsByMember}
             onToggleOrgLeader={canEdit ? onToggleOrgLeader : undefined}
             onChangeAffiliations={onChangeAffiliations}

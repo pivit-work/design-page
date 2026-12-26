@@ -35,6 +35,7 @@ export function countTerminated(list) {
  * @param columnCount   화면에 보이는 열 수
  * @param hasActiveFilter 필터·검색어가 하나라도 걸렸는가
  * @param salaryVisible 연봉 열이 보이는가
+ * @param payVisible    보상 묶음 열이 하나라도 보이는가 — «연봉 포함» 대신 «보상 포함» (pivit-work PW-4306)
  * @param selectedRows  ② 대상 행. `null`·빈 배열이면 항목을 만들지 않는다
  * @param includeFull   「전체 필드」(④ · PW-1913) 항목을 넣는가 — 소비자(어드민 화면)가 켠다.
  *                      대상 행은 ① 과 같다(viewRows).
@@ -51,6 +52,7 @@ export function buildExportItems({
   columnCount,
   hasActiveFilter,
   salaryVisible,
+  payVisible = false,
   selectedRows = null,
   includeFull = false,
   uploadForm = null,
@@ -60,7 +62,7 @@ export function buildExportItems({
   const warnOf = (list) => (countTerminated(list) > 0
     ? fill(L.terminatedIncluded || '퇴사 {count}명 포함', { count: countTerminated(list) })
     : null);
-  const sensitive = salaryVisible ? (L.salaryIncluded || '연봉 포함') : null;
+  const sensitive = payVisible ? (L.compIncluded || '보상 포함') : salaryVisible ? (L.salaryIncluded || '연봉 포함') : null;
 
   return [
     {
