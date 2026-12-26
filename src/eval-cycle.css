@@ -27894,6 +27894,7 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
    text-primary 로 맞춘다(2026-12-09 사용자 결정 — 캘리브레이션 워크스페이스 24 · 사이클 관리 16 · 새 사이클 마법사 16 이
    제각각이었다). 창(.tl-group-modal) 안의 머리는 각 창 시안대로 둔다. */
 .evnav-shell .evc-root > .evc-header .evc-title,
+.evnav-shell .evc-root > .evx-embedded > .evc-header .evc-title,
 .evnav-shell .evmg-line-head .evmg-line-row .evc-title,
 .evnav-shell .evc-wiz-page-title {
   font-size: var(--font-size-text-xl);

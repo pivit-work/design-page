@@ -307,20 +307,25 @@ export default function EvalMyHomeCanvas({
       </div>
     );
   }
-  if (state === 'failed') {
+  const failed = state === 'failed' && (
+    <EmptyState
+      role="status"
+      data-testid="evmh-failed"
+      description={L.loadFailed}
+      actions={
+        onRetry ? (
+          <button type="button" className="evc-btn is-ghost" onClick={onRetry} data-testid="evmh-retry">
+            {L.retry}
+          </button>
+        ) : null
+      }
+    />
+  );
+  // PW-4270 — 이미 받은 리포트 띠는 본문을 못 불러와도 남기고, 실패 안내를 그 아래에 세운다
+  if (failed && !reportBanner) {
     return (
       <div className="evc-root" data-testid="evmh-root">
-        <EmptyState
-          data-testid="evmh-failed"
-          description={L.loadFailed}
-          actions={
-            onRetry ? (
-              <button type="button" className="evc-btn is-ghost" onClick={onRetry} data-testid="evmh-retry">
-                {L.retry}
-              </button>
-            ) : null
-          }
-        />
+        {failed}
       </div>
     );
   }
@@ -391,7 +396,9 @@ export default function EvalMyHomeCanvas({
         </section>
       )}
 
-      {cycles.length === 0 && emptyContent ? (
+      {failed ? (
+        failed
+      ) : cycles.length === 0 && emptyContent ? (
         emptyContent
       ) : cycles.length === 0 ? (
         // Figma PDS 17982:83125 «평가 - 없음» — 평가 화면 공용 빈 상태(판 · 종이 그림 · 옅은 한 줄)

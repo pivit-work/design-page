@@ -413,7 +413,7 @@ export default function EvalCycleExcludedCanvas({
 
   const notices = [{ cycle, exclusion }, ...others];
   return (
-    <div className={embedded ? undefined : 'evc-root'}>
+    <div className={embedded ? 'evx-embedded' : 'evc-root'}>
       <header className="evc-header">
         <div className="evx-identity">
           <h1 className="evc-title">{member?.name ?? ''}</h1>
