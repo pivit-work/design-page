@@ -24,7 +24,8 @@ function Pic({ pic }) {
     <>
       <img src={pic.avatar} alt={pic.name} draggable={false} />
       <span className="okr-p-pic-info">
-        <span>{pic.name}</span>
+        {/* 칸(140)보다 긴 이름은 말줄임표로 줄고, 올리면 전체 이름이 뜬다 (pivit-work PW-4295). */}
+        <Tooltip content={pic.name}><span className="okr-p-pic-name">{pic.name}</span></Tooltip>
         {pic.team && <span className="okr-p-pic-team">{pic.team}</span>}
       </span>
     </>

@@ -316,7 +316,7 @@ body:has(.okr-tab-header.is-actions-below) :is(.okr-header-actions, .okr-write-b
 .okr-p-col-weight { width: 105px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: var(--font-size-pds-text-sm); font-weight: 700; line-height: var(--line-height-text-sm); color: var(--text-secondary); }
 .okr-p-col-weight.is-muted { color: var(--text-tertiary); }
 .okr-p-col-pic { width: 140px; flex-shrink: 0; padding-left: 32px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; font-size: var(--font-size-pds-text-sm); font-weight: 700; line-height: var(--line-height-text-sm); color: var(--text-secondary); white-space: nowrap; }
-.okr-p-col-pic img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+.okr-p-col-pic img { flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
 
 .okr-p-heading { display: flex; align-items: center; gap: 16px; }
 .okr-p-progress { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
@@ -368,7 +368,8 @@ body:has(.okr-tab-header.is-actions-below) :is(.okr-header-actions, .okr-write-b
 .okr-p-initiative-label { font-size: 16px; font-weight: 600; line-height: 24px; color: var(--utility-blue-500); }
 .okr-p-initiative-title { font-size: 16px; font-weight: 500; line-height: 24px; color: var(--utility-blue-500); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .okr-p-initiative-title.is-done { text-decoration: underline line-through; }
-.okr-p-pic-info { display: flex; flex-direction: column; }
+.okr-p-pic-info { display: flex; flex-direction: column; min-width: 0; }
+.okr-p-pic-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .okr-p-pic-team { font-size: 12px; font-weight: 500; color: var(--text-tertiary); line-height: 18px; }
 
 /* ══ 개인 OKR — 히스토리 ══
