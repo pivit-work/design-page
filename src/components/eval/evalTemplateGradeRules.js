@@ -31,15 +31,17 @@ export const templateGradeRatioSum = (grades) =>
  * `blockKey` 는 저장을 막는 첫 사유의 라벨 키다(위에서부터 우선) — 마법사의
  * `templateBlock*` 라벨과 같은 이름을 쓴다. 막을 것이 없으면 `null`.
  */
-export function templateGradeIssues(grades, { absolute = true } = {}) {
+export function templateGradeIssues(grades, { absolute = true, displayText = (_kind, text) => text } = {}) {
   const list = grades || [];
-  const seen = new Set();
+  const seen = new Map();
   const dupLabels = new Set();
+  // [pivit-work PW-3930] 화면에 같은 글자로 보이면 겹친 것이다 — 영어 화면의 저장값 «탁월»과 새로 적은 «Exceeds».
   for (const g of list) {
     const k = gradeKeyOf(g);
     if (!k) continue;
-    if (seen.has(k)) dupLabels.add(k);
-    else seen.add(k);
+    const shown = gradeKeyOf({ label: displayText('grade', String(g.label).trim()) });
+    if (seen.has(shown)) dupLabels.add(k).add(seen.get(shown));
+    else seen.set(shown, k);
   }
   const hasEmpty = list.some((g) => !gradeKeyOf(g));
   const ratioSum = templateGradeRatioSum(list);

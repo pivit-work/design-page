@@ -6055,7 +6055,7 @@ export default function EvalCycleWizard({
 
   // ── 평가 템플릿 빌더 헬퍼 ──
   // [PW-2094] 등급 판정은 「평가 템플릿」 화면 [편집] 창·사이클 관리 탭과 같은 한 벌이다.
-  const tplGradeIssues = templateGradeIssues(tplGrades, { absolute: tplAbsolute });
+  const tplGradeIssues = templateGradeIssues(tplGrades, { absolute: tplAbsolute, displayText });
   const tplGradesValid = tplGradeIssues.valid;
   // PW-119: 저장 버튼을 비활성으로만 두면 왜 안 눌리는지 알 길이 없다.
   // 막고 있는 첫 번째 사유를 골라 버튼 옆에 그대로 띄운다(위에서부터 우선).
