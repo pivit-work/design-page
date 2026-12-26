@@ -125,7 +125,7 @@ function AbsenceEditModal({
  */
 export default function MemberAbsenceHistorySection({
   memberId, absences, reasonLabels, reasonKeys = [], reasonNone, reasonRequired = false, reasonRequiredText, reasonHint,
-  today, canEdit = true, renderReason, reloadKey = null, archivedNote = null,
+  today, canEdit = true, leaveFieldsShown = true, renderReason, reloadKey = null, archivedNote = null,
 }) {
   const L = absences?.labels || {};
   const [state, setState] = useState({ status: 'loading', periods: [] });
@@ -247,7 +247,7 @@ export default function MemberAbsenceHistorySection({
                     </Button>
                   </span>
                 )
-              ) : isPending(p) ? null : (
+              ) : isPending(p) || !leaveFieldsShown ? null : (
                 <span className="admin-emp-manager-note admin-emp-perf-side" data-testid={`member-absence-row-${p.id}-ongoing`}>{L.ongoing}</span>
               )}
             </div>

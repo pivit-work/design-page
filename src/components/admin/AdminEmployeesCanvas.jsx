@@ -9352,6 +9352,7 @@ function EmployeesEditPanel({
               reasonKeys={LEAVE_REASONS.map((r) => r.key)}
               reasonNone={labels.panel.leaveReasonNone}
               reasonRequired={Boolean(leaveAddon)}
+              leaveFieldsShown={draft?.employmentStatus !== 'terminated'}
               reasonRequiredText={labels.panel.leaveReasonRequired}
               reasonHint={(reason) => leaveReasonHint(reason, leaveAddon, labels.panel)}
               today={todayIsoInZone()}
