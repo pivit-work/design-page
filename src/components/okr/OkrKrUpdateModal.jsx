@@ -194,7 +194,7 @@ export default function OkrKrUpdateModal({ detail, icons, baseUrl = '', onClose,
           onChange={(e) => setValue(e.target.value)}
         />
         <span className="okr-kru-total">/ {detail.total}</span>
-        <span className="okr-kru-percent">{percent}%</span>
+        <span className={`okr-kru-percent${detail.percentTone ? ` is-${detail.percentTone}` : ''}`}>{percent}%</span>
       </div>
       )}
 

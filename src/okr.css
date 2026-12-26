@@ -81,6 +81,7 @@
 .okr-group-lead { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; line-height: 18px; letter-spacing: -0.01em; color: var(--text-secondary); white-space: nowrap; }
 .okr-group-percent { font-size: 12px; font-weight: 600; line-height: 18px; letter-spacing: -0.01em; color: var(--text-secondary); }
 .okr-group-percent.is-success { color: var(--utility-success-500); }
+.okr-group-percent.is-warning { color: var(--utility-warning-500); }
 .okr-group-percent.is-error { color: var(--utility-error-500); }
 .okr-group-summary { font-size: 12px; font-weight: 600; line-height: 18px; letter-spacing: -0.01em; color: var(--text-secondary); white-space: nowrap; }
 
@@ -96,6 +97,7 @@
 .okr-progress-fill.is-error-strong { background: var(--utility-error-500); }
 .okr-progress-fill.is-blue { background: var(--utility-blue-200); }
 .okr-progress-fill.is-warning { background: var(--utility-warning-400); }
+.okr-progress-fill.is-neutral { background: var(--utility-gray-400); }
 .okr-progress-fill.is-brand { background: var(--fg-brand-primary); }
 
 /* ── Objective 행 ── */
@@ -277,6 +279,9 @@ body:has(.okr-tab-header .okr-toolbar-left, .okr-tab-header.is-actions-below) :i
 .okr-p-overall.is-error { background: var(--utility-error-50); border-color: var(--utility-error-100); }
 .okr-p-overall.is-warning { background: var(--utility-warning-50); border-color: var(--utility-warning-100); }
 .okr-p-overall.is-success { background: var(--utility-success-50); border-color: var(--utility-success-100); }
+/* 아직 시작하지 않은 분기 — 판정하지 않으므로 회색(정책서 okr-policy §4.3-A · pivit-work PW-4298) */
+.okr-p-overall.is-neutral { background: var(--utility-gray-50); border-color: var(--utility-gray-200); }
+.okr-p-overall.is-neutral .okr-p-overall-percent { color: var(--text-secondary); }
 .okr-p-overall.is-error .okr-p-overall-percent { color: var(--text-error-primary); }
 .okr-p-overall.is-warning .okr-p-overall-percent { color: var(--text-warning-primary); }
 .okr-p-overall.is-success .okr-p-overall-percent { color: var(--text-success-primary); }
@@ -290,7 +295,9 @@ body:has(.okr-tab-header .okr-toolbar-left, .okr-tab-header.is-actions-below) :i
 .okr-status-badge.is-error { color: var(--text-error-primary); }
 .okr-status-badge.is-warning { color: var(--text-warning-primary); }
 .okr-status-badge.is-success { color: var(--text-success-primary); }
+.okr-status-badge.is-neutral { color: var(--text-secondary); }
 .okr-status-text { font-size: 12px; font-weight: 700; white-space: nowrap; }
+.okr-status-text.is-neutral { color: var(--text-secondary); }
 .okr-status-text.is-warning { color: var(--utility-warning-500); }
 .okr-status-text.is-error { color: var(--utility-error-500); }
 .okr-status-text.is-success { color: var(--utility-success-500); }
@@ -390,6 +397,8 @@ body:has(.okr-tab-header .okr-toolbar-left, .okr-tab-header.is-actions-below) :i
 .okr-h-obj-title { font-size: 15px; font-weight: 600; line-height: 22px; color: var(--text-primary); }
 .okr-h-obj-percent { font-size: 12px; font-weight: 600; line-height: 18px; letter-spacing: -0.01em; }
 .okr-h-obj-percent.is-success { color: var(--utility-success-500); }
+.okr-h-obj-percent.is-warning { color: var(--utility-warning-500); }
+.okr-h-obj-percent.is-neutral { color: var(--text-secondary); }
 .okr-h-obj-percent.is-error { color: var(--utility-error-500); }
 .okr-h-group { display: flex; flex-direction: column; }
 .okr-h-group-head { display: flex; align-items: center; gap: 24px; padding: 14px 0; border-bottom: 1px solid var(--border-primary); }
@@ -529,6 +538,7 @@ body:has(.okr-tab-header .okr-toolbar-left, .okr-tab-header.is-actions-below) :i
 .okr-kru-input::-webkit-outer-spin-button, .okr-kru-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .okr-kru-total { font-size: 16px; font-weight: 400; line-height: 24px; color: var(--text-primary); white-space: nowrap; }
 .okr-kru-percent { padding: 10px 16px; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--text-brand-tertiary); white-space: nowrap; }
+.okr-kru-percent.is-neutral { color: var(--text-secondary); }
 
 /* 팀원 기여도 배분 칸 (PW-2529 · 개발 — 디자이너 원본 PW-2528 전). 줄은 OKR 작성 창 가중치 줄(.okr-cf-kr-meta ·
    .okr-cf-input.is-sm · .okr-cf-unit · .okr-cf-x)을 그대로 쓰고, 여기는 이름 칸·고정 숫자·자리만 더한다. */

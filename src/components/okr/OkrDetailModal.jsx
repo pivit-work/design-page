@@ -9,6 +9,8 @@ import rowKey from './rowKey.js';
  * detail: { title, aiSignals: [string], quarters: [{ q, title,
  *   progressLabel, weight, krs: [{ id, title, percent, variant,
  *   valueLabel, weight }] }] }
+ * aiSignals 가 비면 위험 신호 칸을 그리지 않는다(아직 시작하지 않은 분기 · pivit-work PW-4298).
+ * 목표까지 비면 창이 텅 비므로 `emptyLabel` 을 노드의 빈 자리와 같은 상자로 보인다.
  * detail 이 없으면 렌더하지 않는다. ESC/오버레이/X 로 닫는다 — 껍데기는 공용 창 틀
  * (ModalShell · PW-836)이고 읽기만 하는 창이라 발(footer)이 없다.
  *
@@ -22,6 +24,7 @@ export default function OkrDetailModal({
   onClose,
   label = 'AI 위험 신호',
   showRefresh = true,
+  emptyLabel,
 }) {
   if (!detail) return null;
 
@@ -35,22 +38,28 @@ export default function OkrDetailModal({
       bodyClassName="okr-shell-body"
       footer={null}
     >
-      <div className="okr-ai-signal">
-        <div className="okr-ai-banner">
-          <div className="okr-ai-banner-label">
-            <Icon src={icons.aiChat} size={14} color="var(--utility-purple-500)" baseUrl={baseUrl} />
-            <span>{label}</span>
+      {detail.aiSignals.length > 0 && (
+        <div className="okr-ai-signal">
+          <div className="okr-ai-banner">
+            <div className="okr-ai-banner-label">
+              <Icon src={icons.aiChat} size={14} color="var(--utility-purple-500)" baseUrl={baseUrl} />
+              <span>{label}</span>
+            </div>
+            {showRefresh && (
+              <Icon src={icons.refreshCw} size={16} color="var(--utility-purple-500)" baseUrl={baseUrl} />
+            )}
           </div>
-          {showRefresh && (
-            <Icon src={icons.refreshCw} size={16} color="var(--utility-purple-500)" baseUrl={baseUrl} />
-          )}
+          <div className="okr-ai-chips">
+            {detail.aiSignals.map((signal, si) => (
+              <div className="okr-ai-chip" key={rowKey(signal, si)}>{signal}</div>
+            ))}
+          </div>
         </div>
-        <div className="okr-ai-chips">
-          {detail.aiSignals.map((signal, si) => (
-            <div className="okr-ai-chip" key={rowKey(signal, si)}>{signal}</div>
-          ))}
-        </div>
-      </div>
+      )}
+
+      {emptyLabel && detail.aiSignals.length === 0 && detail.quarters.length === 0 && (
+        <div className="okr-objective-empty">{emptyLabel}</div>
+      )}
 
       <div className="okr-quarter-tables">
         {detail.quarters.map((quarter, qi) => (
