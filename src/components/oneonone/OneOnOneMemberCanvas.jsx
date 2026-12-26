@@ -1752,16 +1752,17 @@ export function MemberPrivateMemo({ session, L, icons, baseUrl, onSaveNotes, sho
 }
 
 /* ── ③ 결과 (DONE) ────────────────────────────────────── */
-function ActionRow({ item, L, deadlineOf, onToggle, muted, icons, baseUrl }) {
+/** `locked` — 읽기 전용 회차(§21.7): 네모는 흐리게 남고 줄은 눌리지 않는다 (pivit-work PW-4187). */
+function ActionRow({ item, L, deadlineOf, onToggle, locked = false, muted, icons, baseUrl }) {
   const dm = deadlineOf ? deadlineOf(item) : null;
   return (
     <div
-      className={`ono-mem-row${onToggle ? ' is-clickable' : ''}${muted ? ' is-muted' : ''}`}
-      onClick={onToggle ? () => onToggle(item.id) : undefined}
+      className={`ono-mem-row${onToggle && !locked ? ' is-clickable' : ''}${muted ? ' is-muted' : ''}`}
+      onClick={onToggle && !locked ? () => onToggle(item.id) : undefined}
     >
       <span className="ono-mem-cell ono-mem-cell-check">
         {onToggle && (
-          <span className={`ono-mem-check${item.done ? ' is-on' : ''}`}>
+          <span className={`ono-mem-check${item.done ? ' is-on' : ''}${locked ? ' is-locked' : ''}`}>
             {item.done && <Icon src={icons.check} size={11} color="var(--text-white)" baseUrl={baseUrl} />}
           </span>
         )}
@@ -1916,7 +1917,7 @@ function MemberCapabilityCard({ session, rowsOf, L, icons, baseUrl }) {
   );
 }
 
-function ResultScreen({ session, manager, avatar, renderAvatar, L, icons, baseUrl, formatDate, formatDuration, deadlineOf, onToggleAction, feedbackEvidence, renderRecordingPlayer, resultNotes, capabilityRowsOf, noteTranslate = null }) {
+function ResultScreen({ session, manager, avatar, renderAvatar, L, icons, baseUrl, formatDate, formatDuration, deadlineOf, onToggleAction, actionsLocked = false, feedbackEvidence, renderRecordingPlayer, resultNotes, capabilityRowsOf, noteTranslate = null }) {
   const myActions = session.actionItems.filter((a) => a.owner === 'member');
   const managerActions = session.actionItems.filter((a) => a.owner === 'manager');
   const doneCount = myActions.filter((a) => a.done).length;
@@ -2005,7 +2006,7 @@ function ResultScreen({ session, manager, avatar, renderAvatar, L, icons, baseUr
             <div className="ono-mem-table">
               <ColHeads cols={[L.colContent, L.colAssignee, L.colDeadline]} />
               {myActions.map((item) => (
-                <ActionRow key={item.id} item={item} L={L} deadlineOf={deadlineOf} onToggle={onToggleAction} icons={icons} baseUrl={baseUrl} />
+                <ActionRow key={item.id} item={item} L={L} deadlineOf={deadlineOf} onToggle={onToggleAction} locked={actionsLocked} icons={icons} baseUrl={baseUrl} />
               ))}
               {managerActions.length > 0 && (
                 <>
@@ -2361,6 +2362,8 @@ export default function OneOnOneMemberCanvas({
   onTopicsChange = () => {},
   onSaveNotes = () => {},
   onToggleAction = () => {},
+  /** 결과 탭의 회차가 읽기 전용(§21.7)이면 할 일 완료를 잠근다 (pivit-work PW-4187). */
+  actionsLocked = false,
   onStart = () => {},
   /** 멤버 「준비 완료」 — 매니저에게 알림만 간다. 상태는 바뀌지 않는다. */
   onMemberReady = () => {},
@@ -2492,7 +2495,7 @@ export default function OneOnOneMemberCanvas({
         <ResultScreen
           {...shared}
           session={resultSession} manager={manager} avatar={avatar} renderAvatar={renderAvatar}
-          deadlineOf={deadlineOf} onToggleAction={onToggleAction}
+          deadlineOf={deadlineOf} onToggleAction={onToggleAction} actionsLocked={actionsLocked}
           feedbackEvidence={feedbackEvidence}
           renderRecordingPlayer={renderRecordingPlayer}
           resultNotes={resultNotes}

@@ -2964,6 +2964,7 @@ button.ono-add-modal-input { cursor: pointer; }
   justify-content: center;
   flex-shrink: 0;
 }
+.ono-mem-check.is-locked { opacity: 0.5; }
 .ono-mem-check.is-on {
   background: var(--utility-green-600);
   border-color: var(--utility-green-600);
@@ -4574,6 +4575,8 @@ button.ono-add-modal-input { cursor: pointer; }
   cursor: pointer;
 }
 .ono-done-action.is-done { background: var(--bg-secondary); }
+/* 읽기 전용 회차 — 네모만 흐리고(공용 꺼진 체크박스) 글은 그대로 읽힌다 (pivit-work PW-4187) */
+.ono-done-action.is-locked { cursor: default; }
 /* 액션 아이템 화면에서 할 일 제목을 눌러 건너온 줄 — 1.5초만 짚는다 (pivit-work PW-1356).
    값은 1on1 근거 발췌 → 대화 원문 강조(`.ono-mem-transcript-line.is-hit`)와 같다. 이 줄은 이미 1px 테두리가 있어 색만 바꾼다. */
 .ono-done-action.is-hit {
@@ -4596,6 +4599,7 @@ button.ono-add-modal-input { cursor: pointer; }
 }
 /* 칸·버튼 모양은 `.ono-start-agenda-add` 가 칠한다(PW-1901) — 여기는 목록 아래 자리만. */
 .ono-done-action-add { margin-top: 0; }
+.ono-done-action-add input:disabled,
 .ono-done-action-add .ono-start-agenda-add-btn:disabled { opacity: 0.6; cursor: default; }
 /* 끝난 1on1 편집·직접 입력의 [저장] — 모양은 공용 버튼(`Button variant="primary" size="sm"`). 전에는
    바탕이 글자색(text-primary)이라 검은 버튼이었다. */

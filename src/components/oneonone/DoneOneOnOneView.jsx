@@ -973,19 +973,23 @@ function SentimentCard({ session, L, icons, baseUrl }) {
   );
 }
 
-/** 액션아이템 — 체크 토글 + 수동 추가 (policy §6.3). */
+/**
+ * 액션아이템 — 체크 토글 + 수동 추가 (policy §6.3).
+ * `actions.disabled` — 읽기 전용 회차(§21.7): 체크 · 입력칸 · [추가]가 흐리고 마우스로도 키보드로도 눌리지 않는다 (pivit-work PW-4187).
+ */
 function ActionItemsCard({ session, L, icons, baseUrl, actions, focusActionId = null, onActionFocusDone }) {
   const [draft, setDraft] = useState('');
   const items = session.actionItems ?? [];
   // 액션 아이템 화면에서 이 할 일 제목을 눌러 왔으면 그 줄로 내려가 1.5초 강조한다 (pivit-work PW-1356).
   const [focusRef, focusHitKey] = useFlashFocus(focusActionId, onActionFocusDone);
   const doneCount = items.filter((a) => a.done).length;
+  const locked = !!actions?.disabled;
 
   const submit = () => {
     const text = draft.trim();
     // 공백만 있는 입력은 호출조차 하지 않는다 — 빈 항목이 쌓이면 완료 카운터가
     // 영영 100% 에 닿지 않아 그 회차가 끝나지 않은 것으로 보인다.
-    if (!text || actions?.adding) return;
+    if (!text || locked || actions?.adding) return;
     setDraft('');
     actions?.onAdd?.(text);
   };
@@ -1010,9 +1014,10 @@ function ActionItemsCard({ session, L, icons, baseUrl, actions, focusActionId = 
             // 딱지 셋(16954:15913): 담당(매니저 초록 · 멤버 파랑) · 기한(회색) · AI 가 뽑은 항목(보라).
             <div data-testid="ono-done-action" key={item.id} data-focus-key={item.id}>
               <Checkbox
-                className={`ono-done-action${item.done ? ' is-done' : ''}${focusHitKey === String(item.id) ? ' is-hit' : ''}`}
+                className={`ono-done-action${item.done ? ' is-done' : ''}${locked ? ' is-locked' : ''}${focusHitKey === String(item.id) ? ' is-hit' : ''}`}
                 inputClassName="dp-check-input"
                 checked={!!item.done}
+                disabled={locked}
                 onChange={() => actions?.onToggle?.(item.id)}
               >
                 <span className="ono-done-action-text">{item.text}</span>
@@ -1040,6 +1045,7 @@ function ActionItemsCard({ session, L, icons, baseUrl, actions, focusActionId = 
         <TextInput
           value={draft}
           placeholder={L.actionAddPlaceholder}
+          disabled={locked}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
             if (isEnterKey(e)) {
@@ -1053,7 +1059,7 @@ function ActionItemsCard({ session, L, icons, baseUrl, actions, focusActionId = 
           type="button"
           className="ono-start-agenda-add-btn"
           onClick={submit}
-          disabled={actions?.adding}
+          disabled={locked || actions?.adding}
           data-testid="ono-done-action-add"
         >
           {actions?.adding ? L.actionAdding : L.actionAdd}
