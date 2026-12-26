@@ -1657,7 +1657,7 @@ function ShareControl({ shared, memberName, L, share, confirmedCount = null, unc
       >
         {memberName ? fill(L.shareCta, { name: memberName }) : L.shareCtaNoName}
       </button>
-      {confirmedCount === 0 && (
+      {confirmedCount === 0 && !locked && (
         <p className="ono-done-share-hint" data-testid="ono-done-share-needs-confirm">
           {L.shareNeedsConfirm}
         </p>
