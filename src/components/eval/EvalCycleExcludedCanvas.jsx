@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState } from 'react';
 import { ChevronRightGlyph } from '../shared/lineIcons.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Avatar from '../shared/Avatar.jsx';
@@ -193,6 +193,10 @@ export default function EvalCycleExcludedCanvas({
   member,
   cycle,
   exclusion,
+  /** PW-4270 — 진행 중인 다른 평가에서도 제외됐으면 그 평가마다 `{ cycle, exclusion }`. 평가 배너와 사유 카드를 아래로 이어 세운다('cards' 전용). */
+  others = [],
+  /** PW-4270 — 다른 평가 화면(`.evc-root`) 안에 놓인다. 화면 틀은 고정 자리 · 바탕을 가져 겹치면 위의 띠를 덮으므로 틀 없이 그린다. */
+  embedded = false,
   labels: providedLabels,
   onHome,
   onContactManager,
@@ -407,8 +411,9 @@ export default function EvalCycleExcludedCanvas({
     );
   }
 
+  const notices = [{ cycle, exclusion }, ...others];
   return (
-    <div className="evc-root">
+    <div className={embedded ? undefined : 'evc-root'}>
       <header className="evc-header">
         <div className="evx-identity">
           <h1 className="evc-title">{member?.name ?? ''}</h1>
@@ -418,25 +423,30 @@ export default function EvalCycleExcludedCanvas({
       </header>
 
       <div className="evc-list">
-        {/* 사이클 배너 */}
-        <section className="evc-card" data-testid="evx-cycle-banner">
-          <div className="evc-card-head">
-            <h3 className="evc-card-name">{cycle.name}</h3>
-            <StatusBadge className="evc-status-badge tone-info">{L.cycleOngoing}</StatusBadge>
-          </div>
-          <div className="evc-card-meta">
-            <span>{L.cyclePeriod}: {cycle.startDate} ~ {cycle.endDate}</span>
-          </div>
-          <p className="evx-notice">{L.noticeBanner}</p>
-        </section>
+        {notices.map((n, i) => (
+          <Fragment key={n.cycle.id ?? i}>
+            {/* 사이클 배너 */}
+            <section className="evc-card" data-testid={i === 0 ? 'evx-cycle-banner' : `evx-cycle-banner-${i}`}>
+              <div className="evc-card-head">
+                <h3 className="evc-card-name">{n.cycle.name}</h3>
+                <StatusBadge className="evc-status-badge tone-info">{L.cycleOngoing}</StatusBadge>
+              </div>
+              <div className="evc-card-meta">
+                <span>{L.cyclePeriod}: {n.cycle.startDate} ~ {n.cycle.endDate}</span>
+              </div>
+              <p className="evx-notice">{L.noticeBanner}</p>
+            </section>
 
-        {/* 제외 사유 */}
-        <ExclusionReasonCard
-          exclusion={exclusion}
-          labels={L}
-          onHome={onHome}
-          onContactManager={onContactManager}
-        />
+            {/* 제외 사유 — [홈으로]는 화면에 하나, 마지막 카드에만 */}
+            <ExclusionReasonCard
+              exclusion={n.exclusion}
+              labels={L}
+              onHome={i === notices.length - 1 ? onHome : undefined}
+              onContactManager={onContactManager}
+              testId={i === 0 ? 'evx-reason' : `evx-reason-${i}`}
+            />
+          </Fragment>
+        ))}
       </div>
     </div>
   );
