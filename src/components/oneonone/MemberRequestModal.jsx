@@ -77,6 +77,18 @@ export function workHourSlots(hours) {
   return slots.length ? slots : null;
 }
 
+/**
+ * 창이 처음 골라 두는 시각 — 본인의 그날 근무 시작(30분 경계가 아니면 다음 30분). 근무 시간을 모르면 09:00.
+ * 목록을 자르지 않는 근무 시간(22:00 · 07:00)도 00:00 이 아니라 근무 시작이다 (pivit-work PW-3984 · spec §13-10 · EC-MR23).
+ * @param {{start: string, end: string}|null|undefined} hours
+ * @returns {string}
+ */
+function initialRequestTime(hours) {
+  const start = toMin(hours?.start);
+  if (start == null) return '09:00';
+  return TIME_SLOTS.find((slot) => toMin(slot) >= start) ?? TIME_SLOTS[TIME_SLOTS.length - 1];
+}
+
 function tomorrow() {
   const n = new Date();
   return new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
@@ -104,7 +116,7 @@ function customMinutes(raw) {
  *   매니저가 없습니다»를 보이고 보낼 수 없다(U6). 주지 않으면 `managerName` 한 사람 그대로다.
  * @param {string|null} [props.upcomingLabel] 잡아 둔 1on1 일시 글자 — 있으면 안내 한 줄(신청은 막지 않는다)
  * @param {Date} [props.defaultDate] 처음 날짜 — 호스트 앱은 «사용자 시간대의 내일»을 넘긴다(예약 창과 같다 · PW-3856). 없으면 브라우저의 내일.
- * @param {(date: Date) => ({start: string, end: string}|null)} [props.workHoursFor] 그날 본인 근무 시간 — 시각 목록을 자른다(PW-3856). 없으면 48개.
+ * @param {(date: Date) => ({start: string, end: string}|null)} [props.workHoursFor] 그날 본인 근무 시간 — 시각 목록을 자르고(PW-3856) 처음 시각을 정한다(PW-3984). 없으면 48개 · 09:00.
  * @param {(data: {text: string, wish: 'manager'|'week'|'pick', date: Date|null, time24: string|null, durationMin: number|null, managerId: string|null}) => Promise<void>|void} props.onSubmit
  *   `managerId` 는 고른 받는 사람(`recipients` 를 줬을 때만 · 아니면 null).
  */
@@ -128,11 +140,8 @@ export default function MemberRequestModal({
   const [wish, setWish] = useState('manager');
   const [date, setDate] = useState(() => defaultDate ?? tomorrow());
   const [dateOpen, setDateOpen] = useState(false);
-  // 처음 시각 10:00 이 처음 날짜(내일)의 근무 시간 목록에 없으면 목록의 첫 시각으로 연다(spec §13-10).
-  const [time, setTime] = useState(() => {
-    const first = workHourSlots(workHoursFor?.(defaultDate ?? tomorrow()));
-    return first && !first.includes('10:00') ? first[0] : '10:00';
-  });
+  // 처음 날짜(내일)의 근무 시작 시각. 그 뒤 날짜를 바꿔도 시각은 저절로 바뀌지 않는다(EC-MR22).
+  const [time, setTime] = useState(() => initialRequestTime(workHoursFor?.(defaultDate ?? tomorrow())));
   const [timeOpen, setTimeOpen] = useState(false);
   // «업무 시간 밖 시각 보기»를 누르면 창을 닫을 때까지 48개 (spec §13-10)
   const [offHours, setOffHours] = useState(false);
