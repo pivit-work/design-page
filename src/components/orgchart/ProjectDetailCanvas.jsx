@@ -231,10 +231,10 @@ export default function ProjectDetailCanvas({
   if (!project) return null;
 
   const status = projectStatusCode(project.status);
-  const closed = status === 'done';
   const squads = project.squads || [];
   const transitions = onChangeStatus ? PROJECT_TRANSITIONS[status] : [];
-  const canEdit = canManage && !!onSave && !closed;
+  // 완료 프로젝트도 재개 없이 고친다(§7-1). 배정·계획%·결과물의 완료 잠금은 각 탭의 `closed` 가 따로 본다.
+  const canEdit = canManage && !!onSave;
   const canEditSquadRow = (s) => canEditSquad || s.canLink === true;
   // 머리의 「편집 가능」 — 이 화면에서 고칠 수 있는 것이 하나라도 있으면(원장 또는 스쿼드 줄).
   const editable = canManage || squads.some(canEditSquadRow);
@@ -393,7 +393,6 @@ export default function ProjectDetailCanvas({
                     onClick={openEdit}
                   >
                     {L('projectDetail.menu.edit')}
-                    {closed && <span className="pd-menu-hint">{L('projectDetail.menu.editDoneHint')}</span>}
                   </button>
                   {transitions.length > 0 && (
                     <div className="pd-menu-group">{L('projectDetail.menu.status')}</div>

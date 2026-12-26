@@ -917,7 +917,6 @@ export const ORGCHART_LABELS = {
   'projectDetail.readOnly': '조회 전용',
   'projectDetail.menuLabel': '프로젝트 관리',
   'projectDetail.menu.edit': '수정',
-  'projectDetail.menu.editDoneHint': '완료 프로젝트는 재개 후 수정',
   'projectDetail.menu.status': '상태 전환',
   'projectDetail.menu.delete': '삭제',
   'projectDetail.transition.start': '시작',
