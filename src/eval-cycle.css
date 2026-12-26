@@ -3705,6 +3705,9 @@ body:has(.evnav-shell) .tl-modal-overlay {
   gap: var(--spacing-md);
 }
 .evx-emoji {
+  display: inline-flex;
+  flex: none;
+  color: var(--colors-foreground-fgTertiary);
   font-size: var(--font-size-display-xs);
   line-height: 1;
 }
