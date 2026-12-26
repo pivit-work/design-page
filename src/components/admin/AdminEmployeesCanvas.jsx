@@ -7748,6 +7748,12 @@ function EmployeesEditPanel({
     } else set(f.field, v);
   };
 
+  const showDateFailure = (e) => {
+    const refused = panelErrorOf(e);
+    if (refused?.fields.includes('leaveEndDate') && shownFieldKeys.has('leaveEndDate')) setSaveError(refused);
+    else setDateError(appFailureText(e, labels.panel.statusDateSaveError));
+  };
+
   /** 바뀐 칸만 담은 patch — 시트의 dirty → patch 와 같은 모양이다. */
   function buildPatch() {
     const patch = { id: draft.id };
@@ -8168,7 +8174,7 @@ function EmployeesEditPanel({
           leaveWritten = becomingLeave && LEAVE_FIELDS.some((f) => f in identityPatch);
         } catch (e) {
           // 앱이 이미 알린 실패(이용 정지 등)는 날짜 옆 글을 겹쳐 쓰지 않는다(PW-2907).
-          setDateError(appFailureText(e, labels.panel.statusDateSaveError));
+          showDateFailure(e);
           return;
         }
         setIdentity((prev) => ({ ...(prev || {}), ...identityDraft }));
@@ -8231,7 +8237,7 @@ function EmployeesEditPanel({
           wroteOnce();
         } catch (e) {
           // 앱이 이미 알린 실패(이용 정지 등)는 날짜 옆 글을 겹쳐 쓰지 않는다(PW-2907).
-          setDateError(appFailureText(e, labels.panel.statusDateSaveError));
+          showDateFailure(e);
           return;
         }
       }
