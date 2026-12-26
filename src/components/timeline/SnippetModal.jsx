@@ -14,6 +14,7 @@ import assetUrl from '../shared/assetUrl.js';
 import { healthTier, healthLabel } from './snippetHealth.js';
 import { isEnterKey } from '../shared/enterKey.js';
 import ListText from '../snippet/ListText.jsx';
+import { SnippetEarlierText, useEarlierTexts } from './SnippetEarlierText.jsx';
 import { continueListText } from '../snippet/listText.js';
 
 /**
@@ -340,6 +341,11 @@ function SnippetTextField({ readOnly, value, className, ariaLabel, listContinue 
 //     closeConfirm 의 둘째 인자는 노란 칸 키 목록 — 호스트가 칸마다 «저장되지 않음 / 초안으로 남음»을 셀 때 쓴다(PW-3498).
 //   initialAiMarks?: {[칸]: 'unconfirmed'} — 창을 열 때부터 노란 표식을 붙일 칸(앱 밖에서 이미 저장된 AI 초안 · PW-3498).
 //     마운트 때만 읽는다. 날짜를 옮기면 호스트가 key 로 다시 마운트한다.
+//   earlierText?: { fields: {[칸]: { text? }}, load(칸) => Promise<글>, onRestore?(칸), onUndo?(칸) => 표식?, labels? }
+//     앱 밖 AI 가 덮은 칸의 «덮이기 전 내 글»(PW-3498 · SnippetEarlierText.jsx). fields 에 든 칸 아래에만 버튼이 보인다.
+//     fields[칸].text 는 호스트가 이미 아는 옛 글 — 지금 글과 같으면 버튼을 그리지 않는다. 글은 누를 때 load 로 받는다.
+//     onRestore · onUndo 는 글이 바뀌기 직전에 부른다(호스트가 AI 사용 표시를 맞춘다). onUndo 가 표식을 돌려주면
+//     되돌리기 직전 표식 대신 그것을 붙인다. readOnly 창에서는 보기만 된다. 안 주면 지금과 같다.
 //   aiUsageNotice?: string | null — 아래 바 저장 상태 문구 밑에 같은 글씨로 한 줄 (PW-1515 · 기획서
 //     screen-daily-snippet-write §6 「AI 사용 안내」 · D21). 제출하면 AI 표시가 사라진다는 안내라
 //     호스트가 «AI 초안 칸이나 AI 추천 태그가 남아 있는 동안»만 넘긴다. 닫기 없음 · 제출을 막지 않는다.
@@ -433,6 +439,7 @@ export default function SnippetModal({
   closedNotice,
   lockedPast,
   aiUsageNotice,
+  earlierText,
   labels,
 }) {
   const L = { ...DEFAULT_DRAFT_LABELS, ...(draftLabels || {}) };
@@ -496,6 +503,8 @@ export default function SnippetModal({
   // 활동 초안 — 칸별 표식('unconfirmed' 노랑 · 'confirmed' 초록). 작성 중에만 있다.
   // initialAiMarks — 창을 열 때부터 노란 칸(앱 밖에서 이미 저장된 AI 초안 · pivit-work PW-3498 «MCP 초안»). 마운트 때만 읽는다.
   const [aiMarks, setAiMarks] = useState(() => ({ ...(initialAiMarks ?? {}) }));
+  const earlier = useEarlierTexts(earlierText);
+  const dropEarlierUndo = earlier.dropUndo;
   const [draftLoading, setDraftLoading] = useState(false);
   const [draftNote, setDraftNote] = useState(null); // 'empty' | 'fail' | null
   const [draftLeft, setDraftLeft] = useState(null); // 초안이 비워 둔 칸 키 목록
@@ -531,6 +540,7 @@ export default function SnippetModal({
     if (key === 'health') return 'Health Check';
     return SECTIONS.find((sec) => sec.key === key)?.label ?? key;
   };
+  const fieldTitle = (key) => (key === 'summary' ? T.summaryTitle : sectionText(key).title);
   const unconfirmedKeys = DRAFT_FIELD_KEYS.filter((k) => aiMarks[k] === 'unconfirmed');
   const showDraftArea = !readOnly && typeof onAiDraft === 'function';
   const draftLinked = linkedFromDraft ?? aiDraftLinked;
@@ -606,6 +616,7 @@ export default function SnippetModal({
         else if (k === 'tags') nextTags = [...new Set(v.map((t) => String(t).trim()).filter(Boolean))].slice(0, TAG_LIMIT);
         else nextTexts[k] = sectionMaxLength?.[k] != null ? v.slice(0, sectionMaxLength[k]) : v;
         nextMarks[k] = 'unconfirmed';
+        dropEarlierUndo(k);
       }
       setSectionTexts(nextTexts);
       setSummary(nextSummary);
@@ -620,7 +631,45 @@ export default function SnippetModal({
     } finally {
       setDraftLoading(false);
     }
-  }, [onAiDraft, draftLoading, aiMarks, sectionTexts, summary, tags, sectionMaxLength]);
+  }, [onAiDraft, draftLoading, aiMarks, sectionTexts, summary, tags, sectionMaxLength, dropEarlierUndo]);
+
+  // 덮이기 전 글로 되돌리기 · 취소 (PW-3498) — 그 칸의 글과 표식만 바꾼다. 저장은 고친 것과 같이 onDraftChange 로 나간다.
+  const valueOf = (key) => (key === 'summary' ? summary : sectionTexts[key]);
+  const putField = (key, text, mark) => {
+    if (key === 'summary') setSummary(text);
+    else setSectionTexts((prev) => ({ ...prev, [key]: text }));
+    setAiMarks((prev) => {
+      const next = { ...prev };
+      if (mark) next[key] = mark;
+      else delete next[key];
+      return next;
+    });
+  };
+  const restoreEarlier = (key) => {
+    earlierText.onRestore?.(key);
+    earlier.markRestored(key, { text: valueOf(key), mark: aiMarks[key] });
+    putField(key, earlier.views[key].text);
+  };
+  const undoEarlier = (key) => {
+    const before = earlier.undos[key];
+    const mark = earlierText.onUndo?.(key) ?? before.mark;
+    earlier.dropUndo(key);
+    putField(key, before.text, mark);
+  };
+  const renderEarlier = (key) => (
+    <SnippetEarlierText
+      state={earlier.stateOf(key, valueOf(key))}
+      view={earlier.views[key]}
+      fieldName={fieldTitle(key)}
+      labels={earlierText?.labels}
+      readOnly={readOnly}
+      onToggle={() => earlier.toggle(key)}
+      onRetry={() => earlier.load(key)}
+      onRestore={() => restoreEarlier(key)}
+      onUndo={() => undoEarlier(key)}
+      testId={`tl-snippet-earlier-${key}`}
+    />
+  );
 
   const confirmMark = (key) => setAiMarks((prev) => ({ ...prev, [key]: 'confirmed' }));
 
@@ -770,6 +819,7 @@ export default function SnippetModal({
     try {
       const result = await onAiSummarize(buildAiInput());
       if (result?.summary) {
+        dropEarlierUndo('summary');
         setSummary(result.summary);
         // AI 요약도 노란(미확인)으로 시작한다 — 초록·사람 칸이어도 대체한다(정책서 §5-A.3-A).
         setAiMarks((prev) => ({ ...prev, summary: 'unconfirmed' }));
@@ -779,7 +829,7 @@ export default function SnippetModal({
     } finally {
       setSummaryLoading(false);
     }
-  }, [onAiSummarize, summaryLoading, summaryReady, buildAiInput]);
+  }, [onAiSummarize, summaryLoading, summaryReady, buildAiInput, dropEarlierUndo]);
 
   // AI 결과는 추천으로만 둔다 — 고르는 것은 사람이다(PW-1250).
   const handleExtractTags = useCallback(async () => {
@@ -807,6 +857,7 @@ export default function SnippetModal({
   };
 
   const handleReset = () => {
+    dropEarlierUndo();
     setSummary('');
     setTagInput('');
     setTags([]);
@@ -821,6 +872,7 @@ export default function SnippetModal({
   };
 
   const setSectionText = (key, v) => {
+    dropEarlierUndo(key);
     setSectionTexts((prev) => ({ ...prev, [key]: v }));
     clearMarkIfEmptied(key, !v.trim());
   };
@@ -1185,6 +1237,7 @@ export default function SnippetModal({
                     {sectionTexts[s.key].length} / {sectionMaxLength[s.key]}
                   </div>
                 )}
+                {renderEarlier(s.key)}
               </div>
             ))}
 
@@ -1300,6 +1353,7 @@ export default function SnippetModal({
                 readOnly={readOnly}
                 value={summary}
                 onValueChange={(v) => {
+                  dropEarlierUndo('summary');
                   setSummary(v);
                   clearMarkIfEmptied('summary', !v.trim());
                 }}
@@ -1324,6 +1378,7 @@ export default function SnippetModal({
                 </span>
               </div>
               )}
+              {renderEarlier('summary')}
             </div>
             )}
 
