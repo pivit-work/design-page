@@ -199,6 +199,7 @@ const DEFAULT_LABELS = {
   downwardRequired: '하향 리뷰가 제출되어야 승인하고 보낼 수 있습니다',
   remakeRequired: '리포트를 다시 만든 뒤에 승인하고 보낼 수 있습니다.',
   noGradeExcluded: '등급 없음 {count}명은 제외됩니다',
+  noReportExcluded: '리포트 없음 {count}명은 제외됩니다',
   toastSkippedNoGrade: '등급 없음 {count}명 제외',
   toastSkippedRemake: '리포트를 다시 만들어야 하는 {count}명 제외',
   toastGradeSaved: '최종 등급을 저장했습니다',
@@ -370,9 +371,18 @@ function isSendBlocked(row) {
 function lacksGrade(row) {
   return row.gradeState === 'missing' || row.gradeState === 'leader_pending';
 }
-/** 승인 · 발송을 함께 막는 줄 — 등급 없음 · 등급이나 하향 리뷰가 바뀐 뒤 리포트를 다시 만들기 전. 서버도 같은 셋으로 거절한다. */
+/**
+ * pivit-work PW-4264 — 첫 리포트가 없어 인사담당자의 승인 · 발송을 막는다(hr §8.4 «PW-4264» 상자).
+ * 조직장 · 본부장 단계의 승인은 막지 않는다. 이유는 같은 줄의 «생성 실패» · AI 횟수 안내 · [재생성]이 보여 준다.
+ */
+function lacksReport(row) {
+  if (row.reportMissing !== true || row.excluded === true) return false;
+  const hrFirst = row.hrReviewsFirst === true && (row.status === 'pending' || row.status === 'leader_rejected');
+  return hrFirst || row.status === 'leader_approved' || row.status === 'hr_approved';
+}
+/** 승인 · 발송을 함께 막는 줄 — 등급 없음 · 등급이나 하향 리뷰가 바뀐 뒤 리포트를 다시 만들기 전 · 첫 리포트 없음. 서버도 같은 셋으로 거절한다. */
 function isApproveBlocked(row) {
-  return lacksGrade(row) || row.remakeRequired === true;
+  return lacksGrade(row) || row.remakeRequired === true || lacksReport(row);
 }
 
 function rowCheckState(row, canSend, myUserId) {
@@ -1603,7 +1613,7 @@ function ReviewRow({
         ? canSend && row.memberId === myUserId
           ? L.gradeSelf
           : L.gradeRequired
-        : aiState === 'generating'
+        : aiState === 'generating' || row.remakeRequired !== true
           ? null
           : L.remakeRequired;
   const enterGrade = async (gradeKey) => {
@@ -2263,6 +2273,7 @@ export default function EvalReportReviewCanvas({
   /** PW-1228 — 채널 창에 올린 발송 대상(id 목록). null 이면 창이 닫혀 있다. */
   const [channelAsk, setChannelAsk] = useState(null);
   const [channelSending, setChannelSending] = useState(false);
+  const unapprovedRef = useRef(0);
   /** PW-1458 — 반려 창에 올린 줄. null 이면 닫혀 있다. PW-1839 — `rejectKind` 는 'hr' | 'exec'. */
   const [rejectAsk, setRejectAsk] = useState(null);
   const [rejectKind, setRejectKind] = useState('hr');
@@ -2338,7 +2349,12 @@ export default function EvalReportReviewCanvas({
   // PW-1839 — HR 승인 전인 줄 전부(리더 작성 중·본부장 승인 대기·HR 검수 대기). 발송에서 빠진다.
   const c = q.counts ?? {};
   const notYetApproved =
-    (c.pending ?? 0) + (c.leaderRejected ?? 0) + (c.execPending ?? 0) + (c.leaderApproved ?? 0);
+    (c.pending ?? 0) +
+    (c.leaderRejected ?? 0) +
+    (c.execPending ?? 0) +
+    (c.leaderApproved ?? 0) +
+    // PW-4264 — 승인됐어도 첫 리포트를 만들지 못한 사람은 미승인과 함께 센다(hr §8.6 엣지 · 서버 `notApproved` 와 같다).
+    approvedRows.filter((r) => lacksReport(r) && r.aiInsightState !== 'generating').length;
 
   const handleApprove = async (memberId, comment, seenStatus, nextGoals, { inline = false } = {}) => {
     try {
@@ -2364,6 +2380,8 @@ export default function EvalReportReviewCanvas({
     q.rows.filter((r) => r.canApprove === true && !isApproveBlocked(r)).map((r) => r.memberId),
   );
   const approveBlockedIds = new Set(q.rows.filter((r) => r.canApprove === true && isApproveBlocked(r)).map((r) => r.memberId));
+  // PW-4264 — 일괄 승인에서 빠지는 «리포트 없음» 수.
+  const noReportCount = q.rows.filter((r) => r.canApprove === true && lacksReport(r)).length;
   const selectedApprovable = [...selected].filter((id) => approvableIds.has(id));
   // PW-3054 — 고른 뒤 막힌 사람(종합 요약을 만드는 중 · [재생성] 응답 대기 · 검수 잔여)은 [선택 발송] 수에서 뺀다.
   // 세어 두면 버튼은 눌리는데 보내기 직전 거름(`send`)에서 다 빠져 아무 일도 안 일어났다(hr §9.3-A «만드는 동안 발송 비활성»).
@@ -2432,6 +2450,7 @@ export default function EvalReportReviewCanvas({
     if (parts.length === 0 && ok > 0) parts.push(L.toastApprovedCount.replace('{count}', String(ok)));
     // 전부 앱이 이미 알린 실패면 더할 글이 없다(PW-2907).
     if (parts.length === 0) return;
+    if (noReportCount > 0) parts.push(L.noReportExcluded.replace('{count}', String(noReportCount)));
     showToast(parts.join(' · '), failedIds.length > 0 ? 'error' : heldIds.length > 0 ? 'warning' : 'success');
   };
 
@@ -2496,7 +2515,9 @@ export default function EvalReportReviewCanvas({
     }
   };
 
-  const send = (rawIds) => {
+  /** `unapproved` — [전체 발송]에서 화면이 미리 뺀 미승인 수. 보낸 뒤 알림에 함께 센다(hr §8.6). */
+  const send = (rawIds, unapproved = 0) => {
+    unapprovedRef.current = unapproved;
     // 고른 뒤에 막힌 사람이 생길 수 있다(동료가 리뷰를 고쳐 다시 내면 그 순간 막힌다).
     // 보내기 직전에 한 번 더 거른다 — 서버도 같은 판정으로 막지만 여기서 거르면
     // 「보냈다」 토스트가 실제로 나간 사람 수와 맞는다.
@@ -2523,8 +2544,9 @@ export default function EvalReportReviewCanvas({
           parts.push(L.toastSkippedExcluded.replace('{count}', String(result.excluded)));
         }
         // PW-1458 — 그 사이 반려되는 등 승인이 풀린 사람은 서버가 뺀다(§8.6 「미승인 N건은 제외됩니다」).
-        if (result.notApproved > 0) {
-          parts.push(L.toastSkippedNotApproved.replace('{count}', String(result.notApproved)));
+        const notApproved = (result.notApproved ?? 0) + unapprovedRef.current;
+        if (notApproved > 0) {
+          parts.push(L.toastSkippedNotApproved.replace('{count}', String(notApproved)));
         }
         if (result.aiSummaryBlocked > 0) {
           parts.push(L.toastSkippedAiSummary.replace('{count}', String(result.aiSummaryBlocked)));
@@ -2871,7 +2893,7 @@ export default function EvalReportReviewCanvas({
                 type="button"
                 className="evc-btn evrr-btn-sec"
                 disabled={approvedIds.length === 0}
-                onClick={() => send(approvedIds)}
+                onClick={() => send(approvedIds, notYetApproved)}
                 data-testid="evrr-send-all"
               >
                 {L.sendAllApproved}
