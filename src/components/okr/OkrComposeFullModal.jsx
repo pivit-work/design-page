@@ -603,9 +603,8 @@ export default function OkrComposeFullModal({
 
   const addObjective = () => setObjectives((p) => [...p, emptyObjective(null, selfId)]);
   const removeObjective = (key) => {
-    const index = objectives.findIndex((o) => o.key === key);
-    const row = objectives[index];
-    if (row?.id) removedRows.current.objectives.push({ row, index });
+    const row = objectives.find((o) => o.key === key);
+    if (row?.id) removedRows.current.objectives.push({ row, keys: objectives.map((o) => o.key) });
     setObjectives((p) => p.filter((o) => o.key !== key));
   };
   const canReorder = reorderable && !readOnly && objectives.length > 1;
@@ -622,8 +621,8 @@ export default function OkrComposeFullModal({
   const addKr = (objKey) => setObjectives((p) => p.map((o) => (o.key === objKey ? { ...o, krs: [...o.krs, emptyKr(null, selfId)] } : o)));
   const removeKr = (objKey, krKey) => {
     const krs = objectives.find((o) => o.key === objKey)?.krs ?? [];
-    const index = krs.findIndex((k) => k.key === krKey);
-    if (krs[index]?.id) removedRows.current.krs.push({ row: krs[index], index, objKey });
+    const row = krs.find((k) => k.key === krKey);
+    if (row?.id) removedRows.current.krs.push({ row, keys: krs.map((k) => k.key), objKey });
     setObjectives((p) => p.map((o) => (
       o.key === objKey ? { ...o, krs: o.krs.filter((k) => k.key !== krKey) } : o
     )));
