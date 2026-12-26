@@ -7,19 +7,27 @@
  * @param locks 지울 수 없는 줄 `{ objectives: { [id]: 글 }, krs: { [id]: 글 } }`
  */
 export default function restoreLockedRows(objectives, removed, locks) {
-  let next = objectives;
-  // 나중에 뺀 것부터 — 빼던 순간의 자리 번호가 그대로 맞는다.
-  for (const { row, index } of [...removed.objectives].reverse()) {
-    if (!locks.objectives?.[row.id] || next.some((o) => o.id === row.id)) continue;
-    next = insertAt(next, index, row);
-  }
-  for (const { row, index, objKey } of [...removed.krs].reverse()) {
-    if (!locks.krs?.[row.id]) continue;
+  let next = restoreInto(objectives, removed.objectives, locks.objectives);
+  for (const objKey of new Set(removed.krs.map((r) => r.objKey))) {
     const target = next.find((o) => o.key === objKey);
-    if (!target || target.krs.some((k) => k.id === row.id)) continue;
-    next = next.map((o) => (o === target ? { ...o, krs: insertAt(o.krs, index, row) } : o));
+    if (!target) continue;
+    const krs = restoreInto(target.krs, removed.krs.filter((r) => r.objKey === objKey), locks.krs);
+    if (krs !== target.krs) next = next.map((o) => (o === target ? { ...o, krs } : o));
   }
   return next;
+}
+
+// 나중에 뺀 것부터 모두 제자리에 넣어 본 뒤 지울 수 있는 줄만 다시 뺀다 — 자리 번호는 그 뒤에 뺀 줄까지 있을 때의 것이라,
+// 되돌릴 줄만 넣으면 앞줄을 나중에 뺐을 때 한 칸 뒤로 밀린다(pivit-work PW-4297).
+function restoreInto(list, removed, locks) {
+  const back = removed.filter(({ row }) => locks?.[row.id] && !list.some((o) => o.id === row.id));
+  if (back.length === 0) return list;
+  const passing = new Set(removed.map(({ row }) => row).filter((row) => !back.some((r) => r.row === row)));
+  let next = list;
+  for (const { row, index } of [...removed].reverse()) {
+    if (!next.includes(row)) next = insertAt(next, index, row);
+  }
+  return next.filter((row) => !passing.has(row) || list.includes(row));
 }
 
 function insertAt(list, index, row) {
