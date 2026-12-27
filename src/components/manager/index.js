@@ -20,6 +20,8 @@ export {
   CustomReportResult,
   ReportField,
   ReportLine,
+  ReportLineText,
   ReportOrderList,
   ReportPickCards,
 } from './CustomReport.jsx';
+export { BlockView as ReportBlock, ReportSections } from './ReportBlocks.jsx';

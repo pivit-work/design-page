@@ -249,6 +249,8 @@ export {
   MEMBER_COLORS as TIMELINE_MEMBER_COLORS,
   memberPalette as timelineMemberPalette,
   formatIsoDate as timelineFormatIsoDate,
+  WeeklyDayEntries,
+  WeeklyHealthTags,
   TODAY_STR as TIMELINE_TODAY_STR,
 } from './timeline/index.js';
 
@@ -346,6 +348,19 @@ export {
   ReportStatsRow,
   ReportViewerModal,
   ReportPeriodView,
+  MyReportBody,
+  MyReportNotice,
+  MyReportSkeleton,
+  MyReportSummary,
+  MyReportWindow,
+  ReportAiBar,
+  ReportEditField,
+  ReportEditList,
+  ReportLineEditRow,
+  ReportShareModal,
+  ReportSuggestion,
+  ReportVersionMenu,
+  ReportWorkEditRow,
 } from './report/index.js';
 
 // Snippet (스니핏 히스토리)
@@ -390,8 +405,11 @@ export {
   CustomReportResult,
   ReportField,
   ReportLine,
+  ReportLineText,
   ReportOrderList,
   ReportPickCards,
+  ReportBlock,
+  ReportSections,
   MANAGER_STATUS_COLORS,
 } from './manager/index.js';
 // 구성원 프로필 창 공용 부품 — 조직도 ProfileModal · 매니저 ManagerProfileModal 이 같이 쓴다 (Figma 17873:33194)

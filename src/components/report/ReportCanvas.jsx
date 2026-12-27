@@ -97,10 +97,15 @@ export default function ReportCanvas({
   listStatus = null,
   // 화면 문구 묶음 — 키는 `DEFAULT_LABELS`. 빠진 키는 기본값 (pivit-work PW-2434).
   labels,
+  // 여섯째 탭 «맞춤» `{ label, content }` (pivit-work PW-4286) — 값은 'custom'. 고르면 기간 머리 · 목록 자리에 content 를 그린다. 안 주면 다섯 탭 그대로다.
+  custom,
+  // 리포트 창을 소비처가 직접 그린다 (pivit-work PW-4286) — 주면 selectedReport 창 대신 이 노드를 놓는다.
+  viewer,
 }) {
   const L = { ...DEFAULT_LABELS, ...(labels ?? {}) };
   // 글자가 바뀌면 새 목록이 내려가 Tabs 가 밑줄 폭을 다시 잰다(언어를 바꾼 뒤).
   const periodItems = PERIOD_VALUES.map((value) => ({ value, label: L[value] }));
+  if (custom) periodItems.push({ value: 'custom', label: custom.label });
   const [internalPeriod, setInternalPeriod] = useState('weekly');
   const effectivePeriod = period ?? internalPeriod;
   const handlePeriodClick = (next) => {
@@ -130,7 +135,8 @@ export default function ReportCanvas({
       </div>
 
       {/* 생성된 리포트 보기 / 지금 생성하기 → 풀 모달 (Figma 17250:19627) */}
-      {selectedReport && (
+      {viewer}
+      {!viewer && selectedReport && (
         <ReportViewerModal
           baseUrl={baseUrl}
           report={selectedReport.weeklyReport}
@@ -158,6 +164,7 @@ export default function ReportCanvas({
           <span>{bannerText}</span>
         </div>
 
+        {custom && effectivePeriod === 'custom' ? custom.content : (<>
         <div className="report-period-head">
           {periodRange && <p className="report-period-range">{periodRange}</p>}
           {periodTitle && <h2 className="report-period-title">{periodTitle}</h2>}
@@ -173,6 +180,7 @@ export default function ReportCanvas({
               status={r.status}
               isActive={r.isActive}
               showGenerate={r.showGenerate}
+              shareable={r.shareable && !!onReportShare}
               generateLabel={r.generateLabel}
               snippetCount={r.snippetCount}
               activeDays={r.activeDays}
@@ -214,6 +222,7 @@ export default function ReportCanvas({
             onClick={onMore}
           />
         )}
+        </>)}
         </>)}
       </div>
     </main>

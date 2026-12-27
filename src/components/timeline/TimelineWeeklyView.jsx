@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import StatusBadge from '../shared/StatusBadge.jsx';
 import gsap from 'gsap';
+import StatusBadge from '../shared/StatusBadge.jsx';
 import Icon from '../shared/Icon.jsx';
 import Stack from '../shared/Stack.jsx';
 import assetUrl from '../shared/assetUrl.js';
@@ -72,6 +72,138 @@ const DEFAULT_LABELS = {
   tagText: (name) => name,
 };
 
+/**
+ * 주간 리포트의 요일별 기록 · 헬스체크 · 주요 태그 — `TimelineWeeklyView` 의 줄을 태그 · 클래스 그대로 꺼냈다.
+ * 개인 리포트(pivit-work PW-4286)가 절의 순서를 달리해 같은 조각을 쓴다.
+ */
+
+const plain = (name) => name;
+
+/** entries [{ day, date, health, krTitle, desc, highlight, cards: [{ type, title }], tags }] */
+export function WeeklyDayEntries({ entries, tagText = plain, baseUrl }) {
+  return (
+    <>
+        {(entries ?? []).map((e) => (
+            <div key={`${e.day}-${e.date}`} className="tl-weekly-entry">
+              <div className="tl-weekly-entry-head">
+                <span className="tl-weekly-entry-day">{e.day}</span>
+                <span className="tl-weekly-entry-date">{e.date}</span>
+                <span className="tl-weekly-meta-sep">·</span>
+                <span className="tl-weekly-entry-health">
+                  <img src={assetUrl(baseUrl, 'icons-solid/health-icon-01.svg')} width={20} height={20} alt="" aria-hidden="true" />
+                  {e.health}
+                </span>
+                {e.krTitle && (
+                  <div className="tl-weekly-entry-kr">
+                    <span className="tl-weekly-kr-badge">KR</span>
+                    <span>{e.krTitle}</span>
+                  </div>
+                )}
+              </div>
+              {e.desc && <p className="tl-weekly-entry-desc">{e.desc}</p>}
+              {e.highlight && <blockquote className="tl-weekly-entry-highlight">{e.highlight}</blockquote>}
+              {e.cards?.length > 0 && (
+                <div className="tl-weekly-entry-cards">
+                  {e.cards.map((c, i) => (
+                    <div key={i} className={`tl-weekly-entry-card is-${c.type}`}>
+                      <span className="tl-weekly-entry-card-icon" aria-hidden="true">
+                        {c.type === 'good' ? (
+                          <Icon src="/icons/annotation-heart.svg" size={16} color="var(--colors-foreground-fgSuccessPrimary, #079455)" baseUrl={baseUrl} />
+                        ) : (
+                          <Icon src="/icons/alert-triangle.svg" size={16} color="var(--colors-foreground-fgErrorPrimary, #d92d20)" baseUrl={baseUrl} />
+                        )}
+                      </span>
+                      {c.title}
+                    </div>
+                  ))}
+                </div>
+              )}
+              {e.tags?.length > 0 && (
+                <div className="tl-weekly-entry-tags">
+                  {e.tags.map((t) => (
+                    <StatusBadge key={t} className="tl-weekly-entry-tag">#{tagText(t)}</StatusBadge>
+                  ))}
+                </div>
+              )}
+            </div>
+        ))}
+    </>
+  );
+}
+
+/** labels { health, weekAverage, healthChart, topTags } */
+export function WeeklyHealthTags({ healthData, average = '', weekDays, tagCounts, labels, tagText = plain }) {
+  const chart = buildChartPath(healthData ?? []);
+  return (
+        <section className="tl-weekly-section">
+          <div className="tl-weekly-two-col">
+            <div className="tl-weekly-chart-wrap">
+              <div className="tl-weekly-chart-head">
+                <div className="tl-weekly-section-title">{labels.health}</div>
+                <div className="tl-weekly-chart-avg">
+                  <strong>{average}</strong> {labels.weekAverage}
+                </div>
+              </div>
+              <div className="tl-weekly-chart-area" aria-label={labels.healthChart}>
+                {chart && chart.points.length > 0 && (
+                  <svg viewBox={`0 0 ${chart.W} ${chart.H}`} preserveAspectRatio="none">
+                    <defs>
+                      {/* Figma: Linear 세로 그라디언트 — 0% green 100, 49% blue 40, 100% red 0 */}
+                      <linearGradient id="healthGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#75E86B" stopOpacity="1" />
+                        <stop offset="49%" stopColor="#90B0FA" stopOpacity="0.4" />
+                        <stop offset="100%" stopColor="#F96363" stopOpacity="0" />
+                      </linearGradient>
+                      <linearGradient id="healthLineGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#75E86B" />
+                        <stop offset="49%" stopColor="#90B0FA" />
+                        <stop offset="100%" stopColor="#F96363" />
+                      </linearGradient>
+                    </defs>
+                    <path d={chart.area} fill="url(#healthGrad)" />
+                    <path
+                      d={chart.line}
+                      fill="none"
+                      stroke="url(#healthLineGrad)"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    {chart.points.map((p, i) => {
+                      const ratio = (p[1] - 16) / (chart.H - 32);
+                      const color = ratio < 0.49 ? '#75E86B' : ratio < 0.85 ? '#90B0FA' : '#F96363';
+                      return <circle key={i} cx={p[0]} cy={p[1]} r="3" fill={color} />;
+                    })}
+                  </svg>
+                )}
+              </div>
+              <div className="tl-weekly-chart-xlabels">
+                {(weekDays ?? []).map((d, i) => (<span key={`${d}-${i}`}>{d}</span>))}
+              </div>
+            </div>
+            <div className="tl-weekly-tag-stats">
+              <div className="tl-weekly-section-title">{labels.topTags}</div>
+              <ul className="tl-weekly-tag-list">
+                {(tagCounts ?? []).map((t, i) => {
+                  const max = tagCounts[0]?.count || 1;
+                  return (
+                    // label 은 표시용일 뿐 unique 보장이 없으므로 index 를 함께 키로 쓴다.
+                    <li key={`${t.label}-${i}`} className="tl-weekly-tag-row">
+                      <span className="tl-weekly-tag-name">#{tagText(t.label)}</span>
+                      <span className="tl-weekly-tag-track">
+                        <span style={{ width: `${(t.count / max) * 100}%` }} />
+                      </span>
+                      <span className="tl-weekly-tag-count">{t.count}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          </div>
+        </section>
+  );
+}
+
 export default function TimelineWeeklyView({
   baseUrl,
   // Report data — null 이면 빈 상태(생성 전), 객체면 전체 리포트 렌더.
@@ -119,8 +251,6 @@ export default function TimelineWeeklyView({
       );
     });
   }, [report]);
-
-  const chart = report ? buildChartPath(report.healthData ?? []) : null;
 
   return (
     <div className="tl-weekly">
@@ -216,118 +346,17 @@ export default function TimelineWeeklyView({
         </div>
 
         {/* Daily entries — 각 엔트리가 자체 padding/border 섹션 */}
-        {(report.dayEntries ?? []).map((e) => (
-            <div key={`${e.day}-${e.date}`} className="tl-weekly-entry">
-              <div className="tl-weekly-entry-head">
-                <span className="tl-weekly-entry-day">{e.day}</span>
-                <span className="tl-weekly-entry-date">{e.date}</span>
-                <span className="tl-weekly-meta-sep">·</span>
-                <span className="tl-weekly-entry-health">
-                  <img src={assetUrl(baseUrl, 'icons-solid/health-icon-01.svg')} width={20} height={20} alt="" aria-hidden="true" />
-                  {e.health}
-                </span>
-                {e.krTitle && (
-                  <div className="tl-weekly-entry-kr">
-                    <span className="tl-weekly-kr-badge">KR</span>
-                    <span>{e.krTitle}</span>
-                  </div>
-                )}
-              </div>
-              {e.desc && <p className="tl-weekly-entry-desc">{e.desc}</p>}
-              {e.highlight && <blockquote className="tl-weekly-entry-highlight">{e.highlight}</blockquote>}
-              {e.cards?.length > 0 && (
-                <div className="tl-weekly-entry-cards">
-                  {e.cards.map((c, i) => (
-                    <div key={i} className={`tl-weekly-entry-card is-${c.type}`}>
-                      <span className="tl-weekly-entry-card-icon" aria-hidden="true">
-                        {c.type === 'good' ? (
-                          <Icon src="/icons/annotation-heart.svg" size={16} color="var(--colors-foreground-fgSuccessPrimary, #079455)" baseUrl={baseUrl} />
-                        ) : (
-                          <Icon src="/icons/alert-triangle.svg" size={16} color="var(--colors-foreground-fgErrorPrimary, #d92d20)" baseUrl={baseUrl} />
-                        )}
-                      </span>
-                      {c.title}
-                    </div>
-                  ))}
-                </div>
-              )}
-              {e.tags?.length > 0 && (
-                <div className="tl-weekly-entry-tags">
-                  {e.tags.map((t) => (
-                    <StatusBadge key={t} className="tl-weekly-entry-tag">#{L.tagText(t)}</StatusBadge>
-                  ))}
-                </div>
-              )}
-            </div>
-        ))}
+        <WeeklyDayEntries entries={report.dayEntries} tagText={L.tagText} baseUrl={baseUrl} />
 
         {/* Health chart + Tag counts (2-col) */}
-        <section className="tl-weekly-section">
-          <div className="tl-weekly-two-col">
-            <div className="tl-weekly-chart-wrap">
-              <div className="tl-weekly-chart-head">
-                <div className="tl-weekly-section-title">{L.health}</div>
-                <div className="tl-weekly-chart-avg">
-                  <strong>{report.meta?.weekAvgHealth ?? ''}</strong> {L.weekAverage}
-                </div>
-              </div>
-              <div className="tl-weekly-chart-area" aria-label={L.healthChart}>
-                {chart && chart.points.length > 0 && (
-                  <svg viewBox={`0 0 ${chart.W} ${chart.H}`} preserveAspectRatio="none">
-                    <defs>
-                      {/* Figma: Linear 세로 그라디언트 — 0% green 100, 49% blue 40, 100% red 0 */}
-                      <linearGradient id="healthGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#75E86B" stopOpacity="1" />
-                        <stop offset="49%" stopColor="#90B0FA" stopOpacity="0.4" />
-                        <stop offset="100%" stopColor="#F96363" stopOpacity="0" />
-                      </linearGradient>
-                      <linearGradient id="healthLineGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#75E86B" />
-                        <stop offset="49%" stopColor="#90B0FA" />
-                        <stop offset="100%" stopColor="#F96363" />
-                      </linearGradient>
-                    </defs>
-                    <path d={chart.area} fill="url(#healthGrad)" />
-                    <path
-                      d={chart.line}
-                      fill="none"
-                      stroke="url(#healthLineGrad)"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    {chart.points.map((p, i) => {
-                      const ratio = (p[1] - 16) / (chart.H - 32);
-                      const color = ratio < 0.49 ? '#75E86B' : ratio < 0.85 ? '#90B0FA' : '#F96363';
-                      return <circle key={i} cx={p[0]} cy={p[1]} r="3" fill={color} />;
-                    })}
-                  </svg>
-                )}
-              </div>
-              <div className="tl-weekly-chart-xlabels">
-                {(report.weekDays ?? []).map((d, i) => (<span key={`${d}-${i}`}>{d}</span>))}
-              </div>
-            </div>
-            <div className="tl-weekly-tag-stats">
-              <div className="tl-weekly-section-title">{L.topTags}</div>
-              <ul className="tl-weekly-tag-list">
-                {(report.tagCounts ?? []).map((t, i) => {
-                  const max = report.tagCounts[0]?.count || 1;
-                  return (
-                    // label 은 표시용일 뿐 unique 보장이 없으므로 index 를 함께 키로 쓴다.
-                    <li key={`${t.label}-${i}`} className="tl-weekly-tag-row">
-                      <span className="tl-weekly-tag-name">#{L.tagText(t.label)}</span>
-                      <span className="tl-weekly-tag-track">
-                        <span style={{ width: `${(t.count / max) * 100}%` }} />
-                      </span>
-                      <span className="tl-weekly-tag-count">{t.count}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          </div>
-        </section>
+        <WeeklyHealthTags
+          healthData={report.healthData}
+          average={report.meta?.weekAvgHealth ?? ''}
+          weekDays={report.weekDays}
+          tagCounts={report.tagCounts}
+          labels={L}
+          tagText={L.tagText}
+        />
 
         {/* OKR progress — 그 주에 넣을 KR 이 없으면 제목까지 통째로 그리지 않는다 (PW-1602 커트 결정 2026-10-11) */}
         {(report.okrItems ?? []).length > 0 && (

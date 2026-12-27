@@ -51,6 +51,11 @@ export function ReportLine({ role, boxed = false, end = false, children, testId 
   );
 }
 
+/** 안내 줄에서 남는 폭을 다 쓰는 글 — 버튼을 오른쪽 끝으로 민다. */
+export function ReportLineText({ role, children }) {
+  return <span className="my-report-grow" role={role}>{children}</span>;
+}
+
 /** 고르는 칸 하나 — 이름 · 칸 · 아래 안내. `scroll` 은 많은 항목(팀원 수백 명)을 칸 안에서 넘긴다. */
 export function ReportField({ label, action, hints = [], scroll = false, children }) {
   return (

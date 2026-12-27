@@ -20,3 +20,4 @@ export {
   getWeekDates,
   getMonthDates,
 } from './constants.js';
+export { WeeklyDayEntries, WeeklyHealthTags } from './TimelineWeeklyView.jsx';

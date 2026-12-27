@@ -423,8 +423,9 @@ export function BlockView({ block }) {
 export function ReportSections({ sections }) {
   return sections.map((s) => (
     <section key={s.key} className="tl-weekly-section" data-testid={s.testId}>
-      <div className="tl-weekly-section-title">
+      {s.title && <div className="tl-weekly-section-title">
         {s.title}
+        {s.tag && <span className="tl-weekly-ai-suggest">{s.tag}</span>}
         {s.ai && (
           <>
             <span className="tl-weekly-meta-sep">·</span>
@@ -437,8 +438,9 @@ export function ReportSections({ sections }) {
             <span className="mgr-report-title-note">{s.note}</span>
           </>
         )}
-      </div>
-      <ProgressiveItems items={s.blocks} render={(b, i) => <BlockView key={i} block={b} />} />
+        {s.count && <span className="tl-weekly-blocker-count">{s.count}</span>}
+      </div>}
+      {s.content ?? <ProgressiveItems items={s.blocks} render={(b, i) => <BlockView key={i} block={b} />} />}
     </section>
   ));
 }

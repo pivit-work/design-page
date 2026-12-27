@@ -18,6 +18,8 @@ export default function ReportWeeklyRow({
   isActive = false,
   // showGenerate=true 면 "지금 생성하기" 버튼 렌더 (이번 주 미생성 상태).
   showGenerate = false,
+  // shareable=true 면 다시 생성할 수 있는 이번 주 줄에도 공유 버튼을 함께 둔다 (PW-4286)
+  shareable = false,
   generateLabel = '지금 생성하기',
   onGenerate,
   snippetCount,
@@ -93,7 +95,7 @@ export default function ReportWeeklyRow({
             </button>
           )}
           {/* Share 는 리포트가 생성된 행에만, 누를 손잡이가 있을 때만 노출 (읽기 전용 리포트) */}
-          {!showGenerate && onShare && (
+          {(!showGenerate || shareable) && onShare && (
             <button
               type="button"
               className="report-row-share"
