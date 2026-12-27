@@ -20,6 +20,8 @@ export default function ReportWeeklyRow({
   showGenerate = false,
   // shareable=true 면 다시 생성할 수 있는 이번 주 줄에도 공유 버튼을 함께 둔다 (PW-4286)
   shareable = false,
+  // «이번 주» · «지난 주» — 줄 앞에 붙는 말. 그 밖의 주는 비운다 (PW-4286)
+  weekLabel,
   generateLabel = '지금 생성하기',
   onGenerate,
   snippetCount,
@@ -58,6 +60,12 @@ export default function ReportWeeklyRow({
       <div className="report-row-body">
         <div className="report-row-info">
           <div className="report-row-meta">
+            {weekLabel && (
+              <>
+                <span>{weekLabel}</span>
+                <span className="report-row-meta-dot">•</span>
+              </>
+            )}
             <span>{snippetCountText ?? `스니핏 ${snippetCount}개`}</span>
             <span className="report-row-meta-dot">•</span>
             <span>{activeDaysText ?? `활동일 ${activeDays}일`}</span>

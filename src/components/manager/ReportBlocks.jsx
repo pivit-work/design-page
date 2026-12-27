@@ -162,7 +162,7 @@ function TableBlock({ block }) {
                           {cell.ai && <StatusBadge tone="ai" className="mgr-krd-pill">{cell.ai}</StatusBadge>}
                         </span>
                       ) : (
-                        cell
+                        <span className="mgr-report-celltext">{cell}</span>
                       )}
                       {i === 0 && row.detail && (
                         <>

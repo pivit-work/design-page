@@ -181,6 +181,7 @@ export default function ReportCanvas({
               isActive={r.isActive}
               showGenerate={r.showGenerate}
               shareable={r.shareable && !!onReportShare}
+              weekLabel={r.weekLabel}
               generateLabel={r.generateLabel}
               snippetCount={r.snippetCount}
               activeDays={r.activeDays}

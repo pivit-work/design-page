@@ -1137,6 +1137,7 @@
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
+.mgr-report-celltext { overflow-wrap: anywhere; }
 .mgr-report-cell { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sm); }
 .mgr-report-goal-overall {
   display: flex;
