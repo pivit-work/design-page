@@ -25656,6 +25656,9 @@ button.evtcx-row:hover {
 .evc-tpl-station-state-tail {
   flex: none;
 }
+.evc-tpl-station-state.is-split:lang(en) .evc-tpl-station-state-head {
+  white-space: normal;
+}
 .evc-tpl-confirm-state.evc-tpl-station-state.is-wrap {
   /* [PW-3755] 이름 없는 상태 글(«확정 · 수정 중 · 1차, 2차 잠김»)은 «…»로 자르지 않고 다음 줄로 넘긴다 — 차수 숫자가 잘리지 않게. */
   white-space: normal;
@@ -25723,6 +25726,9 @@ button.evtcx-row:hover {
   min-width: 0;
   padding: var(--spacing-lg) var(--spacing-2xl);
   border-bottom: 1px solid var(--border-secondary);
+}
+.evc-tpl-sheet-head:lang(en) {
+  flex-wrap: wrap;
 }
 .evc-tpl-sheet-title {
   font-size: var(--font-size-text-sm);
