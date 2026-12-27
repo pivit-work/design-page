@@ -3,6 +3,9 @@ import { useEffect } from 'react';
 /** 같은 줄에 놓인 글자는 크기가 달라 위쪽 끝이 조금 어긋난다 — 줄 높이의 절반 안이면 한 줄로 본다 */
 const sameRow = (a, b) => a.top < b.top + b.height / 2;
 
+/** 절반 넘게 지나간 줄은 읽던 줄이 아니다 — 끝만 남은 줄을 기준으로 잡으면 그 아래 온전히 보이던 줄이 밀려난다 */
+const readable = (r, top) => r.height > 0 && (r.top + r.bottom) / 2 > top;
+
 /** 글자 한 덩이에서 top 아래로 처음 보이는 줄 — 그 줄이 몇 번째 글자에서 시작하나(at)와 자리(rect) */
 function firstLine(node, top) {
   const range = document.createRange();
@@ -12,23 +15,23 @@ function firstLine(node, top) {
     return range.getBoundingClientRect();
   };
   range.selectNodeContents(node);
-  if (![...range.getClientRects()].some((r) => r.height > 0 && r.bottom > top + 1)) return null;
+  if (![...range.getClientRects()].some((r) => readable(r, top))) return null;
   // 줄 끝에서 접힌 빈칸은 자리가 없을 수 있다 — 바로 앞 글자의 자리로 본다
-  const bottomAt = (i) => {
+  const lineAt = (i) => {
     let k = i;
     while (k > 0 && !rectAt(k).height) k -= 1;
-    return rectAt(k).bottom;
+    return rectAt(k);
   };
   // 글자는 뒤로 갈수록 아래 줄에 있다 — 보이는 첫 글자를 반씩 좁혀 찾는다
   let from = 0;
   let to = node.length - 1;
   while (from < to) {
     const mid = (from + to) >> 1;
-    if (bottomAt(mid) > top + 1) to = mid;
+    if (readable(lineAt(mid), top)) to = mid;
     else from = mid + 1;
   }
   const rect = rectAt(from);
-  return rect.height > 0 && rect.bottom > top + 1 ? { node, at: from, rect } : null;
+  return readable(rect, top) ? { node, at: from, rect } : null;
 }
 
 /**
