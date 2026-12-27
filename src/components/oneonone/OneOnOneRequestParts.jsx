@@ -155,6 +155,7 @@ export function OneOnOneRequestInbox({ heading, countLabel, children }) {
  * @param {{sentLabel: string, whenLabel: string, minutes: number, text: string}} props.request
  * @param {boolean} props.canAdd 그 매니저가 잡은 시작 전 회차가 있을 때만 [잡아 둔 1on1 에 넣기]
  * @param {string} [props.bookDisabledReason] 지금 잡을 수 없는 까닭 — 있으면 [일정 잡기]·[잡아 둔 1on1 에 넣기]가 꺼지고 말풍선으로 보인다 (pivit-work PW-4300)
+ * @param {string} [props.addDisabledReason] [잡아 둔 1on1 에 넣기]만 따로 끌 때 — 안 넘기면 `bookDisabledReason` 을 따른다
  * @param {() => void} [props.onDeclineCancel] 사유 칸 [취소] — 호스트가 그 줄의 실패 줄을 걷는다
  * @param {null|'add'|'decline'} [props.busy] 보내는 중인 응답 — 누른 버튼만 흐린다
  */
@@ -166,6 +167,7 @@ export function OneOnOneRequestRow({
   /** [일정 잡기] 글 뒤 노드 — 요금제 자물쇠 배지(pivit-work PW-3260). 안 넘기면 지금과 같다. */
   bookBadge,
   bookDisabledReason,
+  addDisabledReason = bookDisabledReason,
   onAdd,
   onDecline,
   onDeclineCancel,
@@ -246,8 +248,8 @@ export function OneOnOneRequestRow({
               variant="secondary"
               size="sm"
               pending={busy === 'add'}
-              disabled={(!!busy && busy !== 'add') || !!bookDisabledReason}
-              title={bookDisabledReason}
+              disabled={(!!busy && busy !== 'add') || !!addDisabledReason}
+              title={addDisabledReason}
               onClick={onAdd}
               data-testid="ono-member-request-add"
             >
