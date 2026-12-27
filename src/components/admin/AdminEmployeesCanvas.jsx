@@ -8034,22 +8034,43 @@ function EmployeesEditPanel({
     }
   }
 
+  /* 먼저 보낸 날짜 칸 전부를 저장 전 값으로 — 칸이 같아야 앱이 같은 [저장하기]로 알아보고 받은 변경 사유를 싣는다(사유 창이 또 뜨지 않게) */
+  async function writeDatesBack() {
+    const back = Object.fromEntries(Object.keys(identityPatch).map((f) => [f, identity?.[f] || null]));
+    try {
+      await onSaveIdentity(member.id, back);
+      setIdentity(identity);
+    } catch {
+      /* 되돌리기도 실패하면 칸에 친 값은 남아 있으니 다시 저장할 수 있다 — 앞 실패의 알림을 덮지 않는다 */
+    }
+  }
+
   async function submitCorrectionInner(reason) {
     const payload = { correction: { reason }, changes: sentChanges };
     forgetHrProfile(onLoadHrProfile, member?.id);
-    if (identityDirty && onSaveIdentity) {
-      await onSaveIdentity(member.id, identityPatch);
-      markWritten();
-      setIdentity((prev) => ({ ...(prev || {}), ...identityDraft }));
-    }
-    if (affilChanged && onChangeAffiliations) {
-      await onChangeAffiliations(member.id, pendingAffil, payload);
-      markWritten();
-      setPendingAffil(null);
-    }
-    if (Object.keys(patch).length > 1) {
-      await onSave([patch], payload);
-      markWritten();
+    /* 소속 · 직책이 거절되면 먼저 보낸 날짜도 되돌린다 — [발령]과 같다. 소속이 저장된 뒤에는 되돌리지 않는다 (pivit-work PW-4209) */
+    let datesOnly = false;
+    try {
+      if (identityDirty && onSaveIdentity) {
+        await onSaveIdentity(member.id, identityPatch);
+        markWritten();
+        datesOnly = true;
+        setIdentity((prev) => ({ ...(prev || {}), ...identityDraft }));
+      }
+      if (affilChanged && onChangeAffiliations) {
+        await onChangeAffiliations(member.id, pendingAffil, payload);
+        markWritten();
+        datesOnly = false;
+        setPendingAffil(null);
+      }
+      if (Object.keys(patch).length > 1) {
+        await onSave([patch], payload);
+        markWritten();
+        datesOnly = false;
+      }
+    } catch (e) {
+      if (datesOnly) await writeDatesBack();
+      throw e;
     }
     await finishSave();
   }
@@ -8162,15 +8183,7 @@ function EmployeesEditPanel({
       /* [발령]의 날짜(계약 종료일 등)도 같다 — 소속 · 직책이 거절되면 날짜만 바뀐 채 남지 않게 되돌린다. 발령이 저장된 뒤에는 되돌리지 않는다 (pivit-work PW-4209) */
       let apptDatesWritten = false;
       const undoDatesWrite = async () => {
-        if (!(leaveWritten || apptDatesWritten) || !onSaveIdentity) return;
-        /* 먼저 보낸 칸 전부를 저장 전 값으로 — 칸이 같아야 앱이 같은 [저장하기]로 알아보고 받은 변경 사유를 싣는다(사유 창이 또 뜨지 않게) */
-        const back = Object.fromEntries(Object.keys(identityPatch).map((f) => [f, identity?.[f] || null]));
-        try {
-          await onSaveIdentity(member.id, back);
-          setIdentity(identity);
-        } catch {
-          /* 되돌리기도 실패하면 칸에 친 값은 남아 있으니 다시 저장할 수 있다 — 앞 실패의 알림을 덮지 않는다 */
-        }
+        if ((leaveWritten || apptDatesWritten) && onSaveIdentity) await writeDatesBack();
       };
       if (!datesAfterStatus && identityDirty && onSaveIdentity) {
         try {
@@ -8193,9 +8206,10 @@ function EmployeesEditPanel({
       /* 소속을 먼저 보낸다 — 소속이 거절되면 직급 등은 아직 안 바뀐 채로 창이 열려 있다. */
       if (affilChanged && onChangeAffiliations) {
         try {
-          await onChangeAffiliations(member.id, pendingAffil, appointmentPayload);
+          /* false = 충돌 창에서 소속을 «예정 발령으로» 골라 아직 아무것도 안 보냈다 */
+          const sent = await onChangeAffiliations(member.id, pendingAffil, appointmentPayload);
           wroteOnce();
-          apptDatesWritten = false;
+          if (sent !== false) apptDatesWritten = false;
         } catch (e) {
           await undoDatesWrite();
           setSaveError(panelErrorOf(e));
@@ -8210,6 +8224,8 @@ function EmployeesEditPanel({
           else await onSave([patch]);
           wroteOnce();
         } catch (e) {
+          /* appointmentSaved = 발령(예약 · 승인 대기)은 저장됐고 연락처 같은 나머지 칸만 거절됐다 */
+          if (e?.appointmentSaved) apptDatesWritten = false;
           await undoDatesWrite();
           /* 호출부가 확인 창에서 [닫기]를 받으면 되돌릴 칸을 알려 준다(PW-1336 퇴사 취소 —
              닫으면 재직 상태가 «퇴사» 그대로 보여야 한다). */
