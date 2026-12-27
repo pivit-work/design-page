@@ -1,5 +1,6 @@
 import Button from '../shared/Button.jsx';
 import Checkbox from '../shared/Checkbox.jsx';
+import { ArrowDownGlyph, ArrowUpGlyph } from '../shared/lineIcons.jsx';
 import { ReportAlerts, ReportProgress, ReportSections } from './ReportBlocks.jsx';
 
 /**
@@ -69,7 +70,7 @@ export function ReportField({ label, action, hints = [], scroll = false, childre
 function MoveButton({ up, label, disabled, onClick }) {
   return (
     <Button variant="ghost" size="sm" aria-label={label} disabled={disabled} onClick={onClick}>
-      <span aria-hidden="true">{up ? '↑' : '↓'}</span>
+      {up ? <ArrowUpGlyph /> : <ArrowDownGlyph />}
     </Button>
   );
 }
