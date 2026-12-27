@@ -330,14 +330,16 @@ function mergeAiRows(rows, aiRows, maxRows) {
       const old = r.name.trim();
       const oldTeam = r.primaryTeamId || r.teamIds[0] || null;
       const team = a.teamId && a.teamId !== oldTeam
-        ? { teamIds: [a.teamId], primaryTeamId: reconcilePrimary([a.teamId], ''), aiSource: a.source ?? '', aiTeamAlt: oldTeam ? { teamId: oldTeam, source: r.aiSource ?? '' } : (a.teamAlt ?? null) }
+        ? { teamIds: [a.teamId], primaryTeamId: reconcilePrimary([a.teamId], ''), aiTeamAlt: oldTeam ? { teamId: oldTeam, source: r.aiTeamSource ?? r.aiSource ?? '' } : (a.teamAlt ?? null) }
         : null;
       if (!team && (!name || name === old)) continue;
       next[at] = {
         ...r,
         ...team,
+        aiSource: a.source ?? '',
+        aiTeamSource: a.teamSource ?? a.source ?? '',
         ...(name && name !== old
-          ? { name, aiSource: a.source ?? '', aiAlt: old ? { name: old, source: r.aiSource ?? '' } : (a.alt ?? null) }
+          ? { name, aiAlt: old ? { name: old, source: r.aiSource ?? '' } : (a.alt ?? null) }
           : null),
       };
       changed += 1;
@@ -353,6 +355,7 @@ function mergeAiRows(rows, aiRows, maxRows) {
       primaryTeamId: reconcilePrimary(teamIds, ''),
       ai: 'pending',
       aiSource: a.source ?? '',
+      aiTeamSource: a.teamSource ?? a.source ?? '',
       aiAlt: a.alt ?? null,
       aiTeamAlt: a.teamAlt ?? null,
     });
@@ -726,7 +729,7 @@ function sendFailureBanner(e, labels) {
 
 /** AI 사람 카드 → 바깥(`ai.onLeft` · `ai.onHeld`)에 돌려줄 사람 */
 const aiPersonOf = (r) => ({
-  name: r.name, email: r.email, teamId: r.primaryTeamId || r.teamIds[0] || null, source: r.aiSource ?? '', alt: r.aiAlt ?? null, teamAlt: r.aiTeamAlt ?? null,
+  name: r.name, email: r.email, teamId: r.primaryTeamId || r.teamIds[0] || null, source: r.aiSource ?? '', alt: r.aiAlt ?? null, teamSource: r.aiTeamSource ?? r.aiSource ?? '', teamAlt: r.aiTeamAlt ?? null,
 });
 
 export default function AdminInviteModal({
@@ -1053,7 +1056,7 @@ export default function AdminInviteModal({
     ? { ...r, name: r.aiAlt.name, aiSource: r.aiAlt.source, aiAlt: { name: r.name, source: r.aiSource ?? '' } }
     : r)));
   const aiSwapTeam = (key) => setRows((rs) => rs.map((r) => (r.key === key && r.aiTeamAlt
-    ? { ...r, teamIds: [r.aiTeamAlt.teamId], primaryTeamId: reconcilePrimary([r.aiTeamAlt.teamId], ''), aiSource: r.aiTeamAlt.source, aiTeamAlt: { teamId: r.primaryTeamId || r.teamIds[0], source: r.aiSource ?? '' } }
+    ? { ...r, teamIds: [r.aiTeamAlt.teamId], primaryTeamId: reconcilePrimary([r.aiTeamAlt.teamId], ''), aiTeamSource: r.aiTeamAlt.source, aiTeamAlt: { teamId: r.primaryTeamId || r.teamIds[0], source: r.aiTeamSource ?? r.aiSource ?? '' } }
     : r)));
   const teamNameOf = (id) => orgUnits.find((u) => u.id === id)?.name;
   const aiConfirmAll = () => setRows((rs) => rs.map((r) => (r.ai === 'pending' ? { ...r, ai: 'done' } : r)));
@@ -2142,6 +2145,12 @@ export default function AdminInviteModal({
                 {/* 소속 — 조직 배치에 가장 중요한 값이라 접지 않는다(§2-3) */}
                 <div className="admin-inv-teams-block">
                   <span className="admin-inv-label">{labels.teams}</span>
+                  {/* 소속이 이름과 다른 재료에서 왔으면 그 출처를 따로 보인다 (PW-3956 · 칸마다 출처) */}
+                  {ai?.showSource && r.ai && r.teamIds.length > 0 && r.aiTeamSource && r.aiTeamSource !== r.aiSource && (
+                    <span style={{ fontSize: 'var(--font-size-text-xs)', color: 'var(--text-secondary)', overflowWrap: 'anywhere', minWidth: 0 }} data-testid="admin-invite-ai-team-source">
+                      {r.aiTeamSource}
+                    </span>
+                  )}
                   <TeamSearchField
                     loadFailed={orgUnitsFailed}
                     onRetry={onRetryOrgUnits}
