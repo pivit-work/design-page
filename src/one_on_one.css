@@ -5657,11 +5657,12 @@ button.ono-add-modal-input { cursor: pointer; }
   gap: var(--spacing-md);
 }
 .ono-start-cap-row.ono-rec-consent-fact { align-items: flex-start; }
-.ono-rec-consent-fact .ono-start-cap-label { font-weight: 600; }
+.ono-rec-consent-fact .ono-start-cap-label { font-weight: 600; line-height: var(--line-height-text-sm); }
 .ono-rec-consent-fact dd {
   flex: 1;
   margin: 0;
   font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
   color: var(--text-secondary);
 }
 /* PW-4300: 녹음 동의 전 막힌 화면 — 준비 화면 본문(720) 안. 묶음 사이는 준비 화면 묶음 안쪽 간격과 같다. */
