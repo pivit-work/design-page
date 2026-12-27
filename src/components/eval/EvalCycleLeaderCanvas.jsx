@@ -887,6 +887,8 @@ export default function EvalCycleLeaderCanvas({
    *   onOpenSelfReview   «팀원 셀프 리뷰 [전체 보기]» — 주면 버튼을 그린다(셀프 리뷰 전이면 잠김).
    *   selfReviewModal    { name, sub, rows, labels, onClose } — 셀프 리뷰 전체 보기 창(`EvalLeaderSelfReviewModal`).
    *   oneOnOneNotes      근거 칸 «원온원 기록» 글(«API 성능 개선 프로젝트 회고 (3/15). …»). 안 주면 그 묶음이 없다.
+   *                      회차마다 나눠 줄 때는 `{ items: string[], notes: string[] }` — notes 는 옅은 글씨 줄(«AI 미팅 요약 없음 (2/17)»),
+   *                      둘 다 비면 `labels.evidenceEmpty` («없음») (pivit-work PW-4231).
    *   objectionConfirm   이의 결정 보내기 확인 창(`EvalLeaderObjectionConfirmModal` props). null 이면 없다.
    *   submitWarning      'ai-unconfirmed' | 'rationale-missing' | 'promo-reason-missing' — 처음 그릴 때 그 제출 전 경고 창을 연다(검토용).
    *   alignPreview       { verdict, matched, missing, total } — 처음 그릴 때 정합성 검토 결과를 이 값으로 보인다(검토용).
@@ -1914,7 +1916,21 @@ export default function EvalCycleLeaderCanvas({
             <div className="evlr-ev-sec-head">
               <h4 className="evlr-ev-sec-title">{L.oneOnOneNotesTitle}</h4>
             </div>
-            <p className="evlr-ev-text">{oneOnOneNotes}</p>
+            {typeof oneOnOneNotes === 'string' ? (
+              <p className="evlr-ev-text">{oneOnOneNotes}</p>
+            ) : (
+              <>
+                {oneOnOneNotes.items.map((text, i) => (
+                  <p className="evlr-ev-text" key={i} data-testid="evl-ev-oneonone-item">{text}</p>
+                ))}
+                {oneOnOneNotes.notes.map((note) => (
+                  <p className="evlr-ev-muted" key={note} data-testid="evl-ev-oneonone-note">{note}</p>
+                ))}
+                {oneOnOneNotes.items.length + oneOnOneNotes.notes.length === 0 && (
+                  <p className="evlr-ev-muted" data-testid="evl-ev-oneonone-empty">{L.evidenceEmpty}</p>
+                )}
+              </>
+            )}
           </section>
         )}
         {evidenceSignals?.snippetHighlights?.length > 0 && (

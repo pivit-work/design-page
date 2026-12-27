@@ -110,19 +110,18 @@ const DEFAULT_LABELS = {
   bannerTranscribing: 'AI가 녹음을 분석하고 있습니다… (약 1~3분)',
   bannerSummarizing: '미팅 요약을 만들고 있습니다…',
   bannerReady: 'AI 분석 완료: 미팅 요약 및 액션아이템이 생성되었습니다.',
-  bannerFailed: '녹음을 처리하지 못했습니다. 요약은 대화 원문 없이 만들어집니다.',
+  bannerFailed: '녹음을 처리하지 못했습니다.',
   bannerSummaryFailed: '미팅 요약을 만들지 못했습니다.',
   bannerRetry: '다시 시도',
   bannerRetrying: '다시 시도하는 중…',
   bannerRetryError: '다시 시도하지 못했습니다.',
   /** 녹음이 없는 회차 — 오지 않을 전사를 기다리게 하지 않는다. */
-  bannerNoRecording: '녹음이 없어 대화 원문 없이 요약했습니다.',
   /* 녹음은 받아썼는데 유효 발화가 0건인 회차 (PW-627 · policy §6.1 · §11.7.4).
      「분석하지 않았다」로 쓰지 않는다 — 보냈고 분석도 돌았으며 결과가 빈 것이다. */
   bannerSkipped: '이 녹음에서 대화 내용이 확인되지 않았습니다.',
-  bannerSkippedSummary: '요약은 메모와 준비 항목으로 만들어졌습니다.',
+  bannerSkippedSummary: '대화 내용을 직접 입력하면 그 글로 AI 미팅 요약을 만듭니다.',
   /* 🔴 매니저가 대화 내용을 손으로 적어 저장한 뒤에는 **윗줄이 거짓이 된다** (PW-812).
-     요약이 더는 「메모와 준비 항목」으로 만들어진 것이 아니라 그 글로 만들어졌기
+     「직접 입력하면 만듭니다」가 이미 끝난 일이 되고, 요약이 그 글로 만들어졌기
      때문이다. 첫 문장(녹음에 말소리가 없었다)은 그대로 참이라 두고, 요약의 출처를
      말하는 뒷문장만 바꾼다 — 화면이 거짓말하지 않는 것이 이 배너가 생긴 이유다
      (policy §11.7.4 「「안 했다」로 적으면 화면이 거짓말한다」). */
@@ -507,9 +506,7 @@ function AnalysisBanner({ state, L, icons, baseUrl, retry, summaryRetry, replay,
   const text =
     state === 'transcribing'
       ? L.bannerTranscribing
-      : state === 'summarizing-no-recording'
-        ? `${L.bannerNoRecording} ${L.bannerSummarizing}`
-        : L.bannerSummarizing;
+      : L.bannerSummarizing;
   return (
     <div className="ono-done-banner is-busy" data-testid="ono-done-banner" data-state={state}>
       <Spinner size={20} />
@@ -606,7 +603,7 @@ export function SummaryFigures({ figures, label, testid = 'ono-done-figures' }) 
   );
 }
 
-function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer, skippedNotice, skippedHint, headerAction, notice }) {
+function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer, skipped, skippedNotice, skippedHint, headerAction, notice, belowNotice, manualEntry }) {
   // 「접기」 (16954:15137) — 접힌 동안도 카드 머리는 남아 다시 펼 수 있다.
   const [open, setOpen] = useState(true);
   const summary = session.aiSummary ?? '';
@@ -620,10 +617,24 @@ function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer, ski
     !has(patterns) &&
     !pending &&
     !recordingPlayer &&
-    !skippedNotice
+    !skipped
   ) {
     return null;
   }
+  // [직접 입력] (pivit-work PW-4231 · policy §6.2-D R3 · R4) — 요약이 없으면 «없습니다» 글 바로 아래, 있으면 요약 맨 아래.
+  // 누르면 그 자리가 적는 칸으로 바뀐다. `skipped` 회차는 회색 띠의 버튼이 그것이라 여기로 넘어오지 않는다.
+  const manualButton = manualEntry?.onOpen && !manualEntry.open && (
+    <Button
+      type="button"
+      variant="secondary"
+      size="sm"
+      onClick={manualEntry.onOpen}
+      data-testid="ono-done-summary-manual"
+    >
+      {L.bannerManualEntry}
+    </Button>
+  );
+  const manualPanel = manualEntry?.open && <ManualEntryPanel L={L} entry={manualEntry} />;
   const fold = (
     <button
       type="button"
@@ -658,18 +669,30 @@ function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer, ski
         <>
           {recordingPlayer}
           {summary && notice}
-          {!summary && skippedNotice ? (
+          {!summary && manualPanel ? (
+            manualPanel
+          ) : !summary && skipped ? (
             // 요약 자리에 호스트의 결제 안내(+ [다시 시도])를 그대로 둔다 (PW-3780).
             <div className="ono-done-item" data-testid="ono-done-summary-skipped">
-              {/* «요약이 없다»는 안내는 요약이 아직일 때와 같은 글씨로 — 호스트가 `summary.hint` 로 켠다 (PW-4011). */}
-              {skippedHint && (
-                <span className="ono-mem-hint" data-testid="ono-done-summary-none">{L.summaryPending}</span>
-              )}
-              {skippedNotice}
+              <Stack gap="lg">
+                {/* «요약이 없다»는 안내는 요약이 아직일 때와 같은 글씨로 — 호스트가 `summary.hint` 로 켠다 (PW-4011). */}
+                {skippedHint && (
+                  <span className="ono-mem-hint" data-testid="ono-done-summary-none">{L.summaryPending}</span>
+                )}
+                {skippedNotice}
+                {manualButton && <div>{manualButton}</div>}
+              </Stack>
             </div>
           ) : (
             <div className="ono-done-item ono-done-summary" data-testid="ono-done-summary">
-              {summary ? summary : <span className="ono-mem-hint">{L.summaryPending}</span>}
+              {summary ? (
+                summary
+              ) : (
+                <Stack gap="lg">
+                  <span className="ono-mem-hint">{L.summaryPending}</span>
+                  {manualButton && <div>{manualButton}</div>}
+                </Stack>
+              )}
             </div>
           )}
           {summary && <SummaryFigures figures={session.summaryFigures} label={L.figures} />}
@@ -715,6 +738,9 @@ function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer, ski
               render={(text) => <span className="ono-done-item-text">{text}</span>}
             />
           )}
+
+          {summary && belowNotice}
+          {summary && (manualPanel || (manualButton && <Stack direction="row">{manualButton}</Stack>))}
         </>
       )}
     </section>
@@ -1697,6 +1723,8 @@ export default function DoneOneOnOneView({
    * `skippedNotice`(노드)를 주면 AI 횟수 소진으로 건너뛴 것이다 — 띠를 그리지 않고 요약 카드의
    * 요약 자리에 그 노드(결제 안내 + [다시 시도])를 둔다. 요약이 오면 무시한다 (PW-3780).
    * `hint` 면 `skippedNotice` 앞에 `L.summaryPending` 을 «요약이 아직» 글과 같은 글씨로 둔다(PW-4011 — 호스트는 «요약 없음» 문구를 준다).
+   * `none` 이면 만들 재료가 없는 회차 — 안내(버튼 · 결제 안내) 없이 `hint` 글만 요약 자리에 둔다(PW-4231).
+   * `belowNotice` 는 요약이 있을 때 요약 맨 아래, [직접 입력] 위에 그린다(고쳐 적은 글이 아직 요약에 안 들어간 회차).
    * `idle` 이면 요약을 지금 만들고 있지 않다 — «대화 내용이 확인되지 않음» 띠가 «만들고 있습니다» 돌림표를
    * 그리지 않고, `skippedNotice` 가 있어도 받아쓰기 실패 · 대화 확인 안 됨 띠는 남긴다(PW-4011 · 1on1 policy
    * §10.7.6-A PW-4011 덧붙임). 문구는 호스트가 `labels` 로 준다.
@@ -1861,7 +1889,7 @@ export default function DoneOneOnOneView({
   // 계속 실패를 말하면 이미 나온 산출물이 가려진다.
   const rawBannerState = doneBannerState(session);
   // 한도로 건너뛴 요약(`summary.skippedNotice`)은 요약이 오기 전까지 띠 대신 요약 자리가 말한다 (PW-3780).
-  const summarySkipped = !!summary?.skippedNotice && isDonePending(rawBannerState);
+  const summarySkipped = (!!summary?.skippedNotice || !!summary?.none) && isDonePending(rawBannerState);
   // 만들고 있지 않은 회차(`summary.idle`)라도 받아쓰기 실패 · 대화 확인 안 됨 띠는 남긴다 — 그 띠가 [다시 시도](다시 받아쓰기) ·
   // [직접 입력]을 든다. 요약 자리 안내는 그대로 요약 카드에 둔다 (PW-4011).
   const bannerKept =
@@ -1875,7 +1903,11 @@ export default function DoneOneOnOneView({
       // AI 횟수 소진(체험 차단)은 호스트가 `regenerating` 을 끄고 넘긴다 — 여기서는 멈춤 + 다시 만드는 중만 본다.
       summary?.stalled && (isDonePending(rawBannerState) || !!manualEntry?.regenerating)
       ? 'summary-failed'
+      : // 직접 입력한 글로 다시 만드는 동안은 «완료 · 처리 실패»가 아니라 «만들고 있습니다» (PW-4231). 회색 띠는 스스로 그렇게 말한다.
+      manualEntry?.regenerating && !rawBannerState.startsWith('skipped')
+      ? 'summarizing'
       : rawBannerState;
+  const manualInBanner = bannerState === 'skipped' || bannerState === 'skipped-summarizing';
 
   const date = formatDate ? formatDate(heldAtOf(session)) : null;
   const duration =
@@ -1943,10 +1975,13 @@ export default function DoneOneOnOneView({
         baseUrl={baseUrl}
         pending={!summarySkipped && isDonePending(bannerState)}
         recordingPlayer={recordingPlayer}
+        skipped={summarySkipped}
         skippedNotice={summarySkipped ? summary.skippedNotice : null}
         skippedHint={summarySkipped && !!summary?.hint}
         headerAction={summaryTranslate?.action}
         notice={summaryTranslate?.notice}
+        belowNotice={summary?.belowNotice}
+        manualEntry={manualInBanner || manualEntry?.readOnly ? null : manualEntry}
       />
 
       <OkrSelfCard rows={okrSelf} L={L} icons={I} baseUrl={baseUrl} />

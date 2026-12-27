@@ -1377,7 +1377,7 @@ export default function EvalCycleMemberCanvas({
         const failed = activityFailed || {};
         const allBlocks = activitySummary
           ? [
-              { key: 'oneOnOne', icon: <UsersIcon size={14} />, label: L.actOneOnOne, items: activitySummary.oneOnOne, emptyText: L.actOneOnOneEmpty },
+              { key: 'oneOnOne', icon: <UsersIcon size={14} />, label: L.actOneOnOne, items: activitySummary.oneOnOne, emptyText: L.actOneOnOneEmpty, notes: activitySummary.oneOnOneNotes || [] },
               { key: 'feedback', icon: <ChatIcon size={14} />, label: L.actFeedback, items: activitySummary.receivedFeedback, emptyText: L.actFeedbackEmpty },
               { key: 'snippets', icon: <NoteIcon size={14} />, label: L.actSnippets, items: activitySummary.snippets, emptyText: L.actSnippetsEmpty },
             ]
@@ -1422,11 +1422,15 @@ export default function EvalCycleMemberCanvas({
                               <li key={i}>{item}</li>
                             ))}
                           </ul>
-                        ) : (
+                        ) : b.notes?.length > 0 ? null : (
                           <div className="evm-activity-item is-empty" data-testid={`evm-activity-${b.key}-empty`}>
                             {b.emptyText}
                           </div>
                         )}
+                        {/* 요약이 없거나 아직 볼 수 없는 회차 — «없음»과 갈라 옅은 글씨로 (pivit-work PW-4231) */}
+                        {b.notes?.map((note) => (
+                          <p className="evlr-ev-muted" key={note} data-testid={`evm-activity-${b.key}-note`}>{note}</p>
+                        ))}
                       </div>
                     </div>
                   ) : (
@@ -1435,7 +1439,10 @@ export default function EvalCycleMemberCanvas({
                     {b.items.map((item, i) => (
                       <div className="evm-activity-item" key={i}>· {item}</div>
                     ))}
-                    {b.items.length === 0 && (
+                    {b.notes?.map((note) => (
+                      <p className="evlr-ev-muted" key={note} data-testid={`evm-activity-${b.key}-note`}>{note}</p>
+                    ))}
+                    {b.items.length === 0 && !b.notes?.length && (
                       <div className="evm-activity-item is-empty" data-testid={`evm-activity-${b.key}-empty`}>
                         {b.emptyText}
                       </div>

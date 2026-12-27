@@ -239,7 +239,6 @@ const DEFAULT_LABELS = {
   analysisDone: 'AI 분석 완료',
   analysisDoneDesc: '요약 및 액션아이템이 자동 생성되었습니다.',
   analysisSkipped: '이 녹음에서 대화 내용이 확인되지 않았습니다.',
-  analysisSkippedDesc: '요약은 메모와 준비 항목으로 만들어졌습니다.',
   analysisSummarizing: '미팅 요약을 만들고 있습니다…',
   noSummary: '요약이 공유되면 여기에 표시됩니다',
   noPrepSession: '준비 중인 1on1이 없습니다',
@@ -1861,7 +1860,7 @@ function MemberAnalysisBanner({ session, L, icons, baseUrl }) {
     );
   }
   if (stt === 'skipped') {
-    // 요약이 아직 없으면 「메모로 만들어졌습니다」가 거짓이다 — 매니저 띠처럼 「만드는 중」으로 말한다.
+    // 요약을 만드는 동안만 매니저 띠처럼 「만드는 중」을 덧붙인다. 그 밖에는 첫 문장만 (PW-4231 · policy §11.7.4 멤버 열).
     return (
       <div
         className="ono-done-banner"
@@ -1874,7 +1873,7 @@ function MemberAnalysisBanner({ session, L, icons, baseUrl }) {
           <Spinner size={20} />
         )}
         {/* 요약이 끝내 없는 회차는 «대화가 확인되지 않았다»까지만 — 요약 자리가 «요약이 없습니다»를 말한다. */}
-        <span>{hasSummary ? `${L.analysisSkipped} ${L.analysisSkippedDesc}` : stalled ? L.analysisSkipped : `${L.analysisSkipped} ${L.analysisSummarizing}`}</span>
+        <span>{hasSummary || stalled ? L.analysisSkipped : `${L.analysisSkipped} ${L.analysisSummarizing}`}</span>
       </div>
     );
   }
