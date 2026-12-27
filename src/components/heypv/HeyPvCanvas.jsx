@@ -190,8 +190,8 @@ function Settings({ labels, userRow, priceRow, priceSub, viewLog, onCloseSetting
               <h2>{answerMode.title}</h2>
               <div className="hpv-mode">
                 <SegmentedControl block equal size="lg" ariaLabel={answerMode.title} value={answerMode.value} items={answerMode.items} onChange={answerMode.onPick} />
+                {answerMode.error && <FieldError data-testid="heypv-answer-mode-error">{answerMode.error}</FieldError>}
               </div>
-              {answerMode.error && <FieldError data-testid="heypv-answer-mode-error">{answerMode.error}</FieldError>}
               <p className="hpv-sub hpv-say">{answerMode.say}</p>
             </section>
           )}

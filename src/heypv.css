@@ -371,6 +371,8 @@ ol.hpv-list { list-style: decimal; }
 /* 패스키 등록 창 — 공용 창의 고정 크기(제목 30 · 설명 14 · 칸 이름 18 · 버튼 14)를 같은 배율로. 넘치면 창 안에서 넘긴다 */
 :root[data-heypv-text] { --hpv-win: 1.25; --hpv-win-title: 1.2; }
 :root[data-heypv-text='xl'] { --hpv-win: 1.5; --hpv-win-title: 1.36; }
+/* 칸 아래 오류 줄 — 글자가 커지면 줄 높이도 따라 커진다(공용 부품은 16px 고정이라 두 줄이 겹친다 · PW-4282) */
+[data-heypv-text] p.dp-field-error { line-height: 1.4; }
 [data-heypv-text] .tl-group-modal-title { font-size: calc(30px * var(--hpv-win-title)); line-height: 1.35; }
 [data-heypv-text] .tl-group-modal-desc { font-size: calc(14px * var(--hpv-win)); line-height: 1.5; }
 [data-heypv-text] .tl-group-modal-label { font-size: calc(18px * var(--hpv-win)); line-height: 1.5; }
