@@ -244,6 +244,7 @@ export default function ReportPage({ baseUrl }) {
         onReportClick={handleReportClick}
         onCloseReport={closeReport}
         onReportGenerate={handleGenerate}
+        onReportShare={() => {}}
       />
       <StateSwitcher
         spec={KNOBS}

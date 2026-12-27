@@ -75,6 +75,8 @@ export default function ReportStatsRow({
               <span className="report-mrow-stat-note">{stat.note}</span>
             </div>
           ))}
+          {/* 읽기 전용 리포트는 공유 손잡이가 없다 — 죽은 버튼을 그리지 않는다. */}
+          {onShare && (
           <div className="report-mrow-actions">
             <button
               type="button"
@@ -82,12 +84,13 @@ export default function ReportStatsRow({
               aria-label={shareLabel}
               onClick={(e) => {
                 e.stopPropagation();
-                onShare?.();
+                onShare();
               }}
             >
               <Icon src="/icons-solid/share-01.svg" size={20} color="var(--text-tertiary)" baseUrl={baseUrl} />
             </button>
           </div>
+          )}
         </>
       )}
     </div>

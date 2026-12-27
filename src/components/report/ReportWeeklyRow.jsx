@@ -92,15 +92,15 @@ export default function ReportWeeklyRow({
               <span>{generateLabel}</span>
             </button>
           )}
-          {/* Share 는 리포트가 생성된 행에만 노출 */}
-          {!showGenerate && (
+          {/* Share 는 리포트가 생성된 행에만, 누를 손잡이가 있을 때만 노출 (읽기 전용 리포트) */}
+          {!showGenerate && onShare && (
             <button
               type="button"
               className="report-row-share"
               aria-label={shareLabel}
               onClick={(e) => {
                 e.stopPropagation();
-                onShare?.();
+                onShare();
               }}
             >
               <Icon
