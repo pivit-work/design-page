@@ -47,7 +47,7 @@ export function MyReportNotice({ title, text, action, testId }) {
 
 export function MyReportSkeleton({ label }) {
   return (
-    <div className="my-report-skeleton" role="status" aria-label={label}>
+    <div className="my-report-loading" role="status" aria-label={label}>
       <Skeleton width={220} height={36} />
       <Skeleton width={320} height={20} />
       <Skeleton width="100%" height={120} />
