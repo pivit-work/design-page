@@ -18,6 +18,7 @@ import { isNoteItem, categoryKind, storedCategoryName, sectionDisplayName, answe
 import { AlertIcon, CheckCircleIcon, LockIcon, SparkleIcon, EyeIcon } from './evalIcons.jsx';
 import { fieldsShape, reseedKeepingEdits } from './reseedAnswers.js';
 import EvalLeaderEvidenceSignals from './EvalLeaderEvidenceSignals.jsx';
+import EvalLeaderOneOnOneNotes from './EvalLeaderOneOnOneNotes.jsx';
 import EvalLeaderPriorRounds from './EvalLeaderPriorRounds.jsx';
 import EvalLeaderPeerSummary from './EvalLeaderPeerSummary.jsx';
 import Stack from '../shared/Stack.jsx';
@@ -139,6 +140,7 @@ const DEFAULT_LABELS = {
   submitBarGrade: '최종 등급: {grade}',
   selfReviewOpen: '전체 보기',
   oneOnOneNotesTitle: '원온원 기록',
+  oneOnOneNotesEmpty: '없음',
   highlightsTitle: '스니핏 하이라이트',
   competencyFrameNote: '',
   // leader §5.5.1 — 강점·보완·성장 고정 정의(템플릿 설명이 없을 때 ⓘ 로)
@@ -888,7 +890,7 @@ export default function EvalCycleLeaderCanvas({
    *   selfReviewModal    { name, sub, rows, labels, onClose } — 셀프 리뷰 전체 보기 창(`EvalLeaderSelfReviewModal`).
    *   oneOnOneNotes      근거 칸 «원온원 기록» 글(«API 성능 개선 프로젝트 회고 (3/15). …»). 안 주면 그 묶음이 없다.
    *                      회차마다 나눠 줄 때는 `{ items: string[], notes: string[] }` — notes 는 옅은 글씨 줄(«AI 미팅 요약 없음 (2/17)»),
-   *                      둘 다 비면 `labels.evidenceEmpty` («없음») (pivit-work PW-4231).
+   *                      둘 다 비면 `labels.oneOnOneNotesEmpty` («없음») (pivit-work PW-4231).
    *   objectionConfirm   이의 결정 보내기 확인 창(`EvalLeaderObjectionConfirmModal` props). null 이면 없다.
    *   submitWarning      'ai-unconfirmed' | 'rationale-missing' | 'promo-reason-missing' — 처음 그릴 때 그 제출 전 경고 창을 연다(검토용).
    *   alignPreview       { verdict, matched, missing, total } — 처음 그릴 때 정합성 검토 결과를 이 값으로 보인다(검토용).
@@ -1916,21 +1918,7 @@ export default function EvalCycleLeaderCanvas({
             <div className="evlr-ev-sec-head">
               <h4 className="evlr-ev-sec-title">{L.oneOnOneNotesTitle}</h4>
             </div>
-            {typeof oneOnOneNotes === 'string' ? (
-              <p className="evlr-ev-text">{oneOnOneNotes}</p>
-            ) : (
-              <>
-                {oneOnOneNotes.items.map((text, i) => (
-                  <p className="evlr-ev-text" key={i} data-testid="evl-ev-oneonone-item">{text}</p>
-                ))}
-                {oneOnOneNotes.notes.map((note) => (
-                  <p className="evlr-ev-muted" key={note} data-testid="evl-ev-oneonone-note">{note}</p>
-                ))}
-                {oneOnOneNotes.items.length + oneOnOneNotes.notes.length === 0 && (
-                  <p className="evlr-ev-muted" data-testid="evl-ev-oneonone-empty">{L.evidenceEmpty}</p>
-                )}
-              </>
-            )}
+            <EvalLeaderOneOnOneNotes notes={oneOnOneNotes} emptyText={L.oneOnOneNotesEmpty} />
           </section>
         )}
         {evidenceSignals?.snippetHighlights?.length > 0 && (
@@ -1997,7 +1985,7 @@ export default function EvalCycleLeaderCanvas({
       ))
     )}
 
-    <EvalLeaderEvidenceSignals signals={evidenceSignals} L={L} />
+    <EvalLeaderEvidenceSignals signals={evidenceSignals} oneOnOneNotes={oneOnOneNotes} L={L} />
     </div>
 
     <div className="evlr-ev-blk">

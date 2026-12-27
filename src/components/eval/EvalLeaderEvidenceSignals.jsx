@@ -13,6 +13,7 @@
  * 시안처럼 「문구 (월/일)」 한 줄씩이고 누를 곳은 없다. 앱이 이 블록을 안 주면(undefined) 그리지 않는다.
  */
 
+import EvalLeaderOneOnOneNotes from './EvalLeaderOneOnOneNotes.jsx';
 import EvalHintTip from './EvalHintTip.jsx';
 
 const HEALTH_MAX = 10;
@@ -74,7 +75,7 @@ function Failed({ L, testId }) {
   );
 }
 
-export default function EvalLeaderEvidenceSignals({ signals, L }) {
+export default function EvalLeaderEvidenceSignals({ signals, oneOnOneNotes, L }) {
   if (!signals) return null;
   const { okr, healthTrend, oneOnOneActions, snippetActivity, snippetHighlights } = signals;
   return (
@@ -164,6 +165,19 @@ export default function EvalLeaderEvidenceSignals({ signals, L }) {
           </>
         )}
       </section>
+
+      {/* 원온원 기록 — 이 리더가 진행한 회차. 볼 수 있는 회차가 없으면 호스트가 안 넘긴다 (pivit-work PW-4231) */}
+      {oneOnOneNotes && (
+        <section className="evl-sig-block" data-testid="evl-ev-oneonone">
+          <span className="evc-field-label">{L.oneOnOneNotesTitle}</span>
+          <EvalLeaderOneOnOneNotes
+            notes={oneOnOneNotes}
+            emptyText={L.oneOnOneNotesEmpty}
+            textClass="evl-evi-text"
+            emptyClass="evc-empty-sub"
+          />
+        </section>
+      )}
 
       {/* 스니핏 활동량 */}
       <section className="evl-sig-block" data-testid="evl-sig-snippets">
