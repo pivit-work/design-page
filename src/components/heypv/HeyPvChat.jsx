@@ -39,6 +39,7 @@ export const HEY_PV_CHAT_DEFAULT_LABELS = {
   retryAsk: '다시 묻기',
   offline: '인터넷에 연결되어 있지 않습니다',
   cannotTitle: '아직 답하지 못하는 것',
+  /** `{at}` 이 들어 있으면 그 자리에 시각을 넣는다 — 영어 «As of {at}»(pivit-work PW-3930). 없으면 시각 뒤에 붙인다. */
   asOf: '기준',
   listening: '듣고 있습니다',
   stopListening: '그만 듣기',
@@ -241,7 +242,7 @@ function Turn({ turn, labels, onFollowUp, onPick, onRetry, onReveal, onRowPress,
               {a.sources.map((s) => (
                 <span key={s} data-testid="heypv-source" className="hpv-src">{s}</span>
               ))}
-              {a.asOf && <span>{`${a.asOf} ${labels.asOf}`}</span>}
+              {a.asOf && <span>{labels.asOf.includes('{at}') ? labels.asOf.replace('{at}', () => a.asOf) : `${a.asOf} ${labels.asOf}`}</span>}
             </div>
           )}
           {a.followUps && a.followUps.length > 0 && (
