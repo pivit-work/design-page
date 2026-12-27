@@ -369,7 +369,7 @@ function AiRowMark({ state, label, source, disabled, onConfirm }) {
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--spacing-xs)' }} data-testid="admin-invite-ai-mark" data-state={state}>
       <StatusBadge tone="ai" className="admin-pill">{label.badge}</StatusBadge>
-      {source && (
+      {state === 'pending' && source && (
         <span style={{ fontSize: 'var(--font-size-text-xs)', color: 'var(--text-secondary)', overflowWrap: 'anywhere', minWidth: 0 }} data-testid="admin-invite-ai-source">
           {source}
         </span>
@@ -2145,8 +2145,8 @@ export default function AdminInviteModal({
                 {/* 소속 — 조직 배치에 가장 중요한 값이라 접지 않는다(§2-3) */}
                 <div className="admin-inv-teams-block">
                   <span className="admin-inv-label">{labels.teams}</span>
-                  {/* 소속이 이름과 다른 재료에서 왔으면 그 출처를 따로 보인다 (PW-3956 · 칸마다 출처) */}
-                  {ai?.showSource && r.ai && r.teamIds.length > 0 && r.aiTeamSource && r.aiTeamSource !== r.aiSource && (
+                  {/* 소속이 이름과 다른 재료에서 왔으면 그 출처를 따로 보인다 — 출처 글은 노랑일 때만(PW-3956 · 정책 §7) */}
+                  {ai?.showSource && r.ai === 'pending' && r.teamIds.length > 0 && r.aiTeamSource && r.aiTeamSource !== r.aiSource && (
                     <span style={{ fontSize: 'var(--font-size-text-xs)', color: 'var(--text-secondary)', overflowWrap: 'anywhere', minWidth: 0 }} data-testid="admin-invite-ai-team-source">
                       {r.aiTeamSource}
                     </span>
