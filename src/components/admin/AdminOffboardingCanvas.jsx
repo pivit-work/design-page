@@ -19,6 +19,7 @@ import {
   OFFBOARDING_TYPE_IDS,
   offboardingCanRun,
   resignationBeforeHire,
+  resignationTooOld,
 } from './offboardingRules.js';
 
 /** 세부 사유 최대 길이 — 서버(pivit-work `OFFBOARDING_NOTE_MAX`)와 같은 수다 (PW-1693 · 정책 v1.26 §5-I). */
@@ -618,10 +619,11 @@ export default function AdminOffboardingCanvas({
   const nameOk = typedName.trim() === member.name;
   const lastDayAfter = Boolean(lastDay && resignationDate && lastDay > resignationDate);
   const beforeHire = resignationBeforeHire(resignationDate, member.hireDate);
+  const tooOld = resignationTooOld(resignationDate, today);
   const due = today >= resignationDate;
   const canRun = offboardingCanRun({
     memberName: member.name, typedName, resignationDate, lastDay, picks, defaults, reasons,
-    hireDate: member.hireDate,
+    hireDate: member.hireDate, today,
   });
 
   const activeSeats = Number(seats?.active) || 0;
@@ -766,7 +768,9 @@ export default function AdminOffboardingCanvas({
                 ? labels.resignationDateRequired
                 : beforeHire
                   ? labels.resignationBeforeHire
-                  : undefined
+                  : tooOld
+                    ? labels.resignationTooOld
+                    : undefined
             }
           >
             <span className="admin-offb-date">
