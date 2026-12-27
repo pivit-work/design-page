@@ -331,6 +331,7 @@
 }
 .ai-cell[data-cell='source'] { width: 64px; }
 .ai-cell[data-cell='priority'] { width: 40px; }
+.ai-cell[data-cell='priority']:lang(en) { width: 60px; }
 .ai-cell[data-cell='due'] { width: 104px; }
 .ai-cell[data-cell='owner'] { width: 112px; }
 .ai-cell[data-cell='kr'] { width: 160px; }
