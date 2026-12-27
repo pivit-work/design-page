@@ -114,8 +114,8 @@ export function CustomReportResult({ report, plan, message, progress, loading, a
             <div className="tl-weekly-report-meta">
               {report.meta.map((m, i) => (
                 <span key={i} className="mgr-report-meta">
-                  {i > 0 && <span className="tl-weekly-meta-sep">·</span>}
                   <span className="tl-weekly-meta-item">{m}</span>
+                  {i < report.meta.length - 1 && <span className="tl-weekly-meta-sep">·</span>}
                 </span>
               ))}
             </div>

@@ -1245,6 +1245,7 @@
 .mgr-custom-result { display: flex; flex-direction: column; gap: var(--spacing-lg); min-width: 0; }
 .mgr-custom-result .tl-weekly { margin: 0; padding-right: 0; }
 .mgr-custom-result .mgr-report-meta { gap: var(--spacing-md); }
+.mgr-custom-result .tl-weekly-report-head { width: 100%; }
 .mgr-custom-result .tl-weekly-card-inner { padding: 0 var(--spacing-3xl); }
 .mgr-custom-line {
   display: flex;
