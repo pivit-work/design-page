@@ -91,8 +91,10 @@ function WorkLine({ item }) {
   return (
     <li className="mgr-report-work">
       <div className="mgr-report-work-head">
-        {item.state && <StatusBadge tone={item.state.tone} className="mgr-krd-pill">{item.state.text}</StatusBadge>}
-        <span className="mgr-report-work-name">{item.name}</span>
+        <span className="mgr-report-work-name">
+          {item.state && <StatusBadge tone={item.state.tone} className="mgr-krd-pill">{item.state.text}</StatusBadge>}
+          {item.name}
+        </span>
         {item.who && <span className="mgr-report-work-note">{item.who}</span>}
         {item.ai && <StatusBadge tone="ai" className="mgr-krd-pill">{item.ai}</StatusBadge>}
         {(item.sources ?? []).map((s) => (

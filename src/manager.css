@@ -1115,6 +1115,7 @@
   color: var(--text-primary);
   overflow-wrap: anywhere;
 }
+.mgr-report-work-name > .mgr-krd-pill { margin-right: var(--spacing-md); vertical-align: middle; }
 .mgr-report-work-note {
   margin: 0;
   font-size: 14px;
