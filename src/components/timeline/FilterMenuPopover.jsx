@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import Icon from '../shared/Icon.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
 import { memberTokenPalette } from './constants.js';
+import { uiText } from '../shared/uiLocale.js';
 
 export const FILTER_TYPES = ['회의', '1on1', '집중작업', '리뷰', '외부미팅', '기타'];
 
@@ -33,7 +34,7 @@ export default function FilterMenuPopover({
   onClose,
   baseUrl,
   items,
-  allLabel = '전체',
+  allLabel = uiText('전체', 'All'),
   onToggleAll,
 }) {
   const popoverRef = useRef(null);

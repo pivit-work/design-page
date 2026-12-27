@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import SearchSelect from '../shared/SearchSelect.jsx';
 import { ChevronDownGlyph } from '../shared/lineIcons.jsx';
+import { uiText } from '../shared/uiLocale.js';
 
 /**
  * CustomSelect — 타임라인 화면들의 «하나 고르기» 칸. 닫힌 칸은 Figma "Select" 인풋 모양(.tl-select-*)
@@ -29,13 +30,13 @@ import { ChevronDownGlyph } from '../shared/lineIcons.jsx';
 export default function CustomSelect({
   value,
   onChange,
-  placeholder = '선택해 주세요.',
+  placeholder = uiText('선택해 주세요.', 'Select'),
   options = [],
   size = 'sm',
   disabled = false,
   id,
   ariaLabel,
-  emptyLabel = '옵션이 없습니다',
+  emptyLabel = uiText('옵션이 없습니다', 'No options'),
   searchable = false,
   valueText,
 }) {

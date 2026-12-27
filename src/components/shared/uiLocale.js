@@ -22,6 +22,14 @@ export function isKoreanLocale(locale) {
   return resolveUiLocale(locale).toLowerCase().startsWith('ko');
 }
 
+/**
+ * 부르는 쪽이 글을 안 넘겼을 때 부품이 쓰는 기본 글 — 화면 언어를 따른다(pivit-work PW-3926).
+ * 기본값을 한국어 글자로 박으면 영어 화면의 확인 창 X 가 «닫기»로 읽힌다.
+ */
+export function uiText(ko, en) {
+  return isKoreanLocale() ? ko : en;
+}
+
 const PICKER_WORDS = {
   ko: {
     today: '오늘',

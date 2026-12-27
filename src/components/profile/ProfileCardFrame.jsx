@@ -1,5 +1,6 @@
 import ModalLayer from '../shared/ModalLayer.jsx';
 import { CloseGlyph } from '../shared/lineIcons.jsx';
+import { uiText } from '../shared/uiLocale.js';
 
 /**
  * 프로필 창의 틀 — 막 · 스크롤 칸 · 1297 폭 카드 · 오른쪽 위 닫기 X (Figma 17873:33194).
@@ -16,7 +17,7 @@ import { CloseGlyph } from '../shared/lineIcons.jsx';
  * @param {React.ReactNode} aside  왼쪽 머리 칸
  * @param {string} [className]  카드에 덧붙일 클래스
  */
-export default function ProfileCardFrame({ open, onClose, closeLabel = '닫기', scrollRef, aside, children, className = '', testId = 'profile-card' }) {
+export default function ProfileCardFrame({ open, onClose, closeLabel = uiText('닫기', 'Close'), scrollRef, aside, children, className = '', testId = 'profile-card' }) {
   return (
     <ModalLayer open={open} keepMounted onClose={() => onClose?.()}>
       <div className="profile-card-wrap" onClick={onClose}>

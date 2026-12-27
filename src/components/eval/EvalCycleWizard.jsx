@@ -1906,7 +1906,7 @@ function TemplatePickerModal({
   onOpenTemplateLibrary,
   labels: L,
   /* 펼친 미리보기(`TemplateBriefPreview`)의 보이는 글자 — 없으면 그대로(pivit-work PW-3926) */
-  displayText,
+  displayText = keepPeekText,
 }) {
   const [q, setQ] = useState('');
   const [allTypes, setAllTypes] = useState(false);
@@ -1922,7 +1922,7 @@ function TemplatePickerModal({
   ).length;
   const kw = q.trim().toLowerCase();
   const matched = kw
-    ? typePool.filter((t) => t.name.toLowerCase().includes(kw))
+    ? typePool.filter((t) => t.name.toLowerCase().includes(kw) || displayText('evalTemplate', t.name).toLowerCase().includes(kw))
     : typePool;
   const blocks = allTypes
     ? TEMPLATE_TYPES
@@ -2031,7 +2031,7 @@ function TemplatePickerModal({
                               <div className="evc-tpl-picker-row-main">
                                 <div className="evc-tpl-picker-row-info">
                                   <div className="evc-tpl-picker-row-name">
-                                    <span className="evc-tpl-lib-name">{t.name}</span>
+                                    <span className="evc-tpl-lib-name">{displayText('evalTemplate', t.name)}</span>
                                     {t.isDefault && (
                                       <StatusBadge className="evc-mode-badge">{L.tplDefaultBadge}</StatusBadge>
                                     )}
@@ -3597,9 +3597,9 @@ export default function EvalCycleWizard({
   openedLeaderAssignments,
   /**
    * 평가지 미리보기(`EvalSheetBody`)의 보이는 글자를 바꾸는 함수 `(kind, text) => text` — 영어 화면에서
-   * PALBIT 기본 구역 · 문항 · 등급 이름을 영어로(pivit-work PW-3926). 편집 칸 값 · 저장 값에는 쓰지 않는다. 안 주면 글자 그대로.
+   * PALBIT 기본 구역 · 문항 · 등급 · 템플릿 이름을 영어로(pivit-work PW-3926). 편집 칸 값 · 저장 값에는 쓰지 않는다. 안 주면 글자 그대로.
    */
-  displayText,
+  displayText = keepPeekText,
 }) {
   /** 저장값 → 보이는 이름. 그리는 자리·검색에서만 쓴다(`valueLabels` 참조). */
   const optionName = (key, v) => axisValueLabel(valueLabels, key, v);
@@ -6237,7 +6237,7 @@ export default function EvalCycleWizard({
   /** 아직 확정되지 않은 유형 — 6단계 경고와 오픈 차단이 같은 값을 본다. */
   const unconfirmedTypes = confirmRows.filter((r) => !r.confirmed).map((r) => r.type);
   const templateNameOf = (row) =>
-    row?.tpl ? `${row.tpl.name} v${row.tpl.revision || 1}` : '';
+    row?.tpl ? `${displayText('evalTemplate', row.tpl.name)} v${row.tpl.revision || 1}` : '';
 
   /**
    * [PW-3755 ② · 정책 §5.10 머리 PW-3755 상자] 2단계 위 노선도 — 1단계에서 고른 리뷰 종류마다 정거장 하나(1단계 순서).
@@ -6299,8 +6299,8 @@ export default function EvalCycleWizard({
       const prev = namedTemplateOf(prevId);
       setPendingConfirmSwap({
         type,
-        from: prev?.name || L.tplConfirmUnknown,
-        to: tpl.name,
+        from: prev?.name ? displayText('evalTemplate', prev.name) : L.tplConfirmUnknown,
+        to: displayText('evalTemplate', tpl.name),
         run,
       });
       return;
@@ -10503,7 +10503,7 @@ export default function EvalCycleWizard({
                       화면 밖이었다 (policy §5.10.1 「불러오기 = 프리필」). */}
                   {tplLoadedFrom && (
                     <span className="evc-tpl-ctxbar-from" data-testid="evc-tpl-ctxbar-from">
-                      <PaperclipIcon size={12} /> {tplLoadedFrom.name} v{tplLoadedFrom.revision}
+                      <PaperclipIcon size={12} /> {displayText('evalTemplate', tplLoadedFrom.name)} v{tplLoadedFrom.revision}
                       {tplLoadedEdited ? (
                         <>
                           {' · '}
@@ -10775,7 +10775,7 @@ export default function EvalCycleWizard({
                   {startTemplates.map((t) => (
                     <div key={t.id} className="evc-tpl-start-card">
                       <div className="evc-tpl-start-card-name">
-                        <span className="evc-tpl-lib-name" title={t.name}>{t.name}</span>
+                        <span className="evc-tpl-lib-name" title={displayText('evalTemplate', t.name)}>{displayText('evalTemplate', t.name)}</span>
                         {t.isDefault && (
                           <StatusBadge className="evc-mode-badge">{L.tplDefaultBadge}</StatusBadge>
                         )}

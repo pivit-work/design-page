@@ -41,6 +41,7 @@ import EvalLeaderSubmittedReviewPanel from './EvalLeaderSubmittedReviewPanel.jsx
 import EvalDeliverablesEvidence from './EvalDeliverablesEvidence.jsx';
 import { DELIVERABLES_LABELS } from './evalDeliverablesText.js';
 import { CheckGlyph, ChevronDownGlyph } from '../shared/lineIcons.jsx';
+import { uiText } from '../shared/uiLocale.js';
 
 /**
  * EvalCycleLeaderCanvas — 매니저 하향 리뷰 (근거↔작성 2단 패널).
@@ -866,7 +867,7 @@ export default function EvalCycleLeaderCanvas({
    */
   onClose,
   /** 창 X 의 접근성 이름. */
-  closeLabel = '닫기',
+  closeLabel = uiText('닫기', 'Close'),
   /**
    * 큰 창 왼쪽 칸(폭 240 고정 · 위 120 자리에 고정) — 예 `<EvalPeerQueueCard>` 로 «하향 리뷰 작성 · 팀원 목록».
    * `onClose` 와 함께만 쓴다. 창이 좁아 왼쪽 칸이 본문에 닿으면 전체 폭을 고정하고 창 안에서 가로로 스크롤한다.

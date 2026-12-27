@@ -13,6 +13,7 @@ import { appFailureText, isNotifiedFailure } from '../shared/notifiedFailure.js'
 import TextInput from '../shared/TextInput.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import OkrMemberPicker from './OkrMemberPicker.jsx';
+import { uiText } from '../shared/uiLocale.js';
 
 /**
  * OkrSetupWizardModal — OKR 설정 마법사 (Backward Looking).
@@ -224,7 +225,7 @@ export default function OkrSetupWizardModal({
   onTargetChange,
   targetLabel = '대상 조직',
   blocked = null,
-  closeLabel = '닫기',
+  closeLabel = uiText('닫기', 'Close'),
   showAlignment = scope !== 'individual',
   onExtractKrs,
   onDeriveObjective,

@@ -1,5 +1,6 @@
 import { createPortal } from 'react-dom';
 import Icon from '../shared/Icon.jsx';
+import { uiText } from '../shared/uiLocale.js';
 
 /**
  * MeetingSyncToast — 회의 목록 상단 중앙의 캘린더 동기화 경고 토스트.
@@ -18,10 +19,10 @@ import Icon from '../shared/Icon.jsx';
 export default function MeetingSyncToast({
   title,
   detail,
-  retryLabel = '재시도',
+  retryLabel = uiText('재시도', 'Retry'),
   onRetry,
   onClose,
-  closeLabel = '닫기',
+  closeLabel = uiText('닫기', 'Close'),
   baseUrl = '',
   portal = true,
   ...rest

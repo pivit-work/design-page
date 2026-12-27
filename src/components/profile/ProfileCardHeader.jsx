@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import ProfilePhoto from './ProfilePhoto.jsx';
 import ProfilePhotoViewer from './ProfilePhotoViewer.jsx';
 import { PROFILE_PHOTO_SIZE } from './constants.js';
+import { uiText } from '../shared/uiLocale.js';
 
 /**
  * 프로필 창 왼쪽 머리 칸 (Figma 17873:33574) — 410 폭, 옆 20 · 아래 20.
@@ -32,7 +33,7 @@ export default function ProfileCardHeader({
   photo,
   renderPhoto,
   photoLabel = '사진 크게 보기',
-  closeLabel = '닫기',
+  closeLabel = uiText('닫기', 'Close'),
   title,
   afterTitle,
   beforeNote,

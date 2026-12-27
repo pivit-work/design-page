@@ -6,6 +6,7 @@ import { isEnterKey } from './enterKey.js';
 import { rememberOpener, returnFocus } from './modalFocus.js';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { uiText } from './uiLocale.js';
 
 /**
  * ConfirmModal — 앱 공용 확인 창.
@@ -68,7 +69,7 @@ export default function ConfirmModal({
   extraTestId,
   onConfirm,
   onCancel,
-  closeLabel = '닫기',
+  closeLabel = uiText('닫기', 'Close'),
   cancelRef,
   confirmRef,
   closeOnEscape = true,

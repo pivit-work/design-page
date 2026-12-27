@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import Icon from '../shared/Icon.jsx';
 import FilterMenuPopover from './FilterMenuPopover.jsx';
+import { uiText } from '../shared/uiLocale.js';
 
 /**
  * FilterDropdown — 호스트가 항목을 주는 툴바 다중 선택 필터 (「보기」).
@@ -23,7 +24,7 @@ export default function FilterDropdown({
   items,
   selected,
   onChange,
-  allLabel = '전체',
+  allLabel = uiText('전체', 'All'),
   baseUrl,
   testId,
 }) {

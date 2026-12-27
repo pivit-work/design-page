@@ -1,4 +1,5 @@
 import ModalShell from '../shared/ModalShell.jsx';
+import { uiText } from '../shared/uiLocale.js';
 
 /**
  * EmployeeModalShell — 내부/외부 직원 추가 모달의 공통 쉘.
@@ -18,7 +19,7 @@ export default function EmployeeModalShell({
   onSubmit,
   submitLabel = '추가',
   cancelLabel = '취소',
-  closeLabel = '닫기',
+  closeLabel = uiText('닫기', 'Close'),
   // 푸터 «안»을 바꿔 끼운다 — ModalShell 과 같다(undefined 면 기본 취소/추가). 내부 직원 «바로 넣기»가 [닫기] 하나만 둔다.
   footer,
   children,

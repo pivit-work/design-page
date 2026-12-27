@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import ModalLayer from '../shared/ModalLayer.jsx';
 import { CloseGlyph } from '../shared/lineIcons.jsx';
+import { uiText } from '../shared/uiLocale.js';
 
 /** 큰 사진 한 변 — Figma 17876:34282 (585). 화면이 작으면 양옆·위아래 40 을 남기고 줄인다. */
 const VIEW_SIZE = 585;
@@ -28,7 +29,7 @@ function measureBox() {
  * @param {() => void} onClose  돌아가는 움직임이 끝난 뒤 불린다
  * @param {string} [closeLabel]
  */
-export default function ProfilePhotoViewer({ photo, getOrigin, onClose, closeLabel = '닫기' }) {
+export default function ProfilePhotoViewer({ photo, getOrigin, onClose, closeLabel = uiText('닫기', 'Close') }) {
   // 'from' — 작은 사진 자리 · 'to' — 가운데 · 'back' — 다시 작은 자리로(끝나면 onClose)
   const [phase, setPhase] = useState('from');
   const [box, setBox] = useState(measureBox);
