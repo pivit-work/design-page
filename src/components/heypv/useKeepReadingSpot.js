@@ -14,6 +14,12 @@ function charRect({ node, at }) {
   return range.getBoundingClientRect();
 }
 
+/** «…» 뒤로 잘려 안 보이는 줄도 자리는 있다 — 글이 든 칸 아래로 나간 줄은 뺀다 */
+function cutOff(node, rect) {
+  const cell = node.parentElement.getBoundingClientRect();
+  return cell.height > 0 && rect.top > cell.bottom - 1;
+}
+
 /** 글자 한 덩이에서 seen 을 채우는 첫 줄 — 그 줄이 몇 번째 글자에서 시작하나(at)와 자리(rect) */
 function firstLine(node, top, seen) {
   const range = document.createRange();
@@ -34,18 +40,18 @@ function firstLine(node, top, seen) {
     else from = mid + 1;
   }
   const rect = charRect({ node, at: from });
-  return seen(rect, top) ? { node, at: from, rect } : null;
+  return seen(rect, top) && !cutOff(node, rect) ? { node, at: from, rect } : null;
 }
 
-/** 맨 위에 보이는 글자 줄 — 한 줄에 글자가 여럿이면(이름과 값) 먼저 적힌 것(이름) */
-function topLine(box) {
+/** 맨 위 한 줄에 놓인 글자들 — 먼저 적힌 것부터(이름 · 값 · 옆 칸) */
+function topRow(box, seen) {
   const { top, bottom } = box.getBoundingClientRect();
   const lines = [];
   let highest = null;
   const walk = (el) => {
     for (const c of el.childNodes) {
       if (c.nodeType === Node.TEXT_NODE) {
-        const line = c.data.trim() ? firstLine(c, top, readable) : null;
+        const line = c.data.trim() ? firstLine(c, top, seen) : null;
         if (line && line.rect.top < bottom) {
           lines.push(line);
           if (!highest || line.rect.top < highest.top) highest = line.rect;
@@ -59,12 +65,12 @@ function topLine(box) {
     }
   };
   walk(box);
-  return lines.find((l) => sameRow(l.rect, highest));
+  return lines.filter((l) => sameRow(l.rect, highest));
 }
 
-/** 이름과 값이 함께 든 칸에서 온전히 보이던 글자들 */
+/** 이름과 값이 함께 든 칸(숫자 칸은 나란히 서는 묶음 전체)에서 온전히 보이던 글자들 */
 function wholeLinesBeside({ node }, top) {
-  const cell = node.parentElement.closest('.hpv-row, button') || node.parentElement;
+  const cell = node.parentElement.closest('.hpv-row, .hpv-stats, button') || node.parentElement;
   const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
   const lines = [];
   while (texts.nextNode()) {
@@ -75,15 +81,15 @@ function wholeLinesBeside({ node }, top) {
 }
 
 /**
- * 읽던 자리 — 맨 위 글자 줄(line)과, 그 칸에서 온전히 보이던 글자들(beside).
+ * 읽던 자리 — 맨 위 글자 줄(line)과, 온전히 보이던 글자들(beside · 그 칸과 맨 윗줄의 옆 칸).
  * 요소가 아니라 글자를 본다 — 이름 옆 작은 글을 기준으로 잡으면 키울 때 이름이 화면 위로 밀려난다.
  */
 function readingSpot(box) {
-  const line = topLine(box);
+  const [line] = topRow(box, readable);
   if (!line) return null;
   const { top } = box.getBoundingClientRect();
   const { rect } = line;
-  return { line, past: Math.max(0, top - rect.top) / rect.height, gap: Math.max(0, rect.top - top), beside: wholeLinesBeside(line, top) };
+  return { line, past: Math.max(0, top - rect.top) / rect.height, gap: Math.max(0, rect.top - top), beside: [...wholeLinesBeside(line, top), ...topRow(box, whole)] };
 }
 
 /** 읽던 자리로 돌아가려면 더 넘길 만큼(px). 글자를 줄이면 아래 있던 값이 이름 첫 줄 옆으로 올라가므로, 보이던 글자가 가려지기 전까지만 */
