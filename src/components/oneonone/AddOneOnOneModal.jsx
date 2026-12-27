@@ -24,6 +24,7 @@ import { failureText } from '../shared/notifiedFailure.js';
  *
  * member shape: { name, role, avatar, badge? }
  *
+ * members[].disabled · note: 고를 수 없는 팀원과 그 까닭 한마디(줄 오른쪽) — pivit-work PW-4300.
  * members: 검색 dropdown 에 보일 팀원 이름 배열. 🔴 **배열이면 빈 배열도 그대로 존중한다**
  *   — 「담당 팀원이 0명」을 그릴 수 있어야 하기 때문이다. 예시 이름은 이 prop 을 아예
  *   넘기지 않았을 때(시안·데모)만 쓴다 (PW-824).
@@ -165,7 +166,7 @@ const DEMO_MEMBERS = ['김서윤', '김정호', '최수현', '김유진', '윤�
    가리키지 않는다. 동명이인이면 같은 글자가 두 줄 뜨므로, 저장하는 쪽은 `onSubmit` 의
    `memberId` 로 사람을 찾는다 (PW-1061). 옛 호출부의 이름 문자열은 이름을 id 로 쓴다. */
 function toMemberOption(m) {
-  return typeof m === 'string' ? { id: m, name: m } : { id: String(m.id), name: m.name };
+  return typeof m === 'string' ? { id: m, name: m } : { id: String(m.id), name: m.name, disabled: !!m.disabled, note: m.note };
 }
 
 /* ── 날짜 기본값 ──────────────────────────────────────────────
@@ -461,11 +462,13 @@ export default function AddOneOnOneModal({ open, onClose, onSubmit, onDelete, me
                       <button
                         key={m.id}
                         type="button"
-                        className="ono-add-modal-menu-item"
+                        className={`ono-add-modal-menu-item${m.note ? ' has-note' : ''}`}
+                        disabled={m.disabled}
                         data-testid="ono-add-modal-member-option"
                         onClick={() => { setSearch(m.name); setPickedId(m.id); setMemberOpen(false); onMemberPick?.(m.id); }}
                       >
                         {m.name}
+                        {m.note && <span className="ono-add-modal-menu-note">{m.note}</span>}
                       </button>
                     ))
                   )}

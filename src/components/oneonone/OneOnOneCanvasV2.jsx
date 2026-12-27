@@ -704,7 +704,26 @@ function MemberCard({ member, tone, icons, baseUrl, onAction, onCardClick, rende
             줄 끝에 글자로 붙어 있던 때는 1280px 창에서 카드 밖으로 삐져나갔다.
             옮길 수 없는 회차(이미 시작했거나 끝난)에서는 눌리지 않는 모양으로
             남긴다 — 감추면 「원래 없는 기능」으로 읽힌다. */}
-        {member.schedule && member.schedule.changeable !== undefined && (
+        {/* 팀원이 녹음 동의 전 (pivit-work PW-4300 · 1on1 policy §11.3.10) — 한 줄과 [녹음 동의 요청]. 요청 버튼은 「일정변경」 자리에
+            같은 모양으로 선다. `member.recordingConsent = { line, requestLabel, requested, onRequest }` 를 넘긴 카드에만 그린다. */}
+        {member.recordingConsent && (
+          <>
+            <p className="ono-member-consent-line" data-testid="ono-member-consent-line">{member.recordingConsent.line}</p>
+            <button
+              type="button"
+              className="ono-member-schedule-change"
+              disabled={member.recordingConsent.requested || !member.recordingConsent.onRequest}
+              onClick={(e) => {
+                e.stopPropagation();
+                member.recordingConsent.onRequest?.();
+              }}
+              data-testid="ono-member-consent-request"
+            >
+              {member.recordingConsent.requestLabel}
+            </button>
+          </>
+        )}
+        {!member.recordingConsent && member.schedule && member.schedule.changeable !== undefined && (
           <button
             type="button"
             className="ono-member-schedule-change"

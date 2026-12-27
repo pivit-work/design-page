@@ -133,6 +133,7 @@ export default function PreferenceTab({
   onWithdraw,
   withdrawing = false,
   labels,
+  afterConsent = null,
 }) {
   const L = labels.preference;
   const show = (v) => (L.valueLabels && L.valueLabels[v]) || v;
@@ -158,6 +159,7 @@ export default function PreferenceTab({
       <>
         <Banner text={L.banner} />
         <SkeletonList data-testid="preference-loading" />
+        {afterConsent}
       </>
     );
   }
@@ -175,6 +177,7 @@ export default function PreferenceTab({
             )}
           </div>
         </div>
+        {afterConsent}
       </>
     );
   }
@@ -299,6 +302,9 @@ export default function PreferenceTab({
           </div>
         )}
       </div>
+
+      {/* 다른 동의 카드 자리 — 1on1 녹음 동의(pivit-work PW-4300). 선호를 불러오는 중이거나 못 불러와도 보인다. */}
+      {afterConsent}
 
       {/* ── 피드백 수신 선호 (§5-A.4 Card 1) ── */}
       <div className="admin-card msc-card" data-testid="preference-feedback-card">

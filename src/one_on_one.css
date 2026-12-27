@@ -1066,6 +1066,16 @@
   background: var(--alpha-black-3);
 }
 
+/* 팀원이 녹음 동의 전이라는 한 줄 (pivit-work PW-4300) — 잘못이 아니므로 보조 회색 글이다. */
+.ono-member-consent-line {
+  margin: 0;
+  font-family: var(--font-family-body);
+  font-weight: 400;
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  color: var(--text-secondary);
+}
+
 .ono-member-actions {
   display: flex;
   flex-wrap: wrap;
@@ -1467,7 +1477,23 @@ button.ono-add-modal-input { cursor: pointer; }
   transition: background 0.1s;
 }
 
-.ono-add-modal-menu-item:hover { background: var(--alpha-black-3); /* 팝오버 항목 오버 — Figma 17963:81670 */ }
+.ono-add-modal-menu-item.has-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+}
+.ono-add-modal-menu-item:disabled {
+  cursor: not-allowed;
+  color: var(--text-disabled);
+}
+.ono-add-modal-menu-note {
+  flex: none;
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-tertiary);
+}
+.ono-add-modal-menu-item:not(:disabled):hover { background: var(--alpha-black-3); /* 팝오버 항목 오버 — Figma 17963:81670 */ }
 .ono-add-modal-menu-item.is-selected {
   background: var(--bg-brand-secondary);
   color: var(--text-brand-tertiary);
@@ -5616,19 +5642,7 @@ button.ono-add-modal-input { cursor: pointer; }
   margin: 0;
   white-space: normal;
 }
-/* PW-2594 B안(2026-11-08): 질문 한 줄 + 아이콘 항목 넷 + 보조 줄 끝 [개인정보 처리 자세히] + 펼친 이름표–값 표.
-   부품은 디자이너 것(칸 제목·상세 창 아이콘 줄·「전체 팀 보기」·역량 줄)이고, 여기서는 목록·표 기본 여백과 정렬만 맞춘다. */
-.ono-rec-consent-question { margin: 0; }
-.ono-rec-consent-points {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
-}
-/* 항목이 두 줄로 접히면 아이콘은 첫 줄에 선다 */
-.ood-calendar-row.ono-rec-consent-point { align-items: flex-start; }
+/* 이름표–값 표는 디자이너 역량 줄이고, 여기서는 목록 기본 여백과 정렬만 맞춘다. */
 /* 보조 줄(12) 안의 글자 버튼 — 줄 글씨를 따르고, 눌러 펼친다는 것이 보이게 밑줄을 늘 둔다 */
 .ono-rec-consent-line .ono-team-empty-action {
   font-size: inherit;
@@ -5648,6 +5662,34 @@ button.ono-add-modal-input { cursor: pointer; }
   margin: 0;
   font-size: var(--font-size-text-sm);
   color: var(--text-secondary);
+}
+/* PW-4300: 녹음 동의 전 막힌 화면 — 준비 화면 본문(720) 안. 묶음 사이는 준비 화면 묶음 안쪽 간격과 같다. */
+.ono-start-view-body.ono-rec-consent-gate { gap: var(--spacing-3xl); }
+.ono-rec-consent-title,
+.ono-rec-consent-booking-title,
+.ono-rec-consent-text { margin: 0; }
+.ono-rec-consent-booking {
+  padding-bottom: var(--spacing-3xl);
+  border-bottom: 1px solid var(--border-secondary);
+}
+.ono-rec-consent-booking-title {
+  font-family: var(--font-family-body);
+  font-weight: 600;
+  font-size: var(--font-size-text-md);
+  line-height: var(--line-height-text-md);
+  color: var(--text-primary);
+}
+.ono-rec-consent-text {
+  font-family: var(--font-family-body);
+  font-weight: 400;
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  color: var(--text-secondary);
+}
+.ono-rec-consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-md);
 }
 /* 카드 바로 아래 자식이다 — 바닥 버튼 줄(`.ono-start-view-footer`)과 같은 폭·왼쪽 선에 선다:
    720 가운데. 녹음 기둥이 붙은 매니저 2단(`.ono-start-view.has-aside`)에서만 바닥 줄과 함께 폭을 푼다.

@@ -154,6 +154,7 @@ export function OneOnOneRequestInbox({ heading, countLabel, children }) {
  * @param {{name: string, role?: string, avatar?: import('react').ReactNode}} props.member 줄 앞 사람 표시
  * @param {{sentLabel: string, whenLabel: string, minutes: number, text: string}} props.request
  * @param {boolean} props.canAdd 그 매니저가 잡은 시작 전 회차가 있을 때만 [잡아 둔 1on1 에 넣기]
+ * @param {string} [props.bookDisabledReason] 지금 잡을 수 없는 까닭 — 있으면 [일정 잡기]·[잡아 둔 1on1 에 넣기]가 꺼지고 말풍선으로 보인다 (pivit-work PW-4300)
  * @param {() => void} [props.onDeclineCancel] 사유 칸 [취소] — 호스트가 그 줄의 실패 줄을 걷는다
  * @param {null|'add'|'decline'} [props.busy] 보내는 중인 응답 — 누른 버튼만 흐린다
  */
@@ -164,6 +165,7 @@ export function OneOnOneRequestRow({
   onBook,
   /** [일정 잡기] 글 뒤 노드 — 요금제 자물쇠 배지(pivit-work PW-3260). 안 넘기면 지금과 같다. */
   bookBadge,
+  bookDisabledReason,
   onAdd,
   onDecline,
   onDeclineCancel,
@@ -235,7 +237,7 @@ export function OneOnOneRequestRow({
         </div>
       ) : (
         <div className="ono-member-request-actions">
-          <Button variant="primary" size="sm" disabled={!!busy} onClick={onBook} data-testid="ono-member-request-book">
+          <Button variant="primary" size="sm" disabled={!!busy || !!bookDisabledReason} title={bookDisabledReason} onClick={onBook} data-testid="ono-member-request-book">
             {L.book}
             {bookBadge && <span data-testid="ono-btn-badge" style={{ display: 'inline-flex', marginLeft: 'var(--spacing-xs)', lineHeight: 1 }}>{bookBadge}</span>}
           </Button>
@@ -244,7 +246,8 @@ export function OneOnOneRequestRow({
               variant="secondary"
               size="sm"
               pending={busy === 'add'}
-              disabled={!!busy && busy !== 'add'}
+              disabled={(!!busy && busy !== 'add') || !!bookDisabledReason}
+              title={bookDisabledReason}
               onClick={onAdd}
               data-testid="ono-member-request-add"
             >

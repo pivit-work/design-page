@@ -2050,6 +2050,8 @@ export default function MySettingsCanvas({
   onPreferenceRetry,
   preferenceSaveState = 'idle',
   preferenceConsentError = null,
+  /** 선호 동의 카드 바로 아래에 둘 카드 — 1on1 녹음 동의(pivit-work PW-4300). */
+  preferenceAfterConsent = null,
   onSavePreference,
   onWithdrawPreference,
   preferenceWithdrawing = false,
@@ -2935,6 +2937,7 @@ export default function MySettingsCanvas({
               onRetry={onPreferenceRetry}
               saveState={preferenceSaveState}
               consentError={preferenceConsentError}
+              afterConsent={preferenceAfterConsent}
               onSave={onSavePreference}
               onWithdraw={onWithdrawPreference}
               withdrawing={preferenceWithdrawing}
