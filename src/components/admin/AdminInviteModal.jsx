@@ -222,7 +222,7 @@ const DEFAULT_LABELS = {
   adminConfirmOk: '어드민으로 초대',
   // 직접 입력 탭의 어드민 확인 — 이메일을 다시 볼지, 초대를 함께 보낼지 고른다(§6-1 · pivit-work PW-4293). CSV 탭은 위 문구 그대로
   directAdminConfirmTitle: '구성원이 아닌 이메일입니다',
-  directAdminConfirmBody: '{names}은 아직 구성원이 아닙니다.\n이메일을 다시 검토해 주세요. 맞는 이메일이면 구성원 초대를 함께 보냅니다.\n가입 즉시 다음을 할 수 있습니다.',
+  directAdminConfirmBody: '{names}은(는) 아직 구성원이 아닙니다.\n이메일을 다시 검토해 주세요. 맞는 이메일이면 구성원 초대를 함께 보냅니다.\n가입 즉시 다음을 할 수 있습니다.',
   directAdminConfirmReview: '이메일 다시 검토',
   directAdminConfirmOk: '구성원 초대 함께 보내기',
   // 닫기 확인(§6-2)
