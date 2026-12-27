@@ -111,6 +111,9 @@ const DEFAULT_DRAFT_LABELS = {
   leftCount: (n) => `직접 쓸 칸 ${n}`,
   markUnconfirmed: 'AI 초안',
   confirm: '확인',
+  // 글 칸 맨 아래 [전체 확인] 과 그 왼쪽 글 (기획 작성 화면 정책 §5-A.1 · pivit-work PW-4301)
+  confirmAll: '전체 확인',
+  unconfirmedLeft: (n) => `확인하지 않은 AI 초안 ${n}칸`,
   markConfirmed: '확인함',
   blocked: (n, names) => `확인하지 않은 AI 초안 ${n}칸: ${names}`,
   // 노란 칸이 남은 채 닫으려 할 때 묻는 확인 창 (기획서 작성 화면 정책 §5-A.3 · pivit-work PW-2734)
@@ -392,6 +395,11 @@ function SnippetTextField({ readOnly, value, className, ariaLabel, listContinue 
 //     [writePastLabel + 자물쇠], 아래 바에 [writeTodayLabel]. 자물쇠 버튼은 onLocked 만 부른다(업셀 안내는 호스트).
 //     안 주면 지금과 같다.
 //
+// 확인할 수 없는 날짜에 남은 AI 초안 읽기 (pivit-work PW-4301 · 정책서 §10-B.3 · §7-B.4) — optional:
+//   draftReadNotice?: string[]   readOnly 와 함께 주면 날짜 줄 바로 아래에 회색 안내를 한 줄씩 그리고, 쓴 칸만 보인다
+//     (빈 칸 · 진행 바 없음 — lockedPast 의 읽기 전용 창과 같다). 확인 전 칸(initialAiMarks)은 바탕과 표식만 있고
+//     [확인] · [전체 확인] 이 없으며, 닫을 때 묻지 않는다. lockedPast 를 함께 주지 않으면 아래 바도 없다.
+//
 // 새로 쓸 수 없는 날짜 (PW-1421 · §7-B.4):
 //   closedNotice?: string   주면 머리 날짜(와 ‹ ›) 아래에 이 안내 한 줄만 그린다 —
 //                           입력 칸·초안·초기화·자동저장 표시를 그리지 않는다.
@@ -438,6 +446,7 @@ export default function SnippetModal({
   dateNavLabels,
   closedNotice,
   lockedPast,
+  draftReadNotice,
   aiUsageNotice,
   earlierText,
   labels,
@@ -472,7 +481,7 @@ export default function SnippetModal({
         })();
   const effectiveSaveStatus = saveStatus ?? (savedAt == null ? 'idle' : 'saved');
   // 요금제로 막힌 지난 스니핏 읽기 창 — 쓴 칸만 그린다(pivit-work PW-3260).
-  const compactRead = readOnly && !!lockedPast;
+  const compactRead = readOnly && (!!lockedPast || !!draftReadNotice?.length);
   const shows = (key) => {
     if (!compactRead) return true;
     if (key === 'summary') return summary.trim() !== '';
@@ -672,13 +681,18 @@ export default function SnippetModal({
   );
 
   const confirmMark = (key) => setAiMarks((prev) => ({ ...prev, [key]: 'confirmed' }));
+  // [전체 확인] — 그때 확인 전인 칸만 한 번에 바꾼다. 표식이 한 번에 바뀌므로 호스트 저장도 한 번이다(PW-4301).
+  const confirmAllMarks = () =>
+    setAiMarks((prev) =>
+      Object.fromEntries(Object.entries(prev).map(([k, m]) => [k, m === 'unconfirmed' ? 'confirmed' : m])),
+    );
 
   // 노란(확인 안 한) 칸이 남은 채 닫으려 하면(✕·Esc·바깥 누르기) 바로 닫지 않고 확인 창을 띄운다
   // (pivit-work PW-2734 David 결정 2026-11-12 · 종전 PW-1154 «닫지 않는다»). [닫기] 만 글을 버린다 —
   // 호스트는 노란 칸의 글을 저장하지 않으므로 닫으면 그 AI 글은 남지 않는다.
   const [closeAsk, setCloseAsk] = useState(false);
   const requestClose = () => {
-    if (unconfirmedKeys.length > 0) {
+    if (!readOnly && unconfirmedKeys.length > 0) {
       setCloseAsk(true);
       return;
     }
@@ -721,6 +735,7 @@ export default function SnippetModal({
     return (
       <span className="tl-snippet-draft-mark is-unconfirmed">
         {L.markUnconfirmed}
+        {!readOnly && (
         <button
           type="button"
           className="tl-snippet-draft-confirm"
@@ -729,6 +744,7 @@ export default function SnippetModal({
         >
           {L.confirm}
         </button>
+        )}
       </span>
     );
   };
@@ -998,6 +1014,14 @@ export default function SnippetModal({
           ) : (
           <>
 
+          {readOnly && draftReadNotice?.length > 0 && (
+            <div role="note" data-testid="tl-snippet-draft-read-notice">
+              {draftReadNotice.map((line) => (
+                <p key={line} className="tl-snippet-closed-notice">{line}</p>
+              ))}
+            </div>
+          )}
+
           {/* 작성 창 맨 위 물음 한 줄 (pivit-work PW-3947 1차 · 기획 작성 화면 정책 §2-3) — 글자만, 입력 칸·버튼 없음.
               쓸 수 있는 창이면 활동 초안 띠가 없어도 보인다. 읽기 전용(지난 날짜·남의 스니핏)·소급 기간 밖 안내에는 없다. */}
           {!readOnly && <p className="tl-snippet-question">{T.customerQuestion}</p>}
@@ -1240,6 +1264,17 @@ export default function SnippetModal({
                 {renderEarlier(s.key)}
               </div>
             ))}
+
+            {/* [전체 확인] (PW-4301) — 글 칸이 끝나는 맨 아래, 컨디션 위. 확인 전 칸이 남은 동안만.
+                디자이너 원본이 없어 같은 창 값을 쓴다: 버튼 = 칸 [확인], 글 = «직접 써야 할 칸» 줄. */}
+            {!readOnly && unconfirmedKeys.length > 0 && (
+              <div className="tl-snippet-draft-left" data-testid="tl-snippet-confirm-all">
+                <span className="tl-snippet-draft-left-title">{L.unconfirmedLeft(unconfirmedKeys.length)}</span>
+                <Button className="tl-snippet-draft-confirm" onClick={confirmAllMarks}>
+                  {L.confirmAll}
+                </Button>
+              </div>
+            )}
 
             {/* Health Check — 1~10 점수 + 영향 요인 textarea (Figma 16627:58459) */}
             {shows('health') && (
