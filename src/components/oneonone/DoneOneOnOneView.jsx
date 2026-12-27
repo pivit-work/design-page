@@ -114,6 +114,7 @@ const DEFAULT_LABELS = {
   bannerSummaryFailed: '미팅 요약을 만들지 못했습니다.',
   bannerRetry: '다시 시도',
   bannerRetrying: '다시 시도하는 중…',
+  bannerLater: '나중에 처리',
   bannerRetryError: '다시 시도하지 못했습니다.',
   /** 녹음이 없는 회차 — 오지 않을 전사를 기다리게 하지 않는다. */
   /* 녹음은 받아썼는데 유효 발화가 0건인 회차 (PW-627 · policy §6.1 · §11.7.4).
@@ -395,7 +396,25 @@ function ManualEntryPanel({ L, entry }) {
   );
 }
 
-function AnalysisBanner({ state, L, icons, baseUrl, retry, summaryRetry, replay, manualEntry }) {
+// 빨간 띠와, [나중에 처리]로 띠를 닫은 뒤의 요약 자리가 함께 쓴다 (pivit-work PW-4231).
+function RetryButton({ binding, L, className, testid, onClick = binding.onRetry }) {
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      size="sm"
+      className={className}
+      onClick={onClick}
+      // 읽기 전용 회차(§21.7)는 호스트가 `disabled` 로 흐리게 잠근다 (PW-3780).
+      disabled={binding.retrying || binding.disabled}
+      data-testid={testid}
+    >
+      {binding.retrying ? <span className="dp-busy-inline"><Spinner size={12} />{L.bannerRetrying}</span> : L.bannerRetry}
+    </Button>
+  );
+}
+
+function AnalysisBanner({ state, L, icons, baseUrl, retry, summaryRetry, replay, manualEntry, onLater }) {
   if (state === 'ready') {
     return (
       <div className="ono-done-banner is-ok" data-testid="ono-done-banner" data-state={state}>
@@ -416,18 +435,14 @@ function AnalysisBanner({ state, L, icons, baseUrl, retry, summaryRetry, replay,
         <Icon src={icons.alert} size={16} color="currentColor" baseUrl={baseUrl} />
         <span>{summaryStalled ? L.bannerSummaryFailed : L.bannerFailed}</span>
         {binding?.onRetry && (
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            className="ono-done-banner-btn"
-            onClick={binding.onRetry}
-            // 읽기 전용 회차(§21.7)는 호스트가 `disabled` 로 흐리게 잠근다 (PW-3780).
-            disabled={binding.retrying || binding.disabled}
-            data-testid="ono-done-banner-retry"
-          >
-            {binding.retrying ? <span className="dp-busy-inline"><Spinner size={12} />{L.bannerRetrying}</span> : L.bannerRetry}
-          </Button>
+          <span className="ono-done-banner-actions">
+            <RetryButton binding={binding} L={L} className="ono-done-banner-btn" testid="ono-done-banner-retry" />
+            {state === 'failed' && onLater && (
+              <Button type="button" variant="secondary" size="sm" className="ono-done-banner-btn" onClick={onLater} data-testid="ono-done-banner-later">
+                {L.bannerLater}
+              </Button>
+            )}
+          </span>
         )}
         {binding?.error && <span className="ono-done-banner-error">{L.bannerRetryError}</span>}
       </div>
@@ -603,7 +618,7 @@ export function SummaryFigures({ figures, label, testid = 'ono-done-figures' }) 
   );
 }
 
-function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer, skipped, skippedNotice, skippedHint, headerAction, notice, belowNotice, manualEntry }) {
+function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer, skipped, skippedNotice, skippedHint, headerAction, notice, belowNotice, manualEntry, retry }) {
   // 「접기」 (16954:15137) — 접힌 동안도 카드 머리는 남아 다시 펼 수 있다.
   const [open, setOpen] = useState(true);
   const summary = session.aiSummary ?? '';
@@ -633,6 +648,12 @@ function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer, ski
     >
       {L.bannerManualEntry}
     </Button>
+  );
+  const actions = (retry || manualButton) && (
+    <Stack direction="row" gap="md">
+      {retry && <RetryButton binding={retry} L={L} testid="ono-done-summary-retranscribe" />}
+      {manualButton}
+    </Stack>
   );
   const manualPanel = manualEntry?.open && <ManualEntryPanel L={L} entry={manualEntry} />;
   const fold = (
@@ -680,7 +701,7 @@ function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer, ski
                   <span className="ono-mem-hint" data-testid="ono-done-summary-none">{L.summaryPending}</span>
                 )}
                 {skippedNotice}
-                {manualButton && <div>{manualButton}</div>}
+                {actions}
               </Stack>
             </div>
           ) : (
@@ -690,7 +711,7 @@ function SummaryCard({ session, L, icons, baseUrl, pending, recordingPlayer, ski
               ) : (
                 <Stack gap="lg">
                   <span className="ono-mem-hint">{L.summaryPending}</span>
-                  {manualButton && <div>{manualButton}</div>}
+                  {actions}
                 </Stack>
               )}
             </div>
@@ -1868,6 +1889,8 @@ export default function DoneOneOnOneView({
   const L = mergeLabels(DEFAULT_LABELS, labels);
   // 피드백 편집 중인가. 훅이라 이른 반환보다 위에 둔다.
   const [feedbackEditOpen, setFeedbackEditing] = useState(false);
+  // [나중에 처리] — 빨간 띠만 닫고 두 버튼을 요약 자리로 옮긴다. 다시 받아쓰기를 누르면 띠가 돌아온다 (policy §6.2-D R3 · pivit-work PW-4231).
+  const [laterFor, setLaterFor] = useState(null);
   const feedbackEditable = typeof feedbackEdit?.onSave === 'function';
   // 기간이 닫히면(소비처가 feedbackEdit 을 거둠) 열려 있던 편집도 접힌다.
   const feedbackEditing = feedbackEditOpen && feedbackEditable;
@@ -1907,6 +1930,7 @@ export default function DoneOneOnOneView({
       manualEntry?.regenerating && !rawBannerState.startsWith('skipped')
       ? 'summarizing'
       : rawBannerState;
+  const retryInSummary = bannerState === 'failed' && laterFor === session.id && !!transcription?.onRetry;
   const manualInBanner = bannerState === 'skipped' || bannerState === 'skipped-summarizing';
 
   const date = formatDate ? formatDate(heldAtOf(session)) : null;
@@ -1955,7 +1979,7 @@ export default function DoneOneOnOneView({
         </div>
       )}
 
-      <AnalysisBanner
+      {!retryInSummary && <AnalysisBanner
         state={bannerState}
         L={L}
         icons={I}
@@ -1964,7 +1988,8 @@ export default function DoneOneOnOneView({
         summaryRetry={summary}
         replay={replay}
         manualEntry={manualEntry}
-      />
+        onLater={transcription?.disabled ? undefined : () => setLaterFor(session.id)}
+      />}
 
       <StaleSummaryBanner staleSummary={staleSummary} L={L} icons={I} baseUrl={baseUrl} />
 
@@ -1982,6 +2007,7 @@ export default function DoneOneOnOneView({
         notice={summaryTranslate?.notice}
         belowNotice={summary?.belowNotice}
         manualEntry={manualInBanner || manualEntry?.readOnly ? null : manualEntry}
+        retry={retryInSummary ? { ...transcription, onRetry: () => { setLaterFor(null); transcription.onRetry(); } } : null}
       />
 
       <OkrSelfCard rows={okrSelf} L={L} icons={I} baseUrl={baseUrl} />
