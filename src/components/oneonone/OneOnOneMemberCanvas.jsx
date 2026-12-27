@@ -2094,6 +2094,10 @@ function HistoryDetail({ session, manager, avatar, renderAvatar, L, icons, baseU
         <EmptyState title={L.managerPreparing} description={L.historyNotShared} />
       )}
 
+      {/* 말소리 없던 회차 — 결과 탭과 같은 띠 (pivit-work PW-4231 · policy §11.7.4 멤버 열). 끝난 회차는 이 화면으로 열린다.
+          «분석 완료» 띠는 지난 기록에서 새로 알릴 것이 없어 두지 않는다. */}
+      {session.sttStatus === 'skipped' && <MemberAnalysisBanner session={session} L={L} icons={icons} baseUrl={baseUrl} />}
+
       {/* 내 개인 메모 (PW-575 · 2026-10-25) — 결과 탭의 같은 카드를 그대로 옮겼다. 호스트가
           `historyNotes` 를 넘길 때만 선다(매니저가 팀원 화면을 보면 안 넘긴다 — 팀원만의 글이다).
           돌려준 값이 `null` 이면 읽기만, 편집 값이면 [편집](끝난 뒤 30일 · 기획 §12). */}
