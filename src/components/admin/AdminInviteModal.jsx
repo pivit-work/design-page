@@ -314,7 +314,7 @@ function isFilledRow(r) {
  * pivit-work PW-3661 «AI와 함께 설정하기» — 바깥이 넣은 사람(`{ key, name, email, teamId }`)을 직접 입력 사람 카드로 더한다.
  * 빈 카드는 대신하고, 상한(maxRows)을 넘는 사람은 넣지 않는다.
  * 같은 이메일 카드가 이미 있으면 한 사람으로 본다(PW-3956 E4) — 그 카드가 아직 미확인이고 이름이 다르면 나중 이름을 넣고
- * 앞 이름은 이름 칸 아래 `다른 값`(`aiAlt`)으로 남긴다. 확인했거나 손으로 적은 카드는 그대로 둔다.
+ * 앞 이름은 이름 칸 아래 `다른 값`(`aiAlt`)으로 남긴다. 소속이 다르면 같은 식으로 소속 칸 아래(`aiTeamAlt`)에 남긴다. 확인했거나 손으로 적은 카드는 그대로 둔다.
  * 권한은 처음 값 그대로(EMPTY_BULK). 더한 카드는 `ai: 'pending'`(미확인)이다 — 확인하기 전에는 보내지 않는다.
  */
 function mergeAiRows(rows, aiRows, maxRows) {
@@ -328,7 +328,10 @@ function mergeAiRows(rows, aiRows, maxRows) {
       const r = next[at];
       if (r.ai !== 'pending') continue;
       const old = r.name.trim();
-      const team = a.teamId && r.teamIds.length === 0 ? { teamIds: [a.teamId], primaryTeamId: reconcilePrimary([a.teamId], '') } : null;
+      const oldTeam = r.primaryTeamId || r.teamIds[0] || null;
+      const team = a.teamId && a.teamId !== oldTeam
+        ? { teamIds: [a.teamId], primaryTeamId: reconcilePrimary([a.teamId], ''), aiSource: a.source ?? '', aiTeamAlt: oldTeam ? { teamId: oldTeam, source: r.aiSource ?? '' } : (a.teamAlt ?? null) }
+        : null;
       if (!team && (!name || name === old)) continue;
       next[at] = {
         ...r,
@@ -351,6 +354,7 @@ function mergeAiRows(rows, aiRows, maxRows) {
       ai: 'pending',
       aiSource: a.source ?? '',
       aiAlt: a.alt ?? null,
+      aiTeamAlt: a.teamAlt ?? null,
     });
     changed += 1;
   }
@@ -722,7 +726,7 @@ function sendFailureBanner(e, labels) {
 
 /** AI 사람 카드 → 바깥(`ai.onLeft` · `ai.onHeld`)에 돌려줄 사람 */
 const aiPersonOf = (r) => ({
-  name: r.name, email: r.email, teamId: r.primaryTeamId || r.teamIds[0] || null, source: r.aiSource ?? '', alt: r.aiAlt ?? null,
+  name: r.name, email: r.email, teamId: r.primaryTeamId || r.teamIds[0] || null, source: r.aiSource ?? '', alt: r.aiAlt ?? null, teamAlt: r.aiTeamAlt ?? null,
 });
 
 export default function AdminInviteModal({
@@ -1048,6 +1052,10 @@ export default function AdminInviteModal({
   const aiSwapName = (key) => setRows((rs) => rs.map((r) => (r.key === key && r.aiAlt
     ? { ...r, name: r.aiAlt.name, aiSource: r.aiAlt.source, aiAlt: { name: r.name, source: r.aiSource ?? '' } }
     : r)));
+  const aiSwapTeam = (key) => setRows((rs) => rs.map((r) => (r.key === key && r.aiTeamAlt
+    ? { ...r, teamIds: [r.aiTeamAlt.teamId], primaryTeamId: reconcilePrimary([r.aiTeamAlt.teamId], ''), aiSource: r.aiTeamAlt.source, aiTeamAlt: { teamId: r.primaryTeamId || r.teamIds[0], source: r.aiSource ?? '' } }
+    : r)));
+  const teamNameOf = (id) => orgUnits.find((u) => u.id === id)?.name;
   const aiConfirmAll = () => setRows((rs) => rs.map((r) => (r.ai === 'pending' ? { ...r, ai: 'done' } : r)));
 
   useEffect(() => () => { if (undoTimer.current) clearTimeout(undoTimer.current); }, []);
@@ -2148,6 +2156,20 @@ export default function AdminInviteModal({
                     onLeader={(id) => toggleLeader(r, id)}
                     teamHeads={teamHeads}
                   />
+                  {r.ai === 'pending' && r.aiTeamAlt && teamNameOf(r.aiTeamAlt.teamId) && ai?.labels?.alt && (
+                    <span className="admin-inv-hint">
+                      <Button
+                        className="admin-kit-link is-shrink"
+                        disabled={sending}
+                        onClick={() => aiSwapTeam(r.key)}
+                        data-testid="admin-invite-ai-team-alt"
+                      >
+                        <span style={{ display: 'block', textAlign: 'left', textDecoration: 'underline', overflowWrap: 'anywhere' }}>
+                          {fmt(ai.labels.alt, { name: teamNameOf(r.aiTeamAlt.teamId), source: r.aiTeamAlt.source })}
+                        </span>
+                      </Button>
+                    </span>
+                  )}
                   {r.primaryNote && <p className="admin-inv-hint" role="status">{r.primaryNote}</p>}
                 </div>
 
