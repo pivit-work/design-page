@@ -3036,6 +3036,12 @@ export default function MySettingsCanvas({
                   <p className="msc-intg-desc" data-testid="company-integrations-notice">
                     {labels.integrations.companyNotice}
                   </p>
+                  {/* 연동 기록이 조직장 리포트에도 담기는 회사만 앱이 넘긴다 (pivit-work PW-4273) */}
+                  {labels.integrations.companyReportNotice && (
+                    <p className="msc-intg-desc" data-testid="company-integrations-report-notice">
+                      {labels.integrations.companyReportNotice}
+                    </p>
+                  )}
                 </Card>
               )}
               <Banner testId="integrations-banner">{labels.integrations.banner}</Banner>
