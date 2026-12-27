@@ -709,18 +709,20 @@ function MemberCard({ member, tone, icons, baseUrl, onAction, onCardClick, rende
         {member.recordingConsent && (
           <>
             <p className="ono-member-consent-line" data-testid="ono-member-consent-line">{member.recordingConsent.line}</p>
-            <button
-              type="button"
-              className="ono-member-schedule-change"
-              disabled={member.recordingConsent.requested || !member.recordingConsent.onRequest}
-              onClick={(e) => {
-                e.stopPropagation();
-                member.recordingConsent.onRequest?.();
-              }}
-              data-testid="ono-member-consent-request"
-            >
-              {member.recordingConsent.requestLabel}
-            </button>
+            {member.recordingConsent.requestLabel && (
+              <button
+                type="button"
+                className="ono-member-schedule-change"
+                disabled={member.recordingConsent.requested || !member.recordingConsent.onRequest}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  member.recordingConsent.onRequest?.();
+                }}
+                data-testid="ono-member-consent-request"
+              >
+                {member.recordingConsent.requestLabel}
+              </button>
+            )}
           </>
         )}
         {!member.recordingConsent && member.schedule && member.schedule.changeable !== undefined && (
