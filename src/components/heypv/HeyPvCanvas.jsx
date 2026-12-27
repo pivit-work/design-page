@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import Button from '../shared/Button.jsx';
 import { FieldError } from '../shared/FormField.jsx';
+import SegmentedControl from '../shared/SegmentedControl.jsx';
 import Skeleton from '../shared/Skeleton.jsx';
 import { HeyPvBackGlyph, KeyboardGlyph, MicGlyph } from '../shared/lineIcons.jsx';
 import HeyPvChat from './HeyPvChat.jsx';
@@ -47,7 +48,6 @@ const HEY_PV_DEFAULT_LABELS = {
   hint: '누르고 말씀하십시오',
   typeInstead: '글자로',
   modeShort: '짧게 말하기',
-  comingSoon: '곧 열립니다. 지금은 묻고 답하기와 설정만 쓸 수 있습니다.',
   swipeToShortcuts: '옆으로 밀면 단축 화면 ›',
   poweredBy: 'Powered by',
   palbit: 'PALBIT',
@@ -97,7 +97,7 @@ function Locked({ testId, title, sub, actionLabel, onAction, pending = false, se
   );
 }
 
-function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon, onOpenSettings, onSpeak, onOpenType, onOpenShortcuts, firstLookNote, offlineNote, textSize }) {
+function Home({ labels, companyName, logoSrc, greeting, modeLabel, onOpenSettings, onSpeak, onOpenType, onOpenShortcuts, firstLookNote, offlineNote, textSize }) {
   return (
     <>
       <header className="hpv-bar">
@@ -135,9 +135,8 @@ function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon
             {labels.typeInstead}
           </Button>
           <i aria-hidden="true" />
-          <Button variant="ghost" onClick={onComingSoon}>{labels.modeShort}</Button>
+          <Button variant="ghost" data-testid="heypv-home-mode" onClick={onOpenSettings}>{modeLabel || labels.modeShort}</Button>
         </div>
-        {comingSoon && <p role="status" data-testid="heypv-coming-soon" className="hpv-sub hpv-soon">{labels.comingSoon}</p>}
       </main>
 
       <footer className="hpv-foot">
@@ -159,7 +158,7 @@ function Home({ labels, companyName, logoSrc, greeting, comingSoon, onComingSoon
   );
 }
 
-function Settings({ labels, userRow, priceRow, priceSub, viewLog, onCloseSettings, onRetrySettings, textSize }) {
+function Settings({ labels, userRow, priceRow, priceSub, viewLog, onCloseSettings, onRetrySettings, textSize, answerMode }) {
   const bodyRef = useRef(null);
   useKeepReadingSpot(bodyRef);
   return (
@@ -184,6 +183,16 @@ function Settings({ labels, userRow, priceRow, priceSub, viewLog, onCloseSetting
               <h2>{textSize.labels?.title}</h2>
               <HeyPvTextSizeOptions value={textSize.value} labels={textSize.labels} onPick={textSize.onPick} />
               <p className="hpv-sub hpv-say">{textSize.labels?.say}</p>
+            </section>
+          )}
+          {answerMode && (
+            <section data-testid="heypv-settings-answer-mode" className="hpv-sec">
+              <h2>{answerMode.title}</h2>
+              <div className="hpv-mode">
+                <SegmentedControl block equal size="lg" ariaLabel={answerMode.title} value={answerMode.value} items={answerMode.items} onChange={answerMode.onPick} />
+              </div>
+              {answerMode.error && <FieldError data-testid="heypv-answer-mode-error">{answerMode.error}</FieldError>}
+              <p className="hpv-sub hpv-say">{answerMode.say}</p>
             </section>
           )}
           <section className="hpv-sec">
@@ -229,8 +238,6 @@ export default function HeyPvCanvas({
   priceRow = 'Hey, PV · Pro 계약에 포함',
   priceSub = '값과 기간은 계약서를 따릅니다',
   viewLog = null,
-  comingSoon = false,
-  onComingSoon = () => {},
   onOpenSettings = () => {},
   onCloseSettings = () => {},
   onRetrySettings = () => {},
@@ -251,12 +258,15 @@ export default function HeyPvCanvas({
   gesture = {},
   // 글자 크기(PW-4257) — { value, open, labels, onOpen, onClose, onPick } · 넘기면 «가가»와 설정 첫 섹션이 생긴다
   textSize = null,
+  // 대답 방식(PW-4282 · settings.policy §2 · 시연판 `.segm`) — { value, items: [{ value, label }], title, say, error, onPick } · 넘기면 설정에 섹션이 생기고 첫 화면 · 대화의 버튼 이름이 고른 값이 된다
+  answerMode = null,
   // 대화에서 설정을 열면 대화를 그대로 두고 그 위에 겹친다 — 넘겨 둔 자리 · 적던 글이 남게
   chatUnderSettings = false,
   // 누를 때 짧은 딸깍 소리(home.policy §5 · PW-4075) — 소리를 내는 것은 앱이 한다
   onPress = null,
 }) {
   const labels = { ...HEY_PV_DEFAULT_LABELS, ...labelsIn };
+  const modeLabel = answerMode?.items.find((m) => m.value === answerMode.value)?.label;
   return (
     <div
       data-testid="heypv-app"
@@ -296,8 +306,7 @@ export default function HeyPvCanvas({
           companyName={companyName}
           logoSrc={logoSrc}
           greeting={greeting}
-          comingSoon={comingSoon}
-          onComingSoon={onComingSoon}
+          modeLabel={modeLabel}
           onOpenSettings={onOpenSettings}
           onSpeak={onSpeak}
           onOpenType={onOpenType}
@@ -309,17 +318,10 @@ export default function HeyPvCanvas({
       )}
       {view === 'home' && shortcuts && <HeyPvShortcuts {...shortcuts} />}
       {(view === 'chat' || (view === 'settings' && chatUnderSettings)) && (
-        <>
-          <HeyPvChat {...chat} covered={view === 'settings'} textSize={textSize} onOpenSettings={onOpenSettings} settingsLabel={labels.settings} />
-          {comingSoon && (
-            <p role="status" data-testid="heypv-coming-soon" className="hpv-sub hpv-note">
-              {labels.comingSoon}
-            </p>
-          )}
-        </>
+        <HeyPvChat {...chat} covered={view === 'settings'} textSize={textSize} modeLabel={modeLabel} onOpenSettings={onOpenSettings} settingsLabel={labels.settings} />
       )}
       {view === 'settings' && (
-        <Settings labels={labels} userRow={userRow} priceRow={priceRow} priceSub={priceSub} viewLog={viewLog} onCloseSettings={onCloseSettings} onRetrySettings={onRetrySettings} textSize={textSize} />
+        <Settings labels={labels} userRow={userRow} priceRow={priceRow} priceSub={priceSub} viewLog={viewLog} onCloseSettings={onCloseSettings} onRetrySettings={onRetrySettings} textSize={textSize} answerMode={answerMode} />
       )}
       {textSize?.open && <HeyPvTextSizeSheet value={textSize.value} labels={textSize.labels} onPick={textSize.onPick} onClose={textSize.onClose} />}
     </div>

@@ -218,7 +218,7 @@ function Turn({ turn, labels, onFollowUp, onPick, onRetry, onReveal, onRowPress,
         </div>
       ) : a ? (
         <>
-          <p data-testid="heypv-lead" className="hpv-lead">{a.lead}</p>
+          {a.lead && <p data-testid="heypv-lead" className="hpv-lead">{a.lead}</p>}
           {a.choices && a.choices.length > 0 && (
             <div data-testid="heypv-choices" className="hpv-buttons is-choices">
               {a.choices.map((c) => (
@@ -283,7 +283,6 @@ export default function HeyPvChat({
   onFollowUp = () => {},
   onPick = () => {},
   onRetry = () => {},
-  onMode = () => {},
   onReveal = () => {},
   onRowPress = () => {},
   onVerify = () => {},
@@ -394,7 +393,7 @@ export default function HeyPvChat({
             <MicGlyph size={24} strokeWidth={2.2} />
           </Button>
           <span>
-            <Button variant="ghost" onClick={onMode}>{modeLabel || labels.mode}</Button>
+            <Button variant="ghost" data-testid="heypv-chat-mode" onClick={onOpenSettings}>{modeLabel || labels.mode}</Button>
           </span>
         </div>
       </footer>

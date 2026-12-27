@@ -110,7 +110,6 @@
 .hpv-home-row { display: flex; align-items: center; margin-top: var(--spacing-sm); }
 .hpv-home-row > i { width: 1px; height: 16px; background: var(--border-primary); }
 .hpv .hpv-home-row .dp-btn { min-height: 44px; padding: 0 var(--spacing-xl); background: transparent; font-weight: 400; }
-.hpv .hpv-soon { margin-top: var(--spacing-lg); }
 .hpv-foot { flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--spacing-xs); padding: var(--spacing-md) var(--hpv-side) calc(var(--spacing-xl) + env(safe-area-inset-bottom, 0px)); }
 .hpv-dots { display: flex; gap: var(--spacing-sm); }
 .hpv-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--border-primary); }
@@ -278,6 +277,7 @@
 .hpv-size.is-checked { border-color: var(--bg-brand-solid); background: var(--bg-brand-primary); box-shadow: inset 0 0 0 1px var(--bg-brand-solid); }
 .hpv-size:has(input:focus-visible) { outline: 2px solid var(--fg-brand-primary); outline-offset: 2px; }
 .hpv-size.is-checked i { border-color: var(--bg-brand-solid); background: var(--bg-brand-solid); color: var(--fg-primary); }
+.hpv-mode { margin: var(--spacing-md) 0; }
 .hpv .hpv-say { color: var(--hpv-brand-deep); }
 .hpv .hpv-undo { min-height: 44px; padding: 0; background: transparent; color: var(--hpv-brand-deep); text-decoration: underline; text-underline-offset: 3px; }
 
