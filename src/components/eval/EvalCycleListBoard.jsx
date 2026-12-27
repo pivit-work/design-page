@@ -75,6 +75,8 @@ export default function EvalCycleListBoard({
   staleOpen = false,
   onToggleStale,
   labels: L,
+  /** 앱이 지은 이름 «제목 없는 사이클 (12/27)»을 보이는 글자만 바꾼다(pivit-work PW-3930). 안 주면 글자 그대로. */
+  displayText = (_kind, text) => text,
   /** 사이클 상태 이름 — 부르는 쪽 판정(statusLabel)을 그대로 쓴다. `(cycle) => string`. */
   statusLabelOf,
   /** 초안 카드 아래 줄 — «3/6단계 · 2026-08-23(일) 18:20 저장 · 김지원». `(cycle) => string | null`. */
@@ -185,7 +187,7 @@ export default function EvalCycleListBoard({
                 <RosterTable.Row key={c.id} data-testid="evc-cycle-card">
                   <RosterTable.Cell>
                     <span className="evcb-cell2">
-                      <span className="evcb-cell2-main">{c.name}</span>
+                      <span className="evcb-cell2-main">{displayText('evalCycleName', c.name)}</span>
                       <span className="evcb-cell2-sub">
                         {L.period}: {dotDate(c.startDate)} ~ {dotDate(c.endDate)}
                         {members !== null && <> · {fill(L.members, { count: members })}</>}
@@ -299,7 +301,7 @@ export default function EvalCycleListBoard({
             return (
               <section className="evcb-panel" key={c.id} data-testid="evc-board-stage-panel">
                 <div className="evcb-panel-head">
-                  <h3 className="evcb-panel-title is-ellipsis">{c.name}</h3>
+                  <h3 className="evcb-panel-title is-ellipsis">{displayText('evalCycleName', c.name)}</h3>
                   {canEdit && (
                     <span className="evcb-panel-tools">
                       <Tooltip content={L.editScheduleTip}>

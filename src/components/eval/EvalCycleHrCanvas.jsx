@@ -1600,7 +1600,7 @@ function isStaleDraft(cycle, now = Date.now()) {
   return Number.isFinite(t) && now - t >= STALE_DRAFT_MS;
 }
 
-function CycleCard({ cycle, labels: L, onManage, onOpen, onAdvance, advancing = false, onViewResults, onHold, onResume, resuming = false, onEditSchedule, onResumeDraft, onDeleteDraft, onOpenStage, readOnly = false, draftManageHidden = false }) {
+function CycleCard({ cycle, labels: L, displayText = (_kind, text) => text, onManage, onOpen, onAdvance, advancing = false, onViewResults, onHold, onResume, resuming = false, onEditSchedule, onResumeDraft, onDeleteDraft, onOpenStage, readOnly = false, draftManageHidden = false }) {
   // 요금제를 내려 평가가 읽기 전용이면 바꾸는 버튼(재개 · 이어 쓰기 · 초안 삭제 · 오픈 · 일시 중단 · 다음 단계)을 그리지 않는다 — 보기 · 결과 · 관리는 남는다
   // (pivit-work PW-3260 · spec-billing §6.3.8 ①). 접근 권한 «보기» 단계(pivit-work PW-3286)도 같은 readOnly 로 들어오고,
   // 그때는 준비 중 사이클의 [관리](설정 고치기 창)까지 숨긴다(draftManageHidden).
@@ -1635,7 +1635,7 @@ function CycleCard({ cycle, labels: L, onManage, onOpen, onAdvance, advancing = 
     <section className="evc-card evc-cycle-card" data-testid="evc-cycle-card">
       <div className="evc-card-top">
         <div className="evc-card-head">
-          <h3 className="evc-card-name">{cycle.name}</h3>
+          <h3 className="evc-card-name">{displayText('evalCycleName', cycle.name)}</h3>
           {/* PW-440 — 작성 중 초안과 «준비 중»(6단계를 다 통과해 만들어 둔) 사이클은 같은
               `draft` 상태를 쓴다. 배지까지 같은 글자면 목록에서 둘을 가릴 수 없다 —
               카드 전체에서 가장 먼저 읽히는 자리라 여기서 갈라 준다. */}
@@ -2639,7 +2639,7 @@ export default function EvalCycleHrCanvas({
   const [listLimit, setListLimit] = useState(CYCLE_LIST_PAGE);
   const query = listQuery.trim().toLowerCase();
   const tabCycles = (listTab === 'all' ? cycles : cycles.filter((c) => cycleListTab(c.status) === listTab))
-    .filter((c) => !query || (c.name ?? '').toLowerCase().includes(query));
+    .filter((c) => !query || [c.name, displayText?.('evalCycleName', c.name)].some((n) => String(n ?? '').toLowerCase().includes(query)));
   // 렌더마다 시계를 읽지 않는다(react-hooks/purity) — 그린 때의 시각 하나를 쓴다.
   const nowMs = now == null ? mountNowMs : new Date(now).getTime();
   const staleDrafts = tabCycles.filter((c) => isStaleDraft(c, nowMs));
@@ -2726,6 +2726,7 @@ export default function EvalCycleHrCanvas({
         <LoadingState className="evc-loading">…</LoadingState>
       ) : board ? (
         <EvalCycleListBoard
+          displayText={displayText}
           cycles={cycles.filter((c) => !isStaleDraft(c, nowMs))}
           staleCycles={cycles.filter((c) => isStaleDraft(c, nowMs))}
           staleOpen={showStaleDrafts}
@@ -2817,6 +2818,7 @@ export default function EvalCycleHrCanvas({
           )}
           {freshCycles.map((cycle) => (
             <CycleCard
+              displayText={displayText}
               key={cycle.id}
               cycle={cycle}
               labels={L}
@@ -2861,6 +2863,7 @@ export default function EvalCycleHrCanvas({
           {showStaleDrafts &&
             staleDrafts.map((cycle) => (
               <CycleCard
+                displayText={displayText}
                 key={cycle.id}
                 cycle={cycle}
                 labels={L}
