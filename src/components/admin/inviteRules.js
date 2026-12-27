@@ -22,6 +22,7 @@ export const FAIL_LABEL_KEY = {
   REHIRE_HIRE_DATE_REQUIRED: 'failRehireHireDate', // PW-1355 — 재입사 초대에 새 입사일이 없다
   HIRE_DATE_AFTER_TERMINATION: 'failHireAfterTermination', // pivit-work PW-3311 — 입사일이 퇴사일보다 뒤
   TERMINATION_DATE_BEFORE_HIRE: 'failTerminationBeforeHire', // pivit-work PW-3311 — 퇴사일이 입사일보다 앞
+  RESIGNATION_DATE_TOO_OLD_ENTRY: 'failResignationTooOld', // pivit-work PW-4209 — 퇴사일이 3년보다 전
   PENDING_INVITE_EXISTS: 'failPendingExists',
   SEAT_LIMIT_EXCEEDED: 'failSeatLimit',
   PRIMARY_TEAM_REQUIRED: 'failPrimaryTeam',

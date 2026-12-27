@@ -8159,8 +8159,10 @@ function EmployeesEditPanel({
       /* 휴직이 되는 저장의 날짜가 먼저 쓰였는데 뒤(소속 · 구성원 저장)가 막히면 — 상태는 그대로인데 지난 휴직 값만 빈 칸으로 지워진 채 남는다.
          휴직 세 칸을 저장 전 값으로 되돌려 둔다(admin-spec §3.2.1 «PW-3236» ② «휴직이 아닌 상태로 저장해도 지난 휴직의 값은 지워지지 않는다») */
       let leaveWritten = false;
-      const undoLeaveWrite = async () => {
-        if (!leaveWritten || !onSaveIdentity) return;
+      /* [발령]의 날짜(계약 종료일 등)도 같다 — 소속 · 직책이 거절되면 날짜만 바뀐 채 남지 않게 되돌린다. 발령이 저장된 뒤에는 되돌리지 않는다 (pivit-work PW-4209) */
+      let apptDatesWritten = false;
+      const undoDatesWrite = async () => {
+        if (!(leaveWritten || apptDatesWritten) || !onSaveIdentity) return;
         /* 먼저 보낸 칸 전부를 저장 전 값으로 — 칸이 같아야 앱이 같은 [저장하기]로 알아보고 받은 변경 사유를 싣는다(사유 창이 또 뜨지 않게) */
         const back = Object.fromEntries(Object.keys(identityPatch).map((f) => [f, identity?.[f] || null]));
         try {
@@ -8175,6 +8177,7 @@ function EmployeesEditPanel({
           await onSaveIdentity(member.id, identityPatch);
           wroteOnce();
           leaveWritten = becomingLeave && LEAVE_FIELDS.some((f) => f in identityPatch);
+          apptDatesWritten = Boolean(appointmentPayload);
         } catch (e) {
           // 앱이 이미 알린 실패(이용 정지 등)는 날짜 옆 글을 겹쳐 쓰지 않는다(PW-2907).
           showDateFailure(e);
@@ -8192,8 +8195,9 @@ function EmployeesEditPanel({
         try {
           await onChangeAffiliations(member.id, pendingAffil, appointmentPayload);
           wroteOnce();
+          apptDatesWritten = false;
         } catch (e) {
-          await undoLeaveWrite();
+          await undoDatesWrite();
           setSaveError(panelErrorOf(e));
           return;
         }
@@ -8206,7 +8210,7 @@ function EmployeesEditPanel({
           else await onSave([patch]);
           wroteOnce();
         } catch (e) {
-          await undoLeaveWrite();
+          await undoDatesWrite();
           /* 호출부가 확인 창에서 [닫기]를 받으면 되돌릴 칸을 알려 준다(PW-1336 퇴사 취소 —
              닫으면 재직 상태가 «퇴사» 그대로 보여야 한다). */
           /* 경고 창 [재입사로 진행] — 바꾼 값은 저장하지 않고 패널을 닫은 뒤 초대 창 재입사 모드를 연다 (pivit-work PW-2576 · 퇴사 정책 §5-L ① · E98) */
