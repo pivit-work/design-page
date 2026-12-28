@@ -709,7 +709,7 @@ export default function EvalCyclePeerConfirmCanvas({
                 <TitleTip texts={[L.titleTip, L.feedbackOnlyNotice]} />
               </span>
             </h1>
-            {headNote}
+            {headNote && <div style={{ marginTop: 'var(--spacing-xs)' }}>{headNote}</div>}
             {L.subtitle && <p className="evc-summary" data-testid="evp-subtitle">{L.subtitle}</p>}
           </div>
         </Stack>
