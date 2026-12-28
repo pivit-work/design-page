@@ -3664,6 +3664,8 @@ export default function EvalCycleSummaryCanvas({
   compensationAccess = null,
   /** 권한 창 목록을 못 받아 왔다 — 「불러오는 중」에 멈추지 않고 실패를 알린다. */
   compensationAccessError = false,
+  /** 보상·연봉 열람 권한 창의 후보를 서버에서 찾고 나눠 받을 때 — { query, onQueryChange(글), listed, ...PagedListEnd 의 search }. */
+  compensationAccessSearch = null,
   /**
    * PW-520 표시 항목 — 고칠 수 있는가(인사담당자)와 저장. 저장은 `(display) => Promise`,
    * display = `{ columns, sections }` 선택 키 전부. 보는 값은 `calibTable.display` 가 준다.
@@ -3994,6 +3996,10 @@ export default function EvalCycleSummaryCanvas({
   const [displayDraft, setDisplayDraft] = useState(null);
   const [displaySaving, setDisplaySaving] = useState(false);
   const [displaySaveError, setDisplaySaveError] = useState('');
+  const onCompQueryChange = compensationAccessSearch?.onQueryChange;
+  useEffect(() => {
+    onCompQueryChange?.(compSearch);
+  }, [compSearch, onCompQueryChange]);
   const openCompAccess = () => {
     setShowCompAccess(true);
     setCompDraft(null);
@@ -9271,9 +9277,18 @@ export default function EvalCycleSummaryCanvas({
                 const outside = people.filter(
                   (p) => !p.inPool && checked.includes(p.id),
                 );
-                const shown = q
-                  ? inPool.filter((p) => (p.name ?? '').toLowerCase().includes(q))
-                  : inPool;
+                const pool = compensationAccessSearch ? compensationAccessSearch.listed : inPool;
+                const searchBehind =
+                  !!compensationAccessSearch && compensationAccessSearch.query !== compSearch.trim();
+                const shown =
+                  q && (!compensationAccessSearch || searchBehind)
+                    ? pool.filter((p) => (p.name ?? '').toLowerCase().includes(q))
+                    : pool;
+                const listEnd = compensationAccessSearch && {
+                  ...compensationAccessSearch,
+                  loading: compensationAccessSearch.loading || searchBehind,
+                };
+                const openEnded = !!listEnd && (listEnd.loading || listEnd.loadError || listEnd.hasMore);
                 const toggle = (id) =>
                   setCompDraft(
                     checked.includes(id)
@@ -9342,11 +9357,12 @@ export default function EvalCycleSummaryCanvas({
                         data-testid="evs-cw-comp-access-search"
                       />
                       <div className="evs-cw-create-candidates">
-                        {shown.length === 0 ? (
+                        {shown.length === 0 && !openEnded ? (
                           <div className="evs-cw-create-muted">{L.cwCompAccessSearchEmpty}</div>
                         ) : (
                           shown.map((p) => row(p, false))
                         )}
+                        {openEnded && <PagedListEnd search={listEnd} />}
                         {outside.map((p) => row(p, true))}
                       </div>
                     </div>

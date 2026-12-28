@@ -179,6 +179,11 @@ export default function AdminOkrGrantPanel({
   unitRows = [],
   outsideOptions = [],
   onAddOutside,
+  /** «다른 조직에서 찾기» 후보를 서버에서 찾고 나눠 받을 때 — SearchSelect 의 serverSearch. 안 주면 받은 후보에서 찾는다. */
+  outsideSearch,
+  /** 고른 조직의 사람을 따로 받을 때 — loading 이면 뼈대, failed 면 안내와 [다시 시도](onRetryUnit). 기본 ready. */
+  unitStatus = 'ready',
+  onRetryUnit,
   onToggle,
   onExpiryChange,
   dirty = false,
@@ -274,8 +279,10 @@ export default function AdminOkrGrantPanel({
                 data-testid="okr-grant-unit-select"
               />
             )}
-            {loading ? (
+            {loading || (selectedUnitId && unitStatus === 'loading') ? (
               skeleton
+            ) : selectedUnitId && unitStatus === 'failed' ? (
+              <CardFailed message={L.loadFailed} retryLabel={L.retry} onRetry={onRetryUnit} testId="okr-grant-unit-failed" />
             ) : selectedUnitId ? (
               <>
                 {unitRows.length === 0 ? (
@@ -291,6 +298,7 @@ export default function AdminOkrGrantPanel({
                 <SearchSelect
                   value=""
                   options={outsideOptions}
+                  serverSearch={outsideSearch}
                   onChange={(v) => v && onAddOutside?.(v)}
                   placeholder={L.unit.outside}
                   searchPlaceholder={L.unit.searchPerson}

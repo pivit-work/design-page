@@ -159,6 +159,7 @@ function ManagerCard({ card, L, retryLabel, readOnly = false }) {
  * @param props.createRows 만들기 권한 줄 — 지금 권한이 있는 사람(+ 이번에 켰다 끈 사람).
  * @param props.createOptions «사람 찾기» 후보 — 줄에 없는 사람만 · `subLabel` 은 소속 조직명(§5-8-A «검색 결과 행»).
  *   고르면 켜진 채 목록 끝에 붙는다.
+ * @param props.peopleSearch «사람 찾기» 두 칸의 후보를 서버에서 찾고 나눠 받을 때 — SearchSelect 의 serverSearch. 안 주면 받은 후보에서 찾는다.
  * @param props.squadOptions 스쿼드 고르기 — `{ value, label, subLabel(상태) }`. 비면 «아직 스쿼드가 없습니다».
  * @param props.squadRows 고른 스쿼드의 줄 — 리드 → 배정된 사람 → 배정되지 않은 권한자 순으로 받은 그대로.
  * @param props.assignedCount 고른 스쿼드에 배정된 사람 수 — 0 이면 «이 스쿼드에 배정된 사람이 없습니다».
@@ -171,6 +172,7 @@ export default function AdminSquadGrantPanel({
   createRows = [],
   createOptions = [],
   onAddCreate,
+  peopleSearch,
   squadOptions = [],
   selectedSquadId = null,
   onSelectSquad,
@@ -251,6 +253,7 @@ export default function AdminSquadGrantPanel({
               <SearchSelect
                 value=""
                 options={createOptions}
+                serverSearch={peopleSearch}
                 onChange={(v) => v && onAddCreate?.(v)}
                 placeholder={L.create.find}
                 searchPlaceholder={L.searchPerson}
@@ -298,6 +301,7 @@ export default function AdminSquadGrantPanel({
               <SearchSelect
                 value=""
                 options={squadOutsideOptions}
+                serverSearch={peopleSearch}
                 onChange={(v) => v && onAddSquad?.(v)}
                 placeholder={L.squad.find}
                 searchPlaceholder={L.searchPerson}
