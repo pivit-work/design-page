@@ -127,7 +127,9 @@ export default function ProjectResourceTab({
   const data = resource?.data || null;
   const closed = !!data?.closed;
   const [draft, setDraft] = useState(() => (data ? toDraft(data.rows) : []));
-  const [baseVersion, setBaseVersion] = useState(data?.version ?? null);
+  // 고치기 시작한 판 — 저장 때 이 판을 보내야 그 사이 남이 저장한 것을 서버가 알아챈다.
+  const [base, setBase] = useState({ version: data?.version ?? null, rows: data?.rows || [] });
+  const [staleVersion, setStaleVersion] = useState(null); // 저장했거나 충돌한 판 — 다음에 오는 새 판으로 맞춘다
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [toast, setToast] = useState(null); // { message, tone }
@@ -138,10 +140,16 @@ export default function ProjectResourceTab({
   const [adding, setAdding] = useState(false);
   const timers = useRef([]);
 
-  // 새 판이 오면(저장 뒤 · 다시 불러오기) 고치던 것을 그 판으로 맞춘다 — 그리는 중에 맞춘다(effect 로 미루면 한 번 옛 판이 그려진다).
-  if (data && data.version !== baseVersion) {
+  // 새 판이 오면 그 판으로 맞춘다 — 그리는 중에 맞춘다(effect 로 미루면 한 번 옛 판이 그려진다).
+  // 저장 전 값이 있으면 남이 저장한 새 판이 와도 말없이 지우지 않는다 — [저장] 때 충돌 안내가 뜨고 그때 맞춘다 (PW-3905).
+  // 더는 고칠 수 없으면(완료 등) 저장할 길이 없는 값이라 서버 값으로 되돌린다.
+  const edited = !sameDraft(draft, toDraft(base.rows));
+  const locked = closed || !(data?.squads || []).some((s) => s.canEdit);
+  const settled = !edited || locked || staleVersion === base.version || (data && sameDraft(draft, toDraft(data.rows)));
+  if (data && (data.version !== base.version ? settled : (edited && locked))) {
     setDraft(toDraft(data.rows));
-    setBaseVersion(data.version);
+    setBase({ version: data.version, rows: data.rows });
+    setStaleVersion(null);
     setFlagged([]);
     setRequested({});
   }
@@ -231,8 +239,9 @@ export default function ProjectResourceTab({
     try {
       await onSave(
         draft.map(({ memberId, viaSquadId, planPct, role }) => ({ memberId, viaSquadId, planPct, role })),
-        baseVersion,
+        base.version,
       );
+      setStaleVersion(base.version);
       setSaved(true);
       later(() => setSaved(false), SAVED_MS);
     } catch (err) {
@@ -242,6 +251,7 @@ export default function ProjectResourceTab({
       }
       if (err?.code === 'project_edit_conflict') {
         showToast(L('projectDetail.resource.conflict'), 'error');
+        setStaleVersion(base.version);
         onReload?.();
       } else {
         const text = failureText(err, L('projectDetail.resource.saveFailed'));

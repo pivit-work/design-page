@@ -235,6 +235,7 @@ export default function ProjectDetailCanvas({
   const [formError, setFormError] = useState('');
   const [delAsk, setDelAsk] = useState(null); // { typed, busy, error }
   const [actionError, setActionError] = useState('');
+  const [openedTabs, setOpenedTabs] = useState([]); // 한 번 연 «적는 탭»(리소스 · 결과물)
   const menuRef = useRef(null);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   useDismissLayer(closeMenu, menuRef, MORE_ANCHOR, menuOpen);
@@ -275,6 +276,10 @@ export default function ProjectDetailCanvas({
   const activeTab = pickTab(tab);
   // 본문 탭 — 새 탭을 불러오는 동안은 앞 탭(§9). 머리 딱지도 보이는 본문을 따른다.
   const shownTab = bodyTab ? pickTab(bodyTab) : activeTab;
+  // 적는 탭은 한 번 열면 내리지 않고 숨겨만 둔다 — ⋯ › 수정이 개요로 옮겨도 저장 전 값이 남는다 (pivit-work PW-3905)
+  if ((shownTab === 'resource' || shownTab === 'deliverables') && !openedTabs.includes(shownTab)) {
+    setOpenedTabs([...openedTabs, shownTab]);
+  }
   // 리소스 탭에서 고칠 수 있나 — 서버가 준 자격 스쿼드별 편집 가능(완료 프로젝트면 없음).
   const resourceEditable = !!resource?.data && !resource.data.closed
     && (resource.data.squads || []).some((s) => s.canEdit);
@@ -680,22 +685,26 @@ export default function ProjectDetailCanvas({
           </section>
           </>)}
 
-          {shownTab === 'resource' && (
-            <ProjectResourceTab
-              L={L}
-              project={project}
-              resource={resource}
-              meId={meId}
-              onSave={onSaveResource}
-              onRequestCapacity={onRequestCapacity}
-              onReload={onReloadResource}
-              onOpenMyCapacity={onOpenMyCapacity}
-              onOpenSquads={onOpenSquad ? () => onOpenSquad(null) : undefined}
-            />
+          {openedTabs.includes('resource') && (
+            <div key={`resource-${project.id}`} hidden={shownTab !== 'resource'}>
+              <ProjectResourceTab
+                L={L}
+                project={project}
+                resource={resource}
+                meId={meId}
+                onSave={onSaveResource}
+                onRequestCapacity={onRequestCapacity}
+                onReload={onReloadResource}
+                onOpenMyCapacity={onOpenMyCapacity}
+                onOpenSquads={onOpenSquad ? () => onOpenSquad(null) : undefined}
+              />
+            </div>
           )}
 
-          {shownTab === 'deliverables' && (
-            <ProjectDeliverablesTab L={L} deliverables={deliverables} />
+          {openedTabs.includes('deliverables') && (
+            <div key={`deliverables-${project.id}`} hidden={shownTab !== 'deliverables'}>
+              <ProjectDeliverablesTab L={L} deliverables={deliverables} />
+            </div>
           )}
 
           {shownTab === 'history' && (

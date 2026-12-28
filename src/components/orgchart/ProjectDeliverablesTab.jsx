@@ -180,7 +180,7 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
       <PlusGlyph size={12} /> {t('openGroup')}
     </Button>
   );
-  const newGroupCard = groupForm && !groupForm.id ? <section className="pd-card">{groupFormNode}</section> : null;
+  const newGroupCard = data.canOpenGroup && groupForm && !groupForm.id ? <section className="pd-card">{groupFormNode}</section> : null;
 
   // ── 묶음 지우기 · 건 지우기 ──
   const runDelete = async (id, fn) => {
@@ -466,7 +466,7 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
   // ── 묶음 카드 ──
   const groupCard = (g) => {
     const items = g.items || [];
-    const editing = groupForm && groupForm.id === g.id;
+    const editing = g.canEdit && groupForm && groupForm.id === g.id;
     return (
       <section key={g.id} className="pd-card" data-testid={`project-detail-deliverables-group-${g.id}`}>
         <div className="pd-card-head pd-dlv-head">
