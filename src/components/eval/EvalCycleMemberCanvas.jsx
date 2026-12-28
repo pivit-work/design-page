@@ -118,6 +118,7 @@ const DEFAULT_LABELS = {
   doneBodyNext: '셀프 리뷰가 제출되었습니다. 다음 단계({{next}})가 곧 시작됩니다.',
   doneStepsTitle: '다음 단계',
   doneEdit: '수정',
+  doneClosed: '마감이 지났습니다.',
   donePeerReview: '동료 리뷰 작성하기',
   doneMyEval: '내 평가 현황으로',
   // [PW-1520] §6.2 동료 리뷰 완료 — 남은 동료 리뷰.
@@ -837,6 +838,15 @@ export default function EvalCycleMemberCanvas({
     }
     prevShowsDone.current = showsDone;
   }, [showsDone]);
+  // (pivit-work PW-4205) 쓰는 도중 닫히면 띠가 창 맨 위에 생겨 아래에서 [제출하기]를 누른 사람에게 안 보인다 — 그 자리로 올린다
+  const closedRef = useRef(null);
+  const prevClosed = useRef(closed);
+  useEffect(() => {
+    if (closed && !prevClosed.current) {
+      closedRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    }
+    prevClosed.current = closed;
+  }, [closed]);
   /** 전체 AI 초안을 한 번 만들었다 — 카드 단추가 「초안 생성 완료」가 된다(§4.3). */
   const [draftDoneAll, setDraftDoneAll] = useState(false);
 
@@ -1350,6 +1360,7 @@ export default function EvalCycleMemberCanvas({
                   max={100}
                   className="evm-kr-input"
                   value={krState[kr.id]?.percent ?? ''}
+                  disabled={readOnly}
                   onChange={(e) => {
                     setKrSaved(false);
                     setKrField(kr.id, { percent: e.target.value });
@@ -1368,6 +1379,7 @@ export default function EvalCycleMemberCanvas({
                 maxLength={200}
                 placeholder={L.actKrMemoPlaceholder}
                 value={krState[kr.id]?.note ?? ''}
+                disabled={readOnly}
                 onChange={(e) => {
                   setKrSaved(false);
                   setKrField(kr.id, { note: e.target.value });
@@ -1398,7 +1410,7 @@ export default function EvalCycleMemberCanvas({
             type="button"
             /* PW-1004 — 「임시저장」과 같은 흰 보조 버튼. 꽉 찬 색은 「제출하기」 하나만 쓴다. */
             className="evc-btn is-ghost evm-kr-save"
-            disabled={krBusy}
+            disabled={krBusy || readOnly}
             onClick={handleKrSave}
             data-testid="evm-kr-save"
           >
@@ -2312,6 +2324,9 @@ export default function EvalCycleMemberCanvas({
                   {next ? fill(L.doneBodyNext, { next: next.label }) : L.doneBody}
                 </p>
               )}
+              {selfReview && closed && (
+                <p className="evm-done-body" data-testid="evm-done-closed">{L.doneClosed}</p>
+              )}
               {doneSteps.length > 0 && (
                 <div className="evm-done-steps" data-testid="evm-done-steps">
                   <div className="evm-done-steps-title">{L.doneStepsTitle}</div>
@@ -2393,7 +2408,7 @@ export default function EvalCycleMemberCanvas({
 
       {closed && !submitted && !cancelledNotice && (
         <div className="evc-list">
-          <p className="evx-notice is-error evm-band" data-testid="evm-closed">
+          <p className="evx-notice is-error evm-band" data-testid="evm-closed" ref={closedRef}>
             <InfoIcon size={18} />
             <span>{L.closedNotice}</span>
           </p>
