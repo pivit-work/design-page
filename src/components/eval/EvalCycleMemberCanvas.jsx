@@ -117,6 +117,7 @@ const DEFAULT_LABELS = {
   doneBody: '셀프 리뷰가 제출되었습니다.',
   doneBodyNext: '셀프 리뷰가 제출되었습니다. 다음 단계({{next}})가 곧 시작됩니다.',
   doneStepsTitle: '다음 단계',
+  doneEdit: '수정',
   donePeerReview: '동료 리뷰 작성하기',
   doneMyEval: '내 평가 현황으로',
   // [PW-1520] §6.2 동료 리뷰 완료 — 남은 동료 리뷰.
@@ -579,6 +580,42 @@ function seedKrState(krList) {
 }
 
 /**
+ * (pivit-work PW-4205) KR 값이 새로 왔을 때 — 그 사이 화면에서 고친 칸은 두고 나머지만 받은 값으로 바꾼다.
+ * 저장을 기다리는 동안 고친 숫자가 저장 응답에 덮여 사라지지 않게.
+ */
+function reseedKrKeepingEdits(current, before, after) {
+  const next = {};
+  for (const id of Object.keys(after)) {
+    const cur = current[id];
+    const old = before[id];
+    next[id] = cur && old
+      ? {
+          percent: cur.percent !== old.percent ? cur.percent : after[id].percent,
+          note: cur.note !== old.note ? cur.note : after[id].note,
+        }
+      : after[id];
+  }
+  return next;
+}
+
+const isBlankPct = (raw) => raw == null || String(raw).trim() === '';
+
+const clampPct = (raw) => {
+  const n = Math.round(Number(raw));
+  if (!Number.isFinite(n)) return 0;
+  return Math.max(0, Math.min(100, n));
+};
+
+/** KR 칸 → 보낼 값. 비워 둔 KR 은 0 이 아니라 null(미입력)로 보낸다 — Number('') 가 0 이라 clamp 를 거치면 0 이 된다 (PW-1245) */
+function krInputsOf(krList, krState) {
+  return krList.map((kr) => ({
+    krId: kr.id,
+    achievePct: isBlankPct(krState[kr.id]?.percent) ? null : clampPct(krState[kr.id]?.percent),
+    note: (krState[kr.id]?.note ?? '').trim(),
+  }));
+}
+
+/**
  * 고르는 칸 하나 — 여럿 고르기면 공용 `Checkbox`, 하나 고르기면 공용 `Radio` (PW-1936).
  * 예전엔 브라우저 기본 `<input>` 이라 파란 네모·동그라미로 보였다. 줄 모양(`evl-promo-row`)은 그대로.
  */
@@ -662,6 +699,8 @@ export default function EvalCycleMemberCanvas({
   onGoPeerReview = null,
   // [PW-1464] 완료 화면의 「내 평가 현황으로」(§6.1) — 갈 곳이 있을 때만 넘긴다.
   onGoMyEval = null,
+  // (pivit-work PW-4205) 완료 화면의 「수정」(§4.10) — 마감 전에만 넘긴다.
+  onEdit = null,
   // [PW-1520] §6.2 동료 리뷰 완료 화면의 남은 동료 리뷰 — [{ id, name }]. null 이면 칸이 없다(셀프·상향).
   // 빈 배열이면 「모든 동료 리뷰 완료」.
   doneRemaining = null,
@@ -788,6 +827,8 @@ export default function EvalCycleMemberCanvas({
   const doneRef = useRef(null);
   // (pivit-work PW-3954) 달성률 확인 창에서 낸 제출을 기다리는 약속 — 그동안 [제출]이 새 제출을 내지 않게
   const confirmSubmitRef = useRef(null);
+  // (pivit-work PW-4205) 떠 있는 [본인 평가 저장] — 제출이 이것을 앞지르면 늦게 닿은 옛 값이 제출한 값을 덮는다
+  const krSaveRef = useRef(null);
   const showsDone = submitted && Boolean(doneSteps);
   const prevShowsDone = useRef(showsDone);
   useEffect(() => {
@@ -808,7 +849,7 @@ export default function EvalCycleMemberCanvas({
   const [krSeededFor, setKrSeededFor] = useState(krList);
   if (krSeededFor !== krList) {
     setKrSeededFor(krList);
-    setKrState(seedKrState(krList));
+    setKrState((cur) => reseedKrKeepingEdits(cur, seedKrState(krSeededFor), seedKrState(krList)));
   }
   const [krBusy, setKrBusy] = useState(false);
   const [krSaved, setKrSaved] = useState(false);
@@ -899,9 +940,13 @@ export default function EvalCycleMemberCanvas({
     [fields, seededFor.answers, trackAiDraft],
   );
   const answersChanged = JSON.stringify(answerItems(fields, state, trackAiDraft)) !== seededItemsKey;
+  // (pivit-work PW-4205) 저장하지 않은 «본인 평가»도 고친 것이다
+  const krChanged =
+    JSON.stringify(krInputsOf(krList, krState)) !== JSON.stringify(krInputsOf(krList, seedKrState(krList)));
+  const unsaved = answersChanged || krChanged;
   useEffect(() => {
-    onDirtyChange?.(answersChanged);
-  }, [onDirtyChange, answersChanged]);
+    onDirtyChange?.(unsaved);
+  }, [onDirtyChange, unsaved]);
 
   const aiLifecycle = useAiDraftLifecycle(aiDraftFeature, fields.map((f) => ({
     key: f.key, revision: draftRevisions[f.key],
@@ -949,30 +994,18 @@ export default function EvalCycleMemberCanvas({
   const setKrField = (id, patch) =>
     setKrState((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
 
-  const clampPct = (raw) => {
-    const n = Math.round(Number(raw));
-    if (!Number.isFinite(n)) return 0;
-    return Math.max(0, Math.min(100, n));
-  };
-
-  const isBlankPct = (raw) => raw == null || String(raw).trim() === '';
-
   const handleKrSave = async () => {
     if (!onKrProgressSave) return;
-    const inputs = krList.map((kr) => ({
-      krId: kr.id,
-      // 비워 둔 KR 은 0 이 아니라 null(미입력)로 보낸다 — Number('') 가 0 이라 clamp 를 거치면 0 이 된다 (PW-1245)
-      achievePct: isBlankPct(krState[kr.id]?.percent) ? null : clampPct(krState[kr.id]?.percent),
-      note: (krState[kr.id]?.note ?? '').trim(),
-    }));
     setKrBusy(true);
     try {
-      await onKrProgressSave(inputs);
+      krSaveRef.current = Promise.resolve(onKrProgressSave(krInputsOf(krList, krState)));
+      await krSaveRef.current;
       setKrSaved(true);
     } catch {
       // (pivit-work PW-3954) 실패 알림은 앱이 이미 띄웠다 — 여기서 받아 두지 않으면 브라우저에 처리 안 된 오류가 남는다.
       // «저장됨» 표시는 켜지 않는다(성공했을 때만).
     } finally {
+      krSaveRef.current = null;
       setKrBusy(false);
     }
   };
@@ -1272,14 +1305,18 @@ export default function EvalCycleMemberCanvas({
   // [PW-967·PW-1007] 제출 약속을 돌려주면 [제출](공용 `Button`)이 끝날 때까지 스스로 잠근다 —
   // 결과를 안 기다려 두 번 누르면 두 번 나갔다. 실패하면 풀려 다시 누를 수 있다(알림은 화면이 띄운다).
   // [PW-2082] §4.8b — 서버가 빈 칸으로 거절하면(화면 판정과 어긋남) 제출 시도 뒤 모양(빨강)을 그린다.
-  const submitNow = () =>
-    onSubmit
-      ? Promise.resolve(onSubmit(toItems())).catch((err) => {
-          // 앱이 이미 알린 실패(이용 정지 등)는 빈 칸 탓이 아니다 — 빨강을 칠하지 않는다(PW-2907).
-          if (!isNotifiedFailure(err)) setTriedSubmit(true);
-          throw err;
-        })
-      : undefined;
+  // (pivit-work PW-4205) KR 이 있으면 화면의 «본인 평가»와 메모를 둘째 인자로 함께 넘긴다 — [제출하기]·확인 창 두 길 모두.
+  const submitNow = () => {
+    if (!onSubmit) return undefined;
+    const sent = krList.length > 0 ? [toItems(), krInputsOf(krList, krState)] : [toItems()];
+    const send = () => onSubmit(...sent);
+    const saving = krSaveRef.current;
+    return Promise.resolve(saving ? saving.then(send, send) : send()).catch((err) => {
+      // 앱이 이미 알린 실패(이용 정지 등)는 빈 칸 탓이 아니다 — 빨강을 칠하지 않는다(PW-2907).
+      if (!isNotifiedFailure(err)) setTriedSubmit(true);
+      throw err;
+    });
+  };
 
   // [PW-1464] §4.2 셀프 리뷰 활동 요약(1:1 · 받은 피드백 · 스니핏 · OKR 과 KR 달성률 입력).
   // [PW-2064] 2단이면 왼쪽 근거 패널에, 아니면 종전처럼 폼 위에 놓인다.
@@ -2320,7 +2357,7 @@ export default function EvalCycleMemberCanvas({
                   )}
                 </div>
               )}
-              {(onGoPeerReview || onGoMyEval) && (
+              {(onGoPeerReview || onGoMyEval || onEdit) && (
                 <div className="evm-done-actions">
                   {onGoPeerReview && (
                     <Button className="evc-btn is-primary" onClick={onGoPeerReview} data-testid="evm-done-peer">
@@ -2330,6 +2367,11 @@ export default function EvalCycleMemberCanvas({
                   {onGoMyEval && (
                     <Button className="evc-btn" onClick={onGoMyEval} data-testid="evm-done-my-eval">
                       {L.doneMyEval}
+                    </Button>
+                  )}
+                  {onEdit && (
+                    <Button className="evc-btn" onClick={onEdit} data-testid="evm-done-edit">
+                      {L.doneEdit}
                     </Button>
                   )}
                 </div>
