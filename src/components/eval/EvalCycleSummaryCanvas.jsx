@@ -30,6 +30,7 @@ import { autoCommitteeIdsOf } from './calibrationAutoCommittee.js';
 import AvatarPhoto from './AvatarPhoto';
 import Avatar from '../shared/Avatar.jsx';
 import LoadingState from '../shared/LoadingState.jsx';
+import PagedListEnd from '../shared/PagedListEnd.jsx';
 import DateInput from '../shared/DateInput.jsx';
 import Checkbox from '../shared/Checkbox.jsx';
 import Radio from '../shared/Radio.jsx';
@@ -3708,6 +3709,12 @@ export default function EvalCycleSummaryCanvas({
   onSaveAppealDeciderSettings,
   canCreateSession = false,
   committeeCandidates = [],
+  /**
+   * 위원 후보를 서버에서 찾고 나눠 받을 때 — { query, onQueryChange(글), listed, ...PagedListEnd 의 search }.
+   * listed 는 query 로 서버가 거른 후보(이어 받은 데까지 · 서버 순서), committeeCandidates 는 지금까지 받은 사람 모두다
+   * (고른 사람 · 지금 위원 · 자동 지정 조직장의 이름과 자격을 여기서 찾는다). 안 주면 전과 같다.
+   */
+  committeeServerSearch = null,
   sessionDeptOptions = [],
   sessionLevelOptions = [],
   scopeRoster = [],
@@ -4102,6 +4109,10 @@ export default function EvalCycleSummaryCanvas({
   const [createAddSearch, setCreateAddSearch] = useState('');
   const [createCommittee, setCreateCommittee] = useState([]); // userId 배열, 순서=우선(첫=위원장)
   const [committeeSearch, setCommitteeSearch] = useState('');
+  const onCommitteeQueryChange = committeeServerSearch?.onQueryChange;
+  useEffect(() => {
+    onCommitteeQueryChange?.(committeeSearch);
+  }, [committeeSearch, onCommitteeQueryChange]);
   // 후보는 재직 구성원 전원(수백 명)이라 스크롤만으로는 못 찾는다 → 이름·부서·직책 부분일치
   // 필터(기획 spec-calibration §3.3②). 검색 중에는 이미 고른 위원을 선택 순서대로 상단에
   // 고정한다. 필터에 걸려 사라지면 실수로 해제하거나 같은 사람을 다시 고르게 된다. 검색어를
@@ -4121,29 +4132,36 @@ export default function EvalCycleSummaryCanvas({
       ),
     [sessionCommittee],
   );
+  const committeePool = committeeServerSearch ? committeeServerSearch.listed : committeeCandidates;
+  // 서버에서 찾을 때 후보는 이미 걸러져 온다 — 새 답이 오기 전 옛 답만 지금 글로 거른다.
+  const committeeSearchBehind =
+    !!committeeServerSearch && committeeServerSearch.query !== committeeSearch.trim();
   const orderedCommitteeCandidates = useMemo(() => {
-    if (!committeeManage || committeeMemberOf.size === 0) return committeeCandidates;
+    if (!committeeManage || committeeMemberOf.size === 0) return committeePool;
     const members = committeeCandidates
       .filter((c) => committeeMemberOf.has(c.id))
       .sort((a, b) => committeeMemberOf.get(a.id).order - committeeMemberOf.get(b.id).order);
-    return [...members, ...committeeCandidates.filter((c) => !committeeMemberOf.has(c.id))];
-  }, [committeeCandidates, committeeMemberOf, committeeManage]);
+    return [...members, ...committeePool.filter((c) => !committeeMemberOf.has(c.id))];
+  }, [committeeCandidates, committeePool, committeeMemberOf, committeeManage]);
   const visibleCommitteeCandidates = useMemo(() => {
     if (!committeeSearchQuery) return orderedCommitteeCandidates;
+    const matches = (c) =>
+      (!!committeeServerSearch && !committeeSearchBehind) || committeeCandidateMatches(c, committeeSearchQuery);
     // PW-3886 — 만들기 창은 고른 위원이 선택 요약 칩으로 늘 보이니 검색은 «표시만» 바꾼다(TC-EVAL-523 5 ·
     // 위자드 §7.A-2 ②). 요약이 없는 위원 관리 창만 고른 위원을 위에 붙여 둔다.
     if (!committeeManage) {
-      return committeeCandidates.filter((c) => committeeCandidateMatches(c, committeeSearchQuery));
+      return committeePool.filter(matches);
     }
     const pinned = createCommittee
       .map((id) => committeeCandidates.find((c) => c.id === id))
       .filter(Boolean);
     const pinnedIds = new Set(pinned.map((c) => c.id));
-    const matched = committeeCandidates.filter(
-      (c) => !pinnedIds.has(c.id) && committeeCandidateMatches(c, committeeSearchQuery),
-    );
+    const matched = committeePool.filter((c) => !pinnedIds.has(c.id) && matches(c));
     return [...pinned, ...matched];
-  }, [committeeCandidates, orderedCommitteeCandidates, createCommittee, committeeSearchQuery, committeeManage]);
+  }, [
+    committeeCandidates, committeePool, committeeServerSearch, committeeSearchBehind,
+    orderedCommitteeCandidates, createCommittee, committeeSearchQuery, committeeManage,
+  ]);
   // §14 — 검색어를 바꿔 이미 고른 위원이 결과 밖으로 빠져도 선택은 그대로다. 몇 명이
   // 그런지 선택 요약에 밝힌다(「검색 결과 밖 K명 포함」).
   const committeeOutsideSearchCount = committeeSearchQuery
@@ -4336,6 +4354,12 @@ export default function EvalCycleSummaryCanvas({
         return { ...c, id: m.userId, name: m.name, dept: m.dept ?? c?.dept ?? null, kind: c?.kind ?? m.kind };
       })
     : visibleCommitteeCandidates;
+  const committeeListEnd =
+    committeeServerSearch && !committeeReadOnly
+      ? { ...committeeServerSearch, loading: committeeServerSearch.loading || committeeSearchBehind }
+      : null;
+  const committeeListOpenEnded =
+    !!committeeListEnd && (committeeListEnd.loading || committeeListEnd.loadError || committeeListEnd.hasMore);
   const manageSession = committeeManage && sessionCommittee
     ? calibSessions.find((x) => x.id === sessionCommittee.sessionId) ?? null
     : null;
@@ -10204,7 +10228,7 @@ export default function EvalCycleSummaryCanvas({
                     {fmt(L.cwCommitteeOutsideSearch, { count: committeeOutsideSearchCount })}
                   </div>
                 )}
-                {listedCommitteeCandidates.length === 0 ? (
+                {listedCommitteeCandidates.length === 0 && !committeeListOpenEnded ? (
                   <div
                     className="evs-cw-create-muted"
                     data-testid="evs-cw-committee-search-empty"
@@ -10303,6 +10327,7 @@ export default function EvalCycleSummaryCanvas({
                       row
                     );
                   })}
+                  {committeeListOpenEnded && <PagedListEnd search={committeeListEnd} />}
                 </div>
                 )}
                 </>
