@@ -10,6 +10,7 @@
  * - 영문 대문자 약어(4자 이하) — 끝 글자 이름으로 읽는다(L 엘 · M 엠 · N 엔 · R 알). 「OKR은」·「회사B는」.
  * - 그 밖의 영문 낱말 — 흔한 외래어 표기 끝소리로 어림한다(-m·-n·-ng → 받침, -l·-le → ㄹ, 모음 뒤 홑 p·t·k·ck → 받침).
  *   「Zoom은」·「Google은」·「Slack은」·「Figma는」·「Growth는」.
+ * - 도메인의 두 글자 끝(`.kr`·`.me`) — 낱말이 아니라 끝 글자 이름으로 읽는다. 「yahoo.co.kr은」·「proton.me는」 (PW-4289).
  * - 읽는 법을 모르는 글자(기호 등) — 괄호 꼴을 그대로 둔다. 틀린 쪽을 고르는 것보다 낫다.
  *
  * 이름과 조사 사이의 닫는 따옴표·괄호·`</b>` 는 건너뛴다. 「홍길동(hong@x.com)은(는)」처럼 괄호로 덧붙인
@@ -52,7 +53,8 @@ export function finalSound(word) {
   const latin = /[A-Za-z]+$/.exec(s);
   if (!latin) return null;
   const w = latin[0];
-  if (w === w.toUpperCase() && w.length <= 4) return LETTER_READING[w.slice(-1)] ?? 'none';
+  const spelledOut = (w === w.toUpperCase() && w.length <= 4) || /\.[A-Za-z]{2}$/.test(s);
+  if (spelledOut) return LETTER_READING[w.slice(-1).toUpperCase()] ?? 'none';
   const lower = w.toLowerCase();
   if (/(l|le)$/.test(lower)) return 'rieul';
   if (/(m|n|ng|me|ne|ck)$/.test(lower)) return 'batchim';
