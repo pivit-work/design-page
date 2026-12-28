@@ -75,7 +75,8 @@ function rebasePeople(form, it) {
   return { ...form, ownerId, participantIds, base: next };
 }
 
-export default function ProjectDeliverablesTab({ L, deliverables }) {
+/** `hidden` 이면 body 에 뜬 메뉴 · 목록을 닫는다. `projectDone` 은 원장 상태가 완료 — 결과물을 다시 받기 전에도 적던 폼을 버린다. */
+export default function ProjectDeliverablesTab({ L, deliverables, hidden = false, projectDone = false }) {
   const t = useCallback((key, vars) => L(`${K}.${key}`, vars), [L]);
   const d = deliverables || {};
   const data = d.data || null;
@@ -87,6 +88,8 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
   const [aiDraft, setAiDraft] = useState({}); // 끝내기 전 고른 «AI 도움» (기본 꺼짐 · §4.4-F R-5)
   const [pending, setPending] = useState({}); // itemId → { done, ai } 누른 뒤 응답 기다리는 동안 보이는 값
   const [deleting, setDeleting] = useState({}); // id → true
+  if (hidden && menuFor != null) setMenuFor(null);
+  const listKey = hidden ? 'hidden' : 'shown'; // 탭을 떠나면 펼친 후보 목록이 닫힌다 — 고른 값은 폼이 쥔다
   const menuRef = useRef(null);
   const closeMenu = useCallback(() => setMenuFor(null), []);
   const anchorOf = (groupId) => `[data-pd-dlv-more="${groupId}"]`;
@@ -120,7 +123,7 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
   const members = data.members || [];
   // 그리는 중에 맞춘다(effect 로 미루면 옛 값이 한 번 그려진다). 저장을 기다리는 폼은 건드리지 않는다.
   // 완료되면 적던 폼은 저장할 길이 없다 — 재개했을 때 옛 글이 되살아나지 않게 버린다.
-  if (data.closed && (groupForm || itemForm || people)) {
+  if ((data.closed || projectDone) && (groupForm || itemForm || people)) {
     setGroupForm(null);
     setItemForm(null);
     setPeople(null);
@@ -151,10 +154,15 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
     if (!v.ok) { setGroupForm((f) => ({ ...f, errors: v.errors, error: '' })); return undefined; }
     setBanner('');
     setGroupForm((f) => ({ ...f, errors: v.errors, error: '', busy: true }));
-    const body = { name: v.name, expectedCount: v.expectedCount };
+    const { id, base } = groupForm;
+    // 고친 칸만 보낸다 — 확인 창이 떠 있는 동안 남이 바꾼 다른 칸을 되돌리지 않는다.
+    const body = id ? {
+      ...(v.name !== base.name ? { name: v.name } : {}),
+      ...(groupForm.expected !== base.expected ? { expectedCount: v.expectedCount } : {}),
+    } : { name: v.name, expectedCount: v.expectedCount };
     return (async () => {
       try {
-        const saved = groupForm.id ? await d.onUpdateGroup(groupForm.id, body) : await d.onOpenGroup(body);
+        const saved = id ? await d.onUpdateGroup(id, body) : await d.onOpenGroup(body);
         // 호스트가 저장하지 않았다고 알리면(false — 확인 창 [취소] 등) 폼과 입력을 그대로 둔다
         if (saved === false) {
           setGroupForm((f) => (f ? { ...f, busy: false } : f));
@@ -307,6 +315,7 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
         <div className="sq-form-field">
           <div className="sq-field-label">{t('people.owner')}</div>
           <SearchSelect
+            key={listKey}
             value={people.ownerId}
             options={ownerOptions}
             aria-label={t('people.owner')}
@@ -337,6 +346,7 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
           </Stack>
           {addable.length > 0 && (
             <SearchSelect
+              key={listKey}
               value=""
               placeholder={t('people.add')}
               options={addable.map((m) => ({ value: m.userId, label: m.name }))}
@@ -410,6 +420,7 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
         <div className="sq-form-field">
           <div className="sq-field-label">{t('itemForm.owner')}</div>
           <SearchSelect
+            key={listKey}
             value={itemForm.ownerId}
             options={members.map((m) => ({ value: m.userId, label: m.name }))}
             aria-label={t('itemForm.owner')}

@@ -109,6 +109,8 @@ function Avatar({ name, size = 32 }) {
 export default function ProjectResourceTab({
   L,
   project,
+  /** 원장 상태가 완료 — 배정을 다시 받기 전(다른 탭에서 완료)에도 적던 값을 버린다. */
+  projectDone = false,
   /** `{ loading, error, data }` — `data` 는 `GET /projects/:id/assignments` 응답. `error` 가 참이면 «불러오지 못했습니다». */
   resource,
   /** 지금 보는 사람 id — 초과 행이 «내 행»인지 가른다(내 행 → 스쿼드 뷰 딥링크, 남의 행 → 캐파 요청). */
@@ -146,14 +148,15 @@ export default function ProjectResourceTab({
   // 저장 전 값이 있으면 남이 저장한 새 판이 와도 말없이 지우지 않는다 — [저장] 때 충돌 안내가 뜨고 그때 맞춘다 (PW-3905).
   // 더는 고칠 수 없으면(완료 등) 저장할 길이 없는 값이라 서버 값으로 되돌린다.
   const edited = !sameDraft(draft, toDraft(base.rows));
-  const locked = closed || !(data?.squads || []).some((s) => s.canEdit);
-  const settled = !edited || locked || stale?.version === base.version || (data && sameDraft(draft, toDraft(data.rows)));
+  const locked = closed || projectDone || !(data?.squads || []).some((s) => s.canEdit);
+  const waiting = stale?.version === base.version; // 저장했거나 충돌해 새 판을 기다린다
+  const settled = !edited || locked || waiting || (data && sameDraft(draft, toDraft(data.rows)));
   if (data && (data.version !== base.version ? settled : (edited && locked))) {
     // 저장 응답을 기다리는 동안 더 고친 값은 저장에 안 실렸다 — 저장한 판이 그대로 왔으면 두고 이어 고치게 한다.
-    const more = !locked && stale?.version === base.version && stale.sent
-      && !sameDraft(draft, stale.sent) && sameDraft(stale.sent, toDraft(data.rows));
+    // 그 사이 남의 저장까지 겹쳤으면 옛 판을 쥔 채 둔다 — 다음 [저장] 때 충돌 안내가 뜬다.
+    const more = !locked && waiting && stale.sent && !sameDraft(draft, stale.sent);
     if (!more) setDraft(toDraft(data.rows));
-    setBase({ version: data.version, rows: data.rows });
+    if (!more || sameDraft(stale.sent, toDraft(data.rows))) setBase({ version: data.version, rows: data.rows });
     setStale(null);
     setFlagged([]);
     setRequested({});
@@ -435,7 +438,7 @@ export default function ProjectResourceTab({
           <Button
             variant="primary"
             data-testid="project-resource-save"
-            disabled={saveBlocked || saving || !dirty}
+            disabled={saveBlocked || saving || !dirty || (waiting && !!resource?.loading)}
             title={saveBlocked ? L('projectDetail.resource.saveBlocked') : undefined}
             pending={saving}
             onClick={save}

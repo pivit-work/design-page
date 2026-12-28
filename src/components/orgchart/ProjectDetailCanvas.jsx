@@ -219,7 +219,7 @@ export default function ProjectDetailCanvas({
   /**
    * 결과물 탭 (PW-4001 · §4-4) — 주면 넷째 탭 «결과물»이 생긴다.
    * `{ status: 'loading'|'error'|'ready', data: GET /projects/:id/deliverables 응답 | null, meUserId,
-   *    onRetry(), onOpenGroup({ name, expectedCount }), onUpdateGroup(groupId, { name, expectedCount }), onDeleteGroup(groupId),
+   *    onRetry(), onOpenGroup({ name, expectedCount }), onUpdateGroup(groupId, { name?, expectedCount? } — 고친 칸만), onDeleteGroup(groupId),
    *    onAddItem(groupId, { name, ownerId }), onUpdatePeople(itemId, { ownerId, participantIds }),
    *    onToggleDone(itemId, done, aiAssisted), onToggleAi(itemId, aiAssisted), onDeleteItem(itemId) }`
    * 콜백은 Promise — 거절하면 `error.message` 를 그 자리(폼 안 · 탭 위 띠)에 띄운다. 자세한 약속은 `ProjectDeliverablesTab`.
@@ -690,6 +690,7 @@ export default function ProjectDetailCanvas({
               <ProjectResourceTab
                 L={L}
                 project={project}
+                projectDone={status === 'done'}
                 resource={resource}
                 meId={meId}
                 onSave={onSaveResource}
@@ -703,7 +704,7 @@ export default function ProjectDetailCanvas({
 
           {openedTabs.includes('deliverables') && (
             <div key={`deliverables-${project.id}`} hidden={shownTab !== 'deliverables'}>
-              <ProjectDeliverablesTab L={L} deliverables={deliverables} />
+              <ProjectDeliverablesTab L={L} deliverables={deliverables} hidden={shownTab !== 'deliverables'} projectDone={status === 'done'} />
             </div>
           )}
 
