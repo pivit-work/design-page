@@ -414,6 +414,8 @@ export default function StartOneOnOneView({
   // ── 미팅 시작·종료를 소비처가 서버에 반영하기 위한 콜백 ──
   onStartMeeting,
   onEndMeeting,
+  // 이 화면에서 끝낼 수 없는 회차(다른 기기에서 녹음 중)는 「1on1 종료」를 그리지 않는다 (pivit-work PW-4354).
+  endHidden = false,
   // ── LIVE 대화 내비게이터 (PW-429). null 이면 카드를 그리지 않는다 ──
   liveGuide = null,
   // ── READY 진행 스크립트 카드 (PW-478 · policy §4.1.2-A) ──
@@ -1241,7 +1243,7 @@ export default function StartOneOnOneView({
         )}
         <div className="ono-start-view-footer">
           <button type="button" className="ono-add-modal-btn ono-add-modal-btn-secondary" onClick={onBack}>{L.save}</button>
-          {busy ? (
+          {recording && endHidden ? null : busy ? (
             <button type="button" className="ono-add-modal-btn ono-start-footer-disabled" disabled>
               {busyLabel ?? (recording ? L.endMeeting : L.startMeeting)}
             </button>

@@ -225,30 +225,32 @@ export default function OneOnOneRecordingWidget({
                 </Button>
               </div>
             )}
-            <div className="ono-start-rec-notice-actions">
-              {onStart && (
-                <Tooltip content={startDisabled ? startDisabledTitle : undefined} className="is-block">
+            {(onStart || onNoticeClose) && (
+              <div className="ono-start-rec-notice-actions">
+                {onStart && (
+                  <Tooltip content={startDisabled ? startDisabledTitle : undefined} className="is-block">
+                    <button
+                      type="button"
+                      className="ono-start-rec-restart"
+                      onClick={onStart}
+                      disabled={startDisabled}
+                    >
+                      {startLabel}
+                    </button>
+                  </Tooltip>
+                )}
+                {onNoticeClose && (
                   <button
                     type="button"
-                    className="ono-start-rec-restart"
-                    onClick={onStart}
-                    disabled={startDisabled}
+                    className="ono-start-rec-notice-close"
+                    aria-label={closeLabel}
+                    onClick={onNoticeClose}
                   >
-                    {startLabel}
+                    <CloseGlyph size={14} />
                   </button>
-                </Tooltip>
-              )}
-              {onNoticeClose && (
-                <button
-                  type="button"
-                  className="ono-start-rec-notice-close"
-                  aria-label={closeLabel}
-                  onClick={onNoticeClose}
-                >
-                  <CloseGlyph size={14} />
-                </button>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </div>
           {limitNotice && <div className="ono-start-rec-limit">{limitNotice}</div>}
         </div>
