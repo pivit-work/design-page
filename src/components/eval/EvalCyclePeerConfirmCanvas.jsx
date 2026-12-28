@@ -179,6 +179,8 @@ function PeerGroupCard({
   onReject,
   /** 2026-12-09 `layout="panel"` — 카드가 아니라 패널 안 줄(시안 screens/eval/peer-confirm.html). */
   panel = false,
+  /** 읽기만 — 확정 · 추가 · 제외 · 복원 · 리마인더 · 채택 버튼이 없다(명단과 상태는 그대로). */
+  readOnly = false,
   /** panel 에서 이 줄의 확정 버튼을 주 버튼으로(시안: 첫 피평가자만 primary, 나머지 secondary). */
   primaryConfirm = true,
 }) {
@@ -274,6 +276,7 @@ function PeerGroupCard({
         adding={adding}
         setAdding={setAdding}
         onAddNominee={onAddNominee}
+        readOnly={readOnly}
       />
     );
   }
@@ -334,15 +337,17 @@ function PeerGroupCard({
             <span className="evc-pending">
               {fill(L.nominees, { count: keptCount })}
             </span>
-            <button
-              type="button"
-              className="evc-btn is-primary evp-head-confirm"
-              disabled={keptCount === 0}
-              onClick={confirm}
-              data-testid="evp-confirm"
-            >
-              {L.confirm}
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                className="evc-btn is-primary evp-head-confirm"
+                disabled={keptCount === 0}
+                onClick={confirm}
+                data-testid="evp-confirm"
+              >
+                {L.confirm}
+              </button>
+            )}
           </>
         )}
       </div>
@@ -406,7 +411,7 @@ function PeerGroupCard({
                     </button>
                   </>
                 )}
-                {!group.confirmed && isKept(n) && (
+                {!readOnly && !group.confirmed && isKept(n) && (
                   <button
                     type="button"
                     className="evp-remove"
@@ -445,7 +450,7 @@ function PeerGroupCard({
             })}
           </div>
 
-          {!group.confirmed && addable.length > 0 && (
+          {!readOnly && !group.confirmed && addable.length > 0 && (
             <div className="evc-card-actions">
               {adding ? (
                 <EvalPeerConfirmSearch addable={addable} L={L} onPick={(id) => onAddNominee(group.evaluatee.id, id)} />
@@ -465,7 +470,7 @@ function PeerGroupCard({
 /* `layout="panel"` 의 피평가자 한 덩어리는 EvalPeerConfirmPanelGroup.jsx, 사람 칸은 EvalPeerConfirmWho.jsx
    — 2026-12-09 파일당 부품 하나로 뗌 */
 
-function UnsolicitedSection({ items, L, onAdopt, onReject }) {
+function UnsolicitedSection({ items, L, onAdopt, onReject, readOnly = false }) {
   if (!items || items.length === 0) return null;
   return (
     <section className="evc-card" data-testid="evp-unsolicited">
@@ -485,14 +490,16 @@ function UnsolicitedSection({ items, L, onAdopt, onReject }) {
             {r.requestReason && (
               <p className="evp-unsol-reason"><b>{L.reasonLabel}</b> · {r.requestReason}</p>
             )}
-            <div className="evc-card-buttons">
-              <button type="button" className="evc-btn is-ghost" onClick={() => onReject(r.id)} data-testid={`evp-reject-${r.id}`}>
-                {L.reject}
-              </button>
-              <button type="button" className="evc-btn is-primary" onClick={() => onAdopt(r.id)} data-testid={`evp-adopt-${r.id}`}>
-                {L.adopt}
-              </button>
-            </div>
+            {!readOnly && (
+              <div className="evc-card-buttons">
+                <button type="button" className="evc-btn is-ghost" onClick={() => onReject(r.id)} data-testid={`evp-reject-${r.id}`}>
+                  {L.reject}
+                </button>
+                <button type="button" className="evc-btn is-primary" onClick={() => onAdopt(r.id)} data-testid={`evp-adopt-${r.id}`}>
+                  {L.adopt}
+                </button>
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -540,12 +547,14 @@ export default function EvalCyclePeerConfirmCanvas({
   labels: providedLabels,
   onAddNominee,
   onRemoveNominee,
-  onRestoreNominee,
+  onRestoreNominee: restoreNominee,
   onConfirm,
-  onRemind,
+  onRemind: remindNominee,
   onAdopt,
   onReject,
-  onSeen,
+  onSeen: markSeen,
+  /** 읽기만 — 맡은 팀원이 없는 회사 대표가 전사 명단을 본다(pivit-work PW-3583). 바꾸는 버튼이 없고 «봤다»도 남기지 않는다. */
+  readOnly = false,
   // 리더 정책 §6.0-A — 「← 팀 평가 관리」. 셸 밖(단독 프리뷰)에서는 넘기지 않아 버튼이 없다.
   onBack,
   // 리더 정책 §6.2 — 상태를 다 받기 전에는 카드 자리에 스켈레톤(버튼이 눌리지 않게)
@@ -566,7 +575,10 @@ export default function EvalCyclePeerConfirmCanvas({
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
   // §6.3.1 카드 안에서 채택·제외할 수 있는 신청 — 이 리더의 대기열에 든 것만(PW-931: 신청자의 조직장 몫)
-  const adoptableIds = useMemo(() => new Set(unsolicited.map((r) => r.id)), [unsolicited]);
+  const adoptableIds = useMemo(() => new Set(readOnly ? [] : unsolicited.map((r) => r.id)), [unsolicited, readOnly]);
+  const onRestoreNominee = readOnly ? undefined : restoreNominee;
+  const onRemind = readOnly ? undefined : remindNominee;
+  const onSeen = readOnly ? undefined : markSeen;
   // PW-3754 — 피평가자 카드에 대기 행으로 이미 보이는 신청은 위 묶음 상자에 다시 싣지 않는다(spec-eval-cycle §4.3.5 [F3]
   // «종전 대기 목록 섹션 → 카드 배지·대기 행»). 상자에는 이 화면에 카드가 없는 피평가자에 대한 신청만 남는다(신청자의 조직장 몫이라
   // 피평가자가 다른 리더 팀일 수 있다 · PW-931).
@@ -650,6 +662,7 @@ export default function EvalCyclePeerConfirmCanvas({
                 <PeerGroupCard
                   key={g.evaluatee.id}
                   panel
+                  readOnly={readOnly}
                   primaryConfirm={i === 0}
                   group={g}
                   candidates={candidates}
@@ -709,7 +722,7 @@ export default function EvalCyclePeerConfirmCanvas({
 
       {!loading && looseUnsolicited.length > 0 && (
         <div className="evc-list">
-          <UnsolicitedSection items={looseUnsolicited} L={L} onAdopt={onAdopt} onReject={onReject} />
+          <UnsolicitedSection items={looseUnsolicited} L={L} onAdopt={onAdopt} onReject={onReject} readOnly={readOnly} />
         </div>
       )}
 
@@ -734,6 +747,7 @@ export default function EvalCyclePeerConfirmCanvas({
           {groups.map((g) => (
             <PeerGroupCard
               key={g.evaluatee.id}
+              readOnly={readOnly}
               group={g}
               candidates={candidates}
               labels={L}

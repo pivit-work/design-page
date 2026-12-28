@@ -358,9 +358,12 @@ function InboxScreen({ requests, L, titleHelp, headNote, onOpen, loading = false
                   <span className="evfb-person-role" style={{ fontSize: 'var(--font-size-text-sm)' }}>{fmtFullDate(req.sentAt)}</span>
                   <span className="evfb-ellipsis evfb-strong" title={target || undefined}>{target}</span>
                   <span className="evfb-req-text">{req.text}</span>
-                  <Button variant="secondary" size="sm" onClick={() => onOpen?.(req)} data-testid={`fbmgr-inbox-open-${req.id}`}>
-                    {L.inboxWrite}
-                  </Button>
+                  {/* `canWrite: false` — 회사 대표가 맡지 않은 사람의 요청은 읽기만 한다(pivit-work PW-3583). 칸 자리는 남긴다. */}
+                  {req.canWrite === false ? <span /> : (
+                    <Button variant="secondary" size="sm" onClick={() => onOpen?.(req)} data-testid={`fbmgr-inbox-open-${req.id}`}>
+                      {L.inboxWrite}
+                    </Button>
+                  )}
                 </div>
               );
             })}

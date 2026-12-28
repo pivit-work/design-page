@@ -34,6 +34,7 @@ export default function EvalPeerConfirmPanelGroup({
   adding,
   setAdding,
   onAddNominee,
+  readOnly = false,
 }) {
   const name = group.evaluatee.name || group.evaluatee.id;
   return (
@@ -92,15 +93,17 @@ export default function EvalPeerConfirmPanelGroup({
           ) : (
             <>
               <span className="evp-row-count">{fill(L.nominees, { count: keptCount })}</span>
-              <Button
-                variant={primaryConfirm ? 'primary' : 'secondary'}
-                size="sm"
-                disabled={keptCount === 0}
-                onClick={confirm}
-                data-testid="evp-confirm"
-              >
-                {L.confirm}
-              </Button>
+              {!readOnly && (
+                <Button
+                  variant={primaryConfirm ? 'primary' : 'secondary'}
+                  size="sm"
+                  disabled={keptCount === 0}
+                  onClick={confirm}
+                  data-testid="evp-confirm"
+                >
+                  {L.confirm}
+                </Button>
+              )}
             </>
           )}
         </span>
@@ -154,7 +157,7 @@ export default function EvalPeerConfirmPanelGroup({
                       </Button>
                     </>
                   )}
-                  {!group.confirmed && isKept(n) && (
+                  {!readOnly && !group.confirmed && isKept(n) && (
                     <Button variant="ghost" size="sm" onClick={() => onRemoveNominee(n.id)} data-testid="evp-remove">
                       {L.remove}
                     </Button>
@@ -180,7 +183,7 @@ export default function EvalPeerConfirmPanelGroup({
               </div>
             );
           })}
-          {!group.confirmed && addable.length > 0 && (
+          {!readOnly && !group.confirmed && addable.length > 0 && (
             <div className="evp-row-add">
               {adding ? (
                 <EvalPeerConfirmSearch addable={addable} L={L} onPick={(id) => onAddNominee(group.evaluatee.id, id)} />
