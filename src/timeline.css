@@ -3557,7 +3557,22 @@
   font-size: 18px;
   line-height: 28px;
   font-weight: 700;
+  white-space: nowrap;
   color: var(--colors-foreground-fgPrimary);
+}
+
+.tl-snippet-field-label .tl-snippet-label-hint:not(.tl-snippet-label-en) {
+  white-space: normal;
+}
+
+@media (max-width: 640px) {
+  .tl-snippet-field-head {
+    flex-wrap: wrap;
+  }
+
+  .tl-snippet-field-label {
+    white-space: normal;
+  }
 }
 
 .tl-snippet-label-hint {
@@ -3573,6 +3588,8 @@
 .tl-snippet-ai-btn {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
+  white-space: nowrap;
   gap: 4px;
   padding: 6px;
   border: 1px solid var(--alpha-black-3);
@@ -4289,6 +4306,8 @@
 .tl-snippet-draft-confirm {
   display: inline-flex;
   align-items: center;
+  flex-shrink: 0;
+  white-space: nowrap;
   padding: 6px;
   border: 1px solid var(--alpha-black-3);
   border-radius: 6px;
