@@ -400,6 +400,8 @@ function SnippetTextField({ readOnly, value, className, ariaLabel, listContinue 
 //     (빈 칸 · 진행 바 없음 — lockedPast 의 읽기 전용 창과 같다). 확인 전 칸(initialAiMarks)은 바탕과 표식만 있고
 //     [확인] · [전체 확인] 이 없으며, 닫을 때 묻지 않는다. lockedPast 를 함께 주지 않으면 아래 바도 없다.
 //
+//   unconfirmAgain?: 칸 키 목록   저장이 거절돼 확인이 되지 않았을 때 새 배열로 주면 그 칸의 «확인함»을 확인 전으로 돌린다. 글은 그대로 둔다.
+//
 // 새로 쓸 수 없는 날짜 (PW-1421 · §7-B.4):
 //   closedNotice?: string   주면 머리 날짜(와 ‹ ›) 아래에 이 안내 한 줄만 그린다 —
 //                           입력 칸·초안·초기화·자동저장 표시를 그리지 않는다.
@@ -428,6 +430,7 @@ export default function SnippetModal({
   tagText = (name) => name,
   onDraftChange,
   initialAiMarks,
+  unconfirmAgain,
   savedAt,
   saveStatus,
   sectionMaxLength = DEFAULT_SECTION_MAX_LENGTH,
@@ -512,6 +515,13 @@ export default function SnippetModal({
   // 활동 초안 — 칸별 표식('unconfirmed' 노랑 · 'confirmed' 초록). 작성 중에만 있다.
   // initialAiMarks — 창을 열 때부터 노란 칸(앱 밖에서 이미 저장된 AI 초안 · pivit-work PW-3498 «MCP 초안»). 마운트 때만 읽는다.
   const [aiMarks, setAiMarks] = useState(() => ({ ...(initialAiMarks ?? {}) }));
+  const [seenUnconfirmAgain, setSeenUnconfirmAgain] = useState(unconfirmAgain);
+  if (unconfirmAgain !== seenUnconfirmAgain) {
+    setSeenUnconfirmAgain(unconfirmAgain);
+    const again = (unconfirmAgain ?? []).filter((k) => aiMarks[k] === 'confirmed');
+    if (again.length > 0)
+      setAiMarks((prev) => ({ ...prev, ...Object.fromEntries(again.map((k) => [k, 'unconfirmed'])) }));
+  }
   const earlier = useEarlierTexts(earlierText);
   const dropEarlierUndo = earlier.dropUndo;
   const [draftLoading, setDraftLoading] = useState(false);
