@@ -1,4 +1,5 @@
-import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import PagedListEnd from '../shared/PagedListEnd.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Button from '../shared/Button.jsx';
 import Icon from '../shared/Icon.jsx';
@@ -33,6 +34,9 @@ import { isEnterKey } from '../shared/enterKey.js';
  *   - 「그 외 인원」은 참석자 행으로 붙이지 않고 태그로 둔다. 태그마다 × 버튼으로 뺀다.
  *   - directory({ id, name, email, department }[]) 가 드롭다운 후보다. 후보를 못 불러왔으면
  *     directoryFailed — 「검색 결과 없음」 대신 labels.directoryLoadFailed 를 보인다.
+ *   - directorySearch — 후보를 서버에서 찾고 나눠 받을 때: { query, onQueryChange(글), resolve(글), ...PagedListEnd 의 search }.
+ *     directory 는 query 로 서버가 거른 것(이어 받은 데까지)이다. resolve 는 Enter 로 넣은 글과 메일 · 이름이 똑같은 사람을
+ *     Promise 로 준다 — 받아 둔 후보에 없는 사람도 Enter 로 넣을 수 있다. 안 주면 전과 같다.
  *   - 외부 공유 링크를 못 불러왔으면 shareUrlFailed — 빈 링크 칸과 [복사] 대신 같은 줄에
  *     labels.shareUrlLoadFailed 와 [labels.retry](onShareUrlRetry)를 보인다 (pivit-work PW-1792).
  *     빈 칸을 복사하면 아무것도 안 붙는데 「복사됨」이 떴다.
@@ -117,6 +121,7 @@ const MeetingShareContent = forwardRef(function MeetingShareContent(
     manualMembers,
     directory = [],
     directoryFailed = false,
+    directorySearch,
     shareUrl,
     shareUrlFailed = false,
     onShareUrlRetry,
@@ -147,6 +152,7 @@ const MeetingShareContent = forwardRef(function MeetingShareContent(
   // 추가됩니다»가 안내와 엇갈린다 (pivit-work PW-2413). 동명이인·못 찾음 안내는 «목록에서 고르라»(§5.3-A 3·4)라 목록을 둔다.
   const [hintHidesList, setHintHidesList] = useState(false);
   const [narrow, setNarrow] = useState(null); // 동명이인 — 드롭다운을 이 이름으로 좁힌다
+  const [narrowPeople, setNarrowPeople] = useState([]);
   // «복사됨»은 복사한 그 주소에만 붙는다 — 새 링크가 들어오면 [복사]는 기본 모습으로 돌아온다
   // (pivit-work PW-919 · screen-minutes-share §6.5).
   const [copiedUrl, setCopiedUrl] = useState(null);
@@ -154,6 +160,17 @@ const MeetingShareContent = forwardRef(function MeetingShareContent(
   const inputRef = useRef(null);
   // 메일을 묻는 사이 입력이 바뀌면 그 답은 버린다 — 지금 칸의 글과 다른 메일의 안내·태그가 뜨면 안 된다.
   const emailAskRef = useRef(0);
+  // Enter 의 답을 기다리는 사이 [공유 완료]를 눌러도 그 사람이 빠지지 않게, 보내기가 이 답을 기다린다.
+  const pendingEnterRef = useRef(null);
+  const tagsRef = useRef([]);
+  const updateTags = (fn) => {
+    tagsRef.current = fn(tagsRef.current);
+    setTags(tagsRef.current);
+  };
+  const onQueryChange = directorySearch?.onQueryChange;
+  useEffect(() => {
+    onQueryChange?.(query);
+  }, [query, onQueryChange]);
 
   const participants = calendarParticipants.map(toParticipant);
   const reachableParticipants = participants.filter((p) => p.reachable);
@@ -169,19 +186,29 @@ const MeetingShareContent = forwardRef(function MeetingShareContent(
 
   const tagKeys = tags.map((t) => t.key);
   const q = query.trim().toLowerCase();
-  const candidates = directory
+  // 서버에서 찾을 때 directory 는 이미 걸러져 온다 — 새 답이 오기 전 옛 답만 지금 글로 거른다.
+  const searchBehind = !!directorySearch && !narrow && directorySearch.query !== query.trim();
+  const inList = (e) =>
+    narrow
+      ? e.name === narrow
+      : q === '' ||
+        (!!directorySearch && !searchBehind) ||
+        String(e.name ?? '').toLowerCase().includes(q) ||
+        String(e.department ?? '').toLowerCase().includes(q);
+  const searchFailed = !!directorySearch && directoryFailed && !narrow;
+  const candidates = (searchFailed ? [] : directorySearch && narrow ? narrowPeople : directory)
     .filter((e) => !tagKeys.includes(`u:${e.id}`))
-    .filter((e) =>
-      narrow
-        ? e.name === narrow
-        : q === '' ||
-          String(e.name ?? '').toLowerCase().includes(q) ||
-          String(e.department ?? '').toLowerCase().includes(q)
-    )
+    .filter(inList)
     .slice(0, DROPDOWN_MAX);
+  const listEnd =
+    directorySearch && !narrow && !directoryFailed && candidates.length < DROPDOWN_MAX
+      ? { ...directorySearch, loading: directorySearch.loading || searchBehind }
+      : null;
+  const listOpenEnded = !!listEnd && (listEnd.loading || listEnd.loadError || listEnd.hasMore);
 
   const pushTag = (tag) => {
-    setTags((prev) => (prev.some((t) => t.key === tag.key) ? prev : [...prev, tag]));
+    emailAskRef.current += 1;
+    updateTags((prev) => (prev.some((t) => t.key === tag.key) ? prev : [...prev, tag]));
     setQuery('');
     setHint('');
     setHintHidesList(false);
@@ -190,9 +217,13 @@ const MeetingShareContent = forwardRef(function MeetingShareContent(
     inputRef.current?.focus();
   };
 
-  const removeTag = (key) => setTags((prev) => prev.filter((t) => t.key !== key));
+  const removeTag = (key) => updateTags((prev) => prev.filter((t) => t.key !== key));
 
   // Enter 로 넣은 글을 받는 사람 하나로 확정한다 (§5.3-A 1~4). 확정 못 하면 태그를 만들지 않는다.
+  const askDirectory = (text) =>
+    Promise.resolve()
+      .then(() => directorySearch.resolve(text))
+      .catch(() => null);
   const resolveEnter = async (text) => {
     // 메일로 적은 글은 앱의 공용 검사로 먼저 거른다 (pivit-work PW-2413). 아래 EMAIL_RE 는 모양만 봐서
     // 「박도partner@outside.test」처럼 한글이 섞인 주소를 태그로 받았고, 서버가 거절해 공유가 이유 없이 실패했다.
@@ -202,9 +233,15 @@ const MeetingShareContent = forwardRef(function MeetingShareContent(
       setHintHidesList(true);
       return;
     }
+    let people = directory;
+    if (directorySearch) {
+      const asked = ++emailAskRef.current;
+      people = await askDirectory(text);
+      if (asked !== emailAskRef.current) return;
+    }
     if (EMAIL_RE.test(text)) {
       const mail = text.toLowerCase();
-      const member = directory.find((e) => String(e.email ?? '').toLowerCase() === mail);
+      const member = (people ?? []).find((e) => String(e.email ?? '').toLowerCase() === mail);
       if (member) {
         pushTag(memberTag(member));
         return;
@@ -222,12 +259,23 @@ const MeetingShareContent = forwardRef(function MeetingShareContent(
       pushTag({ key: `m:${mail}`, label: text, userId: null, email: text });
       return;
     }
-    const hits = directory.filter((e) => e.name === text || (e.displayName && e.displayName === text));
+    if (!people) {
+      setHint(labels.directoryLoadFailed ?? '');
+      setHintHidesList(true);
+      return;
+    }
+    const hits = people.filter((e) => e.name === text || (e.displayName && e.displayName === text));
     if (hits.length === 1) {
       pushTag(memberTag(hits[0]));
       return;
     }
     if (hits.length > 1) {
+      if (directorySearch) {
+        const asked = emailAskRef.current;
+        const same = hits[0].name === text ? people : ((await askDirectory(hits[0].name)) ?? people);
+        if (asked !== emailAskRef.current) return;
+        setNarrowPeople(same);
+      }
       setNarrow(hits[0].name);
       setHintHidesList(false);
       setDdOpen(true);
@@ -241,11 +289,16 @@ const MeetingShareContent = forwardRef(function MeetingShareContent(
   const handleKeyDown = (e) => {
     if (isEnterKey(e)) {
       e.preventDefault();
-      if (query.trim()) resolveEnter(query.trim());
+      if (query.trim()) {
+        const pending = resolveEnter(query.trim()).finally(() => {
+          if (pendingEnterRef.current === pending) pendingEnterRef.current = null;
+        });
+        pendingEnterRef.current = pending;
+      }
       return;
     }
     if (e.key === 'Backspace' && !query && tags.length) {
-      setTags((prev) => prev.slice(0, -1));
+      updateTags((prev) => prev.slice(0, -1));
       return;
     }
     if (e.key === 'Escape') setDdOpen(false);
@@ -281,21 +334,23 @@ const MeetingShareContent = forwardRef(function MeetingShareContent(
           });
         }
         if (mode === 'manual') {
-          return onShareSubmit({
-            method: 'manual',
-            recipients: [
-              ...members
-                .filter((m) => m.checked)
-                .map((m) => ({ name: m.name, role: m.role, userId: m.userId, email: m.email })),
-              ...tags.map((t) => ({ name: t.label, userId: t.userId, email: t.email })),
-            ],
-          });
+          const send = () =>
+            onShareSubmit({
+              method: 'manual',
+              recipients: [
+                ...members
+                  .filter((m) => m.checked)
+                  .map((m) => ({ name: m.name, role: m.role, userId: m.userId, email: m.email })),
+                ...tagsRef.current.map((t) => ({ name: t.label, userId: t.userId, email: t.email })),
+              ],
+            });
+          return directorySearch && pendingEnterRef.current ? pendingEnterRef.current.then(send) : send();
         }
         // external link mode
         return onShareSubmit({ method: 'link', recipients: [] });
       },
     }),
-    [mode, members, tags, reachableParticipants, onShareSubmit],
+    [mode, members, reachableParticipants, onShareSubmit, directorySearch],
   );
 
   return (
@@ -433,7 +488,7 @@ const MeetingShareContent = forwardRef(function MeetingShareContent(
               </div>
               {ddOpen && !hintHidesList && (
                 <ul className="mtg-share-dropdown" role="listbox">
-                  {candidates.length === 0 ? (
+                  {candidates.length === 0 && !listOpenEnded ? (
                     <li className="mtg-share-dropdown-empty" role={directoryFailed ? 'alert' : undefined}>
                       {directoryFailed ? labels.directoryLoadFailed : labels.searchEmpty}
                     </li>
@@ -459,6 +514,11 @@ const MeetingShareContent = forwardRef(function MeetingShareContent(
                         )}
                       </li>
                     ))
+                  )}
+                  {listOpenEnded && (
+                    <li role="presentation">
+                      <PagedListEnd search={listEnd} />
+                    </li>
                   )}
                 </ul>
               )}
