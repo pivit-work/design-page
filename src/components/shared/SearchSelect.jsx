@@ -159,6 +159,11 @@ export default function SearchSelect({
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       if (pickable.length === 0) return;
+      // 나눠 받는 목록의 마지막 줄에서 ↓ — 처음으로 돌아가지 않고 다음 쪽을 부른다.
+      if (e.key === 'ArrowDown' && serverSearch?.hasMore && active === pickable.length - 1) {
+        if (!waiting) serverSearch.onLoadMore?.();
+        return;
+      }
       const step = e.key === 'ArrowDown' ? 1 : -1;
       setActive((i) => (i + step + pickable.length) % pickable.length);
     } else if ((e.key === 'Home' || e.key === 'End') && !searchable) {
