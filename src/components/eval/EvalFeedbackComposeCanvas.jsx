@@ -312,7 +312,7 @@ function PanelHead({ L, titleHelp, children }) {
   );
 }
 
-function InboxScreen({ requests, L, titleHelp, onOpen, loading = false, failed = false }) {
+function InboxScreen({ requests, L, titleHelp, headNote, onOpen, loading = false, failed = false }) {
   // [2026-12-09 시안 feedback-team-inbox.html] 패널 한 장 — 머리 · 안내 한 줄 · 표 머리(마감 · 요청자 · 요청일 ·
   // 연결 대상 · 요청) · 요청마다 한 줄. 마감은 색 글자(지난 것 빨강), 버튼은 줄 끝 작은 보조 버튼.
   // 불러오는 동안 줄 자리 셋(§2.6.3). 못 불러왔으면 줄을 그리지 않는다 — «요청이 없다»로 읽히지 않게,
@@ -320,6 +320,7 @@ function InboxScreen({ requests, L, titleHelp, onOpen, loading = false, failed =
   return (
     <section className="evfb-panel" data-testid="fbmgr-inbox">
       <PanelHead L={L} titleHelp={titleHelp} />
+      {headNote && <div className="evfb-panel-note">{headNote}</div>}
       {loading ? (
         <div className="evfb-skel"><SkeletonList count={3} height={44} data-testid="fbmgr-inbox-skeleton" /></div>
       ) : failed ? null : requests.length === 0 ? (
@@ -382,7 +383,7 @@ function ListLoadFailed({ L, onRetry }) {
   );
 }
 
-function TeamListScreen({ team, L, titleHelp, onSelect, loading = false, failed = false, view, onChangeView, closed, onToggleGroup }) {
+function TeamListScreen({ team, L, titleHelp, headNote, onSelect, loading = false, failed = false, view, onChangeView, closed, onToggleGroup }) {
   // [2026-12-09 시안 feedback-team.html] 전폭 패널 한 장 — 요약 숫자 넷은 머리 오른쪽 한 줄(«이름 값»),
   // 팀원은 줄 목록(팀원 · 직무 · 마지막 피드백 · 받은 요청 · «피드백 작성 ›»). 상태는 색 글자, 줄 전체가 버튼.
   // 불러오는 동안 줄 자리 셋(§5). 못 불러왔으면 줄을 그리지 않는다 — 「팀원이 없다」로 읽히지 않게,
@@ -457,6 +458,7 @@ function TeamListScreen({ team, L, titleHelp, onSelect, loading = false, failed 
           </span>
         )}
       </PanelHead>
+      {headNote && <div className="evfb-panel-note">{headNote}</div>}
       {loading ? (
         <div className="evfb-skel"><SkeletonList count={3} height={44} data-testid="fbmgr-team-skeleton" /></div>
       ) : failed ? null : members.length === 0 ? (
@@ -1294,6 +1296,8 @@ function ThreadScreen({ member, thread, krs, initiatives, okrGroups, snippets, o
 export default function EvalFeedbackComposeCanvas({
   /** 제목 바로 오른쪽 «?» 튜토리얼 도움말 버튼 (pivit-work PW-2430). 안 주면 지금과 같다. */
   titleHelp,
+  /** 목록 두 화면(팀원 목록 · 받은 요청)의 패널 제목 바로 아래 안내 한 줄 (pivit-work PW-3583). 안 주면 지금과 같다. */
+  headNote = null,
   team = { members: [], summary: null },
   selectedMember = null,
   thread = null,
@@ -1479,12 +1483,12 @@ export default function EvalFeedbackComposeCanvas({
           // 셸의 탭(「받은 요청」)이 고른 경우도 있어 `onChangeTab` 없이 `tab` 만으로도 그린다.
           <>
           {requestsFailed && onRetryList && <ListLoadFailed L={L} onRetry={onRetryList} />}
-          <InboxScreen requests={requests} L={L} titleHelp={titleHelp} onOpen={onOpenRequest} loading={requestsLoading} failed={requestsFailed} />
+          <InboxScreen requests={requests} L={L} titleHelp={titleHelp} headNote={headNote} onOpen={onOpenRequest} loading={requestsLoading} failed={requestsFailed} />
           </>
         ) : (
           <>
           {teamFailed && onRetryList && <ListLoadFailed L={L} onRetry={onRetryList} />}
-          <TeamListScreen team={team} L={L} titleHelp={titleHelp} onSelect={onSelectMember} loading={teamLoading} failed={teamFailed} view={teamView} onChangeView={onChangeTeamView} closed={closedGroups} onToggleGroup={toggleGroup} />
+          <TeamListScreen team={team} L={L} titleHelp={titleHelp} headNote={headNote} onSelect={onSelectMember} loading={teamLoading} failed={teamFailed} view={teamView} onChangeView={onChangeTeamView} closed={closedGroups} onToggleGroup={toggleGroup} />
           </>
         )}
     </div>
