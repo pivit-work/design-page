@@ -183,6 +183,7 @@ export default function ProjectDeliverablesTab({ L, deliverables, hidden = false
             autoFocus
             className="pd-input"
             value={groupForm.name}
+            readOnly={groupForm.busy}
             aria-label={t('form.name')}
             aria-invalid={groupForm.errors.name ? true : undefined}
             placeholder={t('form.namePlaceholder')}
@@ -198,6 +199,7 @@ export default function ProjectDeliverablesTab({ L, deliverables, hidden = false
           <input
             className="pd-input pd-mono"
             value={groupForm.expected}
+            readOnly={groupForm.busy}
             inputMode="numeric"
             aria-label={t('form.expected')}
             aria-invalid={groupForm.errors.expected ? true : undefined}
@@ -317,6 +319,7 @@ export default function ProjectDeliverablesTab({ L, deliverables, hidden = false
           <SearchSelect
             key={listKey}
             value={people.ownerId}
+            disabled={people.busy}
             options={ownerOptions}
             aria-label={t('people.owner')}
             data-testid="project-detail-deliverables-people-owner"
@@ -336,7 +339,7 @@ export default function ProjectDeliverablesTab({ L, deliverables, hidden = false
                 key={pid}
                 data-testid={`project-detail-deliverables-chip-${pid}`}
                 // 담당자는 늘 참여자 — 담당 칩에는 빼기 단추가 없다
-                onRemove={pid === people.ownerId ? undefined : () => setPeople((p) => ({
+                onRemove={people.busy || pid === people.ownerId ? undefined : () => setPeople((p) => ({
                   ...p, participantIds: p.participantIds.filter((x) => x !== pid), error: '',
                 }))}
                 removeLabel={t('people.remove', { name: nameOf(pid) })}
@@ -348,6 +351,7 @@ export default function ProjectDeliverablesTab({ L, deliverables, hidden = false
             <SearchSelect
               key={listKey}
               value=""
+              disabled={people.busy}
               placeholder={t('people.add')}
               options={addable.map((m) => ({ value: m.userId, label: m.name }))}
               aria-label={t('people.add')}
@@ -407,6 +411,7 @@ export default function ProjectDeliverablesTab({ L, deliverables, hidden = false
             autoFocus
             className="pd-input"
             value={itemForm.name}
+            readOnly={itemForm.busy}
             aria-label={t('itemForm.name')}
             aria-invalid={itemForm.nameError ? true : undefined}
             placeholder={t('itemForm.namePlaceholder')}
@@ -422,6 +427,7 @@ export default function ProjectDeliverablesTab({ L, deliverables, hidden = false
           <SearchSelect
             key={listKey}
             value={itemForm.ownerId}
+            disabled={itemForm.busy}
             options={members.map((m) => ({ value: m.userId, label: m.name }))}
             aria-label={t('itemForm.owner')}
             data-testid="project-detail-deliverables-item-owner"
