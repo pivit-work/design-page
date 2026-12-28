@@ -2138,6 +2138,8 @@ function AppointmentHistoryView({
     prevSelected.current = selected;
   }, [selected, restoreRowFocus]);
   const [cancelError, setCancelError] = useState('');
+  const [cancelErrorId, setCancelErrorId] = useState(null);
+  const cancelErrorInDetail = !!selected && (selected.id === cancelErrorId || (selected.members ?? []).some((m) => m.id === cancelErrorId));
   const [cancellingId, setCancellingId] = useState(null);
   /** 구조 개정 상세 — `{ version, status: 'loading'|'ready'|'error', changes, error }` */
   const [revision, setRevision] = useState(null);
@@ -2279,9 +2281,10 @@ function AppointmentHistoryView({
     setCancellingId(rec.id);
     try {
       await onCancelScheduled?.(rec);
-      if (selected?.id === rec.id) setSelected(null);
+      setSelected((now) => (now?.id === rec.id ? null : now));
     } catch (err) {
       // 실패하면 배지가 그대로 남고, 왜 안 됐는지를 이 화면 안에 띄운다.
+      setCancelErrorId(rec.id);
       setCancelError(failureText(err, String(err)));
     } finally {
       setCancellingId(null);
@@ -2376,7 +2379,7 @@ function AppointmentHistoryView({
           </div>
           {/* 승인 필터 칩(PW-2597 · 정책 §3) — 승인 대기 건이 1건 이상일 때만. 0건이면 줄째 그리지 않는다 */}
           {!framed && approvalPendingCount > 0 && !showRevisions && approvalChips}
-          {cancelError && !selected && (
+          {cancelError && !cancelErrorInDetail && (
             <div className="admin-snap-warnbox" role="alert">{cancelError}</div>
           )}
           {!loading && error && !showRevisions && (
@@ -2558,7 +2561,7 @@ function AppointmentHistoryView({
             testId="snap-hist-detail"
           >
             <HistoryDetailBody framed={framed}>
-              {cancelError && <div className="admin-snap-warnbox" role="alert" ref={showInView}>{cancelError}</div>}
+              {cancelError && cancelErrorInDetail && <div className="admin-snap-warnbox" role="alert" ref={showInView}>{cancelError}</div>}
               {selected.members ? (
                 /* 대량 발령 묶음 — 사람마다 이름 + 변경 전/후 (§4 «전체 N명») */
                 selected.members.map((m) => (
