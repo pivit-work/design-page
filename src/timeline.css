@@ -3571,7 +3571,8 @@
   }
 
   .tl-snippet-field-label {
-    white-space: normal;
+    flex-wrap: wrap;
+    row-gap: 0;
   }
 }
 
