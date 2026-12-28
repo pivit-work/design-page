@@ -60,6 +60,7 @@
 
 .hpv .hpv-sub { font-size: var(--hpv-small); line-height: 1.5; color: var(--hpv-sub); }
 .hpv .hpv-note { padding: var(--spacing-sm) var(--hpv-side); text-align: center; color: var(--hpv-strong); }
+.hpv-note > p { font-size: var(--hpv-body); }
 .hpv .hpv-note.has-line { border-bottom: 1px solid var(--border-secondary); }
 
 /* 위 줄 */
@@ -284,6 +285,7 @@
 .hpv-report-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--spacing-xs) var(--hpv-side) var(--spacing-2xl); }
 .hpv-tabs { display: flex; gap: var(--spacing-sm); overflow-x: auto; margin-bottom: var(--spacing-lg); scrollbar-width: none; }
 .hpv-tabs > span { flex: none; }
+.hpv .ono-my-ai-btn { min-height: 44px; }
 .hpv .hpv-tabs .dp-btn { min-height: 44px; padding: var(--spacing-sm) var(--spacing-xl); border-radius: 22px; }
 .hpv .hpv-tabs .dp-btn[aria-selected='true'] { border-color: var(--bg-brand-solid); background: var(--bg-brand-secondary); color: var(--hpv-brand-deep); }
 .hpv .seg-item { font-size: var(--hpv-small); }
@@ -373,6 +375,12 @@ ol.hpv-list { list-style: decimal; }
 [data-heypv-text] .tl-group-modal-label { font-size: calc(18px * var(--hpv-win)); line-height: 1.5; }
 [data-heypv-text] .tl-group-modal-btn { min-height: 52px; font-size: calc(14px * var(--hpv-win)); line-height: 1.4; }
 [data-heypv-text] .tl-group-modal .admin-emp-input { min-height: 58px; line-height: 1.5; }
+/* 등록 창과 잠금 화면의 공용 칸 — 이름표는 크기가, 나머지는 줄 높이가 고정이라 키운 글자의 줄이 겹친다 */
+[data-heypv-text] .dp-field-label { font-size: var(--font-size-text-xs); }
+[data-heypv-text] :is(.dp-field-label, .dp-field-hint, p.dp-field-error, .dp-input, .dp-check) { line-height: 1.5; }
+/* 자리를 오래 비우면 앱 위에 뜨는 확인 창 — 제목 · 본문은 줄 높이가, 버튼은 크기까지 고정이다 */
+[data-heypv-text] :is(.pw-confirm-title, .pw-confirm-body) { line-height: 1.5; }
+[data-heypv-text] .pw-confirm-btn { min-height: 52px; font-size: calc(14px * var(--hpv-win)); line-height: 1.4; }
 [data-heypv-text] .tl-group-modal-content { padding-inline: var(--spacing-3xl); gap: var(--spacing-3xl); }
 [data-heypv-text] .tl-group-modal-actions { padding: var(--spacing-xl) var(--spacing-3xl); }
 /* 위 줄 */
@@ -408,7 +416,7 @@ ol.hpv-list { list-style: decimal; }
 [data-heypv-text] .hpv-keygrid:not(.is-plain) { grid-template-columns: minmax(0, 1fr); }
 [data-heypv-text] .hpv-keygrid:not(.is-plain) > button { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 0 var(--spacing-lg); min-height: 60px; }
 [data-heypv-text] .hpv-keygrid.is-plain > button { min-height: 60px; padding-inline: var(--spacing-sm); }
-[data-heypv-text='xl'] .hpv-keygrid > button { min-height: 68px; }
+[data-heypv-text='xl'] .hpv-keygrid.hpv-keygrid > button { min-height: 68px; }
 [data-heypv-text] .hpv-keyvalue { margin-left: auto; text-align: right; }
 /* 대화 — 한 줄에 안 들어가면 값이 다음 줄로 */
 [data-heypv-text] .hpv .hpv-me { max-width: 94%; }
@@ -422,6 +430,8 @@ ol.hpv-list { list-style: decimal; }
 [data-heypv-text] .hpv .hpv-dock-row .dp-btn { min-height: 52px; }
 [data-heypv-text] .hpv-type input { min-height: 58px; }
 [data-heypv-text] .hpv .hpv-undo { min-height: 48px; }
+/* 대화와 리포트 안의 AI 실행 횟수 안내 — 공용 부품의 고정 크기(제목 · 본문 13, 아래 줄 12)를 같은 배율로 */
+[data-heypv-text] .hpv :is(.reclimit-title, .reclimit-body, .reclimit-fallback) { font-size: max(calc(13px * var(--hpv-fs)), var(--hpv-fm)); line-height: 1.5; }
 /* 리포트 */
 [data-heypv-text] .hpv .hpv-tabs .dp-btn { min-height: 52px; border-radius: 26px; white-space: nowrap; }
 [data-heypv-text] .hpv .seg-control { height: auto; flex-wrap: wrap; }
@@ -429,7 +439,8 @@ ol.hpv-list { list-style: decimal; }
 [data-heypv-text] .hpv .seg-item { min-height: 48px; line-height: 1.4; }
 [data-heypv-text] .hpv-period { grid-template-columns: 50px 1fr 50px; }
 [data-heypv-text] .hpv .mgr-krd-pill { font-size: var(--hpv-fm); line-height: 1.5; white-space: normal; }
-[data-heypv-text] .hpv .ono-my-ai-btn { font-size: calc(15px * var(--hpv-fs)); line-height: 1.4; }
+[data-heypv-text] .hpv .ono-my-ai-btn { min-height: 58px; font-size: calc(14px * var(--hpv-fs)); line-height: 1.4; }
+[data-heypv-text='xl'] .hpv .ono-my-ai-btn { min-height: 66px; }
 @media (max-width: 599.9px) {
   /* 큰 숫자는 한 줄에 하나 — 설명 왼쪽 · 숫자 오른쪽 */
   [data-heypv-text] .hpv-stats { grid-template-columns: minmax(0, 1fr); gap: var(--spacing-xs); }

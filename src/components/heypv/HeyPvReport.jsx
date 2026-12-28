@@ -240,7 +240,7 @@ export default function HeyPvReport({
         {unmade && (
           <div data-testid="heypv-report-unmade" className="hpv-card hpv-sec hpv-stack">
             {unmade.notice ?? <p role={unmade.role} className="hpv-text">{unmade.message}</p>}
-            <MemberAiButton aiWord={false} label={unmade.action} pending={unmade.busy} style={{ width: '100%', minHeight: 44, justifyContent: 'center' }} baseUrl={baseUrl} onClick={unmade.onMake} />
+            <MemberAiButton aiWord={false} label={unmade.action} pending={unmade.busy} style={{ width: '100%', justifyContent: 'center' }} baseUrl={baseUrl} onClick={unmade.onMake} />
             <p className="hpv-sub hpv-mid">{unmade.note}</p>
           </div>
         )}
