@@ -275,6 +275,8 @@ function RetentionBox({ text, vars }) {
  * @property {string} description 언제 빠지고 비워도 된다는 한 줄
  * @property {string|null} [error] 불러오기 실패 문구 — 있으면 줄 대신 오류 상자
  * @property {string} placeholder 새 관리자 칸의 첫 항목 «새 관리자 (선택)»
+ * @property {object} [serverSearch] 후보를 서버에서 찾고 나눠 받을 때 — SearchSelect 의 serverSearch 에 searching(찾는 중이면 첫 항목을
+ *   숨긴다)을 더한 것. 이때 고른 사람 이름은 줄마다 `valueText` 로 준다. 안 주면 전과 같다
  * @property {Array<{ id: string, name: string, remaining: string, remainingMuted?: boolean, note?: string|null,
  *   lockedText?: string|null, value: string|null, options: Array<{ value: string, label: string }>,
  *   onChange: (v: string|null) => void }>} rows — `lockedText` 가 있으면 고르기 칸 대신 그 한 줄(admin 이 아닌 사람)
@@ -308,7 +310,9 @@ function FolderHandoff({ view }) {
                     value={r.value ?? ''}
                     placeholder={view.placeholder}
                     searchable
-                    options={[{ value: '', label: view.placeholder }, ...r.options]}
+                    valueText={r.valueText}
+                    serverSearch={view.serverSearch}
+                    options={[...(view.serverSearch?.searching ? [] : [{ value: '', label: view.placeholder }]), ...r.options]}
                     onChange={(e) => r.onChange(e.target.value || null)}
                     data-testid={`offboarding-folder-pick-${r.id}`}
                   />
