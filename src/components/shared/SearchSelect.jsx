@@ -7,6 +7,7 @@ import { isKoreanLocale } from './uiLocale.js';
 import { CheckGlyph, ChevronDownGlyph } from './lineIcons.jsx';
 import { filterSearchOptions, hasNoSearchResult } from './searchOptions.js';
 import { isEnterKey } from './enterKey.js';
+import PagedListEnd from './PagedListEnd.jsx';
 
 const WORDS = {
   ko: { search: '검색', noResult: '일치하는 항목이 없습니다', empty: '고를 항목이 없습니다' },
@@ -51,6 +52,8 @@ const WORDS = {
  *  - onOpenChange(open) — 펼침/닫힘을 바깥(칸을 감싼 요소의 `is-open` 등)이 알아야 할 때
  *  - valueText — 닫힌 칸에 고른 값의 이름 대신 보일 글(표 칸이 빈 값을 목록 이름 «(고르지 않음)» 대신 «—» 로 보일 때 · PW-1333)
  *  - autoOpen — 참이 되는 순간 칸에 초점을 두고 목록을 편다(직무 칸이 후보만 남겼을 때 — 기본 목록의 showPicker 자리)
+ *  - serverSearch — 고를 것을 서버에서 찾고 나눠 받을 때: { onQueryChange(글), ...PagedListEnd 의 search }. 주면 `options` 를
+ *      서버가 이미 거른 것으로 보고 여기서 다시 거르지 않는다. 고른 값이 받은 줄에 없을 수 있어 `valueText` 를 같이 준다.
  *  - 칸과 줄에는 `data-value` 가 붙는다 — 테스트·자동화가 글자 대신 값으로 찾게.
  *  - ref — 칸(버튼)에 붙는다
  *  키보드: 닫힌 칸에서 ↑↓ 로 편다. 펼치면 ↑↓ · Home · End 로 옮기고 Enter 로 고른다. Esc 는 닫고 칸으로 돌아온다.
@@ -74,6 +77,7 @@ export default function SearchSelect({
   onOpenChange,
   autoOpen = false,
   valueText,
+  serverSearch,
   ref,
   disabled,
   invalid,
@@ -100,9 +104,13 @@ export default function SearchSelect({
     if (mounted.current) openChange(open);
     mounted.current = true;
   }, [open]);
+  const changeQuery = (next) => {
+    setQuery(next);
+    serverSearch?.onQueryChange(next);
+  };
   const close = (refocus) => {
     setOpen(false);
-    setQuery('');
+    if (query !== '') changeQuery('');
     setActive(-1);
     if (refocus) triggerRef.current?.focus();
   };
@@ -116,7 +124,8 @@ export default function SearchSelect({
 
   const selected = options.find((o) => !o.group && String(o.value) === String(value ?? ''));
   const searching = query.trim() !== '';
-  const shown = filterSearchOptions(options, query);
+  const shown = serverSearch ? options : filterSearchOptions(options, query);
+  const waiting = !!serverSearch && (serverSearch.loading || serverSearch.loadError);
   const pickable = shown.filter((o) => !o.group && !o.disabled);
   const optionId = (i) => `${listId}-${i}`;
 
@@ -159,7 +168,7 @@ export default function SearchSelect({
     } else if (isEnterKey(e)) {
       e.preventDefault();
       // 검색 중 Enter 는 «찾은» 첫 값을 고른다 — 늘 남는 「전체」 줄(keep)은 찾은 것이 아니라 건너뛴다.
-      const o = pickable[active] ?? (searching ? pickable.find((x) => !x.keep) : null);
+      const o = pickable[active] ?? (searching && !waiting ? pickable.find((x) => !x.keep) : null);
       if (o) pick(o);
     } else if (e.key === 'Tab') {
       close(false);
@@ -199,7 +208,7 @@ export default function SearchSelect({
         onKeyDown={onTriggerKey}
         onClick={() => (open ? close(false) : openMenu())}
       >
-        <span className={`dp-search-select-value${selected ? '' : ' is-placeholder'}${valueClassName ? ` ${valueClassName}` : ''}`}>
+        <span className={`dp-search-select-value${selected || (serverSearch && valueText != null) ? '' : ' is-placeholder'}${valueClassName ? ` ${valueClassName}` : ''}`}>
           {valueText ?? (selected ? selected.label : (placeholder ?? ''))}
         </span>
         {chevron !== false && (
@@ -232,7 +241,7 @@ export default function SearchSelect({
             aria-label={searchPlaceholder ?? words.search}
             aria-controls={listId}
             aria-activedescendant={activeId}
-            onChange={(e) => { setQuery(e.target.value); setActive(-1); }}
+            onChange={(e) => { changeQuery(e.target.value); setActive(-1); }}
             onKeyDown={onSearchKey}
             data-testid={testId ? `${testId}-search` : undefined}
           />
@@ -317,10 +326,11 @@ export default function SearchSelect({
                 </button>
               );
             })}
-            {options.length === 0 && (
+            {serverSearch && <PagedListEnd search={serverSearch} />}
+            {options.length === 0 && !waiting && !(serverSearch && searching) && (
               <div className="dp-search-select-empty" role="status">{emptyLabel ?? words.empty}</div>
             )}
-            {hasNoSearchResult(shown, query) && (
+            {hasNoSearchResult(shown, query) && !waiting && (
               <div className="dp-search-select-empty" role="status">{noResultLabel ?? words.noResult}</div>
             )}
           </div>

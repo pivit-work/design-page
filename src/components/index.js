@@ -56,6 +56,7 @@ export { default as EmptyPaper } from './shared/EmptyPaper.jsx';
 export { default as Avatar } from './shared/Avatar.jsx';
 // 사람 고르는 목록의 사람 한 줄 (PW-3375) — 1on1 «매니저 지정» 후보 줄(.ons-candidate*) 그대로.
 // 스타일은 one_on_one.css(styles/one-on-one.css) + person-pick-row.css(App.css 가 끌어온다)
+export { default as PagedListEnd } from './shared/PagedListEnd.jsx';
 export { default as PersonPickRow, PersonPickRows } from './shared/PersonPickRow.jsx';
 export { default as Chip } from './shared/Chip.jsx';
 export { default as ChipFold } from './shared/ChipFold.jsx';
