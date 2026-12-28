@@ -671,6 +671,10 @@
   --evfb-cols: 56px minmax(0, 3fr) 96px minmax(0, 2.4fr) minmax(0, 3.4fr) 104px;
   column-gap: var(--spacing-xl);
 }
+/* [피드백 작성]이 없는 줄도 있는 줄과 높이가 같다 (pivit-work PW-3583) */
+.evfb-row.evfb-inbox-cols {
+  min-height: 48px;
+}
 .evfb-inbox-cols .evfb-req-text {
   display: -webkit-box;
   -webkit-box-orient: vertical;

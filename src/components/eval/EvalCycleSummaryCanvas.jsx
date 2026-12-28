@@ -2338,7 +2338,7 @@ function RankLevel({ row }) {
       {row.jobRank && row.jobLevel ? ' ' : null}
       {row.jobLevel ? (
         /* PW-2786 — 직급은 뜻 없는 분류라 회색 딱지(파랑은 «충족» 등급 칩과 섞였다). */
-        <StatusBadge tone="neutral" data-testid="evs-cw-level-badge">
+        <StatusBadge tone="neutral" className="evc-status-badge" data-testid="evs-cw-level-badge">
           {row.jobLevel}
         </StatusBadge>
       ) : null}
@@ -7109,6 +7109,7 @@ export default function EvalCycleSummaryCanvas({
                   {calibTable?.session && (
                     /* 공용 상태 딱지 — 확정 완료 초록(success) · 진행 중 파랑(info) · 예정 회색(neutral). */
                     <StatusBadge
+                      className="evc-status-badge"
                       tone={
                         calibTable.session.status === 'closed'
                           ? 'success'

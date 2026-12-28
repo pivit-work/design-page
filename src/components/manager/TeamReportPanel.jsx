@@ -24,7 +24,7 @@ import ReportUnitNav from './ReportUnitNav.jsx';
  *                `empty.name` 메시지 위 조직 이름 · `empty.link` { label, onClick } 메시지 아래 보조 버튼([내 조직으로]) (pivit-work PW-4171)
  *   failed       { message, retryLabel, onRetry }                                                         (state 'failed')
  *   report       { title, meta: string[], conditions?: { title, lines }, sections: Section[],
- *                  actions: { csvLabel, onCsv, regenerate?: { label, pending, onClick } }, notices?: [{ text, role }] }
+ *                  actions: { csvLabel, onCsv, regenerate?: { label, pending, onClick } }, notices?: [{ text, role }] (버튼 아래), headNotices?: [{ text, role }] (제목 아래 — 다시 그려져 맨 위에서 볼 때) }
  *                `report.translate` { action, notice } — AI 글 [번역] (pivit-work PW-4033). `action` 은 제목 줄 오른쪽 끝,
  *                `notice` 는 머리 맨 아래. 번역문은 앱이 sections 의 글을 바꿔 넘긴다. 주지 않으면 종전 그대로
  *                `empty.action` · `regenerate` 가 없으면 AI 버튼을 그리지 않는다 — 회사 대표가 조직장이 아닐 때 (pivit-work PW-3583)
@@ -125,6 +125,7 @@ export default function TeamReportPanel({
               ))}
             </div>
             {report.translate?.notice}
+            <Notices notices={report.headNotices} />
           </header>
         </div>
         <ReportAlerts alerts={report.alerts} />
