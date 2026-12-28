@@ -11,6 +11,7 @@ import { AlertIcon, LockIcon } from './evalIcons.jsx';
 import EmptyPaper from '../shared/EmptyPaper.jsx';
 import Avatar from '../shared/Avatar.jsx';
 import RosterTable from '../shared/RosterTable.jsx';
+import PagedListEnd from '../shared/PagedListEnd.jsx';
 
 /**
  * EvalPeerNominateCanvas — 동료 리뷰어 지정 (본인 지명 · self_select, 멤버용).
@@ -28,6 +29,10 @@ import RosterTable from '../shared/RosterTable.jsx';
  *
  * [PW-2685] 동료가 1,500명이어도 고를 수 있게 칩 벽 대신 검색칸 + 4열 체크 목록(칸 안 스크롤·높이 제한)으로 그린다.
  * 고른 동료는 목록 위에 칩으로 서고 칩의 X 로 뺀다. 칩은 앞 `PICKED_FOLD` 명까지, 나머지는 «외 N명»으로 편다.
+ *
+ * `serverSearch` 는 후보를 서버에서 찾고 나눠 받을 때 준다 — { query, onQueryChange(글), total, matched, ...PagedListEnd 의 search }.
+ * `candidates` 는 query 로 서버가 거른 것(이어 받은 데까지)이고, 인원 수는 total · matched 로 보인다. 고른 사람은 받은 목록에
+ * 없어도 칩에 남는다 — 칩 차례는 사람마다 온 `order`(전체 명단에서의 차례)로 맞춘다. 안 주면 전과 같다.
  *
  * onSubmit(ids) 가 throw 하면 `err.toastMessage` 가 있으면 그 문구로, 없으면 `labels.toastError` 로 알린다.
  */
@@ -99,6 +104,10 @@ const fill = (s, vars) => {
 // 기본값을 매 렌더 새 배열로 두면 아래 «서버 값으로 다시 맞추기»가 렌더마다 돌아 고른 것이 지워진다.
 const EMPTY = [];
 
+const matches = (p, q) =>
+  [p.name, p.department].filter(Boolean).some((v) => String(v).toLowerCase().includes(q));
+const dedupe = (list) => [...new Map(list.map((p) => [p.id, p])).values()];
+
 /** [PW-2685] 고른 동료 칩을 접기 전까지 보이는 수 — 나머지는 «외 N명». */
 const PICKED_FOLD = 10;
 
@@ -123,6 +132,7 @@ export default function EvalPeerNominateCanvas({
   baseUrl = '',
   labels: providedLabels,
   onSubmit,
+  serverSearch,
   /**
    * [2026-12-09 원본 design-agent peer-nominate.html] 'table' 이면 원본 모양 — 머리 한 줄(← · 제목 · 부제 · 오른쪽 `segment`),
    * 카드 없는 안내 두 줄, 판 하나(제목 · 필수 · 검색 / 선택 결과 + 제출 줄 / 이름·부서·협업 이력·추천 표).
@@ -142,6 +152,12 @@ export default function EvalPeerNominateCanvas({
     setPicked(new Set(serverIds));
   }
   const [query, setQuery] = useState('');
+  const onQueryChange = serverSearch?.onQueryChange;
+  useEffect(() => {
+    onQueryChange?.(query);
+  }, [query, onQueryChange]);
+  // 서버에서 찾을 때 — 고른 뒤 검색어를 바꿔도 칩에 이름이 남게 고른 사람을 들고 있는다.
+  const [kept, setKept] = useState(() => new Map());
   const [pickedOpen, setPickedOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState(null);
@@ -165,19 +181,34 @@ export default function EvalPeerNominateCanvas({
     const base = locked ? people.filter((p) => picked.has(p.id)) : people;
     const q = query.trim().toLowerCase();
     if (!q || locked) return base;
-    return base.filter((p) =>
-      [p.name, p.department].filter(Boolean).some((v) => String(v).toLowerCase().includes(q)),
-    );
-  }, [people, picked, query, locked]);
+    // 서버에서 찾을 때 후보는 이미 걸러져 온다 — 이미 지정한 사람과, 새 답이 오기 전 옛 답만 여기서 거른다.
+    const found = new Set(serverSearch?.query === query.trim() ? candidates.map((p) => p.id) : []);
+    return base.filter((p) => found.has(p.id) || matches(p, q));
+  }, [people, picked, query, locked, serverSearch, candidates]);
+  const total = serverSearch ? serverSearch.total : people.length;
+  const matched = serverSearch ? serverSearch.matched : shown.length;
+  const listEnd =
+    serverSearch && !locked
+      ? { ...serverSearch, loading: serverSearch.loading || serverSearch.query !== query.trim() }
+      : null;
+  const listOpenEnded = !!listEnd && (listEnd.loading || listEnd.loadError || listEnd.hasMore);
 
   // 칩은 고른 순서가 아니라 목록 순서(서버가 준 순서)로 세운다.
-  const pickedPeople = useMemo(() => people.filter((p) => picked.has(p.id)), [people, picked]);
+  const pickedPeople = useMemo(() => {
+    if (!serverSearch) return people.filter((p) => picked.has(p.id));
+    const added = dedupe([...kept.values(), ...candidates])
+      .filter((p) => picked.has(p.id) && !serverIds.includes(p.id))
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+    return [...selected.filter((p) => picked.has(p.id)), ...added];
+  }, [people, picked, serverSearch, kept, candidates, selected, serverIds]);
   const count = picked.size;
   const enough = count >= minimum;
   const canSubmit = !locked && enough && !busy;
 
   const toggle = (id) => {
     if (locked) return;
+    const person = serverSearch && people.find((p) => p.id === id);
+    if (person) setKept((prev) => new Map(prev).set(id, person));
     setPicked((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -308,8 +339,8 @@ export default function EvalPeerNominateCanvas({
               <RosterTable.HeadCell width={96}>{L.colAi}</RosterTable.HeadCell>
             </RosterTable.Head>
             <RosterTable.Body>
-              {shown.length === 0 ? (
-                <RosterTable.Empty colSpan={5}>{people.length === 0 ? L.noCandidates : L.noResult}</RosterTable.Empty>
+              {shown.length === 0 && !listOpenEnded ? (
+                <RosterTable.Empty colSpan={5}>{total === 0 ? L.noCandidates : L.noResult}</RosterTable.Empty>
               ) : (
                 shown.map((p) => {
                   const on = picked.has(p.id);
@@ -344,6 +375,13 @@ export default function EvalPeerNominateCanvas({
                     </RosterTable.Row>
                   );
                 })
+              )}
+              {listOpenEnded && (
+                <RosterTable.Row>
+                  <RosterTable.Cell colSpan={5}>
+                    <PagedListEnd search={listEnd} />
+                  </RosterTable.Cell>
+                </RosterTable.Row>
               )}
             </RosterTable.Body>
           </RosterTable>
@@ -440,15 +478,15 @@ export default function EvalPeerNominateCanvas({
               />
               <span className="evpn-search-count" data-testid="evpn-search-count">
                 {query.trim()
-                  ? fill(L.searchCountFiltered, { shown: shown.length, n: people.length })
-                  : fill(L.searchCount, { n: people.length })}
+                  ? fill(L.searchCountFiltered, { shown: matched, n: total })
+                  : fill(L.searchCount, { n: total })}
               </span>
             </div>
           )}
 
           <div className="evpn-list" data-testid="evpn-candidates">
-            {shown.length === 0 ? (
-              <p className="evpn-list-none">{people.length === 0 ? L.noCandidates : L.noResult}</p>
+            {shown.length === 0 && !listOpenEnded ? (
+              <p className="evpn-list-none">{total === 0 ? L.noCandidates : L.noResult}</p>
             ) : (
               shown.map((p) => {
                 const on = picked.has(p.id);
@@ -476,6 +514,11 @@ export default function EvalPeerNominateCanvas({
                   </Checkbox>
                 );
               })
+            )}
+            {listOpenEnded && (
+              <div style={{ gridColumn: '1 / -1' }}>
+                <PagedListEnd search={listEnd} />
+              </div>
             )}
           </div>
 
