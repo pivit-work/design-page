@@ -562,6 +562,7 @@ export default function EvalCyclePeerConfirmCanvas({
   // 카드 목록 위에 끼우는 안내(앱이 그린다) — 예: 체험 AI 를 다 써 «AI 추천»을 건너뛰었다(PW-1394).
   // 캔버스가 화면에 고정돼 있어 밖에 두면 앱 위쪽 바 밑에 깔린다.
   notice = null,
+  headNote = null,
   /**
    * 2026-12-09 — 'cards'(기본 · 종전 카드) | 'panel'(시안 design-agent screens/eval/peer-confirm.html: 전폭 패널 하나 ·
    * 피평가자 = 머리 줄, 펼치면 리뷰어 줄). panel 에서는 따로 선 «자발적 리뷰 신청 대기» 카드를 두지 않고,
@@ -619,6 +620,7 @@ export default function EvalCyclePeerConfirmCanvas({
             {viewer.roleLabel && <span className="evts-role">{viewer.roleLabel}</span>}
           </div>
         )}
+        {headNote}
         {notice}
         <section className="evts-panel">
           <div className="evts-panel-head">
@@ -707,6 +709,7 @@ export default function EvalCyclePeerConfirmCanvas({
                 <TitleTip texts={[L.titleTip, L.feedbackOnlyNotice]} />
               </span>
             </h1>
+            {headNote}
             {L.subtitle && <p className="evc-summary" data-testid="evp-subtitle">{L.subtitle}</p>}
           </div>
         </Stack>
