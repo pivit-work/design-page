@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 
 /** 절반 넘게 지나간 줄은 읽던 줄이 아니다 — 끝만 남은 줄을 기준으로 잡으면 그 아래 온전히 보이던 줄이 밀려난다 */
 const readable = (r, top) => r.height > 0 && (r.top + r.bottom) / 2 > top;
@@ -104,29 +104,56 @@ function driftOf(spot, box) {
 
 /**
  * 글자 크기를 바꾸거나 화면을 접고 펴서 글 높이가 달라져도 맨 위에 보이던 글자 줄을 그 자리에 둔다(home.policy §2-1 · §2-2).
- * 넘길 때마다 읽던 자리를 적어 두고, 높이가 바뀌면 그만큼 넘긴 자리를 고친다.
+ * 대표가 넘길 때마다 읽던 자리를 적어 두고, 높이가 바뀌면 그만큼 넘긴 자리를 고친다.
+ *
+ * 접고 펼 때(폭이 바뀜)는 대표가 넘겨 둔 자리로 돌아가고, 글자 크기나 높이만 바뀔 때는 지금 보이는 맨 윗줄을 지킨다 — 저절로 당겨진 뒤에는 둘이 다르다.
+ * 펼쳐서 글이 짧아지면 브라우저가 목록 끝까지 저절로 당긴다. 그 넘김은 읽던 자리로 적지 않는다 — 적으면 접은 뒤 돌아갈 곳을 잃는다.
+ * 돌려주는 함수는 앱이 스스로 다른 자리로 넘긴 뒤 부른다(새 답) — 넘길 것이 없어 넘김 신호가 안 와도 옛 자리를 버린다.
  */
 export default function useKeepReadingSpot(ref) {
+  const rememberRef = useRef(() => {});
   useEffect(() => {
     const box = ref.current;
     if (!box || typeof ResizeObserver === 'undefined' || typeof MutationObserver === 'undefined') return undefined;
+    /** 대표가 넘겨 둔 자리 */
     let spot = null;
+    /** 지금 화면 맨 위의 줄 — 당겨지지 않았으면 spot 과 같다 */
+    let shown = null;
+    let width = box.clientWidth;
+    let height = box.clientHeight;
+    /** 크기가 바뀐 뒤 우리나 브라우저가 맞춰 둔 자리 — 여기 그대로면 대표가 넘긴 것이 아니다 */
+    let settled = null;
+    const topLine = () => (box.scrollTop > 0 ? readingSpot(box) : null);
     const remember = () => {
-      spot = box.scrollTop > 0 ? readingSpot(box) : null;
+      settled = null;
+      spot = topLine();
+      shown = spot;
     };
-    const restore = () => {
-      const off = spot ? driftOf(spot, box) : 0;
+    const onScroll = () => {
+      // 상자 크기가 막 바뀌었으면 곧 hold 가 맞춘다
+      if (box.clientWidth !== width || box.clientHeight !== height || box.scrollTop === settled) return;
+      remember();
+    };
+    const hold = (line) => {
+      width = box.clientWidth;
+      height = box.clientHeight;
+      const off = line ? driftOf(line, box) : 0;
       if (Math.abs(off) >= 1) box.scrollTop += off;
+      settled = box.scrollTop;
+      shown = line && Math.abs(driftOf(line, box)) < 1 ? line : topLine();
     };
-    box.addEventListener('scroll', remember, { passive: true });
-    const size = new ResizeObserver(restore);
+    rememberRef.current = remember;
+    box.addEventListener('scroll', onScroll, { passive: true });
+    const size = new ResizeObserver(() => hold(box.clientWidth === width ? shown : spot));
     size.observe(box);
-    const text = new MutationObserver(restore);
+    const text = new MutationObserver(() => hold(shown));
     text.observe(document.documentElement, { attributes: true, attributeFilter: ['data-heypv-text'] });
     return () => {
-      box.removeEventListener('scroll', remember);
+      rememberRef.current = () => {};
+      box.removeEventListener('scroll', onScroll);
       size.disconnect();
       text.disconnect();
     };
   }, [ref]);
+  return useCallback(() => rememberRef.current(), []);
 }
