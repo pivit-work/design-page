@@ -129,7 +129,9 @@ export default function ProjectResourceTab({
   const [draft, setDraft] = useState(() => (data ? toDraft(data.rows) : []));
   // 고치기 시작한 판 — 저장 때 이 판을 보내야 그 사이 남이 저장한 것을 서버가 알아챈다.
   const [base, setBase] = useState({ version: data?.version ?? null, rows: data?.rows || [] });
-  const [staleVersion, setStaleVersion] = useState(null); // 저장했거나 충돌한 판 — 다음에 오는 새 판으로 맞춘다
+  // 저장했거나 충돌한 판 `{ version, sent }` — 다음에 오는 새 판으로 맞춘다. `sent` 는 저장으로 보낸 줄(충돌이면 null).
+  const [stale, setStale] = useState(null);
+  const [factsOf, setFactsOf] = useState(data); // `requested` 를 센 응답
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [toast, setToast] = useState(null); // { message, tone }
@@ -145,12 +147,20 @@ export default function ProjectResourceTab({
   // 더는 고칠 수 없으면(완료 등) 저장할 길이 없는 값이라 서버 값으로 되돌린다.
   const edited = !sameDraft(draft, toDraft(base.rows));
   const locked = closed || !(data?.squads || []).some((s) => s.canEdit);
-  const settled = !edited || locked || staleVersion === base.version || (data && sameDraft(draft, toDraft(data.rows)));
+  const settled = !edited || locked || stale?.version === base.version || (data && sameDraft(draft, toDraft(data.rows)));
   if (data && (data.version !== base.version ? settled : (edited && locked))) {
-    setDraft(toDraft(data.rows));
+    // 저장 응답을 기다리는 동안 더 고친 값은 저장에 안 실렸다 — 저장한 판이 그대로 왔으면 두고 이어 고치게 한다.
+    const more = !locked && stale?.version === base.version && stale.sent
+      && !sameDraft(draft, stale.sent) && sameDraft(stale.sent, toDraft(data.rows));
+    if (!more) setDraft(toDraft(data.rows));
     setBase({ version: data.version, rows: data.rows });
-    setStaleVersion(null);
+    setStale(null);
     setFlagged([]);
+    setRequested({});
+  }
+  // 다시 받은 응답에는 서버가 센 요청 여부가 실려 있다 — 본인이 캐파를 바꿔 풀린 요청을 이 화면이 계속 잠그지 않는다(§10).
+  if (data !== factsOf) {
+    setFactsOf(data);
     setRequested({});
   }
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -241,7 +251,7 @@ export default function ProjectResourceTab({
         draft.map(({ memberId, viaSquadId, planPct, role }) => ({ memberId, viaSquadId, planPct, role })),
         base.version,
       );
-      setStaleVersion(base.version);
+      setStale({ version: base.version, sent: draft });
       setSaved(true);
       later(() => setSaved(false), SAVED_MS);
     } catch (err) {
@@ -251,7 +261,7 @@ export default function ProjectResourceTab({
       }
       if (err?.code === 'project_edit_conflict') {
         showToast(L('projectDetail.resource.conflict'), 'error');
-        setStaleVersion(base.version);
+        setStale({ version: base.version, sent: null });
         onReload?.();
       } else {
         const text = failureText(err, L('projectDetail.resource.saveFailed'));

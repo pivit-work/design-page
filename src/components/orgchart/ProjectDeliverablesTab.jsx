@@ -43,6 +43,38 @@ function without(map, key) {
   return next;
 }
 
+/** 묶음의 저장된 값 — 폼 칸 모양 그대로. */
+const groupValues = (g) => ({ name: g.name, expected: g.expectedCount != null ? String(g.expectedCount) : '' });
+/** 결과물의 저장된 담당 · 참여. 지금 담당이 배정 해제·퇴사면 후보(배정 구성원)에 없다 — 리드가 새 담당을 고른다(§4-4). */
+const peopleValues = (it) => ({
+  ownerId: it.owner.unassigned ? '' : it.owner.userId,
+  participantIds: (it.participants || []).map((p) => p.userId),
+});
+const sameIds = (a, b) => a.length === b.length && a.every((id) => b.includes(id));
+
+/** 폼을 연 사이 저장된 값이 바뀌면 손대지 않은 것만 새 값으로 — 남이 더한 참여자·바꾼 이름을 되돌리지 않는다(PW-3905). */
+function rebaseGroup(form, g) {
+  const next = groupValues(g);
+  if (next.name === form.base.name && next.expected === form.base.expected) return form;
+  return {
+    ...form,
+    name: form.name === form.base.name ? next.name : form.name,
+    expected: form.expected === form.base.expected ? next.expected : form.expected,
+    base: next,
+  };
+}
+function rebasePeople(form, it) {
+  const next = peopleValues(it);
+  const was = form.base;
+  if (next.ownerId === was.ownerId && sameIds(next.participantIds, was.participantIds)) return form;
+  const ownerId = form.ownerId === was.ownerId ? next.ownerId : form.ownerId;
+  const kept = next.participantIds.filter((id) => form.participantIds.includes(id) || !was.participantIds.includes(id));
+  const added = form.participantIds.filter((id) => !was.participantIds.includes(id) && !kept.includes(id));
+  const participantIds = [...kept, ...added];
+  if (ownerId && !participantIds.includes(ownerId)) participantIds.unshift(ownerId);
+  return { ...form, ownerId, participantIds, base: next };
+}
+
 export default function ProjectDeliverablesTab({ L, deliverables }) {
   const t = useCallback((key, vars) => L(`${K}.${key}`, vars), [L]);
   const d = deliverables || {};
@@ -86,6 +118,17 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
 
   const groups = data.groups || [];
   const members = data.members || [];
+  // 그리는 중에 맞춘다(effect 로 미루면 옛 값이 한 번 그려진다). 저장을 기다리는 폼은 건드리지 않는다.
+  // 완료되면 적던 폼은 저장할 길이 없다 — 재개했을 때 옛 글이 되살아나지 않게 버린다.
+  if (data.closed && (groupForm || itemForm || people)) {
+    setGroupForm(null);
+    setItemForm(null);
+    setPeople(null);
+  }
+  const formGroup = groupForm?.id && !groupForm.busy ? groups.find((g) => g.id === groupForm.id) : null;
+  if (formGroup && rebaseGroup(groupForm, formGroup) !== groupForm) setGroupForm(rebaseGroup(groupForm, formGroup));
+  const formItem = people && !people.busy ? groups.flatMap((g) => g.items || []).find((it) => it.id === people.itemId) : null;
+  if (formItem && rebasePeople(people, formItem) !== people) setPeople(rebasePeople(people, formItem));
   const meUserId = d.meUserId ?? null;
   const memberName = (id) => members.find((m) => m.userId === id)?.name;
 
@@ -94,8 +137,8 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
     setMenuFor(null);
     setGroupForm({
       id: g ? g.id : null,
-      name: g ? g.name : '',
-      expected: g && g.expectedCount != null ? String(g.expectedCount) : '',
+      ...(g ? groupValues(g) : { name: '', expected: '' }),
+      base: g ? groupValues(g) : null,
       errors: { name: null, expected: null },
       error: '',
       busy: false,
@@ -235,9 +278,8 @@ export default function ProjectDeliverablesTab({ L, deliverables }) {
   const openPeople = (it) => {
     setPeople({
       itemId: it.id,
-      // 지금 담당이 배정 해제·퇴사면 후보(배정 구성원)에 없다 — 리드가 새 담당을 고른다(§4-4)
-      ownerId: it.owner.unassigned ? '' : it.owner.userId,
-      participantIds: (it.participants || []).map((p) => p.userId),
+      ...peopleValues(it),
+      base: peopleValues(it),
       error: '',
       busy: false,
     });
