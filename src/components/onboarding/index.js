@@ -37,6 +37,7 @@ export {
   OnbBadge,
   OnbSummary,
   OnbDetailRows,
+  OnbRowsBox,
   OnbBulletList,
   OnbCopyLine,
   OnbBox,

@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect } from 'react';
+import { Children, useId, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useOnbLoginLook } from './onboardingLook.js';
 import { OnbTextButton } from './OnboardingControls.jsx';
@@ -325,6 +325,17 @@ export function OnbDetailRows({ rows = [], testId }) {
           </OnbText>
         </div>
       ))}
+    </div>
+  );
+}
+
+/**
+ * 한 상자를 선으로 가른 줄 (PW-4289) — 자식 하나가 한 줄. 선·간격은 `OnbDetailRows` 와 같다.
+ */
+export function OnbRowsBox({ children, testId }) {
+  return (
+    <div className="onb-box onb-detail" data-testid={testId}>
+      {Children.map(children, (child) => child && <div className="onb-detail-row">{child}</div>)}
     </div>
   );
 }
