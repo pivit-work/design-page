@@ -121,7 +121,8 @@
 .hpv-powered img { display: block; height: 15px; width: auto; opacity: 0.72; }
 
 /* 열 수 없을 때 · 안내 한 줄 */
-.hpv-center { margin: auto; padding: 0 var(--spacing-4xl); max-width: 480px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+/* 태그가 p 여도 가운데 — `.hpv p { margin: 0 }` 보다 앞서야 한다 (pivit-work PW-4253) */
+.hpv .hpv-center { margin: auto; padding: 0 var(--spacing-4xl); max-width: 480px; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .hpv-center h1 { font-size: calc(18px * var(--hpv-fh)); font-weight: 700; line-height: 1.45; }
 .hpv-center h1 + .hpv-sub { margin-top: var(--spacing-md); }
 .hpv-center .hpv-act { margin-top: var(--spacing-4xl); }
