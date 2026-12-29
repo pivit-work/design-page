@@ -65,7 +65,7 @@ const DEFAULT_LABELS = {
   // §4.2 활동 요약 박스
   actTitle: '아래 정보는 작성 참고용입니다. 리뷰 기간 활동 요약',
   actSub: '셀프 리뷰 작성 전 아래 내용을 참고하세요. 잘 기억나지 않는 성과를 확인하고 정리해보세요.',
-  actOneOnOne: '1:1 미팅',
+  actOneOnOne: '1on1 미팅',
   actFeedback: '받은 피드백',
   actSnippets: '스니핏 하이라이트',
   // spec-eval-cycle §13.4 — 지난 기간 피드백 기록이 아직 없어 AI 가 이번 기간 것만 본다.

@@ -5,6 +5,8 @@ import Button from '../shared/Button.jsx';
 import RosterTable from '../shared/RosterTable.jsx';
 import { ChevronRightGlyph, ChevronDownGlyph, AlertTriangleSolidGlyph } from '../shared/lineIcons.jsx';
 import { PHASE_NAME_KEYS, cyclePhaseName } from './evalLeaderRounds.js';
+import { sentenceDay } from '../shared/displayDay.js';
+import { isKoreanLocale } from '../shared/uiLocale.js';
 
 /**
  * EvalCycleListBoard — 사이클 목록의 «표 + 단계 패널» 모양 (평가 시안 design-agent `screens/eval/cycle-list.html`).
@@ -38,8 +40,9 @@ const fill = (s, vars) => {
   for (const k of Object.keys(vars)) out = out.replace(`{{${k}}}`, vars[k]);
   return out;
 };
-const dotDate = (v) => (typeof v === 'string' ? v.slice(0, 10).replace(/-/g, '.') : v ?? '');
-const mmdd = (v) => (typeof v === 'string' && v.length >= 10 ? `${v.slice(5, 7)}/${v.slice(8, 10)}` : '');
+const dayOf = (v) => (typeof v === 'string' ? v.slice(0, 10) : '');
+const periodDay = (v) => sentenceDay(dayOf(v), { en: ({ iso }) => iso.replace(/-/g, '.') });
+const stepDay = (v) => sentenceDay(dayOf(v), { en: ({ mm, dd }) => `${mm}/${dd}` });
 
 /** 평가 유형 이름 — 단계 이름(«셀프 리뷰»)이 있으면 그것, 없으면 짧은 이름(«셀프»). */
 function typeName(t, L) {
@@ -189,7 +192,7 @@ export default function EvalCycleListBoard({
                     <span className="evcb-cell2">
                       <span className="evcb-cell2-main">{displayText('evalCycleName', c.name)}</span>
                       <span className="evcb-cell2-sub">
-                        {L.period}: {dotDate(c.startDate)} ~ {dotDate(c.endDate)}
+                        {L.period}: {periodDay(c.startDate)} ~ {periodDay(c.endDate)}
                         {members !== null && <> · {fill(L.members, { count: members })}</>}
                       </span>
                     </span>
@@ -317,7 +320,7 @@ export default function EvalCycleListBoard({
                     const tip = [
                       r.name,
                       r.progress ? `${r.progress.done}/${r.progress.total}` : null,
-                      r.start || r.end ? `${mmdd(r.start)}~${mmdd(r.end)}` : L.stepNoSchedule,
+                      r.start || r.end ? `${stepDay(r.start)}${isKoreanLocale() ? ' ~ ' : '~'}${stepDay(r.end)}`.trim() : L.stepNoSchedule,
                     ]
                       .filter(Boolean)
                       .join(' · ');

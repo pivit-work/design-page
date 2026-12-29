@@ -3,6 +3,7 @@ import RosterTable from '../shared/RosterTable.jsx';
 import SearchInput from '../shared/SearchInput.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import { DASH_BIG_ROWS, dashFilter, dashTableScroll } from './evalDashScale.js';
+import FilteredEmpty from '../shared/FilteredEmpty.jsx';
 
 /**
  * EvalDashDeptTab — 성과평가 대시보드 탭 B «부서별 분석» 본문(2026-12-09 시안 배치).
@@ -93,7 +94,7 @@ export default function EvalDashDeptTab({ L, depts, outliers = [], rankOf, calib
         <RosterTable.Body>
           {shownDepts.length === 0 && (
             <RosterTable.Row>
-              <RosterTable.Cell colSpan={cols} className="evd-search-empty" data-testid="evs-dept-search-empty">{L.leaderSearchEmpty}</RosterTable.Cell>
+              <RosterTable.Cell colSpan={cols} className="evd-search-empty"><FilteredEmpty text={L.leaderSearchEmpty} by="search" onClear={() => setQuery('')} testId="evs-dept-search-empty" /></RosterTable.Cell>
             </RosterTable.Row>
           )}
           {shownDepts.map((d) => {

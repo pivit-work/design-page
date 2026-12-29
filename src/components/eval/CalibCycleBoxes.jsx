@@ -3,6 +3,7 @@ import StatusBadge from '../shared/StatusBadge.jsx';
 import EmptyState from '../shared/EmptyState.jsx';
 import EmptyPaper from '../shared/EmptyPaper.jsx';
 import { SkeletonList } from '../shared/Skeleton.jsx';
+import { dayInText } from '../shared/displayDay.js';
 import CalibSessionCard from './CalibSessionCard.jsx';
 import { calibScopeLabel, fmt, fmtDate, CALIB_DEFAULT_LABELS } from './EvalCycleSummaryCanvas.jsx';
 
@@ -73,7 +74,7 @@ function CycleBox({ box, L, onOpenCycle, onCreate, onOpenSession, onManageSessio
           )}
         </div>
         <div className="evc-card-meta">
-          <span>{fmt(L.boxPeriod, { period: box.period })}</span>
+          <span>{fmt(L.boxPeriod, { period: dayInText(box.period) })}</span>
           <span className="evc-dot">·</span>
           <span data-testid="evs-cbx-sessions">{fmt(L.boxSessions, { n: box.sessionCount })}</span>
         </div>

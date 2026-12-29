@@ -3,6 +3,7 @@ import Checkbox from '../shared/Checkbox.jsx';
 import RosterTable from '../shared/RosterTable.jsx';
 import SearchInput from '../shared/SearchInput.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
+import FilteredEmpty from '../shared/FilteredEmpty.jsx';
 
 /**
  * EvalReportReviewSplit — 리포트 검수 «목록 | 고른 한 사람» 배치(2026-12-09 시안 · `layout="split"`).
@@ -139,7 +140,21 @@ export default function EvalReportReviewSplit({
             <RosterTable.HeadCell width={116}>{L.splitColTone}</RosterTable.HeadCell>
           </RosterTable.Head>
           <RosterTable.Body>
-            {rows.length === 0 && <RosterTable.Empty colSpan={4}>{L.tabEmpty}</RosterTable.Empty>}
+            {rows.length === 0 && (
+              <RosterTable.Empty colSpan={4}>
+                {total > 0 ? (
+                  <FilteredEmpty
+                    text={query?.trim() ? L.searchEmpty : L.tabEmpty}
+                    clearLabel={L.clearFilters}
+                    onClear={() => {
+                      onQuery?.('');
+                      onStage('all');
+                    }}
+                    testId="evrr-split-empty"
+                  />
+                ) : L.noRows}
+              </RosterTable.Empty>
+            )}
             {rows.map((r) => {
               const st = REPORT_STATUS[r.status];
               const rf = refineOf(r);

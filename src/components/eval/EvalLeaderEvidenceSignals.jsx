@@ -15,6 +15,7 @@
 
 import EvalLeaderOneOnOneNotes from './EvalLeaderOneOnOneNotes.jsx';
 import EvalHintTip from './EvalHintTip.jsx';
+import { dayInText, sentenceDay } from '../shared/displayDay.js';
 
 const HEALTH_MAX = 10;
 
@@ -81,7 +82,7 @@ export default function EvalLeaderEvidenceSignals({ signals, oneOnOneNotes, L })
   return (
     <div className="evl-signals" data-testid="evl-signals">
       <p className="evl-sig-period" data-testid="evl-sig-period">
-        {L.signalsPeriod} {signals.periodStart} ~ {signals.periodEnd}
+        {L.signalsPeriod} {dayInText(signals.periodStart)} ~ {dayInText(signals.periodEnd)}
       </p>
 
       {/* OKR 달성도 */}
@@ -226,8 +227,7 @@ export default function EvalLeaderEvidenceSignals({ signals, oneOnOneNotes, L })
   );
 }
 
-/** `YYYY-MM-DD` → 「3/11」(시안 표기). 날짜 객체를 거치지 않아 시간대에 흔들리지 않는다. */
+/** `YYYY-MM-DD` → 「3월 11일」. 달력일이라 시간대에 흔들리지 않는다. */
 function monthDay(iso) {
-  const [, m, d] = String(iso).split('-');
-  return m && d ? `${Number(m)}/${Number(d)}` : iso;
+  return sentenceDay(iso, { en: ({ m, d }) => `${m}/${d}` }) || iso;
 }

@@ -2,6 +2,7 @@ import { revealIfHidden } from '../shared/scrollToFocus.js';
 import { Fragment, useMemo, useState } from 'react';
 import EvalProgressBar from './EvalProgressBar.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
+import FilteredEmpty from '../shared/FilteredEmpty.jsx';
 import { appFailureText } from '../shared/notifiedFailure.js';
 import DatePicker from '../shared/DatePicker.jsx';
 import { ChevronLeftIcon, InfoIcon, PauseIcon, StopIcon, TrashIcon, UndoIcon } from './evalIcons.jsx';
@@ -13,6 +14,8 @@ import SegmentedControl from '../shared/SegmentedControl.jsx';
 import SearchInput from '../shared/SearchInput.jsx';
 import Spinner from '../shared/Spinner.jsx';
 import useProgressiveList from '../shared/useProgressiveList.js';
+import { recordDay, sentenceDay } from '../shared/displayDay.js';
+import { isKoreanLocale } from '../shared/uiLocale.js';
 
 /**
  * EvalCycleMonitoringCanvas — HR 진행 현황 (단계 진행·완료율·멤버 상태·리마인더·비상정지).
@@ -370,13 +373,9 @@ const PHASE_STATUS_TONE = {
 const MULTI_ASSIGN = new Set(['peer', 'upward']);
 
 /** `2026-08-30T14:22:00+09:00` → `2026-08-30 14:22`. 파일 밖 표기와 같은 모양이다. */
-function fmtSubmittedAt(iso) {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const p = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
-}
+const fmtSubmittedAt = (iso) => recordDay(iso, { time: true });
+/** 말풍선 문장 속의 같은 시각 — `8월 30일 14:22`. 영어 화면은 위와 같은 글자다. */
+const submittedAtInText = (iso) => sentenceDay(iso, { time: true, en: () => fmtSubmittedAt(iso) });
 
 /**
  * [PW-534] 구성원 × 단계 한 칸 (정책 §6.2.2).
@@ -395,7 +394,7 @@ function PhaseCell({ phase, phaseKey, L }) {
   if (!phase || phase.status == null) {
     return <span className="evmon-self">{L.cellNone}</span>;
   }
-  const at = fmtSubmittedAt(phase.lastSubmittedAt);
+  const at = submittedAtInText(phase.lastSubmittedAt);
   const title = at ? fill(L.submittedAtTooltip, { at }) : undefined;
   const badge = (
     <StatusBadge
@@ -975,7 +974,7 @@ export default function EvalCycleMonitoringCanvas({
               {stages.map((s) => {
                 const stageLabel = s.label ?? L[STAGE_KEY[s.key]] ?? s.key;
                 const period = periodOf(s.key);
-                const md = (v) => (typeof v === 'string' && v.length >= 10 ? `${v.slice(5, 7)}/${v.slice(8, 10)}` : '');
+                const md = (v) => (typeof v === 'string' ? sentenceDay(v.slice(0, 10), { en: ({ mm, dd }) => `${mm}/${dd}` }) : '');
                 // 단계 상태: 'active'·'progress' = 진행 중, 'done' = 완료, 그 밖('pending' …) = 대기. 없으면 수로 가늠한다.
                 const st =
                   s.status === 'active' || s.status === 'progress'
@@ -998,7 +997,7 @@ export default function EvalCycleMonitoringCanvas({
                     <span className="evmon-p-stage-name" title={stageLabel}>{stageLabel}</span>
                     {period && (
                       <span className="evmon-p-stage-period">
-                        {md(period.start)}~{md(period.end)}
+                        {`${md(period.start)}${isKoreanLocale() ? ' ~ ' : '~'}${md(period.end)}`.trim()}
                       </span>
                     )}
                     <span className="evmon-p-stage-bar-row">
@@ -1241,7 +1240,7 @@ export default function EvalCycleMonitoringCanvas({
               <span />
             </div>
             {shownMembers.length === 0 && memberQ && (
-              <p className="evc-empty-sub evmon-members-empty" data-testid="evmon-member-search-empty">{L.memberSearchEmpty}</p>
+              <FilteredEmpty className="evmon-members-empty" by="search" text={L.memberSearchEmpty} onClear={() => setMemberQuery('')} testId="evmon-member-search-empty" />
             )}
             {drawnMembers.map((m) => (
               <div className="evmon-row" role="row" key={m.memberId} data-testid="evmon-member" style={{ gridTemplateColumns: cols, opacity: m.excluded || m.retired ? 0.55 : 1 }}>
@@ -1265,7 +1264,7 @@ export default function EvalCycleMonitoringCanvas({
                     <StatusBadge
                       className="evc-status-badge tone-info"
                       style={{ marginLeft: 'var(--spacing-sm)' }}
-                      title={fill(L.joinedTooltip, { at: fmtSubmittedAt(m.joinedAt) })}
+                      title={fill(L.joinedTooltip, { at: submittedAtInText(m.joinedAt) })}
                       data-testid="evmon-joined-badge">
                       {L.joinedBadge}
                     </StatusBadge>

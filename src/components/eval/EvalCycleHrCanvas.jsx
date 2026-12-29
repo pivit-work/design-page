@@ -33,6 +33,8 @@ import ScheduleChangeConfirm from './ScheduleChangeConfirm.jsx';
 import DateInput from '../shared/DateInput.jsx';
 import TimeInput from '../shared/TimeInput.jsx';
 import LoadingState from '../shared/LoadingState.jsx';
+import FilteredEmpty from '../shared/FilteredEmpty.jsx';
+import { dayInText, sentenceDay } from '../shared/displayDay.js';
 
 /**
  * 일정 수정 창의 날짜+시각 한 줄 (PW-793). 종전 `datetime-local` 칸은 영어 브라우저에서
@@ -727,11 +729,7 @@ function localWallClock(iso) {
  * 가려야 하는 자리라 「오후 6:20」 보다 자릿수가 고른 편이 읽힌다.
  */
 function stampDateShort(iso) {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const p = (n) => String(n).padStart(2, '0');
-  return `${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  return sentenceDay(iso, { time: true, en: ({ mm, dd, time }) => `${mm}/${dd} ${time}` });
 }
 
 const fill = (s, vars) => {
@@ -1538,7 +1536,7 @@ function stepTooltipText(cycle, status, L) {
     lines.push(`${prog.done}/${prog.total}`);
   }
   const sch = stepScheduleOf(cycle, status);
-  lines.push(sch ? `${sch.start} ~ ${sch.end}` : L.stepNoSchedule);
+  lines.push(sch ? dayInText(`${sch.start} ~ ${sch.end}`) : L.stepNoSchedule);
   return lines.join('\n');
 }
 
@@ -1648,7 +1646,7 @@ function CycleCard({ cycle, labels: L, displayText = (_kind, text) => text, onMa
           )}
         </div>
         <div className="evc-card-meta">
-          <span>{L.period}: {cycle.startDate} ~ {cycle.endDate}</span>
+          <span>{L.period}: {dayInText(cycle.startDate)} ~ {dayInText(cycle.endDate)}</span>
           {cardMemberCount !== null && (
             <>
               <span className="evc-dot">·</span>
@@ -2814,9 +2812,16 @@ export default function EvalCycleHrCanvas({
             />
           </div>
           {tabCycles.length === 0 && (
-            <p className="evc-list-tab-empty" data-testid="evc-list-tab-empty">
-              {query ? L.listSearchEmpty : L.listTabEmpty}
-            </p>
+            <FilteredEmpty
+              text={query ? L.listSearchEmpty : L.listTabEmpty}
+              clearLabel={L.clearFilters}
+              onClear={() => {
+                setListQuery('');
+                setListTab('all');
+                setListLimit(CYCLE_LIST_PAGE);
+              }}
+              testId="evc-list-tab-empty"
+            />
           )}
           {freshCycles.map((cycle) => (
             <CycleCard

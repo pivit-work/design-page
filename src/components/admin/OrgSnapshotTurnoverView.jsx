@@ -5,6 +5,7 @@ import Button from '../shared/Button.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import Select from '../shared/Select.jsx';
 import Skeleton from '../shared/Skeleton.jsx';
+import { dayInText } from '../shared/displayDay.js';
 import { StatStrip, NoticeLines, FrameTable } from '../frames/index.js';
 
 /**
@@ -112,7 +113,7 @@ export default function OrgSnapshotTurnoverView({ turnover, labels }) {
       <EmptyState
         size="lg"
         data-testid="turnover-c1"
-        title={fill(L.c1Title, { date: data.coverageFrom })}
+        title={fill(L.c1Title, { date: dayInText(data.coverageFrom) })}
         description={L.c1Body}
         actions={turnover.onShowFromCoverage ? (
           <Button variant="secondary" size="sm" onClick={() => turnover.onShowFromCoverage()}>{L.c1Action}</Button>
@@ -131,7 +132,7 @@ export default function OrgSnapshotTurnoverView({ turnover, labels }) {
     <div className="admin-snap-bars" data-testid="status-turnover">
       {head}
       {ok && data.clipped && (
-        <NoticeLines tone="muted" testId="turnover-clipped" lines={[fill(L.clipped, { date: data.coverageFrom, n: data.monthCount })]} />
+        <NoticeLines tone="muted" testId="turnover-clipped" lines={[fill(L.clipped, { date: dayInText(data.coverageFrom), n: data.monthCount })]} />
       )}
       <div className={`admin-snap-asof-body${refreshing ? ' is-pending' : ''}`} data-testid="turnover-body" aria-busy={refreshing || undefined}>
         <div className="admin-snap-bars">

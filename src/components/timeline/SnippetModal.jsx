@@ -16,6 +16,7 @@ import { isEnterKey } from '../shared/enterKey.js';
 import ListText from '../snippet/ListText.jsx';
 import { SnippetEarlierText, useEarlierTexts } from './SnippetEarlierText.jsx';
 import { continueListText } from '../snippet/listText.js';
+import { sentenceDay } from '../shared/displayDay.js';
 
 /**
  * SnippetModal — "스니펫 작성" 모달.
@@ -24,7 +25,7 @@ import { continueListText } from '../snippet/listText.js';
  * 구조:
  *   Top bar (pad 20/48/0/48) — 닫기 X
  *   Body (scroll, gap 48):
- *     - 날짜 타이틀 (YYYY.MM.DD)
+ *     - 날짜 타이틀 («12월 15일»)
  *     - Progress bar: What / Why / Value / Highlights / Lowlights
  *       (섹션을 채우면 active bar 가 그라디언트로 오른쪽으로 확장)
  *     - What / Why / Value / Highlights / Lowlights — 각각 textarea
@@ -376,7 +377,7 @@ function SnippetTextField({ readOnly, value, className, ariaLabel, listContinue 
 //   readOnly?: boolean — 매니저가 팀원 스니핏을 여는 것처럼 «읽기만» 하는 자리. 켜면 칸이 고쳐지지
 //     않고(readOnly), 점수를 바꿀 수 없으며, 쓰는 사람의 도구(AI 버튼·초안 채우기·추천 태그·태그 입력·
 //     글자수·초기화·자동 등록 표시)가 사라진다. onDraftChange 도 부르지 않는다. 기본값 false — 종전 화면 그대로.
-//   authorName?: string — 누구의 스니핏인지. 주면 제목이 「이름 · YYYY.MM.DD」가 된다.
+//   authorName?: string — 누구의 스니핏인지. 주면 제목이 「이름 · 12월 15일」가 된다.
 //
 //   노란 칸의 「확인」을 누르면 초록이 된다. 노란 칸의 글을 고쳐도 노란 그대로이고, 글을 다 지우면
 //   표식이 사라진다. 「AI 요약 생성」 결과도 노란으로 시작한다. 추천 태그를 눌러 넣는 것은 색을
@@ -792,13 +793,15 @@ export default function SnippetModal({
   }, []);
 
 
-  const dateLabel = (() => {
+  // 등록할 때 넘기는 날짜 글자 — 화면에 보이는 꼴과 따로 둔다.
+  const submitDate = (() => {
     const d = date ?? new Date();
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
     return `${y}.${m}.${day}`;
   })();
+  const dateLabel = sentenceDay(date ?? new Date(), { en: () => submitDate });
 
   // 사람이 넣어 8개가 찬 순간 토스트를 잠깐 띄운다(TC-DS-031 «8개에서 토스트 후 입력 비활성»).
   // 토스트가 사라진 뒤에도 막힌 이유가 보이게 칸 아래 안내 줄은 남긴다 (PW-2392).
@@ -967,7 +970,7 @@ export default function SnippetModal({
     }
     onSubmit(
       {
-        date: dateLabel,
+        date: submitDate,
         summary: summary.trim(),
         tags,
         sections: sectionTexts,

@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react';
 import RosterTable from '../shared/RosterTable.jsx';
 import Button from '../shared/Button.jsx';
+import WordTip from '../shared/WordTip.jsx';
 import SearchInput from '../shared/SearchInput.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import { DASH_BIG_ROWS, dashFilter, dashTableScroll } from './evalDashScale.js';
 import EvalDashDistBar from './EvalDashDistBar.jsx';
 import dashAdjusted from './dashAdjusted.jsx';
 import { ChevronDownGlyph, DownloadGlyph, FunnelGlyph, InfoGlyph } from '../shared/lineIcons.jsx';
+import FilteredEmpty from '../shared/FilteredEmpty.jsx';
 
 /**
  * EvalDashExecTab — 성과평가 대시보드 탭 F «경영진 대시보드» 본문(2026-12-09 시안 배치).
@@ -425,7 +427,7 @@ export default function EvalDashExecTab({
               <RosterTable.Body>
                 {shownDepts.length === 0 && (
                   <RosterTable.Row>
-                    <RosterTable.Cell colSpan={5 + (depts[0]?.gradeCounts ?? []).length} className="evd-search-empty">{L.leaderSearchEmpty}</RosterTable.Cell>
+                    <RosterTable.Cell colSpan={5 + (depts[0]?.gradeCounts ?? []).length} className="evd-search-empty"><FilteredEmpty text={L.leaderSearchEmpty} by="search" onClear={() => setDeptQuery('')} testId="evs-j1-dept-search-empty" /></RosterTable.Cell>
                   </RosterTable.Row>
                 )}
                 {shownDepts.map((d) => (
@@ -454,7 +456,10 @@ export default function EvalDashExecTab({
         <h2 className="evd-sec-title">{L.dashExecJ2}</h2>
         <div className="evx-panel">
           <div className="evx-panel-head">
-            <h3 className="evx-panel-title">{calibrationEnabled ? L.dashExecJ2Card : L.lpDistTitle}</h3>
+            <h3 className="evx-panel-title">
+              {calibrationEnabled ? L.dashExecJ2Card : L.lpDistTitle}
+              {calibrationEnabled && <WordTip text={L.calibrationHelp} label={L.calibrationHelpLabel} testId="word-help-calibration" />}
+            </h3>
             {patterns.length > DASH_BIG_ROWS && (
               <span className="evx-panel-tools evd-search">
                 <SearchInput value={leaderQuery} onChange={(e) => setLeaderQuery(e.target.value)} placeholder={L.leaderSearch} data-testid="evs-exec-j2-search" />
@@ -489,7 +494,7 @@ export default function EvalDashExecTab({
               <RosterTable.Body>
                 {shownPatterns.length === 0 && (
                   <RosterTable.Row>
-                    <RosterTable.Cell colSpan={calibrationEnabled ? 5 : 4} className="evd-search-empty">{L.leaderSearchEmpty}</RosterTable.Cell>
+                    <RosterTable.Cell colSpan={calibrationEnabled ? 5 : 4} className="evd-search-empty"><FilteredEmpty text={L.leaderSearchEmpty} by="search" onClear={() => setLeaderQuery('')} testId="evs-exec-j2-search-empty" /></RosterTable.Cell>
                   </RosterTable.Row>
                 )}
                 {shownPatterns.map((p) => (

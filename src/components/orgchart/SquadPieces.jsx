@@ -26,6 +26,7 @@ import {
   assignPopoverVertical,
   assignPopoverVerticalIn,
   capacityState,
+  changedAtText,
   clampPct,
   sliderStep,
   GAUGE_SCALE,
@@ -810,7 +811,7 @@ export function SquadHistoryPopover({
                     {h.fromStatus ? squadStatusText(L, h.fromStatus) : L('squad.hist.created')} → {squadStatusText(L, h.toStatus)}
                   </div>
                   <div className="sq-hist-meta">
-                    {h.changedBy?.name || L('squad.hist.unknownUser')} · {String(h.changedAt || '').slice(2, 16).replace(/-/g, '.').replace('T', ' ')}
+                    {h.changedBy?.name || L('squad.hist.unknownUser')} · {changedAtText(h.changedAt)}
                   </div>
                 </div>
               </div>

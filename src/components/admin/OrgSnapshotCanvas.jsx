@@ -33,6 +33,8 @@ import { BadgeCap } from '../shared/RowBadgeCap.jsx';
 import RowDrawer from '../shared/RowDrawer.jsx';
 import { failureText } from '../shared/notifiedFailure.js';
 import OrgSnapshotTurnoverView, { TURNOVER_DEFAULT_LABELS } from './OrgSnapshotTurnoverView.jsx';
+import FilteredEmpty from '../shared/FilteredEmpty.jsx';
+import { dayInText } from '../shared/displayDay.js';
 
 /**
  * OrgSnapshotCanvas — 어드민 "조직 스냅샷" 화면 Pure 컴포넌트.
@@ -256,6 +258,8 @@ const DEFAULT_LABELS = {
   statusError: '제외',
   // 이력
   historyEmpty: '발령 이력이 없습니다',
+  historyEmptyFiltered: '조건에 맞는 발령 이력이 없습니다',
+  clearFilters: '필터 초기화',
   historyDate: '발령일',
   historyTarget: '대상자',
   historyType: '발령 유형',
@@ -639,7 +643,7 @@ function turnoverExportBlock(turnover, labels) {
   if (!turnover) return null;
   const L = labels.turnover;
   if (turnover.status === 'ready' && turnover.data?.state === 'out_of_range')
-    return fill(L.c1Title, { date: turnover.data.coverageFrom });
+    return fill(L.c1Title, { date: dayInText(turnover.data.coverageFrom) });
   if (turnover.status !== 'ready') return turnover.status === 'error' ? L.loadError : labels.loading;
   return null;
 }
@@ -1078,7 +1082,7 @@ function OrgSnapshotStatusView({
       >
         {/* 기록 시작 전(C1)이면 인원은 «—» — 0 으로 쓰면 «그날 0명»이라는 사실 주장이 된다(§1 «0 금지») */}
         {/* 기록 시작 전에도 머리 줄은 «{조회일} 기준 재직 기록 없음 · …» — 인원 자리에 «—»·공란·«0»·«명»을 쓰지 않는다(TC-ADM-724 4단계 · pivit-work PW-3216 David 12-15) */}
-        <NoticeLines tone="muted" lines={[`${fill(labels.rosterHeadCount ?? DEFAULT_LABELS.rosterHeadCount, { date: queryDate, count: noRecord ? (labels.rosterHeadNoRecord ?? DEFAULT_LABELS.rosterHeadNoRecord) : countText(labels, rosterCount ?? roster.length) })} · ${labels.rosterHint}`]} />
+        <NoticeLines tone="muted" lines={[`${fill(labels.rosterHeadCount ?? DEFAULT_LABELS.rosterHeadCount, { date: dayInText(queryDate), count: noRecord ? (labels.rosterHeadNoRecord ?? DEFAULT_LABELS.rosterHeadNoRecord) : countText(labels, rosterCount ?? roster.length) })} · ${labels.rosterHint}`]} />
         {rosterOpen && (
           noRecord
             ? <EmptyState size="lg" data-testid="status-roster-c1" title={labels.asofOutOfRangeTitle} description={labels.asofOutOfRangeBody} />
@@ -1124,7 +1128,7 @@ function ScheduledHint({ date, today, labels }) {
   if (!date || !today || date <= today) return null;
   return (
     <div className="admin-snap-sched-hint" data-testid="snap-scheduled-hint">
-      {fill(labels.scheduledHint, { date })}
+      {fill(labels.scheduledHint, { date: dayInText(date) })}
     </div>
   );
 }
@@ -1443,7 +1447,7 @@ function AppointmentSingleView({
           )}
           {pendingConflict && (
             <div className="admin-snap-warnbox admin-snap-overwrite" role="alert" data-testid="snap-pending-overwrite">
-              <span>{fill(labels.pendingOverwriteAsk, pendingConflict)}</span>
+              <span>{fill(labels.pendingOverwriteAsk, { ...pendingConflict, date: dayInText(pendingConflict.date) })}</span>
               <span className="admin-snap-overwrite-actions">
                 <button type="button" className="admin-emp-btn is-soft" onClick={() => setPendingConflict(null)}>{labels.cancel}</button>
                 <button
@@ -2438,7 +2442,21 @@ function AppointmentHistoryView({
           ) : loading ? (
             <SkeletonList count={5} height={28} gap={6} data-testid="snap-hist-skeleton" />
           ) : filtered.length === 0 ? (
-            error ? null : <EmptyState size="lg" description={labels.historyEmpty} />
+            error ? null : searchQuery.trim() || typeFilter || periodFrom || periodTo || approvalOnly ? (
+              <FilteredEmpty
+                size="lg"
+                text={labels.historyEmptyFiltered}
+                clearLabel={labels.clearFilters}
+                onClear={() => {
+                  setSearchQuery('');
+                  setTypeFilter('');
+                  setPeriodFrom('');
+                  setPeriodTo('');
+                  setApprovalOnly(false);
+                }}
+                testId="snap-hist-no-match"
+              />
+            ) : <EmptyState size="lg" description={labels.historyEmpty} />
           ) : (
           <div className={framed ? 'admin-snap-hist-tablebox' : 'admin-snap-hist-tablewrap'}>
             <RosterTable tableClassName="admin-snap-table" scroll="both" maxHeight={HISTORY_TABLE_MAX_HEIGHT}>
@@ -2802,7 +2820,7 @@ function AsOfPresetSelect({ presets, labels, asOfDate, isPast, today, pickedKey,
       value: p.key,
       label: p.description ? p.date : p.label,
       description: p.description || undefined,
-      title: labels.asofPresetRecordHint ? String(labels.asofPresetRecordHint).replace('{date}', p.date) : undefined,
+      title: labels.asofPresetRecordHint ? String(labels.asofPresetRecordHint).replace('{date}', dayInText(p.date)) : undefined,
     })),
     ...(quarters.length > 0 ? [group('quarters', labels.asofPresetGroupQuarters)] : []),
     ...quarters.map((p) => ({ value: p.key, label: p.label })),
@@ -3026,12 +3044,11 @@ function AsOfSnapshotView({
         <div className="admin-snap-timemachine" role="status">
           <ClockGlyph size={18} />
           <div className="admin-snap-timemachine-text">
-            <strong>{String(labels.asofBanner).replace('{date}', asOfDate)}</strong>
+            <strong>{String(labels.asofBanner).replace('{date}', dayInText(asOfDate))}</strong>
             {data?.meta?.structureRevision && (
               <span data-testid="asof-structure-revision">
                 {fill(labels.asofTreeRevision, {
-                  version: data.meta.structureRevision.version,
-                  date: data.meta.structureRevision.savedDate,
+                  version: data.meta.structureRevision.version, date: dayInText(data.meta.structureRevision.savedDate),
                 })}
               </span>
             )}

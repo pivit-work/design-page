@@ -3,6 +3,7 @@ import { ChevronRightGlyph } from '../shared/lineIcons.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Avatar from '../shared/Avatar.jsx';
 import Button from '../shared/Button.jsx';
+import { dayInText } from '../shared/displayDay.js';
 import { LeafIcon, InfoIcon, RefreshIcon, TargetIcon, TagIcon, CalendarIcon } from './evalIcons';
 
 /**
@@ -240,7 +241,7 @@ export default function EvalCycleExcludedCanvas({
     const cycleLine = (
       <p className="evxp-cycle">
         <strong>{cycle.name}</strong>
-        <span>{L.panelPeriod.replace('{start}', cycle.startDate).replace('{end}', cycle.endDate)}</span>
+        <span>{L.panelPeriod.replace('{start}', dayInText(cycle.startDate)).replace('{end}', dayInText(cycle.endDate))}</span>
         <span className="evxp-progress">{L.cycleOngoing}</span>
       </p>
     );
@@ -432,7 +433,7 @@ export default function EvalCycleExcludedCanvas({
                 <StatusBadge className="evc-status-badge tone-info">{L.cycleOngoing}</StatusBadge>
               </div>
               <div className="evc-card-meta">
-                <span>{L.cyclePeriod}: {n.cycle.startDate} ~ {n.cycle.endDate}</span>
+                <span>{L.cyclePeriod}: {dayInText(n.cycle.startDate)} ~ {dayInText(n.cycle.endDate)}</span>
               </div>
               <p className="evx-notice">{L.noticeBanner}</p>
             </section>

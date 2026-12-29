@@ -6,6 +6,7 @@ import { CheckCircleSolidGlyph, CloseGlyph } from '../shared/lineIcons.jsx';
 import CustomSelect from './CustomSelect.jsx';
 import useTimelineData from './useTimelineData.js';
 import { isEnterKey } from '../shared/enterKey.js';
+import { sentenceDay } from '../shared/displayDay.js';
 
 const SUMMARY_TYPES = ['회의', '집중작업', '리뷰', '외부미팅', '기타'];
 
@@ -84,12 +85,10 @@ export default function EventAddModal({ date, time = '17:00', baseUrl, onClose, 
     });
   };
 
-  // 헤더의 "MM.DD · HH:MM" 서브타이틀
+  // 헤더의 "12월 15일 · 17:00" 서브타이틀
   const subtitle = (() => {
-    const d = date ?? new Date();
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    return `${mm}.${dd}  •  ${time}`;
+    const day = sentenceDay(date ?? new Date(), { en: ({ mm, dd }) => `${mm}.${dd}` });
+    return `${day}  •  ${time}`;
   })();
 
   return (

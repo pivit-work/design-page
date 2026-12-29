@@ -18,6 +18,7 @@ import Tabs from '../shared/Tabs.jsx';
 import LoadMoreButton from '../shared/LoadMoreButton.jsx';
 import MemberAiButton from '../oneonone/MemberAiButton.jsx';
 import FeedbackTeamGroups, { TeamViewSwitch } from './FeedbackTeamGroups.jsx';
+import { sentenceDay } from '../shared/displayDay.js';
 
 /**
  * EvalFeedbackComposeCanvas — 팀 피드백 (매니저 뷰, v2 재설계).
@@ -240,10 +241,7 @@ function fill(template, vars) {
   return String(template).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
 }
 function fmtDate(v) {
-  if (!v) return '';
-  const d = new Date(v);
-  if (Number.isNaN(d.getTime())) return '';
-  return `${d.getMonth() + 1}.${d.getDate()}`;
+  return sentenceDay(v, { en: ({ m, d }) => `${m}.${d}` });
 }
 
 // ── 받은 요청 탭 (screen-feedback-manager §2.6, pivit-work PW-2479) ──

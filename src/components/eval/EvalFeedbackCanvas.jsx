@@ -19,6 +19,7 @@ import { SkeletonList } from '../shared/Skeleton.jsx';
 import { FeedbackTextLimitContext, useFeedbackTextLimit, useFeedbackTextTooLong } from './feedbackTextLimit.js';
 import FeedbackLengthNote from './FeedbackLengthNote.jsx';
 import LoadMoreButton from '../shared/LoadMoreButton.jsx';
+import { sentenceDay } from '../shared/displayDay.js';
 
 /**
  * EvalFeedbackCanvas — 내 피드백 (멤버 뷰, v2 재설계).
@@ -211,10 +212,7 @@ function mergeLabels(base, provided) {
 }
 
 function fmtDate(v) {
-  if (!v) return '';
-  const d = new Date(v);
-  if (Number.isNaN(d.getTime())) return '';
-  return `${d.getMonth() + 1}.${d.getDate()}`;
+  return sentenceDay(v, { en: ({ m, d }) => `${m}.${d}` });
 }
 
 

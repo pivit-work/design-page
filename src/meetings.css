@@ -136,10 +136,10 @@
   justify-content: center;
   gap: 6px;
   padding: 12px 14px;
-  /* "어제 10:00" / "04.20 22:00" 같은 가변폭 라벨이 행마다 컬럼을 들쭉날쭉
-   * 늘리지 않도록 고정폭. wide-digit "02.28 08:08" 실측 ~77px + 좌우 padding
-   * 28px = 105px, 5px buffer 포함 110px. */
-  width: 110px;
+  /* "어제 10:00" / "2026-12-15 14:04" 같은 가변폭 라벨이 행마다 컬럼을 들쭉날쭉
+   * 늘리지 않도록 고정폭. "2026-12-15 14:04" 약 119px(글자 폭으로 셈) + 좌우 padding
+   * 28px + 선 1px = 148px, 여유 8px 포함 156px (pivit-work PW-4387). */
+  width: 156px;
   border-right: 1px solid var(--colors-border-borderSecondary);
   flex-shrink: 0;
 }
@@ -149,7 +149,7 @@
   line-height: 20px;
   font-weight: 600;
   color: var(--text-secondary);
-  /* "04.01" 와 "11:00" 사이 공백에서 줄바꿈되지 않도록 nowrap.
+  /* "2026-12-15" 와 "14:04" 사이 공백에서 줄바꿈되지 않도록 nowrap.
    * tabular-nums 는 폰트가 지원하는 경우 숫자 폭을 균일하게(없어도 nowrap +
    * 고정폭으로 wrap·overflow 모두 방지). */
   white-space: nowrap;
@@ -862,7 +862,10 @@ input.mtg-record-action-title::placeholder {
   flex: 0 1 auto;
 }
 .mtg-record-action-date {
-  width: 90px;
+  /* "2026-12-15" 약 79px + 좌우 padding 12px — 붙임표에서 줄이 꺾이지 않게 한다 (pivit-work PW-4387) */
+  width: 100px;
+  flex-shrink: 0;
+  white-space: nowrap;
   font-size: 14px;
   line-height: 20px;
   font-weight: 600;

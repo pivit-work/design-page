@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import EvalPageEmpty from './EvalPageEmpty.jsx';
 import Button from '../shared/Button.jsx';
+import WordTip from '../shared/WordTip.jsx';
 import { AlertIcon } from './evalIcons.jsx';
 import { ArrowRightGlyph } from '../shared/lineIcons.jsx';
 import EvalBoldText from './EvalBoldText.jsx';
@@ -183,7 +184,10 @@ export default function EvalTeamCommitteeCanvas({
       {/* 내 위원회 — 줄 목록(고르면 아래 판이 바뀐다). 안내는 제목 아래 한 줄 */}
       <section className="evtcx-panel" data-testid="evtcm-committees">
         <div className="evtcx-head">
-          <h2 className="evtcx-title">{L.listTitle}</h2>
+          <h2 className="evtcx-title">
+            {L.listTitle}
+            <WordTip text={L.calibrationHelp} label={L.calibrationHelpLabel} testId="word-help-calibration" />
+          </h2>
           {activeN > 0 && (
             <span className="evtcx-status evtcx-sm is-progress">{fmt(L.activeCount, { n: activeN })}</span>
           )}

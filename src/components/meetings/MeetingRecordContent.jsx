@@ -9,6 +9,7 @@ import DatePickerPopover from '../timeline/DatePickerPopover.jsx';
 import ActionPersonPopover from './ActionPersonPopover.jsx';
 import MeetingDiscussionFigures from './MeetingDiscussionFigures.jsx';
 import useFlashFocus from '../shared/useFlashFocus.js';
+import { recordDay } from '../shared/displayDay.js';
 
 /**
  * MeetingRecordContent — 회의 종료 후 "생성된 회의록" 본문.
@@ -19,7 +20,7 @@ import useFlashFocus from '../shared/useFlashFocus.js';
  * 모든 데이터/라벨은 caller 가 주입한다. 패키지 내부에는 fallback 이 없다.
  */
 
-// 액션 아이템 기한. 화면에는 'MM/DD' 만 보이지만 연도를 잃으면 안 된다 — 12월 회의에서
+// 액션 아이템 기한. 연도를 잃으면 안 된다 — 12월 회의에서
 // 다음 해 1월을 고르면 호출부가 연도를 짐작해 붙이다 이미 지난 1월로 저장했다 (PW-1060).
 // 그래서 항목은 연도까지 든 `dueDate`('YYYY-MM-DD')를 함께 들고, 달력도 그 연도로 연다.
 // `dueDate` 가 없는 옛 항목은 예전처럼 'MM/DD' 를 올해로 읽는다.
@@ -40,6 +41,7 @@ function formatMMDD(date) {
 function formatISODate(date) {
   return `${date.getFullYear()}-${formatMMDD(date).replace('/', '-')}`;
 }
+const dueText = (date) => recordDay(date, { en: () => formatMMDD(date) });
 function dueDateOf(item) {
   return parseISODate(item?.dueDate) ?? (item?.date ? parseMMDD(item.date) : new Date());
 }
@@ -611,7 +613,7 @@ export default function MeetingRecordContent({
                   {
                     title: '',
                     person: '',
-                    date: formatMMDD(due),
+                    date: dueText(due),
                     dueDate: formatISODate(due),
                   },
                 ]);
@@ -656,7 +658,7 @@ export default function MeetingRecordContent({
           anchorEl={null}
           selectedDate={dueDateOf(actions[openPicker.idx])}
           onSelect={(d) => {
-            updateAction(openPicker.idx, { date: formatMMDD(d), dueDate: formatISODate(d) });
+            updateAction(openPicker.idx, { date: dueText(d), dueDate: formatISODate(d) });
             setOpenPicker(null);
           }}
           onClose={() => setOpenPicker(null)}

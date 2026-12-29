@@ -179,9 +179,9 @@ const DEFAULT_LABELS = {
   emotionTone: '대화 톤', emotionPositive: '긍정', emotionNeutral: '중립', emotionNegative: '부정',
   historyTitle: '지난 1on1', totalCount: '총 {count}회',
   // 지난 회차 목록 머리·행 (Figma 17556:23218)
-  historyWith: '{name} 매니저와의 지난 원온원',
+  historyWith: '{name} 매니저와의 지난 1on1',
   historySubtitle: '총 {count}회 · 회차를 선택해 기록을 확인하세요',
-  historyEmptyTitle: '아직 지난 원온원이 없습니다',
+  historyEmptyTitle: '아직 지난 1on1이 없습니다',
   historyOpen: '기록보기', historyAnalyzing: 'AI 분석 중', historyAction: '액션',
   pastSessionsEmpty: '지난 1on1 기록이 없습니다',
   historyCurrent: '현재 진행 중',

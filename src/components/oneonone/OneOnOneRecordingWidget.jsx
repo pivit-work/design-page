@@ -33,7 +33,7 @@ import { CloseGlyph, PauseGlyph, PopOutGlyph } from '../shared/lineIcons.jsx';
  *                    아래에 뜨는 241px 위젯(Figma 17698:25548 · PW-578 「접은 뒤의 모습」).
  *                    body 로 포털되어 어느 페이지에서든 같은 자리에 선다. 우상단 maximize 로
  *                    진행 화면에 돌아간다(`onExpand`). 언제 띄울지는 소비처가 정한다.
- *   - title        : 제목 글자. 기본은 변형별로 「1on1 녹음 중...」 / mini 는 「원온원 녹음중...」,
+ *   - title        : 제목 글자. 기본은 변형별로 「1on1 녹음 중...」 / mini 는 「1on1 녹음중...」,
  *                    일시정지면 「1on1 녹음 일시정지됨」.
  *   - onExpand     : mini 의 maximize 버튼 콜백. 없으면 버튼을 그리지 않는다.
  *   - clock        : 녹음 줄을 그리지 않을 때(`recording` false) 그 자리에 회색으로 남길 세션 경과
@@ -303,7 +303,7 @@ export default function OneOnOneRecordingWidget({
         )}
         <div className="ono-start-rec-head">
           <p className="ono-start-rec-title">
-            {title ?? (paused ? '1on1 녹음 일시정지됨' : variant === 'mini' ? '원온원 녹음중...' : '1on1 녹음 중...')}
+            {title ?? (paused ? '1on1 녹음 일시정지됨' : variant === 'mini' ? '1on1 녹음중...' : '1on1 녹음 중...')}
           </p>
           <div className="ono-start-rec-member">
             <div className="ono-start-rec-avatar">

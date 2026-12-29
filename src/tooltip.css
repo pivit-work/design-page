@@ -94,3 +94,26 @@
   bottom: 100%;
   border-bottom: 4px solid var(--tip-color);
 }
+
+/* 어려운 말 옆 ⓘ (`WordTip` · PW-4387). 크기는 평가 화면 ⓘ(`.evc-hint-tip` 18px)와 같다.
+   줄 높이를 늘리지 않게 글 가운데에 맞춘다. */
+.dp-word-tip {
+  display: inline-flex;
+  margin-left: var(--spacing-xs);
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+.dp-word-tip__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  cursor: help;
+}
+.dp-word-tip__btn:hover,
+.dp-word-tip__btn:focus-visible { color: var(--text-primary); }

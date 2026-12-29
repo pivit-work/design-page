@@ -1,3 +1,5 @@
+import { recordDay, sentenceDay } from '../shared/displayDay.js';
+
 /**
  * 스쿼드 뷰 상수 · 파생값 계산.
  *
@@ -185,10 +187,18 @@ export function avatarLabelLayout(text, size) {
   return { lines: lines.map((l) => l.join('')), fontPx };
 }
 
-/** 기간 표기: "2026-01-05" → "26.01.05". 종료일 없으면 '미정'(소비자가 번역을 넘길 수 있다). */
+/** 기간 표기: "2026-01-05" → "1월 5일"(올해가 아니면 연도까지). 종료일 없으면 '미정'(소비자가 번역을 넘길 수 있다). */
 export function fmtYmd(iso, undecided = '미정') {
   if (!iso) return undecided;
-  return String(iso).slice(2, 10).replace(/-/g, '.');
+  const day = String(iso).slice(0, 10);
+  return sentenceDay(day, { en: () => day.slice(2).replace(/-/g, '.') });
+}
+
+/** 상태 이력의 바꾼 시각 `2026-01-05 14:04` — 호스트가 보는 사람 시각으로 옮겨 준 글자라 시간대를 다시 계산하지 않는다. */
+export function changedAtText(iso) {
+  const at = String(iso || '');
+  const day = at.slice(0, 10);
+  return `${recordDay(day, { en: () => day.slice(2).replace(/-/g, '.') })} ${at.slice(11, 16)}`.trim();
 }
 
 export function clampPct(v) {

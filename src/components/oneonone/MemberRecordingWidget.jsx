@@ -43,7 +43,7 @@ const DEFAULT_LABELS = {
   waitingTitle: '현재 녹음하고 있지 않습니다',
   // 녹음 전 둘째 줄 — 녹음 완료·저장 상태가 쓰는 부제 줄에 그린다 (pivit-work PW-3254 · policy §3.4 표 «매니저가 시작함 — 녹음 전»)
   waitingSub: '매니저가 녹음을 시작하면 자동으로 상태가 업데이트됩니다.',
-  recordingTitle: '원온원 녹음 중',
+  recordingTitle: '1on1 녹음 중',
   recordedTitle: '녹음 완료',
   savedTitle: '녹음 저장 완료 - AI 분석 중',
   finishingSub: '매니저가 미팅을 완료 처리 중입니다',

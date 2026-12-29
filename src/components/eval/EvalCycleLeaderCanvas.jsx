@@ -12,6 +12,7 @@ import Checkbox from '../shared/Checkbox.jsx';
 import { FieldVisibility } from './evalFieldMeta.jsx';
 import EvalHintTip from './EvalHintTip.jsx';
 import Button from '../shared/Button.jsx';
+import WordTip from '../shared/WordTip.jsx';
 import { isNotifiedFailure } from '../shared/notifiedFailure.js';
 import EvalNoteBlock, { EvalMarkdownLite } from './EvalNoteBlock.jsx';
 import { isNoteItem, categoryKind, storedCategoryName, sectionDisplayName, answerScoreText, checkedAnswerText } from './evalTemplateItemModel.js';
@@ -42,6 +43,7 @@ import EvalDeliverablesEvidence from './EvalDeliverablesEvidence.jsx';
 import { DELIVERABLES_LABELS } from './evalDeliverablesText.js';
 import { CheckGlyph, ChevronDownGlyph } from '../shared/lineIcons.jsx';
 import { uiText } from '../shared/uiLocale.js';
+import { sentenceDay } from '../shared/displayDay.js';
 
 /**
  * EvalCycleLeaderCanvas — 매니저 하향 리뷰 (근거↔작성 2단 패널).
@@ -119,7 +121,7 @@ const DEFAULT_LABELS = {
   aiGradeSourceOkr: 'OKR',
   aiGradeSourcePeer: '동료 피드백',
   aiGradeSourceSelf: '셀프 리뷰',
-  aiGradeSourceOneOnOne: '원온원',
+  aiGradeSourceOneOnOne: '1on1',
   aiGradeSourceSnippet: '스니핏',
   aiGradeSourceHistory: '과거 추이',
   // leader §12.1 L2(켠 사이클) — 등급 카드 머리 캡션. 끈 사이클은 calibOffGradeNote
@@ -140,7 +142,7 @@ const DEFAULT_LABELS = {
   gradeSelectedBadge: '선택됨',
   submitBarGrade: '최종 등급: {grade}',
   selfReviewOpen: '전체 보기',
-  oneOnOneNotesTitle: '원온원 기록',
+  oneOnOneNotesTitle: '1on1 기록',
   oneOnOneNotesEmpty: '없음',
   highlightsTitle: '스니핏 하이라이트',
   competencyFrameNote: '',
@@ -268,7 +270,7 @@ const DEFAULT_LABELS = {
   signalsHealthAverage: '12주 평균',
   // PW-2654 — 칸 이름이 무엇이 없는지 말하니 빈 칸 글은 한 낱말.
   signalsHealthEmpty: '없음',
-  signalsActionsTitle: '원온원 할 일 이행률',
+  signalsActionsTitle: '1on1 할 일 이행률',
   signalsActionsEmpty: '없음',
   signalsDone: '완료',
   signalsTotal: '전체',
@@ -1930,7 +1932,7 @@ export default function EvalCycleLeaderCanvas({
             <ul className="evlr-ev-list-items">
               {evidenceSignals.snippetHighlights.map((h) => (
                 <li key={h.snippetId}>
-                  {h.text} ({String(h.date).slice(5).split('-').map(Number).join('/')})
+                  {h.text} ({sentenceDay(h.date, { en: ({ m, d }) => `${m}/${d}` })})
                 </li>
               ))}
             </ul>
@@ -2485,6 +2487,7 @@ export default function EvalCycleLeaderCanvas({
             <div className="evlr-assess-q" data-testid="evl-confidential-card">
               <h4 className="evc-card-name">
                 {L.confidentialLabel}
+                <WordTip text={L.calibrationHelp} label={L.calibrationHelpLabel} testId="word-help-calibration" />
                 {committeeBadge('evl-committee-badge')}
               </h4>
               <p className="evl-committee-hint" data-testid="evl-committee-hint">{L.committeeOnlyHint}</p>

@@ -76,6 +76,8 @@ import { NoteText } from '../shared/SharedText.jsx';
 import { resolveKoreanParticles } from '../shared/koreanParticle.js';
 import { won, seatNum } from '../shared/money.js';
 import { highestFirst, pickOrder } from '../shared/hierarchyPickOrder.js';
+import FilteredEmpty from '../shared/FilteredEmpty.jsx';
+import { dayInText } from '../shared/displayDay.js';
 
 /**
  * AdminEmployeesCanvas — 어드민 "직원 관리" 화면 Pure 컴포넌트.
@@ -1094,7 +1096,7 @@ function RowActionMenu({
       /* 이 행을 퇴사 처리할 수 없는 사람(`offboardHidden`)에게는 «퇴사 예약 취소»도 없다 — 예약 · 처리 · 취소가 한 권한(pivit-work PW-3429). */
       if (!onCancelOffboarding || member.offboardHidden) return null;
       return (
-        <Tooltip content={fill(labels.menu.cancelOffboardingTip, { date: member.offboardingScheduledDate || '' })}>
+        <Tooltip content={fill(labels.menu.cancelOffboardingTip, { date: dayInText(member.offboardingScheduledDate) })}>
           <button
             type="button"
             className="admin-emp-row-menu-item is-danger"
@@ -1943,7 +1945,11 @@ function InvitesTab({
         </div>
 
         {filtered.length === 0 ? (
-          <div className="admin-emp-unassigned-empty">{labels.invites.empty}</div>
+          filter === 'all' || invites.length === 0 ? (
+            <div className="admin-emp-unassigned-empty">{labels.invites.empty}</div>
+          ) : (
+            <FilteredEmpty text={labels.invites.emptyFiltered} clearLabel={labels.invites.clearFilters} onClear={() => setFilter('all')} testId="employees-invites-no-match" />
+          )
         ) : (
           <div className="admin-emp-list">
             {filtered.map((inv) => (
@@ -2887,7 +2893,7 @@ function BulkLeaveModal({ split, labels, leaveAddon, today, onClose, onApply }) 
           labelClassName="admin-emp-field-label"
           label={P.leaveStart}
           required
-          hint={future ? fill(L.leaveFutureHint, { date: start }) : undefined}
+          hint={future ? fill(L.leaveFutureHint, { date: dayInText(start) }) : undefined}
         >
           <DateInput className="admin-emp-input" data-testid="employees-list-bulk-leave-start"
             value={start} onChange={setStart} disabled={busy} />
@@ -8846,17 +8852,17 @@ function EmployeesEditPanel({
     /* 계약직 · 인턴에서 나가는 동안 — 퇴사일을 비웠는지 · 남았는지(«고용형태가 바뀔 때») */
     if (editing && contractWas && !contractNow && member.employmentStatus !== 'terminated' && (ymdOf(savedTermination) || contractTerm)) {
       out.employmentType = offboardingScheduled
-        ? warn('employees-panel-contract-type-note', fill(CL.typeLeaveScheduled, { date: contractTerm }))
+        ? warn('employees-panel-contract-type-note', fill(CL.typeLeaveScheduled, { date: dayInText(contractTerm) }))
         : contractTerm
-          ? warn('employees-panel-contract-type-note', fill(CL.typeLeaveRemains, { date: contractTerm }))
+          ? warn('employees-panel-contract-type-note', fill(CL.typeLeaveRemains, { date: dayInText(contractTerm) }))
           : (<Fragment key="type-note">
-              {warn('employees-panel-contract-type-note', fill(CL.typeLeaveCleared, { date: ymdOf(savedTermination) }))}
+              {warn('employees-panel-contract-type-note', fill(CL.typeLeaveCleared, { date: dayInText(ymdOf(savedTermination)) }))}
               {smallBtn('employees-panel-contract-restore-resign', CL.typeLeaveRestore, () => set('terminationDate', savedTermination))}
             </Fragment>);
     }
     if (!contractShown) return out;
     const overTwo = !contractRangeError && contractOverTwoYears(contractStart, contractEnd);
-    const overTwoNote = overTwo && warn('employees-panel-contract-over-two-years', fill(CL.overTwoYears, { start: contractStart, end: contractEnd }));
+    const overTwoNote = overTwo && warn('employees-panel-contract-over-two-years', fill(CL.overTwoYears, { start: dayInText(contractStart), end: dayInText(contractEnd) }));
     const pendingKind = contractSavedEnd && contractEnd !== contractSavedEnd ? contractChangeKind(contractSavedEnd, contractEnd) : null;
     const history = (
       <ContractHistoryLines
@@ -8892,20 +8898,19 @@ function EmployeesEditPanel({
       return out;
     }
     const busy = !identityReady;
-    const startHint = contractOwnStart
-      ? ''
+    const startHint = contractOwnStart ? ''
       : contractBasis.date
-        ? fill(contractBasis.from === 'typeStart' ? CL.startFollowsTypeStart : CL.startFollowsHire, { date: contractBasis.date })
+        ? fill(contractBasis.from === 'typeStart' ? CL.startFollowsTypeStart : CL.startFollowsHire, { date: dayInText(contractBasis.date) })
         : CL.startFollowsNone;
     const notes = [];
     const changed = contractEnd !== contractSavedEnd;
     const savedTerm = ymdOf(savedTermination);
     if (!contractRangeError && changed && !contractLocked && contractTerm !== savedTerm) {
       notes.push(warn('employees-panel-contract-resign-follow', !contractTerm
-        ? fill(CL.resignClear, { date: savedTerm })
+        ? fill(CL.resignClear, { date: dayInText(savedTerm) })
         : savedTerm
-          ? fill(CL.resignChange, { before: savedTerm, after: contractTerm })
-          : fill(CL.resignFill, { date: contractTerm })));
+          ? fill(CL.resignChange, { before: dayInText(savedTerm), after: dayInText(contractTerm) })
+          : fill(CL.resignFill, { date: dayInText(contractTerm) })));
     }
     if (contractEnd && !contractTerm && !contractLocked && contractNext <= todayYmd) {
       notes.push(warn('employees-panel-contract-resign-past', CL.resignPast));
@@ -8914,15 +8919,15 @@ function EmployeesEditPanel({
       notes.push(<span key="guard" className="admin-emp-manager-note" data-testid="employees-panel-contract-resign-guarded">{CL.resignGuarded}</span>);
     }
     if (contractEnd && offboardingScheduled && contractTerm !== contractNext) {
-      notes.push(warn('employees-panel-contract-resign-scheduled', fill(CL.resignScheduled, { date: contractTerm })));
+      notes.push(warn('employees-panel-contract-resign-scheduled', fill(CL.resignScheduled, { date: dayInText(contractTerm) })));
     }
     if (!contractRangeError && contractEnd && contractTerm && !contractLocked && contractTerm !== contractNext) {
       notes.push(warn(
         'employees-panel-contract-resign-mismatch',
-        contractExtendAsk ? fill(CL.extendAsk, { date: contractTerm }) : fill(CL.resignMismatch, { term: contractTerm, next: contractNext }),
+        contractExtendAsk ? fill(CL.extendAsk, { date: dayInText(contractTerm) }) : fill(CL.resignMismatch, { term: dayInText(contractTerm), next: dayInText(contractNext) }),
       ));
       if (contractNext > todayYmd) {
-        notes.push(smallBtn('employees-panel-contract-resign-set-next', fill(CL.resignSetNext, { date: contractNext }), () => set('terminationDate', contractNext)));
+        notes.push(smallBtn('employees-panel-contract-resign-set-next', fill(CL.resignSetNext, { date: dayInText(contractNext) }), () => set('terminationDate', contractNext)));
       }
       if (contractExtendAsk) {
         notes.push(smallBtn(
@@ -8934,7 +8939,7 @@ function EmployeesEditPanel({
       }
     }
     const endError = contractRangeError
-      ? fill(CL.endBeforeStart, { date: contractStart })
+      ? fill(CL.endBeforeStart, { date: dayInText(contractStart) })
       : saveError && saveError.fields.includes('contractEndDate') ? saveError.message : null;
     out[referrerHidden ? 'hrbpId' : 'referrerId'] = (
       <Fragment key="contract-edit">
@@ -9310,7 +9315,7 @@ function EmployeesEditPanel({
                      이미 휴직인 사람은 저장된 값으로 열려 별표가 없다 — 시작일을 비우면 막는 규칙(아래 error)은 그대로다. */
                   required={f.field === 'leaveStartDate' && becomingLeave}
                   hint={f.field === 'leaveStartDate' && leaveFutureStart && labels.panel.leaveFutureHint
-                    ? fill(labels.panel.leaveFutureHint, { date: leaveFutureStart })
+                    ? fill(labels.panel.leaveFutureHint, { date: dayInText(leaveFutureStart) })
                     : undefined}
                   error={
                     f.field === 'leaveStartDate' && leaveStartMissing && identityReady

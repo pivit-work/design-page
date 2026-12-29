@@ -28,6 +28,7 @@ import {
   LeaderCommentPolishResult,
 } from './LeaderCommentPolish.jsx';
 import { LEADER_COMMENT_POLISH_LABELS } from './leaderCommentPolishLabels.js';
+import FilteredEmpty from '../shared/FilteredEmpty.jsx';
 
 /**
  * EvalReportReviewCanvas — 리포트 검수/발송 파이프라인 (G6).
@@ -2943,9 +2944,29 @@ export default function EvalReportReviewCanvas({
           {q.rows.length === 0 ? (
             <p className="evc-empty-sub" data-testid="evrr-empty">{L.noRows}</p>
           ) : shownRows.length === 0 ? (
-            <p className="evc-empty-sub" data-testid="evrr-tab-empty">{L.tabEmpty}</p>
+            <FilteredEmpty
+              text={L.tabEmpty}
+              clearLabel={L.clearFilters}
+              onClear={() => {
+                setSearch('');
+                setStage('all');
+                setSelected(new Set());
+                onStageChange?.('all');
+              }}
+              testId="evrr-tab-empty"
+            />
           ) : visibleRows.length === 0 ? (
-            <p className="evc-empty-sub" data-testid="evrr-search-empty">{L.searchEmpty}</p>
+            <FilteredEmpty
+              text={L.searchEmpty}
+              clearLabel={L.clearFilters}
+              onClear={() => {
+                setSearch('');
+                setStage('all');
+                setSelected(new Set());
+                onStageChange?.('all');
+              }}
+              testId="evrr-search-empty"
+            />
           ) : (
             visibleRows.map((row) => (
               <ReviewRow

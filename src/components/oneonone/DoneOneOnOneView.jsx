@@ -288,8 +288,8 @@ const DEFAULT_LABELS = {
     `이 전문은 미팅 시작 후 ${Math.ceil(sec / 60)}분부터 기록됐습니다.`,
 
   /* ── 다음 1on1 (policy §6.6) ── */
-  nextMemoTitle: '다음 원온원 사전 메모',
-  nextMemoPlaceholder: '다음 원온원 때 꼭 확인할 것들을 메모하세요.',
+  nextMemoTitle: '다음 1on1 사전 메모',
+  nextMemoPlaceholder: '다음 1on1 때 꼭 확인할 것들을 메모하세요.',
   nextMemoSaving: '저장 중…',
   nextMemoSaved: '저장됨',
   nextMemoError: '사전 메모를 저장하지 못했습니다.',

@@ -180,7 +180,7 @@ const DEFAULT_LABELS = {
   // 4단계
   step4Eyebrow: 'STEP4 - Alignment',
   step4Question: '팀원들의 OKR 정렬도를 확인합니다',
-  step4Desc: '미정렬 팀원에게는 1:1을 예약할 수 있습니다. (정렬 = 팀 OKR 을 상위로 연결한 개인 OKR)',
+  step4Desc: '미정렬 팀원에게는 1on1을 예약할 수 있습니다. (정렬 = 팀 OKR 을 상위로 연결한 개인 OKR)',
   alignmentLoading: '정합성 조회 중…',
   alignmentFailed: '정합성 조회에 실패했습니다.',
   retry: '다시 시도',
@@ -188,7 +188,7 @@ const DEFAULT_LABELS = {
   alignedOk: '정합성 정상',
   aligned: '정렬됨',
   unaligned: '미정렬',
-  bookOneOnOne: '1:1 예약',
+  bookOneOnOne: '1on1 예약',
 };
 /** `{{name}}` 자리를 값으로 바꾼다 — 소비자가 i18n 문구를 보간 없이 그대로 넘길 수 있게. */
 const fill = (text, vars) =>

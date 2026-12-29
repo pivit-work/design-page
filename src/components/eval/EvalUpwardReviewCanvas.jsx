@@ -5,6 +5,7 @@ import { AlertIcon, LockIcon, RefreshIcon } from './evalIcons.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import LoadingState from '../shared/LoadingState.jsx';
 import Button from '../shared/Button.jsx';
+import { sentenceDay } from '../shared/displayDay.js';
 
 /**
  * EvalUpwardReviewCanvas — 상향 리뷰 작성 (팀원 → 직속 리더). [PW-586]
@@ -43,7 +44,7 @@ const DEFAULT_LABELS = {
   deadline: '마감 {{date}}',
   targetRelation: '직속 리더',
   // §5U.2 평가 대상 카드의 배지. 초안 근거가 원온원·피드백임을 알린다.
-  aiBadge: 'AI 원온원·피드백 기반 초안',
+  aiBadge: 'AI 1on1·피드백 기반 초안',
   noticeTitle: '이 리뷰는 {{name}}님에게 그대로 전달되지 않습니다',
   // 대상이 아직 안 왔을 때(불러오는 중) — 이름 자리를 비운 문장을 만들지 않는다.
   noticeTitleNoName: '이 리뷰는 평가 대상 리더에게 그대로 전달되지 않습니다',
@@ -92,18 +93,9 @@ function mergeLabels(base, provided) {
 function fill(tpl, vars) {
   return String(tpl ?? '').replace(/\{\{(\w+)\}\}/g, (_, k) => (vars[k] ?? '') + '');
 }
-/** ISO 시각 → 「MM/DD」(앱 기준 한국 시간). */
-function mmdd(iso) {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'Asia/Seoul',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(d);
-  const get = (t) => parts.find((p) => p.type === t)?.value ?? '';
-  return `${get('month')}/${get('day')}`;
+/** ISO 시각 → 「12월 15일」(앱 기준 한국 시간). */
+function dayText(iso) {
+  return sentenceDay(iso, { timeZone: 'Asia/Seoul', en: ({ mm, dd }) => `${mm}/${dd}` });
 }
 
 /** [PW-2784] 장의 상태 딱지 — 홈 상자와 같은 뜻의 색(제출 완료 초록 · 작성 중 파랑 · 작성 전 회색). */
@@ -292,7 +284,7 @@ export default function EvalUpwardReviewCanvas({
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
 
   const cycleLine = data?.cycle?.name
-    ? [data.cycle.name, data.endsAt ? fill(L.deadline, { date: mmdd(data.endsAt) }) : null]
+    ? [data.cycle.name, data.endsAt ? fill(L.deadline, { date: dayText(data.endsAt) }) : null]
         .filter(Boolean)
         .join(' · ')
     : null;
@@ -372,7 +364,7 @@ export default function EvalUpwardReviewCanvas({
     const title =
       data.window === 'not_started'
         ? data.startsAt
-          ? fill(L.notStarted, { date: mmdd(data.startsAt) })
+          ? fill(L.notStarted, { date: dayText(data.startsAt) })
           : L.notStartedNoDate
         : data.window === 'paused'
           ? L.paused

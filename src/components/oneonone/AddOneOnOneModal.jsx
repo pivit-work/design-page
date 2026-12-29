@@ -12,6 +12,7 @@ import PagedListEnd from '../shared/PagedListEnd.jsx';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../shared/lineIcons.jsx';
 import { fill } from './sessionHelpers.js';
 import { failureText } from '../shared/notifiedFailure.js';
+import { recordDay } from '../shared/displayDay.js';
 
 /**
  * "1on1 일정 추가 / 1on1 잡기" 모달.
@@ -222,7 +223,10 @@ export function formatTime(value) {
 }
 
 function formatDateLabel(date, locale) {
-  return new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
+  return recordDay(date, {
+    locale,
+    en: () => new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' }).format(date),
+  });
 }
 
 function formatMonthLabel(date, locale) {

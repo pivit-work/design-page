@@ -30,6 +30,7 @@ import { sentences } from './adminIntegrationsText.js';
 import AdminIntegrationsSourceList from './AdminIntegrationsSourceList.jsx';
 import { sourceListBlocksSave } from './adminIntegrationsSourceListRules.js';
 import { UserGlyph } from '../shared/lineIcons.jsx';
+import FilteredEmpty from '../shared/FilteredEmpty.jsx';
 
 /**
  * AdminIntegrationsCanvas — 어드민 "연동(Integrations)" 탭 Pure 컴포넌트.
@@ -61,7 +62,7 @@ const BASE_LABELS = {
   summary: {
     title: '연동 설정',
     description:
-      '협업툴을 연동하여 스니핏 자동 보완, 프로젝트 기여도 산출, 원온원 브리핑에 활용합니다',
+      '협업툴을 연동하여 스니핏 자동 보완, 프로젝트 기여도 산출, 1on1 브리핑에 활용합니다',
   },
   tabs: { appIntegrations: '앱 연동', syncLog: '동기화 로그' },
   loading: '불러오는 중...',
@@ -172,6 +173,7 @@ const BASE_LABELS = {
     searchPlaceholder: '이름 · 소속 · 메일 검색',
     countLabel: '{{count}}명',
     noMatch: '검색에 맞는 구성원이 없습니다.',
+    clearSearch: '검색 지우기',
     close: '닫기',
   },
   transfer: {
@@ -1136,7 +1138,7 @@ function SlackUnmatchedModal({ modal, labels, onClose, onRetry }) {
             ]}
             rows={shown}
             rowKey={(r) => r.id}
-            empty={rows.length === 0 ? L.empty : L.noMatch}
+            empty={rows.length === 0 ? L.empty : <FilteredEmpty text={L.noMatch} clearLabel={L.clearSearch} onClear={() => setQuery('')} testId="intg-slack-unmatched-no-match" />}
             maxRows={UNMATCHED_MAX_ROWS}
           />
         </>

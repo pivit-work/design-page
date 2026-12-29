@@ -16,6 +16,7 @@ import {
 import { OBJECTION_DEFAULT_LABELS } from './evalObjectionLabels.js';
 import EmptyPaper from '../shared/EmptyPaper.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
+import { sentenceDay } from '../shared/displayDay.js';
 
 /**
  * EvalCycleReportCanvas — 내 평가 리포트 (멤버, 읽기 전용, 원페이지).
@@ -399,8 +400,7 @@ function AiInsight({ insight, L }) {
 
 // ── [PW-1846] 성과 하이라이트 — 스니핏 「하이라이트」 칸, 줄마다 출처 날짜 ──
 function shortDate(iso) {
-  const [, m, d] = String(iso || '').split('-');
-  return m && d ? `${Number(m)}/${Number(d)}` : '';
+  return sentenceDay(iso, { en: ({ m, d }) => `${m}/${d}` });
 }
 // [PW-1520] 기획 §7.4 — 근거 배지를 누르면 그날 스니핏(원본)으로 간다. `onOpenHighlight` 가 없으면 배지만.
 function Highlights({ highlights, onOpenHighlight, L }) {

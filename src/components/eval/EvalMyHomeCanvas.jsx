@@ -7,6 +7,7 @@ import EvalPageEmpty from './EvalPageEmpty.jsx';
 import { ExclusionReasonCard } from './EvalCycleExcludedCanvas.jsx';
 import { AnnouncementIcon, InfoIcon, PauseIcon } from './evalIcons.jsx';
 import { CheckGlyph } from '../shared/lineIcons.jsx';
+import { dayInText } from '../shared/displayDay.js';
 
 /**
  * EvalMyHomeCanvas — 구성원 「내 평가 홈」 (PW-1468).
@@ -204,7 +205,7 @@ function PhaseRow({ cycleId, phase, index, L, onPhaseClick }) {
             </StatusBadge>
           )}
         </span>
-        {phase.due && <span className="evmh-step-sub">{fill(L.dueColon, { due: phase.due })}</span>}
+        {phase.due && <span className="evmh-step-sub">{fill(L.dueColon, { due: dayInText(phase.due) })}</span>}
         {/* [PW-2784] 리더마다 한 줄 — 이름 · 꼬리표 · 그 장의 상태 딱지. */}
         {(phase.lines || []).map((line) => (
           <span key={line.key} className="evmh-step-line" data-testid={`evmh-phase-${cycleId}-${phase.id}-line-${line.key}`}>
@@ -364,7 +365,7 @@ export default function EvalMyHomeCanvas({
           </span>
           <span className="evmh-banner-text">
             <span className="evmh-banner-title">{fill(L.selfDueTitle, { days: selfDueBanner.daysLeft })}</span>
-            <span className="evmh-banner-sub">{fill(L.selfDueSub, { date: selfDueBanner.dueDate })}</span>
+            <span className="evmh-banner-sub">{fill(L.selfDueSub, { date: dayInText(selfDueBanner.dueDate) })}</span>
           </span>
           <button
             type="button"
@@ -456,7 +457,7 @@ export default function EvalMyHomeCanvas({
                           {c.paused ? L.paused : L.inProgress}
                         </StatusBadge>
                       </div>
-                      {c.period && <p className="evmh-sub">{fill(L.period, { period: c.period })}</p>}
+                      {c.period && <p className="evmh-sub">{fill(L.period, { period: dayInText(c.period) })}</p>}
                       {/* labels.todo 를 '' 로 주면 이 줄을 세우지 않는다 — Figma PDS 17023:19477(2026-12-09)은 이 줄이 없다 */}
                       {L.todo && (
                       <div className="evmh-chips">
@@ -535,7 +536,7 @@ export default function EvalMyHomeCanvas({
                           {p.sub && <span className="evmh-person-sub">{p.sub}</span>}
                         </span>
                       </span>
-                      {p.due && !p.submitted && <span className="evmh-step-due">{fill(L.due, { due: p.due })}</span>}
+                      {p.due && !p.submitted && <span className="evmh-step-due">{fill(L.due, { due: dayInText(p.due) })}</span>}
                       {p.submitted ? (
                         <span className="evmh-step-status">{L.peerDone}</span>
                       ) : (

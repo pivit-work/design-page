@@ -82,7 +82,7 @@ const DEFAULT_LABELS = {
 
   dunningTitle: '결제에 실패했습니다',
   dunningDesc: (graceUntil) =>
-    `${graceUntil} 까지 결제수단을 갱신하지 않으면 유료 기능이 잠금됩니다. (데이터는 보존됩니다)`,
+    `${graceUntil}까지 결제수단을 갱신하지 않으면 유료 기능이 잠금됩니다. (데이터는 보존됩니다)`,
   dunningNoPerm: '갱신 권한이 없습니다. 결제 담당자(Owner·billing_admin)에게 문의하세요.',
   dunningAction: '지금 갱신',
   // 미납 유예가 지나 유료 기능이 잠겼을 때(screen-billing-overview.policy.md §3 「유예 만료(잠금)」).

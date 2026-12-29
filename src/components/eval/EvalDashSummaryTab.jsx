@@ -3,6 +3,7 @@ import RosterTable from '../shared/RosterTable.jsx';
 import SearchInput from '../shared/SearchInput.jsx';
 import { DASH_BIG_ROWS, dashFilter, dashTableScroll } from './evalDashScale.js';
 import { FieldInfo } from './evalFieldMeta.jsx';
+import FilteredEmpty from '../shared/FilteredEmpty.jsx';
 
 /**
  * EvalDashSummaryTab — 성과평가 대시보드 탭 A «전사 요약» 본문(2026-12-09 시안 배치).
@@ -180,7 +181,7 @@ export default function EvalDashSummaryTab({ L, basisCount, insight, excellent, 
             <RosterTable.Body>
               {shownLeaders.length === 0 && (
                 <RosterTable.Row>
-                  <RosterTable.Cell colSpan={6} className="evd-search-empty" data-testid="evs-leader-search-empty">{L.leaderSearchEmpty}</RosterTable.Cell>
+                  <RosterTable.Cell colSpan={6} className="evd-search-empty"><FilteredEmpty text={L.leaderSearchEmpty} by="search" onClear={() => setLeaderQuery('')} testId="evs-leader-search-empty" /></RosterTable.Cell>
                 </RosterTable.Row>
               )}
               {shownLeaders.map((s) => {

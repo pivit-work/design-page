@@ -13,6 +13,7 @@ import RowDrawer from '../shared/RowDrawer.jsx';
 import { rowOpenProps, useRowFocusReturn } from '../shared/rowOpen.js';
 import { AlertTriangleGlyph, ArrowLeftGlyph, ChevronRightGlyph, InfoGlyph as InfoLineGlyph } from '../shared/lineIcons.jsx';
 import { FrameTable, NoticeLines, PageHead, Panel } from '../frames/index.js';
+import FilteredEmpty from '../shared/FilteredEmpty.jsx';
 
 /**
  * AdminAiPromptsCanvas — 어드민 "AI 프롬프트 설정" 화면 Pure 컴포넌트.
@@ -386,9 +387,7 @@ export default function AdminAiPromptsCanvas({
               </Button>
             </div>
           ) : groups.length === 0 ? (
-            <div className="aip-list-empty" data-testid="aip-search-empty">
-              <NoticeLines lines={[labels.searchEmpty]} tone="muted" />
-            </div>
+            <FilteredEmpty text={labels.searchEmpty} clearLabel={labels.clearSearch} onClear={() => setSearch('')} testId="aip-search-empty" />
           ) : (
             groups.map((g) => {
               const open = !closedCats.has(g.category) || !!q;

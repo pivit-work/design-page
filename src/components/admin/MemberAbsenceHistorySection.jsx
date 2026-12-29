@@ -8,6 +8,7 @@ import { failureText } from '../shared/notifiedFailure.js';
 import FormField from '../shared/FormField.jsx';
 import DateInput from '../shared/DateInput.jsx';
 import Select from '../shared/Select.jsx';
+import { dayInText } from '../shared/displayDay.js';
 
 const fill = (tpl, map) =>
   Object.entries(map).reduce((acc, [k, v]) => acc.split(`{${k}}`).join(v ?? ''), String(tpl ?? ''));
@@ -40,7 +41,7 @@ export function absenceEditError(draft, period, periods, L, today) {
     (draft.start < period.leave.start && draft.start < period.start)
     || (draft.end > period.leave.end && draft.end > (period.end ?? period.leave.end)));
   if (period.source === 'leave_request' && widened)
-    return fill(L.outsideLeave, { start: period.leave.start, end: period.leave.end });
+    return fill(L.outsideLeave, { start: dayInText(period.leave.start), end: dayInText(period.leave.end) });
   return null;
 }
 
@@ -197,9 +198,9 @@ export default function MemberAbsenceHistorySection({
       after: L.removed,
       extra: (
         <div className="admin-emp-manager-note admin-emp-absence-confirm" data-testid="member-absence-remove-confirm">
-          {fill(L.removeConfirm, { range: absenceRange(p) })}
+          {fill(L.removeConfirm, { range: dayInText(absenceRange(p)) })}
           {p.source === 'leave_request' && p.leave
-            ? fill(L.removeLeaveSuffix, { type: p.leave.typeName || '', start: p.leave.start, end: p.leave.end })
+            ? fill(L.removeLeaveSuffix, { type: p.leave.typeName || '', start: dayInText(p.leave.start), end: dayInText(p.leave.end) })
             : ''}
         </div>
       ),

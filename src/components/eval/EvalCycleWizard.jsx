@@ -1,5 +1,6 @@
 import { useAiDraftLifecycle } from '../shared/useAiDraftLifecycle.js';
 import Button from '../shared/Button.jsx';
+import WordTip from '../shared/WordTip.jsx';
 import useDismissLayer from '../shared/useDismissLayer.js';
 import { appFailureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -174,6 +175,7 @@ import {
   populationOf,
   resolveTargetEntities,
 } from './evalTargetEntities.js';
+import { dayInText, sentenceDay } from '../shared/displayDay.js';
 
 // 고정 단계 자물쇠 아이콘 — design-page 정본 lock-keyhole-square.
 // 두 곳 이상 쓰는 그림은 design-page `shared/lineIcons.jsx` 한 벌을 부른다(PW-1011).
@@ -923,13 +925,6 @@ function markAxisChanged(inherit, axis) {
     unsaved: { ...(inherit?.unsaved ?? {}), [axis]: true },
   };
 }
-/** `YYYY-MM-DD HH:mm` — 툴팁의 바꾼 시각(브라우저 시간대). 못 읽으면 빈 값. */
-function changedAtText(iso) {
-  const d = iso ? new Date(iso) : null;
-  if (!d || Number.isNaN(d.getTime())) return '';
-  const p2 = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
-}
 /**
  * [PW-1591 · 정책 §5.2.1-E J-7] 기본 리마인더를 단계 길이에 맞춘다.
  * 종료일 − 시작일(날짜 기준) ≥ 3일: D-3·D-1 / 1~2일: D-1 / 같은 날: D-0 1회.
@@ -1127,15 +1122,11 @@ function withDraftPill(text, label) {
 }
 
 /**
- * PW-1594 §5.13.4 — 하향 평가자 확정 시각 `MM/DD HH:MM`(24시간제).
+ * PW-1594 §5.13.4 — 하향 평가자 확정 시각 `12월 15일 14:04`(24시간제).
  * 초안 줄의 저장 시각도 같은 모양이다(PW-2646 · 24시간제는 정책 §5.2.2 그대로).
  */
 function stampMonthDayTime(iso) {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const p = (n) => String(n).padStart(2, '0');
-  return `${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  return sentenceDay(iso, { time: true, en: ({ mm, dd, time }) => `${mm}/${dd} ${time}` });
 }
 
 /** PW-1594 — 퇴사 상태. 인사 정보의 `terminated`(구 표기 `resigned` 도 받는다). */
@@ -1471,9 +1462,9 @@ function defaultPeriodAfter(prev) {
   return { start, end: addDaysIso(start, len) };
 }
 
-/** [PW-2135] 'YYYY-MM-DD' → 'MM/DD'. 못 읽으면 빈 문자열. */
-function monthDaySlash(iso) {
-  return isIsoDate(datePart(iso)) ? datePart(iso).slice(5).replace('-', '/') : '';
+/** [PW-2135] 'YYYY-MM-DD' → '12월 15일'. 못 읽으면 빈 문자열. */
+function monthDayText(iso) {
+  return isIsoDate(datePart(iso)) ? sentenceDay(datePart(iso), { en: ({ mm, dd }) => `${mm}/${dd}` }) : '';
 }
 
 function addDaysIso(iso, n) {
@@ -4386,7 +4377,7 @@ export default function EvalCycleWizard({
       .sort()[0];
     if (!first || first > endDate) return null;
     if (isIsoDate(startDate) && first < startDate) return L.scheduleBeforePeriodStart ?? null;
-    return L.scheduleBeforePeriodEnd ? fill(L.scheduleBeforePeriodEnd, { date: monthDaySlash(endDate) }) : null;
+    return L.scheduleBeforePeriodEnd ? fill(L.scheduleBeforePeriodEnd, { date: monthDayText(endDate) }) : null;
   })();
   const enabledRows = displayPhases
     .filter((p) => !disabledPhases.has(p.id))
@@ -10013,7 +10004,7 @@ export default function EvalCycleWizard({
             <InfoIcon size={14} />
             <span>
               {fill(L.draftResumeBanner, {
-                // PW-2646 — 여섯 단계 모두에 늘 보이는 줄이라 짧게: «초안 · 11/08 22:56 저장 · 박우진».
+                // PW-2646 — 여섯 단계 모두에 늘 보이는 줄이라 짧게: «초안 · 11월 8일 22:56 저장 · 박우진».
                 stamp: stampMonthDayTime(draftSavedAtProp),
               })}
               {draftSavedByName
@@ -10119,7 +10110,7 @@ export default function EvalCycleWizard({
                 <p className="evc-field-note" data-testid="evc-wiz-period-held-back">
                   {fill(L.periodDefaultHeldBack, {
                     name: periodDefault.heldBack.name,
-                    date: monthDaySlash(periodDefault.heldBack.end),
+                    date: monthDayText(periodDefault.heldBack.end),
                   })}
                 </p>
               )}
@@ -11916,7 +11907,7 @@ export default function EvalCycleWizard({
                                           : byName
                                             ? fill(L.reminderInheritCustomByHint, {
                                                 name: byName,
-                                                at: changedAtText(inh.changedAt?.[axis]),
+                                                at: sentenceDay(inh.changedAt?.[axis], { time: true, en: ({ iso, time }) => `${iso} ${time}` }),
                                               })
                                             : L.reminderInheritCustomNoChangerHint;
                                       const axisLabel =
@@ -13264,7 +13255,10 @@ export default function EvalCycleWizard({
               {isPage && (
                 <aside className="evc-s5-list" data-testid="evc-wiz-s5-list">
                   <div className="evc-s5-list-head">
-                    <b>{L.s5ListTitle}</b>
+                    <b>
+                      {L.s5ListTitle}
+                      <WordTip text={L.calibrationHelp} label={L.calibrationHelpLabel} testId="word-help-calibration" />
+                    </b>
                     {!committeeLocked && (
                       <button type="button" className="evc-btn is-ghost is-sm evcb-btn" onClick={addCommitteeCard}>
                         {L.wizardCalibAdd}
@@ -14588,7 +14582,7 @@ export default function EvalCycleWizard({
           body={
             <span data-testid="evc-sched-bulk-confirm-body">
               {fill((bulkMode === 'same' ? L.scheduleBulkConfirmBodySame : L.scheduleBulkConfirmBody) ?? '', {
-                date: scheduleStart,
+                date: dayInText(scheduleStart),
                 days: Math.max(1, Math.min(60, Math.trunc(Number(bulkDays)) || 1)),
                 names: pendingBulk.map((n) => `‘${n}’`).join(', '),
               })}

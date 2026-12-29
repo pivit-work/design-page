@@ -13,6 +13,7 @@ import { FoldToggleGlyph } from '../shared/lineIcons.jsx';
 import EntityStage from './EntityStage.jsx';
 import { EntityBadge, EntityFlag, entityTone } from './EntityParts.jsx';
 import { OrgLabelsContext, makeOrgLabels } from './orgchart-labels.jsx';
+import FilteredEmpty from '../shared/FilteredEmpty.jsx';
 
 /**
  * 조직도 «법인» 탭 (pivit-work PW-3939 · 기획 screen-org-chart-entity.policy.md §2 · §5 · §6 · §7).
@@ -132,6 +133,7 @@ export default function OrgEntityCanvas({
           <EntityDetail
             detail={model.detail}
             query={query}
+            onClearSearch={() => search?.onChange('')}
             onGoEditor={onGoEditor}
             onOpenUnit={onOpenUnit}
             onOpenSquad={onOpenSquad}
@@ -302,7 +304,7 @@ function EntityCard({ card, onPick, L }) {
 }
 
 /** 법인 상세 ① 조직 · ② 법인을 넘는 스쿼드 · ③ 사람 */
-function EntityDetail({ detail, query, onGoEditor, onOpenUnit, onOpenSquad, onOpenPerson, onMorePeople, L }) {
+function EntityDetail({ detail, query, onClearSearch, onGoEditor, onOpenUnit, onOpenSquad, onOpenPerson, onMorePeople, L }) {
   const card = detail.card;
   const empty = isEmptyEntity(card);
   return (
@@ -388,14 +390,14 @@ function EntityDetail({ detail, query, onGoEditor, onOpenUnit, onOpenSquad, onOp
               actions={onGoEditor ? <Button variant="ghost" size="sm" onClick={onGoEditor} data-testid="org-entity-go-editor">{L('entity.goEditor')}</Button> : null}
             />
           ) : (
-            <EntityPeople people={detail.people} query={query} onOpenPerson={onOpenPerson} onMore={onMorePeople} L={L} />
+            <EntityPeople people={detail.people} query={query} onClearSearch={onClearSearch} onOpenPerson={onOpenPerson} onMore={onMorePeople} L={L} />
           )}
         </>
     </section>
   );
 }
 
-function EntityPeople({ people, query, onOpenPerson, onMore, L }) {
+function EntityPeople({ people, query, onClearSearch, onOpenPerson, onMore, L }) {
   const cols = [L('entity.col.name'), L('entity.col.title'), L('entity.col.unit'), L('entity.col.place')];
   return (
     <div className="oe-people" data-testid="org-entity-people">
@@ -409,7 +411,11 @@ function EntityPeople({ people, query, onOpenPerson, onMore, L }) {
         </span>
       </div>
       {people.groups.length === 0 ? (
-        <EmptyState size="lg" className="op-empty" data-testid="org-entity-search-empty" description={query.trim() ? L('entity.searchEmpty') : L('entity.emptyOwnPeople')} />
+        query.trim() ? (
+          <FilteredEmpty size="lg" className="op-empty" text={L('entity.searchEmpty')} clearLabel={L('list.searchClear')} onClear={onClearSearch} testId="org-entity-search-empty" />
+        ) : (
+          <EmptyState size="lg" className="op-empty" data-testid="org-entity-search-empty" description={L('entity.emptyOwnPeople')} />
+        )
       ) : (
         <div className="dept-card oe-table-card">
           <table className="ol-table oe-table">

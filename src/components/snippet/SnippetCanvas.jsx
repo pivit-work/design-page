@@ -36,7 +36,7 @@ const PERIOD_KEYS = ['thisWeek', 'lastWeek', 'thisMonth', 'lastMonth', 'all'];
 /**
  * 화면 문구 — 기본값은 한국어(디자인 프리뷰·한국어 화면이 지금 그대로 보이게).
  * 앱은 `labels` 로 화면 언어 문구를 넘기고, 넘긴 키만 덮어쓴다 (pivit-work PW-2329).
- * 기간 버튼 날짜는 화면 언어(`<html lang>`)를 따른다 — 한국어 「2026년 10월 26일」 / 영어 「October 26, 2026」.
+ * 기간 버튼 날짜는 화면 언어(`<html lang>`)를 따른다 — 한국어 「10월 26일」(올해가 아니면 연도까지) / 영어 「October 26, 2026」.
  */
 const DEFAULT_SNIPPET_CANVAS_LABELS = {
   title: '스니핏',

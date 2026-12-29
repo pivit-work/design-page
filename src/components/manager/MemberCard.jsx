@@ -33,7 +33,7 @@ export default function MemberCard({
   // 아래 두 버튼 글자 — 넘기면 그대로 쓰고, 없으면 기본 한국어 (pivit-work PW-2216).
   labels,
 }) {
-  const L = { oneOnOne: '원온원', message: '메시지', ...(labels ?? {}) };
+  const L = { oneOnOne: '1on1', message: '메시지', ...(labels ?? {}) };
   const conf = STATUS_COLORS[status] ?? STATUS_COLORS.good;
 
   // 버튼 클릭 시 카드 onClick 으로 버블링되어 모달이 동시에 열리는 걸 막는다.

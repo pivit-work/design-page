@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react';
 import { resolveUiLocale, isKoreanLocale } from '../shared/uiLocale.js';
+import { sentenceDay } from '../shared/displayDay.js';
 
 /**
  * 타임라인 캔버스의 화면 문구 — 기본값은 한국어(디자인 프리뷰·한국어 화면이 지금 그대로 보이게).
@@ -78,7 +79,7 @@ export function mergeTimelineLabels(labels) {
 
 /*
  * 날짜·요일·시각 — 화면 언어(`<html lang>`)를 따른다. 한국어는 종전 글자를 손으로 그대로 만든다
- * (「2026년 10월 29일」·「목」·「10월 1일」·「9시」·「오전 9시」·「오전 9:30」) — Intl 의 한국어 시각은
+ * (「10월 29일」·「목」·「10월 1일」·「9시」·「오전 9시」·「오전 9:30」) — Intl 의 한국어 시각은
  * 실행 환경마다 「AM 9시」로도 나와서 한국어 화면이 바뀔 수 있다. 다른 언어만 Intl 로 만든다.
  */
 function fmt(options) {
@@ -93,10 +94,10 @@ const isKo = () => isKoreanLocale();
 const KO_WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const koHour12 = (h) => `${h < 12 ? '오전' : '오후'} ${h % 12 === 0 ? 12 : h % 12}`;
 
-// 툴바 날짜 버튼 — 「2026년 10월 29일」 / 「October 29, 2026」
+// 툴바 날짜 버튼 — 「10월 29일」(올해가 아니면 「2025년 10월 29일」) / 「October 29, 2026」
 export const formatToolbarDate = (d) =>
   isKo()
-    ? `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`
+    ? sentenceDay(d)
     : fmt({ year: 'numeric', month: 'long', day: 'numeric' }).format(d);
 
 // 요일 머리 — 「목」 / 「Thu」
@@ -107,9 +108,9 @@ export const formatWeekdayShort = (d) =>
 export const weekdayShortLabels = () =>
   Array.from({ length: 7 }, (_, i) => formatWeekdayShort(new Date(2023, 0, 1 + i))); // 2023-01-01 은 일요일
 
-// 월·일 — 「10월 1일」 / 「Oct 1」
+// 월·일 — 「10월 1일」(올해가 아니면 「2025년 10월 1일」) / 「Oct 1」
 export const formatMonthDay = (d) =>
-  isKo() ? `${d.getMonth() + 1}월 ${d.getDate()}일` : fmt({ month: 'short', day: 'numeric' }).format(d);
+  isKo() ? sentenceDay(d) : fmt({ month: 'short', day: 'numeric' }).format(d);
 
 // 작은 달력 머리 — 「2026년 10월」 / 「October 2026」
 export const formatYearMonth = (y, m) =>
@@ -132,8 +133,8 @@ export const formatMinutesOfDay = (minutes) => {
   return fmt({ hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(2023, 0, 1, h, m));
 };
 
-// 일정 창 날짜 줄 — 「10월 28일 (수요일)」 / 「Wednesday, October 28」
+// 일정 창 날짜 줄 — 「10월 28일 (수)」 / 「Wednesday, October 28」
 export const formatEventDate = (d) =>
   isKo()
-    ? `${formatMonthDay(d)} (${KO_WEEKDAYS[d.getDay()]}요일)`
+    ? sentenceDay(d, { weekday: true })
     : fmt({ weekday: 'long', month: 'long', day: 'numeric' }).format(d);

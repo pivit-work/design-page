@@ -1,9 +1,11 @@
 import { Fragment, useState } from 'react';
 import RosterTable from '../shared/RosterTable.jsx';
 import SearchInput from '../shared/SearchInput.jsx';
+import WordTip from '../shared/WordTip.jsx';
 import { DASH_BIG_ROWS, dashFilter, dashFoldNames, dashTableScroll } from './evalDashScale.js';
 import EvalDashDistBar from './EvalDashDistBar.jsx';
 import dashAdjusted from './dashAdjusted.jsx';
+import FilteredEmpty from '../shared/FilteredEmpty.jsx';
 
 /**
  * EvalDashLeaderTab — 성과평가 대시보드 탭 C «리더별 평가 패턴» 본문(2026-12-09 시안 배치).
@@ -48,7 +50,7 @@ export default function EvalDashLeaderTab({ L, patterns, calibrationEnabled = tr
         )}
       </div>
       <RosterTable nowrap {...dashTableScroll(patterns.length)} tableClassName="evx-table evd-table" testId="evs-lp-table">
-        <RosterTable.Head groups={withCalib ? [{ label: null, span: 3 }, { label: L.lpCalibTitle, span: 2 }] : undefined}>
+        <RosterTable.Head groups={withCalib ? [{ label: null, span: 3 }, { label: <>{L.lpCalibTitle}<WordTip text={L.calibrationHelp} label={L.calibrationHelpLabel} testId="word-help-calibration" /></>, span: 2 }] : undefined}>
           <RosterTable.HeadCell width={200}>{L.lpColLeader}</RosterTable.HeadCell>
           <RosterTable.HeadCell width={160}>{L.lpColDept}</RosterTable.HeadCell>
           <RosterTable.HeadCell>{(patterns[0]?.gradeDistribution ?? []).map((g) => g.label).join(' · ')}</RosterTable.HeadCell>
@@ -62,7 +64,7 @@ export default function EvalDashLeaderTab({ L, patterns, calibrationEnabled = tr
         <RosterTable.Body>
           {groups.length === 0 && (
             <RosterTable.Row>
-              <RosterTable.Cell colSpan={cols} className="evd-search-empty" data-testid="evs-lp-search-empty">{L.leaderSearchEmpty}</RosterTable.Cell>
+              <RosterTable.Cell colSpan={cols} className="evd-search-empty"><FilteredEmpty text={L.leaderSearchEmpty} by="search" onClear={() => setQuery('')} testId="evs-lp-search-empty" /></RosterTable.Cell>
             </RosterTable.Row>
           )}
           {groups.map((g) => (

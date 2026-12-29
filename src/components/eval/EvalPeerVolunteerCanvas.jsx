@@ -10,6 +10,7 @@ import SearchInput from '../shared/SearchInput.jsx';
 import RosterTable from '../shared/RosterTable.jsx';
 import { AlertIcon, CheckCircleIcon } from './evalIcons.jsx';
 import EmptyPaper from '../shared/EmptyPaper.jsx';
+import { recordDay, sentenceDay } from '../shared/displayDay.js';
 
 /**
  * EvalPeerVolunteerCanvas — 자발적(언솔리시티드) 동료 리뷰 신청 (F3, 멤버용).
@@ -124,12 +125,8 @@ const fill = (s, vars) => {
   return out;
 };
 
-/** 신청 일자 — 「MM/DD」. 읽지 못하면 비운다. */
-function shortDate(iso) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
-}
+/** 신청 일자 — 표는 「2026-12-15」, 카드는 「12월 15일」. 읽지 못하면 비운다. */
+const slashDay = ({ mm, dd }) => `${mm}/${dd}`;
 
 export default function EvalPeerVolunteerCanvas({
   available = true,
@@ -622,14 +619,14 @@ export default function EvalPeerVolunteerCanvas({
               <RosterTable.Head>
                 <RosterTable.HeadCell width={220}>{L.colTarget}</RosterTable.HeadCell>
                 <RosterTable.HeadCell width={140}>{L.colDept}</RosterTable.HeadCell>
-                <RosterTable.HeadCell width={104}>{L.colDate}</RosterTable.HeadCell>
+                <RosterTable.HeadCell width={136}>{L.colDate}</RosterTable.HeadCell>
                 <RosterTable.HeadCell>{L.colReason}</RosterTable.HeadCell>
                 <RosterTable.HeadCell width={184}>{L.colReview}</RosterTable.HeadCell>
               </RosterTable.Head>
               <RosterTable.Body>
                 {history.map((r) => {
                   const view = STATUS_VIEW[r.status];
-                  const date = shortDate(r.createdAt);
+                  const date = recordDay(r.createdAt, { en: slashDay });
                   return (
                     <RosterTable.Row key={r.id} data-testid={`evpv-history-${r.id}`}>
                       <RosterTable.Cell>
@@ -701,7 +698,7 @@ export default function EvalPeerVolunteerCanvas({
             <ul className="evpv-draft-list">
               {history.map((r) => {
                 const view = STATUS_VIEW[r.status];
-                const date = shortDate(r.createdAt);
+                const date = sentenceDay(r.createdAt, { en: slashDay });
                 return (
                   <li key={r.id} className="evpv-history-row" data-testid={`evpv-history-${r.id}`}>
                     <span className="evpv-row-body">

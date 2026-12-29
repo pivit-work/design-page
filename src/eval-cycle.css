@@ -26395,6 +26395,8 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* «12월 15일 ~ 12월 19일»은 단계가 많으면 칸보다 길다 — 잘리거나 옆 칸을 덮지 않고 줄을 넘긴다 (pivit-work PW-4387) */
+.evmon-p-stage-period { white-space: normal; }
 .evmon-p-stage-bar-row {
   display: flex;
   align-items: center;

@@ -36,7 +36,7 @@ const T = {
 
 const DEFAULT_LABELS = {
   noPermTitle: '접근 권한이 없습니다',
-  noPermDesc: '결제수단 관리는 Owner · billing_admin 전용입니다.',
+  noPermDesc: '결제수단 관리는 Owner · billing_admin 전용입니다. 담당자에게 요청하세요.',
 
   pageTitle: '결제수단 관리',
   addCard: '+ 카드 추가',

@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
 import Button from '../shared/Button.jsx';
+import WordTip from '../shared/WordTip.jsx';
 import SearchInput from '../shared/SearchInput.jsx';
 import { FieldInfo } from './evalFieldMeta.jsx';
+import FilteredEmpty from '../shared/FilteredEmpty.jsx';
 
 /**
  * EvalDashRevieweeTab — 성과평가 대시보드 탭 E «피평가자별 통합 요약» 본문(2026-12-09 시안 배치).
@@ -92,7 +94,9 @@ export default function EvalDashRevieweeTab({
           </div>
         )}
         <div className="evd-split-scroll" ref={scrollRef} data-testid="evs-re-scroll">
-        {flat.length === 0 && <p className="evd-foot">{query ? L.reSearchEmpty : L.reEmptyList}</p>}
+        {flat.length === 0 && (query
+          ? <FilteredEmpty text={L.reSearchEmpty} by="search" onClear={() => onQuery('')} testId="evs-re-search-empty" />
+          : <p className="evd-foot">{L.reEmptyList}</p>)}
         {groups.map((g) => (
           <div key={g.dept}>
             <p className="evd-subhead">{g.dept}</p>
@@ -148,6 +152,7 @@ export default function EvalDashRevieweeTab({
             <div className="evd-block" data-testid="evs-re-calib">
               <div className="evd-block-head">
                 <span className={`evd-block-title${calib?.finalGradeLabel ? '' : ' is-disabled'}`}>{L.reCalibTitle}</span>
+                <WordTip text={L.calibrationHelp} label={L.calibrationHelpLabel} testId="word-help-calibration" />
                 {calib?.finalGradeLabel && (
                   <span className={`evd-tone is-xs${calib.adjusted ? ' is-warning' : ''}`}>
                     {calib.adjusted ? L.reCalibAdjusted : L.reCalibOriginal}

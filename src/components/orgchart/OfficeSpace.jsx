@@ -9,6 +9,7 @@ import { makeOrgLabels } from './orgchart-labels.jsx';
 import { OrgToolButton } from './OrgCanvasFrame.jsx';
 import { useChromeShiftRect } from './orgChrome.js';
 import { CloseGlyph, MinusGlyph, PlusGlyph } from '../shared/lineIcons.jsx';
+import FilteredEmpty from '../shared/FilteredEmpty.jsx';
 import {
   FOV, FS, GAP, M4, MAX_DIST, U, VS, WALK_FOV, blockedBy, boundsOf, buildScene, canDraw3d, centerOf, clampWalk, fitCam,
   floorNo, homeWalk, mix, readRgb, rectOf, solidsOf, toWorld, toneSlots, toneVar, unionOf, crossesWall, walkGate, wallSegsOf, purposeColors,
@@ -664,7 +665,11 @@ export default function OfficeSpace({
             </div>
           ))}
           {curTab === 'people' && row && byUnit.length === 0 && (
-            <div className="osp-list-empty">{norm(q) ? (bldgView ? L('office.noMatchBuilding') : L('office.noMatchFloor')) : L('office.noneHere')}</div>
+            norm(q) ? (
+              <FilteredEmpty text={bldgView ? L('office.noMatchBuilding') : L('office.noMatchFloor')} clearLabel={L('list.searchClear')} onClear={() => setQ('')} testId="office-list-no-match" />
+            ) : (
+              <div className="osp-list-empty">{L('office.noneHere')}</div>
+            )
           )}
           {curTab === 'desk' && deskRows.filter((x) => hitD(x.d)).map(({ d, r }) => {
             const p = d.seatId ? personOf(d.seatId) : null, a = (assetsOf && assetsOf(d.id)) || { count: 0, resigned: false };

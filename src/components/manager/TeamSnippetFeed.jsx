@@ -135,7 +135,7 @@ export default function TeamSnippetFeed({ teamEmpty, byDate, byKr, memberFilter,
       {teamEmpty && <ManagerTeamEmpty teamEmpty={teamEmpty} baseUrl={baseUrl} />}
 
       {!teamEmpty && emptyLabel && filterCount === 0 && (
-        <p className="mgr-ts-empty" data-testid={emptyTestId}>{emptyLabel}</p>
+        <div className="mgr-ts-empty" data-testid={emptyTestId}>{emptyLabel}</div>
       )}
 
       {tab === 'date' ? (

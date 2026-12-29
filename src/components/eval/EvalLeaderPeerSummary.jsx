@@ -7,6 +7,7 @@ import Avatar from '../shared/Avatar.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Stack from '../shared/Stack.jsx';
 import { answerScoreText, checkedAnswerText } from './evalTemplateItemModel.js';
+import { sentenceDay } from '../shared/displayDay.js';
 
 /**
  * EvalLeaderPeerSummary — 하향 리뷰 근거 칸의 «동료 피드백 요약» (PW-1613 · 리더 정책 §5.1.1).
@@ -47,13 +48,7 @@ import { answerScoreText, checkedAnswerText } from './evalTemplateItemModel.js';
 const fill = (tpl, vars) =>
   String(tpl || '').replace(/\{(\w+)\}/g, (_, k) => (vars[k] != null ? String(vars[k]) : ''));
 
-const pad = (n) => String(n).padStart(2, '0');
-const mmddhhmm = (iso) => {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
+const dayTimeText = (iso) => sentenceDay(iso, { time: true, en: ({ mm, dd, time }) => `${mm}/${dd} ${time}` });
 
 const CHUNK_LABEL_KEY = {
   work_achievement: 'peerChunkWork',
@@ -100,7 +95,7 @@ function SummaryBody({ summary, onGenerate, L }) {
       <div data-testid="evl-peer-summary-ready">
         <Chunks chunks={summary.chunks} L={L} />
         <p className="evc-empty-sub" data-testid="evl-peer-summary-at">
-          {fill(L.peerSummaryGeneratedAt, { at: mmddhhmm(summary.generatedAt) })}
+          {fill(L.peerSummaryGeneratedAt, { at: dayTimeText(summary.generatedAt) })}
         </p>
         {generate}
       </div>
@@ -261,7 +256,7 @@ export default function EvalLeaderPeerSummary({ peer, onGenerate, labelOf, L, on
               {/* PW-2580 — 익명·관계만 버튼은 서버가 제출 시각을 안 싣는다. 값 없는 «제출»만 남기지 않는다. */}
               {[
                 open.named && open.role,
-                open.submittedAt && fill(L.peerOriginalSubmittedAt, { at: mmddhhmm(open.submittedAt) }),
+                open.submittedAt && fill(L.peerOriginalSubmittedAt, { at: dayTimeText(open.submittedAt) }),
               ]
                 .filter(Boolean)
                 .join(' · ')}

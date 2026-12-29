@@ -6,9 +6,9 @@ import TextArea from '../shared/TextArea.jsx';
 import Button from '../shared/Button.jsx';
 import { IconLock } from './employeeExport.jsx';
 import { ARCHIVED_RECORDS_DEFAULT_LABELS } from './archivedRecordsLabels.js';
+import { sentenceDay } from '../shared/displayDay.js';
 
-
-const dot = (s) => String(s || '').replace(/-/g, '.');
+const dayText = (s) => sentenceDay(s, { en: () => String(s).replace(/-/g, '.') }) || String(s || '');
 const fill = (tpl, map) =>
   Object.entries(map).reduce((acc, [k, v]) => acc.split(`{${k}}`).join(v ?? ''), String(tpl));
 
@@ -84,7 +84,7 @@ export default function ArchivedRecordsSection({ memberName, state, onRetry, onD
           <div className="admin-emp-archived" data-testid="archived-records-pending">
             <div className="admin-emp-archived-intro">{L.pending}</div>
             <ItemChips items={itemsWith(L, view?.pendingDocumentCount)} />
-            <div className="admin-emp-archived-meta">{fill(L.metaPending, { retire: dot(pending) })}</div>
+            <div className="admin-emp-archived-meta">{fill(L.metaPending, { retire: dayText(pending) })}</div>
           </div>
         )}
         {segments.map((seg) => (
@@ -142,11 +142,11 @@ function Segment({ seg, L, memberName, onDownload }) {
   return (
     <div className="admin-emp-archived" data-testid={tid}>
       <div className="admin-emp-archived-intro">
-        {seg.purged ? fill(L.introPurged, { purge: dot(seg.purgeAt) }) : L.intro}
+        {seg.purged ? fill(L.introPurged, { purge: dayText(seg.purgeAt) }) : L.intro}
       </div>
       <ItemChips items={itemsWith(L, seg.documentCount, seg.leave)} />
       <div className="admin-emp-archived-meta">
-        {fill(seg.purged ? L.metaPurged : L.meta, { retire: dot(seg.terminationDate), moved: dot(seg.movedAt), purge: dot(seg.purgeAt) })}
+        {fill(seg.purged ? L.metaPurged : L.meta, { retire: dayText(seg.terminationDate), moved: dayText(seg.movedAt), purge: dayText(seg.purgeAt) })}
       </div>
       {onDownload && !open && !seg.purged && (
         <div>

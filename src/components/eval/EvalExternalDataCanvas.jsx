@@ -77,6 +77,11 @@ export default function EvalExternalDataCanvas({
             <div className="evx-fill" data-testid="evx-empty">
               <p className="evx-fill-title">{L.emptyTitle}</p>
               <p className="evx-fill-body">{L.emptyBody}</p>
+              {onImport && (
+                <Button variant="secondary" size="sm" onClick={() => onImport()} data-testid="evx-empty-import">
+                  {L.importBtn}
+                </Button>
+              )}
             </div>
           ) : (
             <RosterTable

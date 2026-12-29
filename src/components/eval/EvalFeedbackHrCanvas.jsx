@@ -11,6 +11,7 @@ import Tooltip from '../shared/Tooltip.jsx';
 import { SkeletonList } from '../shared/Skeleton.jsx';
 import EvalFeedbackHrListModal from './EvalFeedbackHrListModal.jsx';
 import EvalPageEmpty from './EvalPageEmpty.jsx';
+import { dayInText, sentenceDay } from '../shared/displayDay.js';
 
 /**
  * EvalFeedbackHrCanvas — 피드백 관리 (HR 대시보드, v2 재설계).
@@ -155,7 +156,7 @@ const DEFAULT_LABELS = {
   pickAll: '전체 선택',
   pickRow: '{name} 선택',
   pickCount: '{n}명 선택',
-  sentAtFormat: '{month}월 {day}일 {hh}:{mm}',
+  sentAtFormat: '{date} {hh}:{mm}',
   cooldownNote: '{time}에 보냄 · 24시간 뒤 다시 보낼 수 있습니다',
   pickNoManagerNote: '매니저 없는 {k}명은 보내지 않습니다',
   sendBulk: '매니저에게 보내기 ({n}명 · 매니저 {m}명)',
@@ -621,7 +622,7 @@ function fmtSentAt(iso, L) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   const two = (n) => String(n).padStart(2, '0');
-  return fmtLabel(L.sentAtFormat, { month: d.getMonth() + 1, day: d.getDate(), hh: two(d.getHours()), mm: two(d.getMinutes()) });
+  return fmtLabel(L.sentAtFormat, { date: sentenceDay(d), month: d.getMonth() + 1, day: d.getDate(), hh: two(d.getHours()), mm: two(d.getMinutes()) });
 }
 
 /**
@@ -1057,7 +1058,7 @@ export default function EvalFeedbackHrCanvas({
               <header className="evfb-panel-head">
                 <h1 className="evfb-panel-title">{L.title}</h1>
                 {/* 「조직 전체 · {기준일} 기준」 — 기준일은 서버 집계 기준일 (정책 §1·§2.1). */}
-                <span className="evfb-panel-meta" data-testid="fbhr-subtitle">{asOf ? fmtLabel(L.subtitle, { asOf }) : L.subtitleNoDate}</span>
+                <span className="evfb-panel-meta" data-testid="fbhr-subtitle">{asOf ? fmtLabel(L.subtitle, { asOf: dayInText(asOf) }) : L.subtitleNoDate}</span>
                 {showBadge && (
                   <span data-testid="fbhr-coverage-badge" className={`evfb-status ${noCoverage ? '' : covTone(kpi.coveragePct)}`} style={{ fontSize: 'var(--font-size-text-xs)' }}>
                     {noCoverage ? L.coverageNone : `${L.kpiCoverage} ${kpi.coveragePct}%`}

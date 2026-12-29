@@ -10,6 +10,7 @@ import TextArea from '../shared/TextArea.jsx';
 import TextInput from '../shared/TextInput.jsx';
 import { NoteText } from '../shared/SharedText.jsx';
 import { CalendarGlyph } from '../shared/lineIcons.jsx';
+import { dayInText } from '../shared/displayDay.js';
 import Card from './Card.jsx';
 import { IconAlert } from './employeesIcons.jsx';
 import {
@@ -632,11 +633,11 @@ export default function AdminOffboardingCanvas({
   const underMinimum = typeof minimum === 'number' && afterSeats < minimum;
   const leaderOf = member.leaderOf || [];
   const groupHeadOf = member.groupHeadOf || [];
-  const dateText = formatDate && resignationDate ? formatDate(resignationDate) : resignationDate;
+  const dateText = formatDate && resignationDate ? formatDate(resignationDate) : dayInText(resignationDate);
   const confirmDate = confirmDateOf && resignationDate ? confirmDateOf(resignationDate) : '';
-  const confirmDateText = formatDate && confirmDate ? formatDate(confirmDate) : confirmDate;
+  const confirmDateText = formatDate && confirmDate ? formatDate(confirmDate) : dayInText(confirmDate);
   const deadline = revertDeadlineOf && resignationDate ? revertDeadlineOf(resignationDate) : '';
-  const deadlineText = formatDate && deadline ? formatDate(deadline) : deadline;
+  const deadlineText = formatDate && deadline ? formatDate(deadline) : dayInText(deadline);
   const dateVars = { confirmDate: confirmDateText, deadline: deadlineText };
 
   const areaLabel = (a) => labels.areas[a.id]?.label ?? a.id;

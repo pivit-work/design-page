@@ -6,6 +6,7 @@ import Tabs from '../shared/Tabs.jsx';
 import popoverPlacement from '../shared/popoverPlacement.js';
 import { DatePickerPopover, DATEPICKER_HEIGHT, TIME_SLOTS, formatTime } from './AddOneOnOneModal.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
+import { recordDay } from '../shared/displayDay.js';
 
 /* 시간 메뉴 높이 — .ono-add-modal-menu 의 max-height(256) + 테두리 */
 const TIME_MENU_HEIGHT = 258;
@@ -131,7 +132,10 @@ export default function OneOnOneDetailModal({
   const remindLabelId = useId();
   const closePopovers = () => { setDateOpen(false); setTimeOpen(false); };
   const dateLabel = date
-    ? new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' }).format(date)
+    ? recordDay(date, {
+      locale,
+      en: () => new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' }).format(date),
+    })
     : L.datePlaceholder;
 
   if (!detail) return null;

@@ -1,14 +1,13 @@
+import { recordDay } from '../shared/displayDay.js';
+
 /** 프로젝트 상세 «결과물» 탭의 화면 규칙 (pivit-work PW-4001 · 정책 §4-4) — 서버도 같은 규칙으로 다시 막는다. */
 
 export const GROUP_NAME_MAX = 40;
 export const ITEM_NAME_MAX = 80;
 
-const pad2 = (n) => String(n).padStart(2, '0');
-/** 끝낸 시각(ISO) → 브라우저 로컬 날짜 `MM-DD`. */
+/** 끝낸 시각(ISO) → 브라우저 로컬 날짜 `2026-12-15`. */
 export function doneDateText(iso) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  return `${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  return recordDay(iso, { en: ({ mm, dd }) => `${mm}-${dd}` });
 }
 
 /** 묶음 폼 화면 검증 — 칸별 문구 키(없으면 null). 서버도 같은 규칙으로 다시 막는다. */

@@ -16,6 +16,7 @@ import Checkbox from '../shared/Checkbox.jsx';
 import DateInput from '../shared/DateInput.jsx';
 import TextInput from '../shared/TextInput.jsx';
 import { todayIsoInZone } from '../shared/calendarDate.js';
+import { dayInText } from '../shared/displayDay.js';
 import { certExpiresBeforeIssued } from '../shared/certificationPeriod.js';
 import { educationRuleError, educationFormatError, normalizeEducationForm, educationSentValue, EDUCATION_RULE_KEYS } from './educationRecordRules.js';
 import { ArchivedNote } from './ArchivedRecordsSection.jsx';
@@ -541,14 +542,13 @@ export const isoDay = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test
 
 export function serviceStartHintText(L, serviceStartDate, hireDate) {
   const about = L.hrServiceStartAbout || '연차·퇴직금 산정 기준일. 그룹 입사일이나 재입사자의 이전 근속처럼 따로 정할 때만 넣습니다.';
-  const own = isoDay(serviceStartDate);
-  const hire = isoDay(hireDate);
+  const [own, hire] = [isoDay(serviceStartDate), isoDay(hireDate)];
   const tail = !own
     ? hire
-      ? (L.hrServiceStartFollows || '비어 있으면 입사일({date})을 따릅니다').replace('{date}', hire)
+      ? (L.hrServiceStartFollows || '비어 있으면 입사일({date})을 따릅니다').replace('{date}', dayInText(hire))
       : L.hrServiceStartFollowsNoHire || '비어 있으면 입사일을 따릅니다'
     : hire && own !== hire
-      ? (L.hrServiceStartDiffers || '입사일({date})과 다릅니다. 그룹 입사일이나 재입사자의 이전 근속이 아니면 비워 두세요').replace('{date}', hire)
+      ? (L.hrServiceStartDiffers || '입사일({date})과 다릅니다. 그룹 입사일이나 재입사자의 이전 근속이 아니면 비워 두세요').replace('{date}', dayInText(hire))
       : '';
   return tail ? `${about} ${tail}` : about;
 }

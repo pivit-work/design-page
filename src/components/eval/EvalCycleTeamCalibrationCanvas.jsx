@@ -3,6 +3,7 @@ import EvalPageEmpty from './EvalPageEmpty.jsx';
 import AvatarPhoto from './AvatarPhoto';
 import LoadMoreButton from '../shared/LoadMoreButton.jsx';
 import Button from '../shared/Button.jsx';
+import WordTip from '../shared/WordTip.jsx';
 import { FieldError } from '../shared/FormField.jsx';
 import { isNotifiedFailure } from '../shared/notifiedFailure.js';
 import RosterTable from '../shared/RosterTable.jsx';
@@ -244,7 +245,10 @@ export default function EvalCycleTeamCalibrationCanvas({
 
       <section className="evtcx-panel" data-testid="evtcal-result">
         <div className="evtcx-head">
-          <h2 className="evtcx-title">{L.resultTitle}</h2>
+          <h2 className="evtcx-title">
+            {L.resultTitle}
+            <WordTip text={L.calibrationHelp} label={L.calibrationHelpLabel} testId="word-help-calibration" />
+          </h2>
           <span
             className={`evtcx-status evtcx-sm ${adjustedCount ? 'is-warning' : 'is-plain'}`}
             data-testid="evtcal-adjusted-badge">

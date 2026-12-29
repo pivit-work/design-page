@@ -16,7 +16,7 @@
  * 데이터는 고치지 않는다 — 모든 변경은 `deliverables.on*` 콜백(Promise). resolve = 성공(호스트가 `data` 를 새로 넣는다),
  * reject(new Error(문구)) = 실패 → 폼은 입력을 두고 폼 안에 문구, 체크(끝냄·AI 도움)·지우기는 원래대로 두고 탭 위 띠에 문구.
  * 기다리는 동안 그 컨트롤은 다시 못 누른다(disabled · aria-busy).
- * «끝냄 MM-DD» 는 호스트가 `deliverables.formatDoneDate(iso)` 를 주면 그것으로(사용자 시간대) — 안 주면 브라우저 지역 날짜.
+ * «끝냄 2026-12-15» 는 호스트가 `deliverables.formatDoneDate(iso)` 를 주면 그것으로(사용자 시간대) — 안 주면 브라우저 지역 날짜.
  */
 
 import { useCallback, useRef, useState } from 'react';

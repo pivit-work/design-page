@@ -1,3 +1,5 @@
+import { sentenceDay } from '../shared/displayDay.js';
+
 /**
  * PW-1594 — 진행 현황 「하향 평가자」(오픈 뒤) 표의 순수 판정. 정책 screen-eval-cycle-hr.policy.md §5.13.6.
  *
@@ -70,22 +72,14 @@ export function liveCellActions(cell, readOnly = false) {
   };
 }
 
-/** `2026-10-09T…` → `10/09`(로컬). 못 읽으면 ''. */
+/** `2026-10-09T…` → `10월 9일`(로컬). 못 읽으면 ''. */
 export function formatMonthDay(iso) {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const p = (n) => String(n).padStart(2, '0');
-  return `${p(d.getMonth() + 1)}/${p(d.getDate())}`;
+  return sentenceDay(iso, { en: ({ mm, dd }) => `${mm}/${dd}` });
 }
 
-/** `2026-12-01T00:00Z` → `12/01 09:00`(로컬). 못 읽으면 ''. */
+/** `2026-12-01T00:00Z` → `12월 1일 09:00`(로컬). 못 읽으면 ''. */
 export function formatMonthDayTime(iso) {
-  const md = formatMonthDay(iso);
-  if (!md) return '';
-  const d = new Date(iso);
-  const p = (n) => String(n).padStart(2, '0');
-  return `${md} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  return sentenceDay(iso, { time: true, en: ({ mm, dd, time }) => `${mm}/${dd} ${time}` });
 }
 
 /**

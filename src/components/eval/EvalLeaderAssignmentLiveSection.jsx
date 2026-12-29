@@ -277,7 +277,7 @@ export default function EvalLeaderAssignmentLiveSection({
       setBulkBusy(false);
     }
   };
-  // 배지 글자 — 제출일·시작일을 채우는 배지만 날짜가 붙는다(PW-2802 «시작 전 MM/DD»).
+  // 배지 글자 — 제출일·시작일을 채우는 배지만 날짜가 붙는다(PW-2802 «시작 전 12월 15일»).
   const badgeText = (badge, c) => {
     // pivit-work PW-2784 — 주 소속이 바뀌기 전에 낸 칸 «제출 · 박A(이전 조직장)».
     if (badge.key === 'liveSubmitted' && c.formerLeader)

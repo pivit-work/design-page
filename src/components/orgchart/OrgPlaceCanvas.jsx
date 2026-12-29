@@ -12,6 +12,7 @@ import OrgTabNav from './OrgTabNav.jsx';
 import OfficeSpace from './OfficeSpace.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import { OrgLabelsContext, makeOrgLabels } from './orgchart-labels.jsx';
+import FilteredEmpty from '../shared/FilteredEmpty.jsx';
 
 /**
  * 조직도 «근무지» 탭 — «지역» 보기 (pivit-work PW-3237 · 기획 screen-org-chart-place.policy.md v1.1 §1 · §2 · §5 #10).
@@ -166,7 +167,19 @@ export default function OrgPlaceCanvas({
       />
     );
   } else if (!region || region.countries.length === 0) {
-    body = <EmptyState size="lg" className="op-empty" data-testid="org-place-empty" description={L('place.emptyMatched')} />;
+    body = unitSelected || query ? (
+      <FilteredEmpty
+        size="lg"
+        className="op-empty"
+        text={L('place.emptyMatched')}
+        clearLabel={L('place.clearFilters')}
+        onClear={() => {
+          if (unitSelected) unitFilter.onChange(unitFilter.options[0].value);
+          if (query) search.onChange('');
+        }}
+        testId="org-place-empty"
+      />
+    ) : <EmptyState size="lg" className="op-empty" data-testid="org-place-empty" description={L('place.emptyMatched')} />;
   } else {
     body = (
       <>

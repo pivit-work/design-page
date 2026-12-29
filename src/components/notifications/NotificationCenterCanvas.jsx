@@ -1,3 +1,4 @@
+import Button from '../shared/Button.jsx';
 import Icon from '../shared/Icon.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import LoadMoreButton from '../shared/LoadMoreButton.jsx';
@@ -151,8 +152,27 @@ export default function NotificationCenterCanvas({
               <span className="ncc-empty-bell">
                 <Icon src="/icons-solid/bell-01.svg" size={32} baseUrl={baseUrl} />
               </span>
-              <p className="ncc-empty-title">{labels.emptyTitle}</p>
-              <p className="ncc-empty-desc">{labels.emptyBody}</p>
+              {activeFilter !== 'all' && labels.emptyFilteredTitle ? (
+                <>
+                  <p className="ncc-empty-title">{labels.emptyFilteredTitle}</p>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      onFilterChange?.('all');
+                      onReadFilterChange?.('all');
+                    }}
+                    data-testid="notif-empty-clear"
+                  >
+                    {labels.clearFilters}
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <p className="ncc-empty-title">{labels.emptyTitle}</p>
+                  <p className="ncc-empty-desc">{labels.emptyBody}</p>
+                </>
+              )}
             </div>
           </div>
         )}

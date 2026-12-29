@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import AppConfirmModal from '../shared/ConfirmModal.jsx';
 import { stampScheduleDateTime } from './evalScheduleStamp.js';
 import { resolveKoreanParticles } from '../shared/koreanParticle.js';
+import { sentenceDay } from '../shared/displayDay.js';
 
 // 값을 채운 뒤 조사를 고른다 — 「마감이 {{end}}(으)로」 → 「10/30 18:00으로」 (PW-2259).
 // 앱의 i18n 후처리는 이 창이 {{end}} 를 채우기 전에 돌아 여기서 다시 고른다.
@@ -19,15 +20,13 @@ const fill = (s, vars) => {
  *
  * `rows` — `[{ id, name, before: { start, end }, after: { start, end } }]`. 값은 `YYYY-MM-DDTHH:mm`.
  */
-/** `YYYY-MM-DDTHH:mm` → `MM/DD HH:mm` (정책 §4.5 축소 경고의 표기). */
-const shortStamp = (v) => {
-  const m = /^\d{4}-(\d{2})-(\d{2})(?:T(\d{2}:\d{2}))?/.exec(v ?? '');
-  return m ? `${m[1]}/${m[2]}${m[3] ? ` ${m[3]}` : ''}` : '';
-};
+/** `YYYY-MM-DDTHH:mm` → `12월 15일 18:00` (정책 §4.5 축소 경고). */
+const shortStamp = (v) =>
+  sentenceDay(v, { time: true, en: ({ mm, dd, time }) => `${mm}/${dd}${time ? ` ${time}` : ''}` });
 
 /**
  * [PW-2077 · 정책 §4.5 «저장 확인 창»] 진행 중인 단계의 종료를 «당겼을 때만» 그 단계마다
- * `{단계} 미제출 K명 — 마감이 MM/DD HH:mm로 당겨집니다.` 를 적는다. K 는 소비 측이 진행 현황과
+ * `{단계} 미제출 K명 — 마감이 12월 15일 18:00로 당겨집니다.` 를 적는다. K 는 소비 측이 진행 현황과
  * 같은 서버 집계로 준다(`onLoadPending` → `{ [단계 id]: { count, unit: 'people'|'cases'|'none' } }`).
  * `none` 은 «미제출»을 셀 수 없는 단계 — 수 없이 마감만 적는다(PW-2107).
  * 못 받아도 저장은 막지 않는다 — 마감 당김은 경고이지 차단이 아니다(spec §4.1.2-A).

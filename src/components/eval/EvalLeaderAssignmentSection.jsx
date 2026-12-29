@@ -90,7 +90,7 @@ export default function EvalLeaderAssignmentSection({
   onRevert,
   /** L2 — 최고 차수에 추천 평가자가 있는 대상자가 없다. */
   topRoundEmpty = false,
-  /** 확정 시각 표기(`MM/DD HH:MM`). */
+  /** 확정 시각 표기(`12월 15일 14:04`). */
   formatStamp = (iso) => iso,
   /* ── PW-2065 · HR §5.13.11 ─────────────────────────────────────────────── */
   /** 최상위 조직 묶음 `[{ id, name }]` — 행의 `groupId` 와 짝. 비면 묶음 머리 줄 없이 종전처럼 그린다. */

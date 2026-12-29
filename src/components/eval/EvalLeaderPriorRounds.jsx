@@ -2,12 +2,13 @@ import { useState } from 'react';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Skeleton from '../shared/Skeleton.jsx';
 import Button from '../shared/Button.jsx';
+import { sentenceDay } from '../shared/displayDay.js';
 
 /**
  * EvalLeaderPriorRounds — 하향 리뷰 작성 화면 좌측 근거 칸 맨 위의 「앞 차수 리뷰」 (PW-1594 ·
  * 리더 정책 §5.13.3). 2차 이후 평가자가 가장 먼저 확인할 근거다.
  *
- * 앞 차수마다 한 장(아래 차수부터). 머리는 `{j}차 · {작성자} · 제출 MM/DD HH:MM` + 등급 딱지, 본문은
+ * 앞 차수마다 한 장(아래 차수부터). 머리는 `{j}차 · {작성자} · 제출 12월 15일 14:04` + 등급 딱지, 본문은
  * 항목별 점수·고른 선택지·서술(체크 항목의 `checkedLabels` 는 서버가 그 차수 평가지로 푼 이름, PW-1967). 기본 펼침은 바로 아래 차수(제출된 것 가운데 가장 높은 차수) 한 장이다.
  * 건너뛴 차수·HR 이 앞 차수 없이 연 차수는 한 줄로, 제출 뒤 고친 카드는 warning 딱지를 붙인다.
  *
@@ -27,20 +28,8 @@ import Button from '../shared/Button.jsx';
 const fill = (tpl, vars) =>
   String(tpl || '').replace(/\{(\w+)\}/g, (_, k) => (vars[k] != null ? String(vars[k]) : ''));
 
-const pad = (n) => String(n).padStart(2, '0');
-const asDate = (iso) => {
-  if (!iso) return null;
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? null : d;
-};
-const mmdd = (iso) => {
-  const d = asDate(iso);
-  return d ? `${pad(d.getMonth() + 1)}/${pad(d.getDate())}` : '';
-};
-const mmddhhmm = (iso) => {
-  const d = asDate(iso);
-  return d ? `${mmdd(iso)} ${pad(d.getHours())}:${pad(d.getMinutes())}` : '';
-};
+const dayText = (iso) => sentenceDay(iso, { en: ({ mm, dd }) => `${mm}/${dd}` });
+const dayTimeText = (iso) => sentenceDay(iso, { time: true, en: ({ mm, dd, time }) => `${mm}/${dd} ${time}` });
 
 function PriorCard({ r, open, onToggle, labelOf, scaleMaxOf, gradeLabelOf, L }) {
   const late = !!r.openedByHrAt;
@@ -53,11 +42,11 @@ function PriorCard({ r, open, onToggle, labelOf, scaleMaxOf, gradeLabelOf, L }) 
           {fill(L.priorHeadName || L.priorHead, {
             round: r.round,
             name: r.evaluatorName || L.priorUnknownEvaluator || '',
-            at: mmddhhmm(r.submittedAt),
+            at: dayTimeText(r.submittedAt),
           })}
         </span>
         {L.priorHeadName && L.priorHeadAt && r.submittedAt && (
-          <span className="evl-prior-head-at">{fill(L.priorHeadAt, { at: mmddhhmm(r.submittedAt) })}</span>
+          <span className="evl-prior-head-at">{fill(L.priorHeadAt, { at: dayTimeText(r.submittedAt) })}</span>
         )}
         {r.gradeKey && (
           <StatusBadge tone="info" data-testid={`evl-prior-grade-${r.round}`}>
@@ -71,7 +60,7 @@ function PriorCard({ r, open, onToggle, labelOf, scaleMaxOf, gradeLabelOf, L }) 
         )}
         {r.editedAfterSubmitAt && (
           <StatusBadge tone="warning" data-testid={`evl-prior-edited-${r.round}`}>
-            {fill(L.priorEdited, { at: mmddhhmm(r.editedAfterSubmitAt) })}
+            {fill(L.priorEdited, { at: dayTimeText(r.editedAfterSubmitAt) })}
           </StatusBadge>
         )}
         <button
@@ -160,7 +149,7 @@ export default function EvalLeaderPriorRounds({ state, onRetry, labelOf, scaleMa
           return (
             <p key={r.round} className="evc-empty-sub" data-testid={`evl-prior-pending-${r.round}`}>
               {r.openedByHrAt
-                ? fill(L.priorOpenedByHr, { round: r.round, date: mmdd(r.openedByHrAt) })
+                ? fill(L.priorOpenedByHr, { round: r.round, date: dayText(r.openedByHrAt) })
                 : fill(L.priorPending, { round: r.round })}
             </p>
           );

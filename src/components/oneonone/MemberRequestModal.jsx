@@ -9,6 +9,7 @@ import Icon from '../shared/Icon.jsx';
 import { DatePickerPopover, TIME_SLOTS } from './AddOneOnOneModal.jsx';
 import { fill } from './sessionHelpers.js';
 import { failureText } from '../shared/notifiedFailure.js';
+import { recordDay } from '../shared/displayDay.js';
 
 /**
  * 팀원의 1on1 신청 창 (pivit-work PW-2639 · 기획 oneonone-spec §13-10 «신청 창» · policy §6.8).
@@ -170,7 +171,10 @@ export default function MemberRequestModal({
   const workSlots = workHourSlots(workHoursFor?.(date));
   const timeSlots = workSlots && !offHours && workSlots.includes(time) ? workSlots : TIME_SLOTS;
   const atMax = text.length >= REQUEST_TEXT_MAX;
-  const dateLabel = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' }).format(date);
+  const dateLabel = recordDay(date, {
+    locale,
+    en: () => new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' }).format(date),
+  });
 
   const submit = async () => {
     if (saving || empty || isPast || noRecipient) return;

@@ -43,6 +43,7 @@ import { concurrentLeaderLines } from './calibrationConcurrentGrade.js';
 import { pickParticle } from '../shared/koreanParticle.js';
 import Select from '../shared/Select.jsx';
 import Button from '../shared/Button.jsx';
+import WordTip from '../shared/WordTip.jsx';
 import Spinner from '../shared/Spinner.jsx';
 import MemberAiButton from '../oneonone/MemberAiButton.jsx';
 import SearchInput from '../shared/SearchInput.jsx';
@@ -78,6 +79,8 @@ import EvalDashLeaderTab from './EvalDashLeaderTab.jsx';
 import EvalDashCalibTab from './EvalDashCalibTab.jsx';
 import EvalDashRevieweeTab from './EvalDashRevieweeTab.jsx';
 import EvalDashExecTab from './EvalDashExecTab.jsx';
+import FilteredEmpty from '../shared/FilteredEmpty.jsx';
+import { recordDay, sentenceDay } from '../shared/displayDay.js';
 
 /**
  * 탭이 열리는 사이클 단계 (요약 정책 §3). 통합 요약·캘리브레이션 워크스페이스는 캘리브레이션부터,
@@ -1464,12 +1467,14 @@ function appealWaitingText(status, L, noDecider = false) {
   return status === 'reviewing' ? L.cwAppealReviewing : L.cwAppealPending;
 }
 
+const shortEnglish = ({ m, d, time }) => `${m}/${d}${time ? ` ${time}` : ''}`;
+/** 문장 · 카드 안의 시각 — `12월 15일 14:04`. */
 function fmtDateTime(iso) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return String(iso);
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  return `${d.getMonth() + 1}/${d.getDate()} ${hh}:${mm}`;
+  return sentenceDay(iso, { time: true, en: shortEnglish }) || String(iso);
+}
+/** 코멘트 · 변경 이력 줄의 시각 — `2026-12-15 14:04`. */
+function recordDateTime(iso) {
+  return recordDay(iso, { time: true, en: shortEnglish }) || String(iso);
 }
 /** PW-1611 — 조견표 `fmtDate` 와 같은 시계(브라우저 로컬)로 날짜 칸 값을 만든다. */
 function isoToDateKey(iso) {
@@ -1484,9 +1489,7 @@ function isoToDateKey(iso) {
 const MANAGE_BADGE_STYLE = { lineHeight: 1.5, alignSelf: 'center' };
 
 export function fmtDate(iso) {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return String(iso);
-  return `${d.getMonth() + 1}/${d.getDate()}`;
+  return sentenceDay(iso, { en: shortEnglish }) || String(iso);
 }
 /** 기다렸다 한 번 부르기 — 다시 시작하면 앞의 것은 버린다. 렌더 밖에서만 타이머를 만진다. */
 function createDelayedCall(delay) {
@@ -3396,7 +3399,15 @@ function PromotionRequestList({ L, requests, selectedMemberId, onShowAll, status
             </div>
           )}
           {shown.length === 0 ? (
-            <p className="evs-ov-search-empty" data-testid="evs-pr-filter-empty">{L.prFilterEmpty}</p>
+            <FilteredEmpty
+              text={L.prFilterEmpty}
+              clearLabel={L.clearFilters}
+              onClear={() => {
+                setStatus('all');
+                setQuery('');
+              }}
+              testId="evs-pr-filter-empty"
+            />
           ) : (
             <div className="evs-pr-list" data-testid="evs-pr-list">
               {shown.map((r) => {
@@ -5399,7 +5410,12 @@ export default function EvalCycleSummaryCanvas({
             {workspaceOnly ? L.workspaceTitle : L.title}
             {/* PW-2655 — 늘 보이던 권한 두 줄은 세션을 열기 전 첫 화면의 제목 옆 ⓘ 로(summary §10.G.2 «권한 배너»). */}
             {workspaceOnly && shownTab === 'calib_work' && !cwSessionInline ? (
-              <span data-testid="evs-cw-banner-info"><FieldInfo description={L.cwBanner} /></span>
+              <span data-testid="evs-cw-banner-info">
+                {/* ⓘ 는 제목 옆에 하나만 — 낱말 뜻을 먼저, 권한 안내를 아래 줄에 (PW-4387) */}
+                <WordTip text={[L.calibrationHelp, L.cwBanner].filter(Boolean).join('\n')} label={L.calibrationHelpLabel} testId="word-help-calibration" />
+              </span>
+            ) : workspaceOnly ? (
+              <WordTip text={L.calibrationHelp} label={L.calibrationHelpLabel} testId="word-help-calibration" />
             ) : null}
             {titleHelp}
           </h1>
@@ -5730,7 +5746,7 @@ export default function EvalCycleSummaryCanvas({
                     <span className="evs-leader-prog-head">{L.leaderColProgress}</span>
                   </div>
                   {shownLeaders.length === 0 && (
-                    <p className="evs-ov-search-empty" data-testid="evs-leader-search-empty">{L.leaderSearchEmpty}</p>
+                    <FilteredEmpty className="evs-ov-search-empty" text={L.leaderSearchEmpty} by="search" onClear={() => setLeaderQuery('')} testId="evs-leader-search-empty" />
                   )}
                   {shownLeaders.map((s) => {
                     const incomplete = s.total - s.done;
@@ -6457,7 +6473,7 @@ export default function EvalCycleSummaryCanvas({
               {peoplePending ? peoplePending : integrated.length === 0 ? (
                 <p className="evc-empty-sub">{L.reEmptyList}</p>
               ) : shownReviewees.length === 0 ? (
-                <p className="evs-re-search-empty" data-testid="evs-re-search-empty">{L.reSearchEmpty}</p>
+                <FilteredEmpty className="evs-re-search-empty" text={L.reSearchEmpty} by="search" onClear={() => setRevieweeQuery('')} testId="evs-re-search-empty" />
               ) : (
                 <div className="evs-re-groups">
                   {revieweeGroups.map((g) => (
@@ -6749,7 +6765,10 @@ export default function EvalCycleSummaryCanvas({
         {shownTab === 'calib_work' && !workspaceOnly && (
           /* 요약 대시보드에서는 워크스페이스를 직접 렌더하지 않고 독립 화면으로 유도(포인터 카드). */
           <div className="evs-cw-pointer" data-testid="evs-calib-pointer">
-            <div className="evs-cw-pointer-title">{L.cwPointerTitle}</div>
+            <div className="evs-cw-pointer-title">
+              {L.cwPointerTitle}
+              <WordTip text={L.calibrationHelp} label={L.calibrationHelpLabel} testId="word-help-calibration" />
+            </div>
             {/* PW-486 끈 사이클 — 이동 안내 «위에» 미사용 안내를 얹고, 이동 버튼은 없앤다.
                 살려 두면 빈 워크스페이스로 보내게 된다(§15.6⑤). */}
             {!calibrationEnabled ? (
@@ -7052,9 +7071,7 @@ export default function EvalCycleSummaryCanvas({
                 ) : (
                   <div className="evs-cwl-scroll" data-testid="evs-cw-session-list">
                   {shownSessions.length === 0 && (
-                    <div className="evs-cw-empty evs-cwl-empty" data-testid="evs-cw-session-search-empty">
-                      <div className="evs-cw-empty-sub">{L.cwSessionSearchEmpty}</div>
-                    </div>
+                    <FilteredEmpty text={L.cwSessionSearchEmpty} by="search" onClear={() => setSessionQuery('')} testId="evs-cw-session-search-empty" />
                   )}
                   {shownSessions.map((s) => (
                     <CalibSessionCard
@@ -7543,7 +7560,7 @@ export default function EvalCycleSummaryCanvas({
                                 {/* §4.5 코멘트 목록 — 작성자·시각·본문. */}
                                 {cm.createdAt ? (
                                   <span className="evs-cw-comment-at" data-testid="evs-cw-comment-at">
-                                    {fmtDateTime(cm.createdAt)}
+                                    {recordDateTime(cm.createdAt)}
                                   </span>
                                 ) : null}
                                 <span className="evs-cw-comment-body">
@@ -7630,7 +7647,7 @@ export default function EvalCycleSummaryCanvas({
                                 ) : null}
                                 {h.at ? (
                                   <span className="evs-cw-detail-log-at" data-testid="evs-cw-log-at">
-                                    {fmtDateTime(h.at)}
+                                    {recordDateTime(h.at)}
                                   </span>
                                 ) : null}
                               </div>
@@ -7670,7 +7687,7 @@ export default function EvalCycleSummaryCanvas({
                                 ) : null}
                                 {h.at ? (
                                   <span className="evs-cw-detail-log-at" data-testid="evs-cw-log-at">
-                                    {fmtDateTime(h.at)}
+                                    {recordDateTime(h.at)}
                                   </span>
                                 ) : null}
                               </div>
@@ -8648,7 +8665,7 @@ export default function EvalCycleSummaryCanvas({
                                                       key={ti}
                                                     >
                                                       <span className="evs-cw-timeline-at">
-                                                        {fmtDate(h.at)}
+                                                        {recordDay(h.at, { en: shortEnglish }) || String(h.at)}
                                                       </span>
                                                       <span className="evs-cw-timeline-move">
                                                         {h.fromPosition ?? L.noneLabel}{' '}
