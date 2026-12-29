@@ -1910,7 +1910,9 @@ export function HrProfileInline({
   /* 부르는 쪽 손잡이는 렌더마다 새 함수라 ref 로 들고, 값이 바뀔 때만 알린다 — 떨어질 때 잠금을 푼다 */
   const invalidRef = useRef(onInvalidChange);
   useEffect(() => { invalidRef.current = onInvalidChange; });
-  useEffect(() => { invalidRef.current?.(dailyWorkBad); }, [dailyWorkBad]);
+  /* 마지막 출근일이 퇴사일보다 늦으면 [저장]도 잠근다(admin-spec §3.2.1 ④ · pivit-work PW-4209). 이미 거꾸로 저장된 사람의 다른 칸은 막지 않게 신원 칸을 고쳤을 때만 — 아래 `flush` 와 같은 조건 */
+  const saveLocked = dailyWorkBad || (Boolean(identityPatch) && lastDayAfterResign);
+  useEffect(() => { invalidRef.current?.(saveLocked); }, [saveLocked]);
   useEffect(() => () => invalidRef.current?.(false), []);
 
   const dirty = Boolean(identityPatch)
