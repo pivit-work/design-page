@@ -10,13 +10,29 @@ if (typeof document !== 'undefined') {
   }, true);
 }
 
+function scrollRingIntoMenu(item) {
+  const list = item.closest('.menu-list, .sidebar-inner');
+  if (!list) return;
+  const room = parseFloat(getComputedStyle(item).scrollMarginTop) || 0;
+  const itemBox = item.getBoundingClientRect();
+  const listBox = list.getBoundingClientRect();
+  const above = listBox.top - (itemBox.top - room);
+  const below = itemBox.bottom + room - listBox.bottom;
+  if (above > 0) list.scrollTop -= above;
+  else if (below > 0) list.scrollTop += below;
+}
+
 export const hideRingWhilePointed = {
   onMouseDown: (e) => {
     e.currentTarget.dataset.pointed = '';
   },
   onFocus: (e) => {
-    if (lastInputWasPointer) e.currentTarget.dataset.pointed = '';
-    else delete e.currentTarget.dataset.pointed;
+    if (lastInputWasPointer) {
+      e.currentTarget.dataset.pointed = '';
+      return;
+    }
+    delete e.currentTarget.dataset.pointed;
+    scrollRingIntoMenu(e.currentTarget);
   },
 };
 

@@ -52,7 +52,7 @@
 .menu-item:hover { background: var(--bg-active); }
 .menu-item.active { background: var(--bg-active); color: var(--text-primary); }
 .sidebar:focus, .menu-list:focus, .sidebar-inner:focus, .logo-btn[data-pointed], .menu-item[data-pointed], .nav-link[data-pointed], .sidebar .admin-kit-icon-btn[data-pointed] { outline: none; }
-.menu-item:focus-visible:not([data-pointed]), .sidebar .admin-kit-icon-btn:focus-visible:not([data-pointed]) { outline: 4px solid color-mix(in srgb, var(--focus-ring) 24%, transparent); outline-offset: 1px; }
+.menu-item:focus-visible:not([data-pointed]), .sidebar .admin-kit-icon-btn:focus-visible:not([data-pointed]) { outline: 4px solid color-mix(in srgb, var(--focus-ring) 24%, transparent); outline-offset: 1px; position: relative; z-index: 1; }
 .sidebar .menu-list { margin: calc(var(--spacing-sm) * -1) calc(var(--spacing-sm) * -1) 0; padding-top: var(--spacing-sm); padding-left: var(--spacing-sm); padding-right: var(--spacing-sm); }
 .menu-item, .sidebar .admin-kit-icon-btn { scroll-margin: var(--spacing-sm); }
 /* 하위 항목(`sub`) — 위 항목 아이콘 밑에서 내려와 오른쪽으로 꺾이는 선(└)으로 딸린 항목임을 보인다(2026-12-16 디자이너가 고른 안 ③).
