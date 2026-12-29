@@ -1,5 +1,11 @@
 import Icon from '../shared/Icon.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
+import keyboardLink from '../shared/keyboardLink.js';
+import { setOrgChromeHidden } from '../orgchart/orgChrome.js';
+
+function revealFoldedTopNav(e) {
+  if (e.target.matches(':focus-visible')) setOrgChromeHidden(false);
+}
 
 /**
  * TopNav — 상단 공통 내비게이션.
@@ -54,11 +60,11 @@ export default function TopNav({
     </div>
   );
   return (
-    <header className="top-nav" {...rest}>
+    <header className="top-nav" onFocus={revealFoldedTopNav} {...rest}>
       <div className="nav-links">
-        {showHome && <span className="nav-link" onClick={onHomeClick}>{L.home}</span>}
-        <span className="nav-link" onClick={onProfileClick}>{L.profile}</span>
-        <span className="nav-link" onClick={onNotificationsClick}>
+        {showHome && <span className="nav-link" {...keyboardLink(onHomeClick)}>{L.home}</span>}
+        <span className="nav-link" {...keyboardLink(onProfileClick)}>{L.profile}</span>
+        <span className="nav-link" {...keyboardLink(onNotificationsClick)}>
           {L.notifications}
           {hasUnread && <span className="notification-dot" data-testid="notification-dot" />}
         </span>

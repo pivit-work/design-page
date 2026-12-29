@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Icon from '../shared/Icon.jsx';
 import assetUrl from '../shared/assetUrl.js';
 import StatusBadge from '../shared/StatusBadge.jsx';
+import keyboardLink from '../shared/keyboardLink.js';
 
 /**
  * Sidebar — Pivit 공통 좌측 내비게이션.
@@ -115,7 +116,7 @@ export default function Sidebar({
       <div
         key={m.label}
         className={className}
-        onClick={() => { if (!m.disabled && m.page) onNavigate(m.page); }}
+        {...keyboardLink(!m.disabled && m.page ? () => onNavigate(m.page) : undefined)}
       >
         {!m.sub && <Icon src={m.icon} size={16} color={isActive ? 'var(--colors-foreground-fgTertiaryHover)' : 'var(--colors-foreground-fgTertiary)'} baseUrl={baseUrl} />}
         <span className={m.tag && m.tagTone ? 'menu-item-label' : undefined}>{m.label}</span>
@@ -145,7 +146,7 @@ export default function Sidebar({
             <div className="logo-wrap">{logoImg}</div>
           )}
           {title && <div className="sidebar-title">{title}</div>}
-          <nav className="menu-list">
+          <nav className="menu-list" tabIndex={-1}>
             {menu.map((m, i) => {
               // 소제목 아래 묶인 항목들(`{ heading, items }`) — 「매니저」 그룹 (Figma 17757:35714).
               // 소제목만 있는 `{ heading }` 은 어드민처럼 평평한 목록의 구분 줄이다.
@@ -166,20 +167,20 @@ export default function Sidebar({
         </div>
         <div className="sidebar-bottom">
           {showFeedback && (
-            <div className="menu-item" onClick={onFeedbackClick}><Icon src={icons.send} size={16} color="var(--colors-foreground-fgTertiary)" baseUrl={baseUrl} /><span>{feedbackLabel}</span></div>
+            <div className="menu-item" {...keyboardLink(onFeedbackClick)}><Icon src={icons.send} size={16} color="var(--colors-foreground-fgTertiary)" baseUrl={baseUrl} /><span>{feedbackLabel}</span></div>
           )}
           {[bottomItem, ...bottomItems].filter(Boolean).map((item, i) => (
             <div
               key={`bottom-${i}-${item.label}`}
               className={item.active ? 'menu-item active' : 'menu-item'}
-              onClick={item.onClick}
+              {...keyboardLink(item.onClick)}
               data-testid={item.testId}
             >
               <Icon src={item.icon} size={16} color={item.active ? 'var(--colors-foreground-fgTertiaryHover)' : 'var(--colors-foreground-fgTertiary)'} baseUrl={baseUrl} />
               <span>{item.label}</span>
             </div>
           ))}
-          <div className="menu-item" onClick={onSettingsClick}><Icon src={icons.settings} size={16} color="var(--colors-foreground-fgTertiary)" baseUrl={baseUrl} /><span>{settingsLabel}</span></div>
+          <div className="menu-item" {...keyboardLink(onSettingsClick)}><Icon src={icons.settings} size={16} color="var(--colors-foreground-fgTertiary)" baseUrl={baseUrl} /><span>{settingsLabel}</span></div>
           {hasCompanyLogo && (
             <div className="sidebar-powered" data-testid="sidebar-powered-by">
               <span className="sidebar-powered-label">{poweredByLabel}</span>

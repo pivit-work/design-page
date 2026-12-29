@@ -51,6 +51,7 @@
 .menu-item { display: flex; align-items: center; gap: 12px; padding: 9px 8px; border-radius: 8px; font-size: 14px; font-weight: 700; color: var(--text-secondary); cursor: pointer; letter-spacing: -0.04em; transition: background 0.15s; }
 .menu-item:hover { background: var(--bg-active); }
 .menu-item.active { background: var(--bg-active); color: var(--text-primary); }
+.menu-item:focus-visible, .sidebar .admin-kit-icon-btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
 /* 하위 항목(`sub`) — 위 항목 아이콘 밑에서 내려와 오른쪽으로 꺾이는 선(└)으로 딸린 항목임을 보인다(2026-12-16 디자이너가 고른 안 ③).
    글자 자리만 들여쓰면 아이콘이 빠진 칸처럼 보였다. 항목 판은 선 오른쪽(30)부터 깔리고 글자는 13·600.
    선의 가로 위치는 위 항목 아이콘 가운데(안쪽 여백 8 + 아이콘 반 8 = 16)에서 판 시작(30)을 뺀 −15(선 두께 1.5 의 가운데 맞춤). */
@@ -90,6 +91,7 @@
 .nav-links { display: flex; align-items: center; gap: 28px; }
 .nav-link { font-size: 14px; font-weight: 600; color: var(--text-tertiary); cursor: pointer; letter-spacing: -0.04em; position: relative; }
 .nav-link:hover { color: var(--text-secondary); }
+.nav-link:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 4px; }
 .notification-dot { position: absolute; top: -2px; right: -8px; width: 6px; height: 6px; background: var(--colors-error-500); border-radius: 50%; }
 .search-bar { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; background: var(--bg-field); border: none; border-radius: 10px; width: 202px; cursor: text; box-sizing: border-box; }
 .search-kbd kbd { font-family: var(--font-family-body); font-size: 14px; font-weight: 500; color: var(--text-placeholder); background: var(--bg-active); border: 1px solid var(--border-secondary-alt); border-radius: 4px; padding: 1px 6px 1px 5px; }
