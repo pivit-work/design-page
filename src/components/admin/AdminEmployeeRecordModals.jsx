@@ -2850,6 +2850,7 @@ function HrRecordListSection({
 /**
  * 인사서류 — 종류를 고르고 파일을 올린다. 고치기는 없다(다시 올리고 옛 것을 지운다).
  * 파일 이름을 누르면 내려받는다. 보는 사람이 받을 수 없는 서류(downloadLockedHint · adminOnly)는 이름만 두고 그 까닭을 아래에 보인다(pivit-work PW-3323).
+ * 지울 수 없는 서류(deleteLockedHint)는 고칠 때 지우는 단추 대신 그 까닭을 같은 글로 보인다(pivit-work PW-4364).
  */
 function HrDocumentsSection({
   title, items, docTypeOptions, emptyText, onUpload, onDownload, onDelete, confirmDelete, labels,
@@ -2923,8 +2924,13 @@ function HrDocumentsSection({
                       {lockedHint(d)}
                     </span>
                   )}
+                  {onDelete && d.deleteLockedHint && (
+                    <span data-testid="hr-documents-delete-locked-hint" style={{ display: 'block', marginTop: 'var(--spacing-xxs)', fontSize: 13, lineHeight: '20px', color: 'var(--text-secondary)' }}>
+                      {d.deleteLockedHint}
+                    </span>
+                  )}
                 </span>
-                {onDelete && (
+                {onDelete && !d.deleteLockedHint && (
                   <button type="button" className="admin-emp-btn is-danger-ghost is-sm" onClick={async () => {
                     if (!d.__pending && confirmDelete && !(await confirmDelete({ kind: 'documents', label: d.fileName }))) return;
                     await run(() => onDelete(d.id));
