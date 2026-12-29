@@ -36,6 +36,12 @@ import { continueListText } from '../snippet/listText.js';
 const HEALTH_SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const HEALTH_DEFAULT_SCORE = 7;
 
+const healthReasonPlaceholderKey = (score) => {
+  const v = score ?? HEALTH_DEFAULT_SCORE;
+  if (v >= 8) return 'healthReasonPlaceholderGood';
+  return v >= 6 ? 'healthReasonPlaceholder' : 'healthReasonPlaceholderLow';
+};
+
 // What 등 텍스트 필드 글자수 제한. 90% 근접 시 카운터를 빨강으로 경고.
 // `sectionMaxLength` prop 을 안 주면 다섯 칸 모두 이 값이다.
 const SNIPPET_MAX_LEN = 500;
@@ -172,6 +178,8 @@ const DEFAULT_SNIPPET_MODAL_LABELS = {
   // 아쉬운 점 칸 제목 바로 아래 «누가 보는지» 한 줄 (pivit-work PW-4389) — 쓸 수 있는 창에만 늘 보인다
   lowlightsVisible: '아쉬운 점은 본인 · 조직장 · 어드민 · 대표가 봅니다.',
   healthReasonPlaceholder: '무엇이 영향을 주었나요? (선택)',
+  healthReasonPlaceholderGood: '오늘 잘 된 점이 있나요? (선택)',
+  healthReasonPlaceholderLow: '무슨 일이 있었나요? (선택)',
   summaryHint: '버튼을 누르면 AI 초안이 채워집니다',
   summaryGenerate: '요약 생성',
   summaryGenerating: '생성 중…',
@@ -1363,7 +1371,7 @@ export default function SnippetModal({
               <SnippetTextField
                 className="tl-snippet-textarea"
                 ariaLabel={T.healthTitle}
-                placeholder={readOnly ? undefined : T.healthReasonPlaceholder}
+                placeholder={readOnly ? undefined : T[healthReasonPlaceholderKey(healthScore)]}
                 readOnly={readOnly}
                 value={healthNote}
                 onValueChange={setHealthNote}
