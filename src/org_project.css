@@ -649,6 +649,8 @@
 .pd-resource-rows { display: flex; flex-direction: column; gap: var(--spacing-2xl); } /* 내 리소스 입력 행 사이와 같다(20) */
 /* 상한 대비 사용률은 아래 스택 바와 큰 %의 색(정상 프로젝트색 · 초과 빨강)으로 말한다 — 한쪽 굵은 선은 쓰지 않는다(PW-1101). */
 .pd-resource-row { align-items: flex-start; }
+/* 상한을 넘은 줄은 카드 테두리도 빨강(기획 §5-3). 넘고 내릴 때 줄이 1px 씩 밀리지 않게 안쪽 선으로 긋는다. */
+.pd-resource-row[data-over='true'] { box-shadow: inset 0 0 0 1px var(--utility-error-200); }
 .pd-resource-row .rsx-entry-title { flex-wrap: wrap; min-width: 0; }
 .pd-resource-name {
   font-size: 16px;
