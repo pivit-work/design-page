@@ -141,6 +141,17 @@
   min-width: 0;
 }
 
+/* 두 칸 바로 아래에 안내 한 줄이 붙는 묶음 — 칸 아래 여백을 묶음 아래로 옮긴다 (pivit-work PW-4347) */
+.msc-work-hours {
+  margin-bottom: var(--spacing-3xl);
+}
+.msc-work-hours .msc-grid-2col {
+  row-gap: var(--spacing-3xl);
+}
+.msc-work-hours .msc-field {
+  margin-bottom: 0;
+}
+
 .msc-field-label {
   font-size: var(--font-size-text-sm);
   font-weight: 700;

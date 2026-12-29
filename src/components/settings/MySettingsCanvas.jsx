@@ -282,6 +282,7 @@ const DEFAULT_LABELS = {
       '이름·직함 등 인사 정보는 관리자가 관리합니다. 변경이 필요하면 관리자에게 문의하세요.',
     phone: '전화번호',
     phoneHint: '개인 휴대폰 번호입니다.',
+    phoneInvalid: '전화번호 형식이 올바르지 않습니다 (예: 010-1234-5678)',
     fillRequest: '채워 주세요',
     personalEmail: '개인 이메일',
     personalEmailHint: '업무 이메일과 별도로 인사 연락 목적입니다.',
@@ -340,6 +341,9 @@ const DEFAULT_LABELS = {
     workEnd: '근무 종료 시간',
     workHoursHint: '공개 카드와 조직도 툴팁에 표시됩니다.',
     workTimeInvalid: '00:00 ~ 23:59 사이의 시각을 입력해 주세요.',
+    workHoursCompany: '회사 기본 근무 시간입니다. 시각을 고르면 내 근무 시간으로 저장됩니다.',
+    workHoursCompanyReadOnly: '회사 기본 근무 시간입니다.',
+    workHoursLoadFailed: '근무 시간을 불러오지 못했습니다. 화면을 다시 열어 주세요.',
     timezone: '타임존',
     language: '언어',
     joinDate: '입사일',
@@ -2008,6 +2012,17 @@ export default function MySettingsCanvas({
   languageNoteShown = false,
   languageLoading = false,
   timezoneLoading = false,
+  /**
+   * 근무 시간 두 칸 (pivit-work PW-4347) — `'own'` 본인 값(profile 의 workStart · workEnd) · `'company'` 본인 값이 없어
+   * `companyWorkHours`({ start, end })를 보인다 · `'loading'` 자리 막대 · `'failed'` 두 칸을 비우고 못 누르게.
+   * 본인이 시각을 고르면 draft 에 시작과 종료가 함께 담긴다. 고르기 전에는 draft 의 두 값이 빈 글자다.
+   * `workHoursReadOnly` 는 값만 보이는 계정(출퇴근 전용)용.
+   */
+  workHoursState = 'own',
+  companyWorkHours = null,
+  workHoursReadOnly = false,
+  /** 전화번호 모양 검사 `(글자) => boolean` — 본인이 고친 번호가 틀리면 저장하지 않고 칸 아래에 이유를 띄운다. */
+  isPhoneValid,
   photos = [],
   activePhotoId = null,
   maxPhotos = 5,
@@ -2154,6 +2169,8 @@ export default function MySettingsCanvas({
   const [seededFrom, setSeededFrom] = useState(profile);
   /* 없는 시각을 넣은 근무 시간 칸 (PW-1244) — 칸 아래 이유를 띄우고 저장을 막는다. */
   const [invalidTimes, setInvalidTimes] = useState({});
+  const [phoneError, setPhoneError] = useState(false);
+  const phoneRef = useRef(null);
   const [timezoneWasLoading, setTimezoneWasLoading] = useState(timezoneLoading);
   if (timezoneWasLoading !== timezoneLoading) setTimezoneWasLoading(timezoneLoading);
   if (profile !== seededFrom) {
@@ -2165,6 +2182,7 @@ export default function MySettingsCanvas({
       );
     setSeededFrom(profile);
     setDraft(onlyTimezoneArrived ? (prev) => ({ ...prev, timezone: profile.timezone }) : profile);
+    if (!onlyTimezoneArrived) setPhoneError(false);
   }
   const setField = (key) => (value) => setDraft((prev) => ({ ...prev, [key]: value }));
   /* 저장하지 않은 고친 값이 있는지 앱에 알린다 — 앱이 다른 화면으로 가기 전에 묻는다. */
@@ -2199,6 +2217,35 @@ export default function MySettingsCanvas({
   const setTimeValidity = (key) => (valid) =>
     setInvalidTimes((prev) => (prev[key] === !valid ? prev : { ...prev, [key]: !valid }));
   const hasInvalidTime = Object.values(invalidTimes).some(Boolean);
+  const hoursPicked = !!(draft.workStart && draft.workEnd);
+  const hoursBlocked = !hoursPicked && workHoursState === 'failed';
+  const hoursLoading = !hoursPicked && workHoursState === 'loading';
+  const hoursLocked = hoursBlocked || workHoursReadOnly;
+  const shownHours = {
+    workStart: draft.workStart || (workHoursState === 'company' && companyWorkHours?.start) || '',
+    workEnd: draft.workEnd || (workHoursState === 'company' && companyWorkHours?.end) || '',
+  };
+  const pickHours = (key) => (value) => setDraft((prev) => ({ ...prev, ...shownHours, [key]: value }));
+  const hoursNote = hoursPicked
+    ? null
+    : workHoursState === 'failed'
+      ? labels.profile.workHoursLoadFailed
+      : workHoursState === 'company'
+        ? workHoursReadOnly
+          ? labels.profile.workHoursCompanyReadOnly
+          : labels.profile.workHoursCompany
+        : null;
+  const saveProfile = () => {
+    // 없는 시각·틀린 주민번호가 칸에 남아 있으면 보내지 않는다 — 이유는 이미 그 칸 아래에 떠 있다.
+    if (hasInvalidTime || nationalIdInvalid) return;
+    const phone = (draft.phone || '').trim();
+    if (phone && phone !== (profile.phone || '').trim() && isPhoneValid && !isPhoneValid(phone)) {
+      setPhoneError(true);
+      phoneRef.current?.focus();
+      return;
+    }
+    onSaveProfile?.(draft);
+  };
 
   const timezoneField = timezoneLoading ? (
     <Field label={labels.profile.timezone}>
@@ -2633,11 +2680,22 @@ export default function MySettingsCanvas({
                     />
                     <p className="msc-field-note">{labels.profile.emailReadonlyHint}</p>
                   </Field>
-                  <Field label={labels.profile.phone} hint={labels.profile.phoneHint} fillRequest={fillFor('phone')} fillTestId="fill-request-phone">
+                  <Field
+                    label={labels.profile.phone}
+                    hint={labels.profile.phoneHint}
+                    error={phoneError ? labels.profile.phoneInvalid : undefined}
+                    errorTestId="profile-phone-error"
+                    fillRequest={fillFor('phone')}
+                    fillTestId="fill-request-phone"
+                  >
                     <TextInput
+                      ref={phoneRef}
                       className={inputClass('phone')}
                       value={draft.phone || ''}
-                      onChange={(e) => setField('phone')(e.target.value)}
+                      onChange={(e) => {
+                        setPhoneError(false);
+                        setField('phone')(e.target.value);
+                      }}
                       readOnly={isReadOnly('phone')}
                       aria-label={labels.profile.phone}
                     />
@@ -2841,35 +2899,56 @@ export default function MySettingsCanvas({
 
               <Card testId="profile-work-card">
                 <div className="admin-section-label">{labels.profile.workInfo}</div>
-                <div className="msc-grid-2col">
-                  <Field
-                    label={labels.profile.workStart}
-                    hint={labels.profile.workHoursHint}
-                    error={invalidTimes.workStart ? labels.profile.workTimeInvalid : null}
-                    errorTestId="profile-workStart-error"
-                  >
-                    <TimeInput
-                      className="admin-emp-input"
-                      value={draft.workStart || ''}
-                      onChange={(v) => setField('workStart')(v)}
-                      onValidityChange={setTimeValidity('workStart')}
-                      aria-label={labels.profile.workStart}
-                    />
-                  </Field>
-                  <Field
-                    label={labels.profile.workEnd}
-                    hint={labels.profile.workHoursHint}
-                    error={invalidTimes.workEnd ? labels.profile.workTimeInvalid : null}
-                    errorTestId="profile-workEnd-error"
-                  >
-                    <TimeInput
-                      className="admin-emp-input"
-                      value={draft.workEnd || ''}
-                      onChange={(v) => setField('workEnd')(v)}
-                      onValidityChange={setTimeValidity('workEnd')}
-                      aria-label={labels.profile.workEnd}
-                    />
-                  </Field>
+                <div className="msc-work-hours">
+                  <div className="msc-grid-2col">
+                    <Field
+                      label={labels.profile.workStart}
+                      hint={labels.profile.workHoursHint}
+                      error={invalidTimes.workStart ? labels.profile.workTimeInvalid : null}
+                      errorTestId="profile-workStart-error"
+                    >
+                      {hoursLoading ? (
+                        <SkeletonList count={1} height={42} aria-label={labels.profile.workStart} data-testid="profile-workStart-loading" />
+                      ) : (
+                        <TimeInput
+                          className={`admin-emp-input${hoursLocked ? ' is-readonly' : ''}`}
+                          value={shownHours.workStart}
+                          onChange={pickHours('workStart')}
+                          onValidityChange={setTimeValidity('workStart')}
+                          notifySame
+                          blankInvalid
+                          disabled={hoursLocked}
+                          placeholder={hoursBlocked ? '' : undefined}
+                          aria-label={labels.profile.workStart}
+                        />
+                      )}
+                    </Field>
+                    <Field
+                      label={labels.profile.workEnd}
+                      hint={labels.profile.workHoursHint}
+                      error={invalidTimes.workEnd ? labels.profile.workTimeInvalid : null}
+                      errorTestId="profile-workEnd-error"
+                    >
+                      {hoursLoading ? (
+                        <SkeletonList count={1} height={42} aria-label={labels.profile.workEnd} data-testid="profile-workEnd-loading" />
+                      ) : (
+                        <TimeInput
+                          className={`admin-emp-input${hoursLocked ? ' is-readonly' : ''}`}
+                          value={shownHours.workEnd}
+                          onChange={pickHours('workEnd')}
+                          onValidityChange={setTimeValidity('workEnd')}
+                          notifySame
+                          blankInvalid
+                          disabled={hoursLocked}
+                          placeholder={hoursBlocked ? '' : undefined}
+                          aria-label={labels.profile.workEnd}
+                        />
+                      )}
+                    </Field>
+                  </div>
+                  {hoursNote && (
+                    <p className="msc-field-note" data-testid="profile-work-hours-note">{hoursNote}</p>
+                  )}
                 </div>
                 {/* 언어 칸이 있으면 타임존과 한 줄로 나란히, 없으면 타임존만 예전 그대로. */}
                 {languageOptions.length > 0 ? (
@@ -2902,8 +2981,7 @@ export default function MySettingsCanvas({
                   profileSaveState === 'saved' ? ' is-saved' : profileSaveState === 'error' ? ' is-error' : ''
                 }`}
                 disabled={profileSaveState === 'saving' || hasInvalidTime || nationalIdInvalid}
-                // 없는 시각·틀린 주민번호가 칸에 남아 있으면 보내지 않는다 — 이유는 이미 그 칸 아래에 떠 있다.
-                onClick={() => !hasInvalidTime && !nationalIdInvalid && onSaveProfile && onSaveProfile(draft)}
+                onClick={saveProfile}
                 data-testid="profile-save-btn"
               >
                 {saveLabel}

@@ -19,6 +19,10 @@ import useSelectAllOnClick from './useSelectAllOnClick.js';
  * 알린다 (PW-1244). 되돌리면 앞서 비워 둔 칸이 빈 값 그대로 저장돼, 화면이 대신 채운
  * 기본값으로 몰래 바뀌었다. 부르는 쪽이 칸 아래 이유를 띄우고 저장을 막는다.
  *
+ * `notifySame` 을 주면 들어 있던 시각과 같은 시각을 쳐도 `onChange` 를 부른다 — «골랐다»와 «손대지 않았다»를
+ * 갈라야 하는 칸(내 설정 근무 시간 · pivit-work PW-4347)에서 쓴다. 누르기만 하고 떠나면 부르지 않는다.
+ * `blankInvalid` 를 주면 비운 칸을 `''` 로 알리지 않고, 떠날 때 없는 시각과 똑같이 틀림으로 알린다.
+ *
  * 🔴 디자인 원본이 없는 칸이다 — 평가·어드민·내 설정 화면(디자이너를 기다리지 않고
  * 개발이 만들어도 되는 화면)에서만 쓴다. 그 밖의 화면은 디자이너 카드(PW-803)를 기다린다.
  *
@@ -48,6 +52,8 @@ export default function TimeInput({
   value,
   onChange,
   onValidityChange,
+  notifySame = false,
+  blankInvalid = false,
   className,
   placeholder = 'HH:MM',
   size = 7,
@@ -85,8 +91,11 @@ export default function TimeInput({
     validityRef.current?.(!bad);
   }, [bad]);
 
+  const typed = useRef(false);
   const commit = (next) => {
-    if (next !== current) onChange?.(next);
+    const picked = notifySame && typed.current;
+    typed.current = false;
+    if (next !== current || picked) onChange?.(next);
   };
 
   return (
@@ -106,12 +115,14 @@ export default function TimeInput({
       onChange={(e) => {
         const raw = e.target.value;
         setDraft(raw);
+        typed.current = true;
         // 고쳐 쓰는 중에 이유를 바로 걷는다 — 틀렸다는 판정은 칸을 떠날 때만 한다.
-        if (raw.trim() === '') { setBad(false); commit(''); }
+        if (raw.trim() === '') { setBad(false); if (!blankInvalid) commit(''); }
         else if (HHMM.test(raw)) { setBad(false); commit(raw); }
       }}
       onBlur={() => {
         const v = normalize(draft);
+        if (v === '' && blankInvalid) { setDraft(''); setBad(true); return; }
         if (v === '') { setDraft(''); setBad(false); commit(''); return; }
         if (HHMM.test(v)) { setDraft(v); setBad(false); commit(v); return; }
         if (onValidityChange) { setBad(true); return; }
