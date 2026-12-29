@@ -1,12 +1,11 @@
 import { isEnterKey } from './enterKey.js';
 
 const MODIFIER_KEYS = ['Shift', 'Control', 'Alt', 'Meta'];
-let lastInputWasPointer = false;
+let keyUsedSincePointed = true;
 
 if (typeof document !== 'undefined') {
-  document.addEventListener('pointerdown', () => { lastInputWasPointer = true; }, true);
   document.addEventListener('keydown', (e) => {
-    if (!MODIFIER_KEYS.includes(e.key)) lastInputWasPointer = false;
+    if (!MODIFIER_KEYS.includes(e.key)) keyUsedSincePointed = true;
   }, true);
 }
 
@@ -24,15 +23,12 @@ function scrollRingIntoMenu(item) {
 
 export const hideRingWhilePointed = {
   onMouseDown: (e) => {
+    keyUsedSincePointed = false;
     e.currentTarget.dataset.pointed = '';
   },
   onFocus: (e) => {
-    if (lastInputWasPointer) {
-      e.currentTarget.dataset.pointed = '';
-      return;
-    }
-    delete e.currentTarget.dataset.pointed;
-    scrollRingIntoMenu(e.currentTarget);
+    if (keyUsedSincePointed) delete e.currentTarget.dataset.pointed;
+    if (!('pointed' in e.currentTarget.dataset)) scrollRingIntoMenu(e.currentTarget);
   },
 };
 
