@@ -183,6 +183,7 @@ export default function ReportCanvas({
               shareable={r.shareable && !!onReportShare}
               weekLabel={r.weekLabel}
               generateLabel={r.generateLabel}
+              generating={isGenerating && !!r.showGenerate}
               snippetCount={r.snippetCount}
               activeDays={r.activeDays}
               healthScore={r.healthScore}

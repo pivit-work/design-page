@@ -1,5 +1,6 @@
 import Icon from '../shared/Icon.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
+import Spinner from '../shared/Spinner.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 
 /**
@@ -23,6 +24,8 @@ export default function ReportWeeklyRow({
   // «이번 주» · «지난 주» — 줄 앞에 붙는 말. 그 밖의 주는 비운다 (PW-4286)
   weekLabel,
   generateLabel = '지금 생성하기',
+  // 생성 중 — 버튼을 잠그고 아이콘 자리에 도는 표시 (ReportStatsRow 와 같은 모양 · PW-4286)
+  generating = false,
   onGenerate,
   snippetCount,
   activeDays,
@@ -88,17 +91,23 @@ export default function ReportWeeklyRow({
             <button
               type="button"
               className="report-generate-btn"
+              disabled={generating}
+              aria-busy={generating || undefined}
               onClick={(e) => {
                 e.stopPropagation();
                 onGenerate?.();
               }}
             >
-              <Icon
-                src="/icons-solid/ai-chat-01.svg"
-                size={20}
-                color="currentColor"
-                baseUrl={baseUrl}
-              />
+              {generating ? (
+                <Spinner size={20} />
+              ) : (
+                <Icon
+                  src="/icons-solid/ai-chat-01.svg"
+                  size={20}
+                  color="currentColor"
+                  baseUrl={baseUrl}
+                />
+              )}
               <span>{generateLabel}</span>
             </button>
           )}
