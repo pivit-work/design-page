@@ -21,7 +21,7 @@ export function SeatLockedBox({ member, seat, labels, typeOptions = [], onOpenSe
   const rows = [
     ['workBuilding', member.workBuilding],
     ['workFloor', member.workFloor],
-    ['workDesk', member.workDesk || seat.deskName],
+    ['workDesk', seat.deskName || member.workDesk],
     ['seatType', typeLabel],
   ];
   return (
