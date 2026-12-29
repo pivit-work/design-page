@@ -53,8 +53,8 @@
 .menu-item.active { background: var(--bg-active); color: var(--text-primary); }
 .sidebar:focus, .menu-list:focus, .sidebar-inner:focus, .logo-btn[data-pointed], .menu-item[data-pointed], .nav-link[data-pointed], .sidebar .admin-kit-icon-btn[data-pointed] { outline: none; }
 .menu-item:focus-visible:not([data-pointed]), .sidebar .admin-kit-icon-btn:focus-visible:not([data-pointed]) { outline: 4px solid color-mix(in srgb, var(--focus-ring) 24%, transparent); outline-offset: 1px; }
-.sidebar .menu-list { --ring-room: 5px; margin: calc(var(--ring-room) * -1) calc(var(--ring-room) * -1) 0; padding: var(--ring-room) var(--ring-room) 18px; }
-.menu-item, .sidebar .admin-kit-icon-btn { scroll-margin: 5px; }
+.sidebar .menu-list { margin: calc(var(--spacing-sm) * -1) calc(var(--spacing-sm) * -1) 0; padding-top: var(--spacing-sm); padding-left: var(--spacing-sm); padding-right: var(--spacing-sm); }
+.menu-item, .sidebar .admin-kit-icon-btn { scroll-margin: var(--spacing-sm); }
 /* 하위 항목(`sub`) — 위 항목 아이콘 밑에서 내려와 오른쪽으로 꺾이는 선(└)으로 딸린 항목임을 보인다(2026-12-16 디자이너가 고른 안 ③).
    글자 자리만 들여쓰면 아이콘이 빠진 칸처럼 보였다. 항목 판은 선 오른쪽(30)부터 깔리고 글자는 13·600.
    선의 가로 위치는 위 항목 아이콘 가운데(안쪽 여백 8 + 아이콘 반 8 = 16)에서 판 시작(30)을 뺀 −15(선 두께 1.5 의 가운데 맞춤). */
