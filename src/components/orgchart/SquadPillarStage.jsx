@@ -21,7 +21,7 @@ import { isEnterKey } from '../shared/enterKey.js';
 import { useOrgLabels } from './orgchart-labels.jsx';
 import { useOrgEntity } from './orgEntityContext.js';
 import { EntityBadge, EntityCountBadge } from './EntityParts.jsx';
-import { LeadTag, UserIcon, WarningIcon } from './squadIcons.jsx';
+import { LeadStarIcon, LeadStarOutlineIcon, LeadTag, STAR_POINTS, UserIcon, WarningIcon } from './squadIcons.jsx';
 import { GAUGE_SCALE, OVER_HATCH, gaugeSegWidth, gaugeSegs } from './squad-constants.js';
 import Tooltip from '../shared/Tooltip.jsx';
 import { useChromeShiftRect, useFillToBottom, ORG_CHROME_SHIFT_EVENT, ORG_GLANCE_STAGE_ATTR, ORG_GLANCE_ZOOM_ATTR } from './orgChrome.js';
@@ -39,6 +39,7 @@ import {
   PILLAR_MIN_NAME_PX,
   PILLAR_TAG_SCALE_MAX,
   shortName,
+  starsW,
   PILLAR_OVER,
   PILLAR_ZOOM_MAX,
   PILLAR_ZOOM_MIN,
@@ -223,7 +224,7 @@ const AgentPillar = memo(function AgentPillar({ ag, proj = PILLAR_PROJ0 }) {
 });
 
 /** 판 앞 글자 — 이름만(스쿼드는 색 상자 + 이름 · 받침은 층 이름 + 이름). 판이 놓인 바닥에 판과 같은 방향으로 눕는다 */
-const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ0, part = 'all', room = Infinity, fade, note, noteTitle }) {
+const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ0, part = 'all', room = Infinity, fade, note, noteTitle, seats }) {
   const barId = `pl-bar-${useId().replace(/:/g, '')}`;
   // 글자의 가로는 바닥 x 축, 세로는 바닥 y 축 — 세워진 옆면이 아니라 바닥에 누운 글자다(뒤집힘 · 정면 세움은 plateLabelFrame)
   const tfOf = ({ lx, ly, m }) => `matrix(${m.map((v) => v.toFixed(4)).join(' ')} ${lx.toFixed(1)} ${ly.toFixed(1)})`;
@@ -287,10 +288,19 @@ const PlateLabel = memo(function PlateLabel({ n, name, ghost, proj = PILLAR_PROJ
     );
   } else if (n.kind === 'plate') {
     body = (
-      <text x={2} y={17} fontSize={14} fontWeight={700} style={{ ...halo, fill: n.team ? C.ink : C.sub }}>
-        {fit.text}
-        {note && <tspan dx={8} fontSize={12} fontWeight={600} style={{ fill: 'var(--text-secondary)' }} data-pillar-plate-note="">{note}</tspan>}
-      </text>
+      <>
+        <text x={2} y={17} fontSize={14} fontWeight={700} style={{ ...halo, fill: n.team ? C.ink : C.sub }}>
+          {fit.text}
+          {note && <tspan dx={8} fontSize={12} fontWeight={600} style={{ fill: 'var(--text-secondary)' }} data-pillar-plate-note="">{note}</tspan>}
+        </text>
+        {/* 빈 핵심 포지션(pivit-work PW-3920) — 이름 아랫줄에 테두리 별과 글. 이름 뒤에 붙이면 좁은 판에서 조직 이름이 밀려 사라진다 */}
+        {seats?.map((text, i) => (
+          <g key={`${text}-${i}`} data-pillar-plate-seat="">
+            <Stars stars={['open']} x={2} y={31 + i * 14} size={12} color="var(--text-secondary)" />
+            <text x={2 + starsW(['open'], 12)} y={31 + i * 14} fontSize={12} fontWeight={600} style={{ ...halo, fill: 'var(--text-secondary)' }}>{text}</text>
+          </g>
+        ))}
+      </>
     );
   } else {
     // 묶음 층(사업장 등) 받침의 이름은 2.2배로 키운다 — 넓은 받침에서 멀리서도 읽힌다.
@@ -445,19 +455,33 @@ const LEAD_GLYPH = [
 ];
 
 /** 이름표 — 리드 = LEAD 알약 · 조직장 = «이름 · 팀장» 알약 · 나 = 초록 테두리 두 줄 · 고른 사람 = 민트 알약 · 그 밖 = 이름만 */
+/** 이름 앞 별 그림 — 2D 칩과 같은 별(채움 = 핵심인재 · 테두리 = 핵심 포지션). y 는 이름 글자의 밑줄(baseline) */
+function Stars({ stars, x, y, size, color = C.ink, halo = false }) {
+  if (!stars?.length) return null;
+  return stars.map((kind, i) => (
+    <polygon key={kind} data-pillar-star={kind} points={STAR_POINTS} transform={`translate(${x + i * (size + 1)} ${y - size * 0.88}) scale(${size / 24})`}
+      strokeWidth={halo ? 5 : 2} strokeLinejoin="round" paintOrder="stroke"
+      style={{ fill: kind === 'full' ? color : 'var(--alpha-white-90)', stroke: halo && kind === 'full' ? 'var(--alpha-white-90)' : color }} />
+  ));
+}
+
 const Tag = memo(function Tag({ tk, side, name, mine, L, picked, pickFill, flat = false }) {
   const p = tk.x;
   // 3D 는 기둥 위 경고 표만큼 이름표를 올린다 — 평면 그림에는 경고 표가 없다
   const lift = tk.a && p.total > PILLAR_OVER && !flat ? 20 : 0;
+  const stars = p.person?.stars;
+  const sw = starsW(stars, 11.5);
   if (side === 'squad' && mine) {
-    const w = Math.max([...name].length + 2, 7) * 11 + 24;
+    const w = Math.max([...name].length + 2, 7) * 11 + 24 + sw;
+    const mineName = L('squad.pillar.mineName', { name });
     const y = -10 - lift;
     const unset = tk.a.unset;
     const sub = unset ? L('squad.pillar.mineUnset') : L('squad.pillar.minePct', { pct: tk.a.capa });
     return (
       <g data-pillar-mine-tag>
         <rect x={-w / 2} y={y - 32} width={w} height={34} rx={8} strokeWidth={1.6} strokeDasharray={unset ? '4 3' : undefined} style={{ fill: C.brandSoft, stroke: C.brand }} />
-        <text x={0} y={y - 18} textAnchor="middle" fontSize={11.5} fontWeight={700} style={{ fill: C.ink }}>{L('squad.pillar.mineName', { name })}</text>
+        <Stars stars={stars} x={-(textW(mineName) + sw) / 2} y={y - 18} size={11.5} />
+        <text x={sw / 2} y={y - 18} textAnchor="middle" fontSize={11.5} fontWeight={700} style={{ fill: C.ink }}>{mineName}</text>
         <text x={0} y={y - 4} textAnchor="middle" fontSize={10.5} fontWeight={600} style={{ fill: unset ? C.warn : C.brand }}>{sub}</text>
       </g>
     );
@@ -467,13 +491,14 @@ const Tag = memo(function Tag({ tk, side, name, mine, L, picked, pickFill, flat 
     // 시안(14)을 무대 글자(11.5)에 맞춰 줄였다
     const y = -10 - lift;
     const chip = tk.lead ? 31.5 : 0;
-    const w = textW(name) + 20 + chip; const x0 = -w / 2;
+    const w = textW(name) + 20 + chip + sw; const x0 = -w / 2;
     return (
       <g data-pillar-pick-tag>
         <rect x={x0} y={y - 19} width={w} height={26} rx={6.5} className="sq-pillar-pick-pill" fill={pickFill} />
         {tk.lead && <rect x={x0 + 10} y={y - 11} width={25} height={10} rx={3.3} style={{ fill: 'var(--utility-brand-600-alt)' }} />}
         {tk.lead && <g transform={`translate(${x0 + 13.25} ${y - 8.6}) scale(.8214)`} style={{ fill: 'var(--utility-gray-50)' }}>{LEAD_GLYPH.map((d) => <path key={d} d={d} />)}</g>}
-        <text x={x0 + 10 + chip} y={y - 1.9} fontSize={11.5} fontWeight={600} style={{ fill: 'var(--text-brand-tertiary)' }}>{name}</text>
+        <Stars stars={stars} x={x0 + 10 + chip} y={y - 1.9} size={11.5} color="var(--text-brand-tertiary)" />
+        <text x={x0 + 10 + chip + sw} y={y - 1.9} fontSize={11.5} fontWeight={600} style={{ fill: 'var(--text-brand-tertiary)' }}>{name}</text>
       </g>
     );
   }
@@ -481,28 +506,39 @@ const Tag = memo(function Tag({ tk, side, name, mine, L, picked, pickFill, flat 
   if (lead) {
     const y = -10 - lift;
     if (side === 'squad') {
-      const w = textW(name) + 44; const x0 = -w / 2;
+      const w = textW(name) + 44 + sw; const x0 = -w / 2;
       return (
         <g>
           <rect x={x0} y={y - 15} width={w} height={22} rx={8} style={{ fill: C.paper, stroke: C.line }} />
           <rect x={x0 + 6} y={y - 10.5} width={27} height={13} rx={3} style={{ fill: 'var(--alpha-black-40)' }} />
           <text x={x0 + 19.5} y={y - 1} textAnchor="middle" fontSize={7.5} fontWeight={700} letterSpacing={0.6} style={{ fill: C.paper }}>LEAD</text>
-          <text x={x0 + 38} y={y + 0.5} fontSize={11.5} fontWeight={600} style={{ fill: C.ink }}>{name}</text>
+          <Stars stars={stars} x={x0 + 38} y={y + 0.5} size={11.5} />
+          <text x={x0 + 38 + sw} y={y + 0.5} fontSize={11.5} fontWeight={600} style={{ fill: C.ink }}>{name}</text>
         </g>
       );
     }
     const label = L('squad.pillar.headName', { name });
-    const w = [...label].length * 11.5 + 12;
+    const w = [...label].length * 11.5 + 12 + sw;
     return (
       <g>
         <rect x={-w / 2} y={y - 15} width={w} height={22} rx={8} style={{ fill: C.paper, stroke: C.line }} />
-        <text x={0} y={y + 0.5} textAnchor="middle" fontSize={11.5} fontWeight={600} style={{ fill: C.ink }}>{label}</text>
+        <Stars stars={stars} x={-(textW(label) + sw) / 2} y={y + 0.5} size={11.5} />
+        <text x={sw / 2} y={y + 0.5} textAnchor="middle" fontSize={11.5} fontWeight={600} style={{ fill: C.ink }}>{label}</text>
       </g>
     );
   }
+  const plainW = starsW(stars, 10);
+  const color = tk.a ? C.ink : C.sub;
+  const text = (
+    <text x={plainW / 2} y={-5 - lift} textAnchor="middle" fontSize={10} fontWeight={600}
+      paintOrder="stroke" strokeWidth={2.6} strokeLinejoin="round" style={{ fill: color, stroke: 'var(--alpha-white-90)' }}>{shortName(name)}</text>
+  );
+  if (!plainW) return text;
   return (
-    <text x={0} y={-5 - lift} textAnchor="middle" fontSize={10} fontWeight={600}
-      paintOrder="stroke" strokeWidth={2.6} strokeLinejoin="round" style={{ fill: tk.a ? C.ink : C.sub, stroke: 'var(--alpha-white-90)' }}>{shortName(name)}</text>
+    <g>
+      <Stars stars={stars} x={-(textW(shortName(name), 10) + plainW) / 2} y={-5 - lift} size={10} color={color} halo />
+      {text}
+    </g>
   );
 });
 
@@ -511,11 +547,12 @@ const Tag = memo(function Tag({ tk, side, name, mine, L, picked, pickFill, flat 
     켜진 이름표는 기둥 꼭대기를 기준으로 커져 아래 끝이 위로 달아난다 — 커지기 전 아래 끝까지 받는다(rest = 커지기 전 배율 ÷ 지금 배율) */
 function TagHit({ tk, side, name, mine, picked, flat = false, rest = 1, shrink = false }) {
   let b = tagBox(tk, side, name, mine);
+  const stars = tk.x.person?.stars;
   if (side === 'squad' && !mine) {
-    if (picked) b = { w: textW(name) + 20 + (tk.lead ? 31.5 : 0), top: 29, h: 26 };
-    else if (tk.lead) b = { ...b, w: textW(name) + 44 };
+    if (picked) b = { w: textW(name) + 20 + (tk.lead ? 31.5 : 0) + starsW(stars, 11.5), top: 29, h: 26 };
+    else if (tk.lead) b = { ...b, w: textW(name) + 44 + starsW(stars, 11.5) };
   }
-  if (!b.lead && !(picked && side === 'squad')) b = { ...b, w: textW(shortName(name), 10) + 2.6 };
+  if (!b.lead && !(picked && side === 'squad')) b = { ...b, w: textW(shortName(name), 10) + starsW(stars, 10) + 2.6 };
   const up = b.top + (tk.a && tk.x.total > PILLAR_OVER && !flat ? 20 : 0);
   // 마우스를 올려서만 켜진 이름표 — 커지기 전 자리 그대로(커진 몫이 옆 기둥을 덮지 않게)
   if (shrink) return <rect data-pillar-tag-hit="" x={(-b.w / 2) * rest} y={-up * rest} width={b.w * rest} height={b.h * rest} fill="transparent" />;
@@ -598,7 +635,7 @@ export default function SquadPillarStage({
   //   target = { kind: 'plate', id, part: 'body'|'head'|'edge' } · { kind: 'person', id, plate } · { kind: 'empty' } · { kind: 'strip', id }
   //   mods = { alt: ⌥ 누름, heldMs: 그 놓을 곳에 머문 시간 }. 주면 «한눈에» 배정 끌기(assign)는 쉰다
   edit = null,
-  // 조직도 쪽 판에 사람 뒤로 세울 에이전트 낮은 기둥(pivit-work PW-3920) — [{ id, name, unitId, open }]
+  // 조직도 쪽 판에 사람 뒤로 세울 에이전트 낮은 기둥(pivit-work PW-3920) — [{ id, name, unitId, open, warn? }] (warn = 이름 뒤 주의색 글)
   agents = NO_AGENTS,
   // 사람 기둥을 흐리게(pivit-work PW-3920 · AX 조직도 [핵심인재 보기]) — (personId) => true 면 그 사람 기둥 · 이름표를 .4 로. 안 주면 그대로
   dimOf = null,
@@ -606,6 +643,8 @@ export default function SquadPillarStage({
   emptyUnits = false,
   // 조직도 쪽 판 이름 뒤에 붙일 글(pivit-work PW-3920 · AX «비어 있습니다» · 빈 핵심 포지션) — (unitId) => string | null
   plateNoteOf = null,
+  // 조직도 쪽 판 이름 아랫줄에 세울 빈 자리 글 — (unitId) => string[] (pivit-work PW-3920)
+  plateSeatsOf = null,
   // 이 사람 · 이 조직(스쿼드)으로 무대가 옮겨 간다(pivit-work PW-3920 · AX 핵심인재 카드 줄). 값이 바뀔 때마다 한 번 — 찾기에서 고른 것과 같다
   focusId = null,
   // 무대 오른쪽 위 [2D | 3D] 전환 — 바깥이 같은 전환을 따로 세울 때 false(pivit-work PW-3920 · AX 조직도 무대 머리)
@@ -2151,10 +2190,13 @@ export default function SquadPillarStage({
             {view === 'org' && model.agentTokens.length > 0 && (
               <g data-testid="squad-pillar-agents" mask={solid ? `url(#${barMaskId})` : undefined} style={{ opacity: playing ? 0 : 1 }}>
                 {model.agentTokens.map((ag) => (
-                  <g key={ag.key} data-pillar-agent={ag.key} className="sq-pillar-agent" role="img" aria-label={ag.agent.name}
+                  <g key={ag.key} data-pillar-agent={ag.key} className="sq-pillar-agent" role="img" aria-label={ag.agent.warn ? `${ag.agent.name} · ${ag.agent.warn}` : ag.agent.name}
                     transform={translate(ag.O.x, ag.O.y, ag.O.z, proj.iso)} style={{ opacity: editSelf === ag.agent.id && shape?.item.kind === 'agent' ? DROP_SELF_FADE : 1 }}>
                     <AgentPillar ag={ag} proj={proj} />
-                    <text className="sq-pillar-agent-name" x={0} y={(-ag.h * proj.kz - 6).toFixed(1)} textAnchor="middle">{`◆ ${ag.agent.name}`}</text>
+                    <text className="sq-pillar-agent-name" x={0} y={(-ag.h * proj.kz - 6).toFixed(1)} textAnchor="middle">
+                      {`◆ ${ag.agent.name}`}
+                      {ag.agent.warn && <tspan className="sq-pillar-agent-warn">{` · ${ag.agent.warn}`}</tspan>}
+                    </text>
                   </g>
                 ))}
               </g>
@@ -2200,7 +2242,7 @@ export default function SquadPillarStage({
             </g>
             {!board && ['org', 'squad'].map((s) => (
               <g key={s} className="sq-pillar-labels" style={{ opacity: platesUp === s ? 1 : 0 }}>
-                {flattenNodes(s === 'squad' ? model.sTree : model.oTree).map((n) => <PlateLabel key={n.id} n={n} name={nodeName(n)} ghost={solid} proj={proj} part={solid ? 'text' : 'all'} room={labelRooms.get(n.id)} fade={s === 'squad' && dropMarks.plates.has(n.id) ? DROP_PLATE_FADE : undefined} note={s === 'squad' ? entityNote(n)?.text : n.team?.unitId ? plateNoteOf?.(n.team.unitId) || undefined : undefined} />)}
+                {flattenNodes(s === 'squad' ? model.sTree : model.oTree).map((n) => <PlateLabel key={n.id} n={n} name={nodeName(n)} ghost={solid} proj={proj} part={solid ? 'text' : 'all'} room={labelRooms.get(n.id)} fade={s === 'squad' && dropMarks.plates.has(n.id) ? DROP_PLATE_FADE : undefined} note={s === 'squad' ? entityNote(n)?.text : n.team?.unitId ? plateNoteOf?.(n.team.unitId) || undefined : undefined} seats={s === 'org' && n.team?.unitId ? plateSeatsOf?.(n.team.unitId) : undefined} />)}
               </g>
             ))}
             {/* 3D 무대의 달성률 막대 — 바닥에 누운 것이라 앞 판에 선 기둥이 가린다(막대가 기둥을 덮지 않는다) */}
@@ -2345,6 +2387,7 @@ function PersonCard({ x, L, avatar = null, nameOf, unitName, famName, mineHint }
     <div data-testid="squad-pillar-person">
       <div className="sq-pillar-person-head">
         {avatar}
+        {p.stars?.map((kind) => (kind === 'full' ? <LeadStarIcon key={kind} /> : <LeadStarOutlineIcon key={kind} />))}
         <div className="sq-pillar-person-name">{nameOf(x)}</div>
         {entityCtx && <EntityBadge entity={entityCtx.badgeOf(x.id)} />}
       </div>

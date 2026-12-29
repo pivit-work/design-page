@@ -39,6 +39,8 @@ export const shortName = (name) => {
   return cut < 0 ? short : short + str.slice(cut);
 };
 const nameTagW = (len) => len * 10.2 + 4;
+/** 이름 앞 별 그림(person.stars — 'full' 핵심인재 · 'open' 핵심 포지션 · pivit-work PW-3920)이 차지하는 폭. size = 이름 글자 크기 */
+export const starsW = (stars, size) => (stars?.length ? stars.length * (size + 1) + 2 : 0);
 
 const { cos: COS, sin: SIN } = PILLAR;
 export const pillarIso = (x, y, z = 0) => [(x - y) * COS, (x + y) * SIN - z];
@@ -344,8 +346,8 @@ function rootOf(tops, gap, lane) {
  * 앞뒤 줄의 세로 간격도 키운 이름표 높이보다 넓게 잡아 짧은 이름만 있어도 40 이다(시안 30 은 멀리서 겹쳤다).
  */
 function noneCell(list) {
-  const len = Math.max(0, ...list.map((x) => [...shortName(x.person?.name)].length));
-  const across = (nameTagW(len) * PILLAR_TAG_SCALE_MAX) / (2 * COS) + 2;
+  const wide = Math.max(nameTagW(0), ...list.map((x) => nameTagW([...shortName(x.person?.name)].length) + starsW(x.person?.stars, 10)));
+  const across = (wide * PILLAR_TAG_SCALE_MAX) / (2 * COS) + 2;
   // 앞뒤 줄은 세로로 cell·sin 떨어진다 — 키운 이름표 높이(13)보다 넓어야 위로 밀어 올리지 않는다.
   const down = (13 * PILLAR_TAG_SCALE_MAX + 1) / SIN;
   return Math.max(PILLAR.cell, Math.ceil(Math.max(across, down)));
@@ -657,9 +659,10 @@ export function pillarFitZoom(w, h, vb, barsH = 0, min = PILLAR_ZOOM_MIN) {
 export function tagBox(tk, side, name, mine) {
   const lead = side === 'squad' ? tk.lead : tk.head;
   const len = [...String(name || '')].length;
-  if (side === 'squad' && mine) return { w: Math.max(len + 2, 7) * 11 + 24, top: 42, h: 34, lead: true };
-  if (lead) return { w: side === 'squad' ? len * 11.5 + 44 : (len + 5) * 11.5 + 16, top: 25, h: 22, lead: true };
-  return { w: nameTagW(Math.min(len, PILLAR_NAME_MAX)), top: 15, h: 13, lead: false };
+  const stars = tk.x?.person?.stars;
+  if (side === 'squad' && mine) return { w: Math.max(len + 2, 7) * 11 + 24 + starsW(stars, 11.5), top: 42, h: 34, lead: true };
+  if (lead) return { w: (side === 'squad' ? len * 11.5 + 44 : (len + 5) * 11.5 + 16) + starsW(stars, 11.5), top: 25, h: 22, lead: true };
+  return { w: nameTagW(Math.min(len, PILLAR_NAME_MAX)) + starsW(stars, 10), top: 15, h: 13, lead: false };
 }
 
 /** 일반 이름표를 이 칸 수(제 높이)보다 더 올려야 자리가 나면 접는다 — 기둥에 마우스를 올리면 보인다(pivit-work PW-3864) */

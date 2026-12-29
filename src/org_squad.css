@@ -2218,6 +2218,7 @@
 .sq-drop-strip { flex: 1 1 0; padding: var(--spacing-lg); border: 1.5px dashed var(--border-primary); border-radius: var(--radius-md); background: var(--bg-primary); font-size: 14px; line-height: 20px; color: var(--text-secondary); text-align: center; }
 .sq-drop-strip.is-over { border-color: var(--border-brand); color: var(--text-primary); }
 .sq-drop-strip.is-error.is-over { border-color: var(--utility-error-500); color: var(--text-error-primary); }
+.sq-pillar-agent-warn { fill: var(--utility-warning-500); }
 .sq-pillar-agent-name { font-size: 10.5px; font-weight: 600; fill: var(--text-secondary); paint-order: stroke; stroke: var(--bg-primary); stroke-width: 2.4px; stroke-linejoin: round; }
 .sq-pillar-plates, .sq-pillar-labels { transition: opacity 380ms; }
 .sq-pillar-node { cursor: pointer; }
