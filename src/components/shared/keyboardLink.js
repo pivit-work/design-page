@@ -1,12 +1,22 @@
 import { isEnterKey } from './enterKey.js';
 
+const MODIFIER_KEYS = ['Shift', 'Control', 'Alt', 'Meta'];
+let lastInputWasPointer = false;
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', () => { lastInputWasPointer = true; }, true);
+  document.addEventListener('keydown', (e) => {
+    if (!MODIFIER_KEYS.includes(e.key)) lastInputWasPointer = false;
+  }, true);
+}
+
 export const hideRingWhilePointed = {
   onMouseDown: (e) => {
     e.currentTarget.dataset.pointed = '';
   },
-  onBlur: (e) => {
-    const windowLeft = document.activeElement === e.currentTarget;
-    if (!windowLeft) delete e.currentTarget.dataset.pointed;
+  onFocus: (e) => {
+    if (lastInputWasPointer) e.currentTarget.dataset.pointed = '';
+    else delete e.currentTarget.dataset.pointed;
   },
 };
 

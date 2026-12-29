@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Icon from '../shared/Icon.jsx';
 import assetUrl from '../shared/assetUrl.js';
 import StatusBadge from '../shared/StatusBadge.jsx';
-import keyboardLink from '../shared/keyboardLink.js';
+import keyboardLink, { hideRingWhilePointed } from '../shared/keyboardLink.js';
 
 /**
  * Sidebar — Pivit 공통 좌측 내비게이션.
@@ -138,6 +138,7 @@ export default function Sidebar({
             <button
               type="button"
               className="logo-wrap logo-btn"
+              {...hideRingWhilePointed}
               onClick={onLogoClick}
               aria-label={logoAriaLabel}
             >
