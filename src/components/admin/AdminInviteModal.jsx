@@ -200,7 +200,7 @@ const DEFAULT_LABELS = {
   failRehireHireDate: '재입사는 새 입사일이 필요해요',
   failHireAfterTermination: '입사일은 퇴사일보다 늦을 수 없어요',
   failTerminationBeforeHire: '퇴사일은 입사일보다 빠를 수 없어요',
-  failResignationTooOld: '퇴사일을 보존 기간(3년)보다 앞으로 넣을 수 없어요',
+  failResignationTooOld: '보존 기간(3년)이 이미 끝났거나 내일 끝나는 퇴사일은 넣을 수 없어요',
   failPendingExists: '이미 초대 대기 중입니다',
   failSeatLimit: '좌석이 부족합니다',
   failPrimaryTeam: '주 소속을 지정해주세요',

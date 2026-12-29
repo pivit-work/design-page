@@ -70,7 +70,7 @@ export const ADMIN_OFFBOARDING_DEFAULT_LABELS = {
   resignationDate: '퇴사일',
   resignationDateRequired: '퇴사일을 넣어야 실행할 수 있습니다',
   resignationBeforeHire: '퇴사일은 입사일보다 앞설 수 없어요',
-  resignationTooOld: '퇴사일을 보존 기간(3년)보다 앞으로 넣을 수 없어요. 넣으면 보관한 기록이 그날 밤 파기됩니다',
+  resignationTooOld: '보존 기간(3년)이 이미 끝났거나 내일 끝나는 퇴사일은 넣을 수 없어요. 넣으면 보관한 기록이 그날 밤 파기됩니다',
   lastDay: '마지막 출근일',
   lastDayHint: '남은 휴가를 쓰면 퇴사일보다 앞설 수 있습니다',
   lastDayAfterResignation: '퇴사일보다 늦을 수 없습니다',
@@ -178,20 +178,22 @@ export function resignationBeforeHire(resignationDate, hireDate) {
 }
 
 /**
- * 퇴사일이 보존 기간(3년)보다 앞인가 — 딱 3년 전 같은 날까지 막고 그다음 날부터 받는다 (pivit-work PW-4209).
- * 서버의 파기 기준일(archivePurgeCutoff)과 같은 계산이다: 연도만 3 을 빼 글자로 견준다.
+ * 저장하면 그날 밤 파기될 퇴사일인가 — 보존 기간(3년)이 이미 끝났거나 내일 끝나면 막는다 (pivit-work PW-4209).
+ * 파기는 밤 00:05 에 «내일» 날짜로 돌아서, 오늘이 아니라 내일에서 3년을 뺀 날까지 막는다. 서버(resignationDateTooOld)와 같은 계산이다.
  */
 export const RETENTION_YEARS = 3;
 export function resignationTooOld(resignationDate, today) {
   if (!resignationDate || !today) return false;
-  const cutoff = `${String(Number(today.slice(0, 4)) - RETENTION_YEARS).padStart(4, '0')}${today.slice(4, 10)}`;
+  const [y, m, d] = today.slice(0, 10).split('-').map(Number);
+  const tomorrow = new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+  const cutoff = `${String(Number(tomorrow.slice(0, 4)) - RETENTION_YEARS).padStart(4, '0')}${tomorrow.slice(4)}`;
   return resignationDate <= cutoff;
 }
 
 /**
  * 실행 버튼 활성 조건 — 정책 §5-A 의 단일 정의.
  *
- *   이름 정확 일치(앞뒤 공백 무시 · E4) && 퇴사일 있음(E12) && 퇴사일 ≥ 입사일(입사일 있을 때 · PW-3320) && 퇴사일이 3년보다 앞이 아님(PW-4209) && 마지막 출근일 ≤ 퇴사일(E13 · 같은 날 허용)
+ *   이름 정확 일치(앞뒤 공백 무시 · E4) && 퇴사일 있음(E12) && 퇴사일 ≥ 입사일(입사일 있을 때 · PW-3320) && 그날 밤 파기될 퇴사일이 아님(PW-4209) && 마지막 출근일 ≤ 퇴사일(E13 · 같은 날 허용)
  *   && 기본값을 덮어쓴 항목마다 사유가 비어 있지 않다(§4-A · 공백만이면 미입력)
  *
  * 「재확인 대기」 영역은 실행을 막지 않는다 — 막으면 퇴사 처리 자체가 불가능해진다.
