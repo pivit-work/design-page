@@ -1,15 +1,21 @@
 import { isEnterKey } from './enterKey.js';
 
-function dropKeyboardRing(e) {
-  e.currentTarget.blur();
-}
+export const hideRingWhilePointed = {
+  onMouseDown: (e) => {
+    e.currentTarget.dataset.pointed = '';
+  },
+  onBlur: (e) => {
+    const windowLeft = document.activeElement === e.currentTarget;
+    if (!windowLeft) delete e.currentTarget.dataset.pointed;
+  },
+};
 
 export default function keyboardLink(onOpen) {
   if (!onOpen) return {};
   return {
     role: 'link',
     tabIndex: 0,
-    onMouseDown: dropKeyboardRing,
+    ...hideRingWhilePointed,
     onClick: onOpen,
     onKeyDown: (e) => {
       if (!isEnterKey(e) || e.target !== e.currentTarget) return;

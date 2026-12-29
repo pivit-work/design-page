@@ -116,6 +116,7 @@ export default function Sidebar({
       <div
         key={m.label}
         className={className}
+        aria-current={isActive ? 'page' : undefined}
         {...keyboardLink(!m.disabled && m.page ? () => onNavigate(m.page) : undefined)}
       >
         {!m.sub && <Icon src={m.icon} size={16} color={isActive ? 'var(--colors-foreground-fgTertiaryHover)' : 'var(--colors-foreground-fgTertiary)'} baseUrl={baseUrl} />}
@@ -173,6 +174,7 @@ export default function Sidebar({
             <div
               key={`bottom-${i}-${item.label}`}
               className={item.active ? 'menu-item active' : 'menu-item'}
+              aria-current={item.active ? 'page' : undefined}
               {...keyboardLink(item.onClick)}
               data-testid={item.testId}
             >
