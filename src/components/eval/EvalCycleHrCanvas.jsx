@@ -1836,6 +1836,8 @@ export default function EvalCycleHrCanvas({
   onReloadCommitteeCandidates,
   /** PW-1686 — 구성원별 위쪽 조직장. 위자드 위원회 카드의 「상위 조직장 자동 지정」에 넘긴다. */
   committeeLeaderChains = null,
+  /** 위원 후보를 50명씩 서버에서 받을 때 — 위자드의 같은 이름 prop 으로 그대로 넘긴다. */
+  committeeSource = null,
   /* PW-980 — 대상자 후보·발령 이력 조회 실패. 위자드로 그대로 넘긴다. */
   candidatesError = false,
   /* PW-1459 — 대상자 단계: 로딩·조직 조회 실패, 필터 값 목록의 출처(조직 설정). 위자드에 그대로 넘긴다. */
@@ -2903,6 +2905,7 @@ export default function EvalCycleHrCanvas({
           committeeCandidatesError={committeeCandidatesError}
           onReloadCommitteeCandidates={onReloadCommitteeCandidates}
           committeeLeaderChains={committeeLeaderChains}
+          committeeSource={committeeSource}
           candidatesError={candidatesError}
           candidatesLoading={candidatesLoading}
           orgUnitsLoading={orgUnitsLoading}
@@ -3012,6 +3015,7 @@ export default function EvalCycleHrCanvas({
           committeeCandidatesError={committeeCandidatesError}
           onReloadCommitteeCandidates={onReloadCommitteeCandidates}
           committeeLeaderChains={committeeLeaderChains}
+          committeeSource={committeeSource}
           candidatesError={candidatesError}
           candidatesLoading={candidatesLoading}
           orgUnitsLoading={orgUnitsLoading}

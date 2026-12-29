@@ -11,6 +11,7 @@ import StatusBadge from '../shared/StatusBadge.jsx';
 import Chip from '../shared/Chip.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
 import LoadMoreButton from '../shared/LoadMoreButton.jsx';
+import PagedListEnd from '../shared/PagedListEnd.jsx';
 import Avatar from '../shared/Avatar.jsx';
 import SidePanelShell from '../shared/SidePanelShell.jsx';
 import AppConfirmModal from '../shared/ConfirmModal.jsx';
@@ -2269,6 +2270,8 @@ function CommitteeCard({
   committeeCandidatesError,
   onReloadCommitteeCandidates,
   committeeLeaderChains,
+  /** 위원 후보를 서버에서 찾고 나눠 받을 때(CommitteeCardSlot) — committeeCandidates 는 지금까지 받은 사람이다. */
+  server = null,
   dupIds,
   complete,
   /** PW-550 — 캘리브레이션이 시작돼 카드 전체가 읽기 전용이다(개최일 칸은 비면 공란 · PW-3479). */
@@ -2281,6 +2284,7 @@ function CommitteeCard({
   // PW-2029 — 고를 수 있는 후보는 마감 전에 떠나는 사람을 뺀 명단이다. 이미 고른 위원의 이름은 전체 명단에서
   // 찾는다 — 고른 뒤에 일정·퇴사일이 바뀌어 후보에서 빠져도 칩에 식별 문자열이 보이지 않게.
   const committeeCandidates = withoutLeavingBefore(allCommitteeCandidates, calibrationEnd);
+  const committeeTotal = server ? server.total : committeeCandidates.length;
   const idBase = `evc-wiz-${card.key}`;
   /* 카드 필드 하나를 바꾼다. 값 또는 «이전 값 → 새 값» 함수를 받는다 — 종전 setState 와
      같은 모양이라 아래 화면 코드가 그대로 쓴다. */
@@ -2383,8 +2387,13 @@ function CommitteeCard({
 
   // PW-161 위원 후보 필터 — 이름·부서·직책 부분 일치(대소문자 무시, 앞뒤 공백 trim).
   // 단계 진입 시 1회 조회한 명단에 대한 클라이언트 필터라 타건마다 API 를 부르지 않는다.
-  const committeeQuery = committeeSearch.trim().toLowerCase();
-  const visibleCommitteeCandidates = committeeQuery
+  // 서버가 찾을 때는 지금 보이는 목록의 검색어(server.query)로 센다 — 받는 동안 수와 줄이 어긋나지 않게.
+  const committeeQuery = (server ? server.query : committeeSearch).trim().toLowerCase();
+  const changeCommitteeSearch = (q) => {
+    setCommitteeSearch(q);
+    server?.onQueryChange(q);
+  };
+  const matchingCommitteeCandidates = committeeQuery
     ? committeeCandidates.filter((c) =>
         [c.name, c.dept, c.jobPosition, optionName('jobPosition', c.jobPosition)].some((v) =>
           String(v ?? '')
@@ -2393,6 +2402,8 @@ function CommitteeCard({
         ),
       )
     : committeeCandidates;
+  const visibleCommitteeCandidates = server ? server.listed : matchingCommitteeCandidates;
+  const committeeMatched = server ? server.matched : visibleCommitteeCandidates.length;
   /* 2026-12-09 «직원 1,000명 기준» — 후보를 한꺼번에 다 그리면 카드 한 장에 줄이 천 개, 위원회가 열네 개면 만 사천 줄이다.
      처음엔 COMMITTEE_LIST_PAGE 명까지만 그리고 [더 보기]로 잇는다. 검색어가 바뀌면 처음부터 다시 센다. */
   const committeeListLimit = committeeListPage.q === committeeQuery ? committeeListPage.limit : COMMITTEE_LIST_PAGE;
@@ -2400,15 +2411,17 @@ function CommitteeCard({
   const visibleCommitteeGroups = COMMITTEE_GROUPS.reduce(
     (acc, g) => {
       const all = visibleCommitteeCandidates.filter(g.test);
-      const items = all.slice(0, Math.max(0, committeeListLimit - acc.used));
-      return { used: acc.used + items.length, groups: [...acc.groups, { ...g, items, total: all.length }] };
+      const items = server ? all : all.slice(0, Math.max(0, committeeListLimit - acc.used));
+      const leads = server?.leads ?? 0;
+      const total = server ? (g.key === 'lead' ? leads : committeeMatched - leads) : all.length;
+      return { used: acc.used + items.length, groups: [...acc.groups, { ...g, items, total }] };
     },
     { used: 0, groups: [] },
   ).groups.filter((g) => g.total > 0);
-  const committeeListRest = visibleCommitteeCandidates.length - committeeListLimit;
+  const committeeListRest = committeeMatched - (server ? server.listed.length : committeeListLimit);
   // 선택은 검색 결과가 아니라 카드 상태(members)가 소유한다. 검색 결과 밖으로 밀려난
   // 선택 위원은 카드로는 안 보이지만 요약 바에서 확인·해제할 수 있어야 한다.
-  const visibleCommitteeIds = new Set(visibleCommitteeCandidates.map((c) => c.id));
+  const visibleCommitteeIds = new Set(matchingCommitteeCandidates.map((c) => c.id));
   // 검색어가 있을 때만 센다 — 마감 전 퇴사로 후보에서 빠진 위원은 검색 때문에 안 보이는 것이 아니다(PW-3886).
   const hiddenSelectedCount = committeeQuery
     ? committee.filter((id) => !visibleCommitteeIds.has(id)).length
@@ -2421,15 +2434,17 @@ function CommitteeCard({
 
   /* PW-1686 — 위원회 만들기 창(PW-1610)과 같은 「상위 조직장 자동 지정」. 대상은 이 카드의 유효
      대상자(위원은 이미 빠져 있다), 계산은 두 화면이 같은 함수를 쓴다. */
-  const canAutoAssign = committeeLeaderChains != null && committeeCandidates.length > 0;
+  const canAutoAssign = (server ? server.leaderIds : committeeLeaderChains) != null && committeeTotal > 0;
   /* 위쪽 조직장 전부(이미 고른 사람 포함) — 0명이면 «없다», 남은 게 0명이면 «다 넣었다»를 가른다. */
-  const autoCommitteeAll = canAutoAssign
-    ? autoCommitteeIdsOf(
-        committeeRoster.map((m) => ({ id: m.id, leadersAbove: committeeLeaderChains[m.id] })),
-        committeeCandidates.map((c) => c.id),
-        new Set(),
-      )
-    : [];
+  const autoCommitteeAll = !canAutoAssign
+    ? []
+    : server
+      ? server.leaderIds
+      : autoCommitteeIdsOf(
+          committeeRoster.map((m) => ({ id: m.id, leadersAbove: committeeLeaderChains[m.id] })),
+          committeeCandidates.map((c) => c.id),
+          new Set(),
+        );
   const autoCommitteeIds = autoCommitteeAll.filter((id) => !committeeSelectedIds.has(id));
 
   // 종전(한 열)에는 감싸는 요소를 두지 않아 카드 안 간격이 그대로다.
@@ -2839,7 +2854,7 @@ function CommitteeCard({
           <button
             type="button"
             className="evc-btn is-ghost evs-cw-auto-assign-btn"
-            disabled={autoCommitteeIds.length === 0}
+            disabled={autoCommitteeIds.length === 0 || server?.leadersLoading}
             onClick={() =>
               setCommittee((prev) => [...prev, ...autoCommitteeIds.filter((id) => !prev.includes(id))])
             }
@@ -2863,7 +2878,7 @@ function CommitteeCard({
       <TextInput
         className="evc-wiz-committee-search"
         value={committeeSearch}
-        onChange={(e) => setCommitteeSearch(e.target.value)}
+        onChange={(e) => changeCommitteeSearch(e.target.value)}
         disabled={committeeCandidatesLoading || committeeCandidatesError}
         placeholder={
           committeeCandidatesLoading
@@ -2882,7 +2897,7 @@ function CommitteeCard({
         removeTestId="evc-wiz-committee-chip-remove"
         items={committee.map((id) => {
           const c = committeeById.get(id);
-          return { id, name: c?.name ?? id, kind: c?.kind };
+          return { id, name: c?.name ?? (server?.namesLoading ? '…' : id), kind: c?.kind };
         })}
         hiddenCount={hiddenSelectedCount}
         onRemove={toggleCommittee}
@@ -2937,7 +2952,7 @@ function CommitteeCard({
             </button>
           )}
         </div>
-      ) : committeeCandidates.length === 0 ? (
+      ) : committeeTotal === 0 ? (
         <p className="evc-wiz-hint">{L.wizardCommitteeEmpty}</p>
       ) : visibleCommitteeCandidates.length === 0 ? (
         /* 검색 결과 0건 — 선택이 유지된다는 사실을 같이 알린다.
@@ -2949,7 +2964,7 @@ function CommitteeCard({
           <span className="evc-wiz-committee-empty-title">
             {fill(
               L.wizardCommitteeSearchEmpty ?? '"{{query}}" 검색 결과가 없습니다.',
-              { query: committeeSearch.trim() },
+              { query: (server ? server.query : committeeSearch).trim() },
             )}
           </span>
           <span className="evc-wiz-committee-empty-sub">
@@ -2962,7 +2977,7 @@ function CommitteeCard({
           <button
             type="button"
             className="evc-wiz-committee-retry"
-            onClick={() => setCommitteeSearch('')}
+            onClick={() => changeCommitteeSearch('')}
             data-testid="evc-wiz-committee-search-reset"
           >
             {L.wizardCommitteeSearchReset ?? '검색 초기화'}
@@ -2974,11 +2989,11 @@ function CommitteeCard({
           <div className="evc-wiz-committee-pool" data-testid="evc-wiz-committee-pool">
             {committeeQuery
               ? fill(L.wizardCommitteePoolFiltered ?? '위원 후보 {{shown}} / {{total}}명', {
-                  shown: visibleCommitteeCandidates.length,
-                  total: committeeCandidates.length,
+                  shown: committeeMatched,
+                  total: committeeTotal,
                 })
               : fill(L.wizardCommitteePool ?? '위원 후보 {{total}}명', {
-                  total: committeeCandidates.length,
+                  total: committeeTotal,
                 })}
           </div>
           {visibleCommitteeGroups.map((g, gi) => (
@@ -3033,11 +3048,16 @@ function CommitteeCard({
                   );
                 })}
                 {/* 남은 후보 — 목록 칸 안 맨 아래에서 잇는다(마지막 묶음에만). */}
-                {gi === visibleCommitteeGroups.length - 1 && committeeListRest > 0 && (
+                {gi === visibleCommitteeGroups.length - 1 && committeeListRest > 0 && !server?.loadError && (
                   <LoadMoreButton
                     className="evc-wiz-committee-more"
                     label={fill(L.wizardCommitteeMore ?? '더 보기 · {{rest}}명 남음', { rest: committeeListRest })}
-                    onClick={() => setCommitteeListPage({ q: committeeQuery, limit: committeeListLimit + COMMITTEE_LIST_PAGE * 2 })}
+                    loading={server?.loading}
+                    onClick={() =>
+                      server
+                        ? server.onLoadMore()
+                        : setCommitteeListPage({ q: committeeQuery, limit: committeeListLimit + COMMITTEE_LIST_PAGE * 2 })
+                    }
                     testId="evc-wiz-committee-more"
                   />
                 )}
@@ -3046,6 +3066,7 @@ function CommitteeCard({
           ))}
         </>
       )}
+      {server?.loadError && !committeeCandidatesError && <PagedListEnd search={server} />}
       {/* PW-3691 · spec-calibration §7.6 · hr 정책 §7.A-1 «조정 방식» — ② 참여 위원 아래 라디오 둘. 시작 뒤(잠김)는 글로만. */}
       <div className="evc-wiz-calib-mode">
         <CalibAdjustmentModeField
@@ -3059,6 +3080,30 @@ function CommitteeCard({
       </div>
       </MembersCol>
     </section>
+  );
+}
+
+/**
+ * 위원 후보를 서버에서 받는 호스트용 카드 자리. `source` 는 카드 하나의 후보 상태를 만드는 컴포넌트다 —
+ * `{ calibrationEnd, targetIds, memberIds, children(server) }` 를 받아 children 에 아래를 넘긴다.
+ * { query, onQueryChange, listed, total, matched, leads, leaderIds, leadersLoading, namesLoading, ready, failed, onReload, ...PagedListEnd 의 search }
+ * `source` 가 없으면 받은 명단을 화면에서 거르는 종전 카드 그대로다.
+ */
+function CommitteeCardSlot({ source: Source, memberIds, ...card }) {
+  if (!Source) return <CommitteeCard {...card} />;
+  const roster = committeeRosterOf(card.card, card.targetMembers, card.rosterPool ?? card.targetMembers);
+  return (
+    <Source calibrationEnd={card.calibrationEnd} targetIds={roster.map((m) => m.id)} memberIds={memberIds}>
+      {(server) => (
+        <CommitteeCard
+          {...card}
+          server={server}
+          committeeCandidatesLoading={!server.ready && !server.failed}
+          committeeCandidatesError={server.failed}
+          onReloadCommitteeCandidates={server.onReload}
+        />
+      )}
+    </Source>
   );
 }
 
@@ -3097,6 +3142,8 @@ export default function EvalCycleWizard({
    * 위원회 만들기 창도 이 정보가 없으면 버튼을 그리지 않는다.
    */
   committeeLeaderChains = null,
+  /** 위원 후보를 50명씩 서버에서 받을 때 — CommitteeCardSlot 의 `source`. 주면 `committeeCandidates` 는 지금까지 받은 사람이다(이름 찾기). */
+  committeeSource = null,
   /**
    * PW-980 — 대상자 후보(`candidates`) 조회 실패. 안 넘기면 실패가 「후보 0명」과 똑같이
    * 보여서, 관리자가 대상자 단계가 빈 것을 「대상이 없다」로 읽는다. 대상이 0명이면
@@ -13367,8 +13414,10 @@ export default function EvalCycleWizard({
                 </div>
               )}
               {committees.map((card, i) => (committeeSolo && card.key !== committeeShownKey ? null : (
-                <CommitteeCard
+                <CommitteeCardSlot
                   key={card.key}
+                  source={committeeSource}
+                  memberIds={committees.flatMap((c) => c.members)}
                   index={i}
                   card={card}
                   page={isPage}

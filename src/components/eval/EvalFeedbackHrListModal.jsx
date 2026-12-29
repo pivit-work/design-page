@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import ModalShell from '../shared/ModalShell.jsx';
 import SearchInput from '../shared/SearchInput.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
+import PagedListEnd from '../shared/PagedListEnd.jsx';
 import useProgressiveList from '../shared/useProgressiveList.js';
 
 /**
@@ -25,6 +26,8 @@ import useProgressiveList from '../shared/useProgressiveList.js';
  *   emptyText     검색 결과가 없을 때
  *   notice        검색 줄 위 안내(ReactNode) — 보낸 뒤 결과 요약 등 (PW-3757). 없으면 없다
  *   footer        창 아래 고정 줄(ReactNode) — 고른 멤버 보내기 등 (PW-3757). 없으면 지금처럼 줄이 없다
+ *   server        목록을 서버에서 찾고 줄 세우고 나눠 받을 때 — { onQueryChange(글), onSortChange(값), total, matched, ...PagedListEnd 의 search }.
+ *                 items 는 지금까지 받은 줄(서버 순서)이고, 이 창은 거르거나 줄 세우지 않는다
  *   closeLabel    닫기 X 이름
  *   onClose
  *   testId
@@ -46,21 +49,23 @@ export default function EvalFeedbackHrListModal({
   testId,
   notice = null,
   footer = null,
+  server = null,
 }) {
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState(defaultSort ?? sortOptions?.[0]?.value);
   const shown = useMemo(() => {
+    if (server) return items;
     const q = query.trim().toLowerCase();
     const hit = q ? items.filter((it) => String(searchText(it) ?? '').toLowerCase().includes(q)) : items;
     const cmp = sortOptions?.find((o) => o.value === sort)?.compare;
     return cmp ? [...hit].sort(cmp) : hit;
-  }, [items, query, sort, searchText, sortOptions]);
+  }, [server, items, query, sort, searchText, sortOptions]);
   const drawn = useProgressiveList(shown, { first: 60, step: 120 });
 
   return (
     <ModalShell
       title={title}
-      description={countText(shown.length, items.length)}
+      description={server ? countText(server.matched, server.total) : countText(shown.length, items.length)}
       titleId={`${testId}-title`}
       closeLabel={closeLabel}
       onClose={onClose}
@@ -76,7 +81,10 @@ export default function EvalFeedbackHrListModal({
         <div className="evfb-list-modal-search">
           <SearchInput
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              server?.onQueryChange(e.target.value);
+            }}
             placeholder={searchPlaceholder}
             data-testid={`${testId}-search`}
           />
@@ -85,20 +93,24 @@ export default function EvalFeedbackHrListModal({
           <SegmentedControl
             items={sortOptions.map((o) => ({ value: o.value, label: o.label, testId: `${testId}-sort-${o.value}` }))}
             value={sort}
-            onChange={setSort}
+            onChange={(value) => {
+              setSort(value);
+              server?.onSortChange(value);
+            }}
             ariaLabel={sortAriaLabel}
           />
         )}
       </div>
       <div className="evfb-list-modal-scroll" data-testid={`${testId}-list`}>
         {shown.length === 0 ? (
-          <p className="evfb-list-modal-empty" data-testid={`${testId}-empty`}>{emptyText}</p>
+          server?.loading || server?.loadError ? null : <p className="evfb-list-modal-empty" data-testid={`${testId}-empty`}>{emptyText}</p>
         ) : (
           <div className="evfb-rows">
             {typeof head === 'function' ? head(shown) : head}
             {drawn.map((it, i) => renderRow(it, i))}
           </div>
         )}
+        {server && drawn.length === shown.length && <PagedListEnd search={server} />}
       </div>
     </ModalShell>
   );

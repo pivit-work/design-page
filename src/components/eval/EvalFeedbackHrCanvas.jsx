@@ -413,25 +413,25 @@ function atRiskRow(m, { L, onNudge, isSent, sentAtOf, pick }) {
   );
 }
 
-function AtRiskMembers({ atRisk, L, onNudge, isSent, sentAtOf, limit, onViewAll }) {
+function AtRiskMembers({ atRisk, total = atRisk.length, L, onNudge, isSent, sentAtOf, limit, onViewAll }) {
   // 100명이 넘어도 패널은 오래 못 받은 순 limit 명만 — 나머지는 [전체 N명 보기] 창에서.
-  const cut = atRisk.length > limit;
+  const cut = total > limit;
   const shown = cut ? [...atRisk].sort(byUrgency).slice(0, limit) : atRisk;
   return (
     <Panel
       title={L.atRiskTitle}
       // 0명이어도 수를 보인다 (정책 §5 「섹션 인원 칩 0명」).
       meta={
-        <span data-testid="fbhr-atrisk-count" className={`evfb-status ${atRisk.length ? 'is-danger' : 'is-success'}`} style={{ fontSize: 'var(--font-size-text-sm)' }}>
-          {atRisk.length}{L.unitPeople}
+        <span data-testid="fbhr-atrisk-count" className={`evfb-status ${total ? 'is-danger' : 'is-success'}`} style={{ fontSize: 'var(--font-size-text-sm)' }}>
+          {total}{L.unitPeople}
         </span>
       }
       // pivit-work PW-3757 — [전체]는 골라 보내는 입구라 줄이 잘리지 않아도 1명 이상이면 늘 선다(§2.4 «[전체] 버튼»)
-      tools={atRisk.length > 0 ? (
-        <Button variant="secondary" size="sm" onClick={onViewAll} data-testid="fbhr-atrisk-all">{fmtLabel(L.viewAllPeople, { n: atRisk.length })}</Button>
+      tools={total > 0 ? (
+        <Button variant="secondary" size="sm" onClick={onViewAll} data-testid="fbhr-atrisk-all">{fmtLabel(L.viewAllPeople, { n: total })}</Button>
       ) : null}
     >
-      {atRisk.length === 0 ? (
+      {total === 0 ? (
         // 기획 문구의 🎉 는 화면에 이모지를 쓰지 않는 규칙에 따라 같은 자리의 체크 아이콘으로 그린다.
         <p className="evfb-panel-foot" data-testid="fbhr-atrisk-none" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <span className="evfb-status is-success" style={{ display: 'inline-flex' }}><CheckCircleIcon size={14} /></span>
@@ -445,7 +445,7 @@ function AtRiskMembers({ atRisk, L, onNudge, isSent, sentAtOf, limit, onViewAll 
           </div>
           {cut && (
             <p className="evfb-panel-foot" data-testid="fbhr-atrisk-preview-note">
-              {fmtLabel(L.atRiskPreviewNote, { shown: shown.length, total: atRisk.length })}
+              {fmtLabel(L.atRiskPreviewNote, { shown: shown.length, total })}
             </p>
           )}
         </>
@@ -628,16 +628,35 @@ function fmtSentAt(iso, L) {
  * pivit-work PW-3757 — [전체] 창 머리: «전체 선택»은 지금 검색으로 보이는 줄 가운데 고를 수 있는 줄만 고르고 푼다(§2.6 «선택»).
  * 검색어를 바꿔도 이미 고른 멤버는 남는다.
  */
-function AtRiskPickHead({ L, shown, pick, sentAtOf }) {
-  const pickable = shown.filter((m) => !sentAtOf(m));
-  const allOn = pickable.length > 0 && pickable.every((m) => pick.picked.has(m.id));
+function AtRiskPickHead({ L, shown, server = null, pick, sentAtOf, onAskFailed }) {
+  const [asking, setAsking] = useState(false);
+  const pickableOf = (list) => list.filter((m) => !sentAtOf(m));
+  // 서버에서 나눠 받을 때 «전체»는 [전체 선택]을 누른 뒤에 받는다 — 그 전에는 받은 줄이 전부일 때만 다 골랐는지 안다
+  const everyone = server ? (server.picks ?? (server.hasMore ? null : server.listed)) : shown;
+  const pickable = everyone ? pickableOf(everyone) : null;
+  const allOn = !!pickable && pickable.length > 0 && pickable.every((m) => pick.picked.has(m.id));
+  const toggleAll = async () => {
+    if (pickable) {
+      pick.setMany(pickable.map((m) => m.id), !allOn);
+      return;
+    }
+    setAsking(true);
+    try {
+      const list = await server.onAskPicks();
+      pick.setMany(pickableOf(list).map((m) => m.id), true);
+    } catch (e) {
+      onAskFailed?.(e);
+    } finally {
+      setAsking(false);
+    }
+  };
   return (
     <>
       <div className="evfb-pick-all">
         <Checkbox
           checked={allOn}
-          disabled={pickable.length === 0}
-          onChange={() => pick.setMany(pickable.map((m) => m.id), !allOn)}
+          disabled={asking || (pickable ? pickable.length : server.pickable) === 0}
+          onChange={toggleAll}
           label={L.pickAll}
           data-testid="fbhr-pick-all"
         />
@@ -704,7 +723,7 @@ function BulkResultNotice({ L, result, onResend, busy }) {
 }
 
 /** [전체 N명 보기] 창 — 세 목록이 같은 창(검색 · 정렬)을 쓰고, 줄은 패널과 같은 줄을 그린다. */
-function FullListModal({ kind, L, atRisk, teams, managers, rowCtx, onClose, pick = null, notice = null, footer = null }) {
+function FullListModal({ kind, L, atRisk, atRiskServer = null, teams, managers, rowCtx, onClose, pick = null, onAskFailed, notice = null, footer = null }) {
   const count = (unit) => (shown, total) =>
     shown === total ? fmtLabel(L.listCount, { total, unit }) : fmtLabel(L.listCountFiltered, { total, shown, unit });
   const common = { closeLabel: L.close, onClose, emptyText: L.listEmpty, sortAriaLabel: L.sortAria };
@@ -754,7 +773,8 @@ function FullListModal({ kind, L, atRisk, teams, managers, rowCtx, onClose, pick
       testId="fbhr-list-atrisk"
       title={L.atRiskAllTitle}
       countText={count(L.unitPeople)}
-      items={atRisk}
+      items={atRiskServer ? atRiskServer.listed : atRisk}
+      server={atRiskServer}
       searchText={(m) => [m.name, m.role, m.department, m.managerName].filter(Boolean).join(' ')}
       searchPlaceholder={L.atRiskSearch}
       sortOptions={[
@@ -762,7 +782,7 @@ function FullListModal({ kind, L, atRisk, teams, managers, rowCtx, onClose, pick
         { value: 'name', label: L.sortName, compare: (a, b) => byName(a.name, b.name) },
         { value: 'team', label: L.sortTeamName, compare: (a, b) => byName(a.department, b.department) || byUrgency(a, b) },
       ]}
-      head={pick ? (shown) => <AtRiskPickHead L={L} shown={shown} pick={pick} sentAtOf={rowCtx.sentAtOf} /> : <AtRiskHead L={L} />}
+      head={pick ? (shown) => <AtRiskPickHead L={L} shown={shown} server={atRiskServer} pick={pick} sentAtOf={rowCtx.sentAtOf} onAskFailed={onAskFailed} /> : <AtRiskHead L={L} />}
       renderRow={(m) => atRiskRow(m, { ...rowCtx, pick })}
       notice={notice}
       footer={footer}
@@ -821,11 +841,19 @@ export default function EvalFeedbackHrCanvas({
   previewLimits,
   /** 처음부터 열어 둘 전체 보기 창 — 'atRisk' | 'teams' | 'managers'. 데모가 창을 연 채로 보이려고 쓴다. */
   initialList = null,
+  /**
+   * 피드백 필요 멤버를 서버에서 찾고 나눠 받을 때 — `dashboard.atRisk` 는 오래 못 받은 순 첫 쪽(패널)이다.
+   * { total, matched, listed(창에 보일 줄), pickable(지금 찾은 사람 가운데 고를 수 있는 수),
+   *   onAskPicks([전체 선택]을 누르면 부른다 — 지금 찾은 사람 전부 [{id, managerId, requestSentAt}] 를 준다), picks(이미 받은 그 목록 · 없으면 null), known(지금까지 받은 사람 — 보내기 줄),
+   *   onQueryChange, onSortChange, onReset(창을 닫을 때), ...PagedListEnd 의 search }
+   */
+  atRiskServer = null,
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
   const kpi = dashboard?.kpi ?? { total: 0, covered: 0, coveragePct: null, avgInterval: 0, reactionRate: null };
   const teams = dashboard?.teams ?? [];
   const atRisk = dashboard?.atRisk ?? [];
+  const atRiskTotal = atRiskServer ? atRiskServer.total : atRisk.length;
   const managerActivity = dashboard?.managerActivity ?? [];
   const view = {
     kpi: sectionView(sectionStatus, 'kpi'),
@@ -987,7 +1015,7 @@ export default function EvalFeedbackHrCanvas({
   };
 
   const handleExport = async () => {
-    if (view.atRisk === 'ready' && !atRisk.length) {
+    if (view.atRisk === 'ready' && !atRiskTotal) {
       showToast(L.csvEmpty, 'error');
       return;
     }
@@ -1047,7 +1075,7 @@ export default function EvalFeedbackHrCanvas({
       <div className="evfb-hr-grid">
         {view.atRisk === 'loading' ? <SectionLoading testId="fbhr-atrisk-loading" title={L.atRiskTitle} />
           : view.atRisk === 'error' ? <SectionError L={L} onRetry={retry('atRisk')} testId="fbhr-atrisk-error" title={L.atRiskTitle} />
-          : <AtRiskMembers atRisk={atRisk} L={L} onNudge={readOnly ? null : openNudge} isSent={isSent} sentAtOf={sentAtOf} limit={limits.atRisk} onViewAll={() => setListOpen('atRisk')} />}
+          : <AtRiskMembers atRisk={atRisk} total={atRiskTotal} L={L} onNudge={readOnly ? null : openNudge} isSent={isSent} sentAtOf={sentAtOf} limit={limits.atRisk} onViewAll={() => setListOpen('atRisk')} />}
         {view.teams === 'loading' ? <SectionLoading testId="fbhr-teams-loading" title={L.teamCoverageTitle} />
           : view.teams === 'error' ? <SectionError L={L} onRetry={retry('teams')} testId="fbhr-teams-error" title={L.teamCoverageTitle} />
           : <TeamCoverage teams={teams} L={L} limit={limits.teams} onViewAll={() => setListOpen('teams')} />}
@@ -1061,6 +1089,8 @@ export default function EvalFeedbackHrCanvas({
           kind={listOpen}
           L={L}
           atRisk={atRisk}
+          atRiskServer={atRiskServer}
+          onAskFailed={(e) => { if (!isNotifiedFailure(e)) showToast(L.bulkPlanFailed, 'error'); }}
           teams={teams}
           managers={managerActivity}
           rowCtx={{ L, onNudge: readOnly ? null : openNudge, isSent, sentAtOf }}
@@ -1068,10 +1098,11 @@ export default function EvalFeedbackHrCanvas({
             // 결과 요약은 남긴다 — 보내는 사이 창을 닫았다 열어도 방금 보낸 결과가 보인다. 다음 보내기 때 바뀐다.
             setListOpen(null);
             setPicked(new Set());
+            if (listOpen === 'atRisk') atRiskServer?.onReset();
           }}
           pick={listOpen === 'atRisk' ? pick : null}
           notice={listOpen === 'atRisk' && bulkResult ? <BulkResultNotice L={L} result={bulkResult} onResend={startBulk} busy={bulkBusy} /> : null}
-          footer={listOpen === 'atRisk' && pick ? <AtRiskPickFoot L={L} atRisk={atRisk} picked={picked} busy={bulkBusy} onSend={startBulk} /> : null}
+          footer={listOpen === 'atRisk' && pick ? <AtRiskPickFoot L={L} atRisk={atRiskServer ? atRiskServer.known : atRisk} picked={picked} busy={bulkBusy} onSend={startBulk} /> : null}
         />
       )}
       {!readOnly && nudgeTarget && (

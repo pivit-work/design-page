@@ -8,6 +8,7 @@ import TextInput from '../shared/TextInput.jsx';
 import TextArea from '../shared/TextArea.jsx';
 import Radio from '../shared/Radio.jsx';
 import Button from '../shared/Button.jsx';
+import PagedListEnd from '../shared/PagedListEnd.jsx';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../shared/lineIcons.jsx';
 import { fill } from './sessionHelpers.js';
 import { failureText } from '../shared/notifiedFailure.js';
@@ -31,6 +32,9 @@ import { failureText } from '../shared/notifiedFailure.js';
  *   항목은 `{ id, name }` 이다(이름 문자열도 받는다 — 그땐 이름이 id). [예약완료]는
  *   **목록에서 한 명을 골랐을 때만** 켜지고, `onSubmit` 의 `memberId` 가 고른 사람의 id 다.
  *   동명이인은 이름으로 가를 수 없으므로 저장하는 쪽은 `memberId` 로 찾는다 (PW-1061).
+ *
+ * memberSearch: 팀원을 서버에서 찾고 나눠 받을 때 — { onQueryChange(글), ...PagedListEnd 의 search }. 주면 `members` 를
+ *   서버가 이미 거른 것으로 보고 여기서 다시 거르지 않는다.
  *
  * defaultTime: 시간 칸의 기본값 — 로케일과 무관한 24시간 `'HH:MM'`. 「일정변경」처럼
  *   이미 잡혀 있는 시각을 채워 여는 자리에서 쓴다 (PW-825). 생략하면 `'10:00'` 이다.
@@ -234,7 +238,7 @@ function weekdayLabels(locale) {
 // 상세(열람모드) 모달도 같은 시간 옵션·데이트피커를 쓴다 — export 해 공유.
 export const TIME_OPTIONS = TIME_SLOTS.map((slot) => formatTime(slot));
 
-export default function AddOneOnOneModal({ open, onClose, onSubmit, onDelete, member, icons, baseUrl = '', members, defaultDate, defaultTime, locale = 'ko', labels, startNow, initialWhen = 'later', isPastStart = isPastLocal, keepPrefilledPast = false, defaultDuration, schedule, scope, onWhenChange, onMemberPick, footerNote }) {
+export default function AddOneOnOneModal({ open, onClose, onSubmit, onDelete, member, icons, baseUrl = '', members, defaultDate, defaultTime, locale = 'ko', labels, startNow, initialWhen = 'later', isPastStart = isPastLocal, keepPrefilledPast = false, defaultDuration, schedule, scope, memberSearch, onWhenChange, onMemberPick, footerNote }) {
   const L = { ...DEFAULT_LABELS, ...(labels || {}) };
   const memberList = useMemo(
     () => (Array.isArray(members) ? members : DEMO_MEMBERS).map(toMemberOption),
@@ -249,6 +253,7 @@ export default function AddOneOnOneModal({ open, onClose, onSubmit, onDelete, me
      같아도 고른 것이 아니다. 예전엔 글자만 있으면 [예약완료]가 켜져, 이름 일부만 친 채
      눌러도 창이 닫히고 예약은 안 생겼다 (PW-1061). */
   const [pickedId, setPickedId] = useState(null);
+  const [pickedName, setPickedName] = useState('');
   const [memberOpen, setMemberOpen] = useState(false);
   const [duration, setDuration] = useState(() => initialDurationKey(defaultDuration));
   const [customDuration, setCustomDuration] = useState(() =>
@@ -284,10 +289,16 @@ export default function AddOneOnOneModal({ open, onClose, onSubmit, onDelete, me
   const [when, setWhen] = useState(initialWhen);
   const [upcomingChoice, setUpcomingChoice] = useState('pull');
 
+  const memberWaiting = !!memberSearch && (memberSearch.loading || memberSearch.loadError);
+  const changeSearch = (value) => {
+    setSearch(value);
+    memberSearch?.onQueryChange(value);
+  };
+
   const canSubmit = !!member || pickedId != null;
   const isNow = !!startNow && when === 'now';
   const targetId = member ? (member.id != null ? String(member.id) : null) : pickedId;
-  const targetName = member ? member.name : (memberList.find((m) => m.id === pickedId)?.name ?? '');
+  const targetName = member ? member.name : (memberList.find((m) => m.id === pickedId)?.name ?? (pickedId != null ? pickedName : ''));
   const upcoming = isNow && targetId != null ? (startNow.upcomingFor?.(targetId) ?? null) : null;
   const startable = !!upcoming?.startable;
   /* 같은 팀원인데 창에 보이는 잡아 둔 회차가 바뀌면(당기기가 거절돼 목록을 다시 읽어 다음 회차가 옴) 고른 것을 푼다 —
@@ -369,9 +380,9 @@ export default function AddOneOnOneModal({ open, onClose, onSubmit, onDelete, me
   };
 
   const filteredMembers = useMemo(() => {
-    if (!search) return memberList;
+    if (!search || memberSearch) return memberList;
     return memberList.filter((m) => m.name.includes(search));
-  }, [search, memberList]);
+  }, [search, memberList, memberSearch]);
 
   const dateLabel = formatDateLabel(date, locale);
 
@@ -446,7 +457,7 @@ export default function AddOneOnOneModal({ open, onClose, onSubmit, onDelete, me
                 <TextInput
                   placeholder={L.memberSearchPlaceholder}
                   value={search}
-                  onChange={(e) => { setSearch(e.target.value); setPickedId(null); setMemberOpen(true); }}
+                  onChange={(e) => { changeSearch(e.target.value); setPickedId(null); setMemberOpen(true); }}
                   onFocus={() => setMemberOpen(true)}
                   className="ono-add-modal-input-el"
                 />
@@ -454,9 +465,11 @@ export default function AddOneOnOneModal({ open, onClose, onSubmit, onDelete, me
               {memberOpen && (
                 <div className="ono-add-modal-menu ono-add-modal-menu-wide">
                   {filteredMembers.length === 0 ? (
-                    <div className="ono-add-modal-menu-empty">
-                      {memberList.length === 0 ? L.memberEmpty : L.memberSearchEmpty}
-                    </div>
+                    !memberWaiting && (
+                      <div className="ono-add-modal-menu-empty">
+                        {memberList.length === 0 && !(memberSearch && search) ? L.memberEmpty : L.memberSearchEmpty}
+                      </div>
+                    )
                   ) : (
                     filteredMembers.map((m) => (
                       <button
@@ -465,13 +478,14 @@ export default function AddOneOnOneModal({ open, onClose, onSubmit, onDelete, me
                         className={`ono-add-modal-menu-item${m.note ? ' has-note' : ''}`}
                         disabled={m.disabled}
                         data-testid="ono-add-modal-member-option"
-                        onClick={() => { setSearch(m.name); setPickedId(m.id); setMemberOpen(false); onMemberPick?.(m.id); }}
+                        onClick={() => { changeSearch(m.name); setPickedId(m.id); setPickedName(m.name); setMemberOpen(false); onMemberPick?.(m.id); }}
                       >
                         {m.name}
                         {m.note && <span className="ono-add-modal-menu-note">{m.note}</span>}
                       </button>
                     ))
                   )}
+                  {memberSearch && <PagedListEnd search={memberSearch} />}
                 </div>
               )}
             </div>
