@@ -6,6 +6,7 @@ import ConfirmModal from '../shared/ConfirmModal.jsx';
 import Icon from '../shared/Icon.jsx';
 import Spinner from '../shared/Spinner.jsx';
 import Stack from '../shared/Stack.jsx';
+import { NoteText } from '../shared/SharedText.jsx';
 import { ChevronDownGlyph, CloseGlyph } from '../shared/lineIcons.jsx';
 import StepNavButton from '../shared/StepNav.jsx';
 import Toast from '../shared/Toast.jsx';
@@ -166,6 +167,8 @@ const DEFAULT_SNIPPET_MODAL_LABELS = {
   healthAria: 'Health Check 점수',
   // 점수 이름표 낱말 — snippetHealth.js 의 healthLabel 에 넘긴다. 안 주면 한국어
   healthWords: undefined,
+  // 컨디션 칸 제목 바로 아래 «누가 보는지» 한 줄 (pivit-work PW-4373) — 쓸 수 있는 창에만 늘 보인다
+  healthVisible: '점수와 이유는 같은 회사 동료도 봅니다.',
   healthReasonPlaceholder: '무엇이 영향을 주었나요? (선택)',
   summaryHint: '버튼을 누르면 AI 초안이 채워집니다',
   summaryGenerate: '요약 생성',
@@ -1294,7 +1297,7 @@ export default function SnippetModal({
                 fieldRefs.current.health = el;
               }}
             >
-              <div className="tl-snippet-field-head tl-snippet-health-head">
+              <div className={`tl-snippet-field-head tl-snippet-health-head${readOnly ? '' : ' has-note'}`}>
                 <FieldLabel title={T.healthTitle} en="Health Check">
                   {healthScore != null && (
                     // PW-1388 — 이름표도 선택된 칸(반올림)과 같은 값으로 읽는다. 6.7 이면 칸은 7 인데 이름표만 «힘듦»이 된다.
@@ -1305,6 +1308,11 @@ export default function SnippetModal({
                     </span>
                   )}
                 </FieldLabel>
+                {!readOnly && (
+                  <NoteText tone="read" className="tl-snippet-health-note" data-testid="snippet-health-visible">
+                    {T.healthVisible}
+                  </NoteText>
+                )}
                 <div
                   className="tl-snippet-health-scores"
                   role="radiogroup"

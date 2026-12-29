@@ -3757,6 +3757,17 @@
   align-items: center;
 }
 
+/* 쓸 수 있는 창 — 제목 · «누가 보는지» 한 줄 · 점수 버튼을 위에서 아래로 (pivit-work PW-4373).
+   버튼의 폭 · 크기는 아래 규칙 그대로다. 읽기 전용 창은 안내가 없어 제목과 버튼이 한 줄이다. */
+.tl-snippet-health-head.has-note {
+  flex-wrap: wrap;
+  row-gap: var(--spacing-md);
+}
+
+.tl-snippet-health-note {
+  flex: 0 0 100%;
+}
+
 /* "Health Check" 타이틀이 넓은 라벨("매우 힘듦")에 밀려 두 줄로 접히면 badge 가
    윗줄(baseline)로 붕 떠 misalign 된다. 타이틀을 한 줄로 고정해 badge 가 항상 타이틀
    옆에 인라인 정렬되게 한다. 점수행(.tl-snippet-health-scores)은 flex-shrink 로
