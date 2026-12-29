@@ -18,23 +18,23 @@ import { SignupCard, SignupSubmit, SignupNotice, SignupLink } from './SignupPiec
  */
 const DEFAULT_LABELS = {
   alwaysTitle: '앱을 열지 않아도 출퇴근이 기록되게 하려면',
-  alwaysBody: '휴대폰 설정에서 PIVIT 의 위치 권한을 «항상 허용»으로 바꿔 주세요. 그러면 회사 장소에 들어올 때 출근이, 나갈 때 퇴근이 기록됩니다.',
+  alwaysBody: '휴대폰 설정에서 PALBIT 의 위치 권한을 «항상 허용»으로 바꿔 주세요. 그러면 회사 장소에 들어올 때 출근이, 나갈 때 퇴근이 기록됩니다.',
   promises: [
     '위치는 지정된 근무 장소의 경계를 넘을 때, 근무 시간대 안에서만 씁니다.',
     '좌표는 서버로 보내지 않고 남기지 않습니다.',
     '«내 근태» 맨 아래에서 언제든 위치 확인을 끌 수 있습니다.',
   ],
   pathTitle: '바꾸는 길',
-  pathIos: '설정 › PIVIT › 위치 › 항상',
-  pathAndroid: '설정 › 애플리케이션 › PIVIT › 권한 › 위치 › 항상 허용',
+  pathIos: '설정 › PALBIT › 위치 › 항상',
+  pathAndroid: '설정 › 애플리케이션 › PALBIT › 권한 › 위치 › 항상 허용',
   openSettings: '설정 열기',
   later: '나중에',
   updateTitle: '새 버전으로 업데이트해 주세요',
   updateBody: '지금 버전으로는 출근 · 퇴근을 기록할 수 없습니다. 업데이트하면 바로 이어서 쓸 수 있습니다.',
   update: '업데이트',
-  updateWebHint: '급하면 웹 브라우저에서 PIVIT 을 열어 출근 · 퇴근을 기록할 수 있습니다.',
-  noAttendanceTitle: '이 회사는 PIVIT 근태를 쓰지 않습니다',
-  noAttendanceBody: '근태 담당자에게 문의해 주세요. 다른 기능은 웹 브라우저에서 PIVIT 을 열어 쓸 수 있습니다.',
+  updateWebHint: '급하면 웹 브라우저에서 PALBIT 을 열어 출근 · 퇴근을 기록할 수 있습니다.',
+  noAttendanceTitle: '이 회사는 PALBIT 근태를 쓰지 않습니다',
+  noAttendanceBody: '근태 담당자에게 문의해 주세요. 다른 기능은 웹 브라우저에서 PALBIT 을 열어 쓸 수 있습니다.',
   logout: '로그아웃',
   loadFailedTitle: '근태 정보를 불러오지 못했습니다.',
   retry: '다시 시도',
@@ -58,7 +58,7 @@ export default function AttendanceAppCanvas({
   }[stage];
 
   return (
-    <LoginShell baseUrl={baseUrl} fluid modeSwitch={false} title={head[0]} subtitle={head[1]}>
+    <LoginShell baseUrl={baseUrl} fluid hideSignup title={head[0]} subtitle={head[1]}>
       <SignupCard onSubmit={() => onPrimary?.()} testId={`${testId}-${stage}`}>
         {stage === 'alwaysAllow' && (
           <>
