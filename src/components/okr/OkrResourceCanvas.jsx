@@ -82,6 +82,8 @@ export default function OkrResourceCanvas({
   onTeamOpenChange,
   /** 열린 팀 창의 구성원 `{ members, notice, more }`. `OkrResourceTeamModal` 의 people 참고. 안 주면 team.members. */
   teamPeople,
+  /** 팀 현황 카드 목록 끝의 호스트 자리([더 보기]). */
+  teamMore,
   /** 내 입력 스탯 카드 행 바로 아래 호스트 자리(PW-2623 «내 스쿼드 캐파»). */
   myAfterStats,
   labels: providedLabels,
@@ -160,7 +162,7 @@ export default function OkrResourceCanvas({
       {view !== 'my' && viewPlaceholders?.[view] != null ? viewPlaceholders[view] : (
         <>
           {view === 'team' && (
-            <OkrResourceTeam key={data.periodKey} scopeHelp={view === 'team' ? viewHelp : null} data={data.team} icons={icons} baseUrl={baseUrl} onComment={onComment} onOpenProject={onOpenProject ? (id) => onOpenProject(id, { unsaved: false }) : undefined} labels={L} />
+            <OkrResourceTeam key={data.periodKey} scopeHelp={view === 'team' ? viewHelp : null} data={data.team} icons={icons} baseUrl={baseUrl} onComment={onComment} onOpenProject={onOpenProject ? (id) => onOpenProject(id, { unsaved: false }) : undefined} labels={L} more={teamMore} />
           )}
           {view === 'org' && (
             <OkrResourceOrg key={data.periodKey} data={data.orgView} icons={icons} baseUrl={baseUrl} onOpenTeam={showTeam} labels={L} />
