@@ -19550,6 +19550,11 @@ button.evm-ai-source {
   font-weight: 500;
   color: var(--text-tertiary);
 }
+.tl-group-modal.evc-wiz-shell .evc-wiz-step-label:lang(en) {
+  white-space: normal;
+  line-height: 1.2;
+  text-align: left;
+}
 .tl-group-modal.evc-wiz-shell .evc-wiz-step.is-done .evc-wiz-step-label {
   color: var(--text-secondary);
 }
