@@ -3543,6 +3543,18 @@
   gap: 12px;
 }
 
+/* 칸 제목과 그 아래 «누가 보는지» 한 줄 (pivit-work PW-4389) */
+.tl-snippet-field-top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+/* 크기 · 굵기는 같은 창 요약 칸 안내(.tl-snippet-label-hint)와 같고, 꼭 읽을 글이라 색만 설명 글 색이다. */
+.tl-snippet-field-top .tl-snippet-field-note {
+  color: var(--text-secondary);
+}
+
 .tl-snippet-field-head {
   display: flex;
   align-items: center;

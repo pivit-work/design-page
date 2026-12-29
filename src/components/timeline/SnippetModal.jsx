@@ -34,6 +34,7 @@ import { continueListText } from '../snippet/listText.js';
  *   Footer (pad 24/48/48/48, gap 12) — 초기화 / 등록
  */
 const HEALTH_SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const HEALTH_DEFAULT_SCORE = 7;
 
 // What 등 텍스트 필드 글자수 제한. 90% 근접 시 카운터를 빨강으로 경고.
 // `sectionMaxLength` prop 을 안 주면 다섯 칸 모두 이 값이다.
@@ -168,6 +169,8 @@ const DEFAULT_SNIPPET_MODAL_LABELS = {
   healthWords: undefined,
   // 컨디션 칸 제목 바로 아래 «누가 보는지» 한 줄 (pivit-work PW-4373) — 쓸 수 있는 창에만 늘 보인다
   healthVisible: '점수와 이유는 같은 회사 동료도 봅니다.',
+  // 아쉬운 점 칸 제목 바로 아래 «누가 보는지» 한 줄 (pivit-work PW-4389) — 쓸 수 있는 창에만 늘 보인다
+  lowlightsVisible: '아쉬운 점은 본인 · 조직장 · 어드민 · 대표가 봅니다.',
   healthReasonPlaceholder: '무엇이 영향을 주었나요? (선택)',
   summaryHint: '버튼을 누르면 AI 초안이 채워집니다',
   summaryGenerate: '요약 생성',
@@ -472,6 +475,10 @@ export default function SnippetModal({
   const [healthScore, setHealthScore] = useState(
     typeof initial?.health?.score === 'number' ? initial.health.score : null,
   );
+  // 점수 버튼을 눌렀나 — 기본값 7 그대로와 7 을 눌러 고른 것을 가른다 (pivit-work PW-4389).
+  // 7 이 아닌 점수는 누르지 않으면 나올 수 없어 고른 것으로 본다.
+  const [healthPressed, setHealthPressed] = useState(!!initial?.health?.picked);
+  const healthPicked = healthScore != null && (healthPressed || healthScore !== HEALTH_DEFAULT_SCORE);
   const [healthNote, setHealthNote] = useState(initial?.health?.note ?? '');
   const [scrolled, setScrolled] = useState(false);
   // 푸터 자동 저장 표시 — 실제 서버 저장 성공 시각(savedAt, host 제공)을 쓴다.
@@ -891,7 +898,8 @@ export default function SnippetModal({
     setTags([]);
     setAiSuggestedTags([]);
     setSectionTexts({ what: '', why: '', value: '', highlights: '', lowlights: '' });
-    setHealthScore(null);
+    setHealthScore(HEALTH_DEFAULT_SCORE);
+    setHealthPressed(false);
     setHealthNote('');
     setAiMarks({});
     setDraftLeft(null);
@@ -916,11 +924,11 @@ export default function SnippetModal({
         summary,
         tags,
         sections: sectionTexts,
-        health: { score: healthScore, note: healthNote },
+        health: { score: healthScore, note: healthNote, picked: healthPicked },
       },
       { source: 'change', aiMarks },
     );
-  }, [summary, tags, sectionTexts, healthScore, healthNote, isComposing, aiMarks, readOnly]);
+  }, [summary, tags, sectionTexts, healthScore, healthPicked, healthNote, isComposing, aiMarks, readOnly]);
 
   const handleFieldBlur = useCallback(() => {
     if (readOnly || !onDraftChangeRef.current) return;
@@ -930,11 +938,11 @@ export default function SnippetModal({
         summary,
         tags,
         sections: sectionTexts,
-        health: { score: healthScore, note: healthNote },
+        health: { score: healthScore, note: healthNote, picked: healthPicked },
       },
       { source: 'blur', aiMarks },
     );
-  }, [summary, tags, sectionTexts, healthScore, healthNote, isComposing, aiMarks, readOnly]);
+  }, [summary, tags, sectionTexts, healthScore, healthPicked, healthNote, isComposing, aiMarks, readOnly]);
 
   const handleCompositionStart = useCallback(() => setIsComposing(true), []);
   const handleCompositionEnd = useCallback(() => setIsComposing(false), []);
@@ -955,7 +963,7 @@ export default function SnippetModal({
         summary: summary.trim(),
         tags,
         sections: sectionTexts,
-        health: { score: healthScore, note: healthNote.trim() },
+        health: { score: healthScore, note: healthNote.trim(), picked: healthPicked },
       },
       { aiMarks },
     );
@@ -1242,11 +1250,18 @@ export default function SnippetModal({
                   fieldRefs.current[s.key] = el;
                 }}
               >
-                <div className="tl-snippet-field-head">
-                  <FieldLabel title={sectionText(s.key).title} en={s.label}>
-                    <span className="tl-snippet-label-hint">{sectionText(s.key).hint}</span>
-                  </FieldLabel>
-                  {renderMark(s.key)}
+                <div className="tl-snippet-field-top">
+                  <div className="tl-snippet-field-head">
+                    <FieldLabel title={sectionText(s.key).title} en={s.label}>
+                      <span className="tl-snippet-label-hint">{sectionText(s.key).hint}</span>
+                    </FieldLabel>
+                    {renderMark(s.key)}
+                  </div>
+                  {!readOnly && s.key === 'lowlights' && (
+                    <div className="tl-snippet-label-hint tl-snippet-field-note" data-testid="snippet-lowlights-visible">
+                      {T.lowlightsVisible}
+                    </div>
+                  )}
                 </div>
                 <SnippetTextField
                   className={`tl-snippet-textarea${markClass(s.key)}`}
@@ -1332,7 +1347,10 @@ export default function SnippetModal({
                         )} ${selected ? 'is-selected' : ''}`}
                         onClick={() => {
                           if (readOnly) return;
-                          setHealthScore(selected ? null : n);
+                          // 손대지 않은 기본값 7 을 처음 누르면 푸는 것이 아니라 고르는 것이다.
+                          const unpick = selected && healthPicked;
+                          setHealthScore(unpick ? null : n);
+                          setHealthPressed(!unpick);
                         }}
                       >
                         {n}
