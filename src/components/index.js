@@ -409,6 +409,8 @@ export {
   ReportOrderList,
   ReportPickCards,
   ReportBlock,
+  ReportFold,
+  ReportFolds,
   ReportSections,
   MANAGER_STATUS_COLORS,
 } from './manager/index.js';

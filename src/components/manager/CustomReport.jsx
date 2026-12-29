@@ -80,14 +80,14 @@ function MoveButton({ up, label, disabled, onClick }) {
   );
 }
 
-/** 담을 항목과 순서. items [{ key, label, checked, onToggle, up, down: { label, disabled, onClick }, remove?: { text, label, onClick } }] */
+/** 담을 항목과 순서. items [{ key, label, checked, locked?(끌 수 없음), onToggle, up, down: { label, disabled, onClick }, remove?: { text, label, onClick } }] */
 export function ReportOrderList({ items }) {
   return (
     <ul className="mgr-custom-order">
       {items.map((x) => (
         <li key={x.key}>
           <span className="mgr-custom-order-name">
-            <Checkbox checked={x.checked} onChange={(e) => x.onToggle(e.target.checked)} label={x.label} />
+            <Checkbox checked={x.checked} onChange={(e) => x.onToggle(e.target.checked)} label={x.label} disabled={x.locked} />
           </span>
           {x.remove && (
             <Button className="mgr-report-link" aria-label={x.remove.label} onClick={x.remove.onClick}>{x.remove.text}</Button>
@@ -102,7 +102,8 @@ export function ReportOrderList({ items }) {
 
 /**
  * 결과 자리.
- *   report  { title, meta: string[], alerts?, sections } — 만든 리포트
+ *   report  { title, meta: string[], alerts?, sections, tools?, top?, bar? } — 만든 리포트. tools 는 오른쪽 위(버전 · 수정),
+ *           top 은 머리 아래 알림 줄, bar 는 고치는 동안 위에 따라다니는 줄 (pivit-work PW-4288)
  *   plan    { title, items: string[], note } — 만들기 전 «이 순서로 만듭니다»
  *   message { lines: string[], role } — 담을 기록 없음 · 실패
  *   loading 불러오는 중
@@ -113,6 +114,7 @@ export function CustomReportResult({ report, plan, message, progress, loading, a
   if (report) {
     body = (
       <div className="tl-weekly-card-inner" data-testid="custom-report-made">
+        {report.tools && <div className="mgr-report-tools">{report.tools}</div>}
         <div className="tl-weekly-intro">
           <header className="tl-weekly-report-head">
             <h2 className="tl-weekly-report-title">{report.title}</h2>
@@ -125,6 +127,7 @@ export function CustomReportResult({ report, plan, message, progress, loading, a
               ))}
             </div>
           </header>
+          {report.top}
         </div>
         <ReportAlerts alerts={report.alerts} />
         <ReportSections sections={report.sections} />
@@ -157,8 +160,11 @@ export function CustomReportResult({ report, plan, message, progress, loading, a
     );
   }
   return (
-    <div className="tl-weekly">
-      <article className="tl-weekly-card">{body}</article>
-    </div>
+    <>
+      {report?.bar && <div className="mgr-report-editbar">{report.bar}</div>}
+      <div className="tl-weekly">
+        <article className="tl-weekly-card">{body}</article>
+      </div>
+    </>
   );
 }

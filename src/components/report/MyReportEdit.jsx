@@ -103,9 +103,10 @@ export function ReportEditList({ children, suggestions = [], add }) {
 /**
  * «AI로 고치기» 줄.
  *   examples [{ key, label, onClick }] · waiting { text, applyAllLabel, onApplyAll } 적용하지 않은 제안 · message { role, text }
+ *   tools   — [AI로 고치기] 오른쪽 버튼들([취소] · [저장]) (pivit-work PW-4288)
  *   blocked — 체험 AI 를 다 썼을 때 앱이 그리는 안내
  */
-export function ReportAiBar({ label, value, onChange, placeholder, maxLength, buttonLabel, pending, disabled, onAsk, examples = [], waiting, message, blocked }) {
+export function ReportAiBar({ label, value, onChange, placeholder, maxLength, buttonLabel, pending, disabled, onAsk, examples = [], waiting, message, blocked, tools }) {
   return (
     <div className="mgr-custom-line is-boxed my-report-ai" data-testid="my-report-ai">
       <div className="my-report-ai-row">
@@ -122,6 +123,7 @@ export function ReportAiBar({ label, value, onChange, placeholder, maxLength, bu
           }}
         />
         <MemberAiButton label={buttonLabel} aiWord={false} pending={pending} disabled={disabled} onClick={onAsk} />
+        {tools}
       </div>
       <Stack direction="row" gap="sm" wrap>
         {examples.map((x) => (

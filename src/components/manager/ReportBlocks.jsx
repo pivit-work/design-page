@@ -27,7 +27,7 @@ const LINE_COLORS = [
   'var(--utility-warning-500)',
 ];
 
-function toneClass(tone) {
+export function toneClass(tone) {
   if (tone === 'up') return ' is-up';
   if (tone === 'down') return ' is-down';
   return '';
@@ -193,7 +193,7 @@ function TableBlock({ block }) {
 
 const percent = (v) => `${Math.max(0, Math.min(100, v ?? 0))}%`;
 
-function GoalBar({ start, end, elapsed, label }) {
+export function GoalBar({ start, end, elapsed, label }) {
   if (end == null) return null;
   return (
     <div className="mgr-report-goal-bar" role="img" aria-label={label}>

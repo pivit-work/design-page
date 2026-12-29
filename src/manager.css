@@ -1211,6 +1211,89 @@
 }
 .mgr-report-progress-text { font-size: 18px; font-weight: 600; line-height: 28px; }
 .mgr-report-notices > .mgr-report-progress { margin: var(--spacing-lg) 0 0 auto; }
+/* 조직장 리포트 — 접는 줄 · 버전 줄 · 고치는 줄 (pivit-work PW-4288 · ReportFold · TeamReportPanel).
+   바탕 · 안쪽 16 · 모서리 16 은 `.tl-weekly-box`, 글씨 14/20 은 `.mgr-report-row`, 오른쪽 위 자리는 `.tl-weekly-card-meta` 값. */
+.mgr-report-tools {
+  position: absolute;
+  top: var(--spacing-3xl);
+  right: var(--spacing-4xl);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+}
+/* 고치는 동안에는 머리가 아니라 저장 줄이 위에 붙는다 — 둘이 같은 자리에 붙으면 머리가 단추를 덮는다 */
+.manager-page:has(.mgr-report-editbar) > .manager-page-header { position: static; }
+.mgr-report-editbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  margin-bottom: var(--spacing-xl);
+}
+.mgr-report-barnote { margin-bottom: var(--spacing-xl); }
+.tl-weekly-card-inner.is-brief { width: 100%; }
+.tl-weekly-card-inner.is-brief > .mgr-report-folds:last-child { padding-bottom: var(--spacing-5xl); }
+.tl-weekly-card-inner.is-brief > .tl-weekly-intro {
+  padding: calc(var(--spacing-5xl) * 2) 0 0;
+  border-bottom: 0;
+  gap: var(--spacing-3xl);
+}
+.tl-weekly-card-inner.is-brief > .tl-weekly-intro > .mgr-custom-line { align-self: stretch; }
+.mgr-report-folds {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding-top: var(--spacing-5xl);
+}
+.mgr-report-folds-head { display: flex; align-items: center; justify-content: space-between; gap: var(--spacing-lg); }
+.mgr-report-folds-head > .tl-weekly-section-title { margin: 0; }
+.mgr-report-folds-head > :only-child:not(.tl-weekly-section-title) { margin-left: auto; }
+.mgr-report-fold { border-radius: var(--radius-2xl); background: var(--alpha-black-3); }
+.dp-btn.mgr-report-fold-btn {
+  display: block;
+  width: 100%;
+  padding: var(--spacing-xl);
+  border: none;
+  border-radius: var(--radius-2xl);
+  background: none;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--text-primary);
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+.dp-btn.mgr-report-fold-btn:hover { background: var(--alpha-black-3); }
+.dp-btn.mgr-report-fold-btn.is-still { background: none; cursor: default; }
+.mgr-report-fold-btn > .dp-btn__label {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: var(--spacing-xl);
+}
+.mgr-report-fold-btn.is-wide > .dp-btn__label { grid-template-columns: 152px minmax(0, 1fr) 16px; }
+.mgr-report-fold-btn.has-goal > .dp-btn__label { grid-template-columns: 152px minmax(0, 1fr) 136px 16px; }
+.mgr-report-fold-name,
+.mgr-report-fold-answer,
+.mgr-report-fold-goal { display: flex; flex-direction: column; gap: var(--spacing-xs); min-width: 0; overflow-wrap: anywhere; }
+.mgr-report-fold-name > b { font-weight: 600; }
+.mgr-report-fold-name > span,
+.mgr-report-fold-weak { font-weight: 400; color: var(--text-secondary); }
+.mgr-report-fold-goal > span:first-child { display: flex; justify-content: space-between; gap: var(--spacing-md); }
+.mgr-report-fold-goal b { flex-shrink: 0; font-weight: 600; white-space: nowrap; }
+.mgr-report-fold-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xl);
+  padding: 0 var(--spacing-xl) var(--spacing-xl);
+}
+.mgr-report-fold-body > .mgr-report-help { margin: 0; }
+.mgr-report-fold-body > .tl-weekly-summary { font-size: 14px; line-height: 20px; text-align: left; }
+.mgr-report-fold-body > .dp-btn { align-self: flex-start; }
 .mgr-custom { display: flex; flex-direction: column; gap: var(--spacing-lg); }
 .mgr-custom-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: var(--spacing-lg); }
 .dp-btn.mgr-custom-card {

@@ -89,7 +89,7 @@ export function ReportVersionMenu({ label, menuLabel, open, onToggle, items, sta
               >
                 <span className="my-report-version-head">
                   <b>{v.label}</b>
-                  {v.current && <StatusBadge tone="accent">{v.currentLabel}</StatusBadge>}
+                  {v.current && <StatusBadge tone="accent" className="my-report-version-now">{v.currentLabel}</StatusBadge>}
                 </span>
                 <span>{v.when}</span>
                 {v.changed && <span>{v.changed}</span>}

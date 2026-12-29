@@ -25,3 +25,4 @@ export {
   ReportPickCards,
 } from './CustomReport.jsx';
 export { BlockView as ReportBlock, ReportSections } from './ReportBlocks.jsx';
+export { ReportFold, ReportFolds } from './ReportFold.jsx';
