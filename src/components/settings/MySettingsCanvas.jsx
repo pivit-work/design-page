@@ -2916,7 +2916,7 @@ export default function MySettingsCanvas({
                           onChange={pickHours('workStart')}
                           onValidityChange={setTimeValidity('workStart')}
                           notifySame
-                          blankInvalid
+                          onBlank={hoursPicked ? 'invalid' : 'restore'}
                           disabled={hoursLocked}
                           placeholder={hoursBlocked ? '' : undefined}
                           aria-label={labels.profile.workStart}
@@ -2938,7 +2938,7 @@ export default function MySettingsCanvas({
                           onChange={pickHours('workEnd')}
                           onValidityChange={setTimeValidity('workEnd')}
                           notifySame
-                          blankInvalid
+                          onBlank={hoursPicked ? 'invalid' : 'restore'}
                           disabled={hoursLocked}
                           placeholder={hoursBlocked ? '' : undefined}
                           aria-label={labels.profile.workEnd}
