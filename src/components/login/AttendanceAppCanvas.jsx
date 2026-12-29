@@ -18,11 +18,11 @@ import { SignupCard, SignupSubmit, SignupNotice, SignupLink } from './SignupPiec
  */
 const DEFAULT_LABELS = {
   alwaysTitle: '앱을 열지 않아도 출퇴근이 기록되게 하려면',
-  alwaysBody: '휴대폰 설정에서 PALBIT 의 위치 권한을 «항상 허용»으로 바꿔 주세요. 그러면 회사 장소에 들어올 때 출근이, 나갈 때 퇴근이 기록됩니다.',
+  alwaysBody: '휴대폰 설정에서 PALBIT 의 위치 권한을 ‘항상 허용’으로 바꿔 주세요. 그러면 회사 장소에 들어올 때 출근이, 나갈 때 퇴근이 기록됩니다.',
   promises: [
     '위치는 지정된 근무 장소의 경계를 넘을 때, 근무 시간대 안에서만 씁니다.',
     '좌표는 서버로 보내지 않고 남기지 않습니다.',
-    '«내 근태» 맨 아래에서 언제든 위치 확인을 끌 수 있습니다.',
+    '‘내 근태’ 맨 아래에서 언제든 위치 확인을 끌 수 있습니다.',
   ],
   pathTitle: '바꾸는 길',
   pathIos: '설정 › PALBIT › 위치 › 항상',
