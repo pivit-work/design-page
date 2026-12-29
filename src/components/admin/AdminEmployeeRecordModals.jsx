@@ -1888,7 +1888,11 @@ export function HrProfileInline({
   const partKeys = INLINE_PARTS[part] || [];
   const identityBase = { ...flat, bankAccount: bankRevealed ?? '' };
   const identityPatch = editable && identityDraft ? identityPatchOf(identityDraft, identityBase, partKeys, bankRevealed) : null;
-  const lastDayAfterResign = part === 'work' && lastWorkingDateAfterTermination(idDraft.lastWorkingDate, row?.terminationDate);
+  /* 퇴사한 사람의 퇴사일을 앞당기면 손대지 않은 마지막 출근일은 서버가 함께 당긴다 — «날짜를 고쳐야 저장할 수 있습니다»는 사실이 아니다 (pivit-work PW-2576 · PW-4209) */
+  const lastDayFollows = row?.employmentStatus === 'terminated' && Boolean(row?.terminationDateError)
+    && (idDraft.lastWorkingDate ?? '') === (flat.lastWorkingDate ?? '');
+  const lastDayAfterResign = part === 'work' && !lastDayFollows
+    && lastWorkingDateAfterTermination(idDraft.lastWorkingDate, row?.terminationDate);
   const rehireDateBad = part === 'work' && rehireFirstHireNotBefore(idDraft.isRehire, idDraft.firstHireDate, row?.hireDate);
   const targetBonusText = String(idDraft.targetBonus ?? '').replace(/[\s₩]|원$/g, '');
   const targetBonusBad = part === 'comp' && editable && targetBonusText !== '' && !isMoneyCellText(targetBonusText);
