@@ -6,7 +6,6 @@ import ConfirmModal from '../shared/ConfirmModal.jsx';
 import Icon from '../shared/Icon.jsx';
 import Spinner from '../shared/Spinner.jsx';
 import Stack from '../shared/Stack.jsx';
-import { NoteText } from '../shared/SharedText.jsx';
 import { ChevronDownGlyph, CloseGlyph } from '../shared/lineIcons.jsx';
 import StepNavButton from '../shared/StepNav.jsx';
 import Toast from '../shared/Toast.jsx';
@@ -1309,9 +1308,9 @@ export default function SnippetModal({
                   )}
                 </FieldLabel>
                 {!readOnly && (
-                  <NoteText tone="read" className="tl-snippet-health-note" data-testid="snippet-health-visible">
+                  <div className="tl-snippet-label-hint tl-snippet-health-note" data-testid="snippet-health-visible">
                     {T.healthVisible}
-                  </NoteText>
+                  </div>
                 )}
                 <div
                   className="tl-snippet-health-scores"

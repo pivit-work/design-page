@@ -3764,8 +3764,10 @@
   row-gap: var(--spacing-md);
 }
 
+/* 크기 · 굵기는 같은 창 요약 칸 안내(.tl-snippet-label-hint)와 같고, 꼭 읽을 글이라 색만 설명 글 색이다. */
 .tl-snippet-health-note {
   flex: 0 0 100%;
+  color: var(--text-secondary);
 }
 
 /* "Health Check" 타이틀이 넓은 라벨("매우 힘듦")에 밀려 두 줄로 접히면 badge 가
