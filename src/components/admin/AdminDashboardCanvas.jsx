@@ -132,6 +132,9 @@ export default function AdminDashboardCanvas({
   onDismissCeoBanner,
   /* 팀원 현황 표 한 쪽의 줄 수. 구성원 설정 목록과 같은 20줄이 기본이다. */
   teamPageSize = 20,
+  /* 서버가 한 쪽씩 줄 때 { page, total, onPageChange } — teamRows 는 그 쪽의 줄만 받아 받은 순서로 그린다.
+     안 주면 지금처럼 teamRows 전체를 여기서 나눈다. */
+  teamPaging = null,
   /* pivit-work PW-3471 «시작 점검» — 머리 바로 아래 · 요약 카드 위 자리(admin-spec §2.7). 보통 AdminStartChecklist.
      안 주면 지금 모양 그대로(어드민이 아니거나 숨긴 사람). */
   startChecklist = null,
@@ -150,9 +153,12 @@ export default function AdminDashboardCanvas({
   const teamPage = pageState.rows === teamRows ? pageState.page : 1;
   const setTeamPage = (update) =>
     setPageState({ rows: teamRows, page: typeof update === 'function' ? update(teamPage) : update });
-  const teamTotalPages = Math.max(1, Math.ceil(orderedRows.length / teamPageSize));
-  const safeTeamPage = Math.min(teamPage, teamTotalPages);
-  const pageRows = orderedRows.slice((safeTeamPage - 1) * teamPageSize, safeTeamPage * teamPageSize);
+  const teamTotal = teamPaging ? teamPaging.total : orderedRows.length;
+  const teamTotalPages = Math.max(1, Math.ceil(teamTotal / teamPageSize));
+  const safeTeamPage = Math.min(teamPaging ? teamPaging.page : teamPage, teamTotalPages);
+  const pageRows = teamPaging
+    ? teamRows
+    : orderedRows.slice((safeTeamPage - 1) * teamPageSize, safeTeamPage * teamPageSize);
 
   return (
     <div className="admin-canvas">
@@ -236,14 +242,14 @@ export default function AdminDashboardCanvas({
               )}
             </RosterTable.Body>
           </RosterTable>
-          {orderedRows.length > teamPageSize && (
+          {teamTotal > teamPageSize && (
             <Pagination
               data-testid="admin-team-pagination"
               page={safeTeamPage}
               totalPages={teamTotalPages}
               pageSize={teamPageSize}
-              total={orderedRows.length}
-              onPageChange={setTeamPage}
+              total={teamTotal}
+              onPageChange={teamPaging ? teamPaging.onPageChange : setTeamPage}
               labels={labels.teamPagination}
               countSuffix={labels.countSuffix}
             />
