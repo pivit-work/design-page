@@ -7162,7 +7162,7 @@ function EmployeesEditPanel({
   useEffect(() => {
     if (!(saveError || dateError) || !panelRef.current) return;
     const target = panelRef.current.querySelector(
-      '[data-testid^="employees-panel-error-"], [data-testid="employees-panel-save-error"], [data-testid="employees-panel-date-leaveEndDate-error"], [data-testid="employees-panel-date-save-error"]',
+      '[data-testid^="employees-panel-error-"], [data-testid="employees-panel-save-error"], [data-testid^="employees-panel-date-"][data-testid$="-error"]',
     );
     target?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
   }, [saveError, dateError]);
