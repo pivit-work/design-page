@@ -499,9 +499,9 @@ function ResourceRow({
             <Avatar name={row.name || '?'} />
             <span className="pd-resource-name">{row.name}</span>
             {row.jobPosition && <span className="rsx-entry-note">{row.jobPosition}</span>}
-            {row.resigned && <StatusBadge tone="neutral">{L('projectDetail.history.resigned')}</StatusBadge>}
-            {row.role === 'po' && <StatusBadge tone="ai" data-testid={`project-resource-po-${row.memberId}`}>PO</StatusBadge>}
-            {red && <StatusBadge tone="danger">{L('projectDetail.resource.overBadge')}</StatusBadge>}
+            {row.resigned && <StatusBadge tone="neutral" className="pd-badge">{L('projectDetail.history.resigned')}</StatusBadge>}
+            {row.role === 'po' && <StatusBadge tone="ai" className="pd-badge" data-testid={`project-resource-po-${row.memberId}`}>PO</StatusBadge>}
+            {red && <StatusBadge tone="danger" className="pd-badge">{L('projectDetail.resource.overBadge')}</StatusBadge>}
           </div>
           <span className="rsx-entry-pct" style={{ color }}>{row.planPct}%</span>
         </div>
