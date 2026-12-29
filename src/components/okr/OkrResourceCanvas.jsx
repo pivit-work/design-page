@@ -78,6 +78,10 @@ export default function OkrResourceCanvas({
   /** `{ team?, org? }` — 그 서브탭 본문 대신 그릴 것(불러오기 실패 안내 등). 탭은 그대로 남는다. */
   viewPlaceholders,
   actionError,
+  /** 조직 현황의 팀 창이 열리고(team) 닫힐 때(null). 구성원을 그때 받아 `teamPeople` 로 준다. */
+  onTeamOpenChange,
+  /** 열린 팀 창의 구성원 `{ members, notice, more }`. `OkrResourceTeamModal` 의 people 참고. 안 주면 team.members. */
+  teamPeople,
   /** 내 입력 스탯 카드 행 바로 아래 호스트 자리(PW-2623 «내 스쿼드 캐파»). */
   myAfterStats,
   labels: providedLabels,
@@ -99,6 +103,10 @@ export default function OkrResourceCanvas({
   const viewHelp = renderTitleHelp ? renderTitleHelp(view) : null;
   const titleHelp = view === 'team' ? null : viewHelp;
   const [openTeam, setOpenTeam] = useState(null);
+  const showTeam = (team) => {
+    setOpenTeam(team);
+    onTeamOpenChange?.(team);
+  };
 
   if (placeholder != null) {
     return <div className="rsx-area">{placeholder}</div>;
@@ -155,12 +163,12 @@ export default function OkrResourceCanvas({
             <OkrResourceTeam key={data.periodKey} scopeHelp={view === 'team' ? viewHelp : null} data={data.team} icons={icons} baseUrl={baseUrl} onComment={onComment} onOpenProject={onOpenProject ? (id) => onOpenProject(id, { unsaved: false }) : undefined} labels={L} />
           )}
           {view === 'org' && (
-            <OkrResourceOrg key={data.periodKey} data={data.orgView} icons={icons} baseUrl={baseUrl} onOpenTeam={setOpenTeam} labels={L} />
+            <OkrResourceOrg key={data.periodKey} data={data.orgView} icons={icons} baseUrl={baseUrl} onOpenTeam={showTeam} labels={L} />
           )}
         </>
       )}
 
-      <OkrResourceTeamModal team={openTeam} icons={icons} baseUrl={baseUrl} onClose={() => setOpenTeam(null)} labels={L} />
+      <OkrResourceTeamModal team={openTeam} people={teamPeople} icons={icons} baseUrl={baseUrl} onClose={() => showTeam(null)} labels={L} />
     </div>
   );
 }

@@ -11,10 +11,14 @@ import { OKR_RESOURCE_DEFAULT_LABELS } from './okrResourceLabels.js';
  * 껍데기는 공용 창 틀(ModalShell · PW-836) — 사이드바(z 100) 위로 뜨도록 틀이 body 포털로
  * 그리고, ESC/오버레이/X 로 닫는다. 읽기만 하는 창이라 발(footer)이 없다. 부문명은 제목 위
  * 머리글(eyebrow)로 제목 칸 안에 둔다.
+ *
+ * `people` — 구성원을 창이 열린 뒤에 받을 때 `{ members, notice, more }`. notice 는 줄 대신 그릴 것(불러오는 중 ·
+ * 실패 안내), more 는 줄 아래 [더 보기] 자리. 안 주면 지금처럼 team.members 를 그린다.
  */
-export default function OkrResourceTeamModal({ team, onClose, labels: L = OKR_RESOURCE_DEFAULT_LABELS }) {
+export default function OkrResourceTeamModal({ team, people = null, onClose, labels: L = OKR_RESOURCE_DEFAULT_LABELS }) {
   if (!team) return null;
   const O = L.org;
+  const members = people?.members ?? team.members ?? [];
 
   return (
     <ModalShell
@@ -40,11 +44,11 @@ export default function OkrResourceTeamModal({ team, onClose, labels: L = OKR_RE
       </div>
       {/* 하위 조직도 사람도 없는 조직(§9 빈 상태) — 조직 현황 첫 화면과 같은 안내 줄(rsx-add-note).
           하위 조직만 있고 사람이 없으면 문구가 사실과 달라 띄우지 않는다. */}
-      {team.members.length === 0 && !team.subUnits ? (
+      {people?.notice ? people.notice : members.length === 0 && !team.subUnits ? (
         <p className="rsx-add-note">{O.empty}</p>
       ) : (
         <div className="rsx-modal-members">
-          {team.members.map((member, i) => (
+          {members.map((member, i) => (
             <div className="rsx-member is-slim" key={rowKey(member, i)}>
               <div className="rsx-member-main">
                 <div className="rsx-member-head">
@@ -62,6 +66,7 @@ export default function OkrResourceTeamModal({ team, onClose, labels: L = OKR_RE
               </div>
             </div>
           ))}
+          {people?.more}
         </div>
       )}
     </ModalShell>
