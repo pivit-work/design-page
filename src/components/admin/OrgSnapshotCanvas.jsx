@@ -21,6 +21,7 @@ import Checkbox from '../shared/Checkbox.jsx';
 import RosterTable from '../shared/RosterTable.jsx';
 import { readCsvFileText } from '../shared/csvFileText.js';
 import Pagination from '../shared/Pagination.jsx';
+import LoadMoreButton from '../shared/LoadMoreButton.jsx';
 import LoadingState from '../shared/LoadingState.jsx';
 import Skeleton, { SkeletonList } from '../shared/Skeleton.jsx';
 import Select from '../shared/Select.jsx';
@@ -435,7 +436,7 @@ const REHIRE_KEPT_COLUMNS = new Set(['name', 'nickname', 'displayName', 'email',
 /** 명단을 받는 동안 표 자리 — 머리 줄 + 회색 줄 3개(회사 자산 목록 로딩과 같은 꼴 · PW-3216). 열은 받은 뒤와 같다. */
 const ROSTER_SKELETON_ROWS = [0, 1, 2];
 
-function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, rowBadge, ceoBadge = null, extraColumns = [], baseColumns, loading = false, failure = null }) {
+function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, rowBadge, ceoBadge = null, extraColumns = [], baseColumns, loading = false, failure = null, paging = null }) {
   // 기록 없는 재입사 전 기간 줄의 빈 칸 — 왜 비었는지(asof 정책 E29). 조직 현황 지난 조회일 명단도 같은 줄이다.
   // 서버가 비운 칸(발령성 칸·매니저·입사일·확정등급·연봉)에만 — 그대로 두는 칸과 양식 열은 다른 이유로 빈다.
   const extraKeys = new Set(extraColumns.map((c) => c.key));
@@ -449,12 +450,17 @@ function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, 
   ];
   // 명단이 바뀌면(다른 날짜·비교) 첫 쪽으로 — 쪽 번호를 «어느 명단의 쪽인가»와 함께 든다.
   const [pageState, setPageState] = useState({ rows, page: 1 });
-  const page = pageState.rows === rows ? pageState.page : 1;
-  const totalPages = Math.max(1, Math.ceil(rows.length / ROSTER_PAGE_SIZE));
+  const page = paging ? paging.page : pageState.rows === rows ? pageState.page : 1;
+  const totalRows = paging ? paging.total : rows.length;
+  const totalPages = Math.max(1, Math.ceil(totalRows / ROSTER_PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
   const offset = (safePage - 1) * ROSTER_PAGE_SIZE;
-  const pageRows = rows.slice(offset, offset + ROSTER_PAGE_SIZE);
-  const goTo = (p) => setPageState({ rows, page: Math.max(1, Math.min(totalPages, p)) });
+  const pageRows = paging ? rows : rows.slice(offset, offset + ROSTER_PAGE_SIZE);
+  const goTo = (p) => {
+    const next = Math.max(1, Math.min(totalPages, p));
+    if (paging) paging.onPageChange(next);
+    else setPageState({ rows, page: next });
+  };
   const pager = labels.rosterPagination ?? DEFAULT_LABELS.rosterPagination;
   // 받는 동안 · 받지 못했을 때 — 표 머리 줄은 그대로 두고 그 아래만 바꾼다(회사 자산 목록과 같은 꼴 · PW-3216).
   if (loading || failure) {
@@ -549,13 +555,13 @@ function SnapshotRoster({ rows, labels, showSalary, changedHint, onMemberClick, 
         })),
       ]}
     />
-    {rows.length > ROSTER_PAGE_SIZE && (
+    {totalRows > ROSTER_PAGE_SIZE && (
       <Pagination
         data-testid="admin-snap-roster-pagination"
         page={safePage}
         totalPages={totalPages}
         pageSize={ROSTER_PAGE_SIZE}
-        total={rows.length}
+        total={totalRows}
         // «1–50 / 504명»의 «/ 504명»은 명단 머리 «{날짜} · 504명»과 같은 숫자라 걷는다(PW-3134)
         showTotal={false}
         onPageChange={goTo}
@@ -806,6 +812,8 @@ function OrgSnapshotStatusView({
   rosterState = null, onRosterRetry,
   /** 판 머리 «재직 N명» — 명단을 아직 안 받았을 때도 요약 카드 «재직 인원»과 같은 수를 바로 보인다. 미주입이면 명단 줄 수 */
   rosterCount = null,
+  /** 서버가 명단을 50명씩 줄 때 `{ page, total, onPageChange }` — `data.roster` 는 그 쪽의 줄만이다. 미주입이면 종전대로 `data.roster` 전체를 여기서 나눈다 */
+  rosterPaging = null,
   /** 다섯째 탭 «입사 · 퇴직»(pivit-work PW-3575) — `OrgSnapshotTurnoverView` 의 `turnover`. 미주입이면 탭이 넷이다 */
   turnover = null,
 }) {
@@ -1094,6 +1102,7 @@ function OrgSnapshotStatusView({
                   extraColumns={rosterExtraColumns}
                   baseColumns={rosterColumns}
                   loading={rosterState === 'loading'}
+                  paging={rosterPaging}
                 />
               )
         )}
@@ -2119,11 +2128,16 @@ function AppointmentHistoryView({
   focusRecordId,
   /* 처음 받는 중 (pivit-work PW-2689) — 받기 전의 빈 목록을 «발령 이력이 없습니다»로 그리지 않고 표 자리에 회색 줄 5개를 둔다
      (기획 screen-admin-employees-appointments §4 「이력 로딩」). 머리 줄·검색·칩은 그대로. 다시 받을 때는 넘기지 않는다(목록·상세 유지) */
-  loading = false,
+  loading: firstLoading = false,
   /* 조직 스냅샷 › 발령 이력 모양(pivit-work PW-3134) — 표 흰 판 머리 한 줄 · 판 안 620 스크롤 + 머리 고정 · 결과는 상태 글자 ·
      상세 판 폭 고정. 구성원 설정 › 발령 이력은 넘기지 않아 종전 모양 그대로다(다른 사이드바 페이지) */
   framed = false,
+  /* 서버가 이력을 나눠 줄 때 (행 수 줄이기 2026-12-29) — records 는 받은 줄까지만이고, 찾기 · 거르기는 `onQueryChange` 로 서버에 맡긴다.
+     `{ loading, total, recordTotal, typeKeys, hasCorrections, approvalPendingCount, extraRecords, hasMore, more: { label, loadingLabel, loading }, onMore, onQueryChange, onNeedRecord }`
+     · total 은 지금 거르기에 맞는 전체 줄 수 · extraRecords 는 목록에 없지만 상세로 여는 발령. 안 넘기면 종전대로 records 전체를 여기서 거른다 */
+  paging = null,
 }) {
+  const loading = firstLoading || !!paging?.loading;
   const [searchQuery, setSearchQuery] = useState('');
   /** 발령 유형 필터 — '' 전체 · 유형 키 · `revision` 구조 개정 (§4 · PW-1422) */
   const [typeFilter, setTypeFilter] = useState('');
@@ -2152,16 +2166,23 @@ function AppointmentHistoryView({
 
   // 대표 지정·해제는 발령 화면에서 만들 수는 없지만 이력 필터에는 늘 보인다(§2 대표 발령의 특수 규칙).
   const typeKeys = useMemo(
-    () => Array.from(new Set([...records.map((r) => r.typeKey).filter(Boolean), ...CEO_TYPE_KEYS])),
-    [records],
+    () => Array.from(new Set([...(paging ? paging.typeKeys : records.map((r) => r.typeKey)).filter(Boolean), ...CEO_TYPE_KEYS])),
+    [records, paging],
   );
-  const rows = useMemo(() => groupHistoryRows(records, labels), [records, labels]);
+  const listRows = useMemo(() => groupHistoryRows(records, labels), [records, labels]);
+  const extraRecords = paging?.extraRecords;
+  // 상세로 여는 줄을 찾을 때만 쓴다 — 목록에는 받은 줄만 그린다
+  const rows = useMemo(() => {
+    if (!extraRecords?.length) return listRows;
+    const listed = new Set(records.map((r) => r.id));
+    return [...listRows, ...groupHistoryRows(extraRecords.filter((r) => !listed.has(r.id)), labels)];
+  }, [listRows, records, extraRecords, labels]);
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const hit = (r) => !q
       || (r.name ?? '').toLowerCase().includes(q)
       || (r.employeeCode ?? '').toLowerCase().includes(q);
-    return rows.filter((row) =>
+    return listRows.filter((row) =>
       // «수정» 줄은 발령 유형이 없어(«—») 유형 키 대신 처리 유형으로 거른다 (PW-2349 · §6-3 R6 «유형 필터에 수정»)
       (!typeFilter || (typeFilter === 'correction' ? row.mode === 'correction' : row.typeKey === typeFilter)) &&
       (!periodFrom || (row.date ?? '') >= periodFrom) &&
@@ -2171,20 +2192,40 @@ function AppointmentHistoryView({
       (row.members ? row.members.some(hit) : hit(row)) &&
       // 승인 필터 칩 «승인 대기 N»(PW-2597 · 정책 §3) — 승인 대기 · 승인자 없음 건만
       (!approvalOnly || !!row.approvalPending));
-  }, [rows, searchQuery, typeFilter, periodFrom, periodTo, approvalOnly]);
+  }, [listRows, searchQuery, typeFilter, periodFrom, periodTo, approvalOnly]);
+  const onQueryChange = paging?.onQueryChange;
+  useEffect(() => {
+    if (typeFilter === 'revision') return;
+    onQueryChange?.({ q: searchQuery.trim(), type: typeFilter, from: periodFrom, to: periodTo, pending: approvalOnly });
+  }, [onQueryChange, searchQuery, typeFilter, periodFrom, periodTo, approvalOnly]);
   const approvalPendingCount = useMemo(
-    () => rows.filter((r) => r.approvalPending).length,
-    [rows],
+    () => (paging ? paging.approvalPendingCount : listRows.filter((r) => r.approvalPending).length),
+    [listRows, paging],
   );
   // 상세 안 링크로 다른 발령을 연다 — 묶음 줄이면 그 사람이 든 묶음(pivit-work PW-3854). 필터에 가려도 전체 목록에서 찾는다
+  const [neededId, setNeededId] = useState(null);
   const openRecord = (id) => {
     const row = rows.find((r) => r.id === id || (r.members ?? []).some((m) => m.id === id));
-    if (!row) return;
+    if (!row) {
+      if (paging?.onNeedRecord) {
+        setNeededId(id);
+        paging.onNeedRecord(id);
+      }
+      return;
+    }
     setCancelError('');
     setSelected(row);
   };
   // 링크로 연 발령 — 목록이 들어온 뒤 한 번 펼친다(렌더 중 상태 맞추기 · 효과 없이)
   const [focusedId, setFocusedId] = useState(null);
+  if (neededId) {
+    const row = rows.find((r) => r.id === neededId || (r.members ?? []).some((m) => m.id === neededId));
+    if (row) {
+      setNeededId(null);
+      setCancelError('');
+      setSelected(row);
+    }
+  }
   if (focusRecordId && focusedId !== focusRecordId) {
     const row = rows.find((r) => r.id === focusRecordId || (r.members ?? []).some((m) => m.id === focusRecordId));
     if (row) {
@@ -2208,6 +2249,7 @@ function AppointmentHistoryView({
   }
 
   // 구조 개정 필터를 배선하지 않은 호스트는 종전처럼 발령만 본다.
+  const noRecords = paging ? paging.recordTotal === 0 : records.length === 0;
   const revisionsWired = Array.isArray(structureRevisions) || !!structureRevisionsError;
   // 못 불러온 것을 «발령 이력이 없습니다»로 보이면 어드민은 이력이 지워진 줄 안다.
   /* 구성원 설정 › 발령 이력 머리 줄 — 목록을 못 불러와도 남는다([대량 발령]은 목록 없이도 쓸 수 있다). */
@@ -2232,7 +2274,7 @@ function AppointmentHistoryView({
   ) : null;
 
   // 조직 스냅샷(framed)은 실패 · 빈 목록도 흰 판 안에 그린다 — 아래 본문이 빨간 띠 · 빈 안내를 둔다(PW-3134)
-  if (!framed && !loading && error && records.length === 0 && !revisionsWired) {
+  if (!framed && !loading && error && (paging ? records.length === 0 && !paging.recordTotal : noRecords) && !revisionsWired) {
     return bulkHeader ? (
       <div className="admin-snap-canvas">
         {bulkHeader}
@@ -2240,7 +2282,7 @@ function AppointmentHistoryView({
       </div>
     ) : <div className="admin-snap-warnbox" role="alert">{error}</div>;
   }
-  if (!framed && !loading && records.length === 0 && !revisionsWired) {
+  if (!framed && !loading && noRecords && !revisionsWired) {
     return draftsSlot ? (
       <div className="admin-snap-canvas">
         {bulkHeader}
@@ -2249,7 +2291,7 @@ function AppointmentHistoryView({
       </div>
     ) : <EmptyState size="lg" description={labels.historyEmpty} />;
   }
-  const hasCorrections = records.some((r) => r.mode === 'correction');
+  const hasCorrections = paging ? paging.hasCorrections : records.some((r) => r.mode === 'correction');
   /* 처리 유형 글자 — 호출부가 키마다 넘긴 라벨이 먼저(구성원 창 · CSV 업로드 · 대량 · 개편 · 수정 · PW-2349), 없으면 종전 셋 */
   const modeLabel = (mode) => labels.historyModeLabels?.[mode]
     ?? (mode === 'reorg' ? labels.historyModeReorg : mode === 'bulk' ? labels.historyModeBulk : labels.historyModeSingle);
@@ -2364,7 +2406,7 @@ function AppointmentHistoryView({
             {framed ? (
               <span className="admin-snap-hist-tail">
                 {!showRevisions && !loading && !(error && records.length === 0) && (
-                  <span className="admin-snap-coverage-caption" data-testid="snap-hist-count">{filtered.length}{labels.historyCountSuffix ?? '건'}</span>
+                  <span className="admin-snap-coverage-caption" data-testid="snap-hist-count">{paging ? paging.total : filtered.length}{labels.historyCountSuffix ?? '건'}</span>
                 )}
                 {!showRevisions && (
                   <Button variant="secondary" size="sm" onClick={() => onExport?.()} data-testid="snap-hist-export">
@@ -2538,6 +2580,15 @@ function AppointmentHistoryView({
                 ))}
               </RosterTable.Body>
             </RosterTable>
+            {paging?.hasMore && (
+              <LoadMoreButton
+                label={paging.more?.label ?? '더 보기'}
+                loadingLabel={paging.more?.loadingLabel}
+                loading={!!paging.more?.loading}
+                onClick={paging.onMore}
+                testId="snap-hist-more"
+              />
+            )}
           </div>
           )}
           </HistoryMainFrame>
@@ -3142,6 +3193,7 @@ export default function OrgSnapshotCanvas({
   rosterState = null,
   onRosterRetry,
   rosterCount = null,
+  rosterPaging = null,
   /** 조직 현황 다섯째 탭 «입사 · 퇴직»(pivit-work PW-3575) — `OrgSnapshotTurnoverView` 의 `turnover` 그대로. 안 주면 탭이 넷이다 */
   turnover = null,
   // As Of (시점별 조직 스냅샷)
@@ -3198,6 +3250,8 @@ export default function OrgSnapshotCanvas({
   bulkAffiliationTemplate,
   // 이력
   historyRecords = [],
+  /** 이력을 서버가 나눠 줄 때 — `AppointmentHistoryView` 의 `paging` */
+  historyPaging = null,
   /** 발령 이력 목록을 못 불러왔을 때 사유 — 있으면 «이력이 없습니다» 대신 이것을 띄운다 (W66) */
   historyError,
   onExportHistory,
@@ -3292,6 +3346,7 @@ export default function OrgSnapshotCanvas({
               rosterState={rosterState}
               onRosterRetry={onRosterRetry}
               rosterCount={rosterCount}
+              rosterPaging={rosterPaging}
               turnover={turnover}
             />
           )}
@@ -3365,6 +3420,7 @@ export default function OrgSnapshotCanvas({
               framed
               records={historyRecords}
               error={historyError}
+              paging={historyPaging}
               labels={labels}
               onExport={onExportHistory}
               onCancelScheduled={onCancelScheduled}

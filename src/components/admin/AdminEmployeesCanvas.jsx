@@ -3255,7 +3255,10 @@ function EmployeesListView({
      `{ ids, hiddenResigned, emptyCounts, optionRows, loading, failed, onRetry, labels: { loading, failed, retry },
         onQueryChange({ search, filters, sort }), onNeedRows(ids) }` — ids = 거르기 · 정렬에 맞는 전원(순서대로),
      optionRows = 깔때기 선택지를 모을 줄(회사 전원이 가진 값). 줄은 `members` 에서 id 로 찾는다 — 아직 덜 받은 줄
-     (`partialRow`)은 `onNeedRows` 로 달라고 한다(지금 쪽 · 고른 사람 · 실패한 사람). */
+     (`partialRow`)은 `onNeedRows` 로 달라고 한다(지금 쪽 · 고른 사람 · 실패한 사람).
+     «쪽만 받기» — `{ paged: true, pageIds, page, total, terminatedCount, orderIds, onNeedOrder() }` 를 주면 `ids` 없이
+     지금 쪽의 순서만 받는다(`onQueryChange` 에 `page` · `pageSize` 가 더 실린다). 전원의 순서가 있어야 하는 일(상세 이전/다음 ·
+     가려진 사람 세기 · 그 사람이 있는 쪽으로 가기)은 그때 `onNeedOrder()`(전원 id 의 Promise)로 받고, 받은 뒤엔 `orderIds` 로 온다. */
   serverList = null,
   /* pivit-work PW-3583 — 행 ⋯ «수정 · 조직 배정»을 빼고, 고칠 수 없어(`canEdit` 거짓) 남는 항목이 없으면 ⋯ 를 그리지 않는다 */
   rowEditHidden = false,
@@ -3747,10 +3750,12 @@ function EmployeesListView({
     const entry = primary.orgUnitId ? findOrgEntry(orgTree, primary.orgUnitId) : primaryOrgEntry(orgTree, m.orgUnitIds);
     return entry?.pathLabel || primary.name || null;
   }, [orgTree]);
+  const failedView = failedOnly && failedIds.size > 0;
+  const paged = Boolean(serverList?.paged) && !failedView;
   const ordered = useMemo(
     () => (serverList && !(failedOnly && failedIds.size > 0)
       // 서버 모드 — 서버가 거르고 줄 세운 순서 그대로. 아직 받지 않은 줄은 id 만 든 자리(PW-1137)
-      ? (serverList.ids ?? EMPTY_ARRAY).map((id) => memberById.get(id) ?? { id, partialRow: true })
+      ? ((serverList.paged ? serverList.orderIds ?? serverList.pageIds : serverList.ids) ?? EMPTY_ARRAY).map((id) => memberById.get(id) ?? { id, partialRow: true })
       : sortListMembers(
         failedOnly && failedIds.size > 0 ? members.filter((m) => failedIds.has(String(m.id))) : filtered,
         sort,
@@ -3759,40 +3764,59 @@ function EmployeesListView({
     [serverList, memberById, filtered, failedOnly, failedIds, members, sort, sortOrders, deptPathOf],
   );
   // 탭 숫자 = 검색 옆 인원(PW-3627) — 서버 모드에서 받는 중이면 받기 전 값을 «0»으로 바꾸지 않고 둔다
-  const visibleCount = serverList && (serverList.loading || !serverList.ids) ? null : ordered.length;
+  const listCount = paged ? (serverList.total ?? 0) : ordered.length;
+  const orderKnown = !paged || Boolean(serverList.orderIds);
+  const visibleCount = serverList && (serverList.loading || !(serverList.paged ? serverList.pageIds : serverList.ids)) ? null : listCount;
   const onVisibleCountRef = useRef(onVisibleCountChange);
   useEffect(() => { onVisibleCountRef.current = onVisibleCountChange; }, [onVisibleCountChange]);
   useEffect(() => { if (visibleCount !== null) onVisibleCountRef.current?.(visibleCount); }, [visibleCount]);
   /* 상세 페이지의 이전/다음 순서(PW-2797) — 누른 순간의 필터 · 정렬 결과 전체(쪽 무관)를 함께 넘긴다 */
-  const onOpenEdit = (m) => onOpenEditWithOrder(m, ordered);
+  const onOpenEdit = (m) => (orderKnown
+    ? onOpenEditWithOrder(m, ordered)
+    : onOpenEditWithOrder(m, ordered, serverList.onNeedOrder()));
   function toggleSort(colId) {
     setSort(nextListSort(sort, colId));
     setPage(1);
   }
 
-  const totalPages = Math.max(1, Math.ceil(ordered.length / pageSize));
+  const totalPages = Math.max(1, Math.ceil(listCount / pageSize));
   const safePage = Math.min(page, totalPages);
-  const pageSlice = ordered.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const pageSlice = paged
+    ? (serverList.pageIds ?? EMPTY_ARRAY).map((id) => memberById.get(id) ?? { id, partialRow: true })
+    : ordered.slice((safePage - 1) * pageSize, safePage * pageSize);
   // 서버 모드는 다 받은 줄만 그린다 — 덜 받은 줄은 받는 동안 «불러오는 중» 한 줄(PW-1137)
-  const pageRows = serverList ? pageSlice.filter((m) => !m.partialRow) : pageSlice;
-  const pageWaiting = Boolean(serverList) && (serverList.loading || pageRows.length < pageSlice.length);
+  const pageTurning = paged && serverList.page !== safePage;
+  const pageRows = pageTurning ? EMPTY_ARRAY : serverList ? pageSlice.filter((m) => !m.partialRow) : pageSlice;
+  const pageWaiting = Boolean(serverList) && (serverList.loading || (pageTurning && !serverList.failed) || pageRows.length < pageSlice.length);
+  /** 전원의 순서가 있어야 하는 일 — 이미 알면 바로, 쪽만 받았으면 순서를 받은 뒤에 한다(그 사이 거르기가 바뀌었거나 못 받으면 하지 않는다). */
+  const orderJobRef = useRef(null);
+  useLayoutEffect(() => { orderJobRef.current = { orderKnown, ordered, memberById, serverList }; });
+  const withOrder = useCallback((run) => {
+    const now = orderJobRef.current;
+    if (now.orderKnown) { run(now.ordered); return; }
+    now.serverList.onNeedOrder().then((ids) => {
+      if (ids) run(ids.map((id) => orderJobRef.current.memberById.get(id) ?? { id, partialRow: true }));
+    }, () => {});
+  }, []);
 
   /* «내역 보기» 줄을 누르면 그 사람이 있는 쪽으로 간다 (PW-1333 · admin-spec §3.1-G «내역 보기»).
      `tableEdit.focus` = `{ id, token }` — 토큰이 바뀔 때 한 번. 필터에 가려진 사람이면 옮기지 않고
      `tableEdit.onFocusHidden()` 으로 부르는 쪽에 알린다(토스트는 그쪽 몫 — 부모 상태를 바꾸므로 효과에서 부른다). */
   const focusToken = tableEdit?.focus?.token ?? null;
-  const focusRef = useRef({ tableEdit, ordered, pageSize });
-  useLayoutEffect(() => { focusRef.current = { tableEdit, ordered, pageSize }; });
+  const focusRef = useRef({ tableEdit, pageSize });
+  useLayoutEffect(() => { focusRef.current = { tableEdit, pageSize }; });
   /* 토큰은 앱이 지우지 않으므로 표를 다시 열 때 처음 그릴 때의 토큰은 건너뛴다(아래 «틀린 칸»과 같다 · PW-2954). */
   const seenFocusToken = useRef(focusToken);
   useEffect(() => {
     if (focusToken == null || focusToken === seenFocusToken.current) return;
     seenFocusToken.current = focusToken;
-    const { tableEdit: te0, ordered: rows, pageSize: size } = focusRef.current;
-    const at = rows.findIndex((r) => String(r.id) === String(te0?.focus?.id));
-    if (at < 0) te0?.onFocusHidden?.();
-    else setPage(Math.floor(at / size) + 1);
-  }, [focusToken]);
+    const { tableEdit: te0, pageSize: size } = focusRef.current;
+    withOrder((rows) => {
+      const at = rows.findIndex((r) => String(r.id) === String(te0?.focus?.id));
+      if (at < 0) te0?.onFocusHidden?.();
+      else setPage(Math.floor(at / size) + 1);
+    });
+  }, [focusToken, withOrder]);
 
   /* ── 행 선택 (PW-608 · 기획 §3.1) ─────────────────────────────────────────
    * 체크박스는 **편집 권한이 있을 때만** 세운다. 골라도 할 수 있는 일이 없는 선택을
@@ -3813,7 +3837,9 @@ function EmployeesListView({
   /* 체크한 사람 가운데 지금 필터 · 검색에 가려진 사람 (PW-2814 · §3.1-G-1 ② 안전장치) — 체크는 필터를 바꿔도 남으므로
      열 머리 ▾ «한 번에 넣기» · «소속 일괄 이동»이 «지금 안 보이는 {k}명 포함»을 말한다. */
   const shownIdSet = useMemo(() => new Set(ordered.map((m) => m.id)), [ordered]);
-  const hiddenChecked = selectedRows.filter((m) => !shownIdSet.has(m.id)).length;
+  const hiddenChecked = orderKnown ? selectedRows.filter((m) => !shownIdSet.has(m.id)).length : 0;
+  const wantsOrder = paged && !orderKnown && !serverList.loading && Boolean(serverList.pageIds) && (selectedCount > 0 || Boolean(tableEdit?.footer));
+  useEffect(() => { if (wantsOrder) withOrder(() => {}); }, [wantsOrder, withOrder]);
   /* 헤더 체크박스는 **지금 보고 있는 쪽**만 켜고 끈다. 안 보이는 쪽까지 켜면 「몇 명을
      골랐나」를 화면이 말해 주지 않은 채 숫자만 뛴다. */
   const pageAllChecked = pageRows.length > 0 && pageRows.every((m) => selectedIds.has(m.id));
@@ -4316,7 +4342,7 @@ function EmployeesListView({
   // 목록은 렌더마다 새 배열일 수 있어 «사람 순서»를 글자로 견준다 — 같은 순서면 풀지 않는다.
   // 효과 안에서 지우면 한 번 더 그리게 되어, 그리는 중에 이전 열쇠와 견줘 바로 푼다(OrgTreePicker 의 syncKey 와 같은 꼴).
   const orderedKey = ordered.map((m) => m.id).join('|');
-  const rangeResetKey = [safePage, orderedKey, sort ? `${sort.col}|${sort.dir}` : '', rangeCols.join('|')].join('#');
+  const rangeResetKey = [safePage, paged ? pageSlice.map((m) => m.id).join('|') : orderedKey, sort ? `${sort.col}|${sort.dir}` : '', rangeCols.join('|')].join('#');
   const [rangeKeySeen, setRangeKeySeen] = useState(rangeResetKey);
   if (rangeKeySeen !== rangeResetKey) {
     setRangeKeySeen(rangeResetKey);
@@ -4325,7 +4351,7 @@ function EmployeesListView({
   /* 부르는 쪽에 «지금 필터를 지난 사람»을 알린다 — 저장 바 «지금 필터에 가려진 {k}명 포함»(§3.1-G-1 ② 안전장치 ②) */
   const shownReportRef = useRef(null);
   shownReportRef.current = te?.onShownChange ?? null;
-  useEffect(() => { shownReportRef.current?.(orderedKey ? orderedKey.split('|') : []); }, [orderedKey]);
+  useEffect(() => { if (orderKnown) shownReportRef.current?.(orderedKey ? orderedKey.split('|') : []); }, [orderedKey, orderKnown]);
   /** 새 열 칸 글자(가린 글자 그대로) — 보상 묶음은 연봉처럼 null(비운다) (pivit-work PW-4306 · §3.1-G-1). */
   function extraTextOf(m, colId, cellOf = extraCols?.cell) {
     if (extraById.get(colId)?.group === 'pay') return null;
@@ -4658,25 +4684,27 @@ function EmployeesListView({
 
   /* 저장 바 «틀린 칸 N개» → 표 순서(정렬된 줄 → 열 순서)로 첫 틀린 칸이 있는 쪽으로 가서 그 칸을 고른다(PW-1333 2회차). */
   const errorToken = te?.errorFocus?.token ?? null;
-  const errorRef = useRef({ te, ordered, pageSize, editColIds });
-  useLayoutEffect(() => { errorRef.current = { te, ordered, pageSize, editColIds }; });
+  const errorRef = useRef({ te, pageSize, editColIds, selectCell });
+  useLayoutEffect(() => { errorRef.current = { te, pageSize, editColIds, selectCell }; });
   /* 토큰은 앱이 지우지 않으므로, 표를 다시 열 때(탭을 갔다 오기 · 목록 다시 불러오기) 처음 그릴 때의 토큰은 건너뛴다 —
      누르지 않았는데 커서가 틀린 칸으로 가지 않게(PW-2954 리뷰). */
   const seenErrorToken = useRef(errorToken);
   useEffect(() => {
     if (errorToken == null || errorToken === seenErrorToken.current) return;
     seenErrorToken.current = errorToken;
-    const { te: te0, ordered: rows, pageSize: size, editColIds: colIds } = errorRef.current;
-    for (let i = 0; i < rows.length; i += 1) {
-      const colId = colIds.find((id) => te0.error(rows[i], te0.columns[id].key));
-      if (colId) {
-        setPage(Math.floor(i / size) + 1);
-        selectCell(rows[i].id, colId);
-        return;
+    const { te: te0, pageSize: size, editColIds: colIds } = errorRef.current;
+    withOrder((rows) => {
+      for (let i = 0; i < rows.length; i += 1) {
+        const colId = colIds.find((id) => te0.error(rows[i], te0.columns[id].key));
+        if (colId) {
+          setPage(Math.floor(i / size) + 1);
+          errorRef.current.selectCell(rows[i].id, colId);
+          return;
+        }
       }
-    }
-    te0?.onFocusHidden?.();
-  }, [errorToken]);
+      te0?.onFocusHidden?.();
+    });
+  }, [errorToken, withOrder]);
 
   function editCell(m, colId) {
     if (!te) return null;
@@ -5025,12 +5053,12 @@ function EmployeesListView({
   const serverListRef = useRef(serverList);
   useLayoutEffect(() => { serverListRef.current = serverList; });
   const serverQueryKey = serverList
-    ? JSON.stringify([q.trim(), { ...exportFilters, employmentStatus: status }, sort ?? null])
+    ? JSON.stringify([q.trim(), { ...exportFilters, employmentStatus: status }, sort ?? null, ...(serverList.paged ? [safePage, pageSize] : [])])
     : null;
   useEffect(() => {
     if (!serverQueryKey) return;
-    const [search, filters, sortNow] = JSON.parse(serverQueryKey);
-    serverListRef.current?.onQueryChange?.({ search, filters, sort: sortNow });
+    const [search, filters, sortNow, pageNow, size] = JSON.parse(serverQueryKey);
+    serverListRef.current?.onQueryChange?.({ search, filters, sort: sortNow, ...(pageNow ? { page: pageNow, pageSize: size } : {}) });
   }, [serverQueryKey]);
   const needRowsKey = serverList
     ? [...new Set([
@@ -5069,7 +5097,7 @@ function EmployeesListView({
     if (scope === 'full' || scope === 'upload_form') {
       onExportRoster({
         scope, columns: [], ids: [], search: q.trim(), filters: { ...exportFilters },
-        rowCount: ordered.length, includeSalary, sort, ...lock,
+        rowCount: listCount, includeSalary, sort, ...lock,
       });
       return;
     }
@@ -5092,7 +5120,7 @@ function EmployeesListView({
       filters: scope === 'selected' ? {} : { ...exportFilters },
       // 페이지네이션은 무시한다 — 현재 페이지 20행이 아니라 **필터 결과 전체**다(§4-0).
       // ② 만 필터 결과가 아니라 «고른 사람 수»를 센다.
-      rowCount: scope === 'selected' ? selectedCount : ordered.length,
+      rowCount: scope === 'selected' ? selectedCount : listCount,
       includeSalary: includeSalary && (salaryVisible || payVisible),
       /* 파일 줄 순서 = 화면 정렬 순서(admin-spec §3.1 «내보내기»). 서버가 같은 규칙으로 줄 세운다. */
       sort,
@@ -5135,6 +5163,8 @@ function EmployeesListView({
   const exportItems = buildExportItems({
     labels: exportLabels,
     viewRows: ordered,
+    viewCount: listCount,
+    viewTerminated: paged ? (serverList.terminatedCount ?? 0) : undefined,
     allRows: members.filter(isListedMember),
     columnCount: exportColumns.length,
     hasActiveFilter: Boolean(hasFilter),
@@ -5422,8 +5452,8 @@ function EmployeesListView({
               ⛔ 값은 그대로다 — 겸직자를 빼면 이름으로 못 찾는 사람이 생긴다. */}
           <span className="admin-emp-count" data-testid="list-count">
             {q || dept !== LIST_ALL
-              ? String(labels.listCountAxis).split('{count}').join(String(ordered.length))
-              : `${ordered.length}${labels.countSuffix}`}
+              ? String(labels.listCountAxis).split('{count}').join(String(listCount))
+              : `${listCount}${labels.countSuffix}`}
             {dept !== LIST_ALL && findOrgEntry(orgTree, dept)?.hasChildren
               ? ` · ${labels.listCountSubtree}`
               : null}
@@ -5488,7 +5518,7 @@ function EmployeesListView({
               items={exportItems}
               // E1 — **필터 결과가 0명이면** 잠근다(전체 인원이 남아 있어도).
               // 빈 파일을 만들지 않는 게 규칙이고, 전사 명부는 ③ 으로 받는다.
-              disabled={ordered.length === 0}
+              disabled={listCount === 0}
               busy={exporting}
               labels={exportLabels}
               onPick={pickExportScope}
@@ -5818,7 +5848,7 @@ function EmployeesListView({
           initialReason={exportRetry?.reason}
           // ② 를 고른 채 연봉 확인 창을 열면 «고른 사람 수»가 맞다 — 필터 결과 수를
           // 보여주면 창이 말한 인원과 실제 파일의 행 수가 갈린다.
-          count={exportRetry?.request.rowCount ?? (gateScope === 'selected' ? selectedCount : ordered.length)}
+          count={exportRetry?.request.rowCount ?? (gateScope === 'selected' ? selectedCount : listCount)}
           columnCount={gateScope === 'upload_form' ? (uploadForm?.columnCount ?? 0) : (exportRetry?.request.columns.length ?? exportColumns.length)}
           // 마지막 조각은 늘 «… 포함»이라 위험 표시(빨강)를 붙인다 — 전체 필드도 «연봉·계좌번호·주민번호 포함»(pivit-work PW-3631 · 정책 §2-4 «민감 3종»).
           riskyLast
@@ -5875,12 +5905,12 @@ function EmployeesListView({
         />
       )}
 
-      {ordered.length > 0 && (
+      {listCount > 0 && (
         <Pagination
           page={safePage}
           totalPages={totalPages}
           pageSize={pageSize}
-          total={ordered.length}
+          total={listCount}
           onPageChange={setPage}
           labels={labels.listPagination}
           countSuffix={labels.countSuffix}
@@ -10410,13 +10440,24 @@ export default function AdminEmployeesCanvas({
     if (!t || !DETAIL_TABS.includes(t)) return 'person';
     return t === 'comp' && !canViewSalary ? 'person' : t;
   })();
-  const openDetail = (m, rows) => {
-    setDetailSeq(Array.isArray(rows) ? rows.map((r) => r.id) : null);
+  const seqAsk = useRef(0);
+  const [seqWaiting, setSeqWaiting] = useState(false);
+  const openDetail = (m, rows, later) => {
+    const ask = ++seqAsk.current;
+    const own = Array.isArray(rows) ? rows.map((r) => r.id) : null;
+    setDetailSeq(own);
+    /* 쪽만 받은 목록 — 이전/다음의 순서와 분모는 전원의 순서를 받은 뒤에 보인다. 못 받으면 보이던 쪽 안에서 넘긴다. */
+    setSeqWaiting(Boolean(later));
+    later?.catch(() => null).then((ids) => {
+      if (ask !== seqAsk.current) return;
+      if (ids) setDetailSeq(ids);
+      setSeqWaiting(false);
+    });
     detailRoute.onNavigate({ memberId: m.id, tab: 'person', replace: false });
   };
   /** 목록에서 한 사람을 연다 — 구성원 목록 이름 버튼 · 소속 미지정 탭 줄이 같은 길(PW-3451). */
-  const openMemberFromList = (m, rows) => guardMember(m, () => {
-    if (detailRoute) openDetail(m, rows);
+  const openMemberFromList = (m, rows, later) => guardMember(m, () => {
+    if (detailRoute) openDetail(m, rows, later);
     else setEditMemberId(m.id);
     onOpenMember?.(m.id);
   });
@@ -10861,6 +10902,7 @@ export default function AdminEmployeesCanvas({
         const target = members.find((m) => m.id === detailId);
         // 덜 받은 줄(서버 모드 · PW-1137)로는 창을 열지 않는다 — 빈 칸이 저장되지 않게. 다 받을 때까지 «불러오는 중»
         if (!target || target.partialRow) return loading || target?.partialRow ? <LoadingState>{labels.loading}</LoadingState> : null;
+        if (seqWaiting) return <LoadingState>{labels.loading}</LoadingState>;
         const pos = detailOrder.indexOf(detailId) + 1;
         return panelFor(target, {
           key: `${target.id}:${detailEditKey}`,

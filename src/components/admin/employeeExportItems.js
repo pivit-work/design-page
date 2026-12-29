@@ -31,6 +31,8 @@ export function countTerminated(list) {
  *
  * @param labels        exportLabels (i18n)
  * @param viewRows      ① 대상 행(필터 적용 결과)
+ * @param viewCount     ① 의 인원 — 지금 쪽의 줄만 받은 목록이 서버가 센 수를 준다(없으면 `viewRows` 수)
+ * @param viewTerminated ① 가운데 퇴사자 수 — 위와 같다
  * @param allRows       ③ 대상 행(조직 전원)
  * @param columnCount   화면에 보이는 열 수
  * @param hasActiveFilter 필터·검색어가 하나라도 걸렸는가
@@ -48,6 +50,8 @@ export function countTerminated(list) {
 export function buildExportItems({
   labels,
   viewRows,
+  viewCount = viewRows.length,
+  viewTerminated = countTerminated(viewRows),
   allRows,
   columnCount,
   hasActiveFilter,
@@ -59,9 +63,8 @@ export function buildExportItems({
 }) {
   const L = labels || {};
   const fill = fillExportCaption;
-  const warnOf = (list) => (countTerminated(list) > 0
-    ? fill(L.terminatedIncluded || '퇴사 {count}명 포함', { count: countTerminated(list) })
-    : null);
+  const warnFor = (count) => (count > 0 ? fill(L.terminatedIncluded || '퇴사 {count}명 포함', { count }) : null);
+  const warnOf = (list) => warnFor(countTerminated(list));
   const sensitive = payVisible ? (L.compIncluded || '보상 포함') : salaryVisible ? (L.salaryIncluded || '연봉 포함') : null;
 
   return [
@@ -70,10 +73,10 @@ export function buildExportItems({
       label: L.scopeView || '현재 화면 그대로',
       purpose: L.purposeView || null,
       caption: fill(L.scopeViewCaption || '{count}명 · {columns}열', {
-        count: viewRows.length,
+        count: viewCount,
         columns: columnCount,
       }) + (hasActiveFilter ? ` · ${L.filtered || '필터 적용됨'}` : ''),
-      warn: warnOf(viewRows),
+      warn: warnFor(viewTerminated),
       sensitive,
     },
     ...(selectedRows && selectedRows.length > 0
@@ -108,9 +111,9 @@ export function buildExportItems({
         label: L.scopeFull || '전체 필드',
         purpose: L.purposeFull || null,
         caption: fill(L.scopeFullCaption || '{count}명 · 시트 106항목 전량 · 연봉·계좌·주민번호 포함', {
-          count: viewRows.length,
+          count: viewCount,
         }),
-        warn: warnOf(viewRows),
+        warn: warnFor(viewTerminated),
         sensitive: L.salaryOnConfirm || '민감 3종은 확인 후 선택',
       }]
       : []),
@@ -125,9 +128,9 @@ export function buildExportItems({
         }),
         purpose: L.purposeUpload || null,
         caption: fill(L.scopeUploadCaption || '{count}명 · 업로드 양식 열', {
-          count: viewRows.length,
+          count: viewCount,
         }) + (uploadForm.compAllowed ? '' : ` · ${L.compExcluded || '보상 열 없음'}`),
-        warn: warnOf(viewRows),
+        warn: warnFor(viewTerminated),
         sensitive: uploadForm.compAllowed ? (L.compIncluded || '보상 포함') : null,
       }]
       : []),
