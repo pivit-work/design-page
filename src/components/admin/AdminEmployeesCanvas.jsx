@@ -9439,7 +9439,7 @@ function EmployeesEditPanel({
               state={leftEvents.stateOf(member.id)}
               onRetry={() => leftEvents.onRetry(member.id)}
               onOpen={(eventId) => leftEvents.onOpen(member.id, eventId)}
-              onDelete={(eventId) => leftEvents.onDelete(member.id, eventId)}
+              onDelete={leftEvents.onDelete && ((eventId) => leftEvents.onDelete(member.id, eventId))}
               labels={labels.panel?.leftEvents}
             />
           )}

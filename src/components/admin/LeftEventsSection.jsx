@@ -15,7 +15,7 @@ const FIRST = 5;
  * «바쁨» 일정(`hidden`)은 `바쁨`과 시간만 보이고 [삭제] 하나다. 5건까지 보이고 [더 보기]가 나머지를 다 펼친다. 0건이면 칸이 없다.
  *
  * 모양은 바로 위 «휴직 이력»(`MemberAbsenceHistorySection`)의 줄 · 불러오는 중 · 실패 + [다시 시도] 그대로다.
- * 글자는 호스트가 다 만들어 넘긴다.
+ * 글자는 호스트가 다 만들어 넘긴다. `onDelete` 를 안 넘기면 보기만 하는 사람(대표)이라 «바쁨» 줄에 버튼이 없다.
  *
  * @param {{ status: 'loading'|'error'|'ready', events?: Array<{ id: string, when: string, title: string,
  *   detail?: string, recurring?: boolean, hidden?: boolean }> }} [props.state]
@@ -56,17 +56,19 @@ export default function LeftEventsSection({ state, onRetry, onOpen, onDelete, la
               </span>
               {e.detail && <span className="admin-emp-manager-note">{e.detail}</span>}
             </span>
-            <span className="admin-emp-section-head-actions admin-emp-perf-side">
-              {e.hidden ? (
-                <Button variant="danger-ghost" size="sm" onClick={() => onDelete(e.id)} data-testid={`left-event-${e.id}-delete`}>
-                  {L.remove}
-                </Button>
-              ) : (
-                <Button variant="secondary" size="sm" onClick={() => onOpen(e.id)} data-testid={`left-event-${e.id}-open`}>
-                  {L.open}
-                </Button>
-              )}
-            </span>
+            {(!e.hidden || onDelete) && (
+              <span className="admin-emp-section-head-actions admin-emp-perf-side">
+                {e.hidden ? (
+                  <Button variant="danger-ghost" size="sm" onClick={() => onDelete(e.id)} data-testid={`left-event-${e.id}-delete`}>
+                    {L.remove}
+                  </Button>
+                ) : (
+                  <Button variant="secondary" size="sm" onClick={() => onOpen(e.id)} data-testid={`left-event-${e.id}-open`}>
+                    {L.open}
+                  </Button>
+                )}
+              </span>
+            )}
           </div>
         ))}
         {!expanded && events.length > FIRST && (
