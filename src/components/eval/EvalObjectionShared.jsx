@@ -146,7 +146,7 @@ export function ObjectionContent({
                 <div className="evs-cw-review-reason-body">{op.body}</div>
               </div>
             ))
-          ) : (
+          ) : item.opinionsHidden ? null : (
             <NoteText tone="read" data-testid="evobj-opinions-empty">{L.opinionsEmpty}</NoteText>
           )}
           {opinionSlot}

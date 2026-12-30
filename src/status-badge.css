@@ -920,8 +920,9 @@
 
 .evs-cw-appeal-badge {
   font-size: 12px;
-  font-weight: 700;
-  padding: 3px 9px;
+  font-weight: 500;
+  line-height: var(--line-height-text-xs);
+  padding: 2px var(--spacing-md);
   border-radius: 99px;
   background: var(--dp-badge-warning-bg);
   color: var(--dp-badge-warning-fg);

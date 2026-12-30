@@ -540,9 +540,10 @@
     },
     "eval-cycle.css|.evs-cw-appeal-badge": {
       "border-radius": "pill",
-      "padding": "3px 9px",
+      "padding": "2px 8px",
       "font-size": "12px",
-      "font-weight": "700",
+      "font-weight": "500",
+      "line-height": "var(--line-height-text-xs)",
       "background": "#fffaeb / 어두운 화면 #4e1d09",
       "color": "#b54708 / 어두운 화면 #fec84b",
       "flex-shrink": "0"
