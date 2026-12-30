@@ -723,7 +723,10 @@ function SettingsModal({ modal, labels, baseUrl, onClose, onSave, onDisconnect, 
     (modal.fields ?? []).forEach((f) => { d[f.key] = f.value; });
     return d;
   };
-  const [draft, setDraft] = useState(initialOf);
+  const [picked, setDraft] = useState(initialOf);
+  // 잠긴 칸은 보이는 값과 저장하는 값만 `to` 다 — 저장하기 전에 잠금이 풀리면 고르던 값으로 돌아온다.
+  const draft = { ...picked };
+  for (const f of modal.fields ?? []) if (isFieldLocked(f, draft)) draft[f.key] = f.lockWhen.to;
   const [baseline, setBaseline] = useState(initialOf);
   const [saving, setSaving] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
@@ -732,11 +735,7 @@ function SettingsModal({ modal, labels, baseUrl, onClose, onSave, onDisconnect, 
     const id = setTimeout(() => setSavedFlash(false), SAVED_FLASH_MS);
     return () => clearTimeout(id);
   }, [savedFlash]);
-  const setField = (k, v) => setDraft((p) => {
-    const out = { ...p, [k]: v };
-    for (const f of modal.fields ?? []) if (isFieldLocked(f, out)) out[f.key] = f.lockWhen.to;
-    return out;
-  });
+  const setField = (k, v) => setDraft((p) => ({ ...p, [k]: v }));
 
   // 저장하지 않는 칸(글자 링크 · 안내 줄)은 비교에서 뺀다.
   const changedKeys = (modal.fields ?? [])
@@ -772,6 +771,7 @@ function SettingsModal({ modal, labels, baseUrl, onClose, onSave, onDisconnect, 
       const ok = await onSave(modal.app, draft, changedKeys);
       if (ok === true) {
         setBaseline(draft);
+        setDraft(draft);
         setSavedFlash(true);
       }
     } finally {
