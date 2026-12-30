@@ -25,6 +25,9 @@ import { CheckGlyph, ChevronDownGlyph, SearchGlyph } from '../shared/lineIcons.j
  *
  * members: [{ id, name, role?, avatar?, color? }]
  *
+ * 비우기 (pivit-work PW-2183 · PW-4036) — `noneLabel` 을 주면 목록 맨 위에 그 글 한 줄이 선다. 누르면 onChange('') 로
+ * 비우고 닫는다. 담당자는 필수가 아니다(okr-policy §5.2B). 검색어가 있을 때는 찾는 사람만 보이게 감춘다.
+ *
  * 서버에서 찾고 나눠 받을 때 (pivit-work PW-1137) — **안 주면 지금과 같다.**
  *   onQueryChange  검색칸 글자가 바뀔 때마다 (query). 주면 이 부품은 거르지 않는다 — 펼친 목록은 호출부가 서버에서
  *                  거른 `results` 이고, members 는 이름을 찾는 데만 쓴다(골라 둔 사람이 목록에 없어도 칸에 이름이 보이게)
@@ -63,6 +66,7 @@ export default function OkrMemberPicker({
   placeholder = '담당자',
   searchPlaceholder = '이름 검색...',
   noResultLabel = '검색 결과 없음',
+  noneLabel,
   ariaLabel = '담당자',
   // 검색칸의 접근성 이름 — 소비자가 언어에 맞춰 넘긴다. 없으면 「{ariaLabel} 검색」 (pivit-work PW-2216).
   searchAriaLabel,
@@ -193,6 +197,20 @@ export default function OkrMemberPicker({
             />
           </div>
           <div className="okr-cf-pick-list" role="listbox" aria-label={ariaLabel}>
+            {noneLabel && !q.trim() && (
+              <button disabled={disabled}
+                type="button"
+                role="option"
+                aria-selected={!value}
+                className={`okr-cf-pick-opt${value ? '' : ' is-selected'}`}
+                onClick={() => pick('')}
+              >
+                <span className="okr-cf-pick-opt-text">
+                  <span className="okr-cf-pick-opt-name">{noneLabel}</span>
+                </span>
+                {!value && <CheckGlyph className="okr-cf-pick-check" size={14} strokeWidth={2.5} />}
+              </button>
+            )}
             {shown.length === 0 && !loading && !loadError ? (
               <p className="okr-cf-pick-empty">{noResultLabel}</p>
             ) : (

@@ -177,6 +177,7 @@ const DEFAULT_LABELS = {
   // 담당자 검색칸 접근성 이름. 비우면 고르기 부품 기본(「KR 담당자 검색」)
   ownerSearchAriaLabel: '',
   ownerNoResult: '검색 결과 없음',
+  ownerNone: '선택 안 함',
   // 4단계
   step4Eyebrow: 'STEP4 - Alignment',
   step4Question: '팀원들의 OKR 정렬도를 확인합니다',
@@ -843,7 +844,7 @@ export default function OkrSetupWizardModal({
                       onChange={(e) => patchKr(k.id, { unit: e.target.value })} />
                     {members.length > 0 && (
                       <OkrMemberPicker {...memberSearch} disabled={readOnly} ariaLabel={L.krOwner} placeholder={L.ownerPlaceholder}
-                        searchPlaceholder={L.ownerSearchPlaceholder} noResultLabel={L.ownerNoResult}
+                        searchPlaceholder={L.ownerSearchPlaceholder} noResultLabel={L.ownerNoResult} noneLabel={L.ownerNone}
                         searchAriaLabel={L.ownerSearchAriaLabel || undefined}
                         members={members} value={k.ownerId ?? ''}
                         onChange={(id) => patchKr(k.id, { ownerId: id })} />

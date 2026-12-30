@@ -140,6 +140,7 @@ const DEFAULT_LABELS = {
   // 검색칸 접근성 이름은 「{칸 이름} {ownerSearchSuffix}」 — 종전 「KR 담당자 검색」 그대로
   ownerSearchSuffix: '검색',
   ownerNoResult: '검색 결과 없음',
+  ownerNone: '선택 안 함',
   initStatus: '실행 항목 상태',
   initTitlePlaceholder: '실행 항목 내용',
   initOwner: '실행 항목 담당자',
@@ -218,15 +219,16 @@ function emptyKr(linked, selfId) {
 function emptyInitiative() {
   return { key: nextId(), title: '', status: 'todo', ownerId: '' };
 }
-function emptyObjective(linkedKr, selfId) {
+function emptyObjective(picId) {
   return {
     key: nextId(),
     title: '',
     weight: '',
-    // 담당자 칸은 연 사람으로 채워 둔다 — AI 초안도 같다(pivit-work PW-3056 ②).
-    ownerId: selfId ?? '',
+    // 담당자는 [AI 초안]만 누른 사람으로 채운다. 직접 추가 · 상위 KR 을 이어 생긴 줄은 비워 둔다
+    // (okr-policy §5.2B-b «처음 값» · pivit-work PW-2183).
+    picId: picId ?? '',
     parentId: '',
-    krs: linkedKr ? [emptyKr(linkedKr, selfId)] : [],
+    krs: [],
   };
 }
 
@@ -241,7 +243,7 @@ function seedObjective(o) {
     id: o.id,
     title: o.title ?? '',
     weight: o.weight == null ? '' : String(o.weight),
-    ownerId: o.ownerId ?? '',
+    picId: o.picId ?? '',
     parentId: o.parentOkrId ?? '',
     krs: (o.krs ?? []).map((k) => ({
       key: nextId(),
@@ -545,7 +547,7 @@ export default function OkrComposeFullModal({
       setLinkedIds({});
       setGenKrError(null);
       setObjectives(raw.map((o, i) => ({
-        ...emptyObjective(null, selfId),
+        ...emptyObjective(selfId),
         title: o.title.trim(),
         weight: String(weights[i]),
       })));
@@ -601,7 +603,7 @@ export default function OkrComposeFullModal({
     }
   };
 
-  const addObjective = () => setObjectives((p) => [...p, emptyObjective(null, selfId)]);
+  const addObjective = () => setObjectives((p) => [...p, emptyObjective()]);
   const removeObjective = (key) => {
     const row = objectives.find((o) => o.key === key);
     if (row?.id) removedRows.current.objectives.push({ row, keys: objectives.map((o) => o.key) });
@@ -753,7 +755,7 @@ export default function OkrComposeFullModal({
     if (isLinkedKr(gi, ki, kr) && unlinkTeamKr(id, kr)) return;
     // key 는 갱신 함수 밖에서 만든다 — 안에서 만들면 엄격 모드의 두 번 실행 때 기록해 둔 key 와 어긋난다.
     const newKr = emptyKr(kr, selfId);
-    const newObjective = { ...emptyObjective(null, selfId), krs: [newKr] };
+    const newObjective = { ...emptyObjective(), krs: [newKr] };
     autoObjectiveKeys.current.add(newObjective.key);
     setLinkedIds((prev) => ({ ...prev, [id]: newKr.key }));
     setObjectives((prev) => {
@@ -839,7 +841,8 @@ export default function OkrComposeFullModal({
       title: o.title.trim(),
       weight: Number(o.weight) || 0,
       // 칸을 보일 때만 싣는다 — 안 보이는 경로(개인)는 종전처럼 소비 측이 정한다.
-      ...(showObjectiveOwner && o.ownerId ? { ownerId: o.ownerId } : {}),
+      // 비운 것도 null 로 싣는다 — 빼면 소비 측이 «안 바뀜»으로 읽어 비운 담당자가 살아남는다(PW-2183).
+      ...(showObjectiveOwner ? { picId: o.picId || null } : {}),
       parentOkrId: o.parentId || undefined,
       krs: o.krs.map((k) => ({
         ...(k.id ? { id: k.id } : {}),
@@ -1114,9 +1117,10 @@ export default function OkrComposeFullModal({
                         searchPlaceholder={L.ownerSearchPlaceholder}
                         searchAriaLabel={`${L.objectiveOwner} ${L.ownerSearchSuffix}`}
                         noResultLabel={L.ownerNoResult}
+                        noneLabel={L.ownerNone}
                         members={members}
-                        value={objective.ownerId}
-                        onChange={(id) => patchObjective(objective.key, { ownerId: id })}
+                        value={objective.picId}
+                        onChange={(id) => patchObjective(objective.key, { picId: id })}
                       />
                     )}
                     {parentOptions.length > 0 && (
@@ -1244,6 +1248,7 @@ export default function OkrComposeFullModal({
                             searchPlaceholder={L.ownerSearchPlaceholder}
                             searchAriaLabel={`${L.krOwner} ${L.ownerSearchSuffix}`}
                             noResultLabel={L.ownerNoResult}
+                            noneLabel={L.ownerNone}
                             members={members}
                             value={kr.ownerId}
                             onChange={(id) => patchKr(objective.key, kr.key, { ownerId: id })}
@@ -1334,6 +1339,7 @@ export default function OkrComposeFullModal({
                                 searchPlaceholder={L.ownerSearchPlaceholder}
                                 searchAriaLabel={`${L.initOwner} ${L.ownerSearchSuffix}`}
                                 noResultLabel={L.ownerNoResult}
+                                noneLabel={L.ownerNone}
                                 members={members}
                                 value={init.ownerId}
                                 onChange={(id) => patchInitiative(objective.key, kr, init.key, { ownerId: id })}

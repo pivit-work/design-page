@@ -19,7 +19,9 @@ import { useOkrLabels } from './okr-labels.jsx';
  * 32px 들여쓰기되지만 Weight/PIC 컬럼의 화면상 위치는 Objective 행과 같다
  * (컬럼이 오른쪽 끝 기준 고정폭이므로 자동으로 맞는다).
  */
+/** 담당자가 없으면(`pic` 없음) 칸을 비워 둔다 — 자리 폭은 칸(`.okr-p-col-pic`)이 지킨다 (pivit-work PW-2183 · PW-4036). */
 function Pic({ pic }) {
+  if (!pic) return null;
   return (
     <>
       <img src={pic.avatar} alt={pic.name} draggable={false} />
@@ -233,7 +235,7 @@ export default function OkrObjectiveSection({
                   </div>
                   <div className="okr-p-col-weight" />
                   <div className="okr-p-col-pic">
-                    {ci === kr.feedback.comments.length - 1 && (
+                    {ci === kr.feedback.comments.length - 1 && kr.feedback.canWrite !== false && (
                       <StatusBadge className="okr-p-chip-btn" onClick={() => onViewFeedback && onViewFeedback(kr)}>{L('board.viewAllFeedback')}</StatusBadge>
                     )}
                   </div>
