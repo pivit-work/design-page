@@ -156,6 +156,7 @@ const DEFAULT_LABELS = {
   asofOutOfRangeBody: '그 이전 조직 기록은 PALBIT 에 남아 있지 않습니다. 조직이 없었다는 뜻은 아닙니다.',
   asofGoToCoverage: '기록 시작일로 이동',
   asofEmptyFact: '이 시점에 재직 중인 구성원이 없습니다',
+  statusEmptyFact: '',
   asofFixedCopy: '증빙 고정본',
   asofCeoBadge: '대표',
   asofFixedCopyHint: '이 날짜에 고정된 값입니다',
@@ -833,6 +834,11 @@ function OrgSnapshotStatusView({
     // 주 소속 없는 재직자 수(MC8) · 기록 시작 전 날짜인가(§1 — As Of 와 같은 C1 빈 상태)
     unassignedCount = 0, noRecord = false,
   } = data;
+  const blankDay = noRecord
+    ? <EmptyState size="lg" data-testid="status-empty-c1" title={labels.asofOutOfRangeTitle} description={labels.asofOutOfRangeBody} />
+    : labels.statusEmptyFact
+      ? <EmptyState size="lg" data-testid="status-empty-c2" description={labels.statusEmptyFact} />
+      : null;
   const [rosterOpen, setRosterOpen] = useState(true);
   // 연봉은 Tier3 — 응답에 값이 있어도 '보상 표시' 를 켠 뒤에만 열이 나온다(기획 §1 토글).
   const showSalary = !!showComp && roster.some((r) => r.salary !== undefined);
@@ -942,9 +948,9 @@ function OrgSnapshotStatusView({
         </div>
 
         {activeTab === 'summary' && (
-          noRecord
+          blankDay
             // 기록 시작 전 날짜 — «조직 구조가 없다»(사실 주장)가 아니라 «기록이 없다»(C1)
-            ? <EmptyState size="lg" data-testid="status-empty-c1" title={labels.asofOutOfRangeTitle} description={labels.asofOutOfRangeBody} />
+            ? blankDay
             : orgTree.length === 0 && unassignedCount === 0
               ? <EmptyState size="lg" description={labels.noOrgStructure} />
               : (
@@ -960,8 +966,8 @@ function OrgSnapshotStatusView({
 
         {activeTab === 'employment' && (
           // 기록 시작 전 날짜 — 인원 현황 탭과 같은 C1 안내(spec §1 «C1/C2 빈 상태 문구가 이 탭에도» · PW-3129)
-          noRecord
-            ? <EmptyState size="lg" data-testid="status-empty-c1" title={labels.asofOutOfRangeTitle} description={labels.asofOutOfRangeBody} />
+          blankDay
+            ? blankDay
             : (
               <div className="admin-snap-bars" data-testid="status-employment">
                 <NoticeLines lines={[labels.employmentHeading]} />
@@ -988,8 +994,8 @@ function OrgSnapshotStatusView({
         )}
 
         {activeTab === 'jobgroup' && (
-          noRecord
-            ? <EmptyState size="lg" data-testid="status-empty-c1" title={labels.asofOutOfRangeTitle} description={labels.asofOutOfRangeBody} />
+          blankDay
+            ? blankDay
             : jobFamilies.length === 0
             ? <EmptyState size="lg" description={labels.noJobGroups} />
             : (
@@ -1013,8 +1019,8 @@ function OrgSnapshotStatusView({
         )}
 
         {activeTab === 'age' && (
-          noRecord
-            ? <EmptyState size="lg" data-testid="status-empty-c1" title={labels.asofOutOfRangeTitle} description={labels.asofOutOfRangeBody} />
+          blankDay
+            ? blankDay
             : (ageCounted == null ? ageDist.length === 0 && !ageNoBirthLabel : !ageCounted)
             ? <EmptyState size="lg" description={labels.ageNotAvailable} />
             : (
@@ -2955,13 +2961,16 @@ function AsOfSnapshotView({
                 ariaLabel={labels.asofViewLabel}
               />
             )}
-            <Checkbox
-              className="admin-snap-comp-toggle"
-              inputClassName="dp-check-input"
-              checked={!!showComp}
-              onChange={(e) => onShowCompChange?.(e.target.checked)}
-              label={labels.asofShowComp}
-            />
+            {/* 보상을 못 보는 계정이면 앱이 콜백을 안 준다 — 토글 자체를 그리지 않는다(정책 §2 · PW-4068) */}
+            {onShowCompChange && (
+              <Checkbox
+                className="admin-snap-comp-toggle"
+                inputClassName="dp-check-input"
+                checked={!!showComp}
+                onChange={(e) => onShowCompChange(e.target.checked)}
+                label={labels.asofShowComp}
+              />
+            )}
             <span className="admin-snap-querybar-label">{labels.asofPresetLabel}</span>
             {/* 시점 드롭다운 — 날짜 칸 바로 왼쪽(PW-1546). 커버리지 밖 항목은 호출부가 걸렀다(§5) */}
             <AsOfPresetSelect
@@ -3163,8 +3172,9 @@ function AsOfSnapshotView({
       </div>
       </Panel>
       {/* 표 아래 각주 — 한 묶음(정보 아이콘 + 옅은 줄 · PW-3134). partial 은 명단을 가리지 않는다 — 한 줄만 붙인다(§5-A).
-          그 날짜엔 아직 없던 열 — 열은 두고 값만 빈다(정책 E13·E18). 문장은 앱이 만든다(어느 열이 비는지는 서버가 안다). */}
-      {!isOut && !failed && (meta?.state === 'partial' || labels.asofRehireUnrecordedNote
+          그 날짜엔 아직 없던 열 — 열은 두고 값만 빈다(정책 E13·E18). 문장은 앱이 만든다(어느 열이 비는지는 서버가 안다).
+          재직 0명이면 표가 없으니 각주도 없다(정책 §3 C2 · PW-4010). */}
+      {!isOut && !failed && roster.length > 0 && (meta?.state === 'partial' || labels.asofRehireUnrecordedNote
         || (!showChart && labels.asofBlankColumnsNote) || (showChart && labels.asofChartBlankColumnsNote)) && (
         <div className="admin-snap-footnotes" data-testid="asof-footnotes">
           <InfoGlyph size={16} />
