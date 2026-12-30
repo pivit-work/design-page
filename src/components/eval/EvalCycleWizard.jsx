@@ -9612,7 +9612,7 @@ export default function EvalCycleWizard({
       applyPreset(settings);
       // 이름은 「{원래 이름} (복사)」로 — 같은 이름 사이클이 둘이면 목록에서 가를 수 없다.
       if (settings?.sourceCycleName) {
-        setName(fill(L.copiedCycleName, { name: settings.sourceCycleName }));
+        setName(fill(L.copiedCycleName, { name: displayText('evalCycleName', settings.sourceCycleName) }));
       }
       setPresetDialogOpen(false);
       setPendingPresetId(null);
@@ -10110,7 +10110,7 @@ export default function EvalCycleWizard({
               {periodDefault.heldBack && !startDate && !endDate && L.periodDefaultHeldBack && (
                 <p className="evc-field-note" data-testid="evc-wiz-period-held-back">
                   {fill(L.periodDefaultHeldBack, {
-                    name: periodDefault.heldBack.name,
+                    name: displayText('evalCycleName', periodDefault.heldBack.name),
                     date: monthDayText(periodDefault.heldBack.end),
                   })}
                 </p>
