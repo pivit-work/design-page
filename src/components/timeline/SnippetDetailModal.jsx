@@ -23,7 +23,7 @@ import { useTimelineLabels } from './timelineLabels.js';
  *                 filledCount, krs, projects }
  *               filledCount  작성 진행도 n/5 의 n (머리줄 끝에 붙는다)
  *               krs/projects [{ id, label, unresolved? }] — 연결된 KR·프로젝트 이름 줄.
- *                            unresolved 는 이름을 못 찾은 연결을 묶은 안내 줄(흐린 글자).
+ *                            unresolved 는 보는 사람이 볼 수 없는 연결 한 개의 줄(흐린 글자).
  *                            비었으면 그 줄을 그리지 않는다 (PW-1514).
  *               linkLabels   { krs, projects } — 칩 줄 위 작은 제목. 앱이 번역해 넘긴다.
  *   anchorRect  클릭한 블록의 DOMRect
@@ -56,7 +56,7 @@ export default function SnippetDetailModal({ snippet, anchorRect, onClose, onOpe
     top = Math.max(VERT_MARGIN, Math.min(top, vh - m.height - VERT_MARGIN));
 
     setPos({ left, top, opacity: 1 });
-  }, [anchorRect]);
+  }, [anchorRect, snippet]);
 
   if (!snippet) return null;
 

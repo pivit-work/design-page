@@ -2434,7 +2434,7 @@
   overflow-wrap: anywhere;
 }
 
-/* 이름을 못 찾은 연결을 묶은 안내 줄 — 빈 본문 안내와 같은 흐린 글자. */
+/* 보는 사람이 볼 수 없는 연결 한 개의 줄(«비공개») — 빈 본문 안내와 같은 흐린 글자. */
 .tl-snippet-detail-links .tl-snippet-detail-unresolved {
   color: var(--text-tertiary);
 }
