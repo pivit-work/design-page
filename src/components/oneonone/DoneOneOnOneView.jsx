@@ -1296,11 +1296,14 @@ function DoneAgendaCard({ items, L, icons, baseUrl, edit }) {
   const saving = !!edit?.saving;
   const [editOpen, setEditing] = useState(false);
   const [draft, setDraft] = useState(list);
+  // [편집]을 연 순간의 줄 — 호스트가 그 사이 다른 창에서 바뀐 줄과 합칠 때 기준으로 쓴다.
+  const [opened, setOpened] = useState(list);
   const [input, setInput] = useState('');
   const editing = editOpen && canEdit;
 
   const open = () => {
     setDraft(list.map((a) => ({ ...a })));
+    setOpened(list);
     setInput('');
     setEditing(true);
   };
@@ -1321,7 +1324,7 @@ function DoneAgendaCard({ items, L, icons, baseUrl, edit }) {
       .map((a) => ({ ...a, text: a.text.trim() }))
       .filter((a) => a.text.length > 0);
     try {
-      await edit.onSave(next);
+      await edit.onSave(next, opened);
       setEditing(false);
     } catch {
       /* 실패 문구는 edit.error 가 그린다 — 고치던 목록은 그대로 둔다. */
@@ -1845,7 +1848,7 @@ export default function DoneOneOnOneView({
    * **안 넘기면 [편집]이 없다** — 30일이 지났는지는 소비처가 판정해 거둔다. 아젠다·
    * 메모 카드는 그래도 읽기 전용으로 남는다(메모는 비었으면 안 그린다).
    *
-   * - `agendaEdit.onSave(items)` — 아젠다 전체(글 · 체크 · id 를 그대로 둔 배열)
+   * - `agendaEdit.onSave(items, opened)` — 아젠다 전체(글 · 체크 · id 를 그대로 둔 배열)와 [편집]을 연 순간의 줄
    * - `managerNotesEdit.onSave(text)` — 매니저 메모
    * - `feedbackEdit.onSave({ strengths, sbi, support })` — 매니저 피드백 본문 세 항목
    */
