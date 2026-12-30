@@ -125,6 +125,18 @@
   margin-bottom: 44px;
 }
 
+.manager-kpi-grid:has(+ .manager-kpi-note) { margin-bottom: 0; }
+
+/* 지표 카드 줄 바로 아래 설명 한 줄 — 위 8, 다음 섹션까지는 지표 줄과 같은 44 (pivit-work PW-4390) */
+.manager-kpi-note {
+  margin: var(--spacing-md) 0 calc(var(--spacing-5xl) + var(--spacing-xs));
+  font-family: var(--font-family-body);
+  font-weight: 500;
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+  color: var(--text-secondary);
+}
+
 .manager-kpi-card {
   height: 100px;
   border-radius: var(--radius-2xl);

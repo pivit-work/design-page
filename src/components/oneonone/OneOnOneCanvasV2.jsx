@@ -512,6 +512,8 @@ function BriefingBar({ briefing, icons, baseUrl, labels = DEFAULT_LABELS }) {
           </span>
         )}
       </div>
+      {/* 평균에서 뺀 점수가 있거나 평균을 비운 까닭 한 줄 (pivit-work PW-4391). 안 넘기면 지금과 같다. */}
+      {briefing.note && <p className="ono-briefing-note" data-testid="ono-briefing-note">{briefing.note}</p>}
     </div>
   );
 }
@@ -771,10 +773,20 @@ function MemberCard({ member, tone, icons, baseUrl, onAction, onCardClick, rende
           })}
         </div>
         {/* 이번 분기 개인 OKR 달성률이 낮을 때의 AI 추천 (pivit-work PW-4072 · oneonone-spec §3-4). 글자는 호스트가 준다. */}
-        {member.okrLowChip && (
-          <StatusBadge className="ono-mem-chip ono-member-okr-chip" data-testid="ono-member-okr-chip">
-            {member.okrLowChip}
-          </StatusBadge>
+        {(member.okrLowChip || member.healthLowChip) && (
+          <div className="ono-member-tags">
+            {/* 최근 헬스 점수 평균이 낮다는 사실만 적은 꼬리표 (pivit-work PW-4391 · oneonone-spec §3-4). */}
+            {member.healthLowChip && (
+              <StatusBadge className="ono-mem-chip" data-testid="ono-member-health-chip">
+                {member.healthLowChip}
+              </StatusBadge>
+            )}
+            {member.okrLowChip && (
+              <StatusBadge className="ono-mem-chip ono-member-okr-chip" data-testid="ono-member-okr-chip">
+                {member.okrLowChip}
+              </StatusBadge>
+            )}
+          </div>
         )}
       </div>
     </div>

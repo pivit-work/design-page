@@ -79,6 +79,7 @@ export default function ManagerCanvas({
   scopeNotice,
   summary,
   kpis = [],
+  kpiNote,
   /**
    * 팀 레벨 빈 상태 — 조회 범위 안 팀원이 **0명**일 때만 넘어온다
    * (`{ title, description, actionLabel?, onAction? }`). 없으면 아무것도 그리지 않는다.
@@ -262,6 +263,8 @@ export default function ManagerCanvas({
           <StatTile key={kpi.label} label={kpi.label} value={kpi.value} />
         ))}
       </section>
+      {/* 지표 값의 셈을 설명하는 한 줄 (pivit-work PW-4390). 안 넘기면 지금과 같다. */}
+      {kpiNote && <p className="manager-kpi-note" data-testid="manager-kpi-note">{kpiNote}</p>}
 
       {/* 팀 레벨 빈 상태 — KPI 그리드 바로 아래, 섹션들보다 위.
           0명의 사유는 화면에서 한 번만 말한다. */}
