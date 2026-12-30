@@ -13546,7 +13546,7 @@ export default function EvalCycleWizard({
                 </div>
               )}
               <div className="evc-summary-card">
-                <div className="evc-summary-row"><span>{L.cycleName}</span><b>{name}</b></div>
+                <div className="evc-summary-row"><span>{L.cycleName}</span><b>{displayText('evalCycleName', name)}</b></div>
                 <div className="evc-summary-row"><span>{L.period}</span><b>{startDate} ~ {endDate}</b></div>
                 <div className="evc-summary-row">
                   <span>{L.reviewTypes}</span>
