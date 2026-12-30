@@ -688,6 +688,7 @@ export default function TimelineCanvas({
     : meetingVariant === 'calendar' && openMeeting.calendarEvent
       ? calendarEventToMeeting(findLiveEvent(openMeeting.calendarEvent))
       : (meetings ?? []).find((m) => m.id === openMeeting.id) ?? openMeeting;
+  const liveOpenSnippet = openSnippet && ((snippets ?? []).find((s) => s.id === openSnippet.id) ?? openSnippet);
   const canEditOpen = liveOpenMeeting?.canEdit ?? liveOpenMeeting?.canManage;
   const canDeleteOpen = liveOpenMeeting?.canDelete ?? liveOpenMeeting?.canManage;
   // 그날 일정 전체 카드도 «지금» 목록을 그린다 — 칸이 그리는 것과 같은 거름(보기 필터)을 거친 목록
@@ -1231,7 +1232,7 @@ export default function TimelineCanvas({
       {/* Snippet detail popover — 간트 스니핏 블록 클릭 */}
       {openSnippet && (
         <SnippetDetailModal
-          snippet={openSnippet}
+          snippet={liveOpenSnippet}
           anchorRect={openSnippetAnchor}
           onClose={() => setOpenSnippet(null)}
           onOpen={onSnippetOpen}
