@@ -582,7 +582,8 @@
 .mgr-kr-trend-value { font-size: 12px; font-weight: 600; line-height: 18px; letter-spacing: -0.01em; color: var(--text-secondary); }
 .mgr-kr-trend-bar { width: 100%; border-radius: 8px; background: var(--utility-brand-400); }
 .mgr-kr-trend-col:last-child .mgr-kr-trend-bar { background: var(--utility-brand-500); }
-.mgr-kr-trend-date { font-size: 10px; font-weight: 400; line-height: 18px; letter-spacing: -0.01em; color: var(--text-secondary); }
+/* 좁은 화면(1280)의 막대 폭 74.7px 에서 「2026년 10월 30일」(76px)이 두 줄로 꺾이지 않게 — 넘는 폭은 막대 사이 8px 안이다. */
+.mgr-kr-trend-date { white-space: nowrap; font-size: 10px; font-weight: 400; line-height: 18px; letter-spacing: -0.01em; color: var(--text-secondary); }
 
 /* 팀원별 기여 — 제목 20/700 · 아래 20 · 캡션 14/600 · 아래 11 · 스택바 58(r4, 바탕 bg-secondary, 조각 사이 4) */
 .mgr-kr-contrib-head { margin-top: 40px; display: flex; flex-direction: column; gap: 11px; }

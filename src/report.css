@@ -95,9 +95,10 @@
   background: var(--colors-background-bgBrandPrimary);
 }
 
-/* 날짜 컬럼 — 두 줄 (시작일 / ~ 종료일) */
+/* 날짜 컬럼 — 두 줄 (시작일 / ~ 종료일). 가장 긴 「~ 2026년 10월 30일」(글자 123.1px + 좌우 여백 40px + 선 1px)이
+   들어가는 폭이다 — 올해가 아닌 날은 연도가 붙는다 (pivit-work PW-4387). 스니핏 목록 날짜 칸과 같은 폭. */
 .report-row-datecell {
-  width: 132px;
+  width: 166px;
   flex-shrink: 0;
   align-self: stretch;
   display: flex;

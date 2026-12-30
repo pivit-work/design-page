@@ -4,7 +4,7 @@ import ListText from './ListText.jsx';
  * SnippetListRow — 스니핏 히스토리 리스트의 한 행.
  * Figma node 16960:20345 (active/recent) / 16960:20362 (regular).
  *
- * 좌측 날짜 컬럼(128px 고정·한 줄, border-right) + 우측 요약 텍스트(truncate) + 우측 끝
+ * 좌측 날짜 컬럼(166px 고정·한 줄, border-right) + 우측 요약 텍스트(truncate) + 우측 끝
  * 타임스탬프. recent=true 행은 bg-brand-primary 그린 틴트 + 「{날짜} 수정」,
  * 그 외는 white bg(h:90) + 「{날짜} 작성」. 앱은 stampText 로 화면 언어 문구를 넘긴다
  * (pivit-work PW-3099 — 예전엔 영어 "Written :"·"Updated :" 를 박아 두어 앱이 바꿀 자리가 없었다).
@@ -12,7 +12,7 @@ import ListText from './ListText.jsx';
  * highlight 가 주어지면 요약 텍스트 안의 검색어를 brand 색으로 강조.
  *
  * Props:
- *   dateLabel   '12월31일'
+ *   dateLabel   '12월 31일 (목)' · 올해가 아니면 '2025년 12월 31일 (수)'
  *   summary     요약 텍스트
  *   timestamp   '2026.12.31'
  *   recent      true 면 그린 틴트 + 「… 수정」, false 면 white + 「… 작성」
