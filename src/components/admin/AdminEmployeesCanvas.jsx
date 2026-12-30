@@ -5733,7 +5733,9 @@ function EmployeesListView({
           : { 'data-testid': `employees-list-row-${m.id}` })}
         renderCell={(m, col) => editCell(m, col.key) ?? cell(m, col.key)}
         // 서버 모드에서 받는 중 · 못 받았을 때는 «맞는 사람 없음»이 아니다 — 위 한 줄이 말한다(PW-1137)
-        empty={pageWaiting || serverList?.failed ? '' : labels.listEmptyFiltered}
+        empty={pageWaiting || serverList?.failed ? '' : (
+          <FilteredEmpty text={labels.listEmptyFiltered} clearLabel={labels.filters.reset} onClear={resetFilters} testId="employees-list-no-match" />
+        )}
       />
       </div>
       {/* 저장 바 (PW-1333 · §3.1-G «저장 바») — 부르는 쪽이 그린다. 표 바로 아래에 붙는다. */}

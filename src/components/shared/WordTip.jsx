@@ -12,7 +12,7 @@ import { InfoGlyph } from './lineIcons.jsx';
  * 누르거나 바깥을 누르면 닫힌다. Esc 는 말풍선만 닫고, 뒤에 있는 창은 닫지 않는다.
  *
  * 한 화면에서 그 말이 처음 나오는 제목 · 칸 이름 · 열 머리 옆에 하나만 둔다.
- * 디자이너 원본에 «낱말 옆 ⓘ» 모양이 없어 평가 화면 ⓘ(`EvalHintTip`)의 크기와 색을 따른다 (design-review).
+ * 디자이너 원본에 «낱말 옆 ⓘ» 모양이 없어 평가 화면 ⓘ(`EvalHintTip`)의 크기를 따르고, 색은 읽을 수 있게 보조 글자색이다 (design-review).
  *
  * @param {string} text  말풍선 글. 비었으면 아무것도 그리지 않는다
  * @param {string} [label]  화면 읽기 이름 — 기본은 말풍선 글 그대로
