@@ -350,7 +350,7 @@ function AppCard({ card, labels, baseUrl, onConnect, onDisconnect, onReconnect, 
   const isError = status === 'error';
   const isConnecting = status === 'connecting';
   const cardBusy = card.connectPending || isConnecting;
-  const showRecords = typeof card.recordsLast7Days === 'number' && card.recordsLast7Days > 0;
+  const showRecords = typeof card.recordsLast7Days === 'number' && (card.recordsLast7Days > 0 || !!card.showZeroRecords);
   const dual = isConnected && app === 'slack' && card.tokenMode === 'dual';
   const delivery = card.slackDelivery;
 
@@ -771,7 +771,9 @@ function SettingsModal({ modal, labels, baseUrl, onClose, onSave, onDisconnect, 
       const ok = await onSave(modal.app, draft, changedKeys);
       if (ok === true) {
         setBaseline(draft);
-        setDraft(draft);
+        // 저장하는 사이 바꾼 칸은 두고, 저장된 값으로 잠긴 칸만 맞춘다.
+        const locked = (modal.fields ?? []).filter((f) => isFieldLocked(f, draft)).map((f) => [f.key, f.lockWhen.to]);
+        setDraft((p) => ({ ...p, ...Object.fromEntries(locked) }));
         setSavedFlash(true);
       }
     } finally {
