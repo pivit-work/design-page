@@ -614,7 +614,7 @@ function wrapsRoom(room) {
 function MemberCard({ member, tone, icons, baseUrl, onAction, onCardClick, renderAvatar, labels = DEFAULT_LABELS }) {
   const badge = SEVERITY_BADGE[member.severity] ?? SEVERITY_BADGE.good;
   const healthConf = HEALTH_COLORS[member.healthSeverity] ?? HEALTH_COLORS.good;
-  const healthPct = Math.max(0, Math.min(100, (parseFloat(member.healthScore) / 10) * 100));
+  const healthPct = Math.max(0, Math.min(100, ((parseFloat(member.healthScore) || 0) / 10) * 100));
 
   return (
     <div
