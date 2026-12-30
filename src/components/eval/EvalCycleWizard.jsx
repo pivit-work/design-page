@@ -9784,7 +9784,7 @@ export default function EvalCycleWizard({
   // 제목 — 여러 단계로 띄울 때만 쓴다. 단일 단계에는 제목 줄이 없다: 화면 머리가 이미
   // 「{사이클명} · 사이클 관리」를 말하고 있고, 그 아래 또 제목을 두면 층이 하나 더 있는 것으로 읽힌다.
   const wizardTitle = isManage
-              ? fill(L.manageTitle, { name: cycle.name ?? '' })
+              ? fill(L.manageTitle, { name: displayText('evalCycleName', cycle.name) ?? '' })
               : isDraftResume
                 ? fill(L.draftResumeTitle, { name: name || L.draftUntitled })
       : L.createTitle;
@@ -14335,7 +14335,7 @@ export default function EvalCycleWizard({
                   {pastCycles.map((c) => (
                     <div key={c.id} className="evc-preset-item">
                       <div className="evc-preset-item-main">
-                        <span className="evc-preset-item-name">{c.name}</span>
+                        <span className="evc-preset-item-name">{displayText('evalCycleName', c.name)}</span>
                         {c.endDate && (
                           <div className="evc-preset-item-pills">
                             <StatusBadge className="evc-meta-pill">

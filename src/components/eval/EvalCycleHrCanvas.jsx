@@ -988,6 +988,7 @@ export function ScheduleEditModal({
   initialConfirm = false,
   /** 'grid' 면 평가 시안 cycle-list--schedule-edit.html 처럼 «단계 / 시작 / 종료» 격자 표. 기본 'cards' 는 종전 카드 줄. */
   layout = 'cards',
+  displayText = (_kind, text) => text,
 }) {
   const grid = layout === 'grid';
   const rs = cycle.reviewSequence ?? { order: [], enabled: {}, schedule: {} };
@@ -1188,7 +1189,7 @@ export function ScheduleEditModal({
     <>
       <ModalShell
         title={L.editScheduleTitle}
-        description={cycle.name}
+        description={displayText('evalCycleName', cycle.name)}
         titleId="evc-schedule-modal-title"
         closeLabel={L.close}
         onClose={onCancel}
@@ -2348,7 +2349,7 @@ export default function EvalCycleHrCanvas({
   const requestHold = (cycle) => {
     setConfirmModal({
       title: L.confirmHoldTitle,
-      body: fill(L.confirmHoldBody ?? '', { name: cycle.name ?? '' }),
+      body: fill(L.confirmHoldBody ?? '', { name: displayText?.('evalCycleName', cycle.name) ?? cycle.name ?? '' }),
       confirmLabel: L.hold,
       // PW-2115 — 디자이너 회의 «종료» 확인 창처럼 멈추는 일은 빨간 버튼(MeetingEndConfirmModal).
       danger: true,
@@ -3192,6 +3193,7 @@ export default function EvalCycleHrCanvas({
           initialEdits={scheduleModalInit?.edits ?? null}
           initialConfirm={!!scheduleModalInit?.confirm}
           layout={scheduleEditLayout}
+          displayText={displayText}
           onCancel={() => {
             setScheduleModalInit(null);
             setScheduleModal(null);
