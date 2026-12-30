@@ -13,6 +13,7 @@ import {
   ManagerFeedback,
   SessionHeader,
   EmotionTone,
+  DoneAgendaSection,
   transcriptAnchor,
   useTranscriptJump,
 } from './OneOnOneMemberCanvas.jsx';
@@ -106,6 +107,8 @@ const DEFAULT_LABELS = {
   colDeadline: '마감',
   roleMember: '멤버',
   roleManager: '매니저',
+  agendaTitle: '논의 아젠다',
+  agendaEmpty: '아젠다가 없습니다',
   statusDone: '완료',
   statusPending: '진행 중',
   noActions: '액션아이템이 없습니다',
@@ -577,6 +580,7 @@ function RecordScreen({
   recordEdit,
   deadlineOf,
   recordTranslate = null,
+  agendaRowsOf,
 }) {
   const host = hostOf(session, { name: managerName });
   const actions = session.actionItems ?? [];
@@ -627,6 +631,9 @@ function RecordScreen({
       />
 
       <RecurringPatterns session={session} L={L} icons={icons} baseUrl={baseUrl} />
+
+      {/* 매니저 피드백 바로 위 (policy §6.2-E · PW-4376) */}
+      <DoneAgendaSection rows={agendaRowsOf?.(session)} L={L} icons={icons} baseUrl={baseUrl} />
 
       <ManagerFeedback
         session={session}
@@ -833,6 +840,7 @@ export default function OneOnOneMemberMeetingsCanvas({
   recordEdit,
   /** 지난 회의록 «회의록»(AI 미팅 요약)의 [번역] `{ action, notice, session }` (pivit-work PW-4033 · session §7.7.2). 없으면 종전 그대로. */
   recordTranslate = null,
+  agendaRowsOf,
   /** 액션아이템 마감 배지 `(item) => ({ label, tone })` — 액션 아이템 화면과 같은 배지 (PW-2471). 없으면 마감 칸을 그리지 않는다. */
   deadlineOf,
   /**
@@ -897,6 +905,7 @@ export default function OneOnOneMemberMeetingsCanvas({
           onBackToList={onBackToList}
           renderRecordingPlayer={renderRecordingPlayer}
           recordTranslate={recordTranslate}
+          agendaRowsOf={agendaRowsOf}
         />
       ) : screen === 'analysis' ? (
         <AnalysisScreen

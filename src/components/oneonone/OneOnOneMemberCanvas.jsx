@@ -173,6 +173,7 @@ const DEFAULT_LABELS = {
   noActions: '액션아이템이 없습니다',
   colAction: '항목', colContent: '내용', colAssignee: '담당', colStatus: '상태', colDeadline: '마감',
   roleMember: '나', roleManager: '매니저',
+  agendaTitle: '논의 아젠다', agendaEmpty: '아젠다가 없습니다',
   statusDone: '완료', statusPending: '진행 중',
   blockerHigh: '높음', blockerMedium: '보통',
   emotionTone: '대화 톤', emotionPositive: '긍정', emotionNeutral: '중립', emotionNegative: '부정',
@@ -1916,7 +1917,53 @@ function MemberCapabilityCard({ session, rowsOf, L, icons, baseUrl }) {
   );
 }
 
-function ResultScreen({ session, manager, avatar, renderAvatar, L, icons, baseUrl, formatDate, formatDuration, deadlineOf, onToggleAction, actionsLocked = false, feedbackEvidence, renderRecordingPlayer, resultNotes, capabilityRowsOf, noteTranslate = null }) {
+/**
+ * 끝난 기록의 «논의 아젠다» 줄 (PW-4376 · policy §6.2-E).
+ *
+ * 줄은 호스트가 순서대로 만들어 준다 — `by` 가 'member'(파랑) · 'manager'(초록)면 진행 화면과
+ * 같은 출처 표시를 붙이고, 없으면(AI 가 만든 줄) 표시 없이 글만 그린다. 팀원 본인 화면은
+ * `agendaRoleMember` 라벨(«나»)로 바꿔 부른다.
+ */
+export function DoneAgendaRow({ row, L, icons, baseUrl }) {
+  return (
+    <div className="ono-start-agenda-item" data-testid="ono-done-agenda-row" data-by={row.by || undefined}>
+      {row.by && (
+        <span className={`ono-start-agenda-role is-${row.by}`}>
+          {row.by === 'member' ? (L.agendaRoleMember ?? L.roleMember) : L.roleManager}
+        </span>
+      )}
+      <span className="ono-start-agenda-text">{row.text}</span>
+      {row.checked && (
+        <Icon src={icons.check} size={14} color="var(--utility-green-600)" baseUrl={baseUrl} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * 읽기 전용 «논의 아젠다» 칸 — 팀원 끝난 화면 · 두 역할의 지난 회의록 (PW-4376).
+ * `rows` 가 없으면(공개 전 팀원 화면) 칸도 안내도 그리지 않는다. 빈 배열이면 «아젠다가 없습니다» 한 줄이다.
+ */
+export function DoneAgendaSection({ rows, L, icons, baseUrl }) {
+  if (!rows) return null;
+  return (
+    <Section title={L.agendaTitle} icon={icons.agenda} icons={icons} baseUrl={baseUrl} collapsible={false}>
+      <div data-testid="ono-done-agenda">
+        {rows.length === 0 ? (
+          <p className="ono-mem-hint">{L.agendaEmpty}</p>
+        ) : (
+          <div className="ono-start-agenda-list">
+            {rows.map((row) => (
+              <DoneAgendaRow key={row.id} row={row} L={L} icons={icons} baseUrl={baseUrl} />
+            ))}
+          </div>
+        )}
+      </div>
+    </Section>
+  );
+}
+
+function ResultScreen({ session, manager, avatar, renderAvatar, L, icons, baseUrl, formatDate, formatDuration, deadlineOf, onToggleAction, actionsLocked = false, feedbackEvidence, renderRecordingPlayer, resultNotes, capabilityRowsOf, agendaRowsOf, noteTranslate = null }) {
   const myActions = session.actionItems.filter((a) => a.owner === 'member');
   const managerActions = session.actionItems.filter((a) => a.owner === 'manager');
   const doneCount = myActions.filter((a) => a.done).length;
@@ -1980,6 +2027,8 @@ function ResultScreen({ session, manager, avatar, renderAvatar, L, icons, baseUr
           />
 
           <MemberCapabilityCard session={session} rowsOf={capabilityRowsOf} L={L} icons={icons} baseUrl={baseUrl} />
+
+          <DoneAgendaSection rows={agendaRowsOf?.(session)} L={L} icons={icons} baseUrl={baseUrl} />
 
           {/* 공개된 매니저 피드백 + 근거 발췌 (PW-103) + 전문 딥링크 (PW-327) */}
           <ManagerFeedback
@@ -2053,7 +2102,7 @@ function ResultScreen({ session, manager, avatar, renderAvatar, L, icons, baseUr
  *
  * 코칭 지표(발화 비율·반복 패턴·대화 분석)는 여기 넣지 않는다 — 멤버 공개 범위 밖이다.
  */
-function HistoryDetail({ session, manager, avatar, renderAvatar, L, icons, baseUrl, formatDate, formatDuration, onBack, feedbackEvidence, renderRecordingPlayer, historyNotes, capabilityRowsOf, deadlineOf, focusActionId = null, onActionFocusDone, noteTranslate = null }) {
+function HistoryDetail({ session, manager, avatar, renderAvatar, L, icons, baseUrl, formatDate, formatDuration, onBack, feedbackEvidence, renderRecordingPlayer, historyNotes, capabilityRowsOf, agendaRowsOf, deadlineOf, focusActionId = null, onActionFocusDone, noteTranslate = null }) {
   // 지난 회차는 지금 매니저가 아니라 **그때 그 매니저**의 것이다 (PW-211).
   const host = hostOf(session, manager);
   const hostAvatar = renderAvatar
@@ -2157,6 +2206,8 @@ function HistoryDetail({ session, manager, avatar, renderAvatar, L, icons, baseU
       {/* 역량 평가 비교 — OKR 당시 스냅샷 다음, 매니저 피드백 앞 (spec §5-5 회의록 구성 · PW-2189) */}
       <MemberCapabilityCard session={session} rowsOf={capabilityRowsOf} L={L} icons={icons} baseUrl={baseUrl} />
 
+      <DoneAgendaSection rows={agendaRowsOf?.(session)} L={L} icons={icons} baseUrl={baseUrl} />
+
       {/* 지난 회의록에서도 같은 규칙으로 근거 발췌를 연다 (policy §10.2·§10.7.2) */}
       <ManagerFeedback
         session={session}
@@ -2214,7 +2265,7 @@ function HistoryDetail({ session, manager, avatar, renderAvatar, L, icons, baseU
   );
 }
 
-function HistoryScreen({ sessions, session, onCurrentOpen, manager, avatar, renderAvatar, L, icons, baseUrl, formatDate, formatDuration, healthColor, healthBg, healthBorder, feedbackEvidence, onHistorySelect, renderRecordingPlayer, historyNotes, capabilityRowsOf, openSessionId, focusActionId, onActionFocusDone, deadlineOf, historyTranslate = null }) {
+function HistoryScreen({ sessions, session, onCurrentOpen, manager, avatar, renderAvatar, L, icons, baseUrl, formatDate, formatDuration, healthColor, healthBg, healthBorder, feedbackEvidence, onHistorySelect, renderRecordingPlayer, historyNotes, capabilityRowsOf, agendaRowsOf, openSessionId, focusActionId, onActionFocusDone, deadlineOf, historyTranslate = null }) {
   const [selectedId, setSelectedId] = useState(null);
   const done = sessions.filter((s) => s.status === 'done');
   const selected = done.find((s) => s.id === selectedId);
@@ -2255,6 +2306,7 @@ function HistoryScreen({ sessions, session, onCurrentOpen, manager, avatar, rend
         renderRecordingPlayer={renderRecordingPlayer}
         historyNotes={historyNotes}
         capabilityRowsOf={capabilityRowsOf}
+        agendaRowsOf={agendaRowsOf}
         deadlineOf={deadlineOf}
         focusActionId={selected.id === openSessionId ? focusActionId : null}
         onActionFocusDone={onActionFocusDone}
@@ -2428,6 +2480,8 @@ export default function OneOnOneMemberCanvas({
    * 공개된 회차에서만 열이 선다. **안 넘기거나 빈 배열이면 카드가 없다**(종전 화면 그대로).
    */
   capabilityRowsOf,
+  // 끝난 기록 «논의 아젠다» 줄 — `(session) => [{id, text, by, checked}] | null`. null 이면 칸이 없다 (PW-4376).
+  agendaRowsOf,
   /**
    * 히스토리 탭에서 바로 펼칠 회차 id (PW-2189) — 알림의 「그 회차 회의록」 주소(`?tab=history&sessionId=`)를
    * 소비처가 넘긴다. 목록에 그 회차가 없으면 목록을 그대로 보인다. 안 넘기면 종전 그대로.
@@ -2503,6 +2557,7 @@ export default function OneOnOneMemberCanvas({
           renderRecordingPlayer={renderRecordingPlayer}
           resultNotes={resultNotes}
           capabilityRowsOf={capabilityRowsOf}
+          agendaRowsOf={agendaRowsOf}
           noteTranslate={resultTranslate}
         />
       ) : <EmptyState description={L.noResultSession} />)}
@@ -2521,6 +2576,7 @@ export default function OneOnOneMemberCanvas({
           renderRecordingPlayer={renderRecordingPlayer}
           historyNotes={historyNotes}
           capabilityRowsOf={capabilityRowsOf}
+          agendaRowsOf={agendaRowsOf}
           openSessionId={openSessionId}
           focusActionId={focusActionId}
           onActionFocusDone={onActionFocusDone}

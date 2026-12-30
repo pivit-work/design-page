@@ -17,6 +17,7 @@ import {
   EditableNotesCard,
   EditBadge,
   EditActions,
+  DoneAgendaRow,
   transcriptAnchor,
   useTranscriptJump,
 } from './OneOnOneMemberCanvas.jsx';
@@ -1283,19 +1284,20 @@ function NextMemoCard({ value, L, icons, baseUrl, memo }) {
  * [편집]이 붙고, 누르면 항목 글을 고치고 · 더하고 · 뺄 수 있다. 모양은 진행 화면의
  * 아젠다 목록(`.ono-start-agenda-*`)을 그대로 쓴다 — 새 모양을 만들지 않았다.
  *
- * 비었고 고칠 수도 없으면 카드를 그리지 않는다(이 파일의 「값이 없는 섹션」 규칙).
+ * 팀원이 적은 주제(`by: 'member'`)는 늘 읽기만 한다 — 편집을 열어도 글로 남고 `onSave` 에 싣지
+ * 않는다 (PW-4376 · policy §6.2-E). 비었으면 고칠 수 없어도 «아젠다가 없습니다» 한 줄을 둔다.
  * 저장은 [저장]을 눌러야 나간다. 빈 글 항목은 저장 전에 뺀다.
  */
 function DoneAgendaCard({ items, L, icons, baseUrl, edit }) {
-  const list = Array.isArray(items) ? items : [];
+  const all = Array.isArray(items) ? items : [];
+  const memberRows = all.filter((a) => a.by === 'member');
+  const list = all.filter((a) => a.by !== 'member');
   const canEdit = typeof edit?.onSave === 'function';
   const saving = !!edit?.saving;
   const [editOpen, setEditing] = useState(false);
   const [draft, setDraft] = useState(list);
   const [input, setInput] = useState('');
   const editing = editOpen && canEdit;
-
-  if (!canEdit && list.length === 0) return null;
 
   const open = () => {
     setDraft(list.map((a) => ({ ...a })));
@@ -1342,6 +1344,9 @@ function DoneAgendaCard({ items, L, icons, baseUrl, edit }) {
       <div data-testid="ono-done-agenda">
         {editing ? (
           <div className="ono-start-agenda-list">
+            {memberRows.map((a) => (
+              <DoneAgendaRow key={a.id} row={a} L={L} icons={icons} baseUrl={baseUrl} />
+            ))}
             {draft.map((a) => (
               <div className="ono-start-agenda-add" key={a.id}>
                 <input
@@ -1398,17 +1403,12 @@ function DoneAgendaCard({ items, L, icons, baseUrl, edit }) {
               onSave={save}
             />
           </div>
-        ) : list.length === 0 ? (
+        ) : all.length === 0 ? (
           <p className="ono-mem-hint">{L.agendaEmpty}</p>
         ) : (
           <div className="ono-start-agenda-list">
-            {list.map((a) => (
-              <div className="ono-start-agenda-item" key={a.id}>
-                <span className="ono-start-agenda-text">{a.text}</span>
-                {a.checked && (
-                  <Icon src={icons.check} size={14} color="var(--utility-green-600)" baseUrl={baseUrl} />
-                )}
-              </div>
+            {all.map((a) => (
+              <DoneAgendaRow key={a.id} row={a} L={L} icons={icons} baseUrl={baseUrl} />
             ))}
           </div>
         )}
@@ -1843,12 +1843,14 @@ export default function DoneOneOnOneView({
    * 거절하면 편집이 열린 채 남는다.
    *
    * **안 넘기면 [편집]이 없다** — 30일이 지났는지는 소비처가 판정해 거둔다. 아젠다·
-   * 메모 카드는 그래도 읽기 전용으로 남는다(비었으면 안 그린다).
+   * 메모 카드는 그래도 읽기 전용으로 남는다(메모는 비었으면 안 그린다).
    *
    * - `agendaEdit.onSave(items)` — 아젠다 전체(글 · 체크 · id 를 그대로 둔 배열)
    * - `managerNotesEdit.onSave(text)` — 매니저 메모
    * - `feedbackEdit.onSave({ strengths, sbi, support })` — 매니저 피드백 본문 세 항목
    */
+  // 팀원이 적은 주제까지 합친 줄 (PW-4376). 안 넘기면 `session.agendaItems` 만 그린다.
+  agendaRows,
   agendaEdit,
   managerNotesEdit,
   feedbackEdit,
@@ -2026,7 +2028,7 @@ export default function DoneOneOnOneView({
       {/* 아젠다·매니저 메모 — 끝난 뒤 30일 동안 고친다 (PW-1046). 예전엔 [미팅 완료]
           순간 이 두 칸이 사라져, 서버는 30일까지 받는데 고칠 자리가 없었다. */}
       <DoneAgendaCard
-        items={session.agendaItems}
+        items={agendaRows ?? session.agendaItems}
         L={L}
         icons={I}
         baseUrl={baseUrl}
