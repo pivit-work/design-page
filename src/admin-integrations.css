@@ -172,6 +172,8 @@
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
+/* 잠긴 칸 — 공용 입력칸(form-field.css .dp-input:disabled) 값 그대로 (pivit-work PW-4410) */
+.intg-select:disabled { cursor: default; color: var(--text-tertiary); }
 .intg-select:focus { border-color: var(--text-brand-tertiary); box-shadow: 0 0 0 3px var(--utility-brand-50); }
 
 /* 켜기/끄기 스위치는 공용 `Switch`(src/switch.css)로 옮겼다 (PW-1010) */
