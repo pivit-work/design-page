@@ -55,6 +55,7 @@ const DEFAULT_ICONS = {
   topics: '/icons-solid/message-chat-circle.svg',
   decisions: '/icons-solid/check-circle.svg',
   agenda: '/icons-solid/list.svg',
+  check: '/icons-solid/check-circle.svg',
   next: '/icons-solid/calendar.svg',
   actions: '/icons-solid/check-square.svg',
   feedback: '/icons-solid/message-heart-circle.svg',

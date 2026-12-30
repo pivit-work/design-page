@@ -2730,6 +2730,9 @@ button.ono-add-modal-input { cursor: pointer; }
   display: flex;
   gap: 4px;
 }
+.ono-start-agenda-add > .ono-start-agenda-x {
+  align-self: center;
+}
 .ono-start-agenda-add input {
   flex: 1;
   min-width: 0;
