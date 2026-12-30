@@ -7746,7 +7746,7 @@ function EmployeesEditPanel({
      (pivit-work PW-3327 · 구성원 상세 정책서 §8 E20). 문구는 소비자가 넘긴다(`labels.panel.leaveFutureHint` · `{date}`). 퇴사 취소는 아니다.
      휴직 예정이 이미 걸린 재직자(`leaveLive`) · 계정을 끈 사람은 서버가 예약하지 않고 지금 저장한다(정하지 않은 자리 ⓐ · `isEmployedMember`) — 안내를 붙이지 않는다. */
   const leaveFutureStart = becomingLeave && member.employmentStatus !== 'terminated' && member.isActive !== false && !leaveLive
-    && ymdOf(identityDraft?.leaveStartDate) > (ymdOf(member?.appointmentToday) || todayYmd)
+    && ymdOf(identityDraft?.leaveStartDate) > (ymdOf(member?.leaveToday) || todayYmd)
     ? ymdOf(identityDraft?.leaveStartDate)
     : null;
   /* 휴직 사유 (pivit-work PW-2520 · §3.2.1) — 휴직 날짜 칸과 같은 자리·같은 경로다. 휴가 메뉴가 켜진 회사는 필수라
