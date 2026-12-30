@@ -277,11 +277,12 @@ function KvRow({ label, value, tone, testId, children }) {
   );
 }
 
-function SelectInput({ value, options, onChange, ariaLabel }) {
+function SelectInput({ value, options, onChange, ariaLabel, disabled }) {
   return (
     <Select
       className="intg-select"
       value={value}
+      disabled={disabled}
       aria-label={ariaLabel}
       onChange={(e) => onChange(e.target.value)}
     >
@@ -355,7 +356,10 @@ function AppCard({ card, labels, baseUrl, onConnect, onDisconnect, onReconnect, 
 
   // 정보 칸 — 한 칸 안 «이름 왼쪽 · 값 오른쪽» 줄(PW-3126 · 리소스 팀 현황 사람 카드 칸). 글은 그대로, «:» 만 뺀다.
   const kvRows = [];
-  if (isConnected) {
+  // 호스트가 «수집하지 않는 연결»이라고 알리면 수집 건수 · 마지막 동기화 자리에 그 글 한 줄만 둔다 (pivit-work PW-4410 · §2-3).
+  if (isConnected && card.collectionOffLabel) {
+    kvRows.push(<KvRow key="sync" label={card.collectionOffLabel} testId={`intg-collection-off-${app}`} />);
+  } else if (isConnected) {
     kvRows.push(
       <KvRow
         key="sync"
@@ -524,15 +528,17 @@ function AppCard({ card, labels, baseUrl, onConnect, onDisconnect, onReconnect, 
             <Button variant="secondary" size="sm" className="intg-btn" onClick={() => onOpenSettings(app)}>
               {labels.actions.settings}
             </Button>
-            <Button
-              variant="secondary"
-              size="sm"
-              className="intg-btn"
-              onClick={() => onTriggerSync(app)}
-              disabled={card.syncInProgress}
-            >
-              {card.syncInProgress ? labels.sync.collectingShort : labels.sync.collect}
-            </Button>
+            {!card.collectionOffLabel && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="intg-btn"
+                onClick={() => onTriggerSync(app)}
+                disabled={card.syncInProgress}
+              >
+                {card.syncInProgress ? labels.sync.collectingShort : labels.sync.collect}
+              </Button>
+            )}
             <Button variant="danger-ghost" size="sm" className="intg-btn" onClick={() => onDisconnect(app)}>
               {labels.actions.disconnect}
             </Button>
@@ -580,6 +586,17 @@ function isToggleLocked(field, draft) {
   if (!field.requires) return false;
   const cur = draft[field.requires.key];
   return Array.isArray(cur) && cur.length > 0 && !cur.includes(field.requires.value);
+}
+
+/** `showWhen` · `hideWhen` — 다른 칸의 지금 값에 따라 이 칸을 보이거나 숨긴다. */
+function isFieldHidden(field, draft) {
+  if (field.showWhen && draft[field.showWhen.key] !== field.showWhen.value) return true;
+  return !!field.hideWhen && draft[field.hideWhen.key] === field.hideWhen.value;
+}
+
+/** `lockWhen: { key, value, to }` — 다른 칸이 그 값인 동안 이 칸은 `to` 로 잠긴다 (pivit-work PW-4410 «수집 안 함 (알림만)» ↔ DM 수집). */
+function isFieldLocked(field, draft) {
+  return !!field.lockWhen && draft[field.lockWhen.key] === field.lockWhen.value;
 }
 
 function SettingRow({ label, hint, group, testId, children }) {
@@ -692,7 +709,9 @@ const SAVED_FLASH_MS = 2000;
  * 설정 창 — 처음 값으로 채우고, 값을 바꾼 뒤에만 [저장]이 눌린다(기획 §6). 버튼 줄은
  * [연결 해제] · [취소] · [저장](기획 §2-4).
  *
- * - `onSave(app, draft)` 가 `true` 로 끝나면 창을 닫지 않고 [저장] 자리에 「✓ 저장됨」을 2초 보인 뒤
+ * - `onSave(app, draft, changedKeys)` — `changedKeys` 는 창을 연 뒤(또는 마지막 저장 뒤) 바뀐 칸 이름. 앱이 바꾼 칸만
+ *   보내 다른 관리자가 그사이 저장한 값을 되돌리지 않게 한다 (pivit-work PW-4410).
+ * - `onSave` 가 `true` 로 끝나면 창을 닫지 않고 [저장] 자리에 「✓ 저장됨」을 2초 보인 뒤
  *   지금 값을 새 처음 값으로 삼는다. 다른 값(또는 undefined)이면 아무것도 하지 않는다 — 창을 닫는 것은 앱 몫이다.
  * - 체크 묶음 칸에 `minSelected` 가 있으면 그보다 적게 끌 수 없다. 막힐 때 `onMinSelectedBlocked(app, field)` 를
  *   불러 앱이 안내를 띄운다(기획 §11 「최소 1개 이상의 권한이 필요해요」).
@@ -713,12 +732,17 @@ function SettingsModal({ modal, labels, baseUrl, onClose, onSave, onDisconnect, 
     const id = setTimeout(() => setSavedFlash(false), SAVED_FLASH_MS);
     return () => clearTimeout(id);
   }, [savedFlash]);
-  const setField = (k, v) => setDraft((p) => ({ ...p, [k]: v }));
+  const setField = (k, v) => setDraft((p) => {
+    const out = { ...p, [k]: v };
+    for (const f of modal.fields ?? []) if (isFieldLocked(f, out)) out[f.key] = f.lockWhen.to;
+    return out;
+  });
 
-  // 저장하지 않는 칸(글자 링크)은 비교에서 뺀다.
-  const dirty = (modal.fields ?? []).some(
-    (f) => f.kind !== 'link' && !sameFieldValue(draft[f.key], baseline[f.key]),
-  );
+  // 저장하지 않는 칸(글자 링크 · 안내 줄)은 비교에서 뺀다.
+  const changedKeys = (modal.fields ?? [])
+    .filter((f) => f.kind !== 'link' && f.kind !== 'note' && !sameFieldValue(draft[f.key], baseline[f.key]))
+    .map((f) => f.key);
+  const dirty = changedKeys.length > 0;
 
   const toggleInGroup = (field, optionValue) => {
     const k = field.key;
@@ -745,7 +769,7 @@ function SettingsModal({ modal, labels, baseUrl, onClose, onSave, onDisconnect, 
     if (!dirty || saving || blocked) return;
     setSaving(true);
     try {
-      const ok = await onSave(modal.app, draft);
+      const ok = await onSave(modal.app, draft, changedKeys);
       if (ok === true) {
         setBaseline(draft);
         setSavedFlash(true);
@@ -820,7 +844,15 @@ function SettingsModal({ modal, labels, baseUrl, onClose, onSave, onDisconnect, 
       {(modal.fields ?? []).map((field) => {
         // `showWhen` 이 맞지 않는 칸은 숨긴다. draft 에는 남아 저장할 때 같이 나간다 — 범위를 「전체」로 바꿔도
         // 골라 둔 목록은 지워지지 않는다 (PW-1770).
-        if (field.showWhen && draft[field.showWhen.key] !== field.showWhen.value) return null;
+        if (isFieldHidden(field, draft)) return null;
+        // 칸 이름 없는 안내 줄 — 숨긴 칸 자리에 까닭을 적는다 (pivit-work PW-4410).
+        if (field.kind === 'note') {
+          return (
+            <div key={field.key} data-testid={`intg-setting-note-${field.key}`}>
+              <NoticeLines lines={sentences(field.text)} />
+            </div>
+          );
+        }
         if (field.kind === 'sourceList') {
           return (
             <AdminIntegrationsSourceList
@@ -852,6 +884,7 @@ function SettingsModal({ modal, labels, baseUrl, onClose, onSave, onDisconnect, 
               options={field.options ?? []}
               onChange={(v) => setField(field.key, v)}
               ariaLabel={field.label}
+              disabled={isFieldLocked(field, draft)}
             />
           )}
           {field.kind === 'checkboxGroup' && (
@@ -1729,7 +1762,8 @@ export default function AdminIntegrationsCanvas({
 
           {!readOnly && settingsModal && (
             <SettingsModal
-              key={settingsModal.app}
+              // 저장 답이 화면 값과 다르면(그사이 다른 관리자가 바꿈) 앱이 `revision` 을 올려 서버 값으로 다시 연다 (pivit-work PW-4410)
+              key={`${settingsModal.app}:${settingsModal.revision ?? 0}`}
               modal={settingsModal}
               labels={labels}
               baseUrl={baseUrl}
