@@ -9786,7 +9786,7 @@ export default function EvalCycleWizard({
   const wizardTitle = isManage
               ? fill(L.manageTitle, { name: displayText('evalCycleName', cycle.name) ?? '' })
               : isDraftResume
-                ? fill(L.draftResumeTitle, { name: name || L.draftUntitled })
+                ? fill(L.draftResumeTitle, { name: displayText('evalCycleName', name) || L.draftUntitled })
       : L.createTitle;
   /* PW-2683 — 이어서 작성 제목(«{name} · 이어서 작성»)은 이름 뒤 «이어서 작성» 을 초록 딱지로 뗀다.
      문구는 그대로 쓰고, 틀이 «{{name}} · 꼬리» 모양이 아니면 종전처럼 한 줄 글로 둔다. */
@@ -9796,7 +9796,7 @@ export default function EvalCycleWizard({
     if (post === undefined || pre.trim()) return null;
     const tag = post.replace(/^\s*·\s*/, '').trim();
     if (!tag) return null;
-    return { name: name || L.draftUntitled, tag };
+    return { name: displayText('evalCycleName', name) || L.draftUntitled, tag };
   })();
 
   /**
