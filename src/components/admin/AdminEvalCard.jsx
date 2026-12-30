@@ -2,6 +2,7 @@ import Card from './Card.jsx';
 import SectionLabel from './SectionLabel.jsx';
 import LinkButton from './LinkButton.jsx';
 import Button from '../shared/Button.jsx';
+import { NoteText } from '../shared/SharedText.jsx';
 
 function pct(done, total) {
   return total ? Math.round((done / total) * 100) : 0;
@@ -14,8 +15,9 @@ function pct(done, total) {
  * labels: { sectionTitle, manageEval, cardHeading, inProgressBadge,
  *           selfReviewDone, managerReviewDone, sendReminder, emptyEval }
  * onSendReminder 가 없으면 리마인더 버튼을 세우지 않는다(보기만 하는 사람 — 대표 보기 등).
+ * notice 는 리마인더를 보내지 않은 까닭 한 줄 — 버튼 바로 아래(pivit-work PW-4374). 안 주면 지금 모양 그대로.
  */
-export default function AdminEvalCard({ evalCard, labels, onManageEval, onSendReminder }) {
+export default function AdminEvalCard({ evalCard, labels, onManageEval, onSendReminder, notice = null }) {
   return (
     <Card>
       <div className="admin-section-header">
@@ -52,6 +54,9 @@ export default function AdminEvalCard({ evalCard, labels, onManageEval, onSendRe
             <Button className="admin-eval-reminder-button" onClick={onSendReminder}>
               {labels.sendReminder}
             </Button>
+          )}
+          {onSendReminder && notice && (
+            <NoteText tone="read" className="admin-eval-notice" role="status" data-testid="admin-eval-notice">{notice}</NoteText>
           )}
         </>
       ) : (

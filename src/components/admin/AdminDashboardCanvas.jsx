@@ -95,6 +95,8 @@ export default function AdminDashboardCanvas({
   stats = [],              // [{ label, value, sub }]
   teamRows = [],
   evalCard = null,
+  /* pivit-work PW-4374 — 리마인더를 보내지 않은 까닭 한 줄(평가 카드 버튼 바로 아래). 안 주면 지금 모양 그대로. */
+  evalNotice = null,
   integrations = [],
   activityLog = [],
   /* pivit-work PW-3801 — 활동 기록을 못 불러왔을 때 칸 맨 위에 그릴 호스트 안내(«불러오지 못했습니다.» + [다시 시도]).
@@ -271,6 +273,7 @@ export default function AdminDashboardCanvas({
             }}
             onManageEval={onManageEval}
             onSendReminder={onSendReminder}
+            notice={evalNotice}
           />
 
           {showIntegrations && (

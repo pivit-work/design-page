@@ -434,6 +434,8 @@
 .admin-eval-reminder-button:hover {
   background: var(--colors-background-bgErrorSecondary, #fee4e2);
 }
+/* 리마인더를 보내지 않은 까닭 한 줄 — 글씨는 공용 NoteText, 버튼과의 사이만 (pivit-work PW-4374) */
+.dp-note-text.admin-eval-notice { margin-top: var(--spacing-md); }
 .admin-eval-empty {
   font-family: var(--font-family-body);
   font-size: var(--font-size-text-xs, 12px);
