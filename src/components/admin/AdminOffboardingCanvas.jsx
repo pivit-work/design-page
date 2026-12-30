@@ -588,7 +588,8 @@ export default function AdminOffboardingCanvas({
   const sep = labels.listSeparator;
 
   const [type, setType] = useState(OFFBOARDING_TYPE_IDS[0]);
-  const [resignationDate, setResignationDate] = useState(member.resignedAt || today);
+  // 퇴사일이 비고 마지막 출근일만 있으면 그날 — 오늘로 채우면 앞날인 마지막 출근일이 퇴사일보다 늦어 열자마자 오류다(정책 §5 «퇴사일» · E125 · pivit-work PW-2982)
+  const [resignationDate, setResignationDate] = useState(member.resignedAt || member.lastWorkingDate || today);
   const [lastDay, setLastDay] = useState(member.lastWorkingDate || member.resignedAt || today);
   // 마지막 출근일의 기본은 «퇴사일과 같은 값»이다(정책 §5 표). 그래서 퇴사일을 바꾸면 따라간다 —
   // 오늘로 미리 채운 채 앞날 퇴사를 예약하면 목록이 「퇴직 예정 D-0」→「출근 종료」로 보였다(PW-1169).
