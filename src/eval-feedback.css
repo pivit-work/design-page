@@ -74,6 +74,11 @@
   color: var(--text-primary);
   white-space: nowrap;
 }
+.evfb-panel-head:has(> .evfb-panel-tools):not(:has(> .evfb-panel-meta)) > .evfb-panel-title {
+  min-width: 0;
+  white-space: normal;
+  word-break: keep-all;
+}
 .evfb-panel-meta {
   font-size: var(--font-size-text-xs);
   line-height: var(--line-height-text-xs);
@@ -85,6 +90,7 @@
 }
 .evfb-panel-tools {
   display: flex;
+  flex: none;
   align-items: center;
   gap: var(--spacing-md);
   margin-left: auto;
