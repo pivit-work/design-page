@@ -53,7 +53,7 @@ const DEFAULT_SNIPPET_CANVAS_LABELS = {
   avgHealth: '평균 헬스',
   avgWrite: '평균 작성',
   clearSearch: '검색 지우기',
-  emptyPeriod: '이 기간에 작성한 스니핏이 없습니다',
+  emptyPeriod: '해당 조건에 맞는 스니핏이 없습니다.',
   showAllPeriod: '전체 기간 보기',
   noResult: (q) => `"${q}"에 대한 검색 결과가 없습니다.`,
   emptyTitleOther: '아직 작성된 스니핏이 없습니다',
