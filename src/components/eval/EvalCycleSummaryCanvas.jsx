@@ -5977,7 +5977,7 @@ export default function EvalCycleSummaryCanvas({
 
               {/* Block 3 — 캘리브레이션 전후 등급 변화 */}
               <section className="evc-card evs-ov-card" data-testid="evs-lp-calib">
-                <h3 className="evc-card-name">{L.lpCalibTitle}</h3>
+                <h3 className="evc-card-name">{L.lpCalibTitle}<WordTip text={L.calibrationHelp} label={L.calibrationHelpLabel} testId="word-help-calibration" /></h3>
                 {leaderPatterns.every((p) => calibAdjustedOf(p) === 0) ? (
                   <p className="evs-ov-search-empty" data-testid="evs-lp-calib-empty">{L.lpCalibEmpty}</p>
                 ) : (
@@ -6730,7 +6730,7 @@ export default function EvalCycleSummaryCanvas({
 
                   {/* D. 캘리브레이션 */}
                   <section className="evc-card evs-re-sec">
-                    <h3 className="evc-card-name">{L.reCalibTitle}</h3>
+                    <h3 className="evc-card-name">{L.reCalibTitle}<WordTip text={L.calibrationHelp} label={L.calibrationHelpLabel} testId="word-help-calibration" /></h3>
                     {memberDetail.calibration?.finalGradeLabel ? (
                       <>
                         <div className="evs-re-calib-final">

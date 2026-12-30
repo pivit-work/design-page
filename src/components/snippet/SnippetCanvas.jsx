@@ -10,6 +10,9 @@ import Switch from '../shared/Switch.jsx';
 import { matchesQuery } from './snippetSearch.js';
 import { formatToolbarDate } from '../timeline/timelineLabels.js';
 import EmptyPaper from '../shared/EmptyPaper.jsx';
+import FilteredEmpty from '../shared/FilteredEmpty.jsx';
+import LoadingState from '../shared/LoadingState.jsx';
+import Spinner from '../shared/Spinner.jsx';
 
 /**
  * SnippetCanvas — "스니핏" (스니핏 히스토리) 페이지 Pure 컴포넌트.
@@ -49,6 +52,7 @@ const DEFAULT_SNIPPET_CANVAS_LABELS = {
   recordCountValue: (n) => `${n}개`,
   avgHealth: '평균 헬스',
   avgWrite: '평균 작성',
+  clearSearch: '검색 지우기',
   noResult: (q) => `"${q}"에 대한 검색 결과가 없습니다.`,
   emptyTitleOther: '아직 작성된 스니핏이 없습니다',
   emptyTitle: '아직 작성한 스니핏이 없습니다',
@@ -142,6 +146,8 @@ export default function SnippetCanvas({
   onMore,
   // 검색어가 바뀔 때 호스트에 알린다 (PW-1941) — 앞 몇 건만 받은 호스트가 검색 전에 나머지를 받게.
   onSearchChange,
+  // 'loading' · 'failed' 이면 0건이어도 빈 화면 글을 그리지 않는다 (공통 글 정책서 §4 · pivit-work PW-4387)
+  listState = 'ready',
   // true 면 호스트가 검색어로 찾아 온 행을 그대로 그린다 (pivit-work PW-2445) — 서버가 본문까지 찾아 온 행을
   // 여기서 요약·날짜·태그로 다시 걸러 지우지 않게. 검색 중에도 [더 보기]를 그린다.
   searchOnHost = false,
@@ -308,10 +314,21 @@ export default function SnippetCanvas({
         </div>
 
         {/* 본문 — 빈 상태 / 검색 결과 없음 / 스니핏 리스트 */}
-        {isEmpty ? (
+        {isEmpty && listState !== 'ready' ? (
+          listState === 'loading' && <LoadingState size="inline" data-testid="snippet-list-loading"><Spinner /></LoadingState>
+        ) : isEmpty ? (
           hasSearch ? (
             <div className="snippet-noresult">
-              {L.noResult(searchQuery.trim())}
+              <FilteredEmpty
+                text={L.noResult(searchQuery.trim())}
+                by="search"
+                clearLabel={L.clearSearch}
+                onClear={() => {
+                  setSearchQuery('');
+                  onSearchChange?.('');
+                }}
+                testId="snippet-no-match"
+              />
             </div>
           ) : (
             <div className="snippet-empty">

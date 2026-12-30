@@ -2452,6 +2452,7 @@ function CommitteeCard({
           {committeeName.trim() ||
             fill(L.wizardCalibCardUntitled ?? '캘리브레이션 {{n}}', { n: index + 1 })}
         </span>
+        {index === 0 && !page && <WordTip text={L.calibrationHelp} label={L.calibrationHelpLabel} testId="word-help-calibration" />}
         {/* PW-2683 — 빨간 테두리만으로는 어느 카드가 막는지 글로 읽히지 않는다. 머리 오른쪽 주황 딱지. */}
         {!complete && (
           <StatusBadge

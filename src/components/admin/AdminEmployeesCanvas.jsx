@@ -76,6 +76,7 @@ import { NoteText } from '../shared/SharedText.jsx';
 import { resolveKoreanParticles } from '../shared/koreanParticle.js';
 import { won, seatNum } from '../shared/money.js';
 import { highestFirst, pickOrder } from '../shared/hierarchyPickOrder.js';
+import EmptyState from '../shared/EmptyState.jsx';
 import FilteredEmpty from '../shared/FilteredEmpty.jsx';
 import { dayInText } from '../shared/displayDay.js';
 
@@ -809,6 +810,7 @@ const DEFAULT_LABELS = {
     leaderReserved: '{team} 조직장 예약', leaderReplacing: '교체 예정 · ‘{name}’님',
     statusPending: '대기중', statusAccepted: '수락됨', statusExpired: '만료됨',
     empty: '해당 상태의 초대가 없습니다.',
+    emptyAll: '아직 보낸 초대가 없습니다',
     linkType: '링크',
   },
   // 소속 트리 팝업(OrgTreePicker) — 미배정 탭·소속 셀이 같은 라벨을 쓴다(PW-112).
@@ -1945,8 +1947,16 @@ function InvitesTab({
         </div>
 
         {filtered.length === 0 ? (
-          filter === 'all' || invites.length === 0 ? (
-            <div className="admin-emp-unassigned-empty">{labels.invites.empty}</div>
+          invites.length === 0 ? (
+            <EmptyState
+              description={labels.invites.emptyAll}
+              data-testid="employees-invites-empty"
+              actions={canEdit && !inviteBlockedReason ? (
+                <Button variant="secondary" size="sm" onClick={onOpenInvite} data-testid="employees-invites-empty-new">
+                  {labels.invites.newInvite}
+                </Button>
+              ) : undefined}
+            />
           ) : (
             <FilteredEmpty text={labels.invites.emptyFiltered} clearLabel={labels.invites.clearFilters} onClear={() => setFilter('all')} testId="employees-invites-no-match" />
           )
