@@ -23,21 +23,35 @@ export function CustomReportLayout({ forms, panel, children }) {
   );
 }
 
-/** 골라 여는 카드 줄 — 내 양식 · 만든 리포트. items [{ key, name, note, selected, onClick }] */
+/**
+ * 골라 여는 카드 줄 — 내 양식 · 만든 리포트. items [{ key, name, note, selected, onClick, tools? }]
+ * `tools`(그 줄의 버튼 · 되묻기)가 있는 목록은 카드를 한 줄에 하나씩 펴고 오른쪽 끝에 놓는다 (pivit-work PW-4286).
+ */
 export function ReportPickCards({ label, items }) {
+  const asRows = items.some((x) => x.tools);
+  const card = (x) => (
+    <Button
+      key={x.key}
+      className={`mgr-custom-card${x.selected ? ' is-selected' : ''}`}
+      aria-pressed={x.selected}
+      onClick={x.onClick}
+    >
+      <span className="mgr-custom-card-name">{x.name}</span>
+      <span className="mgr-custom-card-note">{x.note}</span>
+    </Button>
+  );
   return (
-    <div className="mgr-custom-cards" role="group" aria-label={label}>
-      {items.map((x) => (
-        <Button
-          key={x.key}
-          className={`mgr-custom-card${x.selected ? ' is-selected' : ''}`}
-          aria-pressed={x.selected}
-          onClick={x.onClick}
-        >
-          <span className="mgr-custom-card-name">{x.name}</span>
-          <span className="mgr-custom-card-note">{x.note}</span>
-        </Button>
-      ))}
+    <div className={`mgr-custom-cards${asRows ? ' is-rows' : ''}`} role="group" aria-label={label}>
+      {items.map((x) =>
+        asRows ? (
+          <div key={x.key} className={`mgr-custom-card-row${x.selected ? ' is-selected' : ''}`}>
+            {card(x)}
+            {x.tools}
+          </div>
+        ) : (
+          card(x)
+        ),
+      )}
     </div>
   );
 }
