@@ -53,6 +53,8 @@ const DEFAULT_SNIPPET_CANVAS_LABELS = {
   avgHealth: '평균 헬스',
   avgWrite: '평균 작성',
   clearSearch: '검색 지우기',
+  emptyPeriod: '이 기간에 작성한 스니핏이 없습니다',
+  showAllPeriod: '전체 기간 보기',
   noResult: (q) => `"${q}"에 대한 검색 결과가 없습니다.`,
   emptyTitleOther: '아직 작성된 스니핏이 없습니다',
   emptyTitle: '아직 작성한 스니핏이 없습니다',
@@ -148,6 +150,8 @@ export default function SnippetCanvas({
   onSearchChange,
   // 'loading' · 'failed' 이면 0건이어도 빈 화면 글을 그리지 않는다 (공통 글 정책서 §4 · pivit-work PW-4387)
   listState = 'ready',
+  // 다른 기간에는 쓴 스니핏이 있다 — 0건이면 «아직 없습니다»가 아니라 기간을 푸는 단추를 보인다
+  hasOtherPeriod = false,
   // true 면 호스트가 검색어로 찾아 온 행을 그대로 그린다 (pivit-work PW-2445) — 서버가 본문까지 찾아 온 행을
   // 여기서 요약·날짜·태그로 다시 걸러 지우지 않게. 검색 중에도 [더 보기]를 그린다.
   searchOnHost = false,
@@ -328,6 +332,15 @@ export default function SnippetCanvas({
                   onSearchChange?.('');
                 }}
                 testId="snippet-no-match"
+              />
+            </div>
+          ) : hasOtherPeriod ? (
+            <div className="snippet-noresult">
+              <FilteredEmpty
+                text={L.emptyPeriod}
+                clearLabel={L.showAllPeriod}
+                onClear={() => onPeriodTabChange?.('all')}
+                testId="snippet-empty-period"
               />
             </div>
           ) : (
