@@ -39,6 +39,7 @@ const deskN = (f) => f.deskCount ?? f.desks.length;
  *   · loose = 그림에 자리가 없는 그 층 사람(자유석이면 deskName 없음 · 배치도에 없는 책상이면 그 이름)
  * @param {Array<{building: string, floor: string, people: Array<{id: string, deskName?: string|null, free?: boolean}>}>} [props.plain]  그림이 없는 층(org)
  * @param {(id: string) => object|null} [props.personOf]  `{ id, name, initials, title, unit, unitPath, group, tone, top, topTone, badges: [{label, tone: 'ceo'|'top'|'tl'}], lead, squads }`
+ *   · nameless = 개인정보가 지워져 `name` 이 대신 보이는 글자(«퇴사한 구성원»)다 — 책상 찾기에 이름으로 걸리지 않는다(회사 자산 정책 E-11)
  * @param {Array<{key: string, name: string, tone: number|null}>} [props.groups]  소속 조직(층 보기 범례)
  * @param {Array<{key: string, name: string, tone: number|null}>} [props.tops]  최상위 조직(건물 보기 범례)
  * @param {(deskId: string) => {count: number, resigned: boolean}|null} [props.assetsOf]  (assets 만)
@@ -135,7 +136,8 @@ export default function OfficeSpace({
   const norm = (s) => String(s || '').trim().toLowerCase();
   const hitP = (x) => !norm(q) || [x.p.name, x.p.unit, x.p.unitPath, x.p.title, x.deskName].some((s) => norm(s).includes(norm(q)));
   const noZero = (s) => norm(s).replace(/(^|\D)0+(?=\d)/g, '$1');
-  const hitD = (d) => !norm(q) || [d.name, d.seatId && personOf(d.seatId) && personOf(d.seatId).name].some((s) => norm(s).includes(norm(q)))
+  const findName = (p) => (p && !p.nameless ? p.name : null);
+  const hitD = (d) => !norm(q) || [d.name, d.seatId && findName(personOf(d.seatId))].some((s) => norm(s).includes(norm(q)))
     || (!!d.deskNo && noZero(d.deskNo).includes(noZero(q)));
   const keyOf = (p) => (bldgView ? p.top || p.group : p.group);
   const baseTone = (p) => (bldgView ? (p.topTone !== undefined ? p.topTone : p.tone) : p.tone);
