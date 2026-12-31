@@ -502,10 +502,12 @@ export default function StartOneOnOneView({
   // 독립시킨다 — 한 섹션 생성해도 다른 섹션이 보라색으로 변하지 않게.
   // 빈 글도 «받은 초안»이다 — 근거가 없어 AI 가 비운 칸도 [재생성]·검토 안내가 붙는다(역량 칸이 근거 없는
   // 줄을 비운 채 초안 상태로 두는 것과 같다 · policy §4.1.5 PW-3065 · §7.5.2 «성공 = 결과 + 재생성» · PW-3064).
+  // 만드는 동안 직접 써서 초안을 넣지 않은 칸은 AI 초안이 아니다(pivit-work PW-4443).
+  const [keptOwn, setKeptOwn] = useState({});
   const aiGenerated = {
-    strengths: aiDrafts?.strengths != null,
-    sbi: aiDrafts?.sbi != null,
-    support: aiDrafts?.support != null,
+    strengths: aiDrafts?.strengths != null && !keptOwn.strengths,
+    sbi: aiDrafts?.sbi != null && !keptOwn.sbi,
+    support: aiDrafts?.support != null && !keptOwn.support,
     caps: !!aiDrafts?.capabilities,
   };
   const anyAiGenerated =
@@ -573,6 +575,9 @@ export default function StartOneOnOneView({
   // 🔴 덮어쓰는 것은 «이번에 새로 온 칸»만이다 (PW-2442). 부분 생성은 소비처가 앞서 받은 초안까지 누적 머지해
   // 주므로, 묶음 전체를 다시 채우면 매니저가 앞 초안을 고친 글·역량 점수가 다른 칸 [AI 초안] 한 번에 되돌아갔다.
   // 새로 왔는지는 칸 값이 바뀌었거나 그 칸의 초안 회차(`aiDraftRevisions`)가 올랐는가로 본다 — 재생성이 같은 글을 내도 다시 채운다.
+  // 만드는 동안 직접 고친 칸도 덮지 않는다 — [AI 초안]을 누른 때의 값과 지금 값을 대 본다(pivit-work PW-4443).
+  const [atClick, setAtClick] = useState(null);
+  const typedSince = (key, now) => !!atClick && !!now.trim() && now !== atClick[key];
   const [prevAiDrafts, setPrevAiDrafts] = useState(undefined);
   if (prevAiDrafts === undefined || prevAiDrafts.drafts !== aiDrafts) {
     const before = prevAiDrafts?.drafts ?? null;
@@ -581,11 +586,25 @@ export default function StartOneOnOneView({
       before?.[field] !== aiDrafts?.[field] || beforeRev[key] !== aiDraftRevisions[key];
     setPrevAiDrafts({ drafts: aiDrafts, revisions: aiDraftRevisions });
     if (aiDrafts) {
-      if (aiDrafts.strengths != null && fresh('strengths', 'strengths')) setStrengths(aiDrafts.strengths);
-      if (aiDrafts.sbi != null && fresh('sbi', 'sbi')) setSbi(aiDrafts.sbi);
-      if (aiDrafts.support != null && fresh('support', 'support')) setSupport(aiDrafts.support);
+      for (const [key, now, put] of [
+        ['strengths', strengths, setStrengths],
+        ['sbi', sbi, setSbi],
+        ['support', support, setSupport],
+      ]) {
+        if (aiDrafts[key] == null || !fresh(key, key)) continue;
+        const typed = typedSince(key, now);
+        setKeptOwn((prev) => ({ ...prev, [key]: typed }));
+        if (!typed) put(aiDrafts[key]);
+      }
       if (aiDrafts.capabilities && fresh('capabilities', 'caps')) {
-        setCaps((prev) => ({ ...prev, ...aiDrafts.capabilities }));
+        setCaps((prev) =>
+          Object.fromEntries(
+            Object.entries({ ...prev, ...aiDrafts.capabilities }).map(([k, v]) => [
+              k,
+              atClick && prev[k] !== atClick.caps[k] ? prev[k] : v,
+            ]),
+          ),
+        );
       }
     }
   }
@@ -600,7 +619,7 @@ export default function StartOneOnOneView({
     },
   );
   useAiDraftLifecycle('oneonone_drafts', ['strengths', 'sbi', 'support', 'caps'].map((key) => ({
-    key, revision: aiDraftRevisions[key], original: key === 'caps' ? (aiDrafts?.capabilities ? JSON.stringify(aiDrafts.capabilities) : null) : aiDrafts?.[key],
+    key, revision: aiDraftRevisions[key], original: key === 'caps' ? (aiDrafts?.capabilities ? JSON.stringify(aiDrafts.capabilities) : null) : keptOwn[key] ? null : aiDrafts?.[key],
     text: key === 'caps' ? JSON.stringify(caps) : ({ strengths, sbi, support })[key], confirmed: !!confirmed[key],
   })));
   // 아젠다: 매니저만 추가/삭제할 수 있다.
@@ -717,6 +736,7 @@ export default function StartOneOnOneView({
   // section 미지정 = 전체 생성, 지정 = 해당 섹션만. 무언가 생성 중이면 무시.
   const handleGenerate = (section, options) => {
     if (!onGenerateDrafts || generatingSection || generateLocked) return;
+    setAtClick({ strengths, sbi, support, caps });
     if (options) onGenerateDrafts(section, options);
     else onGenerateDrafts(section);
   };

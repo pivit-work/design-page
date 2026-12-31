@@ -1,5 +1,5 @@
 import { useAiDraftLifecycle } from '../shared/useAiDraftLifecycle.js';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useAiClickGate } from './useAiClickGate.js';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Icon from '../shared/Icon.jsx';
@@ -213,6 +213,15 @@ const ALIGNMENT_STEP = { key: 'alignment', label: 'stepAlignment', desc: 'stepAl
 let seq = 0;
 const nextId = () => { seq += 1; return `wz-${seq}`; };
 
+/** 기다린 뒤에 «지금» 값을 읽는다 — 그 사이 다시 그려져도 같은 함수로 마지막 값을 준다. */
+function useLatestGetter(value) {
+  const ref = useRef(value);
+  useLayoutEffect(() => {
+    ref.current = value;
+  });
+  return useCallback(() => ref.current, []);
+}
+
 export default function OkrSetupWizardModal({
   icons,
   baseUrl = '',
@@ -289,6 +298,8 @@ export default function OkrSetupWizardModal({
   const [krsContextApplied, setKrsContextApplied] = useState(init.krsContextApplied ?? false);
   const [krsLoading, setKrsLoading] = useState(false);
   const [objective, setObjective] = useState(init.objective ?? '');
+  // AI 를 기다리는 동안 직접 고친 Objective·KR 은 덮지 않는다 — 도착한 때의 값과 누른 때의 값을 대 본다(pivit-work PW-4443).
+  const typedNow = useLatestGetter({ objective, krs });
   const [objConfirmed, setObjConfirmed] = useState(init.objConfirmed ?? false);
   const [aiObjective, setAiObjective] = useState(init.aiObjective ?? null);
   const [aiKrs, setAiKrs] = useState(init.aiKrs ?? null);
@@ -352,9 +363,12 @@ export default function OkrSetupWizardModal({
   const genKrs = async () => {
     if (askAiClick && (await askAiClick('krs'))) { setError(null); return; }
     setKrsLoading(true); setError(null);
+    const atClick = typedNow().krs;
     try {
       // KR 은 확정 Objective 를 재는 것이다 — 구술과 함께 싣는다(§6 · PW-734).
       const res = await onExtractKrs?.(scope, narrative, objective.trim(), targetId);
+      const { krs: krsNow } = typedNow();
+      if (krsNow.length > 0 && krsNow !== atClick) return;
       const list = (res?.keyResults ?? []).map((k) => ({
         id: nextId(), title: k.title, type: k.type ?? 'number',
         target: k.targetValue ?? 0, current: 0, unit: k.unit ?? '', ownerId: selfId,
@@ -380,9 +394,12 @@ export default function OkrSetupWizardModal({
   const genObjective = async () => {
     if (askAiClick && (await askAiClick('objective'))) { setError(null); return; }
     setObjLoading(true); setError(null);
+    const atClick = typedNow().objective;
     try {
       // 이 시점엔 KR 이 없다 — 재료는 구술뿐이다(§6 · PW-734).
       const res = await onDeriveObjective?.(scope, narrative, targetId);
+      const { objective: objectiveNow } = typedNow();
+      if (objectiveNow.trim() && objectiveNow !== atClick) return;
       setAiObjectiveRevision((n) => n + 1);
       setAiObjective(res?.objective?.title || null);
       changeObjective(res?.objective?.title ?? '');

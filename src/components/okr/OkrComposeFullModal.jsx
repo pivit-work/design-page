@@ -694,7 +694,8 @@ export default function OkrComposeFullModal({
       const currentKr = objectivesRef.current
         .find((o) => o.key === objKey)
         ?.krs.find((k) => k.key === kr.key);
-      if (currentKr && currentKr.title.trim() !== kr.title.trim()) {
+      const edited = (k) => String(currentKr[k] ?? '').trim() !== String(kr[k] ?? '').trim();
+      if (currentKr && ['title', 'target', 'unit'].some(edited)) {
         setRefineError({ key: kr.key, message: L.krRefineStale });
         return;
       }
