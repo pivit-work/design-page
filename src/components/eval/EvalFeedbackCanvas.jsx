@@ -212,7 +212,7 @@ function mergeLabels(base, provided) {
 }
 
 function fmtDate(v) {
-  return sentenceDay(v, { en: ({ m, d }) => `${m}.${d}` });
+  return sentenceDay(v);
 }
 
 

@@ -10,6 +10,7 @@ import { SkeletonList } from '../shared/Skeleton.jsx';
 import { InfoIcon } from './settingsIcons.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
 import Button from '../shared/Button.jsx';
+import { rangeMark } from '../shared/displayDay.js';
 
 /**
  * 내 설정 › 선호 설정 탭 (pivit-work PW-1366 · 기획 my-settings-spec §5-A, 시안 settings-app.jsx `PreferenceTab`).
@@ -374,7 +375,7 @@ export default function PreferenceTab({
             <div className="msc-pref-hours">
               <TimeInput className="admin-emp-input" value={draft.focusHoursStart}
                 onChange={(v) => set('focusHoursStart', v)} aria-label={L.focusHoursStart} data-testid="pref-focus-start" />
-              <span aria-hidden="true">~</span>
+              <span aria-hidden="true">{rangeMark()}</span>
               <TimeInput className="admin-emp-input" value={draft.focusHoursEnd}
                 onChange={(v) => set('focusHoursEnd', v)} aria-label={L.focusHoursEnd} data-testid="pref-focus-end" />
             </div>

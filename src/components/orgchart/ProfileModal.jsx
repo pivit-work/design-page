@@ -21,6 +21,7 @@ import HealthTrendTab from '../profile/HealthTrendTab.jsx';
 import OneOnOneTab from '../profile/OneOnOneTab.jsx';
 import ActionItemsTab from '../profile/ActionItemsTab.jsx';
 import { DEFAULT_PROFILE_TAB_LABELS, PROFILE_PHOTO_RADIUS, PROFILE_PHOTO_SIZE, PROFILE_TABS } from '../profile/constants.js';
+import { rangeMark, spanText } from '../shared/displayDay.js';
 
 const DEFAULT_PROFILE = {
   title: '사원',
@@ -633,14 +634,14 @@ function managerHistoryRow(history, L) {
           <span className="profile-project-dot profile-history-dot-current" />
           {current.name}
           <StatusBadge className="modal-team-chip">{L('profile.managerHistoryCurrent')}</StatusBadge>
-          <span className="profile-history-period">{current.since ? `${current.since} ~` : ''}</span>
+          <span className="profile-history-period">{current.since ? `${current.since} ${rangeMark()}` : ''}</span>
         </li>
       )}
       {past.map((m, i) => (
         <li key={i} className="profile-project-item" data-testid="profile-manager-history-row">
           <span className="profile-project-dot" />
           {m.name}
-          <span className="profile-history-period">{`${m.from || ''} ~ ${m.to || ''}`}</span>
+          <span className="profile-history-period">{spanText(m.from, m.to)}</span>
         </li>
       ))}
     </ul>

@@ -14,8 +14,7 @@ import SegmentedControl from '../shared/SegmentedControl.jsx';
 import SearchInput from '../shared/SearchInput.jsx';
 import Spinner from '../shared/Spinner.jsx';
 import useProgressiveList from '../shared/useProgressiveList.js';
-import { recordDay, sentenceDay } from '../shared/displayDay.js';
-import { isKoreanLocale } from '../shared/uiLocale.js';
+import { recordDay, sentenceDay, rangeMark, spanText } from '../shared/displayDay.js';
 
 /**
  * EvalCycleMonitoringCanvas — HR 진행 현황 (단계 진행·완료율·멤버 상태·리마인더·비상정지).
@@ -302,7 +301,7 @@ function StagePeriod({ stageKey, period, L, onChange, busy }) {
   return (
     <span className="evmon-stage-period" data-testid={`evmon-stage-period-${stageKey}`}>
       {dateBtn('start')}
-      <span aria-hidden="true">~</span>
+      <span aria-hidden="true">{rangeMark()}</span>
       {dateBtn('end')}
       {picker && (
         <DatePicker
@@ -375,7 +374,7 @@ const MULTI_ASSIGN = new Set(['peer', 'upward']);
 /** `2026-08-30T14:22:00+09:00` → `2026-08-30 14:22`. 파일 밖 표기와 같은 모양이다. */
 const fmtSubmittedAt = (iso) => recordDay(iso, { time: true });
 /** 말풍선 문장 속의 같은 시각 — `8월 30일 14:22`. 영어 화면은 위와 같은 글자다. */
-const submittedAtInText = (iso) => sentenceDay(iso, { time: true, en: () => fmtSubmittedAt(iso) });
+const submittedAtInText = (iso) => sentenceDay(iso, { time: true });
 
 /**
  * [PW-534] 구성원 × 단계 한 칸 (정책 §6.2.2).
@@ -974,7 +973,7 @@ export default function EvalCycleMonitoringCanvas({
               {stages.map((s) => {
                 const stageLabel = s.label ?? L[STAGE_KEY[s.key]] ?? s.key;
                 const period = periodOf(s.key);
-                const md = (v) => (typeof v === 'string' ? sentenceDay(v.slice(0, 10), { en: ({ mm, dd }) => `${mm}/${dd}` }) : '');
+                const md = (v) => (typeof v === 'string' ? sentenceDay(v.slice(0, 10)) : '');
                 // 단계 상태: 'active'·'progress' = 진행 중, 'done' = 완료, 그 밖('pending' …) = 대기. 없으면 수로 가늠한다.
                 const st =
                   s.status === 'active' || s.status === 'progress'
@@ -997,7 +996,7 @@ export default function EvalCycleMonitoringCanvas({
                     <span className="evmon-p-stage-name" title={stageLabel}>{stageLabel}</span>
                     {period && (
                       <span className="evmon-p-stage-period">
-                        {`${md(period.start)}${isKoreanLocale() ? ' ~ ' : '~'}${md(period.end)}`.trim()}
+                        {spanText(md(period.start), md(period.end)).trim()}
                       </span>
                     )}
                     <span className="evmon-p-stage-bar-row">

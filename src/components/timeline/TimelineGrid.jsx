@@ -29,6 +29,7 @@ import MeetingBlock from './MeetingBlock.jsx';
 import SnippetBlock from './SnippetBlock.jsx';
 import useTimelineData from './useTimelineData.js';
 import { ganttEmptyState } from './ganttEmptyState.js';
+import { spanText } from '../shared/displayDay.js';
 
 // «+N개» 회색 상자 — 다크에서 바뀌는 utility-gray 토큰 (memberTokenPalette)
 const GRAY_TOKENS = memberTokenPalette('gray');
@@ -54,7 +55,7 @@ function plusListEvent(it, member) {
     return {
       id: `m-${mt.id}`,
       color: mt.colorKey || member.color,
-      time: `${formatClock(mt.startHour)} ~ ${formatClock(mt.startHour + mt.durationH)}`,
+      time: spanText(formatClock(mt.startHour), formatClock(mt.startHour + mt.durationH)),
       title: mt.title,
       noOpen: !!mt.noOpen,
       ganttKind: 'meeting',

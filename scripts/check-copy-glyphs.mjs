@@ -20,6 +20,7 @@ export const KEPT = [
   { file: 'src/components/shared/koreanParticle.js', text: '»', why: '받은 글 끝의 닫는 부호를 떼고 조사를 고르는 표' },
   { file: 'src/components/shared/koreanParticle.js', text: '」', why: '받은 글 끝의 닫는 부호를 떼고 조사를 고르는 표' },
   { file: 'src/components/eval/EvalCycleSummaryCanvas.jsx', text: '—', why: '예전에 저장된 프리셋 조건 «—» 를 «없음» 으로 읽는 비교' },
+  { file: 'src/components/shared/displayDay.js', text: '–', why: '영어 화면의 기간 부호 «Dec 15 – Dec 19» (기획 다국어 §4-1 · pivit-work PW-3928). 다른 부품은 rangeMark · spanText 를 쓴다' },
 ]
 
 /** 글 · JSX 글 · 템플릿 조각 가운데 부호가 든 것. 주석과 정규식은 AST 에 글로 안 잡힌다. */

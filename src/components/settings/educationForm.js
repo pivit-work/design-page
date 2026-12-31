@@ -1,3 +1,5 @@
+import { spanText } from '../shared/displayDay.js';
+import { isKoreanLocale } from '../shared/uiLocale.js';
 // 학력 추가 폼의 기간 규칙 (PW-1302 · pivit-specs my-settings-spec §4-C-1).
 // 값은 `YYYY-MM` 문자열, 화면 표시는 `YYYY.MM`. 서버(`education-period.ts`)도 같은 규칙으로 거른다.
 
@@ -22,10 +24,16 @@ export const nowYm = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth
 /** `2019-03` → `2019.03`. 자유 입력 시절에 저장된 값(`2010`·`2000.03`)은 그대로 둔다 */
 export const formatYm = (v) => (isYm(v) ? v.replace('-', '.') : v || '');
 
+/** 읽는 글자 — 한국어 `2019.03`, 영어 `Mar 2019`. 적는 칸의 값은 `formatYm` 그대로다 */
+export const ymText = (v) =>
+  isYm(v) && !isKoreanLocale()
+    ? new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${v}-01T00:00:00Z`))
+    : formatYm(v);
+
 /** 목록 부 표시의 기간 — 재학이거나 종료가 없으면 `2024.03~` */
 export const formatEduPeriod = (from, to) => {
   if (!from && !to) return '';
-  return `${formatYm(from)}~${formatYm(to)}`;
+  return spanText(ymText(from), ymText(to), { korean: '~' }).trim();
 };
 
 /** 시작 칸이 고를 수 있는 범위와 처음 위치 */

@@ -20,6 +20,7 @@ import { NoticeLines, Panel } from '../frames/index.js';
 import { BillingInlineNote, BillingNotice, BillingPage, BillingPageHead } from './kit/BillingSurface.jsx';
 import { BILLING_PAGE_WIDTH } from './kit/billingPageWidth.js';
 import { won, seatNum } from '../shared/money.js';
+import { spanText } from '../shared/displayDay.js';
 
 // ─────────────────────────────────────────────────────────────
 // 결제·구독 — 구독 현황 (BillingOverviewCanvas)  /admin/billing
@@ -1370,7 +1371,7 @@ export default function BillingOverviewCanvas({
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 'var(--spacing-lg)' }}>
                 {[
                   [labels.contractSeatsLabel, labels.contractSeatsValue(contract.minSeats, contract.maxSeats), labels.contractMinNote(contract.minSeats)],
-                  [labels.contractPeriodLabel, `${contract.contractStart} ~ ${contract.contractEnd}`, labels.contractPeriodNote],
+                  [labels.contractPeriodLabel, spanText(contract.contractStart, contract.contractEnd), labels.contractPeriodNote],
                   [labels.contractBilledSeatsLabel, labels.contractBilledSeatsValue(contract.billedSeats),
                     labels.contractBilledSeatsNote(contract.billedSeats - contractOverSeats, contractOverSeats, contractUnderMin)],
                 ].map(([k, v, note]) => (

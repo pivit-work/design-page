@@ -95,7 +95,7 @@ function fill(tpl, vars) {
 }
 /** ISO 시각 → 「12월 15일」(앱 기준 한국 시간). */
 function dayText(iso) {
-  return sentenceDay(iso, { timeZone: 'Asia/Seoul', en: ({ mm, dd }) => `${mm}/${dd}` });
+  return sentenceDay(iso, { timeZone: 'Asia/Seoul' });
 }
 
 /** [PW-2784] 장의 상태 딱지 — 홈 상자와 같은 뜻의 색(제출 완료 초록 · 작성 중 파랑 · 작성 전 회색). */

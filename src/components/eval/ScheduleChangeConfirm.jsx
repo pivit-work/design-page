@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import AppConfirmModal from '../shared/ConfirmModal.jsx';
 import { stampScheduleDateTime } from './evalScheduleStamp.js';
 import { resolveKoreanParticles } from '../shared/koreanParticle.js';
-import { sentenceDay } from '../shared/displayDay.js';
+import { sentenceDay, spanText } from '../shared/displayDay.js';
 
 // 값을 채운 뒤 조사를 고른다 — 「마감이 {{end}}(으)로」 → 「10/30 18:00으로」 (PW-2259).
 // 앱의 i18n 후처리는 이 창이 {{end}} 를 채우기 전에 돌아 여기서 다시 고른다.
@@ -22,7 +22,7 @@ const fill = (s, vars) => {
  */
 /** `YYYY-MM-DDTHH:mm` → `12월 15일 18:00` (정책 §4.5 축소 경고). */
 const shortStamp = (v) =>
-  sentenceDay(v, { time: true, en: ({ mm, dd, time }) => `${mm}/${dd}${time ? ` ${time}` : ''}` });
+  sentenceDay(v, { time: true });
 
 /**
  * [PW-2077 · 정책 §4.5 «저장 확인 창»] 진행 중인 단계의 종료를 «당겼을 때만» 그 단계마다
@@ -80,7 +80,7 @@ export default function ScheduleChangeConfirm({
   /* 한 줄 — `시작 ~ 종료`. 비어 있는 끝은 「미정」(—만 두면 무엇이 빠졌는지 안 읽힌다). */
   const formatRange = (r) => {
     const one = (v) => (v ? stampScheduleDateTime(v, L) : L.scheduleConfirmEmpty);
-    return `${one(r?.start)} ~ ${one(r?.end)}`;
+    return spanText(one(r?.start), one(r?.end));
   };
   return (
     <AppConfirmModal

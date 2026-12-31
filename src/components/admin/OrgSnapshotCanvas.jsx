@@ -34,7 +34,7 @@ import RowDrawer from '../shared/RowDrawer.jsx';
 import { failureText } from '../shared/notifiedFailure.js';
 import OrgSnapshotTurnoverView, { TURNOVER_DEFAULT_LABELS } from './OrgSnapshotTurnoverView.jsx';
 import FilteredEmpty from '../shared/FilteredEmpty.jsx';
-import { dayInText } from '../shared/displayDay.js';
+import { dayInText, rangeMark } from '../shared/displayDay.js';
 
 /**
  * OrgSnapshotCanvas — 어드민 "조직 스냅샷" 화면 Pure 컴포넌트.
@@ -2386,7 +2386,7 @@ function AppointmentHistoryView({
                   aria-label={labels.historyPeriodFrom}
                   data-testid="snap-hist-period-from"
                 />
-                <span className="admin-snap-hist-period-sep" aria-hidden="true">~</span>
+                <span className="admin-snap-hist-period-sep" aria-hidden="true">{rangeMark()}</span>
                 <DateInput
                   className="admin-snap-input admin-snap-hist-period"
                   value={periodTo}

@@ -126,7 +126,6 @@ const fill = (s, vars) => {
 };
 
 /** 신청 일자 — 표는 「2026-12-15」, 카드는 「12월 15일」. 읽지 못하면 비운다. */
-const slashDay = ({ mm, dd }) => `${mm}/${dd}`;
 
 export default function EvalPeerVolunteerCanvas({
   available = true,
@@ -626,7 +625,7 @@ export default function EvalPeerVolunteerCanvas({
               <RosterTable.Body>
                 {history.map((r) => {
                   const view = STATUS_VIEW[r.status];
-                  const date = recordDay(r.createdAt, { en: slashDay });
+                  const date = recordDay(r.createdAt);
                   return (
                     <RosterTable.Row key={r.id} data-testid={`evpv-history-${r.id}`}>
                       <RosterTable.Cell>
@@ -698,7 +697,7 @@ export default function EvalPeerVolunteerCanvas({
             <ul className="evpv-draft-list">
               {history.map((r) => {
                 const view = STATUS_VIEW[r.status];
-                const date = sentenceDay(r.createdAt, { en: slashDay });
+                const date = sentenceDay(r.createdAt);
                 return (
                   <li key={r.id} className="evpv-history-row" data-testid={`evpv-history-${r.id}`}>
                     <span className="evpv-row-body">

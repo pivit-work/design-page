@@ -801,7 +801,7 @@ export default function SnippetModal({
     const day = String(d.getDate()).padStart(2, '0');
     return `${y}.${m}.${day}`;
   })();
-  const dateLabel = sentenceDay(date ?? new Date(), { en: () => submitDate });
+  const dateLabel = sentenceDay(date ?? new Date());
 
   // 사람이 넣어 8개가 찬 순간 토스트를 잠깐 띄운다(TC-DS-031 «8개에서 토스트 후 입력 비활성»).
   // 토스트가 사라진 뒤에도 막힌 이유가 보이게 칸 아래 안내 줄은 남긴다 (PW-2392).

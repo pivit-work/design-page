@@ -173,7 +173,6 @@ export default function MemberRequestModal({
   const atMax = text.length >= REQUEST_TEXT_MAX;
   const dateLabel = recordDay(date, {
     locale,
-    en: () => new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' }).format(date),
   });
 
   const submit = async () => {

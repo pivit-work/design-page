@@ -24,6 +24,7 @@ import { BILLING_PAGE_WIDTH } from './kit/billingPageWidth.js';
 import { failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import { won, moneyHidden, seatNum } from '../shared/money.js';
 import { resolveKoreanParticles as kp } from '../shared/koreanParticle.js';
+import { spanText } from '../shared/displayDay.js';
 
 // ─────────────────────────────────────────────────────────────
 // BillingPlansCanvas — 결제·구독 "플랜 선택" Pure 컴포넌트.
@@ -467,7 +468,7 @@ function QuoteCard({ quote, canEdit, actionHidden = false, onPay, billedSeats, s
         </div>
         <div>
           <div style={{ color: T.sub, marginBottom: 2 }}>{labels.quoteContractPeriod}</div>
-          <div style={{ fontWeight: 700 }}>{quote.contractStart} ~ {quote.contractEnd}</div>
+          <div style={{ fontWeight: 700 }}>{spanText(quote.contractStart, quote.contractEnd)}</div>
           <div style={QUOTE_NOTE_STYLE}>{labels.quoteContractPeriodNote}</div>
         </div>
         <div>

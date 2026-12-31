@@ -35,6 +35,8 @@ import Tooltip from '../shared/Tooltip.jsx';
 import { LeaderCommentPolishResult, LeaderCommentPolishUsed } from './LeaderCommentPolish.jsx';
 import EvalDeliverablesEvidence from './EvalDeliverablesEvidence.jsx';
 import { DELIVERABLES_LABELS } from './evalDeliverablesText.js';
+import { clockText } from '../shared/displayDay.js';
+import { ymText } from '../settings/educationForm.js';
 
 /**
  * EvalCycleMemberCanvas — 멤버 셀프 리뷰 작성 화면.
@@ -2067,7 +2069,7 @@ export default function EvalCycleMemberCanvas({
     ? L.autoSaving
     : autoSavedAt
       ? fill(L.autoSaved, {
-          time: `${String(autoSavedAt.getHours()).padStart(2, '0')}:${String(autoSavedAt.getMinutes()).padStart(2, '0')}`,
+          time: clockText(`${String(autoSavedAt.getHours()).padStart(2, '0')}:${String(autoSavedAt.getMinutes()).padStart(2, '0')}`),
         })
       : null;
   const submitBar = !readOnly ? (
@@ -2259,7 +2261,7 @@ export default function EvalCycleMemberCanvas({
                 <StatusBadge className="evc-status-badge tone-neutral">{h.gradeLabel}</StatusBadge>
                 {h.endDate && (
                   <span className="evm-history-date">
-                    {String(h.endDate).slice(0, 7).replace('-', '.')}
+                    {ymText(String(h.endDate).slice(0, 7))}
                   </span>
                 )}
               </div>

@@ -41,7 +41,7 @@ function formatMMDD(date) {
 function formatISODate(date) {
   return `${date.getFullYear()}-${formatMMDD(date).replace('/', '-')}`;
 }
-const dueText = (date) => recordDay(date, { en: () => formatMMDD(date) });
+const dueText = (date) => recordDay(date);
 function dueDateOf(item) {
   return parseISODate(item?.dueDate) ?? (item?.date ? parseMMDD(item.date) : new Date());
 }

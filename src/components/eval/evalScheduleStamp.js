@@ -14,6 +14,8 @@
  * **같은 표기**를 써야 하고(같은 값이 두 화면에서 다르게 보이면 그 자체가 혼선이다),
  * 컴포넌트 파일에서 함수를 내보내면 Fast Refresh 가 깨진다.
  */
+import { clockText, sentenceDay } from '../shared/displayDay.js';
+import { isKoreanLocale } from '../shared/uiLocale.js';
 const WEEKDAY_KEYS = [
   'weekdaySun', 'weekdayMon', 'weekdayTue', 'weekdayWed',
   'weekdayThu', 'weekdayFri', 'weekdaySat',
@@ -27,6 +29,7 @@ export function stampScheduleDateTime(value, labels) {
   const dt = new Date(`${d}T00:00:00`);
   if (Number.isNaN(dt.getTime())) return '';
   const wd = labels?.[WEEKDAY_KEYS[dt.getDay()]] ?? '';
+  if (!isKoreanLocale()) return `${sentenceDay(d, { weekday: true, year: true })}, ${clockText(t)}`;
   return `${d}(${wd}) ${t}`;
 }
 

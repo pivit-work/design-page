@@ -12,6 +12,7 @@ import { SkeletonList } from '../shared/Skeleton.jsx';
 import EvalFeedbackHrListModal from './EvalFeedbackHrListModal.jsx';
 import EvalPageEmpty from './EvalPageEmpty.jsx';
 import { dayInText, sentenceDay } from '../shared/displayDay.js';
+import { isKoreanLocale } from '../shared/uiLocale.js';
 
 /**
  * EvalFeedbackHrCanvas — 피드백 관리 (HR 대시보드, v2 재설계).
@@ -622,6 +623,7 @@ function fmtSentAt(iso, L) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
   const two = (n) => String(n).padStart(2, '0');
+  if (!isKoreanLocale()) return sentenceDay(d, { time: true });
   return fmtLabel(L.sentAtFormat, { date: sentenceDay(d), month: d.getMonth() + 1, day: d.getDate(), hh: two(d.getHours()), mm: two(d.getMinutes()) });
 }
 

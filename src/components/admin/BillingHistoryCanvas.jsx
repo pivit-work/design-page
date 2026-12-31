@@ -12,6 +12,7 @@ import { billingReadableHeads } from './kit/billingReadableHeads.jsx';
 import { BILLING_PAGE_WIDTH } from './kit/billingPageWidth.js';
 import { won, seatNum } from '../shared/money.js';
 import { BadgeCap, HeadInfo } from '../shared/RowBadgeCap.jsx';
+import { spanText } from '../shared/displayDay.js';
 
 // ─────────────────────────────────────────────────────────────
 // 결제·구독 — 청구 내역·영수증(카드매출전표) (BillingHistoryCanvas)  /admin/billing/history
@@ -599,7 +600,7 @@ export default function BillingHistoryCanvas({
       // 날짜 두 개(«2026-11-29 ~ 2027-11-29» 14px ≈ 171)가 한 줄에 다 보이게 폭을 준다 — 칸 여백 양쪽 40 을 빼고 180.
       // 200 이면 안쪽 160 이라 «2027-11-…»로 잘렸다(PW-3132 · pivit-work PW-3272 1440 실측 206/200).
       width: 220,
-      render: (inv) => <>{inv.period_start} ~ {inv.period_end}</>,
+      render: (inv) => <>{spanText(inv.period_start, inv.period_end)}</>,
     },
     {
       key: 'seats',

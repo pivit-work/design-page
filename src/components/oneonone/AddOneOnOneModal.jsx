@@ -12,7 +12,7 @@ import PagedListEnd from '../shared/PagedListEnd.jsx';
 import { ChevronLeftGlyph, ChevronRightGlyph } from '../shared/lineIcons.jsx';
 import { fill } from './sessionHelpers.js';
 import { failureText } from '../shared/notifiedFailure.js';
-import { recordDay } from '../shared/displayDay.js';
+import { recordDay, clockText } from '../shared/displayDay.js';
 
 /**
  * "1on1 일정 추가 / 1on1 잡기" 모달.
@@ -216,16 +216,15 @@ function isPastLocal(date, time24) {
 }
 
 /**
- * 'HH:MM'(24h) → 화면에 보일 글자. 언어와 무관하게 24시간 그대로다 (PW-867).
+ * 'HH:MM'(24h) → 화면에 보일 글자. 한국어는 24시간 그대로(PW-867), 영어는 `3:00 PM`(pivit-work PW-3928).
  */
 export function formatTime(value) {
-  return value;
+  return clockText(value);
 }
 
 function formatDateLabel(date, locale) {
   return recordDay(date, {
     locale,
-    en: () => new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' }).format(date),
   });
 }
 

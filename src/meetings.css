@@ -608,6 +608,9 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+/* 영어 날짜 · 시각은 길어 제목 칸이 낱말 하나 폭까지 줄었다 — 창이 좁으면 일시 · 참석을 제목 아래로 내린다 (pivit-work PW-3928) */
+.mtg-record-meta:lang(en) { flex-wrap: wrap; row-gap: var(--spacing-4xl); }
+.mtg-record-meta:lang(en) .mtg-record-meta-col-grow { flex-basis: 320px; }
 .mtg-record-meta-label {
   font-size: 14px;
   line-height: 20px;

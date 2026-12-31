@@ -87,7 +87,7 @@ export default function EventAddModal({ date, time = '17:00', baseUrl, onClose, 
 
   // 헤더의 "12월 15일 · 17:00" 서브타이틀
   const subtitle = (() => {
-    const day = sentenceDay(date ?? new Date(), { en: ({ mm, dd }) => `${mm}.${dd}` });
+    const day = sentenceDay(date ?? new Date());
     return `${day}  •  ${time}`;
   })();
 

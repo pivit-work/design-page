@@ -13,6 +13,7 @@ import EmptyPaper from '../shared/EmptyPaper.jsx';
 import FilteredEmpty from '../shared/FilteredEmpty.jsx';
 import LoadingState from '../shared/LoadingState.jsx';
 import Spinner from '../shared/Spinner.jsx';
+import { rangeMark } from '../shared/displayDay.js';
 
 /**
  * SnippetCanvas — "스니핏" (스니핏 히스토리) 페이지 Pure 컴포넌트.
@@ -263,7 +264,7 @@ export default function SnippetCanvas({
             <Icon src="/icons/calendar.svg" size={20} color="var(--text-tertiary)" baseUrl={baseUrl} />
             <span>{formatToolbarDate(dateFrom)}</span>
           </button>
-          <span className="snippet-date-sep">~</span>
+          <span className="snippet-date-sep">{rangeMark()}</span>
           <button
             type="button"
             className={`snippet-date-btn ${picker?.which === 'to' ? 'is-open' : ''}`}

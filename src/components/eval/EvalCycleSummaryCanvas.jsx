@@ -80,7 +80,7 @@ import EvalDashCalibTab from './EvalDashCalibTab.jsx';
 import EvalDashRevieweeTab from './EvalDashRevieweeTab.jsx';
 import EvalDashExecTab from './EvalDashExecTab.jsx';
 import FilteredEmpty from '../shared/FilteredEmpty.jsx';
-import { recordDay, sentenceDay } from '../shared/displayDay.js';
+import { recordDay, sentenceDay, rangeMark, spanText } from '../shared/displayDay.js';
 
 /**
  * 탭이 열리는 사이클 단계 (요약 정책 §3). 통합 요약·캘리브레이션 워크스페이스는 캘리브레이션부터,
@@ -1467,14 +1467,13 @@ function appealWaitingText(status, L, noDecider = false) {
   return status === 'reviewing' ? L.cwAppealReviewing : L.cwAppealPending;
 }
 
-const shortEnglish = ({ m, d, time }) => `${m}/${d}${time ? ` ${time}` : ''}`;
 /** 문장 · 카드 안의 시각 — `12월 15일 14:04`. */
 function fmtDateTime(iso) {
-  return sentenceDay(iso, { time: true, en: shortEnglish }) || String(iso);
+  return sentenceDay(iso, { time: true }) || String(iso);
 }
 /** 코멘트 · 변경 이력 줄의 시각 — `2026-12-15 14:04`. */
 function recordDateTime(iso) {
-  return recordDay(iso, { time: true, en: shortEnglish }) || String(iso);
+  return recordDay(iso, { time: true }) || String(iso);
 }
 /** PW-1611 — 조견표 `fmtDate` 와 같은 시계(브라우저 로컬)로 날짜 칸 값을 만든다. */
 function isoToDateKey(iso) {
@@ -1489,7 +1488,7 @@ function isoToDateKey(iso) {
 const MANAGE_BADGE_STYLE = { lineHeight: 1.5, alignSelf: 'center' };
 
 export function fmtDate(iso) {
-  return sentenceDay(iso, { en: shortEnglish }) || String(iso);
+  return sentenceDay(iso) || String(iso);
 }
 /** 기다렸다 한 번 부르기 — 다시 시작하면 앞의 것은 버린다. 렌더 밖에서만 타이머를 만진다. */
 function createDelayedCall(delay) {
@@ -3491,7 +3490,7 @@ function PeriodSelector({ periods, selectedCycleId, onChange, L }) {
       >
         {ofType.map((p) => (
           <option key={p.cycleId} value={p.cycleId}>
-            {p.name} ({p.start} ~ {p.end})
+            {p.name} ({spanText(p.start, p.end)})
           </option>
         ))}
       </Select>
@@ -8665,7 +8664,7 @@ export default function EvalCycleSummaryCanvas({
                                                       key={ti}
                                                     >
                                                       <span className="evs-cw-timeline-at">
-                                                        {recordDay(h.at, { en: shortEnglish }) || String(h.at)}
+                                                        {recordDay(h.at) || String(h.at)}
                                                       </span>
                                                       <span className="evs-cw-timeline-move">
                                                         {h.fromPosition ?? L.noneLabel}{' '}
@@ -9595,7 +9594,7 @@ export default function EvalCycleSummaryCanvas({
                             aria-label={`${label} ${L.cwFilterRangeFrom}`}
                             data-testid={`evs-cw-filter-range-${key}-from`}
                           />
-                          <span aria-hidden>~</span>
+                          <span aria-hidden>{rangeMark()}</span>
                           <DateInput
                             className="evs-cw-create-input evs-cw-filter-range-input"
                             value={r.to || ''}

@@ -241,7 +241,7 @@ function fill(template, vars) {
   return String(template).replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
 }
 function fmtDate(v) {
-  return sentenceDay(v, { en: ({ m, d }) => `${m}.${d}` });
+  return sentenceDay(v);
 }
 
 // ── 받은 요청 탭 (screen-feedback-manager §2.6, pivit-work PW-2479) ──
@@ -413,7 +413,7 @@ function TeamListScreen({ team, L, titleHelp, headNote, onSelect, loading = fals
       ? { label: L.noFeedbackBadge, tone: 'is-danger' }
       : over
         ? { label: `${m.daysSince}${L.daysOver}`, tone: 'is-warning' }
-        : { label: `${m.daysSince}${L.daysAgo}`, tone: 'is-success' };
+        : { label: typeof L.daysAgo === 'function' ? L.daysAgo(m.daysSince, m.lastFeedbackAt) : `${m.daysSince}${L.daysAgo}`, tone: 'is-success' };
     return (
       <button
         key={m.id}

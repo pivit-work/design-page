@@ -94,11 +94,9 @@ const isKo = () => isKoreanLocale();
 const KO_WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const koHour12 = (h) => `${h < 12 ? '오전' : '오후'} ${h % 12 === 0 ? 12 : h % 12}`;
 
-// 툴바 날짜 버튼 — 「10월 29일」(올해가 아니면 「2025년 10월 29일」) / 「October 29, 2026」
+// 툴바 날짜 버튼 — 「10월 29일」(올해가 아니면 「2025년 10월 29일」) / 「Oct 29, 2026」
 export const formatToolbarDate = (d) =>
-  isKo()
-    ? sentenceDay(d)
-    : fmt({ year: 'numeric', month: 'long', day: 'numeric' }).format(d);
+  sentenceDay(d, { year: true });
 
 // 요일 머리 — 「목」 / 「Thu」
 export const formatWeekdayShort = (d) =>
@@ -133,8 +131,6 @@ export const formatMinutesOfDay = (minutes) => {
   return fmt({ hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(2023, 0, 1, h, m));
 };
 
-// 일정 창 날짜 줄 — 「10월 28일 (수)」 / 「Wednesday, October 28」
+// 일정 창 날짜 줄 — 「10월 28일 (수)」 / 「Wed, Oct 28」
 export const formatEventDate = (d) =>
-  isKo()
-    ? sentenceDay(d, { weekday: true })
-    : fmt({ weekday: 'long', month: 'long', day: 'numeric' }).format(d);
+  sentenceDay(d, { weekday: true });

@@ -400,7 +400,7 @@ function AiInsight({ insight, L }) {
 
 // ── [PW-1846] 성과 하이라이트 — 스니핏 「하이라이트」 칸, 줄마다 출처 날짜 ──
 function shortDate(iso) {
-  return sentenceDay(iso, { en: ({ m, d }) => `${m}/${d}` });
+  return sentenceDay(iso);
 }
 // [PW-1520] 기획 §7.4 — 근거 배지를 누르면 그날 스니핏(원본)으로 간다. `onOpenHighlight` 가 없으면 배지만.
 function Highlights({ highlights, onOpenHighlight, L }) {

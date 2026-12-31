@@ -9,7 +9,7 @@ import {
   canAddEducation,
   clampYm,
   eduEndError,
-  formatYm,
+  ymText,
   fromRange,
   nowYm,
   toRange,
@@ -275,7 +275,7 @@ export function MonthWheelField({ value, onChange, placeholder, ariaLabel, clear
         data-testid={testId}
         onClick={() => (open ? setOpen(false) : openWheel())}
       >
-        {disabled ? disabledText : value ? formatYm(value) : placeholder}
+        {disabled ? disabledText : value ? ymText(value) : placeholder}
       </button>
       {error && <div className="msc-edu-error" role="alert" data-testid={`${testId}-error`}>{error}</div>}
       {open && (

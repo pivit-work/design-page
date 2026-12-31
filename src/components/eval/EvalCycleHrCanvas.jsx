@@ -34,7 +34,7 @@ import DateInput from '../shared/DateInput.jsx';
 import TimeInput from '../shared/TimeInput.jsx';
 import LoadingState from '../shared/LoadingState.jsx';
 import FilteredEmpty from '../shared/FilteredEmpty.jsx';
-import { dayInText, sentenceDay } from '../shared/displayDay.js';
+import { dayInText, sentenceDay, rangeMark, spanText } from '../shared/displayDay.js';
 
 /**
  * 일정 수정 창의 날짜+시각 한 줄 (PW-793). 종전 `datetime-local` 칸은 영어 브라우저에서
@@ -729,7 +729,7 @@ function localWallClock(iso) {
  * 가려야 하는 자리라 「오후 6:20」 보다 자릿수가 고른 편이 읽힌다.
  */
 function stampDateShort(iso) {
-  return sentenceDay(iso, { time: true, en: ({ mm, dd, time }) => `${mm}/${dd} ${time}` });
+  return sentenceDay(iso, { time: true });
 }
 
 const fill = (s, vars) => {
@@ -1301,7 +1301,7 @@ export function ScheduleEditModal({
                       {stampScheduleInputLine(rows[id]?.start, L)}
                     </span>
                   </label>
-                  <span className="evc-sched-modal-tilde">~</span>
+                  <span className="evc-sched-modal-tilde">{rangeMark()}</span>
                   <label className="evc-sched-modal-field">
                     <span>{L.endDateTime ?? L.endDate}</span>
                     <SchedDateTime
@@ -1647,7 +1647,7 @@ function CycleCard({ cycle, labels: L, displayText = (_kind, text) => text, onMa
           )}
         </div>
         <div className="evc-card-meta">
-          <span>{L.period}: {dayInText(cycle.startDate)} ~ {dayInText(cycle.endDate)}</span>
+          <span>{L.period}: {spanText(dayInText(cycle.startDate), dayInText(cycle.endDate))}</span>
           {cardMemberCount !== null && (
             <>
               <span className="evc-dot">·</span>

@@ -42,8 +42,9 @@ import EvalLeaderSubmittedReviewPanel from './EvalLeaderSubmittedReviewPanel.jsx
 import EvalDeliverablesEvidence from './EvalDeliverablesEvidence.jsx';
 import { DELIVERABLES_LABELS } from './evalDeliverablesText.js';
 import { CheckGlyph, ChevronDownGlyph } from '../shared/lineIcons.jsx';
-import { uiText } from '../shared/uiLocale.js';
-import { sentenceDay } from '../shared/displayDay.js';
+import { uiText, isKoreanLocale } from '../shared/uiLocale.js';
+import { sentenceDay, clockText, spanText } from '../shared/displayDay.js';
+import { ymText } from '../settings/educationForm.js';
 
 /**
  * EvalCycleLeaderCanvas — 매니저 하향 리뷰 (근거↔작성 2단 패널).
@@ -401,7 +402,7 @@ const snapshotOf = (items, grade) => JSON.stringify([items, grade ?? null]);
 const fillLabel = (tpl, vars) =>
   String(tpl || '').replace(/\{(\w+)\}/g, (_, k) => (vars[k] != null ? String(vars[k]) : ''));
 
-const hhmm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+const hhmm = (d) => clockText(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
 
 // 역량 구분 — 저장값(`competency`)이거나, 평가지 만들기에서 구분을 글자(「역량 (How)」)로 저장한 경우.
 const isCompetencyCategory = (c) => c === 'competency' || /역량|competenc/i.test(String(c ?? ''));
@@ -604,6 +605,11 @@ function cyclePeriodLabel(p) {
   const a = ym(p?.startDate);
   const b = ym(p?.endDate);
   if (!a && !b) return p?.cycleName ?? '';
+  if (!isKoreanLocale()) {
+    const [from, to] = [a, b].map((x) => (x ? ymText(x.join('-')) : ''));
+    if (!from || !to || from === to) return from || to;
+    return spanText(from, to);
+  }
   if (!a || !b) return (a ?? b).join('.');
   if (a[0] === b[0]) return a[1] === b[1] ? `${a[0]}.${a[1]}` : `${a[0]}.${a[1]}~${b[1]}`;
   return `${a[0]}.${a[1]}~${b[0]}.${b[1]}`;
@@ -1932,7 +1938,7 @@ export default function EvalCycleLeaderCanvas({
             <ul className="evlr-ev-list-items">
               {evidenceSignals.snippetHighlights.map((h) => (
                 <li key={h.snippetId}>
-                  {h.text} ({sentenceDay(h.date, { en: ({ m, d }) => `${m}/${d}` })})
+                  {h.text} ({sentenceDay(h.date)})
                 </li>
               ))}
             </ul>

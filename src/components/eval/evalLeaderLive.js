@@ -74,12 +74,12 @@ export function liveCellActions(cell, readOnly = false) {
 
 /** `2026-10-09T…` → `10월 9일`(로컬). 못 읽으면 ''. */
 export function formatMonthDay(iso) {
-  return sentenceDay(iso, { en: ({ mm, dd }) => `${mm}/${dd}` });
+  return sentenceDay(iso);
 }
 
 /** `2026-12-01T00:00Z` → `12월 1일 09:00`(로컬). 못 읽으면 ''. */
 export function formatMonthDayTime(iso) {
-  return sentenceDay(iso, { time: true, en: ({ mm, dd, time }) => `${mm}/${dd} ${time}` });
+  return sentenceDay(iso, { time: true });
 }
 
 /**

@@ -48,7 +48,7 @@ import { sentenceDay } from '../shared/displayDay.js';
 const fill = (tpl, vars) =>
   String(tpl || '').replace(/\{(\w+)\}/g, (_, k) => (vars[k] != null ? String(vars[k]) : ''));
 
-const dayTimeText = (iso) => sentenceDay(iso, { time: true, en: ({ mm, dd, time }) => `${mm}/${dd} ${time}` });
+const dayTimeText = (iso) => sentenceDay(iso, { time: true });
 
 const CHUNK_LABEL_KEY = {
   work_achievement: 'peerChunkWork',

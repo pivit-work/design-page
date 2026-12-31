@@ -175,7 +175,7 @@ import {
   populationOf,
   resolveTargetEntities,
 } from './evalTargetEntities.js';
-import { dayInText, sentenceDay } from '../shared/displayDay.js';
+import { clockText, dayInText, sentenceDay, spanText } from '../shared/displayDay.js';
 
 // 고정 단계 자물쇠 아이콘 — design-page 정본 lock-keyhole-square.
 // 두 곳 이상 쓰는 그림은 design-page `shared/lineIcons.jsx` 한 벌을 부른다(PW-1011).
@@ -1105,7 +1105,7 @@ function stampTime(iso) {
   if (!iso) return '';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  return clockText(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
 }
 
 /** [PW-2040] 문장 속 `{{draft}}` 자리에 «초안» 알약을 끼운다. 자리가 없는 문구(옛 소비 측)는 그대로. */
@@ -1126,7 +1126,7 @@ function withDraftPill(text, label) {
  * 초안 줄의 저장 시각도 같은 모양이다(PW-2646 · 24시간제는 정책 §5.2.2 그대로).
  */
 function stampMonthDayTime(iso) {
-  return sentenceDay(iso, { time: true, en: ({ mm, dd, time }) => `${mm}/${dd} ${time}` });
+  return sentenceDay(iso, { time: true });
 }
 
 /** PW-1594 — 퇴사 상태. 인사 정보의 `terminated`(구 표기 `resigned` 도 받는다). */
@@ -1464,7 +1464,7 @@ function defaultPeriodAfter(prev) {
 
 /** [PW-2135] 'YYYY-MM-DD' → '12월 15일'. 못 읽으면 빈 문자열. */
 function monthDayText(iso) {
-  return isIsoDate(datePart(iso)) ? sentenceDay(datePart(iso), { en: ({ mm, dd }) => `${mm}/${dd}` }) : '';
+  return isIsoDate(datePart(iso)) ? sentenceDay(datePart(iso)) : '';
 }
 
 function addDaysIso(iso, n) {
@@ -11557,8 +11557,8 @@ export default function EvalCycleWizard({
                               {phaseName(ph)}
                             </button>
                           </RosterTable.Cell>
-                          <RosterTable.Cell>{schedShown(ph.id, 'start') || ''} <span className="evc-s3-time">{(sc.start ?? '').slice(11, 16)}</span></RosterTable.Cell>
-                          <RosterTable.Cell>{schedShown(ph.id, 'end') || ''} <span className="evc-s3-time">{(sc.end ?? '').slice(11, 16)}</span></RosterTable.Cell>
+                          <RosterTable.Cell>{schedShown(ph.id, 'start') || ''} <span className="evc-s3-time">{clockText((sc.start ?? '').slice(11, 16))}</span></RosterTable.Cell>
+                          <RosterTable.Cell>{schedShown(ph.id, 'end') || ''} <span className="evc-s3-time">{clockText((sc.end ?? '').slice(11, 16))}</span></RosterTable.Cell>
                           <RosterTable.Cell>{fill(L.reminderCount, { count: remindersOf(ph.id).length })}</RosterTable.Cell>
                           <RosterTable.Cell>{phaseOwner(ph)}</RosterTable.Cell>
                           <RosterTable.Cell className={on ? 'evc-s3-on' : 'evc-s3-off'}>{on ? L.s3UseOn : L.s3UseOff}</RosterTable.Cell>
@@ -11908,7 +11908,7 @@ export default function EvalCycleWizard({
                                           : byName
                                             ? fill(L.reminderInheritCustomByHint, {
                                                 name: byName,
-                                                at: sentenceDay(inh.changedAt?.[axis], { time: true, en: ({ iso, time }) => `${iso} ${time}` }),
+                                                at: sentenceDay(inh.changedAt?.[axis], { time: true }),
                                               })
                                             : L.reminderInheritCustomNoChangerHint;
                                       const axisLabel =
@@ -13547,7 +13547,7 @@ export default function EvalCycleWizard({
               )}
               <div className="evc-summary-card">
                 <div className="evc-summary-row"><span>{L.cycleName}</span><b>{displayText('evalCycleName', name)}</b></div>
-                <div className="evc-summary-row"><span>{L.period}</span><b>{startDate} ~ {endDate}</b></div>
+                <div className="evc-summary-row"><span>{L.period}</span><b>{spanText(startDate, endDate)}</b></div>
                 <div className="evc-summary-row">
                   <span>{L.reviewTypes}</span>
                   <b>{reviewTypes.map((t) => L[REVIEW_TYPE_KEYS[t]]).join(' · ')}</b>

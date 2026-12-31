@@ -3,7 +3,7 @@ import { ChevronRightGlyph } from '../shared/lineIcons.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Avatar from '../shared/Avatar.jsx';
 import Button from '../shared/Button.jsx';
-import { dayInText } from '../shared/displayDay.js';
+import { dayInText, rangeMark, spanText } from '../shared/displayDay.js';
 import { LeafIcon, InfoIcon, RefreshIcon, TargetIcon, TagIcon, CalendarIcon } from './evalIcons';
 
 /**
@@ -154,11 +154,11 @@ export function ExclusionReasonCard({
             {exclusion.referenceDate}
             {exclusion.referenceDateDirection
               ? exclusion.referenceDateDirection === 'before'
-                ? ' 이전'
-                : ' 이후'
+                ? uiText(' 이전', ' or earlier')
+                : uiText(' 이후', ' or later')
               : ''}
             {exclusion.dateMode === 'range' && exclusion.referenceDateEnd
-              ? ` ~ ${exclusion.referenceDateEnd}`
+              ? ` ${rangeMark()} ${exclusion.referenceDateEnd}`
               : ''}
           </b>
         </div>
@@ -433,7 +433,7 @@ export default function EvalCycleExcludedCanvas({
                 <StatusBadge className="evc-status-badge tone-info">{L.cycleOngoing}</StatusBadge>
               </div>
               <div className="evc-card-meta">
-                <span>{L.cyclePeriod}: {dayInText(n.cycle.startDate)} ~ {dayInText(n.cycle.endDate)}</span>
+                <span>{L.cyclePeriod}: {spanText(dayInText(n.cycle.startDate), dayInText(n.cycle.endDate))}</span>
               </div>
               <p className="evx-notice">{L.noticeBanner}</p>
             </section>

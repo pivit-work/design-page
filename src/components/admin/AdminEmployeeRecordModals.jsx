@@ -16,7 +16,7 @@ import Checkbox from '../shared/Checkbox.jsx';
 import DateInput from '../shared/DateInput.jsx';
 import TextInput from '../shared/TextInput.jsx';
 import { todayIsoInZone } from '../shared/calendarDate.js';
-import { dayInText } from '../shared/displayDay.js';
+import { dayInText, rangeMark, spanText } from '../shared/displayDay.js';
 import { certExpiresBeforeIssued } from '../shared/certificationPeriod.js';
 import { educationRuleError, educationFormatError, normalizeEducationForm, educationSentValue, EDUCATION_RULE_KEYS } from './educationRecordRules.js';
 import { ArchivedNote } from './ArchivedRecordsSection.jsx';
@@ -1178,7 +1178,7 @@ function hrRecordDefs(L, todayIso) {
         { key: 'status', label: L.hrEduStatus || '상태', required: true, options: optionsOf(L.hrEduStatusOptions) },
         { key: 'isFinal', label: L.hrEduFinal || '최종학력', kind: 'boolean', options: [{ value: 'true', label: L.hrYes || '예' }, { value: 'false', label: L.hrNo || '아니오' }] },
       ],
-      render: (e) => [e.school, e.major, codeLabel(L.hrDegreeOptions, e.degree), (e.from || e.to) ? `${e.from ?? ''}~${e.to ?? ''}` : null, codeLabel(L.hrEduStatusOptions, e.status), e.isFinal ? (L.hrEduFinal || '최종학력') : null].filter(Boolean).join(' · '),
+      render: (e) => [e.school, e.major, codeLabel(L.hrDegreeOptions, e.degree), (e.from || e.to) ? spanText(e.from, e.to, { korean: '~' }) : null, codeLabel(L.hrEduStatusOptions, e.status), e.isFinal ? (L.hrEduFinal || '최종학력') : null].filter(Boolean).join(' · '),
       nameOf: (e) => e.school,
       emptyText: L.hrEducationEmpty || '등록된 학력이 없습니다.',
       addLabel: L.hrEduAdd || '학력 추가',
@@ -1201,7 +1201,7 @@ function hrRecordDefs(L, todayIso) {
         { key: 'from', label: L.hrCareerFrom || '입사', required: true, placeholder: 'YYYY-MM' },
         { key: 'to', label: L.hrCareerTo || '퇴사', placeholder: 'YYYY-MM' },
       ],
-      render: (c) => [c.company, c.department, c.role, `${c.from ?? ''}~${c.to ?? ''}`].filter(Boolean).join(' · '),
+      render: (c) => [c.company, c.department, c.role, spanText(c.from, c.to, { korean: '~' })].filter(Boolean).join(' · '),
       nameOf: (c) => c.company,
       emptyText: L.hrCareerEmpty || '등록된 경력이 없습니다.',
       addLabel: L.hrCareerAdd || '경력 추가',
@@ -3472,7 +3472,7 @@ export function SalaryHistoryModal({ row, labels, onLoad, onAdd, onUpdate, onDel
                 <>
                   {h.effectiveEndDate ? (
                     <>
-                      <span className="admin-emp-sal-day">{h.effectiveDate} ~</span>{' '}
+                      <span className="admin-emp-sal-day">{h.effectiveDate} {rangeMark()}</span>{' '}
                       <span className="admin-emp-sal-day">{h.effectiveEndDate}</span>
                     </>
                   ) : (

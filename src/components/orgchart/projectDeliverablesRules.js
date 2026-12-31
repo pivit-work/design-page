@@ -7,7 +7,7 @@ export const ITEM_NAME_MAX = 80;
 
 /** 끝낸 시각(ISO) → 브라우저 로컬 날짜 `2026-12-15`. */
 export function doneDateText(iso) {
-  return recordDay(iso, { en: ({ mm, dd }) => `${mm}-${dd}` });
+  return recordDay(iso);
 }
 
 /** 묶음 폼 화면 검증 — 칸별 문구 키(없으면 null). 서버도 같은 규칙으로 다시 막는다. */

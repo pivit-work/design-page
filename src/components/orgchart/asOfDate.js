@@ -24,7 +24,6 @@ export function formatAsOf(asOf, locale) {
   try {
     return sentenceDay(asOf.value, {
       locale,
-      en: ({ date }) => new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' }).format(date),
     });
   } catch {
     return asOf.value;

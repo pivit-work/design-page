@@ -46,6 +46,7 @@ import {
   memberTokenPalette,
 } from './constants.js';
 import { TimelineLabelsContext, mergeTimelineLabels, formatToolbarDate, formatEventDate } from './timelineLabels.js';
+import { spanText } from '../shared/displayDay.js';
 
 const parseIsoDate = (s) => {
   const [y, m, d] = s.split('-').map(Number);
@@ -529,10 +530,10 @@ export default function TimelineCanvas({
       color: palette.solid,
       // 종일 일정은 걸친 날짜 + «종일» — 누른 칸의 날짜가 아니라 일정의 첫날~끝날 (pivit-work PW-2462)
       timeLabel: ev.allDay && ev.allDayStart
-        ? `${formatEventDate(parseIsoDate(ev.allDayStart))}${
+        ? `${
             ev.allDayEnd && ev.allDayEnd !== ev.allDayStart
-              ? ` ~ ${formatEventDate(parseIsoDate(ev.allDayEnd))}`
-              : ''
+              ? spanText(formatEventDate(parseIsoDate(ev.allDayStart)), formatEventDate(parseIsoDate(ev.allDayEnd)))
+              : formatEventDate(parseIsoDate(ev.allDayStart))
           } · ${ev.time}`
         // 자정을 넘는 일정의 이어지는 날 조각을 눌러도 실제 시작 날짜 · 시각 (pivit-work PW-2637 · 정책서 §13.8)
         // — 조각의 date · time 은 그 칸의 0시라, 없으면 누른 칸 값 그대로.

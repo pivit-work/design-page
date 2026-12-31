@@ -2,6 +2,7 @@ import Icon from '../shared/Icon.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
 import Spinner from '../shared/Spinner.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
+import { rangeMark } from '../shared/displayDay.js';
 
 /**
  * ReportWeeklyRow — 리포트 페이지 Weekly 탭의 한 행.
@@ -41,7 +42,7 @@ export default function ReportWeeklyRow({
   onClick,
   onShare,
 }) {
-  const [dateStart, dateEnd] = dateRange.split(' ~ ');
+  const [dateStart, dateEnd] = dateRange.split(` ${rangeMark()} `);
 
   return (
     <div
@@ -58,7 +59,7 @@ export default function ReportWeeklyRow({
     >
       <div className="report-row-datecell">
         <span>{dateStart}</span>
-        {dateEnd && <span>~ {dateEnd}</span>}
+        {dateEnd && <span>{rangeMark()} {dateEnd}</span>}
       </div>
       <div className="report-row-body">
         <div className="report-row-info">

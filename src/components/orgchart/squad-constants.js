@@ -1,4 +1,4 @@
-import { recordDay, sentenceDay } from '../shared/displayDay.js';
+import { recordDay, sentenceDay, clockText } from '../shared/displayDay.js';
 
 /**
  * 스쿼드 뷰 상수 · 파생값 계산.
@@ -191,14 +191,14 @@ export function avatarLabelLayout(text, size) {
 export function fmtYmd(iso, undecided = '미정') {
   if (!iso) return undecided;
   const day = String(iso).slice(0, 10);
-  return sentenceDay(day, { en: () => day.slice(2).replace(/-/g, '.') });
+  return sentenceDay(day);
 }
 
 /** 상태 이력의 바꾼 시각 `2026-01-05 14:04` — 호스트가 보는 사람 시각으로 옮겨 준 글자라 시간대를 다시 계산하지 않는다. */
 export function changedAtText(iso) {
   const at = String(iso || '');
   const day = at.slice(0, 10);
-  return `${recordDay(day, { en: () => day.slice(2).replace(/-/g, '.') })} ${at.slice(11, 16)}`.trim();
+  return `${recordDay(day)} ${clockText(at.slice(11, 16))}`.trim();
 }
 
 export function clampPct(v) {

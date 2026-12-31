@@ -134,7 +134,6 @@ export default function OneOnOneDetailModal({
   const dateLabel = date
     ? recordDay(date, {
       locale,
-      en: () => new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' }).format(date),
     })
     : L.datePlaceholder;
 

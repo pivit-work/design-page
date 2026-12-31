@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { datePickerLabels } from './uiLocale.js';
 import useDismissLayer from './useDismissLayer.js';
 import { ChevronDownGlyph, ChevronLeftGlyph, ChevronRightGlyph } from './lineIcons.jsx';
+import { rangeMark } from './displayDay.js';
 
 /**
  * DatePicker — 날짜 picker 버튼 아래에 뜨는 미니 캘린더 팝오버.
@@ -322,7 +323,7 @@ export default function DatePicker({
 
   // 연도·월 보기 문구는 호출부가 넘기는 일이 없어 화면 언어에서만 만든다.
   const head = {
-    year: `${pageStart} ~ ${pageStart + YEAR_PAGE - 1}`,
+    year: `${pageStart} ${rangeMark(locale)} ${pageStart + YEAR_PAGE - 1}`,
     month: auto.yearLabel(viewYear),
     day: monthLabel,
   }[view];

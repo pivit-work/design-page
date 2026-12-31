@@ -8,13 +8,13 @@ import { failureText } from '../shared/notifiedFailure.js';
 import FormField from '../shared/FormField.jsx';
 import DateInput from '../shared/DateInput.jsx';
 import Select from '../shared/Select.jsx';
-import { dayInText } from '../shared/displayDay.js';
+import { dayInText, rangeMark, spanText } from '../shared/displayDay.js';
 
 const fill = (tpl, map) =>
   Object.entries(map).reduce((acc, [k, v]) => acc.split(`{${k}}`).join(v ?? ''), String(tpl ?? ''));
 
 /** `{시작일} ~ {끝난 날}` — 끝이 없으면 `{시작일} ~` */
-export const absenceRange = (p) => (p.end ? `${p.start} ~ ${p.end}` : `${p.start} ~`);
+export const absenceRange = (p) => (p.end ? spanText(p.start, p.end) : `${p.start} ${rangeMark()}`);
 
 /** 어제(`YYYY-MM-DD`) — 고친 끝난 날의 위 끝. 오늘 이후로 늘리면 진행 중 휴직이 되고, 진행 중 휴직은 위 휴직 칸이 맡는다 */
 export const dayBefore = (ymd) =>

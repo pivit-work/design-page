@@ -1,5 +1,6 @@
 import { ChevronDownIcon, ChevronRightIcon } from './evalIcons';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
+import { spanText } from '../shared/displayDay.js';
 
 /**
  * 팀 피드백 목록의 조직별 · 프로젝트별 묶음 (pivit-work PW-3884 · screen-feedback-manager.policy §2.7).
@@ -12,7 +13,7 @@ const isOverdue = (m) => m.lastFeedbackAt != null && m.daysSince != null && m.da
 const dateOnly = (v) => (v ? String(v).slice(0, 10) : '');
 function periodOf({ startDate, endDate }) {
   const [from, to] = [dateOnly(startDate), dateOnly(endDate)];
-  return from || to ? `${from} ~ ${to}`.trim() : '';
+  return from || to ? spanText(from, to).trim() : '';
 }
 
 /** 묶음 안 사람 — 목록 정렬(members 순서)을 지키고, 목록에 없는 사람은 뺀다. */

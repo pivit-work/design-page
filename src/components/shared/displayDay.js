@@ -5,13 +5,12 @@
  *
  * 값은 Date · 순간(ISO) · 달력일(`YYYY-MM-DD`)을 받는다. 달력일은 시간대로 옮기지 않는다.
  * 못 읽는 값은 빈 글이다. `opts`
- *   time      뒤에 ` HH:mm`(24시간)을 붙인다
+ *   time      뒤에 시각을 붙인다 — 한국어 ` 15:00`, 영어 `, 3:00 PM`(기록 꼴은 ` 3:00 PM`)
  *   weekday   (문장 꼴) `12월 15일 (화)`
  *   timeZone  순간을 읽을 시간대 — 안 주면 브라우저 시간대
  *   today     보는 사람의 오늘(`YYYY-MM-DD`) — 안 주면 브라우저의 오늘
  *   locale    화면 언어 — 안 주면 `<html lang>`
- *   en        한국어가 아닌 화면의 글자를 만드는 함수 `({ y, m, d, mm, dd, time, date, locale }) => 글`.
- *             그 자리가 전부터 보이던 영어 글자를 그대로 둘 때 준다.
+ *   year      (문장 꼴) 영어 화면에서 올해여도 연도를 붙인다 — `Dec 15, 2026`
  */
 import { isoDateInZone, todayIsoInZone } from './calendarDate.js';
 import { isKoreanLocale, resolveUiLocale } from './uiLocale.js';
@@ -45,46 +44,90 @@ function readDay(value, { timeZone, time } = {}) {
   };
 }
 
-const withTime = (text, day) => (day.time ? `${text} ${day.time}` : text);
+const CLOCK = /(?<![\d:.])([01]?\d|2[0-3]):([0-5]\d)(?![\d:]|\s?[AP]M|\s–\s\d{1,2}:\d{2}\s[AP]M)/g;
 
-/** 표 · 목록 · 기록 · 적는 칸의 날짜 — `2026-12-15`. */
-export function recordDay(value, opts = {}) {
-  const day = readDay(value, opts);
-  if (!day) return '';
-  if (opts.en && !isKoreanLocale(opts.locale)) return opts.en({ ...day, locale: resolveUiLocale(opts.locale) });
-  return withTime(day.iso, day);
+/** 글 속의 `15:00` 을 화면 언어의 시각으로 — 영어 `3:00 PM`, 한국어는 받은 그대로. 하루 끝 `24:00` 은 그대로 둔다. */
+export function clockText(text, locale) {
+  const shown = String(text ?? '');
+  if (isKoreanLocale(locale)) return shown;
+  return shown.replace(CLOCK, (_, h, m) => `${Number(h) % 12 || 12}:${m} ${Number(h) < 12 ? 'AM' : 'PM'}`);
 }
 
-/** 문장 · 카드 · 칩 · 단추 · 일정의 날짜 — 올해 `12월 15일`, 올해가 아니면 `2025년 12월 15일`. */
+/** 기간 사이의 부호 — 한국어 `~`, 영어 `–`. */
+export const rangeMark = (locale) => (isKoreanLocale(locale) ? '~' : '–');
+const EN_SPAN = ` ${rangeMark('en')} `;
+
+const ENGLISH_CLOCK = /^(\d{1,2}:\d{2}) ([AP]M)$/;
+const ENGLISH_MONTH = /^([A-Z][a-z]{2}) (\d{4})$/;
+const ENGLISH_DAY = /^((?:[A-Z][a-z]{2}, )?[A-Z][a-z]{2} \d{1,2})(?:, (\d{4}))?$/;
+
+/**
+ * 이미 만든 날짜 · 시각 글 두 개를 잇는다. 한국어는 `korean` 을 그대로 끼운다. 영어는 ` – ` 이고,
+ * 오전 · 오후가 같으면 뒤에 한 번(`8:00 – 8:30 AM`), 해가 같으면 연도도 뒤에 한 번, 해를 걸치면 양쪽에 붙인다.
+ */
+export function spanText(from, to, { korean = ' ~ ', locale } = {}) {
+  const [a, b] = [from ?? '', to ?? ''];
+  if (isKoreanLocale(locale)) return `${a}${korean}${b}`;
+  const [start, end] = [clockText(a, locale), clockText(b, locale)];
+  const [c1, c2] = [ENGLISH_CLOCK.exec(start), ENGLISH_CLOCK.exec(end)];
+  if (c1 && c2) return `${c1[2] === c2[2] ? c1[1] : start}${EN_SPAN}${end}`;
+  const [m1, m2] = [ENGLISH_MONTH.exec(start), ENGLISH_MONTH.exec(end)];
+  if (m1 && m2) return `${m1[2] === m2[2] ? m1[1] : start}${EN_SPAN}${end}`;
+  const [d1, d2] = [ENGLISH_DAY.exec(start), ENGLISH_DAY.exec(end)];
+  if (!d1 || !d2 || (!d1[2] && !d2[2])) return `${start}${EN_SPAN}${end}`;
+  const thisYear = todayIsoInZone().slice(0, 4);
+  const [y1, y2] = [d1[2] ?? thisYear, d2[2] ?? thisYear];
+  return `${y1 === y2 ? d1[1] : `${d1[1]}, ${y1}`}${EN_SPAN}${d2[1]}, ${y2}`;
+}
+
+const withTime = (text, day, locale, gap = ' ') => (day.time ? `${text}${gap}${clockText(day.time, locale)}` : text);
+
+/** 표 · 목록 · 기록 · 적는 칸의 날짜 — `2026-12-15`. 시각을 붙이면 영어는 `2026-12-15 3:00 PM`. */
+export function recordDay(value, opts = {}) {
+  const day = readDay(value, opts);
+  return day ? withTime(day.iso, day, opts.locale) : '';
+}
+
+/** 문장 · 카드 · 칩 · 단추 · 일정의 날짜 — 올해 `12월 15일`, 올해가 아니면 `2025년 12월 15일`. 영어는 `Dec 15` · `Dec 15, 2025`. */
 export function sentenceDay(value, opts = {}) {
   const day = readDay(value, opts);
   if (!day) return '';
   const sameYear = (opts.today ?? todayIsoInZone()).slice(0, 4) === day.iso.slice(0, 4);
   if (!isKoreanLocale(opts.locale)) {
-    const locale = resolveUiLocale(opts.locale);
-    if (opts.en) return opts.en({ ...day, locale });
     const options = {
       month: 'short',
       day: 'numeric',
-      ...(sameYear ? {} : { year: 'numeric' }),
+      ...(sameYear && !opts.year ? {} : { year: 'numeric' }),
       ...(opts.weekday ? { weekday: 'short' } : {}),
     };
     let text;
     try {
-      text = new Intl.DateTimeFormat(locale, options).format(day.date);
+      text = new Intl.DateTimeFormat(resolveUiLocale(opts.locale), options).format(day.date);
     } catch {
       text = new Intl.DateTimeFormat('en', options).format(day.date);
     }
-    return withTime(text, day);
+    return withTime(text, day, opts.locale, ', ');
   }
   const text = `${sameYear ? '' : `${day.y}년 `}${day.m}월 ${day.d}일`;
-  return withTime(opts.weekday ? `${text} (${WEEKDAYS[day.date.getDay()]})` : text, day);
+  return withTime(opts.weekday ? `${text} (${WEEKDAYS[day.date.getDay()]})` : text, day, opts.locale);
 }
+
+const DAY_IN_TEXT = /\b\d{4}-\d{2}-\d{2}(?![\dT])/g;
+const SPAN_IN_TEXT = /\b(\d{4}-\d{2}-\d{2}) ?~ ?(\d{4}-\d{2}-\d{2})(?![\dT]| \d{1,2}:)/g;
 
 /**
  * 문구 틀에 끼울 글 속의 달력일만 문장 꼴로 바꾼다 — `2026-12-15 18:00` 은 `12월 15일 18:00`,
- * `2026-12-15 ~ 2026-12-19` 는 `12월 15일 ~ 12월 19일`. 이미 문장 꼴이거나 날짜가 아닌 글, 한국어가 아닌 화면의 글은 받은 그대로다.
+ * `2026-12-15 ~ 2026-12-19` 는 `12월 15일 ~ 12월 19일`. 이미 문장 꼴이거나 날짜가 아닌 글은 받은 그대로다.
+ * 영어 화면은 `Dec 15, 6:00 PM` · `Dec 15 – Dec 19`.
  */
 export function dayInText(text, opts = {}) {
-  return String(text ?? '').replace(/\b\d{4}-\d{2}-\d{2}(?![\dT])/g, (day) => sentenceDay(day, { ...opts, en: () => day }) || day);
+  const shown = String(text ?? '');
+  const day = (iso) => sentenceDay(iso, opts) || iso;
+  if (isKoreanLocale(opts.locale)) return shown.replace(DAY_IN_TEXT, day);
+  const joined = shown
+    .replace(SPAN_IN_TEXT, (_, a, b) => spanText(day(a), day(b), { locale: opts.locale }))
+    .replace(/(\d{4}-\d{2}-\d{2}) (?=\d{1,2}:\d{2})/g, '$1, ')
+    .replace(DAY_IN_TEXT, day)
+    .replace(/ ~ (?=[A-Z][a-z]{2} \d)/g, EN_SPAN);
+  return clockText(joined, opts.locale);
 }

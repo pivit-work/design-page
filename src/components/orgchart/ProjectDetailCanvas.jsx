@@ -56,6 +56,7 @@ import { RsStatCard } from '../okr/OkrResourcePieces.jsx';
 import ProjectResourceTab from './ProjectResourceTab.jsx';
 import ProjectDeliverablesTab from './ProjectDeliverablesTab.jsx';
 import { failureText } from '../shared/notifiedFailure.js';
+import { spanText } from '../shared/displayDay.js';
 
 /** 허용 전이 (§6-1). `→ planned` · `planned → done` 은 없다 — 메뉴에 비활성으로도 그리지 않는다. */
 const PROJECT_TRANSITIONS = {
@@ -304,7 +305,7 @@ export default function ProjectDetailCanvas({
       {L(modeEditable ? 'projectDetail.editable' : 'projectDetail.readOnly')}
     </StatusBadge>
   );
-  const period = `${project.startDate || L('projectDetail.undecided')} ~ ${project.endDate || L('projectDetail.undecided')}`;
+  const period = spanText(project.startDate || L('projectDetail.undecided'), project.endDate || L('projectDetail.undecided'));
 
   /** 콜백을 부르고 실패하면 머리 아래 띠에 사유를 쓴다 (상태 전환 · 主 지정 · 연결 해제). */
   const run = async (fn, fallbackKey) => {

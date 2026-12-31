@@ -88,6 +88,7 @@ import LoadingState from '../shared/LoadingState.jsx';
 import Skeleton from '../shared/Skeleton.jsx';
 import { ORG_VIEW_ATTR, forgetOrgChromePageScroll, useOrgChrome, useOrgChromeEdgeReveal, useOrgChromeHidden, usePinPageX } from './orgChrome.js';
 import { FoldToggleGlyph } from '../shared/lineIcons.jsx';
+import { spanText } from '../shared/displayDay.js';
 
 /** 나간 사람 — 새 리드로 세울 수 없다(서버 `rejectResignedAssignees` 와 같다). */
 const LEFT = new Set(['terminated']);
@@ -1816,7 +1817,7 @@ export default function SquadCanvas({
                         {/* 기간(한시 조직) (Figma 17757:32471) — 리드는 위 카드 이름 아래 칩 */}
                         <div className="sq-meta">
                           <span className="sq-period">
-                            <CalendarIcon size={16} /> {fmtYmd(sq.startDate, L('squad.dateUndecided'))} ~ {fmtYmd(sq.endDate, L('squad.dateUndecided'))}
+                            <CalendarIcon size={16} /> {spanText(fmtYmd(sq.startDate, L('squad.dateUndecided')), fmtYmd(sq.endDate, L('squad.dateUndecided')))}
                           </span>
                         </div>
 

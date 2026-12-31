@@ -28,8 +28,8 @@ import { sentenceDay } from '../shared/displayDay.js';
 const fill = (tpl, vars) =>
   String(tpl || '').replace(/\{(\w+)\}/g, (_, k) => (vars[k] != null ? String(vars[k]) : ''));
 
-const dayText = (iso) => sentenceDay(iso, { en: ({ mm, dd }) => `${mm}/${dd}` });
-const dayTimeText = (iso) => sentenceDay(iso, { time: true, en: ({ mm, dd, time }) => `${mm}/${dd} ${time}` });
+const dayText = (iso) => sentenceDay(iso);
+const dayTimeText = (iso) => sentenceDay(iso, { time: true });
 
 function PriorCard({ r, open, onToggle, labelOf, scaleMaxOf, gradeLabelOf, L }) {
   const late = !!r.openedByHrAt;

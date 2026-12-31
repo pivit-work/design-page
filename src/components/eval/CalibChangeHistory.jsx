@@ -5,6 +5,7 @@ import StatusBadge from '../shared/StatusBadge.jsx';
 import { SkeletonList } from '../shared/Skeleton.jsx';
 import { ArrowRightIcon, LockIcon } from './evalIcons.jsx';
 import { opinionSummaryText } from './CalibOpinionParts.jsx';
+import { clockText } from '../shared/displayDay.js';
 
 /**
  * pivit-work PW-3752 · spec-calibration §7.6.1 · screen-eval-cycle-summary.policy.md §10.G.13 — 캘리브레이션 표의
@@ -154,7 +155,7 @@ function fmtAt(iso) {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return String(iso ?? '');
   const p = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  return clockText(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`);
 }
 
 function HistoryEntry({ L, e }) {

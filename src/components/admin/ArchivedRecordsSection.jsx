@@ -8,7 +8,7 @@ import { IconLock } from './employeeExport.jsx';
 import { ARCHIVED_RECORDS_DEFAULT_LABELS } from './archivedRecordsLabels.js';
 import { sentenceDay } from '../shared/displayDay.js';
 
-const dayText = (s) => sentenceDay(s, { en: () => String(s).replace(/-/g, '.') }) || String(s || '');
+const dayText = (s) => sentenceDay(s) || String(s || '');
 const fill = (tpl, map) =>
   Object.entries(map).reduce((acc, [k, v]) => acc.split(`{${k}}`).join(v ?? ''), String(tpl));
 

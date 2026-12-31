@@ -27,10 +27,11 @@ import PreferenceTab from './PreferenceTab.jsx';
 import DisplayTab from './DisplayTab.jsx';
 import PersonalTagsField from './PersonalTagsField.jsx';
 import TshirtSizeField from './TshirtSizeField.jsx';
-import { formatEduPeriod, formatYm, fromRange, nowYm, ymNum, isYm } from './educationForm.js';
+import { formatEduPeriod, fromRange, ymText, nowYm, ymNum, isYm } from './educationForm.js';
 import Button from '../shared/Button.jsx';
 import LoadMoreButton from '../shared/LoadMoreButton.jsx';
 import Stack from '../shared/Stack.jsx';
+import { spanText } from '../shared/displayDay.js';
 
 /**
  * MySettingsCanvas — 내 설정 화면 정본.
@@ -1253,7 +1254,7 @@ function FamilyTab({ family, today, labels, saveState, onSave, onAddDependent, o
 /** 경력 기간 표시 — `2014.03~2019.12`, 퇴사가 비면 `~현재`. 글자로 넣던 시절 값은 그대로 */
 function careerPeriod(c, nowLabel) {
   if (!c.from && !c.to) return '';
-  return `${formatYm(c.from || '')}~${c.to ? formatYm(c.to) : nowLabel}`;
+  return spanText(ymText(c.from), c.to ? ymText(c.to) : nowLabel, { korean: '~' });
 }
 
 /** 퇴사 칸 범위 — 입사가 있으면 입사부터 이번 달까지 */
@@ -1392,13 +1393,13 @@ function OrgTab({ org, labels, onAdd, onUpdate, onDelete, onUpload, onDownload, 
                 사람이 아래, 줄 사이 선. 점·초록 상자는 개발이 지은 것이라 뺐다(2026-10-27 커트). */}
             {cur.manager && (
               <div className="msc-list-row is-stacked is-current">
-                <div className="msc-list-date">{cur.manager.since || ''} ~ {L.now}</div>
+                <div className="msc-list-date">{spanText(cur.manager.since, L.now)}</div>
                 <div className="msc-list-title">{[cur.manager.name, cur.manager.title].filter(Boolean).join(' · ')}</div>
               </div>
             )}
             {(o.managerHistory || []).map((m, i) => (
               <div key={i} className="msc-list-row is-stacked">
-                <div className="msc-list-date">{m.from} ~ {m.to || L.now}</div>
+                <div className="msc-list-date">{spanText(m.from, m.to || L.now)}</div>
                 <div className="msc-list-title">{[m.name, m.title].filter(Boolean).join(' · ')}</div>
               </div>
             ))}

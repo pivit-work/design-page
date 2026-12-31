@@ -1,5 +1,5 @@
-import { resolveUiLocale } from '../shared/uiLocale.js';
-import { sentenceDay } from '../shared/displayDay.js';
+import { resolveUiLocale, isKoreanLocale } from '../shared/uiLocale.js';
+import { sentenceDay, clockText, spanText } from '../shared/displayDay.js';
 
 /**
  * 구성원 표 «추가된 날» 필터의 값 — `시작~끝` (ISO 시각 두 개) · **시작 이상 · 끝 미만**.
@@ -77,20 +77,20 @@ export function formatAddedAtRange(value, locale) {
   const r = parseAddedAtRange(value);
   if (!r) return '';
   const loc = resolveUiLocale(locale);
-  const shortDay = new Intl.DateTimeFormat(loc, { month: 'short', day: 'numeric' });
-  const dayText = (ms) => sentenceDay(new Date(ms), { locale: loc, en: ({ date }) => shortDay.format(date) });
+  const dayText = (ms) => sentenceDay(new Date(ms), { locale: loc });
   const time = new Intl.DateTimeFormat(loc, { hour: '2-digit', minute: '2-digit', hour12: false });
   const last = r.to - 1;
   if (isMidnight(r.from) && isMidnight(r.to)) {
     const a = dayText(r.from);
     const b = dayText(last);
-    return a === b ? a : `${a} ~ ${b}`;
+    return a === b ? a : spanText(a, b, { locale: loc });
   }
   const sameDay = ymdOf(new Date(r.from)) === ymdOf(new Date(last));
-  const t1 = time.format(r.from);
-  const t2 = time.format(last);
+  const t1 = clockText(time.format(r.from), loc);
+  const t2 = clockText(time.format(last), loc);
+  const at = (ms, clock) => `${dayText(ms)}${isKoreanLocale(loc) ? ' ' : ', '}${clock}`;
   if (sameDay) {
-    return t1 === t2 ? `${dayText(r.from)} ${t1}` : `${dayText(r.from)} ${t1}~${t2}`;
+    return at(r.from, t1 === t2 ? t1 : spanText(t1, t2, { korean: '~', locale: loc }));
   }
-  return `${dayText(r.from)} ${t1} ~ ${dayText(last)} ${t2}`;
+  return spanText(at(r.from, t1), at(last, t2), { locale: loc });
 }
