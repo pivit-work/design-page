@@ -58,6 +58,20 @@ export function structFitScale(viewW, treeW) {
   return Math.min(1, Math.max(STRUCT_ZOOM_MIN, viewW / treeW));
 }
 
+/** 그림 둘레에 둔 빈 자리 없음 — 처음 모습(그림이 판보다 좁으면 가운데). */
+export const STRUCT_NO_ROOM = { left: 0, right: 0, top: 0, bottom: 0 };
+
+/**
+ * 누른 카드를 화면 같은 자리에 두는 스크롤과, 그러려면 그림 앞뒤에 모자란 빈 자리(한 축 · pivit-work PW-4363 · 기획 §5.4 «보던 자리가 튀면 안 된다»).
+ * `at` = 판 안에서 그림이 시작해야 할 자리(음수면 그만큼 스크롤된 것) · `view` = 판 크기 · `tree` = 그림 크기(배율 뒤) ·
+ * `rest` = 그림이 판보다 작을 때 저절로 서는 자리. 접어서 그림이 작아지면 스크롤만으로는 못 가는 자리가 생긴다 — 그만큼만 비운다.
+ */
+export function structHoldAxis({ at, view, tree, rest = 0 }) {
+  if (tree <= view && Math.abs(at - rest) < 0.5) return { scroll: 0, before: 0, after: 0 };
+  if (at >= 0) return { scroll: 0, before: at, after: 0 };
+  return { scroll: -at, before: 0, after: Math.max(0, Math.ceil(view - tree - at)) };
+}
+
 /**
  * 보이는 트리. `root` 는 `{ key, kind, data, children, people }` 노드 트리 — 고치지 않고 새 트리를 돌려준다.
  * `view.folded` = 접은 노드 key · `view.more` = «더 보기»를 연 노드 key.

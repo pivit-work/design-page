@@ -27,6 +27,7 @@ import StatusBadge from '../shared/StatusBadge.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import { DownloadSolidGlyph, ExpandScreenGlyph, MinusGlyph, PlusGlyph } from '../shared/lineIcons.jsx';
 import { OrgExpandAllToggle, OrgLineStyleToggle, OrgToolButton, OrgToolbarGroup } from './OrgCanvasFrame.jsx';
+import useHeldCard from './useHeldCard.js';
 import useSquadGraphImage from './useSquadGraphImage.js';
 import { squadStatusText, useOrgLabels } from './orgchart-labels.jsx';
 import { useOrgEntity } from './orgEntityContext.js';
@@ -44,6 +45,7 @@ import { isBoardWheelHeldByChrome, isOrgChromeMoving, useFillToBottom, useHoldIn
 import { isWheelTakenByChrome } from '../shared/pageOnlyWheel.js';
 import {
   STRUCT_DRAG_THRESHOLD,
+  STRUCT_NO_ROOM,
   STRUCT_VIEW_ALL,
   STRUCT_WHEEL_RATE,
   STRUCT_ZOOM_MAX,
@@ -61,6 +63,16 @@ const DIM = 0.2; // 마우스를 올린 것과 무관한 카드(§5-6-B «마우
 const ENTITY_DIM = 0.4; // 법인을 골랐을 때 다른 법인 사람(pivit-work PW-3939 · 정책 §5 · org_entity.css `.oe-dim` 과 같은 값) — 카드가 opacity 를 style 로 들어 class 로는 못 얹는다
 /** 흐림을 걷은 뒤 그려지고 전환(.sq-struct-member opacity 0.15초)이 끝날 때까지 기다린다. */
 export const settleBeforeCapture = () => new Promise((resolve) => { setTimeout(resolve, 200); });
+
+/** 그림 둘레 빈 자리 — 없으면 스타일도 없다(그림이 판보다 좁을 때 가운데 서는 것 그대로). */
+const roomStyle = (room, w, h) => (room.left || room.right || room.top || room.bottom ? {
+  boxSizing: 'border-box',
+  width: room.left + w + room.right,
+  height: room.top + h + room.bottom,
+  paddingLeft: room.left,
+  paddingRight: room.right,
+  paddingTop: room.top,
+} : undefined);
 
 const toggleIn = (setter) => (key) => setter((prev) => {
   const next = new Set(prev);
@@ -241,8 +253,8 @@ function StructureCanvas({
   onMemberClick,
   companyName,
   exporting,
-  onToggleFold: toggleFold,
-  onToggleMore: toggleMore,
+  onToggleFold,
+  onToggleMore,
   onToggleNone,
   onExpandAll,
   onCollapseAll,
@@ -263,6 +275,8 @@ function StructureCanvas({
   const [zoom, setZoom] = useState(1);
   const zoomRef = useRef(1);
   const [size, setSize] = useState({ w: 0, h: 0 });
+  // 그림 둘레의 빈 자리 — 접어서 좁아진 그림에서 누른 카드를 제자리에 두는 데 모자란 만큼만(useHeldCard)
+  const [room, setRoom] = useState(STRUCT_NO_ROOM);
   const scrollRef = useRef(null);
   const sizerRef = useRef(null);
   const treeRef = useRef(null);
@@ -290,14 +304,33 @@ function StructureCanvas({
   // 휠로 바꿀 때는 마우스 자리를 지킨다(조직도 트리 탭과 같다 · 4회차). 펼침·더 보기로 트리가 바뀔 때는 옮기지 않는다.
   const pendingCenter = useRef(true);
   useLayoutEffect(() => { if (!wheelAnchor.current) pendingCenter.current = true; }, [centerTick, zoom]);
+  // 카드 하나를 접고 펴도 누른 카드는 화면 제자리(기획 §5.4 · pivit-work PW-4363)
+  const { holdCard, takeHeld } = useHeldCard(treeRef, scrollRef);
+  const toggleFold = (key) => holdCard(key, () => onToggleFold(key));
+  const toggleMore = (key) => holdCard(key, () => onToggleMore(key), true);
+  const heldPlace = useRef(null);
   useLayoutEffect(() => {
     const tr = treeRef.current;
     const el = scrollRef.current;
     if (!tr || !el) return;
     const w = tr.offsetWidth;
     const h = tr.offsetHeight;
-    if (w !== size.w || h !== size.h) { setSize({ w, h }); return; }
+    const resized = w !== size.w || h !== size.h;
     const a = wheelAnchor.current;
+    const place = heldPlace.current || takeHeld(zoom);
+    heldPlace.current = place;
+    // 빈 자리는 누른 카드를 붙들 때만 — 회사 카드가 가운데로 가거나 다른 까닭으로 그림 크기가 바뀌면 걷는다
+    const nextRoom = place ? place.room : !a && (pendingCenter.current || resized) ? STRUCT_NO_ROOM : room;
+    const reroomed = Object.keys(STRUCT_NO_ROOM).some((k) => nextRoom[k] !== room[k]);
+    if (resized) setSize({ w, h });
+    if (reroomed) setRoom(nextRoom);
+    if (resized || reroomed) return;
+    if (place) {
+      heldPlace.current = null;
+      el.scrollLeft = place.left;
+      el.scrollTop = place.top;
+      return;
+    }
     if (a) {
       wheelAnchor.current = null;
       const s = sizerRef.current;
@@ -313,7 +346,7 @@ function StructureCanvas({
     const cx = cRect ? (cRect.left + cRect.width / 2 - tRect.left) : (w * zoom) / 2;
     el.scrollLeft = Math.max(0, cx - el.clientWidth / 2);
     el.scrollTop = 0;
-  }, [view, zoom, centerTick, size.w, size.h]);
+  }, [view, zoom, centerTick, size.w, size.h, room, takeHeld]);
 
   // 집기(Ctrl + 휠) = 마우스 자리 기준 확대·축소(조직도 트리 탭 usePanZoom 과 같은 세기 · 한도는 버튼과 같은 40~150% · pivit-work PW-2599).
   // 일반 휠은 «창 먼저, 그다음 판 스크롤»(기획 §5.1 «대상» · David 결정 2026-12-17 «정본 유지» · pivit-work PW-3454) — 머리 · 탭 줄을 접고 편 휠 ·
@@ -529,7 +562,7 @@ function StructureCanvas({
             'data-testid': 'squad-struct-none',
             'aria-expanded': noneOpen,
             title: L('squad.struct.noneTip', { count: n.data.count }),
-            ...asButton(onToggleNone),
+            ...asButton(() => holdCard(n.key, onToggleNone)),
           }}
         />
       );
@@ -707,17 +740,19 @@ function StructureCanvas({
         // 일반 휠이 판을 스크롤하게 되면서(PW-3454) 왼쪽 · 오른쪽 끝에 닿은 가로 쓸기가 페이지로 넘어가 맥 크롬 «뒤로 가기»가 걸리지 않게 한다(리뷰 1회차)
         style={{ overscrollBehaviorX: 'contain' }}
       >
-        <div ref={sizerRef} className="sq-struct-sizer" style={{ width: Math.round(size.w * zoom), height: Math.round(size.h * zoom) }}>
-          <div
-            ref={treeRef}
-            className="sq-struct-tree"
-            style={{ transform: `scale(${zoom})` }}
-            data-scale={zoom.toFixed(2)}
-            data-line-style={lineStyle}
-            onMouseLeave={() => setFocus(null)}
-          >
-            <BezierConnectors containerRef={treeRef} scale={zoom} lineStyle={lineStyle} />
-            {renderNode(view.root)}
+        <div data-testid="squad-struct-room" style={roomStyle(room, Math.round(size.w * zoom), Math.round(size.h * zoom))}>
+          <div ref={sizerRef} className="sq-struct-sizer" style={{ width: Math.round(size.w * zoom), height: Math.round(size.h * zoom) }}>
+            <div
+              ref={treeRef}
+              className="sq-struct-tree"
+              style={{ transform: `scale(${zoom})` }}
+              data-scale={zoom.toFixed(2)}
+              data-line-style={lineStyle}
+              onMouseLeave={() => setFocus(null)}
+            >
+              <BezierConnectors containerRef={treeRef} scale={zoom} lineStyle={lineStyle} />
+              {renderNode(view.root)}
+            </div>
           </div>
         </div>
       </div>
