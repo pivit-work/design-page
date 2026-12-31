@@ -17,6 +17,7 @@ const DEFAULT_LABELS = {
   pageTitle: '평가 제외 안내',
   excludedBadge: '평가 제외',
   cycleOngoing: '진행 중',
+  cyclePaused: '일시 중단',
   cyclePeriod: '평가 기간',
   noticeBanner: '이번 평가 사이클의 평가 대상에서 제외되었습니다.',
   referenceDate: '평가 기준일',
@@ -430,7 +431,12 @@ export default function EvalCycleExcludedCanvas({
             <section className="evc-card" data-testid={i === 0 ? 'evx-cycle-banner' : `evx-cycle-banner-${i}`}>
               <div className="evc-card-head">
                 <h3 className="evc-card-name">{n.cycle.name}</h3>
-                <StatusBadge className="evc-status-badge tone-info">{L.cycleOngoing}</StatusBadge>
+                {/* PW-4316 — `cycle.paused` 면 내 평가 홈 카드와 같은 «일시 중단»(warning) */}
+                {n.cycle.paused ? (
+                  <StatusBadge tone="warning" className="evc-status-badge">{L.cyclePaused}</StatusBadge>
+                ) : (
+                  <StatusBadge className="evc-status-badge tone-info">{L.cycleOngoing}</StatusBadge>
+                )}
               </div>
               <div className="evc-card-meta">
                 <span>{L.cyclePeriod}: {spanText(dayInText(n.cycle.startDate), dayInText(n.cycle.endDate))}</span>
