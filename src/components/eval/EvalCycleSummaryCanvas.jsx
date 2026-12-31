@@ -34,6 +34,7 @@ import Avatar from '../shared/Avatar.jsx';
 import LoadingState from '../shared/LoadingState.jsx';
 import PagedListEnd from '../shared/PagedListEnd.jsx';
 import DateInput from '../shared/DateInput.jsx';
+import { isKoreanLocale } from '../shared/uiLocale.js';
 import Checkbox from '../shared/Checkbox.jsx';
 import Radio from '../shared/Radio.jsx';
 import TextArea from '../shared/TextArea.jsx';
@@ -1444,9 +1445,10 @@ function ManagerNoteLines({ note, L }) {
   );
 }
 
-/** 원 금액 → «5,000만»(만 원 단위로 떨어질 때) · 아니면 «50,005,000» */
+/** 원 금액 → «5,000만»(만 원 단위로 떨어질 때) · 아니면 «50,005,000» · 영어 화면은 늘 «50,000,000» */
 function compManWon(n) {
   if (typeof n !== 'number' || !Number.isFinite(n)) return '';
+  if (!isKoreanLocale()) return n.toLocaleString('en-US');
   return n % 10000 === 0
     ? `${(n / 10000).toLocaleString('ko-KR')}만`
     : n.toLocaleString('ko-KR');
