@@ -268,6 +268,8 @@
   align-items: center;
   gap: 9px;
 }
+/* 영어는 다른 열 글이 길어 이름 칸이 글자 하나 폭까지 줄었다 (pivit-work PW-3925) */
+.admin-team-name-cell:lang(en) { min-width: 216px; }
 .admin-team-name {
   font-family: var(--font-family-body);
   font-size: 14px;

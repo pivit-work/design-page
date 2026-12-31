@@ -4,6 +4,7 @@ import SectionLabel from './SectionLabel.jsx';
 import LinkButton from './LinkButton.jsx';
 import AdminStatTile from './AdminStatTile.jsx';
 import AdminTeamRow from './AdminTeamRow.jsx';
+import { pinnedName } from './teamNameColumn.js';
 import RosterTable from '../shared/RosterTable.jsx';
 import { ChevronRightGlyph, CloseGlyph, CrownGlyph } from '../shared/lineIcons.jsx';
 import AdminEvalCard from './AdminEvalCard.jsx';
@@ -227,7 +228,7 @@ export default function AdminDashboardCanvas({
           </div>
           <RosterTable>
             <RosterTable.Head>
-              {headerKeys.map((k) => <RosterTable.HeadCell key={k}>{labels.tableHeaders[k]}</RosterTable.HeadCell>)}
+              {headerKeys.map((k, i) => <RosterTable.HeadCell key={k} {...(i === 0 ? pinnedName() : {})}>{labels.tableHeaders[k]}</RosterTable.HeadCell>)}
             </RosterTable.Head>
             <RosterTable.Body>
               {pageRows.map((row) => (

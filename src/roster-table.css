@@ -151,6 +151,7 @@
 .rt-scroll.is-scroll-both.admin-emp-table-wrap .rt-table td.is-sticky[data-col='name'] { box-shadow: inset -1px 0 0 var(--border-primary); }
 .rt-row.is-warn td.is-sticky { background: var(--colors-warning-50, #fffaeb); }
 .rt-row.is-error td.is-sticky { background: var(--utility-error-50, #fef3f2); }
+.rt-row.is-flagged td.is-sticky:lang(en) { background: var(--colors-error-25, #fffbfa); }
 
 /* 칸마다 입력칸이 들어가는 편집 표 — 입력칸 자체가 여백을 가진다. */
 .rt-table.is-dense td { padding: 2px 4px; }

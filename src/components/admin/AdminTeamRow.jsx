@@ -2,6 +2,7 @@ import Icon from '../shared/Icon.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import AvatarFallback from './AvatarFallback.jsx';
 import RosterTable from '../shared/RosterTable.jsx';
+import { pinnedName } from './teamNameColumn.js';
 
 const { Row, Cell } = RosterTable;
 
@@ -40,7 +41,7 @@ export default function AdminTeamRow({ row, labels, baseUrl = '', renderAvatar }
   if (!row.active) {
     return (
       <Row tone="muted">
-        <Cell>
+        <Cell {...pinnedName()}>
           <div className="admin-team-name-cell">
             {avatar}
             <div>
@@ -62,7 +63,7 @@ export default function AdminTeamRow({ row, labels, baseUrl = '', renderAvatar }
   const snippetState = row.snippetState ?? (row.snippetSubmitted ? 'submitted' : 'missing');
   return (
     <Row tone={row.redFlag ? 'flagged' : undefined}>
-      <Cell>
+      <Cell {...pinnedName()}>
         <div className="admin-team-name-cell">
           {avatar}
           <div>
