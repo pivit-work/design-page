@@ -289,6 +289,8 @@ export default function EvalMyHomeCanvas({
   baseUrl = '',
   /** PW-4270 — 평가 카드가 없을 때 «진행 중인 평가가 없습니다» 대신 띠 아래에 세울 내용(제외 안내). */
   emptyContent = null,
+  /** PW-4316 — 평가 카드가 있을 때 그 판 아래에 세울 내용(빠진 평가의 제외 안내). */
+  belowCycles = null,
 }) {
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
   // 제외 사유를 펼친 카드(사이클 id). 처음에는 모두 접혀 있다.
@@ -552,6 +554,7 @@ export default function EvalMyHomeCanvas({
           </div>
         </div>
       )}
+      {!failed && cycles.length > 0 && belowCycles}
     </div>
   );
 }
