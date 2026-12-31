@@ -35,7 +35,7 @@ export default function MemberReportCard({
   const okrRows = (withComments) => (
     <div className={withComments ? 'ono-my-okr-plain' : 'ono-start-okr'}>
       {okr.map((k, i) => (
-        <div key={k.kr} className="ono-my-okr-block">
+        <div key={`${i}-${k.kr}`} className="ono-my-okr-block">
           <div className="ono-start-okr-row">
             <p className="ono-start-okr-kr">{k.kr}</p>
             <div className="ono-start-okr-bars">
