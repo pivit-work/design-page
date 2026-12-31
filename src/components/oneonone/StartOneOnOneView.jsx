@@ -715,13 +715,14 @@ export default function StartOneOnOneView({
   const allConfirmed = confirmedCount === activeTotal;
 
   // section 미지정 = 전체 생성, 지정 = 해당 섹션만. 무언가 생성 중이면 무시.
-  const handleGenerate = (section) => {
+  const handleGenerate = (section, options) => {
     if (!onGenerateDrafts || generatingSection || generateLocked) return;
-    onGenerateDrafts(section);
+    if (options) onGenerateDrafts(section, options);
+    else onGenerateDrafts(section);
   };
   const isGenerating = !!generatingSection;
-  // 실패 박스의 `다시 시도` — 'all' 은 섹션 미지정 호출로 되돌린다.
-  const retryGenerate = (key) => handleGenerate(key === 'all' ? undefined : key);
+  // 실패 박스의 `다시 시도` — 'all' 은 섹션 미지정 호출로 되돌린다. 소비처가 재시도 횟수를 세도록 `retry` 를 알린다.
+  const retryGenerate = (key) => handleGenerate(key === 'all' ? undefined : key, { retry: true });
   const failureOf = (key) => aiFailures?.[key] ?? null;
   const toggleConfirm = (key) => setConfirmed((p) => ({ ...p, [key]: !p[key] }));
   // 직접 쓴 칸도 소비처가 허락하면 [확정]할 수 있다 — AI 가 실패하거나 한도를 넘어도
@@ -902,7 +903,7 @@ export default function StartOneOnOneView({
               <AiFailBox
                 targetKey="briefing"
                 failure={failureOf('briefing')}
-                onRetry={() => onGenerateBriefing?.()}
+                onRetry={() => onGenerateBriefing?.({ retry: true })}
                 busy={briefingBusy || generateLocked}
                 labels={L}
               />
