@@ -622,7 +622,7 @@ const DEFAULT_LABELS = {
     resignedAtDueHint: '퇴사일이 되면 회사 기본값으로 퇴사 처리가 자동 실행됩니다.',
     /* 퇴사 예약이 걸린 사람(PW-1081) — 날짜를 비우면 예약이 뜬다. 취소는 목록 메뉴에서만. */
     resignedAtScheduledHint: '퇴사 예약 중입니다. 날짜를 바꾸면 예약 실행일도 바뀝니다. 비우려면 목록 행 메뉴에서 예약을 취소하세요',
-    resignedAtScheduled: '퇴사 예약이 있어 퇴사일을 비울 수 없습니다. 예약을 취소하려면 목록의 ⋯ › 퇴사 예약 취소를 누르세요.',
+    resignedAtScheduled: '퇴사 예약 중입니다. 날짜를 바꾸면 예약 실행일도 바뀝니다. 비우려면 목록 행 메뉴에서 예약을 취소하세요',
     /* 재직 상태 라디오의 「퇴사」 가 꺼진 까닭 — 퇴사는 퇴사 처리 화면에서만 한다. */
     terminatedViaOffboarding: '퇴사는 목록의 ⋯ › 비활성화에서 처리합니다',
     statusDateLoading: '불러오는 중…',
