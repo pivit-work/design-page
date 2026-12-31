@@ -808,6 +808,8 @@ export default function EvalCycleLeaderCanvas({
   // TC-098 승진 요청서(4항목)
   promotionRequest = null,
   onSubmitPromotion,
+  /** pivit-work PW-1749 · leader §5.13.4 — 위 차수가 이미 제출했을 때의 안내. 있으면 요청서 네 칸만 잠근다(리뷰의 나머지 칸·제출은 그대로). */
+  promotionRequestLockedNote = null,
   /**
    * PW-1840 「정합성 검토」 — onAlignmentCheck(gradeKey, text) → Promise<{ verdict, matched, missing, total }>.
    * `verdict` 는 match · partial · mismatch · no_criteria · too_short. 넘기지 않으면 버튼 줄을 그리지 않는다.
@@ -932,6 +934,7 @@ export default function EvalCycleLeaderCanvas({
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
   const formLocked = locked ?? submitted;
   const assessmentLocked = assessmentLockedProp || (locked ?? false) || concurrentSlot;
+  const promoReqLocked = assessmentLocked || !!promotionRequestLockedNote;
   // 평가지에 놓인 순서 그대로의 항목 전부 — 질문과 설명이 섞여 있다.
   const entries = useMemo(() => buildFields(template, L), [template, L]);
   /** [PW-602 ④ 불변식 ②] 답을 받는 항목만. 진행률·필수 검증은 전부 이것을 본다. */
@@ -1365,7 +1368,7 @@ export default function EvalCycleLeaderCanvas({
         // PW-3239 · leader §5.11-A «덧붙임 둘째» — 다시 연 리뷰는 요청서 네 칸을 [다시 제출]에 함께 싣는다(한 트랜잭션).
         // 화면을 열 때의 네 칸(promoSeed)과 달라졌을 때만 싣는다 — 지우면 손대지 않은 [다시 제출]이 그 사이 다른 평가자가
         // 고친 요청서를 옛 글로 덮는다. 서버도 이미 낸 요청서와 한 번 더 맞대 본다. 제출 전 리뷰는 종전대로 따로 낸다.
-        ...(submitted && !assessmentLocked && promoReqOn && JSON.stringify(promoForm) !== JSON.stringify(promoSeed)
+        ...(submitted && !promoReqLocked && promoReqOn && JSON.stringify(promoForm) !== JSON.stringify(promoSeed)
           ? { promotionRequest: promoForm }
           : {}),
       });
@@ -2563,7 +2566,7 @@ export default function EvalCycleLeaderCanvas({
                         className="evm-textarea"
                         rows={2}
                         value={promoForm[field]}
-                        disabled={assessmentLocked}
+                        disabled={promoReqLocked}
                         onChange={(e) => {
                           const v = e.target.value;
                           setPromoForm((f) => ({ ...f, [field]: v }));
@@ -2575,7 +2578,12 @@ export default function EvalCycleLeaderCanvas({
                   ))}
                   <div className="evc-card-buttons">
                     {/* PW-3239 · leader §5.11-A «덧붙임 둘째» — 다시 연 리뷰에는 버튼 대신 회색 보조 문구. 잠긴 화면엔 둘 다 없다. */}
-                    {!readOnlyView && reopenedEditing && !assessmentLocked && (
+                    {!readOnlyView && promotionRequestLockedNote && (
+                      <span className="evl-promo-resubmit-note" role="status" data-testid="evl-promo-locked-note">
+                        {promotionRequestLockedNote}
+                      </span>
+                    )}
+                    {!readOnlyView && reopenedEditing && !promoReqLocked && (
                       <span className="evl-promo-resubmit-note" data-testid="evl-promo-resubmit-note">
                         {L.promoReqResubmitNote}
                       </span>
@@ -2589,7 +2597,7 @@ export default function EvalCycleLeaderCanvas({
                       </span>
                     )}
                     {/* PW-2440 — 읽기 전용 화면에는 쓰는 버튼을 세우지 않는다(리더 정책 §2 ②) — 요청서 글은 보인다. */}
-                    {!readOnlyView && !submitted && (
+                    {!readOnlyView && !submitted && !promotionRequestLockedNote && (
                     <button
                       type="button"
                       className="evc-btn is-ghost"
