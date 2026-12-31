@@ -19,7 +19,7 @@ export const KEPT = [
   { file: 'src/components/broadcast/waveTransition.js', text: 'uniform float', why: '그림을 그리는 셰이더 코드 안의 주석' },
   { file: 'src/components/shared/koreanParticle.js', text: '»', why: '받은 글 끝의 닫는 부호를 떼고 조사를 고르는 표' },
   { file: 'src/components/shared/koreanParticle.js', text: '」', why: '받은 글 끝의 닫는 부호를 떼고 조사를 고르는 표' },
-  { file: 'src/components/eval/EvalCycleSummaryCanvas.jsx', text: '—', why: '예전에 저장된 프리셋 조건 «—» 를 «없음» 으로 읽는 비교' },
+  { file: 'src/components/eval/evalTableFilter.js', text: '—', why: '예전에 저장된 프리셋 조건 «—» 를 «없음» 으로 읽는 비교' },
   { file: 'src/components/shared/displayDay.js', text: '–', why: '영어 화면의 기간 부호 «Dec 15 – Dec 19» (기획 다국어 §4-1 · pivit-work PW-3928). 다른 부품은 rangeMark · spanText 를 쓴다' },
 ]
 

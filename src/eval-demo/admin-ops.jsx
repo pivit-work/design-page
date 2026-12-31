@@ -117,7 +117,6 @@ function DashboardDemo({ initialTab, go }) {
         onSelectMember={setMemberId}
         onOpenCalibSource={() => go('calibration-workspace')}
         onGenerateAiDiagnosis={noop}
-        onOpenExecFilter={noop}
         summaryViewerIsHr
         onGenerateSummary={resolved}
         onCompleteSummaryReview={resolved}

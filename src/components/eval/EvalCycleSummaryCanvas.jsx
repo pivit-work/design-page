@@ -70,7 +70,6 @@ import {
 } from './CalibChangeHistory.jsx';
 import { appFailureText, failureText, isNotifiedFailure } from '../shared/notifiedFailure.js';
 import { SkeletonList } from '../shared/Skeleton.jsx';
-import { highestFirst } from '../shared/hierarchyPickOrder.js';
 import { revealIfHidden } from '../shared/scrollToFocus.js';
 import EmptyPaper from '../shared/EmptyPaper.jsx';
 import EvalDashHeadCard from './EvalDashHeadCard.jsx';
@@ -81,6 +80,26 @@ import EvalDashCalibTab from './EvalDashCalibTab.jsx';
 import EvalDashRevieweeTab from './EvalDashRevieweeTab.jsx';
 import EvalDashExecTab from './EvalDashExecTab.jsx';
 import EvalCompetencyGapList from './EvalCompetencyGapList.jsx';
+import EvalChipPicker from './EvalChipPicker.jsx';
+import EvalTableFilterModal from './EvalTableFilterModal.jsx';
+import {
+  activeRangeKeys,
+  calibFilterFields,
+  EMPTY_CALIB_FILTER,
+  fmt,
+  isCalibFilterActive,
+  presetToCalibFilter,
+  rowExcludedByCalibFilter,
+  rowPassesCalibFilter,
+  sortDeptStats,
+  valueField,
+} from './evalTableFilter.js';
+import { usePresetDraft, useTableFilter } from './useTableFilter.js';
+import EvalPromotionRequestList from './EvalPromotionRequestList.jsx';
+import EvalTableSortHead from './EvalTableSortHead.jsx';
+import EvalTableTools from './EvalTableTools.jsx';
+
+export { fmt, hierarchyValueOrder } from './evalTableFilter.js';
 import FilteredEmpty from '../shared/FilteredEmpty.jsx';
 import { recordDay, sentenceDay, rangeMark, spanText } from '../shared/displayDay.js';
 
@@ -733,13 +752,8 @@ const DEFAULT_LABELS = {
   execJ1: '전사 요약',
   execJ2: '리더 평가 패턴',
   execJ3: '9블록 · 승진 요청',
-  execJ4: '필터 · CSV',
-  execJ4Title: '표 필터/정렬 + CSV 다운로드',
-  j4SavePreset: '+ 프리셋 저장',
   j4Shared: '공용',
   j4Personal: '개인',
-  j4NoPreset: '저장된 프리셋이 없습니다.',
-  j4Desc: '헤더를 눌러 정렬하고 열 필터·프리셋을 쓸 수 있습니다. CSV 다운로드는 인사 관리자만 됩니다.',
   j4Csv: 'CSV 다운로드',
   j4Reset: '필터 초기화',
   execJ1Title: '전사 서머리 (등급분포·역량/업적·부서별)',
@@ -758,6 +772,18 @@ const DEFAULT_LABELS = {
   j1GapColDiff: '차이',
   j1GapPct: '{n}%',
   j1GapPoints: '{n}%p',
+  deptWindowTitle: '부서별 분석 필터',
+  deptWindowDesc: '표에 보일 부서를 고릅니다. 고른 부서를 빼고 볼 수도 있습니다.',
+  deptWindowPreview: '선별 {n} / 전체 {total}개 부서 · 제외 {k}',
+  deptWindowExcludeHint: '고른 부서 제외',
+  prWindowTitle: '승진 요청 필터',
+  prWindowDesc: '상태와 대상자 부서로 목록을 거릅니다. 같은 항목의 여러 값은 OR, 특정 조건은 제외할 수 있습니다.',
+  prWindowPreview: '선별 {n} / 전체 {total}건 · 제외 {k}',
+  prWindowSaveHint: '프리셋에는 부서 조건만 저장됩니다.',
+  prColName: '대상자',
+  prColDept: '부서',
+  prColStatus: '상태',
+  prSortLabel: '정렬',
   j1DeptTitle: '부서별 상세',
   j1ColComp: '역량 평균',
   j1ColWork: '업적 평균',
@@ -854,7 +880,7 @@ const DEFAULT_LABELS = {
   prFilterLabel: '승진 요청 상태',
   prFilterAll: '전체',
   prSearch: '이름 · 부서 · 요청자 검색',
-  prFilterEmpty: '조건에 맞는 승진 요청이 없습니다.',
+  prFilterEmpty: '조건에 해당하는 항목이 없습니다.',
   nbEmpty: '승진·보상 평가 데이터가 아직 제출되지 않았습니다',
   // PW-2537 · spec-calibration §4.5-A-2 6번 — 3×3 칸에 넣지 않은 팀원을 승진 줄만 맞춰 담는 오른쪽 칸 머리.
   nbAsideLocked: '보상 열람 권한 없음',
@@ -1172,9 +1198,6 @@ function isObj(v) {
 const DECIDED_PREVIEW = 3;
 const SESSION_SEARCH_MIN = 5;
 
-export function fmt(str, vars) {
-  return String(str).replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? String(vars[k]) : m));
-}
 /**
  * 문구 안 `{slot}` 자리에 글자 대신 노드(강조 span 등)를 끼운다. 나머지 `{key}` 는 fmt 로 채운다.
  * 자리를 먼저 나눠 채우므로 값에 «{slot}» 글자가 들어 있어도 노드가 그 자리로 새지 않는다.
@@ -1195,222 +1218,6 @@ function withObjectParticle(name) {
 /** §3.3② 위원 후보 검색 — 이름·부서·직책 부분일치(q 는 소문자로 다듬은 검색어). */
 function committeeCandidateMatches(c, q) {
   return [c.name, c.dept, c.jobPosition].some((v) => String(v ?? '').toLowerCase().includes(q));
-}
-/** PW-1874 — 이 개수를 넘는 값 칸에만 이름 검색을 단다. 이하는 예전 화면 그대로다. */
-const CHIP_SEARCH_MIN = 12;
-/** PW-2716 — 고른 값이 이보다 많으면 칩 줄을 앞 N개 + «외 N개»로 접는다. */
-const PICK_CHIP_MAX = 20;
-/**
- * PW-1874 — 값 버튼 묶음(필터 칸·대상자·위원회 부서/직급). 회사마다 값 개수가 달라 200개도 온다.
- * 값이 적으면(12개 이하) 예전 버튼 묶음 그대로다 — 한 번에 누르는 버튼이 더 빠르고, 누를 때마다 자리를 옮기지 않는다.
- * PW-2716 — 값이 많으면 버튼을 다 깔지 않고 «고른 값 칩 + [○○ 고르기 · 60개 중 2개] 칸»으로 바꾼다
- * (60개 버튼이 들쭉날쭉 쌓여 160px 에서 잘리고 칸이 210px 를 차지했다 · 커트 11-11 시안 calib-chip-picker-search-demo (다)).
- * 고르는 규칙은 그대로다 — 같은 isOn·onToggle 을 쓴다.
- */
-function ChipPicker({
-  items,
-  keyOf = (v) => v,
-  textOf = (v) => v,
-  isOn,
-  renderChip,
-  listClassName,
-  searchLabel,
-  L,
-  testId,
-  onToggle,
-  onClear,
-  pickName,
-  tone = 'accent',
-  countOf,
-  people = false,
-}) {
-  if (items.length > CHIP_SEARCH_MIN && onToggle) {
-    return (
-      <ChipDropdown
-        items={items}
-        keyOf={keyOf}
-        textOf={textOf}
-        isOn={isOn}
-        onToggle={onToggle}
-        onClear={onClear}
-        name={pickName ?? searchLabel}
-        tone={tone}
-        countOf={countOf}
-        people={people}
-        L={L}
-        testId={testId}
-      />
-    );
-  }
-  return (
-    <div data-testid={testId}>
-      <div className={`${listClassName} evs-cw-chip-picker-list`}>
-        {items.map((v) => (
-          <Fragment key={keyOf(v)}>{renderChip(v, isOn(v))}</Fragment>
-        ))}
-      </div>
-    </div>
-  );
-}
-/**
- * PW-2716 — 값이 많은 칸. 닫혀 있으면 고른 값 칩(X 로 빼기)과 고르기 칸만 보인다 — 칸 높이가 값 개수와 상관없다.
- * 펼친 목록은 같은 평가 화면의 «선택» 드롭다운(EvalWizardChipPicker · .evc-pick-*) 값 그대로이고, 칸은 공용 고르기 칸
- * (SearchSelect 칸 모양)이다. 목록은 포털로 칸 밑에 띄운다 — 필터 창 본문 스크롤에 잘리지 않는다.
- * 창 밖을 누르거나 Esc 면 목록만 닫힌다(useDismissLayer — 맨 위 층만 닫는다).
- */
-function ChipDropdown({ items, keyOf, textOf, isOn, onToggle, onClear, name, tone, countOf, people, L, testId }) {
-  const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const wrapRef = useRef(null);
-  const btnRef = useRef(null);
-  const menuRef = useRef(null);
-  const searchRef = useRef(null);
-  const close = () => {
-    setOpen(false);
-    setQuery('');
-  };
-  useDismissLayer(close, menuRef, wrapRef, open);
-  useEffect(() => {
-    if (open) searchRef.current?.focus();
-  }, [open]);
-
-  const picked = items.filter((v) => isOn(v));
-  const total = items.length;
-  const q = query.trim().toLowerCase();
-  const hit = (v) => !q || String(textOf(v) ?? '').toLowerCase().includes(q);
-  const shownPicked = picked.filter(hit);
-  const shownRest = items.filter((v) => !isOn(v) && hit(v));
-  const chips = picked.slice(0, PICK_CHIP_MAX);
-  const hidden = picked.length - chips.length;
-  const nums = { total, count: picked.length };
-  const countText = fmt(people ? L.cwPickCountPeople : L.cwPickCount, nums);
-
-  const row = (v) => {
-    const on = isOn(v);
-    const n = countOf ? countOf(v) : null;
-    return (
-      <Button
-        key={keyOf(v)}
-        role="option"
-        aria-selected={on}
-        className={`evc-pick-item${on ? ' is-on' : ''}`}
-        onClick={() => onToggle(v)}
-        data-testid="evs-cw-pick-item"
-      >
-        <span className="evc-pick-box" aria-hidden="true">
-          {on && <CheckGlyph size={11} />}
-        </span>
-        <span className="evc-pick-name" title={textOf(v)}>
-          {textOf(v)}
-        </span>
-        {n != null && <span className="evs-cw-pick-n">{fmt(L.cwPickRowCount, { count: n })}</span>}
-      </Button>
-    );
-  };
-
-  return (
-    <div className="evs-cw-pick" ref={wrapRef} data-testid={testId}>
-      {picked.length > 0 && (
-        <div className="evs-cw-pick-chips" data-testid="evs-cw-pick-chips">
-          {chips.map((v) => (
-            <Chip
-              key={keyOf(v)}
-              selected={tone !== 'red'}
-              tone={tone === 'red' ? 'danger' : undefined}
-              className="evs-cw-pick-chip"
-              onRemove={() => onToggle(v)}
-              removeLabel={fmt(L.cwPickRemove, { name: textOf(v) })}
-              removeProps={{ 'data-testid': 'evs-cw-pick-chip-remove' }}
-              data-testid="evs-cw-pick-chip"
-            >
-              <span title={textOf(v)}>{textOf(v)}</span>
-            </Chip>
-          ))}
-          {hidden > 0 && (
-            <Button
-              className="evc-pick-more"
-              aria-haspopup="listbox"
-              onClick={() => setOpen(true)}
-              data-testid="evs-cw-pick-more"
-            >
-              {fmt(people ? L.cwPickMorePeople : L.cwPickMore, { count: hidden })}
-            </Button>
-          )}
-        </div>
-      )}
-      {/* 목록은 이 칸 폭에 맞춰 칸 밑에 뜬다 — 공용 Button 은 ref 를 넘기지 않아 감싼 칸을 잰다. */}
-      <div ref={btnRef}>
-      <Button
-        className={`dp-input dp-select dp-search-select-trigger evs-cw-pick-trigger${open ? ' is-open' : ''}`}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => (open ? close() : setOpen(true))}
-        data-testid="evs-cw-pick-trigger"
-      >
-        <span className="dp-search-select-value is-placeholder">{fmt(L.cwPickButton, { label: name })}</span>
-        <span className="evs-cw-pick-count">{countText}</span>
-        <span className="dp-search-select-chevron" aria-hidden="true">
-          <ChevronDownGlyph size={16} />
-        </span>
-      </Button>
-      </div>
-      {open && (
-        <AnchoredLayer
-          anchorRef={btnRef}
-          panelRef={menuRef}
-          matchAnchorWidth
-          maxHeight={360}
-          className="evc-pick-menu evs-cw-pick-menu"
-          data-testid="evs-cw-pick-menu"
-        >
-          <label className="evc-pick-search">
-            <SearchGlyph size={16} aria-hidden="true" />
-            <input
-              ref={searchRef}
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={fmt(L.cwPickSearch, { label: name })}
-              aria-label={fmt(L.cwPickSearch, { label: name })}
-              data-testid="evs-cw-chip-search"
-            />
-          </label>
-          <div className="evc-pick-list evs-cw-pick-list" role="listbox" aria-multiselectable="true" aria-label={name}>
-            {shownPicked.length > 0 && (
-              <>
-                <div className="dp-search-select-group" role="presentation">
-                  {fmt(L.cwPickGroupSelected, { count: picked.length })}
-                </div>
-                {shownPicked.map(row)}
-              </>
-            )}
-            {shownRest.length > 0 && (
-              <>
-                <div className="dp-search-select-group" role="presentation">
-                  {fmt(L.cwPickGroupAll, { count: total })}
-                </div>
-                {shownRest.map(row)}
-              </>
-            )}
-            {q && shownPicked.length + shownRest.length === 0 && (
-              <span className="evc-pick-empty" data-testid="evs-cw-chip-search-empty">
-                {L.cwChipSearchEmpty}
-              </span>
-            )}
-          </div>
-          <div className="evc-pick-foot">
-            <span data-testid="evs-cw-pick-foot-count">
-              {fmt(people ? L.cwPickFootPeople : L.cwPickFoot, nums)}
-            </span>
-            {picked.length > 0 && onClear && (
-              <Button className="evc-pick-more" onClick={onClear} data-testid="evs-cw-pick-clear">
-                {L.cwPickClear}
-              </Button>
-            )}
-          </div>
-        </AnchoredLayer>
-      )}
-    </div>
-  );
 }
 /** §3.2·§3.3 — 세션 범위 라벨(조직 / 레벨). 고르지 않은 축은 빼고, 둘 다 없으면 전체 조직. */
 export function calibScopeLabel(scope, L) {
@@ -2416,55 +2223,6 @@ function sortCalibRows(rows, sort, orderedGrades) {
   });
 }
 
-/** summary policy §9.F.2 부서별 분석 표 — 머리글 정렬 값. 값이 없는 칸은 늘 맨 뒤. */
-function sortDeptStats(rows, sort) {
-  if (!sort.key) return rows;
-  const val = (d) => {
-    if (sort.key === 'dept') return d.dept;
-    if (sort.key === 'total') return d.total;
-    if (sort.key === 'comp') return d.competencyAvg;
-    if (sort.key === 'work') return d.workAchievementAvg;
-    if (sort.key === 'achieve') return d.avgAchieve;
-    return d.gradeCounts.find((g) => `grade:${g.gradeKey}` === sort.key)?.count ?? null;
-  };
-  const dir = sort.dir === 'desc' ? -1 : 1;
-  return [...rows].sort((a, b) => {
-    const va = val(a);
-    const vb = val(b);
-    if (va == null || vb == null) return va == null ? (vb == null ? 0 : 1) : -1;
-    if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
-    return String(va).localeCompare(String(vb), 'ko') * dir;
-  });
-}
-
-/** 부서별 분석 표 머리글 한 칸 — 누르면 오름↔내림. `SortTh` 와 같은 화살표를 쓴다. */
-function DeptSortHead({ sortKey, label, sort, onSort, className = 'evs-leader-num' }) {
-  const active = sort.key === sortKey;
-  return (
-    <span
-      role="columnheader"
-      className={className}
-      aria-sort={active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}
-    >
-      <button
-        type="button"
-        className={`evs-j1-sort${active ? ' is-active' : ''}`}
-        onClick={() =>
-          onSort((prev) =>
-            prev.key === sortKey
-              ? { key: sortKey, dir: prev.dir === 'asc' ? 'desc' : 'asc' }
-              : { key: sortKey, dir: 'asc' },
-          )
-        }
-        data-testid={`evs-j1-th-${sortKey}`}
-      >
-        {label}
-        <span className="evs-cw-th-arrow">{active ? (sort.dir === 'asc' ? ' ▲' : ' ▼') : ''}</span>
-      </button>
-    </span>
-  );
-}
-
 // TC-076/166 정렬 가능한 테이블 헤더 — 클릭 시 asc↔desc 토글, 현재 정렬 방향 표시.
 /**
  * PW-2786 — 위원회 표의 직무·소속 팀은 이름 아래 작은 글 한 줄(«Backend · 백엔드»).
@@ -2843,192 +2601,12 @@ function CalibDistributionBar({ rows, orderedGrades, L, total = rows.length, fil
   );
 }
 
-// §6.3 R4 대상자 선별 필터 — 클라이언트 rows 필터.
-const EMPTY_CALIB_FILTER = {
-  includeConds: {},
-  includeOp: 'AND',
-  excludeConds: {},
-  excludeIds: [], // R4b 개인(멤버) 제외
-  // §4.2 6·7번 — 입사일·최종 승급일 범위. { hireDate: { from, to }, promotedAt: { from, to } }, 값은 'YYYY-MM-DD' 또는 ''.
-  ranges: {},
-};
-/** §4.2 범위 필터가 붙는 날짜 열. 둘 다 표의 「입사일/승급일」 한 칸(joined)이 보여 준다. */
-const CALIB_RANGE_FIELDS = ['hireDate', 'promotedAt'];
-function activeRangeKeys(ranges) {
-  return CALIB_RANGE_FIELDS.filter((k) => ranges?.[k]?.from || ranges?.[k]?.to);
-}
-/** 날짜가 없는 사람(승급 이력 없음 등)은 범위를 건 순간 걸리지 않는다 — 「범위 안」이라고 말할 근거가 없다. */
-function rangeHit(row, key, range) {
-  const v = row[key];
-  if (!v) return false;
-  const d = String(v).slice(0, 10);
-  if (range.from && d < range.from) return false;
-  if (range.to && d > range.to) return false;
-  return true;
-}
-// 행에서 필터 필드값 추출.
-// pivit-work PW-3753(spec-calibration §6.3 PW-3753 표) — 등급으로 거르는 축은 둘이다.
-// «현재 등급»(키 grade)은 1차 매니저 등급(하향 차수가 둘 이상이면 하향 등급 — 서버가 currentGrade 에 싣는다)이라
-// 위원회가 조정해도 결과가 바뀌지 않는다. 키를 그대로 두어 저장된 프리셋도 고치지 않고 1차 등급으로 거른다.
-// «위원회 조정 등급»(키 calibrated)은 조정한 사람(adjusted — 조정 등급이 있고 1차와 다름)만 걸린다.
-// 두 축의 값은 그 사이클 등급 체계 전부다 — 아무도 조정하지 않았어도 칩이 선다.
-// grade: { label: 열 머리글과 같은 이름, values: 등급 체계 라벨(위가 먼저) }
-function calibFilterFields(rows, L, positionOrder, grade = {}) {
-  const gradeValues = grade.values ?? [];
-  const defs = [
-    { key: 'team', label: L.cwColTeam, get: (r) => r.team },
-    {
-      key: 'grade',
-      label: grade.label ?? L.cwColCurrent,
-      get: (r) => r.currentGradeLabel ?? null,
-      values: gradeValues,
-    },
-    {
-      key: 'calibrated',
-      label: L.cwFilterCalibrated,
-      get: (r) => (r.adjusted ? r.calibratedGradeLabel ?? null : null),
-      values: gradeValues,
-    },
-    {
-      key: 'promo',
-      label: L.cwColPromo,
-      get: (r) =>
-        r.promotionStatus === 'recommended' ? L.cwPromoRecommended : L.noneLabel,
-    },
-    { key: 'job', label: L.cwColJob, get: (r) => r.job || L.noneLabel },
-    // §6.3 — 고용형태와 재직상태는 별개 축이다. 고용형태는 회사가 정한 라벨 그대로,
-    // 재직상태는 코드값이라 라벨로 바꾼다(라벨이 없는 코드는 칩을 만들지 않는다 — 코드값을 화면에 내지 않는다).
-    { key: 'empType', label: L.cwFilterEmploymentType, get: (r) => r.employmentType || null },
-    {
-      key: 'empStatus',
-      label: L.cwFilterEmploymentStatus,
-      get: (r) => (r.employmentStatus ? L.cwEmploymentStatusLabels?.[r.employmentStatus] ?? null : null),
-    },
-    // PW-1847 §6.2·§6.3 — 직급(Intern~C-Level)·직위(사원~부장)·직책·스쿼드·이전 등급. 값이 하나도 없는
-    // 축(스쿼드를 안 쓰는 회사 등)은 칸을 세우지 않는다(optional). 스쿼드는 한 사람이 여럿일 수 있다.
-    { key: 'jobLevel', label: L.cwFilterJobLevel, get: (r) => r.jobLevel || null, optional: true },
-    { key: 'jobRank', label: L.cwFilterJobRank, get: (r) => r.jobRank || null, optional: true },
-    { key: 'position', label: L.cwFilterJobPosition, get: (r) => r.level || null, optional: true },
-    // PW-1851 §6.3 «역할» — 조직도에서 조직장이면 리더, 아니면 개인기여자(직책과 별개 축). 값을 안 싣는 앱
-    // (isOrgUnitHead 없음)이면 칸을 세우지 않는다.
-    {
-      key: 'role',
-      label: L.cwFilterRole,
-      get: (r) =>
-        typeof r.isOrgUnitHead === 'boolean'
-          ? r.isOrgUnitHead ? L.cwRoleLeader : L.cwRoleIndividual
-          : null,
-      optional: true,
-    },
-    { key: 'squad', label: L.cwFilterSquad, get: (r) => r.squads ?? [], optional: true },
-    { key: 'prevGrade', label: L.cwFilterPrevGrade, get: (r) => r.previousGradeLabel || null, optional: true },
-    // PW-1374 §7.1 — 회사의 조직 층(예: 부문·본부·팀)마다 한 칸. 이름은 회사가 정한 층 이름 그대로다.
-    // 사람의 조직 경로에 위 층이 들어 있으므로, 위 층을 고르면 그 아래 사람이 모두 걸린다.
-    ...(L.cwFilterOrgLevels ? orgLevelFields(rows) : []),
-  ];
-  return defs
-    .map((f) => {
-      const values = [...new Set([...(f.values ?? []), ...rows.flatMap((r) => f.get(r)).filter(Boolean)])];
-      return { ...f, values: hierarchyValueOrder(f.key, values, rows, positionOrder) };
-    })
-    .filter((f) => f.label && (!f.optional || f.values.length > 0));
-}
-/**
- * 직급 · 직책 칩은 높은 자리부터(pivit-work PW-3560 · field-options §4-4 ⑨). 직급은 행이 실은 회사 직급 순번
- * (`jobLevelOrder`, 클수록 높음)으로, 직책은 앱이 준 직책 순번 목록(`positionOrder`, 오름차순)으로 가른다.
- * 순번을 모르는 값은 뒤에 처음 나온 순서대로. 다른 축은 그대로.
- */
-export function hierarchyValueOrder(key, values, rows, positionOrder) {
-  if (key === 'position') return positionOrder?.length ? highestFirst(values, positionOrder) : values;
-  if (key !== 'jobLevel') return values;
-  const rank = new Map();
-  for (const r of rows) {
-    if (r.jobLevel && typeof r.jobLevelOrder === 'number' && !rank.has(r.jobLevel)) rank.set(r.jobLevel, r.jobLevelOrder);
-  }
-  const known = values.filter((v) => rank.has(v)).sort((a, b) => rank.get(b) - rank.get(a));
-  return [...known, ...values.filter((v) => !rank.has(v))];
-}
-/** 행의 조직 경로(위 층 → 아래 층)에 나온 층을 처음 나온 깊이 순으로 한 칸씩. */
-function orgLevelFields(rows) {
-  const levels = new Map();
-  for (const r of rows) {
-    (r.orgPath ?? []).forEach((p, depth) => {
-      if (p.levelId && p.levelName && !levels.has(p.levelId)) {
-        levels.set(p.levelId, { name: p.levelName, depth });
-      }
-    });
-  }
-  return [...levels]
-    .sort((a, b) => a[1].depth - b[1].depth)
-    .map(([levelId, { name }]) => ({
-      key: `org:${levelId}`,
-      label: name,
-      get: (r) => (r.orgPath ?? []).find((p) => p.levelId === levelId)?.unitName ?? null,
-      optional: true,
-    }));
-}
-/** 고른 값에 이 행이 걸리나 — 값이 여럿인 축(스쿼드)은 하나라도 걸리면 걸린다. */
-function fieldHit(f, row, picked) {
-  const v = f.get(row);
-  return Array.isArray(v) ? v.some((x) => picked.includes(x)) : picked.includes(v);
-}
-function condsMatch(row, conds, fields, op, ranges) {
-  const active = fields.filter((f) => conds[f.key]?.length);
-  const rangeKeys = activeRangeKeys(ranges);
-  if (active.length === 0 && rangeKeys.length === 0) return true;
-  const hits = [
-    ...active.map((f) => fieldHit(f, row, conds[f.key])),
-    ...rangeKeys.map((k) => rangeHit(row, k, ranges[k])),
-  ];
-  return op === 'OR' ? hits.some(Boolean) : hits.every(Boolean);
-}
-function condsAny(row, conds, fields) {
-  return fields.some(
-    (f) => conds[f.key]?.length && fieldHit(f, row, conds[f.key]),
-  );
-}
-function rowPassesCalibFilter(row, fs, fields) {
-  if (!fs) return true;
-  if (fs.excludeIds?.includes(row.memberId)) return false;
-  if (condsAny(row, fs.excludeConds, fields)) return false;
-  return condsMatch(row, fs.includeConds, fields, fs.includeOp, fs.ranges);
-}
-/** 제외(개인·제외 조건)에 걸려 빠진 사람인가 — 미리보기의 「제외 K」를 센다. */
-function rowExcludedByCalibFilter(row, fs, fields) {
-  return !!fs.excludeIds?.includes(row.memberId) || condsAny(row, fs.excludeConds, fields);
-}
 /** 필터 상태 → 화면에 보이는 행(필터 + 정렬). 표와 CSV 가 같은 함수를 써야 「화면에 보이는 것」이 파일이 된다. */
 function calibVisibleRows(rows, fs, fields, sort, orderedGrades) {
   const filtered = isCalibFilterActive(fs)
     ? rows.filter((r) => rowPassesCalibFilter(r, fs, fields))
     : rows;
   return sortCalibRows(filtered, sort, orderedGrades);
-}
-/** 저장된 프리셋 조건 → 필터 상태. 옛 프리셋에는 ranges 가 없다. */
-// PW-3479 — 예전 프리셋은 «승진 추천 아님»·«직무 없음»을 «—» 로 저장했다. 지금 칩 값(«없음» 라벨)으로 읽는다.
-const legacyDashConds = (conds, noneLabel) =>
-  Object.fromEntries(
-    Object.entries(conds || {}).map(([k, vs]) => [
-      k,
-      (k === 'promo' || k === 'job') && Array.isArray(vs) ? vs.map((v) => (v === '—' ? noneLabel : v)) : vs,
-    ]),
-  );
-function presetToCalibFilter(p, noneLabel = DEFAULT_LABELS.noneLabel) {
-  return {
-    includeConds: legacyDashConds(p.filterConditions?.includeConds ?? {}, noneLabel),
-    includeOp: p.filterConditions?.includeOp ?? 'AND',
-    excludeConds: legacyDashConds(p.filterConditions?.excludeConds ?? {}, noneLabel),
-    excludeIds: p.filterConditions?.excludeIds ?? [],
-    ranges: p.filterConditions?.ranges ?? {},
-  };
-}
-function isCalibFilterActive(fs) {
-  return (
-    Object.keys(fs.includeConds || {}).length > 0 ||
-    Object.keys(fs.excludeConds || {}).length > 0 ||
-    (fs.excludeIds || []).length > 0 ||
-    activeRangeKeys(fs.ranges).length > 0
-  );
 }
 
 // TC-095/118 조회 기간 선택기 — 분기/반기/연간 세그먼트 + 시점 드롭다운 → cycleId 재조회.
@@ -3347,130 +2925,8 @@ function NineBoxCellPop({ members, L, title, anchorRef, onPick, onClose, testId 
   );
 }
 
-/**
- * PW-2691 — 승진 요청 목록. 대상자마다 1건까지라 대상자 수만큼 쌓인다(예시 60건이면 화면이 약 17,800px 로 늘었다).
- * 요약 정책 §9.F.4 «HR 조회 — 전체 승진 요청 목록 조회 (상태 필터 포함)»: 상태 칩(개수)·이름·부서·요청자 검색,
- * 한 줄 목록(이름 · 부서 · 요청자 · 상태 딱지)을 눌러 펼치고, 목록은 카드 안에서만 스크롤한다.
- * 순서는 먼저 볼 것부터 — 검토 대기 → 위원회 검토 중 → 작성 중 → 승인 → 반려(개발이 정함 · 커트 11-10 시안).
- * 9블록에서 이름을 누르면(selectedMemberId) 그 사람 요청만 펼쳐 보이고, [전체 목록 보기]로 돌아간다.
- * 누가 보이는지는 서버가 이미 걸러 보낸다(§9.F.4-A) — 여기서는 거르기·찾기만 한다.
- */
-const PR_STATUS_ORDER = ['submitted', 'committee_review', 'draft', 'approved', 'rejected'];
-function PromotionRequestList({ L, requests, selectedMemberId, onShowAll, statusMeta }) {
-  const [status, setStatus] = useState('all');
-  const [query, setQuery] = useState('');
-  const [toggled, setToggled] = useState(() => new Set());
-  const statusOf = (r) => (statusMeta[r.status] ? r.status : 'draft');
-  const rank = (r) => PR_STATUS_ORDER.indexOf(statusOf(r));
-  const sorted = [...requests].sort((a, b) => rank(a) - rank(b));
-  const picked = selectedMemberId ? sorted.filter((r) => r.memberId === selectedMemberId) : null;
-  const q = query.trim().toLowerCase();
-  const shown = picked ?? sorted.filter((r) =>
-    (status === 'all' || statusOf(r) === status)
-    && (!q || [r.memberName, r.dept, r.requesterName].some((v) => String(v ?? '').toLowerCase().includes(q))));
-  const chips = [
-    { key: 'all', label: L.prFilterAll, n: requests.length },
-    ...PR_STATUS_ORDER.map((k) => ({ key: k, label: statusMeta[k].label, n: sorted.filter((r) => statusOf(r) === k).length })),
-  ];
-  const toggle = (id) => setToggled((prev) => {
-    const next = new Set(prev);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    return next;
-  });
-  return (
-    <>
-      <div className="evs-ov-head evs-pr-head">
-        <h3 className="evc-card-name">{L.prTitle}</h3>
-        {selectedMemberId ? (
-          <Button className="evs-pr-showall" onClick={onShowAll}>{L.prShowAll}</Button>
-        ) : requests.length > 0 && (
-          <span className="evs-head-meta" data-testid="evs-pr-total">{fmt(L.prCount, { n: requests.length })}</span>
-        )}
-      </div>
-      {requests.length === 0 || (picked && picked.length === 0) ? (
-        <p className="evc-empty-sub">{L.prEmpty}</p>
-      ) : (
-        <>
-          {!picked && (
-            <div className="evs-pr-tools">
-              <div className="evs-pr-chips" role="group" aria-label={L.prFilterLabel}>
-                {chips.map((c) => (
-                  <Chip key={c.key} selected={status === c.key} onClick={() => setStatus(c.key)} data-testid={`evs-pr-chip-${c.key}`}>
-                    {c.label} <span className="evs-pr-chip-n">{c.n}</span>
-                  </Chip>
-                ))}
-              </div>
-              <SearchInput
-                className="dp-search evs-pr-search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={L.prSearch}
-                data-testid="evs-pr-search"
-              />
-            </div>
-          )}
-          {shown.length === 0 ? (
-            <FilteredEmpty
-              text={L.prFilterEmpty}
-              clearLabel={L.clearFilters}
-              onClear={() => {
-                setStatus('all');
-                setQuery('');
-              }}
-              testId="evs-pr-filter-empty"
-            />
-          ) : (
-            <div className="evs-pr-list" data-testid="evs-pr-list">
-              {shown.map((r) => {
-                const meta = statusMeta[statusOf(r)];
-                // 9블록에서 고른 사람은 펼친 채로 — 누르면 접힌다
-                const open = picked ? !toggled.has(r.memberId) : toggled.has(r.memberId);
-                const fields = [
-                  { label: L.prF1, val: r.evalHistorySummary },
-                  { label: L.prF2, val: r.reviewBackground },
-                  { label: L.prF3, val: r.levelRoleExamples },
-                  { label: L.prF4, val: r.additionalNotes },
-                  // §9.F.4 위원회 검토 결과 — 의견이 있을 때만.
-                  { label: L.prCommitteeNote, val: r.committeeNote },
-                ].filter((f) => f.val);
-                return (
-                  <div className={`evs-pr-card${open ? ' is-open' : ''}`} key={r.memberId} data-testid="evs-pr-card">
-                    <Button
-                      className="evs-pr-card-head"
-                      aria-expanded={open}
-                      onClick={() => toggle(r.memberId)}
-                      data-testid="evs-pr-row"
-                    >
-                      <span className="evs-leader-avatar">{(r.memberName || '?').slice(0, 1)}</span>
-                      <span className="evs-pr-who">
-                        <span className="evs-pr-name">{r.memberName || r.memberId}</span>
-                        <span className="evs-pr-sub">{r.dept} · {L.prRequester}: {r.requesterName || r.requesterId}</span>
-                      </span>
-                      <StatusBadge className={`evs-lp-tag tone-${meta.tone}`}>{meta.label}</StatusBadge>
-                      <span className="evs-pr-chev" aria-hidden>{open ? <ChevronUpIcon size={16} /> : <ChevronDownIcon size={16} />}</span>
-                    </Button>
-                    {open && fields.length > 0 && (
-                      <div className="evs-pr-body">
-                        {fields.map((f) => (
-                          <div className="evs-pr-field" key={f.label}>
-                            <div className="evs-pr-field-label">{f.label}</div>
-                            <div className="evs-pr-field-val">{f.val}</div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </>
-      )}
-    </>
-  );
-}
 
+/** 늦게 받는 명단 자리 — 받는 중은 막대, 못 받았으면 노란 한 줄 + [다시 시도](위원 관리 창과 같은 모양). */
 function PeriodSelector({ periods, selectedCycleId, onChange, L }) {
   if (!periods || periods.length === 0) return null;
   const current = periods.find((p) => p.cycleId === selectedCycleId);
@@ -3511,7 +2967,6 @@ function PeriodSelector({ periods, selectedCycleId, onChange, L }) {
   );
 }
 
-/** 늦게 받는 명단 자리 — 받는 중은 막대, 못 받았으면 노란 한 줄 + [다시 시도](위원 관리 창과 같은 모양). */
 function SummaryListPending({ L, state, onRetry, testId }) {
   if (state !== 'failed') return <SkeletonList count={5} height={40} data-testid={`${testId}-loading`} />;
   return (
@@ -3835,6 +3290,8 @@ export default function EvalCycleSummaryCanvas({
   integratedSummaryTranslate = null,
   onNineBoxNameClick,
   onExportCsv,
+  /** 승진 요청 목록 CSV — (보이는 요청들). HR 만 넘긴다(pivit-work PW-1749 ④). */
+  onExportRequestsCsv,
   onSaveFilterPreset,
   /**
    * 기획 screen-eval-cycle-hr.policy.md §7.D 「삭제는 만든 사람 + 관리자」. `(presetId) => void`.
@@ -3878,7 +3335,6 @@ export default function EvalCycleSummaryCanvas({
   /** 탭 F J1 [AI 조직 진단 생성]. 없으면 버튼이 없다. */
   onGenerateAiDiagnosis,
   /** 탭 F 부서별 상세 [필터]. 없으면 버튼이 없다. */
-  onOpenExecFilter,
   /** 탭 E «캘리브레이션 결과» 원본 보기 (memberId) => void. 없으면 링크가 없다. */
   onOpenCalibSource,
 }) {
@@ -4115,9 +3571,7 @@ export default function EvalCycleSummaryCanvas({
   // PW-1882 차수 댓글의 등급 딱지 색 — 표의 등급 순서, 표가 없는 탭(리포트 검수)에서는 분포의 순서(위가 먼저).
   const roundGrades = calibTable?.orderedGrades?.length ? calibTable.orderedGrades : gradeDistribution;
   // R4b 프리셋 저장 입력
-  const [presetName, setPresetName] = useState('');
-  const [presetShared, setPresetShared] = useState(false);
-  const [presetSaving, setPresetSaving] = useState(false);
+  const presetDraft = usePresetDraft();
   // PW-2684 — 많아질 때: 세션 이름 검색 · 처리된 어필 앞 3건 + 더 보기 · 리더·피평가자 검색.
   const [sessionQuery, setSessionQuery] = useState('');
   const [decidedOpen, setDecidedOpen] = useState(false);
@@ -4791,6 +4245,22 @@ export default function EvalCycleSummaryCanvas({
   const shownTab = workspaceOnly || tabOpen(tab) ? tab : (tabs.find((t) => tabOpen(t.key))?.key ?? null);
 
   const hasCompetencyGap = execSummary?.hasCompetencyItems !== false && execSummary?.competencyGapPoints != null;
+  const deptFields = [valueField('team', L.deptColDept, deptStats, (d) => d.dept)];
+  const deptTable = useTableFilter(deptStats, deptFields);
+  const shownDepts = sortDeptStats(deptTable.shown, deptSort);
+  const deptFilter = deptTable.open && (
+    <EvalTableFilterModal
+      L={{ ...L, cwFilterExcludeHint: L.deptWindowExcludeHint }}
+      title={L.deptWindowTitle}
+      description={L.deptWindowDesc}
+      preview={fmt(L.deptWindowPreview, { n: deptTable.shown.length, total: deptStats.length, k: deptTable.excluded })}
+      rows={deptStats}
+      fields={deptFields}
+      filter={deptTable.filter}
+      onFilter={deptTable.setFilter}
+      onClose={() => deptTable.setOpen(false)}
+    />
+  );
   const competencyGapList = hasCompetencyGap && (
     <EvalCompetencyGapList
       L={L}
@@ -6184,6 +5654,10 @@ export default function EvalCycleSummaryCanvas({
             summary={execSummary}
             competencyGapList={competencyGapList}
             depts={deptStats}
+            shownDepts={shownDepts}
+            deptTable={deptTable}
+            deptSort={deptSort}
+            onDeptSort={setDeptSort}
             patterns={leaderPatterns}
             calibrationEnabled={calibrationEnabled}
             nineBox={nineBox}
@@ -6192,8 +5666,10 @@ export default function EvalCycleSummaryCanvas({
             statusMeta={prStatusMeta}
             presets={filterPresets}
             onNineBoxNameClick={onNineBoxNameClick}
+            onSavePreset={onSaveFilterPreset}
+            canSharePreset={canSharePreset}
             onExportCsv={onExportCsv}
-            onOpenFilter={onOpenExecFilter}
+            onExportRequestsCsv={onExportRequestsCsv}
             aiDiagnosis={aiDiagnosis}
             onGenerateAiDiagnosis={onGenerateAiDiagnosis}
             deptLevels={deptLevels}
@@ -6211,7 +5687,6 @@ export default function EvalCycleSummaryCanvas({
                 { value: 'j1', label: L.execJ1, testId: 'evs-exec-tab-j1' },
                 { value: 'j2', label: L.execJ2, testId: 'evs-exec-tab-j2' },
                 { value: 'j3', label: L.execJ3, testId: 'evs-exec-tab-j3' },
-                { value: 'j4', label: L.execJ4, testId: 'evs-exec-tab-j4' },
               ]}
               value={execSection}
               onChange={setExecSection}
@@ -6278,21 +5753,33 @@ export default function EvalCycleSummaryCanvas({
 
                 <section className="evc-card evs-ov-card" data-testid="evs-j1-dept">
                   <h3 className="evc-card-name">{L.j1DeptTitle}</h3>
+                  {deptStats.length > 0 && (
+                    <EvalTableTools
+                      L={L}
+                      testId="evs-j1-dept"
+                      filterOn={deptTable.active}
+                      onOpenFilter={() => deptTable.setOpen(true)}
+                      onReset={deptTable.clear}
+                      onExportCsv={onExportCsv && (() => onExportCsv(shownDepts))}
+                    />
+                  )}
                   {deptStats.length === 0 ? (
                     <p className="evc-empty-sub">{L.deptDataEmpty}</p>
+                  ) : shownDepts.length === 0 ? (
+                    <FilteredEmpty text={L.prFilterEmpty} clearLabel={L.j4Reset} onClear={deptTable.clear} testId="evs-j1-dept-filter-empty" />
                   ) : (
                     <div className="evs-leader-table">
                       <div className="evs-leader-row evs-j1-drow evs-leader-head" role="row" style={{ '--gcols': deptStats[0]?.gradeCounts.length || 3 }}>
-                        <DeptSortHead sortKey="dept" label={L.deptColDept} sort={deptSort} onSort={setDeptSort} className="" />
-                        <DeptSortHead sortKey="total" label={L.deptColCount} sort={deptSort} onSort={setDeptSort} />
+                        <EvalTableSortHead sortKey="dept" label={L.deptColDept} sort={deptSort} onSort={setDeptSort} className="" />
+                        <EvalTableSortHead sortKey="total" label={L.deptColCount} sort={deptSort} onSort={setDeptSort} />
                         {(deptStats[0]?.gradeCounts ?? []).map((g) => (
-                          <DeptSortHead key={g.gradeKey} sortKey={`grade:${g.gradeKey}`} label={g.label} sort={deptSort} onSort={setDeptSort} />
+                          <EvalTableSortHead key={g.gradeKey} sortKey={`grade:${g.gradeKey}`} label={g.label} sort={deptSort} onSort={setDeptSort} />
                         ))}
-                        <DeptSortHead sortKey="comp" label={L.j1ColComp} sort={deptSort} onSort={setDeptSort} />
-                        <DeptSortHead sortKey="work" label={L.j1ColWork} sort={deptSort} onSort={setDeptSort} />
-                        <DeptSortHead sortKey="achieve" label={L.j1ColAchieve} sort={deptSort} onSort={setDeptSort} />
+                        <EvalTableSortHead sortKey="comp" label={L.j1ColComp} sort={deptSort} onSort={setDeptSort} />
+                        <EvalTableSortHead sortKey="work" label={L.j1ColWork} sort={deptSort} onSort={setDeptSort} />
+                        <EvalTableSortHead sortKey="achieve" label={L.j1ColAchieve} sort={deptSort} onSort={setDeptSort} />
                       </div>
-                      {sortDeptStats(deptStats, deptSort).map((d) => (
+                      {shownDepts.map((d) => (
                         <div className="evs-leader-row evs-j1-drow" role="row" key={d.dept} data-testid="evs-j1-dept-row" style={{ '--gcols': d.gradeCounts.length }}>
                           <span className="evs-leader-name">{d.dept}</span>
                           <span className={`evs-leader-num${d.total > 0 ? ' is-sub' : ' is-muted'}`}>{d.total}{L.unit}</span>
@@ -6404,51 +5891,20 @@ export default function EvalCycleSummaryCanvas({
                     })()}
                   </section>
                   <section className="evc-card evs-ov-card" data-testid="evs-exec-pr">
-                    <PromotionRequestList
+                    <EvalPromotionRequestList
                       L={L}
                       requests={promotionRequests}
                       selectedMemberId={nbSelectedMember}
                       onShowAll={() => setNbSelectedMember(null)}
                       statusMeta={prStatusMeta}
+                      presets={filterPresets}
+                      onSavePreset={onSaveFilterPreset}
+                      canSharePreset={canSharePreset}
+                      onExportCsv={onExportRequestsCsv}
                     />
                   </section>
                 </div>
               </>
-            )}
-
-            {/* J4 — 필터 / CSV */}
-            {execSection === 'j4' && (
-              <section className="evc-card evs-ov-card" data-testid="evs-exec-j4">
-                <div className="evs-ov-head">
-                  <h3 className="evc-card-name">{L.execJ4Title}</h3>
-                  <div className="evs-j4-actions">
-                    <Button variant="ghost" size="sm" data-testid="evs-j4-reset">{L.j4Reset}</Button>
-                    {/* CSV 는 HR Admin 만 — 조직장·위원회는 조회만(요약 정책 §9.F.5). 핸들러를 안 주면 버튼이 없다. */}
-                    {onExportCsv && (
-                      <Button variant="primary" size="sm" onClick={() => onExportCsv()} data-testid="evs-j4-csv">
-                        <DownloadIcon size={16} />
-                        {L.j4Csv}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-                <p className="evs-j4-desc">{L.j4Desc}</p>
-                <div className="evs-j4-presets">
-                  {filterPresets.length === 0 ? (
-                    <span className="evc-empty-sub">{L.j4NoPreset}</span>
-                  ) : (
-                    filterPresets.map((p) => (
-                      <StatusBadge className="evs-j4-pill" key={p.id} data-testid="evs-j4-pill">
-                        <StatusBadge className={`evs-j4-pill-tag${p.isShared ? ' is-shared' : ''}`}>{p.isShared ? L.j4Shared : L.j4Personal}</StatusBadge>
-                        {p.name}
-                      </StatusBadge>
-                    ))
-                  )}
-                  {onSaveFilterPreset && (
-                    <button type="button" className="evs-j4-save" onClick={() => onSaveFilterPreset()} data-testid="evs-j4-save">{L.j4SavePreset}</button>
-                  )}
-                </div>
-              </section>
             )}
           </div>
         )}
@@ -9438,319 +8894,31 @@ export default function EvalCycleSummaryCanvas({
         </ModalShell>
       )}
 
-      {/* §6.3 R4 대상자 선별 필터 모달 */}
-      {showCalibFilter && calibTable && (() => {
-        const fields = calibFields;
-        const excludedCount = calibTable.rows.filter((r) =>
-          rowExcludedByCalibFilter(r, calibFilter, fields),
-        ).length;
-        const setRange = (key, edge, value) =>
-          setCalibFilter((prev) => {
-            const ranges = { ...(prev.ranges || {}) };
-            const next = { ...(ranges[key] || {}), [edge]: value };
-            if (!next.from && !next.to) delete ranges[key];
-            else ranges[key] = next;
-            return { ...prev, ranges };
-          });
-        const toggleMember = (mid) =>
-          setCalibFilter((fs) => {
-            const ids = fs.excludeIds || [];
-            return {
-              ...fs,
-              excludeIds: ids.includes(mid) ? ids.filter((x) => x !== mid) : [...ids, mid],
-            };
-          });
-        const toggleCond = (which, key, value) =>
-          setCalibFilter((prev) => {
-            const conds = { ...(prev[which] || {}) };
-            const cur = conds[key] || [];
-            const next = cur.includes(value)
-              ? cur.filter((v) => v !== value)
-              : [...cur, value];
-            if (next.length === 0) delete conds[key];
-            else conds[key] = next;
-            return { ...prev, [which]: conds };
-          });
-        /* PW-2716 — 값이 많은 칸의 «선택 해제»·줄마다 인원 수. 인원은 표 전체에서 그 값을 가진 사람 수다. */
-        const clearCond = (which, key) =>
-          setCalibFilter((prev) => {
-            const conds = { ...(prev[which] || {}) };
-            delete conds[key];
-            return { ...prev, [which]: conds };
-          });
-        const valueCount = (f, v) =>
-          calibTable.rows.filter((r) => {
-            const got = f.get(r);
-            return Array.isArray(got) ? got.includes(v) : got === v;
-          }).length;
-        const palette = (which, tone) => (
-          <div>
-            {fields.map((f) => (
-              <div key={f.key} className="evs-cw-filter-field">
-                <div className="evs-cw-filter-field-label">{f.label}</div>
-                <ChipPicker
-                  items={f.values}
-                  isOn={(v) => (calibFilter[which]?.[f.key] || []).includes(v)}
-                  onToggle={(v) => toggleCond(which, f.key, v)}
-                  onClear={() => clearCond(which, f.key)}
-                  tone={tone}
-                  countOf={(v) => valueCount(f, v)}
-                  listClassName="evs-cw-filter-chips"
-                  searchLabel={f.label}
-                  L={L}
-                  testId={`evs-cw-filter-field-${f.key}`}
-                  renderChip={(v, on) => (
-                    <button
-                      type="button"
-                      className={`evs-cw-chip${on ? ` is-on tone-${tone}` : ''}`}
-                      onClick={() => toggleCond(which, f.key, v)}
-                    >
-                      {on ? (tone === 'red' ? '✕ ' : '✓ ') : ''}
-                      {v}
-                    </button>
-                  )}
-                />
-              </div>
-            ))}
-          </div>
-        );
-        return (
-          <ModalShell
-            title={L.cwFilterTitle}
-            description={L.cwFilterDesc}
-            titleId="evs-cw-filter-title"
-            closeLabel={L.cwClose}
-            onClose={() => setShowCalibFilter(false)}
-            zIndex={1000}
-            className="evc-shell is-wide"
-            overlayTestId="evs-cw-filter-modal"
-            footer={
-              <>
-                <button
-                  type="button"
-                  className="tl-group-modal-btn tl-group-modal-btn-secondary"
-                  onClick={() => setCalibFilter(EMPTY_CALIB_FILTER)}
-                >
-                  {L.cwFilterClear}
-                </button>
-                <button
-                  type="button"
-                  className="tl-group-modal-btn tl-group-modal-btn-primary"
-                  data-testid="evs-cw-filter-apply"
-                  onClick={() => setShowCalibFilter(false)}
-                >
-                  {L.cwFilterApply}
-                </button>
-              </>
-            }
-          >
-            <div className="evc-shell-body">
-              {/* §6.2·§6.3 매칭 실시간 프리뷰 — 칩을 누를 때마다 바로 바뀐다. */}
-              <div
-                className="evs-cw-filter-preview"
-                aria-live="polite"
-                data-testid="evs-cw-filter-preview"
-              >
-                {fmt(L.cwFilterPreview, {
-                  n: calibShownRows.length,
-                  total: calibTable.rows.length,
-                  k: excludedCount,
-                })}
-              </div>
-              {filterPresets.length > 0 && (
-                <div
-                  className="evs-cw-filter-presets"
-                  data-testid="evs-cw-filter-presets"
-                >
-                  <span className="evs-cw-filter-presets-label">
-                    {L.cwFilterPresetsLabel}
-                  </span>
-                  {filterPresets.map((p) => (
-                    <span key={p.id} className="evs-cw-filter-preset-item">
-                      <button
-                        type="button"
-                        className="evs-cw-filter-preset-pill"
-                        onClick={() => setCalibFilter(presetToCalibFilter(p, L.noneLabel))}
-                        data-testid="evs-cw-filter-preset-pill"
-                      >
-                        {p.name}
-                        <span className="evs-cw-filter-preset-tag">
-                          {p.isShared ? L.cwFilterPresetShared : L.cwFilterPresetMine}
-                        </span>
-                      </button>
-                      {onDeleteFilterPreset && p.canDelete && (
-                        <button
-                          type="button"
-                          className="evs-cw-filter-preset-del"
-                          aria-label={`${L.cwFilterPresetDelete}: ${p.name}`}
-                          title={L.cwFilterPresetDelete}
-                          onClick={() => onDeleteFilterPreset(p.id)}
-                          data-testid="evs-cw-filter-preset-delete"
-                        >
-                          <CloseGlyph size={12} />
-                        </button>
-                      )}
-                    </span>
-                  ))}
-                </div>
-              )}
-              <div className="evs-cw-filter-body">
-                <div>
-                  <div className="evs-cw-filter-sec-head">
-                    <span className="evs-cw-filter-sec-title">
-                      {L.cwFilterInclude}
-                    </span>
-                    <div className="evs-cw-filter-op">
-                      <span className="evs-cw-filter-op-label">
-                        {L.cwFilterFieldOp}
-                      </span>
-                      {/* 하나만 고르는 두 값 — 공용 세그먼트 버튼 (PW-1891) */}
-                      <SegmentedControl
-                        items={['AND', 'OR'].map((op) => ({ value: op, label: op, testId: `evs-cw-filter-op-${op}` }))}
-                        value={calibFilter.includeOp}
-                        onChange={(op) =>
-                          setCalibFilter((prev) => ({
-                            ...prev,
-                            includeOp: op,
-                          }))
-                        }
-                        ariaLabel={L.cwFilterFieldOp}
-                      />
-                    </div>
-                  </div>
-                  {palette('includeConds', 'accent')}
-                  {/* §4.2 6·7번 — 입사일·최종 승급일 범위. 포함 조건의 한 항목이라 필드 간 조합(AND/OR)을 따른다. */}
-                  <div className="evs-cw-filter-field" data-testid="evs-cw-filter-ranges">
-                    <div className="evs-cw-filter-field-label">{L.cwFilterRangeTitle}</div>
-                    {CALIB_RANGE_FIELDS.map((key) => {
-                      const r = calibFilter.ranges?.[key] || {};
-                      const label =
-                        key === 'hireDate' ? L.cwFilterRangeHireDate : L.cwFilterRangePromotedAt;
-                      return (
-                        <div key={key} className="evs-cw-filter-range">
-                          <span className="evs-cw-filter-range-label">{label}</span>
-                          <DateInput
-                            className="evs-cw-create-input evs-cw-filter-range-input"
-                            value={r.from || ''}
-                            max={r.to || undefined}
-                            onChange={(v) => setRange(key, 'from', v)}
-                            aria-label={`${label} ${L.cwFilterRangeFrom}`}
-                            data-testid={`evs-cw-filter-range-${key}-from`}
-                          />
-                          <span aria-hidden>{rangeMark()}</span>
-                          <DateInput
-                            className="evs-cw-create-input evs-cw-filter-range-input"
-                            value={r.to || ''}
-                            min={r.from || undefined}
-                            onChange={(v) => setRange(key, 'to', v)}
-                            aria-label={`${label} ${L.cwFilterRangeTo}`}
-                            data-testid={`evs-cw-filter-range-${key}-to`}
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-                <div className="evs-cw-filter-sec-exclude">
-                  <span className="evs-cw-filter-sec-title">
-                    {L.cwFilterExclude}{' '}
-                    <span className="evs-cw-filter-sec-hint">
-                      · {L.cwFilterExcludeHint}
-                    </span>
-                  </span>
-                  {palette('excludeConds', 'red')}
-                </div>
-              </div>
-              {/* §6.3 특정 개인 수동 제외 — 대상자 칩을 누르면 빠지고(취소선), 다시 누르면 돌아온다. */}
-              <div className="evs-cw-filter-excluded" data-testid="evs-cw-filter-members">
-                <span className="evs-cw-filter-sec-title">
-                  {L.cwFilterMembersTitle}
-                  {calibFilter.excludeIds?.length > 0 &&
-                    ` · ${L.cwExcludedTitle} ${calibFilter.excludeIds.length}`}{' '}
-                  <span className="evs-cw-filter-sec-hint">· {L.cwFilterMembersHint}</span>
-                </span>
-                <ChipPicker
-                  items={calibTable.rows}
-                  keyOf={(r) => r.memberId}
-                  textOf={(r) => r.name}
-                  isOn={(r) => !!calibFilter.excludeIds?.includes(r.memberId)}
-                  onToggle={(r) => toggleMember(r.memberId)}
-                  onClear={() => setCalibFilter((fs) => ({ ...fs, excludeIds: [] }))}
-                  tone="red"
-                  people
-                  listClassName="evs-cw-filter-excluded-list evs-cw-filter-members-list"
-                  searchLabel={L.cwFilterMembersTitle}
-                  L={L}
-                  renderChip={(r, off) => (
-                    <button
-                      type="button"
-                      className={`evs-cw-chip evs-cw-member-chip${off ? ' is-excluded' : ''}`}
-                      aria-pressed={off}
-                      title={off ? L.cwExcludedRemove : L.cwExcludeMember}
-                      onClick={() => toggleMember(r.memberId)}
-                      data-testid="evs-cw-filter-member-chip"
-                    >
-                      {r.name}
-                    </button>
-                  )}
-                />
-              </div>
-              {/* PW-1053 — 저장이 받아들여지는 사람에게만 그린다(호출부가 핸들러를 넘기는 사람).
-                  이름은 저장이 «성공한 뒤에» 비운다 — 실패하면 적은 이름이 남는다(PW-966 과 같은 틀). */}
-              {onSaveFilterPreset && (
-              <div className="evs-cw-filter-save">
-                <input
-                  className="evs-cw-create-input evs-cw-filter-save-name"
-                  placeholder={L.cwFilterPresetNamePlaceholder}
-                  value={presetName}
-                  onChange={(e) => setPresetName(e.target.value)}
-                  data-testid="evs-cw-filter-preset-name"
-                />
-                {canSharePreset && (
-                <Checkbox
-                  checked={presetShared}
-                  onChange={(e) => setPresetShared(e.target.checked)}
-                  label={L.cwFilterPresetShareLabel}
-                  data-testid="evs-cw-filter-preset-shared"
-                />
-                )}
-                <button
-                  type="button"
-                  className="evc-btn is-ghost"
-                  disabled={!presetName.trim() || presetSaving}
-                  onClick={() => {
-                    setPresetSaving(true);
-                    Promise.resolve(
-                      onSaveFilterPreset(
-                        presetName.trim(),
-                        {
-                          includeConds: calibFilter.includeConds,
-                          includeOp: calibFilter.includeOp,
-                          excludeConds: calibFilter.excludeConds,
-                          excludeIds: calibFilter.excludeIds,
-                          ranges: calibFilter.ranges ?? {},
-                        },
-                        canSharePreset && presetShared,
-                      ),
-                    ).then(
-                      () => {
-                        setPresetSaving(false);
-                        setPresetName('');
-                        setPresetShared(false);
-                      },
-                      () => setPresetSaving(false),
-                    );
-                  }}
-                  data-testid="evs-cw-filter-preset-save"
-                >
-                  {L.cwFilterPresetSave}
-                </button>
-              </div>
-              )}
-            </div>
-          </ModalShell>
-        );
-      })()}
+      {deptFilter}
+      {/* §6.3 R4 대상자 선별 필터 모달 — 경영진 대시보드 두 표와 같은 창(pivit-work PW-1749 ④). */}
+      {showCalibFilter && calibTable && (
+        <EvalTableFilterModal
+          L={L}
+          title={L.cwFilterTitle}
+          description={L.cwFilterDesc}
+          preview={fmt(L.cwFilterPreview, {
+            n: calibShownRows.length,
+            total: calibTable.rows.length,
+            k: calibTable.rows.filter((r) => rowExcludedByCalibFilter(r, calibFilter, calibFields)).length,
+          })}
+          rows={calibTable.rows}
+          fields={calibFields}
+          filter={calibFilter}
+          onFilter={setCalibFilter}
+          onClose={() => setShowCalibFilter(false)}
+          byPerson
+          presets={filterPresets}
+          onDeletePreset={onDeleteFilterPreset}
+          onSavePreset={onSaveFilterPreset}
+          canSharePreset={canSharePreset}
+          draft={presetDraft}
+        />
+      )}
 
       {/* R1(v0.3) 캘리브레이션 위원회 생성 모달 */}
       {showCreate && (
@@ -9946,7 +9114,7 @@ export default function EvalCycleSummaryCanvas({
               {sessionDeptOptions.length === 0 ? (
                 <div className="evs-cw-create-muted">{L.cwCreateNoDept}</div>
               ) : (
-                <ChipPicker
+                <EvalChipPicker
                   items={sessionDeptOptions}
                   isOn={(d) => createDepts.includes(d)}
                   onToggle={(d) =>
@@ -9982,7 +9150,7 @@ export default function EvalCycleSummaryCanvas({
                     {L.cwCreateLevelLabel}
                     <span data-testid="evs-cw-create-level-info"><FieldInfo description={L.cwCreateLevelHint} /></span>
                   </div>
-                  <ChipPicker
+                  <EvalChipPicker
                     items={sessionLevelOptions}
                     isOn={(lv) => createLevels.includes(lv)}
                     onToggle={(lv) =>

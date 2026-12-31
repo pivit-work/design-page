@@ -6674,11 +6674,6 @@ button.evm-ai-source {
 .evs-pr-field + .evs-pr-field { border-top: 1px solid var(--bg-active); }
 .evs-pr-field-label { font-size: var(--font-size-text-xs); font-weight: 700; color: var(--text-secondary); }
 .evs-pr-field-val { margin: 0; font-size: var(--font-size-text-sm); color: var(--text-primary); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
-/* J4 필터/CSV */
-.evs-j4-presets { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sm); margin-bottom: var(--spacing-md); }
-.evs-j4-save { background: none; border: 1px dashed var(--bg-active); border-radius: var(--radius-full); padding: 4px 12px; cursor: pointer; font-size: var(--font-size-text-xs); color: var(--text-secondary); }
-.evs-j4-desc { font-size: var(--font-size-text-xs); color: var(--text-secondary); line-height: 1.7; margin-bottom: var(--spacing-md); }
-.evs-j4-actions { display: flex; gap: var(--spacing-sm); }
 /* J1 역량/업적 비율 */
 .evs-j1-ratio-row { display: grid; grid-template-columns: 1.2fr 2fr auto; gap: var(--spacing-sm); align-items: center; margin-bottom: var(--spacing-md); }
 .evs-j1-ratio-label { font-size: var(--font-size-text-sm); color: var(--text-primary); }
@@ -6965,6 +6960,14 @@ button.evm-ai-source {
   gap: var(--spacing-sm);
 }
 .evs-pr-chip-n { font-weight: 700; }
+/* pivit-work PW-1749 ④ — 승진 요청 목록 머리(눌러 정렬). 상태는 줄의 딱지처럼 오른쪽 끝. */
+.evs-pr-sort {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xl);
+  padding: var(--spacing-md) var(--spacing-xl);
+}
+.evs-pr-sort-status { margin-left: auto; }
 .evs-pr-search { width: 100%; }
 .evs-exec .evs-pr-list {
   gap: 0;
@@ -7032,19 +7035,6 @@ button.evm-ai-source {
   color: var(--text-subtle);
 }
 .evs-exec .evs-pr-showall { padding: 0; border: 0; }
-
-/* 필터 · CSV — 버튼은 제목 줄 오른쪽, 설명은 그 아래 */
-.evs-ov-card .evs-j4-actions {
-  display: flex;
-  flex-shrink: 0;
-  gap: var(--spacing-sm);
-}
-.evs-ov-card .evs-j4-desc {
-  margin: 0;
-  font-size: var(--font-size-text-sm);
-  color: var(--text-subtle);
-}
-.evs-ov-card .evs-j4-presets { margin: 0; }
 
 /* 피평가자 통합 요약 — 사람 줄은 «이름» 아래 «직함 · 요약 상태» 한 줄(점 없이 12px 글자) */
 .evs-re-item-sub { flex-wrap: nowrap; gap: 0 var(--spacing-xs); }

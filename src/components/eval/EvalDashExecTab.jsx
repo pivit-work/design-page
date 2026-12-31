@@ -6,8 +6,12 @@ import SearchInput from '../shared/SearchInput.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import { DASH_BIG_ROWS, dashFilter, dashTableScroll } from './evalDashScale.js';
 import EvalDashDistBar from './EvalDashDistBar.jsx';
+import EvalPromotionRequestFilter from './EvalPromotionRequestFilter.jsx';
+import EvalTableSortHead from './EvalTableSortHead.jsx';
+import EvalTableTools from './EvalTableTools.jsx';
+import { usePromotionRequestTable } from './usePromotionRequestTable.js';
 import dashAdjusted from './dashAdjusted.jsx';
-import { ChevronDownGlyph, DownloadGlyph, FunnelGlyph, InfoGlyph } from '../shared/lineIcons.jsx';
+import { ChevronDownGlyph, InfoGlyph } from '../shared/lineIcons.jsx';
 import FilteredEmpty from '../shared/FilteredEmpty.jsx';
 
 /**
@@ -20,7 +24,7 @@ import FilteredEmpty from '../shared/FilteredEmpty.jsx';
  *   J2 리더별 표(경향 · 조정 인원 · 나눠 칠한 막대).
  * J4(필터/CSV)는 따로 칸을 두지 않고 부서별 상세 표의 도구 줄이다(원본 `#exec-dept`).
  *
- * 순수 컴포넌트 — 값은 props. 고른 이름 · 정렬 · 고른 프리셋만 화면 안 상태.
+ * 순수 컴포넌트 — 값은 props. 고른 이름 · 승진 요청 목록의 거르기만 화면 안 상태.
  *
  * @param {object}   props.L
  * @param {Array}    props.grades        [{ gradeKey, label, count, pct, guidelinePct|null }] — 전사 등급 분포
@@ -37,7 +41,13 @@ import FilteredEmpty from '../shared/FilteredEmpty.jsx';
  * @param {Array}    props.presets       filterPresets [{ id, name, isShared }]
  * @param {Function} [props.onNineBoxNameClick] (memberId) => void
  * @param {Function} [props.onExportCsv] 없으면 CSV 버튼이 없다(HR Admin 만, 요약 정책 §9.F.5)
- * @param {Function} [props.onOpenFilter]
+ * @param {Array}    props.shownDepts    거르고 정렬한 부서 줄 — 옛 배치와 같은 값(pivit-work PW-1749 ④)
+ * @param {object}   props.deptTable     useTableFilter() — 부서 표의 [필터] 창 상태
+ * @param {object}   props.deptSort      { key, dir }
+ * @param {Function} props.onDeptSort    setState 처럼 값이나 (이전) => 값
+ * @param {Function} [props.onSavePreset] 승진 요청 [필터] 창의 프리셋 저장
+ * @param {boolean}  [props.canSharePreset]
+ * @param {Function} [props.onExportRequestsCsv] (보이는 요청들) — 없으면 버튼이 없다
  * @param {object}   [props.aiDiagnosis] { text } — 없으면 «아직 없습니다» 빈 자리
  * @param {Function} [props.onGenerateAiDiagnosis]
  * @param {Array}    [props.deptLevels]  [{ value, label }] — 부서별 상세 표의 조직 깊이 고르기(«본부 · 팀»). 둘 이상일 때만 선다
@@ -59,6 +69,10 @@ export default function EvalDashExecTab({
   summary,
   competencyGapList = null,
   depts,
+  shownDepts: filteredDepts,
+  deptTable,
+  deptSort: sort,
+  onDeptSort: setSort,
   patterns,
   calibrationEnabled = true,
   nineBox,
@@ -67,8 +81,10 @@ export default function EvalDashExecTab({
   statusMeta,
   presets,
   onNineBoxNameClick,
+  onSavePreset,
+  canSharePreset,
   onExportCsv,
-  onOpenFilter,
+  onExportRequestsCsv,
   aiDiagnosis,
   onGenerateAiDiagnosis,
   deptLevels,
@@ -81,8 +97,7 @@ export default function EvalDashExecTab({
   const j3Ref = useRef(null);
   const j4Ref = useRef(null);
   const [picked, setPicked] = useState(null);
-  const [preset, setPreset] = useState(null);
-  const [sort, setSort] = useState({ key: null, dir: 'desc' });
+  const prTable = usePromotionRequestTable({ L, requests, statusMeta, presets });
   // 9블록에서 이름을 다 편 칸(«y:x») · 부서 표 · 리더 표 찾기 칸
   const [openCells, setOpenCells] = useState(() => new Set());
   const [deptQuery, setDeptQuery] = useState('');
@@ -95,39 +110,19 @@ export default function EvalDashExecTab({
   const tone = (i) => (i === 0 ? 'is-top' : i === grades.length - 1 ? 'is-bottom' : 'is-mid');
   const yLabel = { recommended: L.dashNbRecommended, not_yet: L.dashNbNotYet, deferred: L.dashNbDeferred };
   const xLabel = { urgent: L.nbXUrgent, moderate: L.nbXModerate, maintain: L.nbXMaintain };
-  const shownRequests = picked ? requests.filter((r) => r.memberId === picked) : requests;
+  const shownRequests = picked ? requests.filter((r) => r.memberId === picked) : prTable.shown;
   const scale = (max) => max ?? 5;
   const comp = summary?.hasCompetencyItems === false ? null : summary?.competencyAvg;
   const work = summary?.workAchievementAvg;
   const gap = comp != null && work != null ? Math.round((work - comp) * 10) / 10 : null;
 
-  const sortVal = (d, key) =>
-    key === 'dept'
-      ? d.dept
-      : key === 'total'
-        ? d.total
-        : key === 'comp'
-          ? d.competencyAvg ?? -1
-          : key === 'work'
-            ? d.workAchievementAvg ?? -1
-            : key === 'achieve'
-              ? d.avgAchieve ?? -1
-              : d.gradeCounts.find((g) => `grade:${g.gradeKey}` === key)?.count ?? 0;
-  const sortedDepts = sort.key
-    ? [...depts].sort((a, b) => {
-        const va = sortVal(a, sort.key);
-        const vb = sortVal(b, sort.key);
-        const c = typeof va === 'string' ? va.localeCompare(vb, 'ko') : va - vb;
-        return sort.dir === 'asc' ? c : -c;
-      })
-    : depts;
-  const shownDepts = dashFilter(sortedDepts, deptQuery, (d) => `${d.dept ?? ''} ${d.group ?? ''}`);
+  const shownDepts = dashFilter(filteredDepts, deptQuery, (d) => `${d.dept ?? ''} ${d.group ?? ''}`);
   const shownPatterns = dashFilter(patterns, leaderQuery, (p) => `${p.name ?? ''} ${p.dept ?? ''}`);
   const sortHead = (key, label, extra = {}) => (
     <RosterTable.HeadCell key={key} {...extra} aria-sort={sort.key === key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
       <Button
         className={`evd-sort${sort.key === key ? ' is-on' : ''}`}
-        onClick={() => setSort((s) => ({ key, dir: s.key === key && s.dir === 'desc' ? 'asc' : 'desc' }))}
+        onClick={() => setSort((s) => ({ key, dir: s.key === key && s.dir === 'asc' ? 'desc' : 'asc' }))}
         aria-label={`${label} ${L.dashSortWord}`}
       >
         {label}
@@ -232,34 +227,30 @@ export default function EvalDashExecTab({
                 </span>
               )}
             </div>
-            <div className="evd-tools">
-              {presets.map((p) => (
-                <Button
-                  key={p.id}
-                  className="evd-chip"
-                  aria-pressed={preset === p.id}
-                  onClick={() => setPreset((v) => (v === p.id ? null : p.id))}
-                  data-testid="evs-j4-pill"
-                >
-                  {p.isShared ? L.j4Shared : L.j4Personal} · {p.name}
-                </Button>
-              ))}
-              {onOpenFilter && (
-                <Button variant="ghost" size="sm" onClick={() => onOpenFilter()} data-testid="evs-j3-filter">
-                  <FunnelGlyph size={14} />
-                  {L.dashFilter}
-                </Button>
-              )}
-              <Button variant="ghost" size="sm" className="evtl-plain" onClick={() => setPreset(null)}>{L.j4Reset}</Button>
-              {onExportCsv && (
-                <Button variant="ghost" size="sm" onClick={() => onExportCsv()}>
-                  <DownloadGlyph size={14} />
-                  {L.j4Csv}
-                </Button>
-              )}
-            </div>
+            {!picked && requests.length > 0 && (
+              <EvalTableTools
+                L={L}
+                testId="evs-pr"
+                presets={prTable.presets}
+                presetId={prTable.presetId}
+                onPreset={prTable.setPresetId}
+                filterOn={prTable.filterOn}
+                onOpenFilter={() => prTable.setOpen(true)}
+                onReset={prTable.clear}
+                onExportCsv={onExportRequestsCsv && (() => onExportRequestsCsv(shownRequests))}
+              />
+            )}
+            {!picked && requests.length > 0 && (
+              <div className="evs-pr-sort" role="row" aria-label={L.prSortLabel}>
+                {prTable.columns.map((c) => (
+                  <EvalTableSortHead key={c.key} sortKey={c.key} label={c.label} sort={prTable.sort} onSort={prTable.setSort} className={`evs-pr-sort-${c.key}`} testIdPrefix="evs-pr-th" />
+                ))}
+              </div>
+            )}
             <div className="evd-req-scroll">
-            {shownRequests.length === 0 ? (
+            {shownRequests.length === 0 && requests.length > 0 && !picked ? (
+              <FilteredEmpty text={L.prFilterEmpty} clearLabel={L.j4Reset} onClear={prTable.clear} testId="evs-pr-filter-empty" />
+            ) : shownRequests.length === 0 ? (
               <p className="evd-foot">{L.prEmpty}</p>
             ) : (
               shownRequests.map((r) => (
@@ -398,20 +389,15 @@ export default function EvalDashExecTab({
               </span>
             )}
             <span className="evx-panel-tools">
-              {onOpenFilter && (
-                <Button variant="ghost" size="sm" onClick={() => onOpenFilter()} data-testid="evs-j4-filter">
-                  <FunnelGlyph size={14} />
-                  {L.dashFilter}
-                </Button>
-              )}
-              <Button variant="ghost" size="sm" className="evtl-plain" onClick={() => setSort({ key: null, dir: 'desc' })} data-testid="evs-j4-reset">
-                {L.j4Reset}
-              </Button>
-              {onExportCsv && (
-                <Button variant="ghost" size="sm" onClick={() => onExportCsv()} data-testid="evs-j4-csv">
-                  <DownloadGlyph size={14} />
-                  {L.j4Csv}
-                </Button>
+              {depts.length > 0 && (
+                <EvalTableTools
+                  L={L}
+                  testId="evs-j1-dept"
+                  filterOn={deptTable.active}
+                  onOpenFilter={() => deptTable.setOpen(true)}
+                  onReset={deptTable.clear}
+                  onExportCsv={onExportCsv && (() => onExportCsv(shownDepts))}
+                />
               )}
             </span>
           </div>
@@ -430,7 +416,11 @@ export default function EvalDashExecTab({
               <RosterTable.Body>
                 {shownDepts.length === 0 && (
                   <RosterTable.Row>
-                    <RosterTable.Cell colSpan={5 + (depts[0]?.gradeCounts ?? []).length} className="evd-search-empty"><FilteredEmpty text={L.leaderSearchEmpty} by="search" onClear={() => setDeptQuery('')} testId="evs-j1-dept-search-empty" /></RosterTable.Cell>
+                    <RosterTable.Cell colSpan={5 + (depts[0]?.gradeCounts ?? []).length} className="evd-search-empty">{deptTable.active ? (
+                      <FilteredEmpty text={L.prFilterEmpty} clearLabel={L.j4Reset} onClear={() => { deptTable.clear(); setDeptQuery(''); }} testId="evs-j1-dept-filter-empty" />
+                    ) : (
+                      <FilteredEmpty text={L.leaderSearchEmpty} by="search" onClear={() => setDeptQuery('')} testId="evs-j1-dept-search-empty" />
+                    )}</RosterTable.Cell>
                   </RosterTable.Row>
                 )}
                 {shownDepts.map((d) => (
@@ -523,6 +513,7 @@ export default function EvalDashExecTab({
           )}
         </div>
       </section>
+      <EvalPromotionRequestFilter L={L} table={prTable} requests={requests} onSavePreset={onSavePreset} canSharePreset={canSharePreset} />
     </div>
   );
 }
