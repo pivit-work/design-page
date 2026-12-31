@@ -49,17 +49,17 @@ function PriorCard({ r, open, onToggle, labelOf, scaleMaxOf, gradeLabelOf, L }) 
           <span className="evl-prior-head-at">{fill(L.priorHeadAt, { at: dayTimeText(r.submittedAt) })}</span>
         )}
         {r.gradeKey && (
-          <StatusBadge tone="info" data-testid={`evl-prior-grade-${r.round}`}>
+          <StatusBadge tone="info" className="evc-status-badge" data-testid={`evl-prior-grade-${r.round}`}>
             {gradeLabelOf(r.gradeKey)}
           </StatusBadge>
         )}
         {late && (
-          <StatusBadge tone="neutral" data-testid={`evl-prior-late-${r.round}`}>
+          <StatusBadge tone="neutral" className="evc-status-badge" data-testid={`evl-prior-late-${r.round}`}>
             {L.priorLate}
           </StatusBadge>
         )}
         {r.editedAfterSubmitAt && (
-          <StatusBadge tone="warning" data-testid={`evl-prior-edited-${r.round}`}>
+          <StatusBadge tone="warning" className="evc-status-badge" data-testid={`evl-prior-edited-${r.round}`}>
             {fill(L.priorEdited, { at: dayTimeText(r.editedAfterSubmitAt) })}
           </StatusBadge>
         )}
