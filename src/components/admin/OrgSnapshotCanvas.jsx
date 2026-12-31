@@ -1687,6 +1687,10 @@ function AppointmentBulkView({
   // 파싱을 마쳐야 Step 3 으로 넘어간다 — 검증을 건너뛴 확정 경로를 두지 않는다.
   const acceptFile = (f) => {
     if (!f) return;
+    if (rejectedWhileBlocked) {
+      setRejectedWhileBlocked(false);
+      setParseError('');
+    }
     setFile(f);
     Promise.resolve(parseUploaded(f)).then((ok) => { if (ok !== false) setStep(3); });
   };
