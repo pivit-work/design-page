@@ -914,8 +914,8 @@ export default function StartOneOnOneView({
                   </div>
                   {(briefing.flags ?? []).length > 0 && (
                     <div className="ono-start-briefing-badges">
-                      {briefing.flags.map((f) => (
-                        <span key={f.label} className={`ono-start-flag ono-start-flag-${f.tone ?? 'warning'}`}>
+                      {briefing.flags.map((f, i) => (
+                        <span key={`${i}-${f.label}`} className={`ono-start-flag ono-start-flag-${f.tone ?? 'warning'}`}>
                           {f.icon && (
                             <Icon src={f.icon} size={12} color="currentColor" baseUrl={baseUrl} />
                           )}
@@ -928,8 +928,8 @@ export default function StartOneOnOneView({
                 {(briefing.coachingGuide ?? []).length > 0 && (
                   <div className="ono-start-briefing-block">
                     <span className="ono-start-briefing-subtitle">{L.coachingGuide}</span>
-                    {briefing.coachingGuide.map((g) => (
-                      <div key={g.title} className="ono-start-coaching-card">
+                    {briefing.coachingGuide.map((g, i) => (
+                      <div key={`${i}-${g.title}`} className="ono-start-coaching-card">
                         <p className="ono-start-coaching-title">{g.title}</p>
                         <p className="ono-start-coaching-body">{g.body}</p>
                       </div>
@@ -971,8 +971,8 @@ export default function StartOneOnOneView({
               <span className="ono-start-briefing-subtitle">{L.okrSelf}</span>
               {okrSelf.length > 0 ? (
                 <div className="ono-start-okr">
-                  {okrSelf.map((k) => (
-                    <div key={k.kr} className="ono-start-okr-row">
+                  {okrSelf.map((k, i) => (
+                    <div key={`${i}-${k.kr}`} className="ono-start-okr-row">
                       <p className="ono-start-okr-kr">{k.kr}</p>
                       <div className="ono-start-okr-bars">
                         <div className="ono-start-okr-bar">
@@ -1156,8 +1156,8 @@ export default function StartOneOnOneView({
                 <span className="ono-start-field-label">{L.memberAgendas}</span>
                 {memberAgendas.length > 0 ? (
                   <div className="ono-start-agenda-list">
-                    {memberAgendas.map((a) => (
-                      <div key={a} className="ono-start-agenda-item">
+                    {memberAgendas.map((a, i) => (
+                      <div key={`${i}-${a}`} className="ono-start-agenda-item">
                         <span className="ono-start-agenda-role is-member">{L.roleMember}</span>
                         <span className="ono-start-agenda-text">{a}</span>
                       </div>
@@ -1171,8 +1171,8 @@ export default function StartOneOnOneView({
               <div className="ono-start-field">
                 <span className="ono-start-field-label">{L.managerAgendas}</span>
                 <div className="ono-start-agenda-list">
-                  {mgrAgendas.map((a) => (
-                    <div key={a} className="ono-start-agenda-item">
+                  {mgrAgendas.map((a, i) => (
+                    <div key={`${i}-${a}`} className="ono-start-agenda-item">
                       <span className="ono-start-agenda-role is-manager">{L.roleManager}</span>
                       <span className="ono-start-agenda-text">{a}</span>
                       <button type="button" className="ono-start-agenda-x" aria-label={L.remove} onClick={() => removeMgrAgenda(a)}>
@@ -1197,8 +1197,8 @@ export default function StartOneOnOneView({
                 <span className="ono-start-field-label">{L.expectedActions}</span>
                 {expectedActions.length > 0 ? (
                   <div className="ono-start-agenda-list">
-                    {expectedActions.map((a) => (
-                      <div key={a.text} className="ono-start-action-item">
+                    {expectedActions.map((a, i) => (
+                      <div key={`${i}-${a.text}`} className="ono-start-action-item">
                         <span className="ono-start-action-text">• {a.text}</span>
                         <span className="ono-start-action-meta">
                           {a.owner && (
