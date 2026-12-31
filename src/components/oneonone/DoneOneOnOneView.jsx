@@ -1033,13 +1033,18 @@ function ActionItemsCard({ session, L, icons, baseUrl, actions, focusActionId = 
   const doneCount = items.filter((a) => a.done).length;
   const locked = !!actions?.disabled;
 
-  const submit = () => {
+  const submit = async () => {
     const text = draft.trim();
     // 공백만 있는 입력은 호출조차 하지 않는다 — 빈 항목이 쌓이면 완료 카운터가
     // 영영 100% 에 닿지 않아 그 회차가 끝나지 않은 것으로 보인다.
     if (!text || locked || actions?.adding) return;
-    setDraft('');
-    actions?.onAdd?.(text);
+    const adding = actions?.onAdd?.(text);
+    // 소비처가 약속을 돌려주면 저장된 뒤에만 비운다 — 실패(false · 거부)하면 친 글을 남긴다 (pivit-work PW-4490).
+    if (typeof adding?.then === 'function') {
+      const added = await adding.then((ok) => ok !== false, () => false);
+      if (!added) return;
+    }
+    setDraft((now) => (now.trim() === text ? '' : now));
   };
 
   return (
@@ -1770,7 +1775,7 @@ export default function DoneOneOnOneView({
    * (PW-1486 · 기획 1on1-stt-spec §3.2). `stale` 이면 요약 카드 위에 띠가 선다.
    */
   staleSummary,
-  /** `{ adding, addError, toggleError, onAdd(text), onToggle(id) }` */
+  /** `{ adding, addError, toggleError, onAdd(text), onToggle(id) }` — `onAdd` 가 약속을 돌려주면 저장된 뒤에만 입력칸을 비운다(`false`·거부면 남긴다) */
   actions,
   /** `{ saving, saved, error, onChange(text) }` */
   memo,

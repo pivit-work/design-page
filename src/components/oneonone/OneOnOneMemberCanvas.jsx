@@ -2303,6 +2303,8 @@ function HistoryScreen({ sessions, session, onCurrentOpen, manager, avatar, rend
   if (selected) {
     return (
       <HistoryDetail
+        // 회차마다 새로 그린다 — 알림으로 다른 회차를 바로 열 때 앞 회차에서 고치던 메모가 남지 않게 (pivit-work PW-4490).
+        key={selected.id}
         session={selected} manager={manager} avatar={avatar} renderAvatar={renderAvatar}
         L={L} icons={icons} baseUrl={baseUrl}
         formatDate={formatDate} formatDuration={formatDuration}

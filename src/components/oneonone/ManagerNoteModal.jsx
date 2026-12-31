@@ -83,6 +83,12 @@ export default function ManagerNoteModal({
   const [memoMap, setMemoMap] = useState({});
   const [msgMap, setMsgMap] = useState({});
   const [draft, setDraft] = useState('');
+  // 다른 멤버로 «넘어간 뒤에만» 입력 줄을 비운다 — 소비처가 저장 실패로 전환을 막으면 치던 글이 남는다 (pivit-work PW-4490).
+  const [draftFor, setDraftFor] = useState(selectedId);
+  if (draftFor !== selectedId) {
+    setDraftFor(selectedId);
+    setDraft('');
+  }
 
   const filtered = useMemo(() => {
     if (!search.trim()) return members;
@@ -100,7 +106,6 @@ export default function ManagerNoteModal({
     : (msgMap[selected.id] ?? selected.note?.messages ?? []);
 
   const selectMember = (m) => {
-    setDraft('');
     if (onSelectMember) onSelectMember(m);
     if (selectedMemberId == null) setInnerId(m.id);
   };
