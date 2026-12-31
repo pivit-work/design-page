@@ -1790,9 +1790,11 @@ export default function EvalCycleLeaderCanvas({
         {header}
         <section className="evc-card evl-done" data-testid="evl-done">
           <h3 className="evc-card-name">{L.doneTitle}</h3>
-          <p className="evc-empty-sub" data-testid="evl-done-note">
-            {calibrationEnabled ? L.doneCalibOnNote : L.calibOffSubmittedNote}
-          </p>
+          {(calibrationEnabled ? L.doneCalibOnNote : L.calibOffSubmittedNote) && (
+            <p className="evc-empty-sub" data-testid="evl-done-note">
+              {calibrationEnabled ? L.doneCalibOnNote : L.calibOffSubmittedNote}
+            </p>
+          )}
           <div className="evc-card-buttons">
             {onBackToList && (
               <button type="button" className="evc-btn is-ghost" onClick={onBackToList} data-testid="evl-done-back">
@@ -2139,7 +2141,7 @@ export default function EvalCycleLeaderCanvas({
       {submitted && !readOnlyView && (
         <p className="evx-notice is-success" data-testid="evl-submitted">
           {L.submittedBanner}
-          {!calibrationEnabled && (
+          {!calibrationEnabled && L.calibOffSubmittedNote && (
             <span data-testid="evl-submitted-calib-off"> {L.calibOffSubmittedNote}</span>
           )}
         </p>
