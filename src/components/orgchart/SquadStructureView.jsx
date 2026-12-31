@@ -71,9 +71,16 @@ const roomStyle = (room, w, h) => ({
   ...(room.top || room.bottom ? { height: room.top + h + room.bottom, paddingTop: room.top } : null),
 });
 
-/** 휠로 배율을 바꿀 때 — 빈 자리가 있던 축은 마우스 아래 점이 제자리에 남게 빈 자리를 다시 셈한다. 없던 축은 종전대로 스크롤만. */
+/**
+ * 휠로 배율을 바꿀 때 — 빈 자리가 있던 축은 마우스 아래 점이 제자리에 남게 빈 자리를 다시 셈한다. 없던 축은 종전대로 스크롤만.
+ * 그림 밖 빈 바탕을 가리켰으면 가장 가까운 그림 가장자리를 붙든다 — 빈 바탕을 지키면 그림이 판 밖으로 통째로 밀려난다.
+ */
 const zoomPlace = (a, room, el, tr, sizer, zoom) => {
-  const place = treePlace(el, tr, zoom, a.mx - a.px * zoom, a.my - a.py * zoom);
+  const edge = (point, mouse, length) => {
+    const inside = Math.min(length, Math.max(0, point));
+    return mouse + (inside - point) * a.from - inside * zoom;
+  };
+  const place = treePlace(el, tr, zoom, edge(a.px, a.mx, tr.offsetWidth), edge(a.py, a.my, tr.offsetHeight));
   if (!room.left && !room.right) {
     place.left = Math.max(0, a.px * zoom + sizer.offsetLeft - a.mx);
     place.room = { ...place.room, left: 0, right: 0 };
@@ -295,7 +302,8 @@ function StructureCanvas({
   const drag = useRef(null);
   // 휠로 바꾼 배율 — 그 자리(트리 좌표)와 판 안 마우스 위치. 다시 그린 뒤 그 점이 마우스 아래 남게 스크롤을 옮긴다.
   const wheelAnchor = useRef(null);
-  useLayoutEffect(() => { zoomRef.current = zoom; }, [zoom]);
+  const drawnZoom = useRef(1); // 지금 그려진 배율 — 휠이 그리기보다 빨리 이어 오면 zoomRef 가 앞서 있다
+  useLayoutEffect(() => { zoomRef.current = zoom; drawnZoom.current = zoom; }, [zoom]);
 
   // ── 보기 영역 · 창이 움직여도 그림은 제자리 (pivit-work PW-3314 · 기획 §5.1) ──
   // 페이지 판(전체 화면 창 아님)은 화면 아래 끝까지 찬다. 머리 · 탭 줄이 접히고 펴져 판 윗변이 움직이면 그만큼 판의 위 여백으로
@@ -331,7 +339,8 @@ function StructureCanvas({
     const resized = w !== size.w || h !== size.h;
     const a = wheelAnchor.current;
     let place = heldPlace.current || takeHeld(zoom);
-    if (!place && a && Object.values(room).some(Boolean)) {
+    if (place) wheelAnchor.current = null;
+    else if (a && Object.values(room).some(Boolean)) {
       wheelAnchor.current = null;
       place = zoomPlace(a, room, el, tr, sizerRef.current, zoom);
     }
@@ -394,13 +403,15 @@ function StructureCanvas({
       const z = zoomRef.current;
       const next = Math.min(STRUCT_ZOOM_MAX, Math.max(STRUCT_ZOOM_MIN, z - e.deltaY * STRUCT_WHEEL_RATE));
       if (next === z) return;
+      const drawn = drawnZoom.current;
       const r = el.getBoundingClientRect();
       const s = sizerRef.current;
       const mx = e.clientX - r.left;
       const my = e.clientY - r.top;
-      wheelAnchor.current = {
-        px: (el.scrollLeft + mx - (s?.offsetLeft || 0)) / z,
-        py: (el.scrollTop + my - (s?.offsetTop || 0)) / z,
+      wheelAnchor.current = next === drawn ? null : {
+        from: drawn,
+        px: (el.scrollLeft + mx - (s?.offsetLeft || 0)) / drawn,
+        py: (el.scrollTop + my - (s?.offsetTop || 0)) / drawn,
         mx,
         my,
       };
