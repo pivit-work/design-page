@@ -10,7 +10,7 @@ import EmptyState from '../shared/EmptyState.jsx';
 import Icon from '../shared/Icon.jsx';
 import Tabs from '../shared/Tabs.jsx';
 import Spinner from '../shared/Spinner.jsx';
-import { fill, hostOf, healthOf, heldAtOf, ownerLabelOf } from './sessionHelpers.js';
+import { aiRetryLabel, fill, hostOf, healthOf, heldAtOf, ownerLabelOf } from './sessionHelpers.js';
 import {
   dominantSentiment,
   hasSummaryText,
@@ -142,6 +142,7 @@ const DEFAULT_LABELS = {
   aiReportFailExhausted: '여러 번 시도했지만 생성하지 못했습니다. 직접 입력해 주세요.',
   aiReportFailManual: '직접 입력해도 됩니다. AI 없이 저장·제출할 수 있습니다.',
   aiReportRetry: '다시 시도',
+  aiReportRetryLeft: '다시 시도 ({count}회 남음)',
   aiReportPlaceholder: '이번 기간 업무·OKR·블로커를 직접 적거나, AI 보고서를 생성해 고쳐 쓰세요.',
   aiReportSave: '저장',
   aiReportSaved: '저장됨',
@@ -1266,13 +1267,17 @@ export function AiReportSection({ value, L, icons, baseUrl, readOnly = false }) 
   const dirty = draft !== (text ?? '');
   // 팀원이 손댄 글이 있으면 AI 글로 덮기 전에 묻는다 — 고치지 않은 AI 글은 묻지 않고 바꾼다.
   const needsConfirm = draft.trim() !== '' && (edited || dirty);
-  const generate = () => {
+  // [다시 시도]로 불렀는지 — 덮을지 묻는 상자를 거쳐도 이어져야 남은 횟수가 맞다 (PW-4355).
+  const retrying = useRef(false);
+  const request = (retry) => {
+    retrying.current = retry;
     if (needsConfirm) setConfirming(true);
-    else onGenerate?.();
+    else onGenerate?.({ retry });
   };
+  const generate = () => request(false);
   const confirmOverwrite = () => {
     setConfirming(false);
-    onGenerate?.();
+    onGenerate?.({ retry: retrying.current });
   };
   const save = async () => {
     if (saving || !dirty) return;
@@ -1333,8 +1338,8 @@ export function AiReportSection({ value, L, icons, baseUrl, readOnly = false }) 
         <AiFailBox
           title={L.aiReportFailed}
           message={exhausted ? L.aiReportFailExhausted : `${rejectedMessage ?? L[AI_REPORT_FAIL_LABEL[reason]]} ${L.aiReportFailManual}`}
-          retryLabel={L.aiReportRetry}
-          onRetry={generate}
+          retryLabel={aiRetryLabel(failure, L.aiReportRetry, L.aiReportRetryLeft)}
+          onRetry={() => request(true)}
           retryDisabled={quota || exhausted || !!rejectedMessage || locked}
           testId="ono-ai-report-error"
         />

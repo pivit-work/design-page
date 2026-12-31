@@ -12,6 +12,7 @@ import ReadinessBadge from './ReadinessBadge.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
 import Spinner from '../shared/Spinner.jsx';
 import AiFailBox from '../shared/AiFailBox.jsx';
+import { aiRetryLabel } from './sessionHelpers.js';
 
 /**
  * 「내 원온원」 — 내가 1on1 **대상자(guest · 팀원)** 일 때 보는 준비 화면.
@@ -46,6 +47,7 @@ export const DEFAULT_LABELS = {
   aiFailExhausted: "여러 번 시도했지만 생성하지 못했습니다. 직접 입력해 주세요.",
   aiFailManual: "직접 입력해도 됩니다. AI 없이 저장·제출할 수 있습니다.",
   aiRetry: "다시 시도",
+  aiRetryLeft: "다시 시도 ({count}회 남음)",
   aiFailTitleAgenda: "아젠다 추천 생성에 실패했습니다",
   aiFailTitleComment: "코멘트 생성에 실패했습니다",
   actionIncomplete: "미완료",
@@ -239,13 +241,13 @@ export default function MemberOneOnOneView({
       return next;
     });
   };
-  const generateComment = (id) => {
+  const generateComment = (id, options) => {
     const revision = commentRevisions.current.get(id) ?? 0;
     onGenerateComment?.(id, (text) => {
       // A manual edit after the request owns this field, including typing then undoing.
       if (readyLock.current || (commentRevisions.current.get(id) ?? 0) !== revision) return;
       updateAction(id, { comment: text, commentAi: true });
-    });
+    }, options);
   };
   const addTopic = () => {
     const text = topicInput.trim();
@@ -293,9 +295,9 @@ export default function MemberOneOnOneView({
     // 디자이너 공용 실패 상자 — 팀원 AI 보고서와 같은 모양·제목·안내 (policy §7.5.3 · PW-3087).
     return <AiFailBox
       title={key === 'agenda' ? L.aiFailTitleAgenda : L.aiFailTitleComment}
-      message={`${message} ${L.aiFailManual}`}
-      retryLabel={L.aiRetry}
-      onRetry={commentId ? () => generateComment(commentId) : retry}
+      message={exhausted ? message : `${message} ${L.aiFailManual}`}
+      retryLabel={aiRetryLabel(failure, L.aiRetry, L.aiRetryLeft)}
+      onRetry={commentId ? () => generateComment(commentId, { retry: true }) : retry}
       retryDisabled={suggestionBlocked(key)}
       testId={`ono-my-suggestion-error-${key}`}
     />;
@@ -657,7 +659,7 @@ export default function MemberOneOnOneView({
                       notify('topics', next);
                       return next;
                     });
-                  }))}
+                  }, { retry: true }))}
                 </MemberField>
                 <MemberField title={L.actionsTitle} badge="manual" badgeLabels={L}>
                   <div className="ono-start-agenda-list">

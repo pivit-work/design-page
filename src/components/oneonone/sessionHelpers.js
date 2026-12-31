@@ -11,6 +11,14 @@
 export const fill = (tpl, vars) =>
   String(tpl ?? '').replace(/\{(\w+)\}/g, (m, k) => (vars && k in vars ? vars[k] : m));
 
+const AI_MAX_RETRY = 3;
+/** 실패 상자 버튼 글자 — [다시 시도]를 한 번이라도 쓰면 남은 횟수를 붙인다 (policy §7.5.6 · PW-4355). */
+export const aiRetryLabel = (failure, retry, retryLeft) => {
+  const left = failure?.retryLeft;
+  const counted = !failure?.message && failure?.reason !== 'quota_exceeded' && left > 0 && left < AI_MAX_RETRY;
+  return counted && retryLeft ? fill(retryLeft, { count: left }) : retry;
+};
+
 /**
  * 그 회차를 진행한 호스트(매니저) — **회차가 들고 있는 값이 먼저다** (PW-211).
  *
