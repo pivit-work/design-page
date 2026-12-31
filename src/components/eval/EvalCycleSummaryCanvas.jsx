@@ -751,7 +751,7 @@ const DEFAULT_LABELS = {
   cwManagePastMember: '{name}(조정 {n}건 보존)',
   cwManageAdjustCount: '조정 {n}건',
   // §9.F 경영진 대시보드
-  execBanner: '인사 관리자는 전체, 조직장·위원회는 집계만 보며 CSV는 인사 관리자만 받습니다.',
+  execBanner: '인사 관리자는 전체, 조직장·위원회는 집계와 맡은 구성원만 보며 CSV는 인사 관리자와 대표만 받습니다.',
   execJ1: '전사 요약',
   execJ2: '리더 평가 패턴',
   execJ3: '9블록 · 승진 요청',
