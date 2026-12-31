@@ -621,8 +621,15 @@ export default function SnippetModal({
     });
   };
 
+  // 지금 화면의 칸 — 초안은 몇 초 뒤에 오므로, 버튼을 누른 때가 아니라 도착한 때의 칸을 본다(pivit-work PW-4443).
+  const fieldsRef = useRef(null);
+  useLayoutEffect(() => {
+    fieldsRef.current = { texts: sectionTexts, summary, tags, marks: aiMarks };
+  }, [sectionTexts, summary, tags, aiMarks]);
+
   const handleAiDraft = useCallback(async () => {
     if (!onAiDraft || draftLoading) return;
+    const atClick = fieldsRef.current;
     setDraftNote(null);
     setDraftLoading(true);
     try {
@@ -639,15 +646,21 @@ export default function SnippetModal({
         return;
       }
       const draft = result.draft || {};
-      const nextMarks = { ...aiMarks };
-      const nextTexts = { ...sectionTexts };
-      let nextSummary = summary;
-      let nextTags = tags;
+      const now = fieldsRef.current;
+      // 기다리는 동안 손댄 칸은 확인 전 AI 칸이어도 쓴 글을 둔다.
+      const untouched = (k) =>
+        k === 'summary' || k === 'tags' ? now[k] === atClick[k] : now.texts[k] === atClick.texts[k];
+      const nextMarks = { ...now.marks };
+      const nextTexts = { ...now.texts };
+      let nextSummary = now.summary;
+      let nextTags = now.tags;
       for (const k of DRAFT_FIELD_KEYS) {
         const v = draft[DRAFT_KEY_OF_FIELD[k] ?? k];
         const hasValue = k === 'tags' ? Array.isArray(v) && v.length > 0 : typeof v === 'string' && v.trim();
         if (!hasValue) continue;
-        const canFill = isFieldEmpty(k, sectionTexts, summary, tags) || aiMarks[k] === 'unconfirmed';
+        const canFill =
+          isFieldEmpty(k, now.texts, now.summary, now.tags) ||
+          (now.marks[k] === 'unconfirmed' && untouched(k));
         if (!canFill) continue;
         if (k === 'summary') nextSummary = v;
         else if (k === 'tags') nextTags = [...new Set(v.map((t) => String(t).trim()).filter(Boolean))].slice(0, TAG_LIMIT);
@@ -668,7 +681,7 @@ export default function SnippetModal({
     } finally {
       setDraftLoading(false);
     }
-  }, [onAiDraft, draftLoading, aiMarks, sectionTexts, summary, tags, sectionMaxLength, dropEarlierUndo]);
+  }, [onAiDraft, draftLoading, sectionMaxLength, dropEarlierUndo]);
 
   // 덮이기 전 글로 되돌리기 · 취소 (PW-3498) — 그 칸의 글과 표식만 바꾼다. 저장은 고친 것과 같이 onDraftChange 로 나간다.
   const valueOf = (key) => (key === 'summary' ? summary : sectionTexts[key]);

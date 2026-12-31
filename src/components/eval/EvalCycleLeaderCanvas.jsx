@@ -1,5 +1,5 @@
 import { useAiDraftLifecycle } from '../shared/useAiDraftLifecycle.js';
-import { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef, useEffect, useLayoutEffect } from 'react';
 import ConfirmModal from '../shared/ConfirmModal.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
 import Spinner from '../shared/Spinner.jsx';
@@ -956,6 +956,11 @@ export default function EvalCycleLeaderCanvas({
   const priorGradeLabelOf = (key) =>
     gradeLabels?.[key] ?? gradeOptions.find((g) => g.key === key)?.label ?? key;
   const [state, setState] = useState(() => seedState(leaderAnswers, fields));
+  // 지금 화면의 답 — AI 초안은 몇 초 뒤에 오므로, 누른 때가 아니라 도착한 때의 칸을 본다(pivit-work PW-4443).
+  const stateRef = useRef(state);
+  useLayoutEffect(() => {
+    stateRef.current = state;
+  }, [state]);
   const [pickedGrade, setGrade] = useState(initialGrade);
   // PW-1842 — AI 등급 제안. 호출부가 다시 읽어 준 값(화면을 다시 열었을 때)과 방금 만든 값 중 나중 것.
   const [aiHint, setAiHint] = useState(aiGradeSuggestion);
@@ -1207,7 +1212,7 @@ export default function EvalCycleLeaderCanvas({
     (f) => aiTextKey(f) && !(f.type === 'textarea' && f.aiDraftEnabled === false),
   );
   const aiFillable = (f) => {
-    const st = state[f.key];
+    const st = stateRef.current[f.key];
     const text = (st[aiTextKey(f)] || '').trim();
     return !text || (st.aiDraft != null && !st.isConfirmed && st[aiTextKey(f)] === st.aiDraft);
   };
@@ -1232,17 +1237,18 @@ export default function EvalCycleLeaderCanvas({
     setAiBusy(true);
     try {
       const out = await onAiDraft(items, templateContext);
+      const landed = (out?.items ?? []).filter((d) => fields[d.index] && d.textAnswer?.trim() && aiFillable(fields[d.index]));
       setDraftRevisions((prev) => {
         const next = { ...prev };
-        for (const d of out?.items ?? []) if (fields[d.index] && d.textAnswer?.trim() && aiFillable(fields[d.index])) next[fields[d.index].key] = (next[fields[d.index].key] ?? 0) + 1;
+        for (const d of landed) next[fields[d.index].key] = (next[fields[d.index].key] ?? 0) + 1;
         return next;
       });
       setState((prev) => {
         const next = { ...prev };
-        for (const d of out?.items ?? []) {
+        for (const d of landed) {
           const f = fields[d.index];
-          const key = f && aiTextKey(f);
-          if (!key || !d.textAnswer?.trim() || !aiFillable(f)) continue;
+          const key = aiTextKey(f);
+          if (!key) continue;
           next[f.key] = { ...next[f.key], [key]: d.textAnswer, aiDraft: d.textAnswer, isConfirmed: false };
         }
         for (const f of aiTargets.filter((x) => x.type === 'rating')) {

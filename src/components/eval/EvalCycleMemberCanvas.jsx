@@ -1170,9 +1170,13 @@ export default function EvalCycleMemberCanvas({
     setDraftBusy(where);
     try {
       const drafted = await onAiDraft(items, templateContext);
+      // 만드는 동안 직접 쓴 칸은 덮지 않는다. 미리 보고 [사용]하는 화면은 칸을 바꾸지 않으므로 그대로 받는다.
+      const landed = draftNeedsApply
+        ? drafted
+        : drafted.filter((d) => fields[d.index] && !stateRef.current[fields[d.index].key].textAnswer.trim());
       setDraftRevisions((prev) => {
         const next = { ...prev };
-        for (const d of drafted) if (fields[d.index] && d.textAnswer?.trim()) next[fields[d.index].key] = (next[fields[d.index].key] ?? 0) + 1;
+        for (const d of landed) if (fields[d.index] && d.textAnswer?.trim()) next[fields[d.index].key] = (next[fields[d.index].key] ?? 0) + 1;
         return next;
       });
       // [PW-3224] 항목별 단추는 그 칸에서 알린다 — 누른 자리가 아래쪽이면 맨 위 띠는 화면 밖이다.
@@ -1190,7 +1194,7 @@ export default function EvalCycleMemberCanvas({
       if (!only) setDraftDoneAll(true);
       setDraftSources((prev) => {
         const next = { ...prev };
-        for (const d of drafted) {
+        for (const d of landed) {
           const f = fields[d.index];
           if (f && d.textAnswer?.trim()) next[f.key] = Array.isArray(d.sources) ? d.sources : [];
         }
@@ -1209,7 +1213,7 @@ export default function EvalCycleMemberCanvas({
       }
       setState((prev) => {
         const next = { ...prev };
-        for (const d of drafted) {
+        for (const d of landed) {
           const f = fields[d.index];
           // 빈 초안은 덮어쓰지 않는다(근거가 없어 못 쓴 항목).
           if (f && d.textAnswer?.trim()) {
