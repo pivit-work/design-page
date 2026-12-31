@@ -145,6 +145,7 @@ const DEFAULT_START_LABELS = {
   perspectivePrivate: ' (1on1 완료 전까지 멤버 비공개)',
   edit: '수정',
   generatingShort: '생성 중',
+  aiNotPut: '내용을 고치거나 확정해 AI 초안을 넣지 않았습니다. 다시 눌러 주세요.',
   aiDraft: 'AI 초안',
   confirm: '확정',
   regenerate: '재생성',
@@ -508,7 +509,7 @@ export default function StartOneOnOneView({
     strengths: aiDrafts?.strengths != null && !keptOwn.strengths,
     sbi: aiDrafts?.sbi != null && !keptOwn.sbi,
     support: aiDrafts?.support != null && !keptOwn.support,
-    caps: !!aiDrafts?.capabilities,
+    caps: !!aiDrafts?.capabilities && !keptOwn.caps,
   };
   const anyAiGenerated =
     aiGenerated.strengths ||
@@ -590,6 +591,10 @@ export default function StartOneOnOneView({
   // 만드는 동안 [확정]한 칸은 그대로 둔다. 전에 확정한 칸에 새 초안이 들어가면 미확정부터다(oneonone-spec §8-2).
   const confirmedSince = (key) => !!atClick && confirmed[key] && !atClick.confirmed[key];
   const reopen = (key) => setConfirmed((p) => (p[key] ? { ...p, [key]: false } : p));
+  // [전체 생성]은 이미 쓰거나 확정한 칸을 건드리지 않는다(oneonone-session 정책서 §4.1.2). 한 칸 [AI 초안]·[재생성]은 그 칸을 바꾼다.
+  const forAll = !!atClick?.all;
+  // 한 칸을 만드는 동안 고치거나 확정해 초안을 넣지 않은 칸 — 까닭을 한 줄로 알린다.
+  const [notPut, setNotPut] = useState({});
   const [prevAiDrafts, setPrevAiDrafts] = useState(undefined);
   if (prevAiDrafts === undefined || prevAiDrafts.drafts !== aiDrafts) {
     const before = prevAiDrafts?.drafts ?? null;
@@ -604,7 +609,9 @@ export default function StartOneOnOneView({
         ['support', support, setSupport],
       ]) {
         if (aiDrafts[key] == null || !fresh(key, key)) continue;
-        const keep = typedSince(key, now) || confirmedSince(key);
+        const since = typedSince(key, now) || confirmedSince(key);
+        const keep = since || (forAll && !!now.trim());
+        setNotPut((prev) => ({ ...prev, [key]: since && !forAll }));
         // 앞서 받은 AI 초안을 고친 칸은 남겨도 AI 초안이다 — 처음부터 직접 쓴 칸만 표시를 뺀다.
         const wasAi = before?.[key] != null && !keptOwn[key];
         setKeptOwn((prev) => ({ ...prev, [key]: keep && !wasAi }));
@@ -613,13 +620,17 @@ export default function StartOneOnOneView({
           reopen(key);
         }
       }
-      if (aiDrafts.capabilities && fresh('capabilities', 'caps') && !confirmedSince('caps')) {
-        reopen('caps');
-        setCaps((prev) =>
+      if (aiDrafts.capabilities && fresh('capabilities', 'caps')) {
+        const keep = confirmedSince('caps') || (forAll && confirmed.caps);
+        const wasAi = !!before?.capabilities && !keptOwn.caps;
+        setKeptOwn((prev) => ({ ...prev, caps: keep && !wasAi }));
+        setNotPut((prev) => ({ ...prev, caps: keep && !forAll }));
+        if (!keep) reopen('caps');
+        if (!keep) setCaps((prev) =>
           Object.fromEntries(
             Object.entries({ ...prev, ...aiDrafts.capabilities }).map(([k, v]) => [
               k,
-              atClick && prev[k] !== atClick.caps[k] ? prev[k] : v,
+              (atClick && prev[k] !== atClick.caps[k]) || (forAll && prev[k] > 0) ? prev[k] : v,
             ]),
           ),
         );
@@ -628,7 +639,7 @@ export default function StartOneOnOneView({
   }
 
   useAiDraftLifecycle('oneonone_drafts', ['strengths', 'sbi', 'support', 'caps'].map((key) => ({
-    key, revision: aiDraftRevisions[key], original: key === 'caps' ? (aiDrafts?.capabilities ? JSON.stringify(aiDrafts.capabilities) : null) : keptOwn[key] ? null : aiDrafts?.[key],
+    key, revision: aiDraftRevisions[key], original: key === 'caps' ? (aiDrafts?.capabilities && !keptOwn.caps ? JSON.stringify(aiDrafts.capabilities) : null) : keptOwn[key] ? null : aiDrafts?.[key],
     text: key === 'caps' ? JSON.stringify(caps) : ({ strengths, sbi, support })[key], confirmed: !!confirmed[key],
   })));
   // 아젠다: 매니저만 추가/삭제할 수 있다.
@@ -745,6 +756,8 @@ export default function StartOneOnOneView({
   // section 미지정 = 전체 생성, 지정 = 해당 섹션만. 무언가 생성 중이면 무시.
   const handleGenerate = (section, options) => {
     if (!onGenerateDrafts || generatingSection || generateLocked) return;
+    setAtClick({ strengths, sbi, support, caps, confirmed, all: section === undefined });
+    setNotPut({});
     setAtClick({ strengths, sbi, support, caps, confirmed });
     setAtClick({ strengths, sbi, support, caps });
     if (options) onGenerateDrafts(section, options);
@@ -1168,6 +1181,12 @@ export default function StartOneOnOneView({
                       </>
                     )}
                     {/* 확정하면 경고를 내린다 — «미확정 내용은 반영되지 않습니다» 가 더는 맞지 않다 (Figma 16972:15657 숨김) */}
+                    {notPut[sec.key] && (
+                      <p className="ono-start-ai-warn" role="status">
+                        <Icon src="/icons-solid/alert-triangle.svg" size={12} color="var(--colors-text-textErrorPrimary)" baseUrl={baseUrl} />
+                        {L.aiNotPut}
+                      </p>
+                    )}
                     {aiGenerated[sec.key] && !confirmed[sec.key] && (
                       <p className="ono-start-ai-warn">
                         <Icon src="/icons-solid/alert-triangle.svg" size={12} color="var(--colors-text-textErrorPrimary)" baseUrl={baseUrl} />

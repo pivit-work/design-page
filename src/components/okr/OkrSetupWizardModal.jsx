@@ -103,8 +103,8 @@ const DEFAULT_LABELS = {
   narrativePlaceholderCompany: '12월 31일, 우리 회사는 ARR …억·고객 …개사를 확보하고 시리즈 A 를 마무리했다.',
   // 실패
   krsFailed: 'KR 추출에 실패했습니다. 잠시 후 다시 시도해주세요.',
-  objectiveStale: 'Objective 가 바뀌어 AI 초안을 넣지 않았습니다. 다시 눌러 주세요.',
-  krsStale: 'KR 내용이 바뀌어 AI 추출 결과를 넣지 않았습니다. 다시 눌러 주세요.',
+  objectiveStale: 'Objective 를 고치거나 확인해 AI 초안을 넣지 않았습니다. 다시 눌러 주세요.',
+  krsStale: 'KR 을 고치거나 확인해 AI 추출 결과를 넣지 않았습니다. 다시 눌러 주세요.',
   objectiveFailed: 'Objective 작성에 실패했습니다. 잠시 후 다시 시도해주세요.',
   saveFailed: '저장에 실패했습니다. 잠시 후 다시 시도해주세요.',
   visionFailed: '비전 이미지 생성에 실패했습니다. 잠시 후 다시 시도해주세요.',
@@ -215,9 +215,14 @@ const ALIGNMENT_STEP = { key: 'alignment', label: 'stepAlignment', desc: 'stepAl
 let seq = 0;
 const nextId = () => { seq += 1; return `wz-${seq}`; };
 
-/** 기다리는 동안 내용을 쓴 KR 인가 — 빈 줄을 더하거나 담당만 바꾼 것은 세지 않는다(pivit-work PW-4443). */
+/** 기다리는 동안 내용을 쓴 KR 인가 — 빈 줄을 더한 것은 세지 않는다(pivit-work PW-4443). */
 const typedKr = (now, before) =>
-  !!now.title.trim() && ['title', 'target', 'current', 'unit'].some((f) => String(now[f] ?? '') !== String(before?.[f] ?? ''));
+  before
+    ? ['title', 'target', 'current', 'unit', 'ownerId'].some((f) => String(now[f] ?? '') !== String(before[f] ?? ''))
+    : !!(now.title.trim() || Number(now.target) || Number(now.current) || String(now.unit ?? '').trim());
+
+/** 기다리는 동안 확인했거나, 확인한 채 다음 단계로 간 글인가 — 확인한 글을 뒤늦은 AI 글이 바꾸지 않는다. */
+const keptSince = (now, atClick, key) => now[key] && (!atClick[key] || now.step > atClick.step);
 
 /** 기다린 뒤에 «지금» 값을 읽는다 — 그 사이 다시 그려져도 같은 함수로 마지막 값을 준다. */
 function useLatestGetter(value) {
@@ -304,9 +309,9 @@ export default function OkrSetupWizardModal({
   const [krsContextApplied, setKrsContextApplied] = useState(init.krsContextApplied ?? false);
   const [krsLoading, setKrsLoading] = useState(false);
   const [objective, setObjective] = useState(init.objective ?? '');
-  // AI 를 기다리는 동안 직접 고친 Objective·KR 은 덮지 않는다 — 도착한 때의 값과 누른 때의 값을 대 본다(pivit-work PW-4443).
-  const typedNow = useLatestGetter({ objective, krs });
   const [objConfirmed, setObjConfirmed] = useState(init.objConfirmed ?? false);
+  // AI 를 기다리는 동안 직접 고친 Objective·KR 은 덮지 않는다 — 도착한 때의 값과 누른 때의 값을 대 본다(pivit-work PW-4443).
+  const typedNow = useLatestGetter({ step, objective, krs, objConfirmed, krsConfirmed });
   const [aiObjective, setAiObjective] = useState(init.aiObjective ?? null);
   const [aiKrs, setAiKrs] = useState(init.aiKrs ?? null);
   const [aiObjectiveRevision, setAiObjectiveRevision] = useState(init.aiObjectiveRevision ?? 0);
@@ -365,16 +370,22 @@ export default function OkrSetupWizardModal({
   // effect 안 동기 setState 는 캐스케이드 렌더라 lint 가 막는다.
   const alignmentView = alignment ?? (!onFetchAlignment ? { members: [] } : null);
 
+  // 앞 단계의 안내를 다음 단계로 들고 가지 않는다.
+  const goStep = (n) => { setError(null); setStep(n); };
+
   const askAiClick = useAiClickGate(onAiClick);
   const genKrs = async () => {
     if (askAiClick && (await askAiClick('krs'))) { setError(null); return; }
     setKrsLoading(true); setError(null);
-    const atClick = typedNow().krs;
+    const atClick = typedNow();
     try {
       // KR 은 확정 Objective 를 재는 것이다 — 구술과 함께 싣는다(§6 · PW-734).
       const res = await onExtractKrs?.(scope, narrative, objective.trim(), targetId);
-      const { krs: krsNow } = typedNow();
-      if (krsNow.some((k) => typedKr(k, atClick.find((o) => o.id === k.id)))) { setError(L.krsStale); return; }
+      const now = typedNow();
+      if (keptSince(now, atClick, 'krsConfirmed') || now.krs.some((k) => typedKr(k, atClick.krs.find((o) => o.id === k.id)))) {
+        if (now.step === atClick.step) setError(L.krsStale);
+        return;
+      }
       const list = (res?.keyResults ?? []).map((k) => ({
         id: nextId(), title: k.title, type: k.type ?? 'number',
         target: k.targetValue ?? 0, current: 0, unit: k.unit ?? '', ownerId: selfId,
@@ -400,12 +411,15 @@ export default function OkrSetupWizardModal({
   const genObjective = async () => {
     if (askAiClick && (await askAiClick('objective'))) { setError(null); return; }
     setObjLoading(true); setError(null);
-    const atClick = typedNow().objective;
+    const atClick = typedNow();
     try {
       // 이 시점엔 KR 이 없다 — 재료는 구술뿐이다(§6 · PW-734).
       const res = await onDeriveObjective?.(scope, narrative, targetId);
-      const { objective: objectiveNow } = typedNow();
-      if (objectiveNow.trim() && objectiveNow !== atClick) { setError(L.objectiveStale); return; }
+      const now = typedNow();
+      if (now.objective.trim() && (keptSince(now, atClick, 'objConfirmed') || now.objective !== atClick.objective)) {
+        if (now.step === atClick.step) setError(L.objectiveStale);
+        return;
+      }
       setAiObjectiveRevision((n) => n + 1);
       setAiObjective(res?.objective?.title || null);
       changeObjective(res?.objective?.title ?? '');
@@ -442,7 +456,7 @@ export default function OkrSetupWizardModal({
     if (!canNext) return;
     // 읽기 전용이어도 단계 이동은 막지 않는다 — 앞 단계에 쓴 구술·Objective 를 다시 보고 복사할 수 있어야 한다
     // (okr-policy §2D.3 «입력값은 읽기 전용으로 남긴다» · pivit-work PW-1508). 막는 것은 마지막 저장뿐.
-    if (!isLast) { setStep(step + 1); return; }
+    if (!isLast) { goStep(step + 1); return; }
     if (readOnly) return;
     setSaving(true); setError(null);
     try {
@@ -546,7 +560,7 @@ export default function OkrSetupWizardModal({
           : nextHint || fill(L.stepCounter, { step, total: steps.length })}
       </span>
       {step > 1 && (
-        <button type="button" className="okr-btn is-outline is-sm" onClick={() => setStep(step - 1)}>{L.prev}</button>
+        <button type="button" className="okr-btn is-outline is-sm" onClick={() => goStep(step - 1)}>{L.prev}</button>
       )}
       <button type="button" className="okr-btn is-brand" disabled={(readOnly && isLast) || !canNext || saving} onClick={handleNext}>
         {saving ? L.saving : isLast ? L.submit : L.next}
@@ -604,7 +618,7 @@ export default function OkrSetupWizardModal({
           <div
             className={`okr-wz-step${i + 1 === step ? ' is-active' : ''}`}
             key={s.key}
-            onClick={() => { if (canJumpTo(i + 1)) setStep(i + 1); }}
+            onClick={() => { if (canJumpTo(i + 1)) goStep(i + 1); }}
             aria-disabled={canJumpTo(i + 1) ? undefined : true}
           >
             <p className="okr-wz-step-label">{L[s.label]}</p>
