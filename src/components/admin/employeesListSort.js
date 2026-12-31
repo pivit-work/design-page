@@ -70,6 +70,11 @@ export function listSortValue(m, colId, ctx = {}) {
     // 내부 추천인(pivit-work PW-3618) — 이름으로 · 지워진 계정은 값이 있어도 이름이 없어 맨 뒤
     case 'referrer':
       return isEmpty(m.referrerName) ? null : m.referrerName;
+    case 'legalEntity':
+      return isEmpty(m.legalEntity?.shortName) ? null : m.legalEntity.shortName;
+    // 칸 글자로 세우면 «09:02 (UTC+1)»가 더 이른 «10:00» 앞에 선다 — 앱이 넘긴 실제 시각으로 견준다(pivit-work PW-4488)
+    case 'clockInLast':
+      return isEmpty(m.clockInLast) ? null : m.clockInLastAt ?? m.clockInLast;
     case 'hireDate':
     case 'terminationDate':
       return isEmpty(m[colId]) ? null : String(m[colId]).slice(0, 10);
