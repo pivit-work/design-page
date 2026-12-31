@@ -611,7 +611,7 @@ export default function StartOneOnOneView({
         if (aiDrafts[key] == null || !fresh(key, key)) continue;
         const since = typedSince(key, now) || confirmedSince(key);
         const keep = since || (forAll && !!now.trim());
-        setNotPut((prev) => ({ ...prev, [key]: since && !forAll }));
+        setNotPut((prev) => ({ ...prev, [key]: since && !forAll && !confirmed[key] }));
         // 앞서 받은 AI 초안을 고친 칸은 남겨도 AI 초안이다 — 처음부터 직접 쓴 칸만 표시를 뺀다.
         const wasAi = before?.[key] != null && !keptOwn[key];
         setKeptOwn((prev) => ({ ...prev, [key]: keep && !wasAi }));
@@ -757,8 +757,6 @@ export default function StartOneOnOneView({
     if (!onGenerateDrafts || generatingSection || generateLocked) return;
     setAtClick({ strengths, sbi, support, caps, confirmed, all: section === undefined });
     setNotPut({});
-    setAtClick({ strengths, sbi, support, caps, confirmed });
-    setAtClick({ strengths, sbi, support, caps });
     if (options) onGenerateDrafts(section, options);
     else onGenerateDrafts(section);
   };
