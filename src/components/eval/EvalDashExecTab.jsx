@@ -43,7 +43,7 @@ import FilteredEmpty from '../shared/FilteredEmpty.jsx';
  * @param {string}   [props.deptLevel]
  * @param {Function} [props.onDeptLevelChange] (value) => void
  */
-const Y_KEYS = ['recommended', 'not_yet', 'deferred'];
+const Y_KEYS = ['recommended', 'deferred', 'not_yet'];
 const X_KEYS = ['urgent', 'moderate', 'maintain'];
 /* 큰 조직(2026-12-09 «직원 1,000명 기준») — 9블록 한 칸에 이름을 적는 수 · 관대화 경고 줄에 적는 리더 수. 넘으면 «+N명» · «외 N명». */
 const NB_NAME_FOLD = 6;
