@@ -27,7 +27,7 @@ import StatusBadge from '../shared/StatusBadge.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import { DownloadSolidGlyph, ExpandScreenGlyph, MinusGlyph, PlusGlyph } from '../shared/lineIcons.jsx';
 import { OrgExpandAllToggle, OrgLineStyleToggle, OrgToolButton, OrgToolbarGroup } from './OrgCanvasFrame.jsx';
-import useHeldCard from './useHeldCard.js';
+import useHeldCard, { replaceIfOff, treePlace } from './useHeldCard.js';
 import useSquadGraphImage from './useSquadGraphImage.js';
 import { squadStatusText, useOrgLabels } from './orgchart-labels.jsx';
 import { useOrgEntity } from './orgEntityContext.js';
@@ -71,12 +71,19 @@ const roomStyle = (room, w, h) => ({
   ...(room.top || room.bottom ? { height: room.top + h + room.bottom, paddingTop: room.top } : null),
 });
 
-/** 휠로 배율을 바꿀 때 — 판에 다 들어오는 축은 빈 자리를 걷는다(가운데 · 맨 위로 서는 것이 처음 모습). */
-const roomOnZoom = (room, el, w, h) => ({
-  ...room,
-  ...(w <= el.clientWidth ? { left: 0, right: 0 } : null),
-  ...(h <= el.clientHeight ? { top: 0, bottom: 0 } : null),
-});
+/** 휠로 배율을 바꿀 때 — 빈 자리가 있던 축은 마우스 아래 점이 제자리에 남게 빈 자리를 다시 셈한다. 없던 축은 종전대로 스크롤만. */
+const zoomPlace = (a, room, el, tr, sizer, zoom) => {
+  const place = treePlace(el, tr, zoom, a.mx - a.px * zoom, a.my - a.py * zoom);
+  if (!room.left && !room.right) {
+    place.left = Math.max(0, a.px * zoom + sizer.offsetLeft - a.mx);
+    place.room = { ...place.room, left: 0, right: 0 };
+  }
+  if (!room.top && !room.bottom) {
+    place.top = Math.max(0, a.py * zoom + sizer.offsetTop - a.my);
+    place.room = { ...place.room, top: 0, bottom: 0 };
+  }
+  return { ...place, settled: true };
+};
 
 const toggleIn = (setter) => (key) => setter((prev) => {
   const next = new Set(prev);
@@ -323,21 +330,26 @@ function StructureCanvas({
     const h = tr.offsetHeight;
     const resized = w !== size.w || h !== size.h;
     const a = wheelAnchor.current;
-    const place = heldPlace.current || takeHeld(zoom);
+    let place = heldPlace.current || takeHeld(zoom);
+    if (!place && a && Object.values(room).some(Boolean)) {
+      wheelAnchor.current = null;
+      place = zoomPlace(a, room, el, tr, sizerRef.current, zoom);
+    }
     heldPlace.current = place;
     // 빈 자리는 누른 카드를 붙들 때만 — 회사 카드가 가운데로 가거나 다른 까닭으로 그림 크기가 바뀌면 걷는다
     let nextRoom = room;
     if (place) nextRoom = place.room;
-    else if (a) nextRoom = roomOnZoom(room, el, w * zoom, h * zoom);
-    else if (pendingCenter.current || resized) nextRoom = STRUCT_NO_ROOM;
+    else if (!a && (pendingCenter.current || resized)) nextRoom = STRUCT_NO_ROOM;
     const reroomed = Object.keys(STRUCT_NO_ROOM).some((k) => nextRoom[k] !== room[k]);
     if (resized) setSize({ w, h });
     if (reroomed) setRoom(nextRoom);
     if (resized || reroomed) return;
     if (place) {
-      heldPlace.current = null;
       el.scrollLeft = place.left;
       el.scrollTop = place.top;
+      const again = place.settled ? null : replaceIfOff(el, tr, zoom, place);
+      heldPlace.current = again && { ...again, settled: true };
+      if (again) setRoom({ ...again.room });
       return;
     }
     if (a) {
