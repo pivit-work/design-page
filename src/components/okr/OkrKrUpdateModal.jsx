@@ -31,7 +31,9 @@ const DEFAULT_COMMENT_MAX = 500;
  *
  * detail.extra(선택) — 소비처가 그린 칸을 입력 줄 아래에 그대로 놓는다(PW-1220 · 앱의
  * «연결된 스니핏» 칸). 이 창은 그 칸의 저장에 관여하지 않는다 — [확정]은 달성률만 저장한다.
- * 없으면 아무것도 그리지 않으므로 기존 소비처는 그대로다.
+ * 없으면 아무것도 그리지 않으므로 기존 소비처는 그대로다. 함수로 주면 `{ locked }` 를 받아 그린다(PW-4265).
+ *
+ * locked — 창을 연 뒤 고칠 권한이 거둬졌다. 적던 값은 두고 칸을 읽기 전용으로, [확정]을 끈다(PW-4265).
  *
  * 근거 코멘트·이력·매니저 알림 안내 (PW-1868 · okr-spec §3.1A.1):
  * - 코멘트 칸은 늘 있다(선택). [확정]은 `onConfirm(value, { comment })` 로 코멘트를 함께 넘긴다
@@ -60,7 +62,7 @@ const DEFAULT_COMMENT_MAX = 500;
  * 거부(reject)하면 창을 열어 둔 채로 두어 입력값을 잃지 않게 한다. 실패 사유를 사람에게
  * 보이는 것은 소비처 몫이다(앱은 토스트를 쓴다).
  */
-export default function OkrKrUpdateModal({ detail, icons, baseUrl = '', onClose, onConfirm }) {
+export default function OkrKrUpdateModal({ detail, icons, baseUrl = '', locked = false, onClose, onConfirm }) {
   const [value, setValue] = useState(detail.currentValue ?? detail.aiValue ?? '');
   const [openedValue] = useState(value);
   const [saving, setSaving] = useState(false);
@@ -73,7 +75,7 @@ export default function OkrKrUpdateModal({ detail, icons, baseUrl = '', onClose,
   const loadHistory = detail.loadHistory;
   const contribution = detail.contribution;
   const [contribRows, setContribRows] = useState(() => contribution?.rows ?? []);
-  const canSubmit = !contribution || contribValid(contribRows);
+  const canSubmit = !locked && (!contribution || contribValid(contribRows));
 
   useEffect(() => {
     if (!loadHistory) return undefined;
@@ -181,8 +183,8 @@ export default function OkrKrUpdateModal({ detail, icons, baseUrl = '', onClose,
           value={String(numeric)}
           onChange={(v) => setValue(v)}
           items={[
-            { value: '0', label: L.binaryNotDone, disabled: saving, testId: 'okr-kru-binary-0' },
-            { value: '1', label: <><CheckGlyph size={12} aria-hidden="true" /> {L.binaryDone}</>, disabled: saving, testId: 'okr-kru-binary-1' },
+            { value: '0', label: L.binaryNotDone, disabled: saving || locked, testId: 'okr-kru-binary-0' },
+            { value: '1', label: <><CheckGlyph size={12} aria-hidden="true" /> {L.binaryDone}</>, disabled: saving || locked, testId: 'okr-kru-binary-1' },
           ]}
         />
       ) : (
@@ -191,6 +193,7 @@ export default function OkrKrUpdateModal({ detail, icons, baseUrl = '', onClose,
           className="okr-kru-input"
           type="number"
           value={value}
+          readOnly={locked}
           onChange={(e) => setValue(e.target.value)}
         />
         <span className="okr-kru-total">/ {detail.total}</span>
@@ -206,13 +209,14 @@ export default function OkrKrUpdateModal({ detail, icons, baseUrl = '', onClose,
           value={comment}
           maxLength={commentMax}
           rows={3}
+          readOnly={locked}
           placeholder={L.commentPlaceholder}
           onChange={(e) => setComment(e.target.value.slice(0, commentMax))}
           data-testid="okr-kru-comment"
         />
       </FormField>
 
-      {detail.extra ?? null}
+      {(typeof detail.extra === 'function' ? detail.extra({ locked }) : detail.extra) ?? null}
 
       {contribution ? (
         <OkrKrContribution
@@ -222,7 +226,7 @@ export default function OkrKrUpdateModal({ detail, icons, baseUrl = '', onClose,
           labels={L}
           icons={icons}
           baseUrl={baseUrl}
-          disabled={saving}
+          disabled={saving || locked}
         />
       ) : null}
 

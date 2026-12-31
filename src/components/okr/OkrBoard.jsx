@@ -66,6 +66,9 @@ export default function OkrBoard({
   // 피드백 작성 대상 KR(null=닫힘). 저장 콜백에 krId 를 전달하기 위해 kr 을 보관.
   const [composeKr, setComposeKr] = useState(null);
   const [krUpdate, setKrUpdate] = useState(null);
+  // 창을 연 뒤 권한이 거둬지면 그 KR 줄에서 updateDetail 이 빠진다 — 창은 적던 값을 둔 채 저장만 막는다 (PW-4265).
+  const openKr = krUpdate?.krId && objectives.flatMap((o) => o.krs ?? []).find((kr) => kr.krId === krUpdate.krId);
+  const krUpdateLocked = Boolean(openKr && !openKr.updateDetail);
 
   return (
     <>
@@ -140,6 +143,7 @@ export default function OkrBoard({
       {krUpdate && (
         <OkrKrUpdateModal
           detail={krUpdate}
+          locked={krUpdateLocked}
           icons={icons}
           baseUrl={baseUrl}
           onClose={() => setKrUpdate(null)}
