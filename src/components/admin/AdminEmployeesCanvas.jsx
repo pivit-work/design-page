@@ -2223,7 +2223,7 @@ const LIST_OPTIONAL_COLS = [
   { id: 'workSchedule', width: 110 },
   /** 출근 시간(최근) — 근무 일정 뒤 · 기본 숨김 · 출퇴근 상품이 켜진 회사만(pivit-work PW-3747 · admin-spec §3.1-A «PW-3747» · TC-ADM-835 5).
    *  값은 앱이 행에 싣는 `clockInLast`(«YYYY-MM-DD HH:mm») — 내보내기 같은 열과 같은 글자다. */
-  { id: 'clockInLast', width: 150 },
+  { id: 'clockInLast', width: 200 },
   /** 스쿼드 리드·담당 HRBP·영문명 — 매니저 뒤 차례로(13종 정본표). 스쿼드 리드는 그 사람이 속한 스쿼드의 리드다. */
   { id: 'squadLead', width: 130 },
   { id: 'hrbp', width: 120 },
@@ -4116,7 +4116,7 @@ function EmployeesListView({
        ▾ 가 칸 선 밖으로 나가지 않는다(PW-2917 실측: 근무지 106 · 고용형태 87 · FTE 66px). */
     { id: 'employmentType', label: cl.employmentType, width: 116 },
     ...(optOn('workSchedule') ? [{ id: 'workSchedule', label: cl.workSchedule, width: 110 }] : []),
-    ...(optOn('clockInLast') ? [{ id: 'clockInLast', label: cl.clockInLast, width: 150 }] : []),
+    ...(optOn('clockInLast') ? [{ id: 'clockInLast', label: cl.clockInLast, width: 200 }] : []),
     /* 140 — 상태 배지 밑에 「퇴직 예정 D-n」·「Past last day」가 쌓인다(PW-939). 표가 고정 폭이라
        100 이면 「퇴직 예정 D-」 에서 숫자가 잘렸다(브라우저 실측: 칸 76px · 배지 92px, 「퇴직 예정 D-365」 108px). */
     { id: 'employmentStatus', label: cl.employmentStatus, width: 140 },
