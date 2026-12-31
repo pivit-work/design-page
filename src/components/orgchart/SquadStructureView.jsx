@@ -311,11 +311,23 @@ function StructureCanvas({
   // 종전 최대 높이 760(STRUCT_CANVAS_MAX_H)은 걷었다 — 높이는 useFillToBottom 이 준다(기획 squad v3.76)
   useFillToBottom(scrollRef, { enabled: !expanded });
   const holdPad = useRef(0);
+  const holdOwed = useRef(0);
   useHoldInPlace(scrollRef, (dy) => {
     const el = scrollRef.current;
     if (!el) return;
-    holdPad.current = Math.max(0, holdPad.current + dy);
+    const pad = holdPad.current + dy;
+    holdPad.current = Math.max(0, pad);
     el.style.paddingTop = holdPad.current > 0.3 ? `${holdPad.current}px` : '';
+    if (pad >= 0) return;
+    // 접힌 동안 회사 카드를 맨 위로 옮겨 여백을 걷었으면(아래 가운데 맞춤), 펴질 때는 스크롤로 되돌린다.
+    // 그림이 짧아 스크롤할 자리가 모자라면 그만큼 아래를 비운다. 프레임마다 온 소수는 모아 둔다
+    holdOwed.current -= pad;
+    const whole = Math.round(holdOwed.current);
+    holdOwed.current -= whole;
+    const top = el.scrollTop + whole;
+    const short = top - (el.scrollHeight - el.clientHeight);
+    if (short > 0) el.style.paddingBottom = `${(parseFloat(el.style.paddingBottom) || 0) + short}px`;
+    el.scrollTop = top;
   }, { enabled: !expanded });
 
   // 트리 크기는 흐름 배치가 정한다 — 그린 뒤 재서 스크롤 판(배율만큼) 크기를 맞춘다.
@@ -373,7 +385,14 @@ function StructureCanvas({
     const card = rootCardRef.current;
     const tRect = tr.getBoundingClientRect();
     const cRect = card ? card.getBoundingClientRect() : null;
-    const cx = cRect ? (cRect.left + cRect.width / 2 - tRect.left) : (w * zoom) / 2;
+    // 전체 화면 창은 작은 데서 커지며 열린다 — 커지는 중에 잰 자리를 다 커진 크기로 되돌린다
+    const opening = tRect.width ? (w * zoom) / tRect.width : 1;
+    const cx = cRect ? (cRect.left + cRect.width / 2 - tRect.left) * opening : (w * zoom) / 2;
+    // 머리 줄이 접히며 둔 위 여백이 남으면 «맨 위»가 그만큼 내려앉는다
+    holdPad.current = 0;
+    holdOwed.current = 0;
+    el.style.paddingTop = '';
+    el.style.paddingBottom = '';
     el.scrollLeft = Math.max(0, cx - el.clientWidth / 2);
     el.scrollTop = 0;
   }, [view, zoom, centerTick, size.w, size.h, room, takeHeld, fitTick]);
