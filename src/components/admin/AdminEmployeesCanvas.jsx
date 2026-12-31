@@ -27,7 +27,7 @@ import { ExportMenu, SalaryExportModal } from './employeeExport.jsx';
 /* 구성원 기록 창 3종 — 폐기된 스프레드시트에서 옮겨 왔다(PW-576). 코드는 그대로다. */
 import {
   HrProfileModal, HrProfileInline, flushSalaryPending, SalaryHistoryModal, CeoConfirmModal, CeoBadge, IconSalary, IconCrown, fmtSalaryWithCurrency,
-  serviceStartHintText, isoDay,
+  serviceStartHintText, isoDay, RestrictedNote,
   peekHrProfile, keepHrProfile, keepHrTrainings, keepHrBenefits, forgetLoad as forgetHrProfile, keepLoadForCancel,
   hasHrProfileEntry, armLoad, settleLoadOnEnter, disarmLoad, bumpHandoffEpoch, currentHandoffEpoch,
 } from './AdminEmployeeRecordModals.jsx';
@@ -1010,6 +1010,9 @@ function RetirementBadge({ notice }) {
     </DpStatusBadge>
   );
 }
+
+/** 재직 상태를 못 보는 사람인가 — 값이 안 와 «재직»으로 채워지니, 그대로 그리면 틀린 말이 된다 (pivit-work PW-4308) */
+const isStatusRestricted = (member) => Boolean(member.restrictedFields?.includes('employmentStatus'));
 
 /**
  * 상태 배지 + 마지막 출근일 보조 배지. 보조 배지가 없으면 종전과 똑같이 상태 배지 하나다.
@@ -4400,7 +4403,7 @@ function EmployeesListView({
           .map((q) => q.name)
           .join(', ');
       }
-      case 'employmentStatus': return s(labels.status[m.employmentStatus] || labels.status.other);
+      case 'employmentStatus': return isStatusRestricted(m) ? '' : s(labels.status[m.employmentStatus] || labels.status.other);
       case 'manager': return s(m.managerName);
       case 'jobPosition': case 'jobLevel': case 'jobRank': case 'jobFamily': case 'workLocation':
       case 'jobCategory': case 'businessTitle': case 'workCountry': case 'workBuilding': case 'employmentType':
@@ -5352,7 +5355,7 @@ function EmployeesListView({
       /* 미입력(`null`)은 «—» 다 — 0% 가 아니다. `value || ''` 로 쓰면 나중에 0 이
          허용될 때 미입력과 같은 모양이 되어 조용히 틀린다. */
       case 'ftePercent': return <TextCell value={m.ftePercent === null || m.ftePercent === undefined ? '' : `${m.ftePercent}%`} />;
-      case 'employmentStatus': return <StatusCell member={m} labels={labels} />;
+      case 'employmentStatus': return isStatusRestricted(m) ? <TextCell value="" /> : <StatusCell member={m} labels={labels} />;
       case 'workLocation': return <TextCell value={axisValueLabel(valueLabels, 'workLocation', m.workLocation)} />;
       case 'jobCategory': return <TextCell value={axisValueLabel(valueLabels, 'jobCategory', m.jobCategory)} />;
       case 'businessTitle': return <TextCell value={axisValueLabel(valueLabels, 'businessTitle', m.businessTitle)} />;
@@ -6795,7 +6798,8 @@ function DetailPageHead({ member, labels, renderAvatar, deptText, dutyText, page
           <div className="admin-emp-detail-id">
             <div className="admin-emp-detail-name-row">
               <span className="msc-hero-name" data-testid="employees-detail-name">{member.displayName || member.name}</span>
-              <StatusBadge status={member.employmentStatus} labels={labels} />
+              {/* 재직 상태가 가려진 사람에게 «재직»으로 보이면 틀린 말이 된다 — «근무·고용» 탭이 «열람 권한 없음»을 말한다 (pivit-work PW-4308) */}
+              {!isStatusRestricted(member) && <StatusBadge status={member.employmentStatus} labels={labels} />}
               {member.retirementNotice && <RetirementBadge notice={member.retirementNotice} />}
               {member.isRehire && (
                 <DpStatusBadge tone="neutral" className="admin-emp-role-pill" title={member.rehireNote || undefined} data-testid="employees-detail-rehire">
@@ -7348,6 +7352,13 @@ function EmployeesEditPanel({
   /* 값 대신 한 줄을 두는 기본 정보 칸 — 휴대폰은 보관하는 동안 값이 보이고 파기한 뒤에만 (pivit-work PW-4139) */
   const isArchivedField = (key) =>
     archivedNow && (key === 'employmentType' || ARCHIVED_PROFILE_KEYS.has(key) || (key === 'phone' && archivedPurged));
+  /* 접근 권한 역할에서 끈 섹션의 칸 — 앱이 서버가 준 이름(`restrictedFields`)을 줄에 싣는다. 값 대신 «열람 권한 없음» 한 줄이고 고칠 수 없다
+     (pivit-work PW-4308 · 코어 §4-0). 기산일은 명단 칸이 아니라 이름이 따로 오지 않는다 — 같은 «고용 정보» 섹션의 입사일을 따른다. */
+  const employmentClosed = Boolean(member?.restrictedFields?.includes('hireDate'));
+  const isRestrictedField = (key) =>
+    key === SERVICE_START_FIELD ? employmentClosed : Boolean(member?.restrictedFields?.includes(key));
+  const restrictedText = labels.records?.hrRestricted || '열람 권한 없음';
+  const restrictedNote = (key) => <RestrictedNote text={restrictedText} besideLabel={reading} testId={`employees-detail-restricted-${key}`} />;
   /* HR 기록 칸의 «따로 보관 중» 줄도 같은 글을 쓴다 — 파기한 뒤에는 파기 문구 (pivit-work PW-4139) */
   const hrLabels = archivedNow ? { ...labels.records, hrArchivedNote: archivedLabels.note } : labels.records;
   /* 자기소개 — 본인이 내 프로필에서만 쓰는 값이라 고칠 칸이 없다(상세 «인사 정보» 탭 · admin-spec §3.2-D) */
@@ -7614,6 +7625,7 @@ function EmployeesEditPanel({
   const readValueOf = (f) => {
     const v = f.key === SERVICE_START_FIELD ? identityDraft?.[SERVICE_START_FIELD] : draft[f.key];
     if (isArchivedField(f.key)) return <ArchivedNote text={archivedLabels.note} testId={`employees-detail-archived-${f.key}`} />;
+    if (isRestrictedField(f.key)) return restrictedNote(f.key);
     if (v == null || v === '') return '';
     /* 목록 칸과 같게 «100%» (FTE) */
     if (f.key === 'ftePercent') return `${v}%`;
@@ -8596,6 +8608,13 @@ function EmployeesEditPanel({
           />
         ) : null;
       }
+      if (isRestrictedField(f.key) && !isArchivedField(f.key)) {
+        return (
+          <FormField group key={f.key} className="admin-emp-field" labelClassName="admin-emp-field-label" label={labels.panel[f.labelKey]}>
+            {restrictedNote(f.key)}
+          </FormField>
+        );
+      }
       if (f.key === SERVICE_START_FIELD) {
         /* 기산일 (pivit-work PW-2418) — 값은 HR 정보에서 온다. HR 정보를 부를 수 없는 화면이면 칸을 두지 않고,
            불러오는 중·실패면 잠근다(모르는 값을 빈 칸으로 보여 «비우기»로 저장되지 않게). */
@@ -9275,20 +9294,20 @@ function EmployeesEditPanel({
 
           {inTab('work') && (<>
           <SectionLabel>{labels.panel.statusSection}</SectionLabel>
-          {reading ? (
+          {reading || employmentClosed ? (
             <div className="admin-emp-detail-read-grid" data-testid="employees-detail-read-status">
-              <DetailReadField label={labels.panel.statusSection} value={labels.status[draft.employmentStatus] || ''} testId="employees-detail-read-employmentStatus" />
+              <DetailReadField label={labels.panel.statusSection} value={isRestrictedField('employmentStatus') ? restrictedNote('employmentStatus') : labels.status[draft.employmentStatus] || ''} testId="employees-detail-read-employmentStatus" />
               {dateFields.map((f) => (
-                <DetailReadField key={f.field} label={labels.panel[f.label]} value={dateValue(f)} testId={`employees-detail-read-${f.field}`} />
+                <DetailReadField key={f.field} label={labels.panel[f.label]} value={employmentClosed ? restrictedNote(f.field) : dateValue(f)} testId={`employees-detail-read-${f.field}`} />
               ))}
-              {showLeaveReason && (
+              {showLeaveReason && !employmentClosed && (
                 <DetailReadField
                   label={labels.panel.leaveReason}
                   value={identityDraft?.leaveOfAbsenceReason ? labels.panel.leaveReasons?.[identityDraft.leaveOfAbsenceReason] || '' : ''}
                   testId="employees-detail-read-leaveReason"
                 />
               )}
-              <DetailReadField label={labels.panel.resignedAt} value={dateValue(TERMINATION_DATE_FIELD)} testId="employees-detail-read-terminationDate" />
+              <DetailReadField label={labels.panel.resignedAt} value={employmentClosed ? restrictedNote('terminationDate') : dateValue(TERMINATION_DATE_FIELD)} testId="employees-detail-read-terminationDate" />
             </div>
           ) : (<>
           <StatusRadios
@@ -9434,6 +9453,7 @@ function EmployeesEditPanel({
               today={todayIsoInZone()}
               canEdit={canEdit}
               archivedNote={archivedNow ? archivedLabels.note : null}
+              restrictedNote={employmentClosed ? restrictedText : null}
               renderReason={(prompt) => <ChangeReasonModal key={prompt.seq} prompt={prompt} labels={labels} />}
             />
           )}
@@ -9571,7 +9591,7 @@ function EmployeesEditPanel({
             <div className="admin-emp-detail-read-grid">
               <DetailReadField label={labels.panel.education} full testId="employees-detail-read-education">
                 {archivedNow ? <ArchivedNote text={archivedLabels.note} testId="employees-panel-archived-education" /> : (
-                  member.education ? (
+                  isRestrictedField('education') ? restrictedNote('education') : member.education ? (
                     <span title={member.education} data-testid="employees-panel-education">{member.education}</span>
                   ) : null
                 )}
@@ -9582,7 +9602,7 @@ function EmployeesEditPanel({
             <FormField group className="admin-emp-field" labelClassName="admin-emp-field-label" label={labels.panel.education}>
               {archivedNow ? (
                 <ArchivedNote text={archivedLabels.note} testId="employees-panel-archived-education" />
-              ) : (
+              ) : isRestrictedField('education') ? restrictedNote('education') : (
                 /* 읽기 전용 — 학력 한 줄은 학력 목록의 «최종 학력» 줄에서 만들고, 고치는 길은 학력 [관리 →] 하나다
                    (admin-spec §3.2.4 · pivit-work PW-2714). 줄 모양은 같은 창 «매니저» 읽기 전용 줄 그대로 —
                    값 다음에 안내가 이어지고 넘치면 다음 줄로 간다. 긴 값은 말줄임, 전체는 title 로. */

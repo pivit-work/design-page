@@ -370,6 +370,15 @@ function HrCardText({ text }) {
     </span>
   );
 }
+/** 열람이 막힌 자리의 한 줄 «열람 권한 없음» — 직급 제한(pivit-work PW-3556)의 모양 하나를 상세의 모든 칸 · 목록이 같이 쓴다 (PW-4308).
+    `besideLabel` — 칸 이름이 왼쪽 첫 줄에 맞춰 선 읽기 줄에서, 상자 안 글이 그 이름과 같은 줄에 서게 안쪽 여백만큼 당긴다 */
+export function RestrictedNote({ text, testId, besideLabel = false }) {
+  return (
+    <span style={{ display: 'block', flex: 1, width: '100%', boxSizing: 'border-box', fontSize: 'var(--font-size-text-sm)', fontWeight: 500, lineHeight: '20px', marginBlock: besideLabel ? 'calc(var(--spacing-sm) * -1)' : undefined, padding: 'var(--spacing-sm) var(--spacing-md)', borderRadius: 'var(--radius-sm)', border: `1px dashed ${T.border}`, background: T.bg, color: 'var(--text-secondary)' }} data-testid={testId}>
+      {text || '열람 권한 없음'}
+    </span>
+  );
+}
 /**
  * 퇴사가 확정돼 따로 보관한 칸의 자리 (PW-1429 · 퇴사 처리 정책서 v1.19 §3-C 「옮긴 칸 자리」).
  * 빈 입력창으로 두면 «입력 안 함»으로 읽혀 HR 이 다시 넣는다 — 그래서 고칠 수 없는 칸으로 한 줄을 둔다.
@@ -381,9 +390,7 @@ function HrArchivedPair({ k, text, testId = 'hr-archived-note', restricted = fal
       <span className="adm-hr-pair-k">{k}</span>
       {/* 옮긴 자리는 연봉 · 평가 이력 자리와 같은 한 모양(ArchivedNote)으로 (pivit-work PW-4139) */}
       {restricted ? (
-        <span style={{ flex: 1, padding: 'var(--spacing-sm) var(--spacing-md)', borderRadius: 'var(--radius-sm)', border: `1px dashed ${T.border}`, background: T.bg, color: 'var(--text-secondary)' }}>
-          {text}
-        </span>
+        <RestrictedNote text={text} />
       ) : (
         <div style={{ flex: 1, minWidth: 0 }}><ArchivedNote text={text} testId="hr-archived-note-text" /></div>
       )}
@@ -398,10 +405,21 @@ function HrArchivedSection({ title, text }) {
     </HrSection>
   );
 }
+/** 줄 목록이 통째로 열람이 막힌 묶음 — 목록 · [추가] · 읽기 안내 없이 제목과 «열람 권한 없음» 한 줄만 (pivit-work PW-4308) */
+function HrRestrictedSection({ title, text }) {
+  return (
+    <HrReadHint.Provider value={null}>
+      <HrSection title={title}>
+        <RestrictedNote text={text} testId="hr-restricted-note" />
+      </HrSection>
+    </HrReadHint.Provider>
+  );
+}
 /**
  * 보는 사람에게 열람이 막혀 서버가 응답에서 거둔 칸 이름(`restrictedFields` — 직급이 낮은 조직장이 더 높은 구성원을 볼 때의
  * 생년월일·학력). 빈칸·빈 목록으로 그리면 «미입력»으로 읽히고, 입력 칸을 열면 쳐도 서버가 거부한다 —
  * 그래서 보관한 칸처럼 값 대신 고칠 수 없는 한 줄로 둔다(pivit-work PW-3556 · spec-access-control §4-2 «값 자리에 열람 권한 없음»).
+ * 접근 권한 역할로 들어온 사람에게는 역할에서 끈 섹션의 칸과 병역 · 장애 · 보훈 · 부양가족 · 증빙서류도 온다(pivit-work PW-4308).
  */
 function restrictedFieldsOf(data) {
   return new Set(Array.isArray(data?.restrictedFields) ? data.restrictedFields : []);
@@ -1818,6 +1836,7 @@ export function HrProfileInline({
   /* 연락처 둘(휴대폰 · 개인 이메일)은 보관하는 동안 값이 보이고, 파기한 뒤에만 한 줄로 바뀐다 (pivit-work PW-4139) */
   const contact = (k, node) => (archived && archivedPurged ? <HrArchivedPair key={k} k={k} text={archivedText} /> : node);
   const restrictedText = L.hrRestricted || '열람 권한 없음';
+  const restrictedPair = (k, key) => <HrArchivedPair key={key} k={k} text={restrictedText} testId="hr-restricted-note" restricted />;
   /* 옮긴 칸이면 한 줄, 열람이 막힌 칸(`key` · 아래 `restricted`)이면 «열람 권한 없음» 한 줄, 아니면 원래 칸 */
   const kept = (k, node, key) => (archived ? <HrArchivedPair k={k} text={archivedText} />
     : key && restricted.has(key) ? <HrArchivedPair k={k} text={restrictedText} testId="hr-restricted-note" restricted /> : node);
@@ -2113,12 +2132,12 @@ export function HrProfileInline({
   };
 
   /* 칸 하나 — 수정이면 입력칸, 읽기면 값(빈 값은 «—»). `show` 는 읽기 값 바꾸기, `edit` 은 입력칸에 더 줄 것. */
-  const field = (key, label, { show, edit, digits } = {}) => (editable ? (
+  const field = (key, label, { show, edit, digits } = {}) => (restricted.has(key) ? restrictedPair(label, key) : editable ? (
     <HrEditPair key={key} k={label} value={idDraft[key]} onChange={digits ? setIdDigits(key) : setIdField(key)} {...edit} />
   ) : (
     <HrPair key={key} k={label} v={show ? show(flat[key]) : flat[key]} />
   ));
-  const yesNoField = (key, label) => (editable ? (
+  const yesNoField = (key, label) => (restricted.has(key) ? restrictedPair(label, key) : editable ? (
     <HrEditPair key={key} k={label} value={idDraft[key] ? 'yes' : 'no'} onChange={(v) => setIdField(key)(v === 'yes')} options={yesNo} />
   ) : (
     <HrPair key={key} k={label} v={flat[key] ? (L.hrYes || '예') : (L.hrNo || '아니오')} />
@@ -2151,7 +2170,7 @@ export function HrProfileInline({
         {!renderNames && field('lastName', L.hrLastName || '성')}
         {!renderNames && <HrPair k={L.hrNicknameEn || '영어 닉네임'} v={row?.nicknameEn} />}
         {/* 휴대폰 — 구성원 칸(member)이라 값과 바꾸기는 부르는 쪽이 준다(§3.2.2 «개인 신원 정보» 첫 칸) */}
-        {phone && contact(phone.label, editable && phone.onChange
+        {phone && contact(phone.label, restricted.has('phone') ? restrictedPair(phone.label, 'phone') : editable && phone.onChange
           ? <HrEditPair key="phone" k={phone.label} value={phone.value ?? ''} onChange={phone.onChange} />
           : <HrPair key="phone" k={phone.label} v={phone.value} />)}
         {contact(L.hrPersonalEmail || '개인 이메일', field('personalEmail', L.hrPersonalEmail || '개인 이메일', { edit: { type: 'email' } }))}
@@ -2160,7 +2179,7 @@ export function HrProfileInline({
         {kept(L.hrNationality || '국적', field('nationality', L.hrNationality || '국적', { show: (v) => axisValueLabel(valueLabels, 'nationality', v) }))}
         {archived ? (
           <HrArchivedPair k={L.hrAddress || '주소'} text={archivedText} />
-        ) : editable ? (
+        ) : restricted.has('address') ? restrictedPair(L.hrAddress || '주소', 'address') : editable ? (
           <>
             {field('addressPostalCode', L.hrAddressPostalCode || '우편번호')}
             {field('addressRegion', L.hrAddressRegion || '시 · 도')}
@@ -2171,8 +2190,8 @@ export function HrProfileInline({
         ) : (
           <HrPair k={L.hrAddress || '주소'} v={joinAddressLine(identity.address)} />
         )}
-        {kept(L.hrMarital || '혼인 여부', <HrPair k={L.hrMarital || '혼인 여부'} v={codeLabel(L.hrMaritalOptions, family.maritalStatus)} />)}
-        {kept(L.hrEmergency || '비상연락처', <HrPair k={L.hrEmergency || '비상연락처'} v={[ec.name, ec.relation, ec.phone].filter(Boolean).join(' · ')} />)}
+        {kept(L.hrMarital || '혼인 여부', <HrPair k={L.hrMarital || '혼인 여부'} v={codeLabel(L.hrMaritalOptions, family.maritalStatus)} />, 'maritalStatus')}
+        {kept(L.hrEmergency || '비상연락처', <HrPair k={L.hrEmergency || '비상연락처'} v={[ec.name, ec.relation, ec.phone].filter(Boolean).join(' · ')} />, 'emergencyContact')}
         {kept(L.hrTshirtSize || '티셔츠 사이즈', <HrPair k={L.hrTshirtSize || '티셔츠 사이즈'} v={identity.tshirtSize} />)}
         {nationalIdEnabled && (closed.has('nationalId') ? (
           <HrArchivedPair
@@ -2201,7 +2220,7 @@ export function HrProfileInline({
               edit: { options: L.hrMilitaryOptions || MILITARY_OPTIONS },
             })}
             {yesNoField('hasDisability', L.hrHasDisability || '장애 여부')}
-            {editable ? (
+            {restricted.has('disabilityInfo') ? restrictedPair(L.hrDisabilityInfo || '장애 정보', 'disabilityInfo') : editable ? (
               <HrEditPair
                 k={L.hrDisabilityInfo || '장애 정보'}
                 value={idDraft.hasDisability ? idDraft.disabilityInfo : ''}
@@ -2226,6 +2245,7 @@ export function HrProfileInline({
     if (!D) return null;
     const label = D.label || '1일 소정근로시간';
     if (archived) return <HrArchivedPair key="dailyWorkMinutes" k={label} text={archivedText} />;
+    if (restricted.has('dailyWorkMinutes')) return restrictedPair(label, 'dailyWorkMinutes');
     if (!editable) {
       return <HrPair key="dailyWorkMinutes" k={label} v={dailyWorkText(D, flat.dailyWorkMinutes)} />;
     }
@@ -2377,12 +2397,15 @@ export function HrProfileInline({
       )}
       {archived
         ? <HrArchivedSection title={L.hrCareer || '경력'} text={archivedText} />
+        : restricted.has('career') ? <HrRestrictedSection title={L.hrCareer || '경력'} text={restrictedText} />
         : <HrRecordListSection {...recordDefs.career} items={shownRows('career', org.career ?? [])} {...recordProps('career')} />}
       {archived
         ? <HrArchivedSection title={L.hrCert || '자격증'} text={archivedText} />
+        : restricted.has('certifications') ? <HrRestrictedSection title={L.hrCert || '자격증'} text={restrictedText} />
         : <HrRecordListSection {...recordDefs.certifications} items={shownRows('certifications', org.certifications ?? [])} {...recordProps('certifications')} />}
       {onLoadTrainings && archived && <HrArchivedSection title={L.hrTrainings || '수료한 교육 과정'} text={archivedText} />}
-      {onLoadTrainings && !archived && (
+      {onLoadTrainings && !archived && restricted.has('trainings') && <HrRestrictedSection title={L.hrTrainings || '수료한 교육 과정'} text={restrictedText} />}
+      {onLoadTrainings && !archived && !restricted.has('trainings') && (
         <HrTrainingsSection
           reloadKey={trEpoch}
           sent={trSent}
@@ -2399,11 +2422,12 @@ export function HrProfileInline({
           onPendingChange={editable ? setTrPending : undefined}
         />
       )}
-      {!closed.has('dependents') && (archived ? <HrArchivedSection title={L.hrDependents || '부양가족'} text={archivedText} /> : (
+      {!closed.has('dependents') && (archived ? <HrArchivedSection title={L.hrDependents || '부양가족'} text={archivedText} /> : restricted.has('dependents') ? <HrRestrictedSection title={L.hrDependents || '부양가족'} text={restrictedText} /> : (
         <HrRecordListSection {...recordDefs.dependents} items={shownRows('dependents', family.dependents ?? [])} {...recordProps('dependents')} />
       ))}
       {!closed.has('documents') && archived && <HrArchivedSection title={L.hrDocuments || '증빙서류'} text={archivedText} />}
-      {!closed.has('documents') && !archived && <HrDocumentsSection
+      {!closed.has('documents') && !archived && restricted.has('documents') && <HrRestrictedSection title={L.hrDocuments || '증빙서류'} text={restrictedText} />}
+      {!closed.has('documents') && !archived && !restricted.has('documents') && <HrDocumentsSection
         title={L.hrDocuments || '증빙서류'}
         items={editable ? shownRows('documents', docs).map((d) => (d.__pending ? { ...d, fileName: d.file?.name ?? '' } : d)) : docs}
         docTypeOptions={optionsOf(L.hrDocTypeOptions)}

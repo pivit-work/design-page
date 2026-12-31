@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import SectionLabel from './SectionLabel.jsx';
+import { RestrictedNote } from './AdminEmployeeRecordModals.jsx';
 import Button from '../shared/Button.jsx';
 import Stack from '../shared/Stack.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
@@ -126,13 +127,14 @@ function AbsenceEditModal({
  */
 export default function MemberAbsenceHistorySection({
   memberId, absences, reasonLabels, reasonKeys = [], reasonNone, reasonRequired = false, reasonRequiredText, reasonHint,
-  today, canEdit = true, leaveFieldsShown = true, renderReason, reloadKey = null, archivedNote = null,
+  today, canEdit = true, leaveFieldsShown = true, renderReason, reloadKey = null, archivedNote = null, restrictedNote = null,
 }) {
   const L = absences?.labels || {};
   const [state, setState] = useState({ status: 'loading', periods: [] });
   const [editing, setEditing] = useState(null);
   const [prompt, setPrompt] = useState(null);
-  const load = absences?.onLoad;
+  // 열람이 막힌 사람에게는 묻지도 않는다 — 서버가 거절해 «불러오지 못했습니다»로 보인다 (pivit-work PW-4308)
+  const load = restrictedNote ? undefined : absences?.onLoad;
   useEffect(() => {
     if (state.status !== 'loading' || !load || !memberId) return undefined;
     let alive = true;
@@ -208,7 +210,9 @@ export default function MemberAbsenceHistorySection({
     });
 
   let body;
-  if (state.status === 'error') {
+  if (restrictedNote) {
+    body = <RestrictedNote text={restrictedNote} testId="member-absence-history-restricted" />;
+  } else if (state.status === 'error') {
     body = (
       <Stack gap="sm" testId="member-absence-history-error">
         <span className="admin-emp-status-date-note is-error" role="alert">{L.loadError}</span>
