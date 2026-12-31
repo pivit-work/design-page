@@ -3858,7 +3858,8 @@ function EmployeesListView({
   /* 체크한 사람 가운데 지금 필터 · 검색에 가려진 사람 (PW-2814 · §3.1-G-1 ② 안전장치) — 체크는 필터를 바꿔도 남으므로
      열 머리 ▾ «한 번에 넣기» · «소속 일괄 이동»이 «지금 안 보이는 {k}명 포함»을 말한다. */
   const shownIdSet = useMemo(() => new Set(ordered.map((m) => m.id)), [ordered]);
-  const hiddenChecked = orderKnown ? selectedRows.filter((m) => !shownIdSet.has(m.id)).length : 0;
+  const hiddenCheckedIds = orderKnown ? selectedRows.filter((m) => !shownIdSet.has(m.id)).map((m) => m.id) : [];
+  const hiddenChecked = hiddenCheckedIds.length;
   const wantsOrder = paged && !orderKnown && !serverList.loading && Boolean(serverList.pageIds) && (selectedCount > 0 || Boolean(tableEdit?.footer));
   useEffect(() => { if (wantsOrder) withOrder(() => {}); }, [wantsOrder, withOrder]);
   /* 헤더 체크박스는 **지금 보고 있는 쪽**만 켜고 끈다. 안 보이는 쪽까지 켜면 「몇 명을
@@ -3934,7 +3935,7 @@ function EmployeesListView({
       label: overMax ? labels.listBulk.orgMoveOverMax : labels.listBulk.orgMove,
       disabled: overMax,
       hint: overMax ? labels.listBulk.orgMoveOverMaxHint : undefined,
-      onPick: () => onBulkMoveAffiliations(selectedRows.map((m) => m.id), hiddenChecked),
+      onPick: () => onBulkMoveAffiliations(selectedRows.map((m) => m.id), hiddenCheckedIds),
     });
   }
   if (selectable && onBulkChangeStatus) {
