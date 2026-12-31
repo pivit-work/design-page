@@ -145,7 +145,7 @@ const DEFAULT_START_LABELS = {
   perspectivePrivate: ' (1on1 완료 전까지 멤버 비공개)',
   edit: '수정',
   generatingShort: '생성 중',
-  aiNotPut: '내용을 고치거나 확정해 AI 초안을 넣지 않았습니다. 다시 눌러 주세요.',
+  aiNotPut: '내용이 바뀌어 AI 초안을 넣지 않았습니다. 다시 눌러 주세요.',
   aiDraft: 'AI 초안',
   confirm: '확정',
   regenerate: '재생성',
@@ -593,7 +593,7 @@ export default function StartOneOnOneView({
   const reopen = (key) => setConfirmed((p) => (p[key] ? { ...p, [key]: false } : p));
   // [전체 생성]은 이미 쓰거나 확정한 칸을 건드리지 않는다(oneonone-session 정책서 §4.1.2). 한 칸 [AI 초안]·[재생성]은 그 칸을 바꾼다.
   const forAll = !!atClick?.all;
-  // 한 칸을 만드는 동안 고치거나 확정해 초안을 넣지 않은 칸 — 까닭을 한 줄로 알린다.
+  // 한 칸을 만드는 동안 고쳐 초안을 넣지 않은 칸 — 까닭을 한 줄로 알린다. 확정한 칸에는 다시 누를 버튼이 없어 띄우지 않는다.
   const [notPut, setNotPut] = useState({});
   const [prevAiDrafts, setPrevAiDrafts] = useState(undefined);
   if (prevAiDrafts === undefined || prevAiDrafts.drafts !== aiDrafts) {
@@ -624,7 +624,6 @@ export default function StartOneOnOneView({
         const keep = confirmedSince('caps') || (forAll && confirmed.caps);
         const wasAi = !!before?.capabilities && !keptOwn.caps;
         setKeptOwn((prev) => ({ ...prev, caps: keep && !wasAi }));
-        setNotPut((prev) => ({ ...prev, caps: keep && !forAll }));
         if (!keep) reopen('caps');
         if (!keep) setCaps((prev) =>
           Object.fromEntries(
@@ -1181,7 +1180,7 @@ export default function StartOneOnOneView({
                       </>
                     )}
                     {/* 확정하면 경고를 내린다 — «미확정 내용은 반영되지 않습니다» 가 더는 맞지 않다 (Figma 16972:15657 숨김) */}
-                    {notPut[sec.key] && (
+                    {notPut[sec.key] && !confirmed[sec.key] && (
                       <p className="ono-start-ai-warn" role="status">
                         <Icon src="/icons-solid/alert-triangle.svg" size={12} color="var(--colors-text-textErrorPrimary)" baseUrl={baseUrl} />
                         {L.aiNotPut}
