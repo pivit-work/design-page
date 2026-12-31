@@ -325,8 +325,11 @@ function StructureCanvas({
     const whole = Math.round(holdOwed.current);
     holdOwed.current -= whole;
     const top = el.scrollTop + whole;
-    const short = top - (el.scrollHeight - el.clientHeight);
-    if (short > 0) el.style.paddingBottom = `${(parseFloat(el.style.paddingBottom) || 0) + short}px`;
+    // scrollHeight 는 그림이 판보다 짧으면 판 높이라, 그림 높이로 직접 센다
+    // 판의 안쪽 여백으로 주면 여백이 판보다 클 때 판이 늘어나므로 그림 감싸개의 바깥 여백으로 준다
+    const pic = sizerRef.current?.parentElement;
+    const short = top + el.clientHeight - holdPad.current - (pic?.offsetHeight || 0);
+    if (pic && short > 0) pic.style.marginBottom = `${short}px`;
     el.scrollTop = top;
   }, { enabled: !expanded });
 
@@ -392,7 +395,7 @@ function StructureCanvas({
     holdPad.current = 0;
     holdOwed.current = 0;
     el.style.paddingTop = '';
-    el.style.paddingBottom = '';
+    if (sizerRef.current) sizerRef.current.parentElement.style.marginBottom = '';
     el.scrollLeft = Math.max(0, cx - el.clientWidth / 2);
     el.scrollTop = 0;
   }, [view, zoom, centerTick, size.w, size.h, room, takeHeld, fitTick]);
