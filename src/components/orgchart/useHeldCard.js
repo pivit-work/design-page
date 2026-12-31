@@ -23,10 +23,16 @@ function nodeRects(tree, key) {
  */
 export default function useHeldCard(treeRef, scrollRef) {
   const held = useRef(null);
+  // 붙들려던 자리 — 스크롤은 px 로 반올림돼 누를 때마다 0.5px 까지 어긋난다. 같은 카드를 다시 누르면 어긋난 자리가 아니라
+  // 이 자리에서 이어 붙들어, 되풀이해 눌러도 쌓이지 않게 한다.
+  const aimed = useRef(null);
 
   const holdCard = useCallback((key, toggle, onMore = false) => {
     const now = nodeRects(treeRef.current, key);
-    held.current = now && { key, x: now.card.left, y: now.card.top, moreY: onMore ? now.moreTop : undefined };
+    const last = aimed.current;
+    const off = (axis, at) => (last?.key === key && Math.abs(last[axis] - at) < 1 ? last[axis] : at);
+    held.current = now && { key, x: off('x', now.card.left), y: off('y', now.card.top), moreY: onMore ? now.moreTop : undefined };
+    aimed.current = held.current;
     toggle();
   }, [treeRef]);
 

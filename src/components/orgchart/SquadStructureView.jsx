@@ -64,15 +64,19 @@ const ENTITY_DIM = 0.4; // 법인을 골랐을 때 다른 법인 사람(pivit-wo
 /** 흐림을 걷은 뒤 그려지고 전환(.sq-struct-member opacity 0.15초)이 끝날 때까지 기다린다. */
 export const settleBeforeCapture = () => new Promise((resolve) => { setTimeout(resolve, 200); });
 
-/** 그림 둘레 빈 자리 — 없으면 스타일도 없다(그림이 판보다 좁을 때 가운데 서는 것 그대로). */
-const roomStyle = (room, w, h) => (room.left || room.right || room.top || room.bottom ? {
+/** 그림 둘레 빈 자리 — 모자란 축에만 단다. 안 모자란 축은 스타일이 없어 그림이 판보다 좁으면 가운데 선다. */
+const roomStyle = (room, w, h) => ({
   boxSizing: 'border-box',
-  width: room.left + w + room.right,
-  height: room.top + h + room.bottom,
-  paddingLeft: room.left,
-  paddingRight: room.right,
-  paddingTop: room.top,
-} : undefined);
+  ...(room.left || room.right ? { width: room.left + w + room.right, paddingLeft: room.left, paddingRight: room.right } : null),
+  ...(room.top || room.bottom ? { height: room.top + h + room.bottom, paddingTop: room.top } : null),
+});
+
+/** 휠로 배율을 바꿀 때 — 판에 다 들어오는 축은 빈 자리를 걷는다(가운데 · 맨 위로 서는 것이 처음 모습). */
+const roomOnZoom = (room, el, w, h) => ({
+  ...room,
+  ...(w <= el.clientWidth ? { left: 0, right: 0 } : null),
+  ...(h <= el.clientHeight ? { top: 0, bottom: 0 } : null),
+});
 
 const toggleIn = (setter) => (key) => setter((prev) => {
   const next = new Set(prev);
@@ -302,8 +306,10 @@ function StructureCanvas({
   // 트리 크기는 흐름 배치가 정한다 — 그린 뒤 재서 스크롤 판(배율만큼) 크기를 맞춘다.
   // 처음 · 쪽을 바꿀 때 · ⊞ ⊟ · 버튼으로 배율을 바꿀 때 회사 카드가 가로 가운데 · 맨 위(§5-6-B «큰 조직» ①).
   // 휠로 바꿀 때는 마우스 자리를 지킨다(조직도 트리 탭과 같다 · 4회차). 펼침·더 보기로 트리가 바뀔 때는 옮기지 않는다.
+  // [맞춤]은 배율이 그대로여도 회사 카드를 가운데로 — 카드를 접으며 둔 빈 자리에서 그림이 판 밖에 남지 않게
+  const [fitTick, setFitTick] = useState(0);
   const pendingCenter = useRef(true);
-  useLayoutEffect(() => { if (!wheelAnchor.current) pendingCenter.current = true; }, [centerTick, zoom]);
+  useLayoutEffect(() => { if (!wheelAnchor.current) pendingCenter.current = true; }, [centerTick, zoom, fitTick]);
   // 카드 하나를 접고 펴도 누른 카드는 화면 제자리(기획 §5.4 · pivit-work PW-4363)
   const { holdCard, takeHeld } = useHeldCard(treeRef, scrollRef);
   const toggleFold = (key) => holdCard(key, () => onToggleFold(key));
@@ -320,7 +326,10 @@ function StructureCanvas({
     const place = heldPlace.current || takeHeld(zoom);
     heldPlace.current = place;
     // 빈 자리는 누른 카드를 붙들 때만 — 회사 카드가 가운데로 가거나 다른 까닭으로 그림 크기가 바뀌면 걷는다
-    const nextRoom = place ? place.room : !a && (pendingCenter.current || resized) ? STRUCT_NO_ROOM : room;
+    let nextRoom = room;
+    if (place) nextRoom = place.room;
+    else if (a) nextRoom = roomOnZoom(room, el, w * zoom, h * zoom);
+    else if (pendingCenter.current || resized) nextRoom = STRUCT_NO_ROOM;
     const reroomed = Object.keys(STRUCT_NO_ROOM).some((k) => nextRoom[k] !== room[k]);
     if (resized) setSize({ w, h });
     if (reroomed) setRoom(nextRoom);
@@ -346,7 +355,7 @@ function StructureCanvas({
     const cx = cRect ? (cRect.left + cRect.width / 2 - tRect.left) : (w * zoom) / 2;
     el.scrollLeft = Math.max(0, cx - el.clientWidth / 2);
     el.scrollTop = 0;
-  }, [view, zoom, centerTick, size.w, size.h, room, takeHeld]);
+  }, [view, zoom, centerTick, size.w, size.h, room, takeHeld, fitTick]);
 
   // 집기(Ctrl + 휠) = 마우스 자리 기준 확대·축소(조직도 트리 탭 usePanZoom 과 같은 세기 · 한도는 버튼과 같은 40~150% · pivit-work PW-2599).
   // 일반 휠은 «창 먼저, 그다음 판 스크롤»(기획 §5.1 «대상» · David 결정 2026-12-17 «정본 유지» · pivit-work PW-3454) — 머리 · 탭 줄을 접고 편 휠 ·
@@ -401,7 +410,9 @@ function StructureCanvas({
   const fit = () => {
     const el = scrollRef.current;
     // 맞춘 뒤 세로 스크롤 막대가 생겨도 가로로 넘치지 않게 막대 폭만큼 남긴다
-    if (el) setZoom(structFitScale(el.clientWidth - 24, size.w));
+    if (!el) return;
+    setZoom(structFitScale(el.clientWidth - 24, size.w));
+    setFitTick((t) => t + 1);
   };
 
   // 끌어서 옮기기 — 4px 넘게 움직였으면 놓을 때 클릭으로 치지 않는다(엣지 104)
