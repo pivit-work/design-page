@@ -2693,6 +2693,7 @@ export default function MySettingsCanvas({
                       ref={phoneRef}
                       className={inputClass('phone')}
                       value={draft.phone || ''}
+                      maxLength={30}
                       onChange={(e) => {
                         setPhoneError(false);
                         setField('phone')(e.target.value);
