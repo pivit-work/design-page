@@ -9968,6 +9968,21 @@ button.evm-ai-source {
   background: var(--utility-error-50);
   color: var(--utility-error-700);
 }
+/* pivit-work PW-1749 — 가/부 아래 위원회 의견 한 줄. 표 안이라 만들기 창 입력칸을 작은 글씨로 낮춘다. */
+.evs-cw-create-input.evs-cw-promo-note {
+  min-height: 28px;
+  min-width: 140px;
+  margin-top: var(--spacing-xs);
+  padding: var(--spacing-xs) var(--spacing-sm);
+  font-size: var(--font-size-text-xs);
+  line-height: var(--line-height-text-xs);
+}
+.evs-cw-promo-note-text {
+  font-size: var(--font-size-text-xs);
+  color: var(--text-secondary);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .evs-cw-promo.tone-red {
   background: var(--utility-error-50);
   color: var(--utility-error-700);

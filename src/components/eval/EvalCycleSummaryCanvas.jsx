@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect, useLayoutEffect, useRef, Fragment } from 
 import RetiringTag from './RetiringTag.jsx';
 import ChipFold from '../shared/ChipFold.jsx';
 import CommitteePickSummary from './CommitteePickSummary.jsx';
+import CommitteeNoteField from './CommitteeNoteField.jsx';
 import Chip from '../shared/Chip.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Stack from '../shared/Stack.jsx';
@@ -218,6 +219,7 @@ const DEFAULT_LABELS = {
   cwPromoNone: '',
   cwPromoApprove: '가',
   cwPromoReject: '부',
+  cwPromoNote: '위원회 의견 (선택)',
   cwPromoApproved: '위원회 승진',
   // pivit-work PW-3935 · spec-calibration §9.4 — 레벨(직급 · 직위) 조정 칸 · 작은 창 · 설정 창 · 변경 로그 줄
   cwColLevelAdjust: '레벨 조정',
@@ -3704,6 +3706,8 @@ export default function EvalCycleSummaryCanvas({
   onPreviewCalibRow,
   onAddCalibComment,
   onSetCommitteePromotion,
+  onSaveCommitteeNote,
+  committeeNoteMaxLength,
   /**
    * pivit-work PW-3935 · spec-calibration §9.4 — «레벨 조정» 칸(`calibTable.levelAdjust` · 행 `levelAdjust`).
    * `onAdjustLevel(memberId, { jobLevel?, jobRank?, reason? })` → Promise<boolean> — 작은 창 [적용]. true 면 창을 닫고,
@@ -7929,6 +7933,20 @@ export default function EvalCycleSummaryCanvas({
                                   </button>
                                 </Tooltip>
                               </div>
+                            )}
+                            {/* pivit-work PW-1749 · spec-calibration §9.4.6 — 위원회 의견. 쓰는 것은 위원장(확정 전)만, 위원·HR 은 읽기만. */}
+                            {row.committeePromotion && !calibTable.readOnly && onSaveCommitteeNote && (
+                              <CommitteeNoteField
+                                value={row.committeeNote}
+                                label={L.cwPromoNote}
+                                maxLength={committeeNoteMaxLength}
+                                onSave={(note) => onSaveCommitteeNote(row.memberId, note)}
+                              />
+                            )}
+                            {row.committeePromotion && calibTable.readOnly && row.committeeNote && (
+                              <span className="evs-cw-promo-note-text" data-testid="evs-cw-promo-note-text">
+                                {row.committeeNote}
+                              </span>
                             )}
                           </div>
                         </>
