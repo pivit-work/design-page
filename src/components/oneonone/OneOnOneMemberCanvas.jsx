@@ -1250,8 +1250,8 @@ export function AiReportSection({ value, L, icons, baseUrl, readOnly = false }) 
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveFailed, setSaveFailed] = useState('');
-  // askOverwrite: 편집 밖 [재생성]으로 열렸다 — 고친 글을 덮을지 묻는 상자부터 보인다.
-  const [confirming, setConfirming] = useState(askOverwrite);
+  // askOverwrite: 편집 밖 [재생성](true)·[다시 시도]('retry')로 열렸다 — 고친 글을 덮을지 묻는 상자부터 보인다.
+  const [confirming, setConfirming] = useState(!!askOverwrite);
   // 생성·재생성·저장으로 서버 글이 바뀌면 입력란을 그 글로 맞춘다 (렌더 중 맞춤 — effect 로 하면 한 번 더 그린다).
   const [syncedText, setSyncedText] = useState(text ?? '');
   if ((text ?? '') !== syncedText) {
@@ -1268,7 +1268,7 @@ export function AiReportSection({ value, L, icons, baseUrl, readOnly = false }) 
   // 팀원이 손댄 글이 있으면 AI 글로 덮기 전에 묻는다 — 고치지 않은 AI 글은 묻지 않고 바꾼다.
   const needsConfirm = draft.trim() !== '' && (edited || dirty);
   // [다시 시도]로 불렀는지 — 덮을지 묻는 상자를 거쳐도 이어져야 남은 횟수가 맞다 (PW-4355).
-  const retrying = useRef(false);
+  const retrying = useRef(askOverwrite === 'retry');
   const request = (retry) => {
     retrying.current = retry;
     if (needsConfirm) setConfirming(true);
