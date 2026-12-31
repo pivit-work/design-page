@@ -1537,6 +1537,9 @@ function AffiliationChangeLines({ row, labels }) {
 function AppointmentBulkView({
   members, bulkFields, labels, onSubmit, defaultDate = '',
   parseUpload, onFixPrimary, onRowAction, affiliationTemplate, fieldValueText = (f, v) => v,
+  /* 앱이 목록을 못 받아 파일 검사를 못 하는 동안 true (pivit-work PW-4436) — 그 까닭으로 거절한 파일
+     (`parseUpload` 결과의 `blocked`)의 빨간 줄과 파일 이름을, 풀리는 순간 함께 지운다. */
+  uploadBlocked = false,
   /* 구성원 설정에서 연 대량 발령의 [← 발령 이력] (PW-2034). 넘기면 머리 줄이 생긴다 — 조직 현황 머리와 같은 모양 */
   onBack,
   /* 발령 충돌 얼럿 자리 (PW-2349 · org-snapshot-spec §6-7 · 발령 이력 정책 v1.5 §3) — ③ 요약 아래·«발령 확정» 위.
@@ -1580,6 +1583,12 @@ function AppointmentBulkView({
   const fileInputRef = useRef(null);
   const [resumedToken, setResumedToken] = useState(null);
   const [draftSaving, setDraftSaving] = useState(false);
+  const [rejectedWhileBlocked, setRejectedWhileBlocked] = useState(false);
+  if (rejectedWhileBlocked && !uploadBlocked) {
+    setRejectedWhileBlocked(false);
+    setParseError('');
+    setFile(null);
+  }
   if (resume && resume.token !== resumedToken) {
     setResumedToken(resume.token);
     setSelectedColumns(new Set(resume.fields ?? []));
@@ -1639,6 +1648,7 @@ function AppointmentBulkView({
       setPreviewRows(parsed?.rows ?? []);
       setAffiliationMode(!!parsed?.hasAffiliationColumns);
       setParseError(parsed?.error ?? '');
+      setRejectedWhileBlocked(!!parsed?.blocked);
       setParseNotices(parsed?.notices ?? []);
       // 거절 이유는 Step 2 에만 그린다 — 넘어가면 이유 대신 «파일 검증 대기 중»만 남는다 (PW-1532).
       return !parsed?.error;
@@ -2118,6 +2128,8 @@ function HistoryMainFrame({ framed, children }) {
 
 function AppointmentHistoryView({
   records, error, labels, onExport, onCancelScheduled,
+  /* 이력을 못 받았을 때 [다시 시도] (pivit-work PW-4436) — 넘기면 표 자리에 가운데 안내(조직 현황 실패와 같은 모양)를 그린다. */
+  onRetry,
   /* 상세 «승인» 블록의 버튼(다시 알림 · 승인 없이 확정) — `(record, key) => void` (PW-2597). 읽기 전용 서브탭은 넘기지 않는다 */
   onApprovalAction,
   structureRevisions, structureRevisionsError, onLoadStructureRevision,
@@ -2283,14 +2295,27 @@ function AppointmentHistoryView({
     </header>
   ) : null;
 
+  const loadErrorNode = onRetry ? (
+    <div role="alert">
+      <EmptyState
+        size={records.length === 0 ? 'lg' : 'md'}
+        data-testid="snap-hist-load-error"
+        title={error}
+        actions={<Button variant="secondary" size="sm" onClick={() => onRetry()}>{labels.asofRetry}</Button>}
+      />
+    </div>
+  ) : (
+    <div className={framed ? 'mgr-krm-alert' : 'admin-snap-warnbox'} role="alert" data-testid="snap-hist-load-error">{error}</div>
+  );
+
   // 조직 스냅샷(framed)은 실패 · 빈 목록도 흰 판 안에 그린다 — 아래 본문이 빨간 띠 · 빈 안내를 둔다(PW-3134)
   if (!framed && !loading && error && (paging ? records.length === 0 && !paging.recordTotal : noRecords) && !revisionsWired) {
     return bulkHeader ? (
       <div className="admin-snap-canvas">
         {bulkHeader}
-        <div className="admin-snap-warnbox" role="alert">{error}</div>
+        {loadErrorNode}
       </div>
-    ) : <div className="admin-snap-warnbox" role="alert">{error}</div>;
+    ) : loadErrorNode;
   }
   if (!framed && !loading && noRecords && !revisionsWired) {
     return draftsSlot ? (
@@ -2434,9 +2459,7 @@ function AppointmentHistoryView({
           {cancelError && !cancelErrorInDetail && (
             <div className="admin-snap-warnbox" role="alert">{cancelError}</div>
           )}
-          {!loading && error && !showRevisions && (
-            <div className={framed ? 'mgr-krm-alert' : 'admin-snap-warnbox'} role="alert" data-testid="snap-hist-load-error">{error}</div>
-          )}
+          {!loading && error && !showRevisions && loadErrorNode}
           {showRevisions ? (
             <StructureRevisionTable
               revisions={structureRevisions}
@@ -3281,6 +3304,8 @@ export default function OrgSnapshotCanvas({
   historyPaging = null,
   /** 발령 이력 목록을 못 불러왔을 때 사유 — 있으면 «이력이 없습니다» 대신 이것을 띄운다 (W66) */
   historyError,
+  /** 이력 다시 받기 — 넘기면 실패 안내에 [다시 시도]가 붙는다 (pivit-work PW-4436) */
+  onHistoryRetry,
   onExportHistory,
   /**
    * 예정 발령(행의 `scheduled: true`) 발효 전 취소 — `(record) => Promise` (PW-1422 · §4).
@@ -3447,6 +3472,7 @@ export default function OrgSnapshotCanvas({
               framed
               records={historyRecords}
               error={historyError}
+              onRetry={onHistoryRetry}
               paging={historyPaging}
               labels={labels}
               onExport={onExportHistory}
