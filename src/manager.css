@@ -582,6 +582,13 @@
 .mgr-kr-trend-value { font-size: 12px; font-weight: 600; line-height: 18px; letter-spacing: -0.01em; color: var(--text-secondary); }
 .mgr-kr-trend-bar { width: 100%; border-radius: 8px; background: var(--utility-brand-400); }
 .mgr-kr-trend-col:last-child .mgr-kr-trend-bar { background: var(--utility-brand-500); }
+/* 기록이 많아 날짜가 막대 폭에 안 들어가면 옆으로 민다(평가 추이 .evl-trend 와 같은 방식). 다 들어가면 막대가 칸을 똑같이 나눠 채운다. */
+.mgr-kr-trend-scroll { overflow-x: auto; scrollbar-width: thin; }
+.mgr-kr-trend-scroll > .mgr-kr-trend-bars { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: max-content; min-width: 100%; }
+.mgr-kr-trend-scroll .mgr-kr-trend-date { margin: 0 calc(-1 * var(--spacing-xxs)); }
+/* 양 끝 날짜는 칸 밖으로 안 나간다 — 나간 만큼 가려진다. */
+.mgr-kr-trend-scroll .mgr-kr-trend-col:first-child .mgr-kr-trend-date { margin-left: 0; }
+.mgr-kr-trend-scroll .mgr-kr-trend-col:last-child .mgr-kr-trend-date { margin-right: 0; }
 /* 좁은 화면(1280)의 막대 폭 74.7px 에서 「2026년 10월 30일」(76px)이 두 줄로 꺾이지 않게 — 넘는 폭은 막대 사이 8px 안이다. */
 .mgr-kr-trend-date { white-space: nowrap; font-size: 10px; font-weight: 400; line-height: 18px; letter-spacing: -0.01em; color: var(--text-secondary); }
 

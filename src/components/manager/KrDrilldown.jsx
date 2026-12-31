@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import KrMemberCard from './KrMemberCard.jsx';
 import KrContributionDetail from './KrContributionDetail.jsx';
 import Skeleton from '../shared/Skeleton.jsx';
@@ -70,6 +70,29 @@ function KrStatus({ status }) {
   );
 }
 
+/** 달성도 추이 막대 — 날짜가 다 안 들어가면 옆으로 민다. 처음에는 최근 기록이 보인다. */
+function KrTrendChart({ trend }) {
+  const box = useRef(null);
+  const maxTrend = Math.max(...trend.map((t) => t.value), 1);
+  const points = trend.map((t) => t.label).join();
+  useLayoutEffect(() => {
+    box.current.scrollLeft = box.current.scrollWidth;
+  }, [points]);
+  return (
+    <div className="mgr-kr-trend-scroll" ref={box} data-testid="kr-trend-chart">
+      <div className="mgr-kr-trend-bars">
+        {trend.map((point) => (
+          <div className="mgr-kr-trend-col" key={point.label}>
+            <span className="mgr-kr-trend-value">{point.value}%</span>
+            <div className="mgr-kr-trend-bar" style={{ height: `${Math.max((point.value / maxTrend) * 76, 8)}px` }} />
+            <span className="mgr-kr-trend-date">{point.label}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function KrDrilldown({
   data,
   selectedObjectiveId,
@@ -129,7 +152,6 @@ export default function KrDrilldown({
   const selectedMember = data.members.find((m) => m.id === memberId) ?? data.members[0];
   const detail = data.detail ?? {};
   const trend = detail.trend ?? [];
-  const maxTrend = Math.max(...trend.map((t) => t.value), 1);
 
   const totalKrCount = objectives.reduce((sum, o) => sum + (o.krCount ?? 0), 0);
   const selectedObjective = objectives.find((o) => o.id === objectiveId) ?? objectives[0];
@@ -263,15 +285,7 @@ export default function KrDrilldown({
                 )}
               </div>
             ) : (
-              <div className="mgr-kr-trend-bars" data-testid="kr-trend-chart">
-                {trend.map((point) => (
-                  <div className="mgr-kr-trend-col" key={point.label}>
-                    <span className="mgr-kr-trend-value">{point.value}%</span>
-                    <div className="mgr-kr-trend-bar" style={{ height: `${Math.max((point.value / maxTrend) * 76, 8)}px` }} />
-                    <span className="mgr-kr-trend-date">{point.label}</span>
-                  </div>
-                ))}
-              </div>
+              <KrTrendChart trend={trend} />
             )}
           </div>
         </div>
