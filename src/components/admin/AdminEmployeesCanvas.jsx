@@ -619,7 +619,9 @@ const DEFAULT_LABELS = {
       other: '기타',
     },
     resignedAtBeforeLastDay: '퇴사일은 마지막 출근일보다 빠를 수 없습니다. 날짜를 고쳐야 저장할 수 있습니다.',
+    resignedAtDueHint: '퇴사일이 되면 회사 기본값으로 퇴사 처리가 자동 실행됩니다.',
     /* 퇴사 예약이 걸린 사람(PW-1081) — 날짜를 비우면 예약이 뜬다. 취소는 목록 메뉴에서만. */
+    resignedAtScheduledHint: '퇴사 예약 중입니다. 날짜를 바꾸면 예약 실행일도 바뀝니다. 비우려면 목록 행 메뉴에서 예약을 취소하세요',
     resignedAtScheduled: '퇴사 예약이 있어 퇴사일을 비울 수 없습니다. 예약을 취소하려면 목록의 ⋯ › 퇴사 예약 취소를 누르세요.',
     /* 재직 상태 라디오의 「퇴사」 가 꺼진 까닭 — 퇴사는 퇴사 처리 화면에서만 한다. */
     terminatedViaOffboarding: '퇴사는 목록의 ⋯ › 비활성화에서 처리합니다',
@@ -7737,6 +7739,8 @@ function EmployeesEditPanel({
     ? member.terminationDateError?.(draft.terminationDate) ?? null
     : null;
   const terminationRequired = draft.employmentStatus === 'terminated' || offboardingScheduled;
+  const enteredTermination = ymdOf(draft.terminationDate);
+  const terminationDue = Boolean(enteredTermination) && enteredTermination <= (ymdOf(member?.leaveToday) || todayYmd);
   /* 휴직 시작일은 휴직의 필수 값이다(커트 2026-10-29). 칸이 뜨는 화면에서만 막는다 — 신원 경로가
      없는 호출부는 칸을 못 그리고, 그때는 서버가 상태를 바꾸는 저장에서 오늘로 채운다.
      이미 휴직인데 시작일이 빈 사람도 같다 — 다른 칸을 고쳐 저장하려면 날짜부터 넣는다. */
@@ -9411,9 +9415,11 @@ function EmployeesEditPanel({
                   member.adminGuard?.terminationDate
                     ? member.adminGuard.terminationDate
                     : offboardingScheduled
-                      ? labels.panel.resignedAtScheduled
+                      ? labels.panel.resignedAtScheduledHint
                       : terminationRequired
                         ? undefined
+                        /* 오늘이거나 지난 날짜는 저장하면 바로 퇴사 처리된다 — «바로 퇴사로 바뀌지 않고»를 뺀 문장만 (pivit-work PW-4472) */
+                        : terminationDue ? labels.panel.resignedAtDueHint
                         /* 계약직 · 인턴은 아래 계약 종료일이 퇴사일을 채운다는 것까지(pivit-work PW-3194 · §3.2.1 «퇴사일» 덧붙임) */
                         : contractShown ? (labels.panel.contract?.resignHint || CONTRACT_DEFAULT_LABELS.resignHint) : labels.panel.resignedAtHint
                 }
