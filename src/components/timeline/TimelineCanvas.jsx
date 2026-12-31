@@ -552,6 +552,8 @@ export default function TimelineCanvas({
       canEdit: ev.canEdit,
       canDelete: ev.canDelete,
       canClaim: ev.canClaim === true,
+      // 동료의 «바쁨» 일정 — 주소로 바로 연 창도 호버 카드처럼 시각과 «바쁨»만 (pivit-work PW-4437 · 기획서 §13.10)
+      noOpen: ev.noOpen === true,
       // 퇴사 참석자를 못 불러온 일정의 안내 (pivit-work PW-2501) — 상세 창만 그린다. 호버 카드는 안내 없이 불러온 사람만.
       attendeesNotice: ev.attendeesNotice,
     };

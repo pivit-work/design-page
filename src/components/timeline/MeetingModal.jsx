@@ -26,6 +26,8 @@ import { useTimelineLabels } from './timelineLabels.js';
  * `meeting.minutes` = { id, heading, open, nameLine? } 가 있고 `onMinutesOpen` 을 주면 참석자·알림 칸 아래 «회의록» 칸을 그린다 —
  * 회의록이 이어진 구글 일정을 그 회의 참석자가 열 때 (pivit-work PW-2798 · 기획서 §5-C). nameLine 은 회의록 제목이 일정 제목과
  * 다를 때만 호스트가 싣는다(«회의록 이름 · …»). 칸 모양은 같은 창의 참석자·알림 칸과 같다.
+ * `meeting.noOpen` 이면 내용을 가린 일정(동료의 «바쁨»)이라 제목·시각 아래 칸(참석자·알림·회의록)을 그리지 않는다 —
+ * 참석자를 모르는데 «참석자 0명»으로 보이지 않게 (pivit-work PW-4437 · 기획서 §13.10).
  */
 export default function MeetingModal({
   meeting,
@@ -221,76 +223,78 @@ export default function MeetingModal({
           </div>
 
           {/* Attendees + notification group */}
-          <div className="tl-meeting-modal-sections">
-            <section className="tl-meeting-modal-section">
-              <div className="tl-meeting-modal-section-header">
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
-                  <path
-                    d="M13.333 17.5v-1.667a3.333 3.333 0 0 0-3.333-3.333H5a3.333 3.333 0 0 0-3.333 3.333V17.5M14.167 9.167l1.666 1.666 3.334-3.333M11.25 5.833a3.333 3.333 0 1 1-6.667 0 3.333 3.333 0 0 1 6.667 0z"
-                    stroke="var(--colors-text-textSecondary)"
-                    strokeWidth="1.67"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                <span>{L.attendees ? L.attendees(participants.length) : `참석자 ${participants.length}명`}</span>
-              </div>
-              <ul className="tl-meeting-modal-attendees">
-                {participants.map((p) => (
-                  <li key={p.id} className="tl-meeting-modal-attendee">
-                    <div className="tl-meeting-modal-avatar">
-                      <img src={p.photo} alt={p.name} />
-                    </div>
-                    <div className="tl-meeting-modal-attendee-text">
-                      <span className="tl-meeting-modal-attendee-name">{p.name}</span>
-                      {meeting.organizer === p.id && (
-                        <span className="tl-meeting-modal-attendee-role">{words.organizer}</span>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              {/* 퇴사 참석자를 못 불러온 일정 — 불러온 사람만 줄로 보이고 목록 아래 안내 한 줄 (pivit-work PW-2501 · 정책서 §15.2-A).
-                  글자는 호스트가 준다. 일정 수정 창의 같은 안내와 같은 부품(FieldError)이다. */}
-              {meeting.attendeesNotice && (
-                <FieldError role="status">{meeting.attendeesNotice}</FieldError>
-              )}
-            </section>
-
-            {meeting.notification && (
+          {!meeting.noOpen && (
+            <div className="tl-meeting-modal-sections">
               <section className="tl-meeting-modal-section">
                 <div className="tl-meeting-modal-section-header">
                   <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
                     <path
-                      d="M5.833 6.667a4.167 4.167 0 0 1 8.334 0c0 2.341.591 3.943 1.252 4.961.557.859.835 1.288.825 1.408-.012.133-.04.184-.147.264-.097.072-.532.072-1.402.072H4.305c-.87 0-1.305 0-1.402-.072-.107-.08-.135-.131-.147-.264-.01-.12.268-.55.825-1.408.661-1.018 1.252-2.62 1.252-4.961zM7.5 16.667a2.5 2.5 0 0 0 5 0"
+                      d="M13.333 17.5v-1.667a3.333 3.333 0 0 0-3.333-3.333H5a3.333 3.333 0 0 0-3.333 3.333V17.5M14.167 9.167l1.666 1.666 3.334-3.333M11.25 5.833a3.333 3.333 0 1 1-6.667 0 3.333 3.333 0 0 1 6.667 0z"
                       stroke="var(--colors-text-textSecondary)"
                       strokeWidth="1.67"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                     />
                   </svg>
-                  <span>{meeting.notification}</span>
+                  <span>{L.attendees ? L.attendees(participants.length) : `참석자 ${participants.length}명`}</span>
                 </div>
-              </section>
-            )}
-
-            {meeting.minutes && onMinutesOpen && (
-              <section className="tl-meeting-modal-section" data-testid="meeting-modal-minutes">
-                <div className="tl-meeting-modal-section-header">
-                  <FileTextGlyph size={20} color="var(--colors-text-textSecondary)" />
-                  <span>{meeting.minutes.heading}</span>
-                </div>
-                {meeting.minutes.nameLine && (
-                  <span className="tl-meeting-modal-attendee-role">{meeting.minutes.nameLine}</span>
+                <ul className="tl-meeting-modal-attendees">
+                  {participants.map((p) => (
+                    <li key={p.id} className="tl-meeting-modal-attendee">
+                      <div className="tl-meeting-modal-avatar">
+                        <img src={p.photo} alt={p.name} />
+                      </div>
+                      <div className="tl-meeting-modal-attendee-text">
+                        <span className="tl-meeting-modal-attendee-name">{p.name}</span>
+                        {meeting.organizer === p.id && (
+                          <span className="tl-meeting-modal-attendee-role">{words.organizer}</span>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                {/* 퇴사 참석자를 못 불러온 일정 — 불러온 사람만 줄로 보이고 목록 아래 안내 한 줄 (pivit-work PW-2501 · 정책서 §15.2-A).
+                    글자는 호스트가 준다. 일정 수정 창의 같은 안내와 같은 부품(FieldError)이다. */}
+                {meeting.attendeesNotice && (
+                  <FieldError role="status">{meeting.attendeesNotice}</FieldError>
                 )}
-                <div>
-                  <Button variant="secondary" size="sm" onClick={() => onMinutesOpen(meeting)}>
-                    {meeting.minutes.open}
-                  </Button>
-                </div>
               </section>
-            )}
-          </div>
+
+              {meeting.notification && (
+                <section className="tl-meeting-modal-section">
+                  <div className="tl-meeting-modal-section-header">
+                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+                      <path
+                        d="M5.833 6.667a4.167 4.167 0 0 1 8.334 0c0 2.341.591 3.943 1.252 4.961.557.859.835 1.288.825 1.408-.012.133-.04.184-.147.264-.097.072-.532.072-1.402.072H4.305c-.87 0-1.305 0-1.402-.072-.107-.08-.135-.131-.147-.264-.01-.12.268-.55.825-1.408.661-1.018 1.252-2.62 1.252-4.961zM7.5 16.667a2.5 2.5 0 0 0 5 0"
+                        stroke="var(--colors-text-textSecondary)"
+                        strokeWidth="1.67"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                    <span>{meeting.notification}</span>
+                  </div>
+                </section>
+              )}
+
+              {meeting.minutes && onMinutesOpen && (
+                <section className="tl-meeting-modal-section" data-testid="meeting-modal-minutes">
+                  <div className="tl-meeting-modal-section-header">
+                    <FileTextGlyph size={20} color="var(--colors-text-textSecondary)" />
+                    <span>{meeting.minutes.heading}</span>
+                  </div>
+                  {meeting.minutes.nameLine && (
+                    <span className="tl-meeting-modal-attendee-role">{meeting.minutes.nameLine}</span>
+                  )}
+                  <div>
+                    <Button variant="secondary" size="sm" onClick={() => onMinutesOpen(meeting)}>
+                      {meeting.minutes.open}
+                    </Button>
+                  </div>
+                </section>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </ModalLayer>
