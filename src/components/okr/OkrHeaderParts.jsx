@@ -7,6 +7,7 @@
  * (pivit-work PW-766). 문구는 전부 소비자가 넘긴다(번역).
  */
 
+import Icon from '../shared/Icon.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 
 /** 탭 오른쪽 위 버튼 줄 — 한 자리에서만 감싼다. 탭마다 따로 감싸면 모양이 갈린다. */
@@ -63,7 +64,7 @@ export function OkrWriteButton({ label, iconSrc, onClick, inline = true, testId 
       data-testid={testId}
       onClick={onClick}
     >
-      {iconSrc && <img src={iconSrc} width={20} height={20} alt="" />}
+      {iconSrc && <Icon src={iconSrc} size={20} color="var(--text-primary-on-brand)" />}
       <span>{label}</span>
     </button>
   );
