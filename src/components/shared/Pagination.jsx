@@ -1,4 +1,5 @@
 import Button from './Button.jsx';
+import { rangeMark } from './displayDay.js';
 import { ChevronLeftGlyph, ChevronRightGlyph } from './lineIcons.jsx';
 
 const GLYPH_PROPS = { size: 14, focusable: false, style: { display: 'block', flexShrink: 0 } };
@@ -42,7 +43,7 @@ export default function Pagination({
   return (
     <nav className="dp-pager" {...rest}>
       <span className="dp-pager__range">
-        {showTotal ? <>{from}~{to} {labels.of} {total}{countSuffix}</> : <>{from}~{to}</>}
+        {from}{rangeMark()}{to}{showTotal ? <> {labels.of} {total}{countSuffix}</> : null}
       </span>
       <div className="dp-pager__nav">
         <Button variant="ghost" size="sm" disabled={current === 1} onClick={() => go(current - 1)}>
