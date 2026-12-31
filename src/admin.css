@@ -268,6 +268,8 @@
   align-items: center;
   gap: 9px;
 }
+/* 부서 이름이 긴 회사는 1280 폭에서 이름 칸이 글자 하나 폭까지 줄었다 — 아바타 26 + 간격 9 + 14px 여섯 글자 (pivit-work PW-4496) */
+.admin-team-name-cell { min-width: 120px; }
 /* 영어는 다른 열 글이 길어 이름 칸이 글자 하나 폭까지 줄었다 (pivit-work PW-3925) */
 .admin-team-name-cell:lang(en) { min-width: 216px; }
 .admin-team-name {
