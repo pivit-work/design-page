@@ -568,6 +568,15 @@ export default function StartOneOnOneView({
     }
   }
 
+  // 매니저 관점 4개 항목 확정 상태.
+  const [confirmed, setConfirmed] = useState(
+    initialPerspective?.confirmed ?? {
+      strengths: false,
+      sbi: false,
+      support: false,
+      caps: false,
+    },
+  );
   // 새 초안이 도착한 렌더에서만 입력을 덮어쓴다 (dep 은 `[aiDrafts]` 그대로).
   // 마운트 시점에 이미 초안이 주어질 수 있다(복원·재렌더). `undefined` 센티널로
   // 첫 렌더에서 반드시 한 번 맞춘다 — `aiDrafts` 자체는 `null` 일 수 있어 `null` 은
@@ -578,6 +587,9 @@ export default function StartOneOnOneView({
   // 만드는 동안 직접 고친 칸도 덮지 않는다 — [AI 초안]을 누른 때의 값과 지금 값을 대 본다(pivit-work PW-4443).
   const [atClick, setAtClick] = useState(null);
   const typedSince = (key, now) => !!atClick && !!now.trim() && now !== atClick[key];
+  // 만드는 동안 [확정]한 칸은 그대로 둔다. 전에 확정한 칸에 새 초안이 들어가면 미확정부터다(oneonone-spec §8-2).
+  const confirmedSince = (key) => !!atClick && confirmed[key] && !atClick.confirmed[key];
+  const reopen = (key) => setConfirmed((p) => (p[key] ? { ...p, [key]: false } : p));
   const [prevAiDrafts, setPrevAiDrafts] = useState(undefined);
   if (prevAiDrafts === undefined || prevAiDrafts.drafts !== aiDrafts) {
     const before = prevAiDrafts?.drafts ?? null;
@@ -592,11 +604,17 @@ export default function StartOneOnOneView({
         ['support', support, setSupport],
       ]) {
         if (aiDrafts[key] == null || !fresh(key, key)) continue;
-        const typed = typedSince(key, now);
-        setKeptOwn((prev) => ({ ...prev, [key]: typed }));
-        if (!typed) put(aiDrafts[key]);
+        const keep = typedSince(key, now) || confirmedSince(key);
+        // 앞서 받은 AI 초안을 고친 칸은 남겨도 AI 초안이다 — 처음부터 직접 쓴 칸만 표시를 뺀다.
+        const wasAi = before?.[key] != null && !keptOwn[key];
+        setKeptOwn((prev) => ({ ...prev, [key]: keep && !wasAi }));
+        if (!keep) {
+          put(aiDrafts[key]);
+          reopen(key);
+        }
       }
-      if (aiDrafts.capabilities && fresh('capabilities', 'caps')) {
+      if (aiDrafts.capabilities && fresh('capabilities', 'caps') && !confirmedSince('caps')) {
+        reopen('caps');
         setCaps((prev) =>
           Object.fromEntries(
             Object.entries({ ...prev, ...aiDrafts.capabilities }).map(([k, v]) => [
@@ -609,15 +627,6 @@ export default function StartOneOnOneView({
     }
   }
 
-  // 매니저 관점 4개 항목 확정 상태.
-  const [confirmed, setConfirmed] = useState(
-    initialPerspective?.confirmed ?? {
-      strengths: false,
-      sbi: false,
-      support: false,
-      caps: false,
-    },
-  );
   useAiDraftLifecycle('oneonone_drafts', ['strengths', 'sbi', 'support', 'caps'].map((key) => ({
     key, revision: aiDraftRevisions[key], original: key === 'caps' ? (aiDrafts?.capabilities ? JSON.stringify(aiDrafts.capabilities) : null) : keptOwn[key] ? null : aiDrafts?.[key],
     text: key === 'caps' ? JSON.stringify(caps) : ({ strengths, sbi, support })[key], confirmed: !!confirmed[key],
@@ -736,6 +745,7 @@ export default function StartOneOnOneView({
   // section 미지정 = 전체 생성, 지정 = 해당 섹션만. 무언가 생성 중이면 무시.
   const handleGenerate = (section, options) => {
     if (!onGenerateDrafts || generatingSection || generateLocked) return;
+    setAtClick({ strengths, sbi, support, caps, confirmed });
     setAtClick({ strengths, sbi, support, caps });
     if (options) onGenerateDrafts(section, options);
     else onGenerateDrafts(section);

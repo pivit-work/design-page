@@ -103,6 +103,8 @@ const DEFAULT_LABELS = {
   narrativePlaceholderCompany: '12월 31일, 우리 회사는 ARR …억·고객 …개사를 확보하고 시리즈 A 를 마무리했다.',
   // 실패
   krsFailed: 'KR 추출에 실패했습니다. 잠시 후 다시 시도해주세요.',
+  objectiveStale: 'Objective 가 바뀌어 AI 초안을 넣지 않았습니다. 다시 눌러 주세요.',
+  krsStale: 'KR 내용이 바뀌어 AI 추출 결과를 넣지 않았습니다. 다시 눌러 주세요.',
   objectiveFailed: 'Objective 작성에 실패했습니다. 잠시 후 다시 시도해주세요.',
   saveFailed: '저장에 실패했습니다. 잠시 후 다시 시도해주세요.',
   visionFailed: '비전 이미지 생성에 실패했습니다. 잠시 후 다시 시도해주세요.',
@@ -212,6 +214,10 @@ const ALIGNMENT_STEP = { key: 'alignment', label: 'stepAlignment', desc: 'stepAl
 
 let seq = 0;
 const nextId = () => { seq += 1; return `wz-${seq}`; };
+
+/** 기다리는 동안 내용을 쓴 KR 인가 — 빈 줄을 더하거나 담당만 바꾼 것은 세지 않는다(pivit-work PW-4443). */
+const typedKr = (now, before) =>
+  !!now.title.trim() && ['title', 'target', 'current', 'unit'].some((f) => String(now[f] ?? '') !== String(before?.[f] ?? ''));
 
 /** 기다린 뒤에 «지금» 값을 읽는다 — 그 사이 다시 그려져도 같은 함수로 마지막 값을 준다. */
 function useLatestGetter(value) {
@@ -368,7 +374,7 @@ export default function OkrSetupWizardModal({
       // KR 은 확정 Objective 를 재는 것이다 — 구술과 함께 싣는다(§6 · PW-734).
       const res = await onExtractKrs?.(scope, narrative, objective.trim(), targetId);
       const { krs: krsNow } = typedNow();
-      if (krsNow.length > 0 && krsNow !== atClick) return;
+      if (krsNow.some((k) => typedKr(k, atClick.find((o) => o.id === k.id)))) { setError(L.krsStale); return; }
       const list = (res?.keyResults ?? []).map((k) => ({
         id: nextId(), title: k.title, type: k.type ?? 'number',
         target: k.targetValue ?? 0, current: 0, unit: k.unit ?? '', ownerId: selfId,
@@ -399,7 +405,7 @@ export default function OkrSetupWizardModal({
       // 이 시점엔 KR 이 없다 — 재료는 구술뿐이다(§6 · PW-734).
       const res = await onDeriveObjective?.(scope, narrative, targetId);
       const { objective: objectiveNow } = typedNow();
-      if (objectiveNow.trim() && objectiveNow !== atClick) return;
+      if (objectiveNow.trim() && objectiveNow !== atClick) { setError(L.objectiveStale); return; }
       setAiObjectiveRevision((n) => n + 1);
       setAiObjective(res?.objective?.title || null);
       changeObjective(res?.objective?.title ?? '');
