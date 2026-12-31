@@ -24,7 +24,8 @@ import { OkrLabelsContext, makeOkrLabels } from './okr-labels.jsx';
  * 전략 캔버스는 [편집]으로 초록 테두리 입력 모드 전환, [저장]으로 반영.
  * Company OKR 서브탭은 공용 OkrBoard, 히스토리는 개인 OKR 과 동일 구조.
  *
- * onSave(rows): [저장] 시 서버 반영. 주지 않으면 로컬 표시만 바뀐다(데모).
+ * onSave(rows, changedIds): [저장] 시 서버 반영. 주지 않으면 로컬 표시만 바뀐다(데모).
+ *   changedIds 는 이 화면에서 바꾼 행 id — 소비자는 그 칸만 보낸다. rows 를 다 보내면 그 사이 다른 사람이 저장한 칸이 옛 글로 돌아간다(PW-4275).
  *   반환 Promise 가 reject 하면 편집 모드를 유지하고 인라인 에러를 띄운다 —
  *   작성 중 내용을 삼키지 않는다.
  * onAiAutocomplete(rowId?, draftRows?): '전략 전체 AI 자동완성'. 행 id → 텍스트 맵을 반환하면
@@ -55,6 +56,10 @@ import { OkrLabelsContext, makeOkrLabels } from './okr-labels.jsx';
  * 떠날 때 (선택 · §2I.5 F1 — PW-4258): 화면을 옮기는 것은 소비자라, 묻는 창만 여기서 그린다.
  *  - onDirtyChange(dirty) — 저장하지 않은 글이 생기거나 없어질 때. 편집 중에 AI 가 도는 동안도 true(받을 글을 잃는다).
  *  - leaveRef — ref. `leaveRef.current.ask()` 가 [저장] [버리기] [머무르기] 를 묻고 떠나도 되면 true 로 끝나는 Promise 를 준다.
+ * 다른 사람이 저장한 글 (선택 · PW-4275):
+ *  - onReload() — 저장된 최신 행을 다시 받아 돌려주는 Promise. 편집을 열 때와 읽기 모드 AI 를 부르기 전에 부른다. 소비자는 받은 행을 rows 로도 내려준다.
+ *      편집 중에 rows 가 바뀌면 손대지 않은 칸만 새 글로 바뀐다.
+ *  - 읽기 모드에서 글이 있는 행의 [AI]는 바로 저장되므로, 행 안에서 [바꾸기] [취소]를 먼저 묻는다(okr-policy §2I.3 «이미 쓴 구술이 있을 때»와 같은 줄).
  * historyEmptyLabel: 히스토리 0건 문구. 앱이 ko/en 을 넘긴다.
  * toolbarAside: 서브탭 아래 도구 줄 오른쪽 끝에 놓는 것 — 전사 OKR 을 쓸 수 있는지(「작성 가능」·「읽기 전용」).
  *   기획 시안 전사 화면의 «권한 배지 줄» 자리다. 권한은 서브탭과 상관없이 전사 탭 전체라, 도구 줄이 없는
@@ -69,7 +74,7 @@ import { OkrLabelsContext, makeOkrLabels } from './okr-labels.jsx';
  *   화면이 바뀌는** 가짜 성공을 본다(PW-106 에서 실제로 그랬다). 새로고침하면
  *   되돌아간다. 데모 모드와 권한은 별개 축이라 prop 을 나눈다.
  */
-export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, history, icons, baseUrl = '', onKrUpdate, onSubmitFeedback, onViewAllFeedback, onWriteFeedback, onSave, onAiAutocomplete, canEdit = true, view = 'company', onRefreshInsights, onInsightAction, onCloseInsights, showInsights = true, onToggleInitiative, canEditInitiative = false , focusKrId = null, focusObjectiveId = null, historyEmptyLabel, toolbarAside = null, labels, checkPrerequisites = true, onAiError, aiNotice = null, onAiClick, setup = false, setupSourceCount = null, onSetupExit, onDirtyChange, leaveRef }) {
+export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, history, icons, baseUrl = '', onKrUpdate, onSubmitFeedback, onViewAllFeedback, onWriteFeedback, onSave, onAiAutocomplete, canEdit = true, view = 'company', onRefreshInsights, onInsightAction, onCloseInsights, showInsights = true, onToggleInitiative, canEditInitiative = false , focusKrId = null, focusObjectiveId = null, historyEmptyLabel, toolbarAside = null, labels, checkPrerequisites = true, onAiError, aiNotice = null, onAiClick, setup = false, setupSourceCount = null, onSetupExit, onDirtyChange, leaveRef, onReload }) {
   // 화면 문구 — 소비자가 번역을 넘긴다(PW-2415). 안 넘기면 종전 한국어.
   const L = useMemo(() => makeOkrLabels(labels), [labels]);
   const isCanvas = view === 'canvas';
@@ -126,6 +131,33 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
       content: Array.isArray(row.content) ? (values[i] ?? '').split('\n').filter(Boolean) : (values[i] ?? ''),
     }));
 
+  /** 바꾼 행 id — 저장된 글과 다른 칸만. */
+  const changedIds = (list, values) => {
+    const saved = toDraft(list);
+    return list.filter((row, i) => (values[i] ?? '') !== (saved[i] ?? '')).map((row) => row.id);
+  };
+  // 편집 중에 저장된 글이 새로 오면(다른 사람이 저장함) 손대지 않은 칸만 새 글로 바꾼다 (PW-4275).
+  const [seenRows, setSeenRows] = useState(rows);
+  if (rows !== seenRows) {
+    setSeenRows(rows);
+    if (editing && draft) {
+      const touched = new Set(changedIds(seenRows, draft));
+      const latest = toDraft(rows);
+      setDraft(rows.map((row, i) => (touched.has(row.id) ? draft[i] : latest[i])));
+    }
+  }
+  const reloadCb = useRef(onReload);
+  useEffect(() => {
+    reloadCb.current = onReload;
+  });
+  // 편집을 열면 최신 글을 다시 받는다. 못 받아도 바꾼 칸만 저장하므로 남의 글을 덮지 않는다 (PW-4275).
+  useEffect(() => {
+    if (editing) reloadCb.current?.().catch(() => {});
+  }, [editing]);
+  // 읽기 모드 [AI]가 덮어도 되는지 묻는 행 — { rowId, text }. text 는 물을 때 보이던 글 (PW-4275).
+  const [askReplace, setAskReplace] = useState(null);
+  if (askReplace && (editing || !canEdit)) setAskReplace(null);
+
   const startEdit = () => {
     setDraft(toDraft(rows));
     setError(null);
@@ -171,7 +203,7 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
     setSaving(true);
     setError(null);
     try {
-      await onSave(next);
+      await onSave(next, changedIds(rows, draft));
       setEditing(false);
       return true;
     } catch (err) {
@@ -261,23 +293,31 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
   };
 
   const askAiClick = useAiClickGate(onAiClick);
-  const runAi = async (rowId) => {
+  // agreedText — [바꾸기]를 누른 사람이 보고 있던 글. 그 글이 그대로일 때만 묻지 않고 덮는다.
+  // heldText — AI 가 도는 사이 다른 사람이 그 칸을 저장해 다시 물을 때, 이미 받은 AI 글. [바꾸기]면 AI 를 또 부르지 않고 이 글을 쓴다.
+  const runAi = async (rowId, { agreedText = '', heldText = null } = {}) => {
     if (!onAiAutocomplete) return;
+    setAskReplace(null);
+    const textToAsk = (list) => {
+      if (!rowId || editingRef.current) return null;
+      const text = toDraft(list)[list.findIndex((row) => row.id === rowId)] ?? '';
+      return text.trim() && text !== agreedText ? text : null;
+    };
     // 소비자가 누름을 안내로 대신하면(한도 소진을 이미 앎) 판정·기다리는 표시·AI 호출 없이 끝낸다 — 빨간 줄도 걷는다(PW-3343).
     const asked = aiRun.current;
-    if (askAiClick && (await askAiClick(rowId ?? null))) {
+    if (heldText == null && askAiClick && (await askAiClick(rowId ?? null))) {
       setError(null);
       return;
     }
     if (aiRun.current !== asked) return;
     // checkPrerequisites 가 false 면 소비자(서버)가 판정한다 — «먼저 입력»은 여기서 건너뛴다(PW-3343).
-    if (checkPrerequisites && rowId) {
+    if (heldText == null && checkPrerequisites && rowId) {
       const missing = missingPrerequisites(rowId);
       if (missing.length > 0) {
         setError({ rowId, message: L('strategy.missingFirst', { fields: missing.join(', ') }) });
         return;
       }
-    } else if (checkPrerequisites) {
+    } else if (heldText == null && checkPrerequisites) {
       // 전체 자동완성은 Mission·Vision 중 하나는 있어야 한다 — 캔버스 위 빨간 줄로(기획 okr-app.jsx aiGenerateAll · TC-OKR-003A 2 · PW-3055).
       const current = editing ? draft : toDraft(rows);
       const has = (id) => (current[rows.findIndex((row) => row.id === id)] ?? '').trim();
@@ -288,13 +328,29 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
     }
     aiRun.current += 1;
     const run = aiRun.current;
+    const knownText = textToAsk(rows);
+    if (knownText) {
+      setError(null);
+      setAskReplace({ rowId, text: knownText, heldText });
+      return;
+    }
     setAiLoading(rowId ?? true);
     setError(null);
     try {
-      // 편집 중이면 입력 중인 글(저장 전)을 같이 넘긴다 — 선행 칸 판정과 생성이 같은 글을 본다.
-      const byId = await onAiAutocomplete(rowId, editing ? fromDraft(rows, draft) : undefined);
+      // 읽기 모드의 AI 는 바로 저장한다 — 열어 둔 사이 다른 사람이 채운 칸을 빈 칸으로 보고 덮지 않게 최신 글로 다시 가른다 (PW-4275).
+      const current = (!editing && (await onReload?.())) || rows;
       if (aiRun.current !== run) return;
-      const base = editing ? draft : toDraft(rows);
+      const freshText = textToAsk(current);
+      if (freshText) {
+        setAskReplace({ rowId, text: freshText, heldText });
+        return;
+      }
+      // 편집 중이면 입력 중인 글(저장 전)을 같이 넘긴다 — 선행 칸 판정과 생성이 같은 글을 본다.
+      const byId = heldText != null
+        ? { [rowId]: heldText }
+        : await onAiAutocomplete(rowId, editing ? fromDraft(rows, draft) : undefined);
+      if (aiRun.current !== run) return;
+      const base = editing ? draft : toDraft(current);
       const fill = (now) =>
         rows.map((row, i) => {
           if ((now[i] ?? '') !== (base[i] ?? '')) return now[i];
@@ -325,14 +381,29 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
       }
       // 읽기 모드에서 눌렀으면 바로 반영한다(기획 okr-app.jsx aiGenerateField·aiGenerateAll «onChange» · TC-OKR-003A 4 · PW-3055).
       // 지난 편집([취소]한 글)이 draft 에 남아 있어도 보지 않는다. 저장이 실패하면 받은 글을 편집 모드에 둬 잃지 않는다.
-      const next = fill(base);
+      let next = fill(base);
       if (!onSave) {
-        setDemoRows(fromDraft(rows, next));
+        setDemoRows(fromDraft(current, next));
         return;
       }
+      // AI 가 도는 사이 다른 사람이 쓴 칸은 덮지 않는다 — 전체 자동완성은 «빈 칸만»이라 그 글을 두고, 행별 [AI]는 다시 묻는다.
+      // 최신 글을 못 받으면 저장하지 않고 AI 실패로 끝낸다 — 모르는 채 저장하면 남의 글을 덮는다 (PW-4275).
+      const latest = (await onReload?.()) || current;
+      if (aiRun.current !== run) return;
+      if (editingRef.current) {
+        landInDraft(true);
+        return;
+      }
+      const saved = toDraft(latest);
+      const target = latest.findIndex((row) => row.id === rowId);
+      if (rowId && saved[target].trim() && saved[target] !== base[target]) {
+        setAskReplace({ rowId, text: saved[target], heldText: byId?.[rowId] });
+        return;
+      }
+      next = next.map((text, i) => (i === target || saved[i] === base[i] ? text : saved[i]));
       setSaving(true);
       try {
-        await onSave(fromDraft(rows, next));
+        await onSave(fromDraft(latest, next), changedIds(latest, next));
         // 저장되는 사이 편집을 열었으면 옛 글로 열려 있다 — 방금 저장된 글로 맞춘다(그대로 저장하면 AI 글이 지워진다).
         if (editingRef.current) landInDraft(false);
       } catch (err) {
@@ -350,6 +421,8 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
       }
     } catch (err) {
       if (aiRun.current !== run) return;
+      // 받아 둔 AI 글을 쓰려다 최신 글을 못 받았다 — 글을 버리지 않고 묻는 줄을 되살린다 (PW-4275).
+      if (heldText != null) setAskReplace({ rowId, text: agreedText, heldText });
       // 실패는 이 화면에만 보인다 — 떠나려고 묻던 중이면 머물러 보게 한다.
       answerLeave(false);
       // 앱이 이미 알린 실패(이용 정지 등 · `notified`)도 겹치지 않는다(PW-2907).
@@ -511,6 +584,16 @@ export default function OkrStrategyCanvas({ rows: initialRows, companyBoard, his
                     <p className="okr-s-text">{row.content}</p>
                   )}
                   {error?.rowId === row.id && errorBanner}
+                  {askReplace?.rowId === row.id && (
+                    // 마법사 구술 칸의 바꾸기 줄(okr-wz-narrative-replace)과 같은 상자 · 글씨 · 버튼 짝 (PW-4275)
+                    <div className="okr-wz-vision-card okr-wz-ctx-notice okr-s-replace" role="group" data-testid={`okr-s-replace-${row.id}`}>
+                      <p className="okr-wz-narrative-replace-text">{L('strategy.replaceAsk', { row: row.label })}</p>
+                      <div className="okr-wz-narrative-replace-actions">
+                        <Button type="button" className="okr-btn is-brand is-sm" onClick={() => runAi(row.id, { agreedText: askReplace.text, heldText: askReplace.heldText })}>{L('strategy.replace')}</Button>
+                        <Button type="button" className="okr-btn is-outline is-sm" onClick={() => setAskReplace(null)}>{L('strategy.cancel')}</Button>
+                      </div>
+                    </div>
+                  )}
                 </div>
                 {canEdit && (
                   <button

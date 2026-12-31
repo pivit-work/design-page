@@ -60,6 +60,8 @@ export const OKR_LABELS = {
   'strategy.rowAi': '{{row}} AI 자동완성',
   'strategy.rowAiShort': 'AI',
   'strategy.rowAiRunning': '생성 중…',
+  'strategy.replaceAsk': '지금 쓴 {{row}} 글을 AI 초안으로 바꿉니다',
+  'strategy.replace': '바꾸기',
   'strategy.placeholder': '준비 중인 화면입니다',
   'strategy.close': '닫기',
   'strategy.saveFailed': '전략 캔버스 저장에 실패했습니다. 잠시 후 다시 시도해주세요.',

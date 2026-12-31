@@ -473,6 +473,8 @@ body:has(.okr-tab-header .okr-toolbar-left, .okr-tab-header.is-actions-below) :i
 /* 닫기(×) — 공용 토스트의 닫기 버튼(app-overlays.css .pw-toast__close)과 같은 모양 (PW-1505) */
 .okr-s-error-close { display: inline-flex; padding: 0; border: none; background: none; color: inherit; cursor: pointer; }
 .okr-s-content > .okr-s-error { margin-top: 6px; }
+/* 읽기 모드 [AI]가 적힌 글을 덮기 전에 묻는 줄(pivit-work PW-4275) — 상자 · 글씨는 마법사 구술 바꾸기 줄 그대로, 여기는 글과의 사이만. */
+.okr-s-replace { margin-top: var(--spacing-md); }
 .okr-s-toolbar-right { display: flex; gap: 8px; }
 .okr-s-ai-btn { padding: 6px 14px; background: var(--ai-solid); border: none; border-radius: 8px; font-family: inherit; font-size: 13px; font-weight: 600; line-height: 20px; color: var(--text-primary-on-brand); cursor: pointer; }
 .okr-s-edit-btn { padding: 6px 14px; background: var(--alpha-black-3); border: none; border-radius: 8px; font-family: inherit; font-size: 13px; font-weight: 600; line-height: 20px; color: var(--text-secondary); cursor: pointer; }
