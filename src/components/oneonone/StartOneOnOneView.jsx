@@ -108,6 +108,7 @@ const DEFAULT_START_LABELS = {
   failHint: '직접 입력해도 됩니다. AI 없이 저장·제출할 수 있습니다.',
   failQuotaTooltip: 'AI 사용 한도가 복구되면 다시 시도할 수 있습니다',
   retry: '다시 시도',
+  retryLeft: '다시 시도 ({{count}}회 남음)',
   aiWarn: 'AI 초안: 반드시 검토 후 확정해주세요. 미확정 내용은 1on1 완료 후 피드백에 반영되지 않습니다.',
   emptyHint: '아직 수집된 데이터가 없습니다.',
   capExpertise: '업무 전문성',
@@ -203,6 +204,7 @@ const AI_FAIL_DEFAULT_REASON = 'model_error';
  *
  * 박스의 구조·색은 사유와 무관하게 같다. 달라지는 것은 본문 문구와 버튼 활성뿐.
  */
+const AI_MAX_RETRY = 3;
 function AiFailBox({ targetKey, failure, onRetry, busy, labels: L = DEFAULT_START_LABELS }) {
   const reason = AI_FAIL_MESSAGE_KEYS[failure?.reason]
     ? failure.reason
@@ -213,6 +215,7 @@ function AiFailBox({ targetKey, failure, onRetry, busy, labels: L = DEFAULT_STAR
   // 한도 초과는 재시도 카운트를 쓰지 않으므로 소진 문구로 넘어가지 않는다.
   const exhausted = !quota && !rejected && (failure?.retryLeft ?? 0) <= 0;
   const disabled = quota || rejected || exhausted || busy;
+  const retried = !quota && !rejected && !exhausted && failure?.retryLeft < AI_MAX_RETRY;
   const message = rejected
     ? failure.message
     : exhausted ? L.failExhausted : L[AI_FAIL_MESSAGE_KEYS[reason]];
@@ -235,10 +238,10 @@ function AiFailBox({ targetKey, failure, onRetry, busy, labels: L = DEFAULT_STAR
             onClick={() => onRetry?.(targetKey)}
             disabled={disabled}
           >
-            {L.retry}
+            {retried ? fill(L.retryLeft, { count: failure.retryLeft }) : L.retry}
           </button>
         </Tooltip>
-        <span className="ono-start-failbox-hint">{L.failHint}</span>
+        {!exhausted && <span className="ono-start-failbox-hint">{L.failHint}</span>}
       </div>
     </div>
   );
