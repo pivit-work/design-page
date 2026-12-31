@@ -80,6 +80,7 @@ import EvalDashLeaderTab from './EvalDashLeaderTab.jsx';
 import EvalDashCalibTab from './EvalDashCalibTab.jsx';
 import EvalDashRevieweeTab from './EvalDashRevieweeTab.jsx';
 import EvalDashExecTab from './EvalDashExecTab.jsx';
+import EvalCompetencyGapList from './EvalCompetencyGapList.jsx';
 import FilteredEmpty from '../shared/FilteredEmpty.jsx';
 import { recordDay, sentenceDay, rangeMark, spanText } from '../shared/displayDay.js';
 
@@ -747,6 +748,16 @@ const DEFAULT_LABELS = {
   j1CompLabel: '역량 평균',
   j1WorkLabel: '업적 평균',
   j1RatioNote: '역량/업적 평균 점수는 하향평가(매니저) 답변 기준입니다.',
+  j1GapExcellent: '역량 탁월 {n}명',
+  j1GapLacking: '역량 미흡 {n}명',
+  j1GapInfo: '역량 평균이 업적 평균보다 {p}%p 이상 높으면 탁월, {p}%p 이상 낮으면 미흡입니다. 점수는 척도 만점 대비 비율로 바꿔 비교합니다.',
+  j1GapEmpty: '해당하는 사람이 없습니다.',
+  j1GapColName: '이름',
+  j1GapColComp: '역량',
+  j1GapColWork: '업적',
+  j1GapColDiff: '차이',
+  j1GapPct: '{n}%',
+  j1GapPoints: '{n}%p',
   j1DeptTitle: '부서별 상세',
   j1ColComp: '역량 평균',
   j1ColWork: '업적 평균',
@@ -4779,11 +4790,23 @@ export default function EvalCycleSummaryCanvas({
   // 고른 탭이 아직 안 열린 단계면 열린 첫 탭을 보인다 — 하나도 안 열렸으면 아무 탭도 그리지 않는다.
   const shownTab = workspaceOnly || tabOpen(tab) ? tab : (tabs.find((t) => tabOpen(t.key))?.key ?? null);
 
+  const hasCompetencyGap = execSummary?.hasCompetencyItems !== false && execSummary?.competencyGapPoints != null;
+  const competencyGapList = hasCompetencyGap && (
+    <EvalCompetencyGapList
+      L={L}
+      people={integrated}
+      points={execSummary.competencyGapPoints}
+      pending={peopleState && (
+        <SummaryListPending L={L} state={peopleState} onRetry={onNeedPeople} testId="evs-j1-gap" />
+      )}
+    />
+  );
   const peoplePending = peopleState ? (
     <SummaryListPending L={L} state={peopleState} onRetry={onNeedPeople} testId="evs-people" />
   ) : null;
   const needsPeople =
     shownTab === 'integrated' ||
+    (shownTab === 'exec' && hasCompetencyGap && (!!headCard || execSection === 'j1')) ||
     (shownTab === 'exec' && (!!headCard || execSection === 'j3') && nineBox?.assessedCount > 0 && nineBox.viewableCount !== 0) ||
     showNineBox ||
     (showCreate && (!committeeManage || hrEdit));
@@ -6159,6 +6182,7 @@ export default function EvalCycleSummaryCanvas({
             }))}
             companyExcellentPct={excellentPct}
             summary={execSummary}
+            competencyGapList={competencyGapList}
             depts={deptStats}
             patterns={leaderPatterns}
             calibrationEnabled={calibrationEnabled}
@@ -6248,6 +6272,7 @@ export default function EvalCycleSummaryCanvas({
                       </div>
                     ))}
                     <p className="evs-dist-guide-cap evs-j1-ratio-note">{L.j1RatioNote}</p>
+                    {competencyGapList}
                   </section>
                 </div>
 

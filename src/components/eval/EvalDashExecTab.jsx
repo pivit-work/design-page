@@ -26,6 +26,7 @@ import FilteredEmpty from '../shared/FilteredEmpty.jsx';
  * @param {Array}    props.grades        [{ gradeKey, label, count, pct, guidelinePct|null }] — 전사 등급 분포
  * @param {number}   [props.companyExcellentPct] J2 관대화 경고 줄의 «전사 평균»
  * @param {object}   [props.summary]     execSummary { hasCompetencyItems, competencyAvg, competencyScaleMax, workAchievementAvg, workAchievementScaleMax }
+ * @param {ReactNode} [props.competencyGapList] «역량 탁월 · 미흡» 버튼과 명단(pivit-work PW-1749) — 막대 아래
  * @param {Array}    props.depts         deptStats
  * @param {Array}    props.patterns      leaderPatterns
  * @param {boolean}  [props.calibrationEnabled]
@@ -56,6 +57,7 @@ export default function EvalDashExecTab({
   grades,
   companyExcellentPct,
   summary,
+  competencyGapList = null,
   depts,
   patterns,
   calibrationEnabled = true,
@@ -361,6 +363,7 @@ export default function EvalDashExecTab({
                   {gap > 0 ? L.dashGapLow : L.dashGapHigh} <strong>{Math.abs(gap).toFixed(1)}{L.dashPointWord}</strong>. {L.dashGapTail}
                 </p>
               )}
+              {competencyGapList}
             </div>
           </div>
           <div data-testid="evs-j1-ai">
