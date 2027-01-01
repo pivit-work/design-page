@@ -17,7 +17,7 @@
 }
 .evnav-shell .evc-root.evfb-root {
   padding-top: var(--spacing-xl);
-  padding-right: 32px;
+  padding-right: calc(var(--spacing-4xl) - var(--scrollbar-room));
 }
 .evfb-root > * {
   flex-shrink: 0;

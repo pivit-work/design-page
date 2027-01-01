@@ -96,9 +96,10 @@
   gap: 16px;
   margin: 18px 0 12px 0;
   padding: 6px 28px 0 0; /* 왼쪽 거터 0 — 전 화면 공통 */
+  padding-right: calc(var(--spacing-3xl) + var(--spacing-xs) - var(--scrollbar-room));
   min-height: 0;
   flex: 1;
-  overflow-y: auto;
+  overflow-y: auto; scrollbar-gutter: stable;
 }
 
 /* 멤버 아바타 행 (매니저 뷰) — 64px 원형 + 이름 */

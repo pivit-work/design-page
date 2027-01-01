@@ -1293,19 +1293,6 @@
   cursor: grabbing;
 }
 
-.tl-right-scroll::-webkit-scrollbar {
-  height: 10px;
-  width: 10px;
-}
-.tl-right-scroll::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.15);
-  border-radius: 9999px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
-}
-.tl-right-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
 
 .tl-right-inner {
   position: relative;
@@ -4584,9 +4571,6 @@
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-}
-.tl-weekly-card::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.3);
 }
 
 /* 660px 중앙 컬럼 — 자식 섹션들이 각자 padding/border 를 가짐 */

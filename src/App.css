@@ -111,22 +111,11 @@
   bottom: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  /* 막대 자리를 늘 비워 둔다 — 탭마다 내용 길이가 달라 막대가 생겼다 없어져도 오른쪽에 붙은 단추 · 탭 글자가 움직이지 않는다(pivit-work PW-4174). */
+  scrollbar-gutter: stable;
   padding-top: 0;
 }
 
-.content-area::-webkit-scrollbar { width: 12px; }
-.content-area::-webkit-scrollbar-track { background: transparent; }
-.content-area::-webkit-scrollbar-thumb {
-  background: var(--border-primary);
-  border-radius: 6px;
-  border: 3px solid transparent;
-  background-clip: padding-box;
-}
-.content-area::-webkit-scrollbar-thumb:hover {
-  background: var(--text-tertiary);
-  border: 3px solid transparent;
-  background-clip: padding-box;
-}
 
 .content-canvas { padding: 0 0 60px 0; }
 

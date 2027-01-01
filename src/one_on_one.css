@@ -360,10 +360,11 @@
   left: 0;
   right: 0;
   bottom: 0;
-  overflow-y: auto;
+  overflow-y: auto; scrollbar-gutter: stable;
   overflow-x: hidden;
   /* 왼쪽 끝 240 · 오른쪽 32 — 2026-10-25 전 화면 공통 간격(머리 줄 「홈」과 같은 x). */
   padding: 0 32px 60px 240px;
+  padding-right: calc(var(--spacing-4xl) - var(--scrollbar-room));
   background: var(--bg-primary);
 }
 

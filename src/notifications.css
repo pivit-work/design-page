@@ -101,9 +101,12 @@
   gap: 16px;
   margin: 18px 0 12px 6px;
   padding: 6px 28px 0 6px;
+  padding-right: calc(var(--spacing-3xl) + var(--spacing-xs) - var(--scrollbar-room));
   min-height: 0;
   flex: 1;
   overflow-y: auto;
+  /* «전체 · 안 읽음»을 바꿔 막대가 생겼다 없어져도 단추 자리가 그대로 — App.css .content-area 와 같다. */
+  scrollbar-gutter: stable;
 }
 .ncc-filter-row {
   display: flex;

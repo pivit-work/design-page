@@ -10,10 +10,10 @@
   flex-direction: column;
   gap: 20px;
   margin: 16px 0 12px 0;
-  padding-right: 28px;
+  padding-right: calc(var(--spacing-3xl) + var(--spacing-xs) - var(--scrollbar-room));
   min-height: 0;
   flex: 1;
-  overflow-y: auto;
+  overflow-y: auto; scrollbar-gutter: stable;
 }
 
 /* AI 안내 배너 — utility-purple-100 배경, 보라 톤 텍스트 */

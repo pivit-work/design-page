@@ -16,10 +16,6 @@
   z-index: 1001;
   overflow-y: auto;
 }
-.profile-card-wrap::-webkit-scrollbar { width: 6px; }
-.profile-card-wrap::-webkit-scrollbar-track { background: var(--alpha-black-40); }
-.profile-card-wrap::-webkit-scrollbar-thumb { background: var(--border-primary); border-radius: 3px; }
-.profile-card-wrap::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
 
 @keyframes profileCardIn {
   from { opacity: 0; transform: translateY(16px); }
@@ -275,6 +271,8 @@
   align-items: flex-start;
   justify-content: center;
   gap: var(--spacing-3xl);
+  /* 왼쪽 칸에 막대(8)가 생기면 «9 → 6» 업무시간이 두 줄로 꺾여, 막대 몫을 양옆 4씩 되찾는다. 가운데 정렬이라 막대가 없을 때 자리는 그대로(pivit-work PW-4174). */
+  margin: 0 calc(var(--spacing-xs) * -1);
 }
 .profile-stat {
   display: flex;
@@ -384,6 +382,7 @@
   max-height: 100%;
   box-sizing: border-box;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   display: flex;
   flex-direction: column;
   gap: var(--spacing-4xl);

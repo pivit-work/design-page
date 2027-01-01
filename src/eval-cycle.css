@@ -61,11 +61,11 @@ body:has(.evnav-shell) .tl-modal-overlay {
   left: 240px;
   right: 0;
   bottom: 0;
-  overflow-y: auto;
+  overflow-y: auto; scrollbar-gutter: stable;
   /* 아래 여백은 이름으로 둔다 — 떠 있는 제출 줄(.evm-submit-bar)이 이 값만큼 내려 앉아야
      한다 (PW-843). */
   --evc-root-pad-bottom: 60px;
-  padding: 0 var(--spacing-3xl) var(--evc-root-pad-bottom);
+  padding: 0 calc(var(--spacing-3xl) - var(--scrollbar-room)) var(--evc-root-pad-bottom) var(--spacing-3xl);
   box-sizing: border-box;
   background: var(--bg-primary);
   font-family: var(--font-family-body);
@@ -13317,7 +13317,7 @@ button.evm-ai-source {
   /* 2026-12-09 평가 메뉴 전체 점검 — 오른쪽 끝을 탭 줄 · 오른쪽 위 버튼(32)과 같은 선에 맞춘다.
      새 시안 화면(내 평가 홈 · 팀 평가 현황 · 사이클 목록 …)은 이미 32 였고, 옛 화면만 68 이라
      같은 메뉴 안에서 카드 오른쪽 끝이 36px 씩 들쭉날쭉했다. */
-  padding-right: 32px;
+  padding-right: calc(var(--spacing-4xl) - var(--scrollbar-room));
 }
 /* 내리면 스크롤 칸의 위 여백(24)도 함께 올라가, 본문 줄이 탭 줄 바로 밑에서 반쯤 잘린 채 걸쳐 보였다
    (PW-2804 — 성과평가 대시보드 «조회 기간» 줄 · 사이클 목록 «평가 사이클 N개» 줄). 탭 줄에 그 여백만큼
@@ -18694,7 +18694,7 @@ button.evm-ai-source {
 /* 동료 리뷰어 지정 — layout="table" (원본 design-agent screens/eval/peer-nominate.html · 2026-12-09)
    머리 한 줄(← · 제목 · 부제 · 오른쪽 탭) → 카드 없는 안내 두 줄 → 판 하나(머리 · 선택 결과 줄 · 표) */
 .evnav-shell .evc-root.evpn-t {
-  padding-right: 32px;
+  padding-right: calc(var(--spacing-4xl) - var(--scrollbar-room));
 }
 .evpn-t {
   display: flex;
@@ -21796,7 +21796,7 @@ button.evm-ai-source {
 }
 .evnav-shell .evc-root.evmh-root {
   padding-top: var(--spacing-xl);
-  padding-right: 32px;
+  padding-right: calc(var(--spacing-4xl) - var(--scrollbar-room));
 }
 .evmh-banner {
   display: flex;
@@ -22226,7 +22226,7 @@ button.evmh-step:hover .evmh-step-action {
 }
 .evnav-shell .evc-root.evm-sheet-root {
   padding-top: var(--spacing-xl);
-  padding-right: 32px;
+  padding-right: calc(var(--spacing-4xl) - var(--scrollbar-room));
 }
 .evm-sheet-root > .evm-sheet {
   flex: 1 0 auto;
@@ -22353,7 +22353,7 @@ button.evmh-step:hover .evmh-step-action {
    머리 판 → [왼쪽 문항지 | 오른쪽 320 칸(내가 주는 동료 리뷰 · 작성 진행)]. 판 = bg-quaternary r16 · 판 사이 10
    ════════════════════════════════════════════════════════════ */
 .evnav-shell .evc-root.evm-page {
-  padding-right: 32px;
+  padding-right: calc(var(--spacing-4xl) - var(--scrollbar-room));
 }
 .evm-page {
   display: flex;
@@ -23098,7 +23098,7 @@ button.evmh-step:hover .evmh-step-action {
 }
 .evnav-shell .evc-root.evr-sheet-root {
   padding-top: var(--spacing-xl);
-  padding-right: 32px;
+  padding-right: calc(var(--spacing-4xl) - var(--scrollbar-room));
 }
 .evr-sheet-root > .evr-sheet {
   flex: 1 0 auto;
@@ -23296,7 +23296,7 @@ button.evmh-step:hover .evmh-step-action {
    ════════════════════════════════════════════════════════════ */
 /* 위 여백은 셸 기본(24 — 탭 줄 아래 바탕 띠와 같은 값)을 그대로 둔다. 16 이면 첫 줄(보는 사람 줄)이 띠에 8px 가려졌다 */
 .evnav-shell .evc-root.evts-root {
-  padding-right: 32px;
+  padding-right: calc(var(--spacing-4xl) - var(--scrollbar-room));
 }
 .evts-persona {
   display: flex;
@@ -23983,7 +23983,7 @@ button.evmh-step:hover .evmh-step-action {
    .status · .notice · .dl 수치를 옮겼다. 패널 하나를 세로선으로: 왼쪽 팀원 표, 오른쪽 고른 사람의 리포트. 접두어 etr- */
 /* 위 여백은 셸 기본(24)을 둔다 — 16 이면 보는 사람 줄이 탭 줄 아래 바탕 띠(.evnav-nav::after · 24)에 반쯤 가렸다 */
 .evnav-shell .evc-root.etr-root {
-  padding-right: 32px;
+  padding-right: calc(var(--spacing-4xl) - var(--scrollbar-room));
 }
 .etr-panel {
   display: flex;
@@ -24421,7 +24421,7 @@ button.evmh-step:hover .evmh-step-action {
    위원회 화면 고유는 evtcm-, 리포트 고유는 evtcal-. 수치는 키트 components.css 그대로. */
 .evnav-shell .evc-root.evtcx-root {
   padding-top: var(--spacing-xl);
-  padding-right: 32px;
+  padding-right: calc(var(--spacing-4xl) - var(--scrollbar-room));
 }
 .evtcx-root {
   display: flex;

@@ -175,6 +175,8 @@
   border-radius: 0;
   /* 안쪽 16/24 · 띠 모서리 16 — .manager-kpi-card(stesslee 2026-05-09) 값. */
   padding: var(--spacing-xl) var(--spacing-3xl);
+  /* 오른쪽만 16 — 1280 에서 본문 막대가 8 자리를 쓰면 «5월 31일까지 쓸 수 있습니다 · D-150»이 꺾인다. 글은 왼쪽 정렬이라 보이는 자리는 그대로(pivit-work PW-4174). */
+  padding-right: var(--spacing-xl);
 }
 
 .leave-tiles.is-band > .leave-tile + .leave-tile {

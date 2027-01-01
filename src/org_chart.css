@@ -396,10 +396,6 @@
   overflow-y: auto;
 }
 
-.modal-scroll-wrap::-webkit-scrollbar { width: 6px; }
-.modal-scroll-wrap::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.3); }
-.modal-scroll-wrap::-webkit-scrollbar-thumb { background: var(--border-primary); border-radius: 3px; }
-.modal-scroll-wrap::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
 
 /* 담당 프로젝트 줄 모양 — 프로필 창이 쓰던 값. «근무시간 조정» 내역 줄(WorkHoursAdjustPanel)이 아직 이 이름을 쓴다. */
 .modal-project-list {
@@ -589,14 +585,14 @@
 /* 조직도 탭 본문 — 스크롤 칸 하나(.org-tree-page)에 머리 · 끌기 안내 · 보기를 둔다. 좌표는 종전 고정 자리와 같고(왼쪽 240 만 칸이 맡는다),
    화면이 낮거나 앱 위 공지 띠가 길어 보기가 최소 높이를 못 채우면 이 칸이 스크롤된다(§5.1 «높이» — 고정 자리는 스크롤되지 않아 잘렸다).
    앱의 위 공지 띠는 칸의 윗변을 내린다(앱 serviceAnnouncementBanner.css). 100% = 칸 높이(화면 − 띠) */
-.org-tree-page { position: fixed; top: 0; left: 240px; right: 0; bottom: 0; overflow-x: hidden; overflow-y: auto; overflow-anchor: none; }
+.org-tree-page { position: fixed; top: 0; left: 240px; right: 0; bottom: 0; overflow-x: hidden; overflow-y: auto; scrollbar-gutter: stable; overflow-anchor: none; }
 .org-tree-page > .content-header.org-head { position: absolute; top: 72px; left: 0; }
 /* 끌기 안내 — «전체 인원 · N명» 줄 오른쪽 끝(시안 16596:48859). 서브라인 줄은 세 탭이 같은 자리(130 · 높이 17)라 늘리지 않고,
    안내(높이 22)의 세로 가운데를 그 줄 가운데(130 + 17 / 2)에 맞춘다 — 128. 종전에는 탭 줄 오른쪽이었다 */
-.org-tree-page > .drag-hint.org-drag-hint { position: absolute; top: 128px; left: auto; right: 32px; }
+.org-tree-page > .drag-hint.org-drag-hint { position: absolute; top: 128px; left: auto; right: calc(var(--spacing-4xl) - var(--scrollbar-room)); }
 /* 보기 — 머리(72 + 위 8 + 탭 줄 38 + 사이 12 + 서브라인 17 + 아래 13 = 160) 바로 아래부터 칸 아래 여백 20 까지. 최대 없음 · 최소 max(560, 화면 − 300) */
 .org-tree-page .canvas-area.org-view-canvas {
-  position: absolute; top: 160px; left: 0; right: 32px; bottom: auto;
+  position: absolute; top: 160px; left: 0; right: calc(var(--spacing-4xl) - var(--scrollbar-room)); bottom: auto;
   height: max(560px, calc(100vh - 300px), calc(100% - 180px));
 }
 /* 아래 여백 20 — 칸이 스크롤될 때도 보기 아래 20 이 남게 */
