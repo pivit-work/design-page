@@ -12882,7 +12882,7 @@ export default function EvalCycleWizard({
                       onScroll={onRosterScroll}
                       data-testid="evc-wiz-roster-body"
                     >
-                      {targetsLoading || unjoinedLoading ? (
+                      {targetsLoading || (unjoinedLoading && !candidatesError) ? (
                         <div data-testid="evc-wiz-roster-skeleton">
                           {[0, 1].map((g) => (
                             <div key={g}>
