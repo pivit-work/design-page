@@ -99,7 +99,7 @@
 .aapp-text-btn:disabled { opacity: .5; cursor: not-allowed; }
 .aapp-note { font-size: 13px; line-height: 20px; color: var(--aapp-text); overflow-wrap: anywhere; }
 .aapp-scroll > div > .aapp-note { padding: var(--spacing-xxs) var(--spacing-xs) var(--spacing-md) !important; }
-.aapp-scroll > div > .aapp-text-btn { min-height: 44px; padding: 0 var(--spacing-lg); }
+.aapp-scroll > div > .aapp-text-btn { font-size: 14px; font-weight: 400; min-height: 44px; padding: 0 var(--spacing-lg); }
 .aapp-note.is-center { text-align: center; }
 .aapp-note[role='alert'] { color: var(--aapp-red-text); }
 .aapp-card > .aapp-note + .aapp-note, .aapp-card > * + .aapp-note { margin-top: var(--spacing-md); }
@@ -120,6 +120,7 @@
 .aapp-punch .aapp-btn + .aapp-btn, .aapp-punch > .aapp-btn + .aapp-note, .aapp-punch > .aapp-note + .aapp-btn { margin-top: var(--spacing-md); }
 .aapp-punch > .aapp-note + .aapp-note { margin-top: var(--spacing-xs); }
 .aapp-btns { display: flex; flex-wrap: wrap; gap: var(--spacing-md); margin-top: var(--spacing-lg); }
+.aapp-todo-body > .aapp-btns + .aapp-note { margin-top: var(--spacing-2xl); }
 .aapp-btns > * { flex: 1 1 0; min-width: max-content; max-width: 100%; }
 .aapp-btns .aapp-btn { min-height: 44px; font-size: 14px; line-height: 20px; box-shadow: none; }
 .aapp-btns .aapp-btn.is-primary:not(:disabled) { background: var(--aapp-brand-soft); color: var(--aapp-brand-deep); }
@@ -183,8 +184,8 @@
 
 /* ── 합계 · 그날 두 칸 ── */
 .aapp-sums { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: var(--spacing-md); }
-.aapp-sums dt { font-size: 12px; line-height: 18px; color: var(--aapp-text); }
-.aapp-sums dd { font-size: 20px; font-weight: 700; line-height: 30px; letter-spacing: -.02em; color: var(--aapp-ink); overflow-wrap: anywhere; word-break: keep-all; }
+.aapp-sums dt { font-size: 12px; font-weight: 600; line-height: 18px; color: var(--aapp-text); }
+.aapp-sums dd { font-size: 20px; font-weight: 600; line-height: 30px; letter-spacing: -.02em; color: var(--aapp-ink); overflow-wrap: anywhere; word-break: keep-all; }
 .aapp-times { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-md); }
 .aapp-times dt { font-size: 14px; line-height: 21px; color: var(--aapp-text); }
 .aapp-times dd { font-size: 30px; font-weight: 600; line-height: 38px; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--aapp-ink); }
@@ -213,7 +214,7 @@ button.aapp-row:disabled:not([aria-busy]) { opacity: .5; cursor: not-allowed; }
 .aapp-lines span { color: var(--aapp-ink); }
 .aapp-me { display: flex; align-items: center; gap: var(--spacing-lg); padding: var(--spacing-xl) var(--spacing-2xl); }
 .aapp-me-face { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius-full); background: var(--aapp-track); color: var(--aapp-icon); }
-.aapp-me b { font-size: 16px; }
+.aapp-me b { font-size: 16px; font-weight: 700; }
 
 /* ── 한 장짜리 화면 ── */
 .aapp-intro { display: flex; flex-direction: column; padding: calc(var(--aapp-top) + var(--spacing-2xl)) var(--spacing-2xl) calc(var(--aapp-bottom) + var(--spacing-3xl)); }
@@ -244,8 +245,8 @@ button.aapp-row:disabled:not([aria-busy]) { opacity: .5; cursor: not-allowed; }
 :root[data-pw-att-app] .login-page.is-in-app .login-subtitle { font-size: 13px; line-height: 20px; word-break: keep-all; }
 :root[data-pw-att-app] .login-page.is-in-app .login-card { width: 100%; padding: var(--spacing-3xl); border-radius: 28px; background: var(--aapp-white); box-shadow: var(--aapp-login-shadow); }
 :root[data-pw-att-app] .login-page.is-in-app .login-label { font-size: 13px; }
-:root[data-pw-att-app] .login-page.is-in-app .login-input { height: auto; min-height: 46px; border-color: var(--aapp-empty); border-radius: var(--radius-xl); background: var(--aapp-white); font-size: 16px; line-height: 24px; }
-:root[data-pw-att-app] .login-page.is-in-app :is(.login-submit, .login-google) { height: auto; min-height: 52px; border-radius: var(--radius-full); }
+:root[data-pw-att-app] .login-page.is-in-app .login-input { height: auto; min-height: 46px; border-color: var(--aapp-empty); border-radius: var(--radius-xl); background: var(--aapp-white); font-size: 16px; font-weight: 600; line-height: 24px; color: var(--aapp-ink); }
+:root[data-pw-att-app] .login-page.is-in-app :is(.login-submit, .login-google) { height: auto; min-height: 52px; border-radius: var(--radius-full); font-size: 16px; }
 :root[data-pw-att-app] .login-page.is-in-app .login-submit { box-shadow: var(--aapp-btn-shadow); }
 :root[data-pw-att-app] .login-page.is-in-app .login-foot { position: static; transform: none; width: calc(100% - var(--spacing-4xl)); margin-top: var(--spacing-3xl); font-size: 13px; line-height: 20px; }
 :root[data-pw-att-app] .login-page.is-in-app .login-foot .login-link { min-height: 32px; font-size: 13px; line-height: 20px; }
