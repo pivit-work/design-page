@@ -436,6 +436,8 @@ export default function SnippetModal({
   baseUrl,
   onClose,
   onSubmit,
+  /** 주면 아래 줄 오른쪽에 저장 버튼이 생긴다 (pivit-work PW-4449 «내 일» [스니핏에 넣기]). 안 주면 지금과 같다. */
+  submitLabel,
   initial,
   onAiSummarize,
   onAiExtractTags,
@@ -1621,6 +1623,11 @@ export default function SnippetModal({
             </span>
           )}
           </div>
+          )}
+          {submitLabel && (
+            <button type="submit" className="tl-snippet-reset-btn" disabled={!canSubmit}>
+              {submitLabel}
+            </button>
           )}
         </div>
         )}
