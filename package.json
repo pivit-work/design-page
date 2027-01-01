@@ -40,6 +40,7 @@
     "./styles/profile-card.css": "./src/profile-card.css",
     "./styles/leave.css": "./src/leave.css",
     "./styles/login.css": "./src/login.css",
+    "./styles/attendance-app.css": "./src/attendance-app.css",
     "./styles/broadcast.css": "./src/broadcast.css",
     "./styles/snippet.css": "./src/snippet.css",
     "./styles/action-items.css": "./src/action_items.css",
