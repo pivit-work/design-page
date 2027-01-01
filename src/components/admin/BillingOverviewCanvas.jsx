@@ -952,8 +952,10 @@ export default function BillingOverviewCanvas({
   const scheduled = sub.status === 'active' ? (planChange?.scheduled ?? null) : null;
   const carriedDiff = sub.status === 'active' && !sub.cancelAtPeriodEnd ? (planChange?.carriedDiff ?? null) : null;
   // 기간말 해지를 예약했으면 다음 청구가 없다 — 「다음 청구」 칸은 두고 금액 대신 안내 두 줄만 (pivit-work PW-4451 · overview §2).
-  // 즉시 해지·환불 처리 중은 예약이 풀린 상태라 종전 금액과 보류 안내 그대로다.
-  const noNextBilling = sub.status === 'active' && Boolean(sub.cancelAtPeriodEnd) && !refundOpen;
+  // 결제 실패는 미납 청구서를 보이는 칸이라 그대로다.
+  const noNextBilling = sub.status === 'active' && Boolean(sub.cancelAtPeriodEnd);
+  // 환불이 끝나는 대로 이용이 끝나거나(즉시 해지·환불) 이미 마지막 날이 지났으면(업그레이드 철회) «…까지 이용» 대신 보류 안내
+  const noNextBillingHold = refundOpen ? labels.cancelRefundHoldNote : withdrawal?.holdingRenewal ? labels.withdrawHoldNote : null;
   const noNextBillingUntil = noNextBilling ? labels.noNextBillingUntil(sub.nextBillingAt) : '';
   const withdrawQuote = quote.upgradeWithdrawal ?? null;
   const [, nextMonth, nextDate] = sub.nextBillingAt
@@ -1256,7 +1258,8 @@ export default function BillingOverviewCanvas({
                 <StatusBadge className="ono-done-badge" tone={STATUS_TONE[sub.status] || 'neutral'}>{statusLabel}</StatusBadge>
                 {/* 청구 단가가 플랜 정가와 다른 이유를 한눈에 말한다 (PW-344 ⑤). */}
                 {contract && <StatusBadge className="ono-done-badge" tone="accent">{labels.contractBadge}</StatusBadge>}
-                {sub.status === 'active' && sub.firstCycle && sub.anchorDay != null
+                {/* 해지를 예약했으면 첫 정기결제가 없다 (pivit-work PW-4451) */}
+                {sub.status === 'active' && !noNextBilling && sub.firstCycle && sub.anchorDay != null
                   && sub.firstCycleDaysLeft != null && (
                   <span data-testid="billing-first-cycle-badge">
                     <StatusBadge className="ono-done-badge" tone="accent">{labels.firstCycleBadge(sub.firstCycleDaysLeft, sub.anchorDay)}</StatusBadge>
@@ -1447,9 +1450,8 @@ export default function BillingOverviewCanvas({
                   {noNextBilling ? (<>
                     {/* 모양은 옆 「기본 결제수단」 칸의 이름 · 설명 두 줄과 같다 */}
                     <p data-testid="billing-no-next-billing" style={METHOD}>{labels.noNextBilling}</p>
-                    {/* 이용 마지막 날이 지나 환불 마무리만 기다리는 동안은 지난 날짜를 «까지 이용»으로 말하지 않는다 */}
-                    {withdrawal?.holdingRenewal
-                      ? <p style={{ ...TEXT_XS, color: TONE_COLOR.warn }}>{labels.withdrawHoldNote}</p>
+                    {noNextBillingHold
+                      ? <p data-testid="billing-no-next-billing-hold" style={{ ...TEXT_XS, color: TONE_COLOR.warn }}>{noNextBillingHold}</p>
                       : noNextBillingUntil && <p data-testid="billing-no-next-billing-until" style={TEXT_SM}>{noNextBillingUntil}</p>}
                   </>) : (<>
                   <p style={AMOUNT}>{won(seatPreview ? seatPreview.amount : sub.periodAmount)}</p>
@@ -1573,7 +1575,7 @@ export default function BillingOverviewCanvas({
                     <p style={{ ...METHOD, fontSize: 'var(--font-size-text-sm)', lineHeight: 'var(--line-height-text-sm)', fontWeight: 600, color: TONE_COLOR.bad }}>
                       {labels.noMethod}
                     </p>
-                    {sub.status === 'active' && (
+                    {sub.status === 'active' && !noNextBilling && (
                       <p data-testid="billing-no-method-next-fail" style={TEXT_XS}>{labels.noMethodNextFail}</p>
                     )}
                     <div style={{ marginTop: 'var(--spacing-md)' }}>
