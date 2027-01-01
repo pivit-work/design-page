@@ -654,7 +654,7 @@ export default function OrgTreePicker({
               aria-disabled={ghost || undefined}
               data-depth={e.depth}
               // P1 — depth 당 왼쪽 패딩 12px. 공백문자·`└─` 로 들여쓰지 않는다.
-              style={{ display: 'flex', alignItems: 'center', paddingLeft: e.depth * 12 }}
+              style={{ display: 'flex', alignItems: 'center', gap: 'var(--spacing-xs)', marginBottom: 'var(--spacing-xxs)', paddingLeft: e.depth * 12 }}
             >
               {e.hasChildren && !searching ? (
                 <button
