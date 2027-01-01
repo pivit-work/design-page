@@ -1535,6 +1535,7 @@ span.mtg-record-action-date:hover {
   font-weight: 400;
   color: var(--text-secondary);
 }
+.mtg-mic-footnote a { color: inherit; text-decoration: underline; }
 
 /* ─── AI 회의록 생성 실패 안내 + 재시도 (MeetingRecordContent 의 headerExtra 자리) ───
    기획 §4.5 "AI 생성 실패: 메시지 + [다시 시도]". 마이크 에러(.mtg-mic-error)와

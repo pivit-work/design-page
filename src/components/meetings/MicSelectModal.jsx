@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import ModalShell from '../shared/ModalShell.jsx';
 import Icon from '../shared/Icon.jsx';
 import Select from '../shared/Select.jsx';
+import { MIC_PERMISSION_GUIDE_URL } from '../oneonone/MicPermissionModal.jsx';
 
 /**
  * MicSelectModal — 마이크 선택/권한 모달.
@@ -16,6 +17,7 @@ import Select from '../shared/Select.jsx';
  *   (끄는 것도 caller 몫). null 이면 켜는 중이라 0% 로 둔다. 안 주면 기본 마이크를 연다.
  * deviceError: { text, footnote } — 권한 거부가 아니라 마이크를 못 켰을 때의 글.
  *   실패 표시 자리에 상태별 글 대신 그린다 (쓰던 마이크로 되돌아와 granted 여도).
+ * labels.guideLink: 권한 거부 안내 끝의 링크 글([설정 안내]) — 새 탭으로 guideUrl 을 연다.
  *
  * 공용 창 틀(ModalShell)로 그린다 (PW-836). Esc·막 클릭·닫기 X 는 틀이 onClose 로 부른다.
  * 푸터에는 [뒤로] 와 상태별 주 버튼(권한 요청 / 시작)을 둔다 — 실패 상태는 [뒤로] 만.
@@ -27,6 +29,7 @@ export default function MicSelectModal({
   volume = 0,
   stream: givenStream,
   deviceError,
+  guideUrl = MIC_PERMISSION_GUIDE_URL,
   baseUrl = '',
   labels,
   onRequestPermission,
@@ -163,7 +166,15 @@ export default function MicSelectModal({
             <Icon src="/icons-solid/alert-triangle.svg" size={18} color="var(--colors-background-bgErrorSolid, #f04438)" baseUrl={baseUrl} />
             <span>{deviceError?.text ?? labels.failedText}</span>
           </div>
-          <p className="mtg-mic-footnote">{deviceError?.footnote ?? labels.failedFootnote}</p>
+          <p className="mtg-mic-footnote">
+            {deviceError?.footnote ?? labels.failedFootnote}
+            {!deviceError && labels.guideLink && (
+              <>
+                {' '}
+                <a href={guideUrl} target="_blank" rel="noreferrer">{labels.guideLink}</a>
+              </>
+            )}
+          </p>
         </>
       )}
     </ModalShell>
