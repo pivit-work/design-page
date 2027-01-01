@@ -3,6 +3,7 @@ import { buildOrgTree, findOrgEntry, ORG_PATH_SEP } from './orgTree.js';
 import ModalShell from '../shared/ModalShell.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import Checkbox from '../shared/Checkbox.jsx';
+import StatusBadge from '../shared/StatusBadge.jsx';
 import { ChevronDownGlyph } from '../shared/lineIcons.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
 
@@ -729,13 +730,13 @@ export default function OrgTreePicker({
               {/* 주 소속 지정 — 고른 조직에만 뜬다. 한 곳뿐이면 이미 주 소속이라 배지만 보인다. */}
               {multi && primarySelectable && picked.includes(e.id) && (
                 primary === e.id ? (
-                  <span
+                  <StatusBadge
                     data-testid={`org-tree-primary-badge-${e.id}`}
                     className="admin-emp-role-pill is-admin"
                     style={{ flexShrink: 0 }}
                   >
                     {labels.primary}
-                  </span>
+                  </StatusBadge>
                 ) : (
                   <Tooltip content={labels.makePrimaryTitle}>
                   <button
