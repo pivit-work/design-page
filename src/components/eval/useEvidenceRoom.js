@@ -16,7 +16,9 @@ function watchRoom(el) {
   if (!sheet) return null;
   let last = null;
   const fit = () => {
-    const start = el.parentElement.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    const box = scroller.getBoundingClientRect();
+    const scale = box.height / scroller.offsetHeight || 1; // 창이 커지며 열리는 동안에는 잰 자리가 줄어 있다
+    const start = (el.parentElement.getBoundingClientRect().top - box.top) / scale;
     const stuck = parseFloat(getComputedStyle(el).top) || 0;
     const below = parseFloat(getComputedStyle(sheet).paddingBottom) || 0;
     const room = Math.max(0, Math.floor(scroller.clientHeight - Math.max(start, stuck) - below));
