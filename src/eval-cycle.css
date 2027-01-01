@@ -14492,7 +14492,16 @@ button.evm-ai-source {
   align-items: center;
   justify-content: center;
 }
+/* pivit-work PW-4482 — 배지가 붙은 긴 이름은 자르지 않고 배지를 다음 줄로 내린다. */
+.evmon-roster-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-md);
+  min-width: 0;
+}
 .evmon-roster-name {
+  max-width: 100%;
   font-weight: 600;
   color: var(--text-primary);
   overflow: hidden;

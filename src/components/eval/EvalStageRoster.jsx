@@ -45,17 +45,19 @@ function Group({ testId, title, tone, list, emptyLabel, renderAction, pageSize, 
                 {initial(row.name)}
                 <AvatarPhoto photo={row.avatar} name={row.name} />
               </span>
-              <span className="evmon-roster-name">{row.name}</span>
-              {row.detail?.pendingLabel && (
-                <StatusBadge className="evc-status-badge evp-unsol-pending" data-testid="evmon-roster-volunteers">
-                  {row.detail.pendingLabel}
-                </StatusBadge>
-              )}
-              {row.detail?.changedLabel && (
-                <StatusBadge className="evc-status-badge evp-changed" data-testid="evmon-roster-changed">
-                  {row.detail.changedLabel}
-                </StatusBadge>
-              )}
+              <span className="evmon-roster-who">
+                <span className="evmon-roster-name">{row.name}</span>
+                {row.detail?.pendingLabel && (
+                  <StatusBadge className="evc-status-badge evp-unsol-pending" data-testid="evmon-roster-volunteers">
+                    {row.detail.pendingLabel}
+                  </StatusBadge>
+                )}
+                {row.detail?.changedLabel && (
+                  <StatusBadge className="evc-status-badge evp-changed" data-testid="evmon-roster-changed">
+                    {row.detail.changedLabel}
+                  </StatusBadge>
+                )}
+              </span>
             </span>
             <span className="evmon-roster-sub">{row.sub}</span>
             <span className="evmon-roster-action">{renderAction(row)}</span>
