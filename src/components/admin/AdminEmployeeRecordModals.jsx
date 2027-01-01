@@ -684,10 +684,12 @@ const HR_IDENTITY_FIELDS = [
  * draft 에 두면 「고쳤나」 판정이 참조 비교가 되어 저장 버튼이 늘 켜진 채로 남는다.
  */
 /** 마지막 출근일이 퇴사일보다 늦은가 — 둘 다 있을 때만 본다. 날짜 앞 10자로 견준다. */
-function lastWorkingDateAfterTermination(lastWorkingDate, terminationDate) {
+function lastWorkingDateAfterTermination(lastWorkingDate, row) {
   const ymd = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : '');
   const last = ymd(lastWorkingDate);
-  const end = ymd(terminationDate);
+  const end = ymd(row?.terminationDate);
+  /* 재직자의 입사일보다 앞선 퇴사일은 앞 재직의 것이라 견주지 않는다 (pivit-work PW-4506) */
+  if (row?.employmentStatus !== 'terminated' && end && end < ymd(row?.hireDate)) return false;
   return Boolean(last && end && last > end);
 }
 
@@ -1332,7 +1334,7 @@ export function HrProfileModal({
   const setIdDigits = (key) => (v) => setIdField(key)(String(v ?? '').replace(/[^0-9]/g, ''));
   /* 마지막 출근일은 퇴사일보다 늦을 수 없다 (§3.2.1 ④ · PW-943 후속 · David 확정) — 같은 날은 된다.
      퇴사일은 이 창이 아니라 구성원 창에서 고친다. 그래서 그 창이 넘긴 행의 값과 견준다. */
-  const lastDayAfterResign = lastWorkingDateAfterTermination(idDraft.lastWorkingDate, row?.terminationDate);
+  const lastDayAfterResign = lastWorkingDateAfterTermination(idDraft.lastWorkingDate, row);
   const rehireDateBad = rehireFirstHireNotBefore(idDraft.isRehire, idDraft.firstHireDate, row?.hireDate);
   // 서버(`moneyDigits`)와 같은 판정 — 공백·₩·끝 «원»은 걷고 정수·세 자리 쉼표만 받는다.
   const targetBonusText = String(idDraft.targetBonus ?? '').replace(/[\s₩]|원$/g, '');
@@ -1911,7 +1913,7 @@ export function HrProfileInline({
   const lastDayFollows = row?.employmentStatus === 'terminated' && Boolean(row?.terminationDateError)
     && (idDraft.lastWorkingDate ?? '') === (flat.lastWorkingDate ?? '');
   const lastDayAfterResign = part === 'work' && !lastDayFollows
-    && lastWorkingDateAfterTermination(idDraft.lastWorkingDate, row?.terminationDate);
+    && lastWorkingDateAfterTermination(idDraft.lastWorkingDate, row);
   const rehireDateBad = part === 'work' && rehireFirstHireNotBefore(idDraft.isRehire, idDraft.firstHireDate, row?.hireDate);
   const targetBonusText = String(idDraft.targetBonus ?? '').replace(/[\s₩]|원$/g, '');
   const targetBonusBad = part === 'comp' && editable && targetBonusText !== '' && !isMoneyCellText(targetBonusText);

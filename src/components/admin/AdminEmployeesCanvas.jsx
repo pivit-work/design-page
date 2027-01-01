@@ -7741,9 +7741,9 @@ function EmployeesEditPanel({
     : null;
   const terminationRequired = draft.employmentStatus === 'terminated' || offboardingScheduled;
   const enteredTermination = ymdOf(draft.terminationDate);
-  /* 입사일보다 앞선 저장값은 앞 재직의 퇴사일이다 — 고치지 않고 저장하면 퇴사 처리되지 않으니 «저장하면 바로»를 띄우지 않는다 (pivit-work PW-4506) */
+  /* 입사일보다 앞선 저장값은 앞 재직의 퇴사일이다 — 입사일이 그 뒤인 동안은 저장해도 퇴사 처리되지 않으니 «저장하면 바로»를 띄우지 않는다 (pivit-work PW-4506) */
   const storedTermination = ymdOf(member?.terminationDate);
-  const pastTermUntouched = Boolean(storedTermination) && enteredTermination === storedTermination && storedTermination < ymdOf(member?.hireDate);
+  const pastTermUntouched = Boolean(storedTermination) && enteredTermination === storedTermination && storedTermination < ymdOf(draft.hireDate);
   const terminationDue = Boolean(enteredTermination) && !pastTermUntouched && enteredTermination <= (ymdOf(member?.leaveToday) || todayYmd);
   /* 휴직 시작일은 휴직의 필수 값이다(커트 2026-10-29). 칸이 뜨는 화면에서만 막는다 — 신원 경로가
      없는 호출부는 칸을 못 그리고, 그때는 서버가 상태를 바꾸는 저장에서 오늘로 채운다.
