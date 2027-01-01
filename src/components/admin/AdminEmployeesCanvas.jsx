@@ -75,6 +75,7 @@ import Stack from '../shared/Stack.jsx';
 import { NoteText } from '../shared/SharedText.jsx';
 import { resolveKoreanParticles } from '../shared/koreanParticle.js';
 import { won, seatNum } from '../shared/money.js';
+import { affiliationWithLeaders, leadsAfter } from './affiliationLeaders.js';
 import { highestFirst, pickOrder } from '../shared/hierarchyPickOrder.js';
 import EmptyState from '../shared/EmptyState.jsx';
 import FilteredEmpty from '../shared/FilteredEmpty.jsx';
@@ -640,6 +641,9 @@ const DEFAULT_LABELS = {
     appointment: {
       title: '발령으로 남습니다',
       orgField: '소속',
+      orgLeader: '조직장',
+      leaderAssign: '조직장 지정',
+      leaderRelease: '조직장 해제',
       unassigned: '미배정',
       effectiveDate: '적용일',
       type: '발령 유형',
@@ -5748,7 +5752,7 @@ function EmployeesListView({
       {te?.footer ?? null}
 
       {/* 소속(기능조직) 팝업 — 겸직 다중 선택 + [매니저로].
-          🔴 이 화면이 조직장 지정이 사는 **유일한 자리**다(PW-326 확정). 시트의 같은
+          🔴 조직장 지정은 여기와 구성원 상세의 소속 팝업 두 곳이다(PW-326 · PW-3529). 시트의 같은
              팝업에는 `onToggleLeader` 를 주지 않아 버튼이 뜨지 않는다. */}
       {deptPicker && (
         <OrgTreePicker
@@ -7040,6 +7044,9 @@ function EmployeesEditPanel({
   /* 이 사람이 조직장인 조직 id 목록과 그 조직을 조직단위 설정에서 여는 길(admin-spec §3.6-B-2).
      목록이 비면 「조직장: …」 줄을 그리지 않고, 길이 없으면 링크만 뺀다. */
   leaderUnitIds, onGoOrgUnit,
+  /* 소속 팝업의 [조직장으로] · [조직장 해제] 확인 (pivit-work PW-3529) — `(memberId, unitId, next, leaders) => Promise<leaders | null>`.
+     확인하면 그 조직을 얹은 새 `{ assign, release }`, [취소]면 null. 없으면 버튼이 안 뜬다. */
+  onAskOrgLeader,
   /* 조직단위 설정을 열 수 없는 어드민이면 그 버튼을 비활성 + 이 글 툴팁 (PW-2494). */
   goOrgUnitsBlockedTip,
   /* 스쿼드 — 패널에서는 읽기 전용이다. 배정은 목록 스쿼드 칸 팝업, 비중·캐파는 조직도 스쿼드 뷰가
@@ -7128,6 +7135,8 @@ function EmployeesEditPanel({
   /* 마지막으로 칸 값을 맞춘 저장값 — 상세 페이지 읽기 중 같은 사람의 저장값이 바뀌었나 보려고 (pivit-work PW-3153) */
   const [syncedMember, setSyncedMember] = useState(member);
   const [pickerOpen, setPickerOpen] = useState(false);
+  /* 소속 팝업이 열린 동안 고른 조직장 — [적용]하면 `pendingAffil.leaders` 로 옮기고 [취소]면 버린다 */
+  const [pickLeaders, setPickLeaders] = useState(null);
   const [saving, setSaving] = useState(false);
   /**
    * 신원 저장 경로가 들고 있는 날짜(수습 종료일·휴직 시작/종료일)는 구성원 목록 응답에
@@ -7694,10 +7703,14 @@ function EmployeesEditPanel({
   /* 묶음이 켜져 있으면 팝업에서 고른 소속은 [저장] 전까지 이 창에만 보인다 (PW-2034). */
   const selectedIds = pendingAffil ? pendingAffil.unitIds : savedSelectedIds;
   const primaryUnitId = pendingAffil ? (pendingAffil.primaryUnitId || pendingAffil.unitIds[0] || '') : savedPrimaryUnitId;
-  const affilChanged = Boolean(pendingAffil) && (
+  const unitsChanged = Boolean(pendingAffil) && (
     primaryUnitId !== savedPrimaryUnitId
     || [...selectedIds].sort().join(',') !== [...savedSelectedIds].sort().join(',')
   );
+  /* 소속과 함께 나갈 값 — 지금 조직장과 견줘 실제로 바뀌는 지정 · 해제만 싣는다 (pivit-work PW-3529) */
+  const affilToSend = pendingAffil ? affiliationWithLeaders(pendingAffil, pendingAffil.leaders, leaderUnitIds) : null;
+  const leaderChanges = affilToSend?.leaders ?? null;
+  const affilChanged = unitsChanged || Boolean(leaderChanges);
   /* 고를 수 없는 조직은 팝업에서 미리 고르지 않고 «유지» 후보로 둔다 — 목록 · 미배정 팝업과 같다(pivit-work PW-3161). */
   const lockedIds = affiliationLockedIds?.(member) ?? [];
   const pickerSelectedIds = selectedIds.filter((id) => !lockedIds.includes(id));
@@ -7712,11 +7725,11 @@ function EmployeesEditPanel({
   const entityName = (id) => legalEntities?.list.find((e) => e.id === id)?.name ?? '';
   const entityPick = draft.primaryLegalEntityId || '';
   const entityPickChanged = entityOn && entityPick !== (member.primaryLegalEntityId || '');
-  const unitEntityId = entityOn && affilChanged ? entityOfUnit(primaryUnitId) : member.legalEntity?.unitEntityId;
+  const unitEntityId = entityOn && unitsChanged ? entityOfUnit(primaryUnitId) : member.legalEntity?.unitEntityId;
   const entityAfterId = entityPick || unitEntityId;
   /* 법인이 실제로 바뀔 때만 발령이다 — «따로 정함» 표시만 붙거나 풀리면 그냥 저장한다 */
   const entityChanged = entityOn && entityAfterId !== member.legalEntity.id;
-  const entityFollowed = entityChanged && affilChanged && !entityPickChanged;
+  const entityFollowed = entityChanged && unitsChanged && !entityPickChanged;
   const concurrentEntityNames = !entityOn ? [] : [...new Set(
     selectedIds.filter((id) => id !== primaryUnitId).map(entityOfUnit),
   )].filter((id) => id !== entityAfterId).map(entityName).filter(Boolean);
@@ -7990,18 +8003,24 @@ function EmployeesEditPanel({
      아니면 사람이 고른 것, 안 골랐으면 바뀐 칸으로 미리 고른 것. */
   /* 주 법인만 함께 바뀐 소속 변경도 «소속이동» 한 건으로 남는다 — «법인 이동»은 주 법인 칸만 바꿀 때다(admin-spec §3.2-F · pivit-work PW-3940) */
   const onlyLegalEntity = apptChanges.length === 1 && apptChanges[0].field === 'primaryLegalEntityId';
-  const affilOnly = affilChanged && (apptChanges.length === 0 || onlyFirstLevel || onlyLegalEntity);
+  const affilOnly = (affilChanged && (apptChanges.length === 0 || onlyFirstLevel)) || (unitsChanged && onlyLegalEntity);
+  /* 소속은 그대로 조직장만 바뀌면 «조직장 지정» · «조직장 해제» 한 건으로 남는다 (pivit-work PW-3529) */
+  const affilOnlyType = unitsChanged || apptChanges.length > 0 ? 'transfer' : leaderChanges?.assign.length ? 'leader_assign' : 'leader_release';
   /* 직급이 빈 칸에서 처음 들어갔고 다른 발령 칸 · 소속은 그대로 — 빈 값을 채운 것이라 승진 · 강등이 아니다(PW-3299 · 발령 정책서 E52 ·
      admin-spec §3.2-B). 유형을 미리 고르지 않고, [발령]을 끄고, 직급 칸 아래 안내 — [수정](사유 필수)으로 저장한다.
      다른 발령 칸도 바뀌었으면 그 칸으로 유형이 정해지고 직급은 함께 남는다(이 값은 false). */
   const firstLevelFill = !affilChanged && onlyFirstLevel;
   const autoApptType = apptChanges.length > 0 && !firstLevelFill ? (inferAppointmentType?.(apptChanges) ?? '') : '';
-  const effectiveApptType = affilOnly ? 'transfer' : (apptType || autoApptType);
+  const effectiveApptType = affilOnly ? affilOnlyType : (apptType || autoApptType);
   const apptTypeMissing = showAppointment && !affilOnly && !firstLevelFill && !effectiveApptType;
   const apptScheduled = Boolean(apptToday) && apptDate > apptToday;
   const unitNames = (ids) => ids.map((id) => findOrgEntry(orgTree, id)?.name || id);
   const affilBeforeText = savedSelectedIds.length > 0 ? unitNames(savedSelectedIds).join(' · ') : labels.panel.appointment.unassigned;
   const affilAfterText = selectedIds.length > 0 ? unitNames(selectedIds).join(' · ') : labels.panel.appointment.unassigned;
+  const leaderLines = [
+    ...unitNames(leaderChanges?.assign ?? []).map((name) => ({ before: labels.panel.none, after: name })),
+    ...unitNames(leaderChanges?.release ?? []).map((name) => ({ before: name, after: labels.panel.none })),
+  ];
   const apptValueText = (field, v, after = false) => {
     if (field === 'primaryLegalEntityId') return entityName(v || (after ? unitEntityId : member.legalEntity?.unitEntityId));
     if (v === '' || v == null) return labels.panel.none;
@@ -8020,7 +8039,7 @@ function EmployeesEditPanel({
 
   /* 조직 변경 승인 안내 한 줄 (pivit-work PW-2597 · 발령 이력 정책 §2 «승인 안내») — 아래 `PanelApprovalNotice` 가 그린다 */
   const approvalKey = showAppointment && appointmentFlow?.approvalNotice
-    ? JSON.stringify([member?.id, affilChanged ? pendingAffil : null, apptChanges.map((c) => [c.field, c.after]), apptDate])
+    ? JSON.stringify([member?.id, affilChanged ? affilToSend : null, apptChanges.map((c) => [c.field, c.after]), apptDate])
     : '';
 
   /* 발령안 불러오기 (PW-2349 · §6-4) — 토큰이 바뀔 때 한 번만 칸에 채운다. 불러오기 전에는 지금 값을 보인다. */
@@ -8038,9 +8057,10 @@ function EmployeesEditPanel({
   const draftNotice = appointmentFlow?.draftNoticeFor?.(member?.id) ?? null;
   /* 확인 창에 그릴 바뀐 칸 줄 — 이 창이 보이는 글자 그대로 넘긴다(값 라벨은 여기서만 안다). */
   const changeLines = [
-    ...(affilChanged
+    ...(unitsChanged
       ? [{ field: 'orgUnit', label: labels.panel.appointment.orgField, before: affilBeforeText, after: affilAfterText }]
       : []),
+    ...leaderLines.map((l) => ({ field: 'orgLeader', label: labels.panel.appointment.orgLeader, ...l })),
     ...apptChanges.map((c) => ({
       field: c.field,
       label: labels.panel[fieldLabelKey(c.field)] || c.field,
@@ -8126,7 +8146,7 @@ function EmployeesEditPanel({
         setIdentity((prev) => ({ ...(prev || {}), ...identityDraft }));
       }
       if (affilChanged && onChangeAffiliations) {
-        await onChangeAffiliations(member.id, pendingAffil, payload);
+        await onChangeAffiliations(member.id, affilToSend, payload);
         markWritten();
         datesOnly = false;
         setPendingAffil(null);
@@ -8152,7 +8172,7 @@ function EmployeesEditPanel({
       await appointmentFlow.onRequestCorrection(member.id, {
         lines: changeLines,
         changes: apptChanges,
-        affiliation: affilChanged ? pendingAffil : null,
+        affiliation: affilChanged ? affilToSend : null,
         submit: submitCorrection,
       });
     } catch (e) {
@@ -8170,7 +8190,7 @@ function EmployeesEditPanel({
     try {
       await appointmentFlow.onSaveDraft(member.id, {
         changes: sentChanges,
-        affiliation: affilChanged ? pendingAffil : null,
+        affiliation: affilChanged ? affilToSend : null,
         effectiveDate: apptDate,
         appointmentType: apptChanges.length > 0 ? effectiveApptType || undefined : undefined,
         reason: apptReason.trim() || undefined,
@@ -8236,7 +8256,7 @@ function EmployeesEditPanel({
       if (appointmentPayload && onBeforeAppoint) {
         try {
           await onBeforeAppoint(member.id, {
-            affiliation: affilChanged ? pendingAffil : null,
+            affiliation: affilChanged ? affilToSend : null,
             appointment: appointmentPayload,
           });
         } catch (e) {
@@ -8275,7 +8295,7 @@ function EmployeesEditPanel({
       if (affilChanged && onChangeAffiliations) {
         try {
           /* false = 충돌 창에서 소속을 «예정 발령으로» 골라 아직 아무것도 안 보냈다 */
-          const sent = await onChangeAffiliations(member.id, pendingAffil, appointmentPayload);
+          const sent = await onChangeAffiliations(member.id, affilToSend, appointmentPayload);
           wroteOnce();
           if (sent !== false) apptDatesWritten = false;
         } catch (e) {
@@ -8415,7 +8435,7 @@ function EmployeesEditPanel({
       type="button"
       className={`admin-emp-org-current${primaryEntry || legacyDeptOf(member) || directLabelOf(member) ? '' : ' is-empty'}`}
       disabled={reading || !canEdit || !onChangeAffiliations}
-      onClick={() => setPickerOpen(true)}
+      onClick={() => { setPickLeaders(pendingAffil?.leaders ?? null); setPickerOpen(true); }}
       data-testid="employees-panel-org"
     >
       <span className="admin-emp-org-current-name">
@@ -8439,8 +8459,16 @@ function EmployeesEditPanel({
         lockedIds={lockedIds}
         subtitle={draft.name}
         labels={labels.orgPicker}
+        leaderUnitIds={leadsAfter(leaderUnitIds, pickLeaders)}
+        onToggleLeader={appointmentWired && onAskOrgLeader
+          ? async (unitId, next) => {
+            const asked = await onAskOrgLeader(member.id, unitId, next, pickLeaders ?? { assign: [], release: [] });
+            if (asked) setPickLeaders(asked);
+          }
+          : undefined}
+        canBeLeader={member.employmentStatus !== 'terminated'}
         onApply={(payload) => (appointmentWired
-          ? setPendingAffil(payload)
+          ? setPendingAffil(affiliationWithLeaders(payload, pickLeaders, leaderUnitIds))
           : onChangeAffiliations(member.id, payload))}
         onClose={() => setPickerOpen(false)}
         // 묶음이 없으면 소속은 [적용] 즉시 저장된다 — 패널의 [취소]로 안 되돌아간다.
@@ -9811,7 +9839,7 @@ function EmployeesEditPanel({
           <div className="admin-emp-panel-appointment" data-testid="employees-panel-appointment">
             <SectionLabel>{labels.panel.appointment.title}</SectionLabel>
             <div className="admin-emp-hist-values" data-testid="employees-panel-appointment-changes">
-              {affilChanged && (
+              {unitsChanged && (
                 <div>
                   {labels.panel.appointment.orgField}{' '}
                   <span className="admin-emp-hist-before">{affilBeforeText}</span>
@@ -9822,6 +9850,19 @@ function EmployeesEditPanel({
                       {labels.panel.appointment.staleAfterDraft(String(staleNotes.orgUnit))}
                     </div>
                   )}
+                </div>
+              )}
+              {leaderLines.map((l) => (
+                <div key={`${l.before}>${l.after}`} data-testid="employees-panel-appointment-leader">
+                  {labels.panel.appointment.orgLeader}{' '}
+                  <span className="admin-emp-hist-before">{l.before}</span>
+                  {' → '}
+                  <span className="admin-emp-hist-after">{l.after}</span>
+                </div>
+              ))}
+              {leaderLines.length > 0 && staleNotes.orgLeader != null && (
+                <div className="admin-emp-panel-appointment-warn" data-testid="employees-panel-draft-stale-orgLeader">
+                  {labels.panel.appointment.staleAfterDraft(String(staleNotes.orgLeader))}
                 </div>
               )}
               {apptChanges.map((c) => (
@@ -9870,8 +9911,12 @@ function EmployeesEditPanel({
                   data-testid="employees-panel-appointment-type"
                 >
                   {affilOnly ? (
-                    <option value="transfer">
-                      {appointmentTypeOptions.find((o) => o.value === 'transfer')?.label || 'transfer'}
+                    <option value={effectiveApptType}>
+                      {{
+                        transfer: appointmentTypeOptions.find((o) => o.value === 'transfer')?.label || labels.panel.appointment.orgField,
+                        leader_assign: labels.panel.appointment.leaderAssign,
+                        leader_release: labels.panel.appointment.leaderRelease,
+                      }[effectiveApptType]}
                     </option>
                   ) : (
                     <>
@@ -9901,7 +9946,7 @@ function EmployeesEditPanel({
                 <PanelApprovalNotice
                   key={approvalKey}
                   load={() => appointmentFlow.approvalNotice(member.id, {
-                    affiliation: affilChanged ? pendingAffil : null,
+                    affiliation: affilChanged ? affilToSend : null,
                     changes: apptChanges,
                     effectiveDate: apptDate,
                   })}
@@ -9914,7 +9959,7 @@ function EmployeesEditPanel({
                     onClick={() => appointmentFlow.onPreview(member.id, {
                       date: apptDate,
                       changes: apptChanges,
-                      affiliation: affilChanged ? pendingAffil : null,
+                      affiliation: affilChanged ? affilToSend : null,
                     })}
                     disabled={!apptDate}
                     data-testid="employees-panel-appointment-preview"
@@ -10076,6 +10121,8 @@ export default function AdminEmployeesCanvas({
    * 「팀당 1명」 은 서버 규칙이다 — 캔버스가 흉내 내면 두 곳으로 갈린다.
    */
   onToggleOrgLeader,
+  /* 구성원 상세의 소속 팝업에서 조직장 지정 · 해제를 확인한다 (pivit-work PW-3529) — 위 `EmployeesEditPanel` 설명 */
+  onAskOrgLeader,
   loading = false,
   labels: providedLabels,
   canEdit = true,
@@ -10685,6 +10732,7 @@ export default function AdminEmployeesCanvas({
             positionHelp={positionHelp}
             historyHelp={historyHelp}
             leaderUnitIds={(leaderUnitIdsByMember || {})[target.id] || EMPTY_ARRAY}
+            onAskOrgLeader={canEdit ? onAskOrgLeader : undefined}
             onGoOrgUnit={canEdit ? onGoAssignLeader : undefined}
             goOrgUnitsBlockedTip={goOrgUnitsBlockedTip}
             squadOptions={squadOptions}
