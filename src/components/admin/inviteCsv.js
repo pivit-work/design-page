@@ -236,8 +236,15 @@ export const EMPLOYMENT_TYPE_EN = { 정규직: 'Full-time', 계약직: 'Contract
 export const employmentTypeOfEnglish = (value) =>
   Object.keys(EMPLOYMENT_TYPE_EN).find((k) => fold(EMPLOYMENT_TYPE_EN[k]) === fold(value)) ?? null;
 
-const optionCellValue = (col, value, ctx) => col.option === 'employmentType' ? (employmentTypeOfEnglish(value) ?? value)
-  : optionKnown(value, ctx?.fieldOptions?.[col.option]) ? value : (Object.entries(ctx?.valueLabels?.[col.key] ?? {}).find(([, n]) => fold(n) === fold(value))?.[0] ?? value);
+/** 칸 글자 → 선택지 이름. 회사 목록 글자가 먼저이고, 없으면 이름표 · 처음 넣어 준 이름의 영어(`optionNamesEn`)에서 찾는다(pivit-work PW-4581). */
+const optionCellValue = (col, value, ctx) => {
+  if (col.option === 'employmentType') return employmentTypeOfEnglish(value) ?? value;
+  const list = ctx?.fieldOptions?.[col.option];
+  if (optionKnown(value, list)) return value;
+  const named = (table) => Object.entries(table?.[col.key] ?? {}).find(([, n]) => fold(n) === fold(value))?.[0];
+  const en = named(ctx?.optionNamesEn);
+  return named(ctx?.valueLabels) ?? (en && optionKnown(en, list) ? en : value);
+};
 
 /** 자리 유형 칸 글자 → 코드. 화면 이름·코드 둘 다 받는다(대소문자·공백 무시 · 서버와 같다). 못 읽으면 `null`. */
 export function parseSeatTypeCell(value) {
@@ -1092,7 +1099,7 @@ export function buildInviteCsvContext(rows, {
   jobCategoryEnabled = false, seatFieldsEnabled = true, squadNames = null, memberEmails = [], supervisorEmails = null,
   pendingEmails = [], resendEmails = [], terminatedEmails = [], referrerBlockedEmails = [], rehireEmails = [], headTeamIds = [], teamHeads = {}, labels = {},
   emailValid = emailOk, nameMaxLength = null, fieldLimits = {}, resolveOrgPath = null,
-  blockedEmploymentStatuses = [], employeeCodeOwners = null, valueLabels = null,
+  blockedEmploymentStatuses = [], employeeCodeOwners = null, valueLabels = null, optionNamesEn = null,
 } = {}) {
   const l = withDefaults(labels);
   const index = buildOrgPathIndex(orgTree);
@@ -1104,7 +1111,7 @@ export function buildInviteCsvContext(rows, {
   const ctx = {
     labels: l,
     index,
-    fieldOptions, valueLabels,
+    fieldOptions, valueLabels, optionNamesEn,
     laddersByFamily,
     dutiesByLadder,
     jobCategoryEnabled,
@@ -1305,10 +1312,11 @@ export function inviteCsvIssues(row, ctx) {
 
   /* (직군, 직렬) 쌍 — INV-3. (직렬, 직무) 쌍 — INV-8. 값 하나만 조용히 버리지 않는다 —
      올린 사람이 지정한 값이 말없이 사라지는 것이 행 하나를 고치게 하는 것보다 나쁘다. */
-  const ladderPair = jobPairIssue(ctx.laddersByFamily, v.jobFamily, v.jobLadder);
+  const axis = (key) => optionCellValue(INVITE_CSV_COLUMNS.find((c) => c.key === key), v[key], ctx);
+  const ladderPair = jobPairIssue(ctx.laddersByFamily, axis('jobFamily'), axis('jobLadder'));
   if (ladderPair === 'family') add('jobFamily', l.csvErrLadderNeedsFamily);
   else if (ladderPair === 'pair') add('jobLadder', l.csvErrJobPair);
-  const dutyPair = jobPairIssue(ctx.dutiesByLadder, v.jobLadder, v.jobDuty);
+  const dutyPair = jobPairIssue(ctx.dutiesByLadder, axis('jobLadder'), axis('jobDuty'));
   if (dutyPair === 'family') add('jobLadder', l.csvErrDutyNeedsLadder);
   else if (dutyPair === 'pair') add('jobDuty', l.csvErrDutyPair);
 

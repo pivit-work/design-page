@@ -10384,6 +10384,8 @@ export default function AdminEmployeesCanvas({
   valueLabels,
   /** pivit-work PW-3931 — 초대 창만 쓰는 이름표(양식 예시 줄의 이름 · 주소까지). 안 넘기면 `valueLabels` 그대로다. */
   inviteValueLabels,
+  /** 초대 창 CSV 가 읽는 기본 선택지 이름의 영어(pivit-work PW-4581). */
+  csvOptionNamesEn = null,
   /* 초대 창 — 선택지·조직 조회가 실패했나와 다시 부르는 길 (초대 §3 · §8). */
   fieldOptionsFailed = false,
   onRetryFieldOptions,
@@ -11078,6 +11080,7 @@ export default function AdminEmployeesCanvas({
           open
           canInviteAdmin={canInviteAdmin}
           valueLabels={inviteValueLabels ?? valueLabels}
+          csvOptionNamesEn={csvOptionNamesEn}
           onClose={() => { setInviteOpen(false); setRehireOf(null); }}
           onSend={onSendInvites}
           orgUnits={orgUnits}

@@ -829,6 +829,8 @@ export default function AdminInviteModal({
    * 예시 줄은 지금 이름(«CEO» · 영어 화면 «Assistant manager»)으로 적고, 올린 파일의 그 이름은 저장값으로 읽는다(spec-i18n §4-2).
    */
   valueLabels = null,
+  /** PALBIT 이 처음 넣어 준 선택지 이름의 영어 `{ 칸 키: { 한국어: 영어 } }` — 화면 언어와 상관없이 올린 파일의 영어 이름을 그 선택지로 읽는다(pivit-work PW-4581). */
+  csvOptionNamesEn = null,
   /**
    * 직군 값 → 그 직군의 직렬 값 목록 (§1-3-d 매핑, INV-3).
    *
@@ -1205,7 +1207,7 @@ export default function AdminInviteModal({
     orgTree: tree, fieldOptions: csvFieldOptions, laddersByFamily, dutiesByLadder, jobCategoryEnabled, seatFieldsEnabled,
     squadNames, memberEmails: existingEmails, supervisorEmails, pendingEmails, resendEmails, terminatedEmails, referrerBlockedEmails, rehireEmails: rehireMembers.map((m) => m.email), headTeamIds, teamHeads, labels,
     emailValid, nameMaxLength, fieldLimits: csvFieldLimits, resolveOrgPath,
-    blockedEmploymentStatuses: csvBlockedEmploymentStatuses, employeeCodeOwners: csvEmployeeCodeOwners, valueLabels,
+    blockedEmploymentStatuses: csvBlockedEmploymentStatuses, employeeCodeOwners: csvEmployeeCodeOwners, valueLabels, optionNamesEn: csvOptionNamesEn,
   });
   const csvIssuesByKey = {};
   const csvNotesByKey = {};
