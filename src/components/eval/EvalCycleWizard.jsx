@@ -3191,6 +3191,9 @@ export default function EvalCycleWizard({
   onReloadSmallTeams,
   /** pivit-work PW-4414 — 4단계에 들어설 때마다 부른다. 앱이 가입 여부를 다시 읽는다(그 사이 가입한 사람의 표시가 사라지게). */
   onTargetsShown,
+  /** pivit-work PW-4414 — 가입 여부를 아직 못 받았거나 실패했다. 명단 자리에만 쓴다 — 초안 저장 · 닫기 · [다음]은 기다리지 않는다. */
+  unjoinedLoading = false,
+  unjoinedError = false,
   /**
    * PW-1459 §5.5.2 — 필터 값 목록은 조직 설정(필드 옵션)에서 읽는다. 축 키별 값 배열.
    * `fieldOptions` 는 지금 고를 수 있는 값(설정 순서), `fieldOptionsAll` 은 비활성까지 포함한 전부.
@@ -12858,7 +12861,7 @@ export default function EvalCycleWizard({
                       onScroll={onRosterScroll}
                       data-testid="evc-wiz-roster-body"
                     >
-                      {targetsLoading ? (
+                      {targetsLoading || unjoinedLoading ? (
                         <div data-testid="evc-wiz-roster-skeleton">
                           {[0, 1].map((g) => (
                             <div key={g}>
@@ -12868,7 +12871,7 @@ export default function EvalCycleWizard({
                             </div>
                           ))}
                         </div>
-                      ) : candidatesError ? (
+                      ) : candidatesError || unjoinedError ? (
                         /* PW-1459 §5.5.5 — 명단을 못 받았다는 말은 명단 자리에서 한다. */
                         <div
                           className="evc-review-empty"

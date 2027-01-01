@@ -20245,6 +20245,8 @@ button.evm-ai-source {
   line-height: 18px;
   color: var(--colors-orange-600);
 }
+/* 안내 줄이 둘이면 사이도 위 · 아래와 같은 간격 하나만 둔다(pivit-work PW-4414) */
+.evc-tgt-panel .evc-tgt-missing + .evc-tgt-missing { margin-top: 0; }
 .evc-tgt-missing-text {
   display: flex;
   align-items: flex-start;
