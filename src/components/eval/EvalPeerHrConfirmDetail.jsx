@@ -53,9 +53,17 @@ export default function EvalPeerHrConfirmDetail({
       <div className="evmon-roster-detail-foot">
         {group.confirmed ? (
           <span className="evts-role" data-testid="evmon-roster-detail-progress">
-            {sent
-              ? fill(L.submittedProgress, { done: submittedCount, total: keptCount })
-              : group.requestState === 'not_sent' ? L.requestNotSentHint : L.requestPendingHint}
+            {(sent
+              ? [
+                  fill(L.confirmedBadge, { count: keptCount }),
+                  fill(L.submittedProgress, { done: submittedCount, total: keptCount }),
+                  group.requestSentAtText && fill(L.requestSentAt, { time: group.requestSentAtText }),
+                ]
+              : [
+                  fill(L.confirmedPending, { count: keptCount }),
+                  group.requestState === 'not_sent' ? L.requestNotSentHint : L.requestPendingHint,
+                ]
+            ).filter(Boolean).join(' · ')}
           </span>
         ) : (
           <>
