@@ -3049,8 +3049,9 @@ function HrBenefitsSection({ memberId, labels, onLoad, onSave, onDraftChange, sa
   const [state, setState] = useState('idle');
   const [failText, setFailText] = useState('');
 
-  /* 먼저 그린 값 위에서 손댄 칸은 새 응답이 와도 남긴다 (pivit-work PW-4385) */
-  const shownFirst = useRef(base);
+  /* 지금 «저장된 값»과 다르게 손댄 칸은 새 응답이 와도 남긴다 (pivit-work PW-4385) */
+  const baseNow = useRef(base);
+  useEffect(() => { baseNow.current = base; }, [base]);
   useEffect(() => {
     let alive = true;
     Promise.resolve(onLoad(memberId))
@@ -3058,7 +3059,8 @@ function HrBenefitsSection({ memberId, labels, onLoad, onSave, onDraftChange, sa
         rememberLoad(cacheScope, 'benefits', memberId, b);
         if (!alive) return;
         const d = benefitDraftOf(b);
-        setDraft((p) => keepTouchedBenefits(p, shownFirst.current, d));
+        const was = baseNow.current;
+        setDraft((p) => keepTouchedBenefits(p, was, d));
         setBase(d);
       })
       .catch(() => { if (alive) { setDraft(EMPTY_BENEFIT); setBase(EMPTY_BENEFIT); setLoadError(true); } });
