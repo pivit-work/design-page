@@ -8003,13 +8003,13 @@ function EmployeesEditPanel({
      아니면 사람이 고른 것, 안 골랐으면 바뀐 칸으로 미리 고른 것. */
   /* 주 법인만 함께 바뀐 소속 변경도 «소속이동» 한 건으로 남는다 — «법인 이동»은 주 법인 칸만 바꿀 때다(admin-spec §3.2-F · pivit-work PW-3940) */
   const onlyLegalEntity = apptChanges.length === 1 && apptChanges[0].field === 'primaryLegalEntityId';
-  const affilOnly = (affilChanged && (apptChanges.length === 0 || onlyFirstLevel)) || (unitsChanged && onlyLegalEntity);
+  const affilOnly = (affilChanged && apptChanges.length === 0) || (unitsChanged && onlyFirstLevel) || (unitsChanged && onlyLegalEntity);
   /* 소속은 그대로 조직장만 바뀌면 «조직장 지정» · «조직장 해제» 한 건으로 남는다 (pivit-work PW-3529) */
   const affilOnlyType = unitsChanged ? 'transfer' : leaderChanges?.assign.length ? 'leader_assign' : 'leader_release';
   /* 직급이 빈 칸에서 처음 들어갔고 다른 발령 칸 · 소속은 그대로 — 빈 값을 채운 것이라 승진 · 강등이 아니다(PW-3299 · 발령 정책서 E52 ·
      admin-spec §3.2-B). 유형을 미리 고르지 않고, [발령]을 끄고, 직급 칸 아래 안내 — [수정](사유 필수)으로 저장한다.
      다른 발령 칸도 바뀌었으면 그 칸으로 유형이 정해지고 직급은 함께 남는다(이 값은 false). */
-  const firstLevelFill = !affilChanged && onlyFirstLevel;
+  const firstLevelFill = !unitsChanged && onlyFirstLevel;
   const autoApptType = apptChanges.length > 0 && !firstLevelFill ? (inferAppointmentType?.(apptChanges) ?? '') : '';
   const effectiveApptType = affilOnly ? affilOnlyType : (apptType || autoApptType);
   const apptTypeMissing = showAppointment && !affilOnly && !firstLevelFill && !effectiveApptType;
