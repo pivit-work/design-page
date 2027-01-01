@@ -64,6 +64,7 @@ const DEFAULT_LABELS = {
   peerOffTitle: '팀 인원이 3명 미만이라 이번 평가에서는 동료 리뷰를 받지 않습니다',
   peerOffSub:
     '이 팀원에게는 동료 리뷰어를 추가하거나 확정하지 않습니다. 사이클을 열 때 정해진 판정이라 이 화면에서 바꿀 수 없습니다.',
+  peerOffBySetting: '평가 설정에 따라 이번 평가에서는 동료 리뷰를 받지 않습니다',
   nominationChanged: '지정이 변경되었습니다',
   nominationChangedConfirmHint: '지정이 변경되었습니다. 목록을 확인한 뒤 확정해 주세요.',
   evaluateeCount: '피평가자 {{count}}명',
@@ -219,7 +220,10 @@ function PeerGroupCard({
 
   // [PW-1945 · 리더 정책 §6 엣지 · spec §4.1.1-K K-4·K-5] 팀이 3명 미만이라 이 사이클에서 동료 리뷰를 받지
   // 않는 팀원 — 안내만 두고 추가·채택·확정을 그리지 않는다(확정 대상이 아니다). 판정은 오픈 때 서버가 내렸다.
-  if (group.peerOff === 'small_team' && panel) {
+  const off = group.peerOff === 'cycle_setting'
+    ? { title: L.peerOffBySetting, sub: null }
+    : { title: L.peerOffTitle, sub: L.peerOffSub };
+  if (group.peerOff && panel) {
     // 시안 .pc-off — 이름 줄 오른쪽 «확정 대상 아님», 아래 굵은 문장 + 옅은 까닭(ⓘ 아님, 늘 보인다)
     return (
       <section className="evp-group evp-off-row" data-testid="evp-group">
@@ -227,12 +231,12 @@ function PeerGroupCard({
           <EvalPeerConfirmWho name={group.evaluatee.name || group.evaluatee.id} job={group.evaluatee.job} />
           <span className="evts-role" data-testid="evp-peer-off-badge">{L.peerOffNotTarget}</span>
         </div>
-        <strong className="evp-off-title" data-testid="evp-peer-off">{L.peerOffTitle}</strong>
-        <span className="evts-role is-wrap">{L.peerOffSub}</span>
+        <strong className="evp-off-title" data-testid="evp-peer-off">{off.title}</strong>
+        {off.sub && <span className="evts-role is-wrap">{off.sub}</span>}
       </section>
     );
   }
-  if (group.peerOff === 'small_team') {
+  if (group.peerOff) {
     return (
       <section className="evc-card evp-group" data-testid="evp-group">
         <div className="evc-card-head evp-group-head">
@@ -242,8 +246,8 @@ function PeerGroupCard({
         </div>
         {/* PW-2654 — 굵은 문장만 늘 보이고, 왜 바꿀 수 없는지는 옆 ⓘ (커트 11-09 시안). */}
         <div className="evc-wiz-soft-warn evp-peer-off" data-testid="evp-peer-off">
-          <strong>{L.peerOffTitle}</strong>
-          <FieldInfo description={L.peerOffSub} />
+          <strong>{off.title}</strong>
+          {off.sub && <FieldInfo description={off.sub} />}
         </div>
       </section>
     );

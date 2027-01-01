@@ -1,8 +1,8 @@
 import Button from '../shared/Button.jsx';
 import { ChevronRightIcon, ChevronDownIcon, CheckCircleIcon, AlertIcon } from './evalIcons.jsx';
-import { MODE_KEY, REMOVED, isKept, fill } from './evalPeerConfirmModel.js';
+import { fill } from './evalPeerConfirmModel.js';
 import EvalPeerConfirmWho from './EvalPeerConfirmWho.jsx';
-import EvalPeerConfirmSearch from './EvalPeerConfirmSearch.jsx';
+import EvalPeerConfirmNomineeRows from './EvalPeerConfirmNomineeRows.jsx';
 
 /**
  * `layout="panel"` 의 피평가자 한 덩어리 — 머리 줄(펼침 · 사람 · 확정 대상 · 확정 버튼) + 펼치면 리뷰어 줄.
@@ -117,83 +117,22 @@ export default function EvalPeerConfirmPanelGroup({
               {L.nominationChangedConfirmHint}
             </p>
           )}
-          {group.nominees.length === 0 && !group.confirmed && (
-            <p className="evts-role" data-testid="evp-no-nominees">{L.noNominees}</p>
-          )}
-          {shown.map((n) => {
-            const removed = REMOVED.has(n.status);
-            const pending = n.status === 'pending_leader_review';
-            const notRequested = n.requestState === 'pending' || n.requestState === 'not_sent';
-            // 확정 뒤에만 동료별 진행을 보인다(§6.4.1). 확정 전 줄은 출처와 손잡이만(시안).
-            const status = group.confirmed && !pending
-              ? notRequested
-                ? { text: n.requestState === 'pending' ? L.statusNotRequested : L.statusNotSent, tone: 'neutral' }
-                : n.status === 'completed'
-                  ? { text: L.statusCompleted, tone: 'success' }
-                  : n.drafting
-                    ? { text: L.statusDrafting, tone: 'progress' }
-                    : { text: L.statusNotSubmitted, tone: 'neutral' }
-              : null;
-            return (
-              <div
-                className={`evp-row-nominee${removed ? ' is-removed' : ''}`}
-                key={n.id}
-                data-testid="evp-nominee"
-              >
-                <EvalPeerConfirmWho name={n.evaluator.name || n.evaluator.id} job={n.evaluator.job} />
-                <span className="evp-row-src" title={n.evidenceText}>
-                  {L[MODE_KEY[n.assignMode]] ?? n.assignMode}
-                </span>
-                <span className="evp-row-actions">
-                  {status && <span className={`evts-status evts-status--${status.tone}`}>{status.text}</span>}
-                  {pending && adoptableIds?.has(n.id) && (
-                    <>
-                      {L.pendingIntent && <span className="evts-role">{L.pendingIntent}</span>}
-                      <Button variant="secondary" size="sm" onClick={() => onAdopt?.(n.id)} data-testid="evp-row-adopt">
-                        {L.adopt}
-                      </Button>
-                      <Button variant="ghost" size="sm" onClick={() => onReject?.(n.id)} data-testid="evp-row-reject">
-                        {L.reject}
-                      </Button>
-                    </>
-                  )}
-                  {!readOnly && !group.confirmed && isKept(n) && (
-                    <Button variant="ghost" size="sm" onClick={() => onRemoveNominee(n.id)} data-testid="evp-remove">
-                      {L.remove}
-                    </Button>
-                  )}
-                  {group.confirmed && onRemind && !pending && !notRequested && n.status !== 'completed' && (n.reminded || n.remindable) && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={!!n.reminded}
-                      title={n.reminded ? L.remindSentHint : undefined}
-                      onClick={() => onRemind(n.id)}
-                      data-testid="evp-remind"
-                    >
-                      {n.reminded ? L.remindSent : L.remind}
-                    </Button>
-                  )}
-                  {!group.confirmed && n.status === 'leader_rejected' && onRestoreNominee && (
-                    <Button variant="ghost" size="sm" onClick={() => onRestoreNominee(n.id)} data-testid="evp-restore">
-                      {L.restore}
-                    </Button>
-                  )}
-                </span>
-              </div>
-            );
-          })}
-          {!readOnly && !group.confirmed && addable.length > 0 && (
-            <div className="evp-row-add">
-              {adding ? (
-                <EvalPeerConfirmSearch addable={addable} L={L} onPick={(id) => onAddNominee(group.evaluatee.id, id)} />
-              ) : (
-                <button type="button" className="evpa-add-open" onClick={() => setAdding(true)} data-testid="evp-add-open">
-                  {L.addPlaceholder}
-                </button>
-              )}
-            </div>
-          )}
+          <EvalPeerConfirmNomineeRows
+            group={group}
+            L={L}
+            shown={shown}
+            adoptableIds={adoptableIds}
+            onAdopt={onAdopt}
+            onReject={onReject}
+            onRemoveNominee={onRemoveNominee}
+            onRestoreNominee={onRestoreNominee}
+            onRemind={onRemind}
+            addable={addable}
+            adding={adding}
+            setAdding={setAdding}
+            onAddNominee={onAddNominee}
+            readOnly={readOnly}
+          />
         </div>
       )}
     </section>

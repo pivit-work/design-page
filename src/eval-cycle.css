@@ -14511,6 +14511,29 @@ button.evm-ai-source {
   align-items: center;
   gap: var(--spacing-sm);
 }
+/* pivit-work PW-4482 — 행을 펼친 안쪽(리뷰어 줄 · 확정). 들임은 이름 글자가 시작하는 자리. */
+.evmon-roster-detail,
+.evmon-roster-notice {
+  margin: 0;
+  padding: 0 var(--spacing-lg) var(--spacing-md) var(--spacing-5xl);
+}
+.evmon-roster-notice.evts-role,
+.evp-row-nominee-who > .evts-role {
+  color: var(--text-secondary);
+}
+.evmon-roster-detail-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-lg);
+  padding-top: var(--spacing-md);
+}
+.evp-row-nominee-who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xxs);
+  min-width: 0;
+}
 /* PW-1227 — 「리뷰어 추가」 고르기가 서는 명단은 버튼 칸을 내용만큼 넓힌다. */
 .evmon-roster.has-add .evmon-roster-row {
   grid-template-columns: minmax(0, 2fr) minmax(0, 1.6fr) auto;

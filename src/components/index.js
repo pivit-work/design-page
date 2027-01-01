@@ -528,6 +528,7 @@ export { default as EvalMyHomeCanvas } from './eval/EvalMyHomeCanvas.jsx';
 export { default as EvalExcludeReasonModal } from './eval/EvalExcludeReasonModal.jsx';
 export { default as EvalReminderDispatchLog } from './eval/EvalReminderDispatchLog.jsx';
 export { default as EvalStageRoster } from './eval/EvalStageRoster.jsx';
+export { default as EvalPeerHrConfirmDetail } from './eval/EvalPeerHrConfirmDetail.jsx';
 export { default as EvalCycleMemberCanvas } from './eval/EvalCycleMemberCanvas.jsx';
 export { default as EvalCyclePeerConfirmCanvas } from './eval/EvalCyclePeerConfirmCanvas.jsx';
 export { default as EvalCycleLeaderCanvas } from './eval/EvalCycleLeaderCanvas.jsx';

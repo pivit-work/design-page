@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import AvatarPhoto from './AvatarPhoto.jsx';
 import LoadMoreButton from '../shared/LoadMoreButton.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
@@ -38,7 +38,8 @@ function Group({ testId, title, tone, list, emptyLabel, renderAction, pageSize, 
         <p className="evc-empty-sub evmon-roster-empty">{emptyLabel}</p>
       ) : (
         shown.map((row) => (
-          <div className="evmon-roster-row" key={row.id} data-testid={`${testId}-row`}>
+          <Fragment key={row.id}>
+          <div className="evmon-roster-row" data-testid={`${testId}-row`}>
             <span className="evmon-roster-person">
               <span className="evmon-roster-avatar" aria-hidden="true">
                 {initial(row.name)}
@@ -49,6 +50,11 @@ function Group({ testId, title, tone, list, emptyLabel, renderAction, pageSize, 
             <span className="evmon-roster-sub">{row.sub}</span>
             <span className="evmon-roster-action">{renderAction(row)}</span>
           </div>
+          {row.detail?.notice && (
+            <p className="evts-role is-wrap evmon-roster-notice" data-testid="evmon-roster-notice">{row.detail.notice}</p>
+          )}
+          {row.detail?.open && row.detail.content}
+          </Fragment>
         ))
       )}
       {list.length > shown.length && (
@@ -62,7 +68,30 @@ function Group({ testId, title, tone, list, emptyLabel, renderAction, pageSize, 
   );
 }
 
+function DetailToggle({ detail }) {
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      disabled={!detail.onToggle}
+      aria-expanded={!!detail.open}
+      onClick={() => detail.onToggle?.()}
+      data-testid="evmon-roster-detail-toggle"
+    >
+      {detail.label}
+    </Button>
+  );
+}
+
 export default function EvalStageRoster({
+  /**
+   * pivit-work PW-4482 — 리마인더를 보낼 리더가 없어 인사 담당자가 확정하는 행. 지정 단계가 없는 평가의
+   * «동료 리뷰» 상세에서 두 명단 위에 선다. 비면 그리지 않는다. 행의 `detail`
+   * (`{ label, open, onToggle, notice?, content? }`)은 pending · done 에도 줄 수 있고,
+   * 있으면 리마인더 자리에 그 버튼이 서고 펼치면 `content` 가 행 아래에 놓인다. `onToggle` 이 없으면 눌리지 않는다.
+   */
+  confirmRows = [],
+  confirmTitle = '',
   /** `[{ id, name, avatar, sub, canRemind }]` — `canRemind=false` 면 그 줄은 보낼 곳이 없다(리더 없는 하향 리뷰 줄). */
   pending = [],
   /** `[{ id, name, avatar, sub }]` */
@@ -114,7 +143,7 @@ export default function EvalStageRoster({
   }
 
   return (
-    <div className={`evmon-roster${onAdd ? ' has-add' : ''}`} data-testid="evmon-roster">
+    <div className={`evmon-roster${onAdd || [...confirmRows, ...pending, ...done].some((r) => r.detail) ? ' has-add' : ''}`} data-testid="evmon-roster">
       {remindAllLabel && onRemindAll && (
         <div className="evmon-roster-actions">
           <Tooltip content={remindClosedTip || undefined}>
@@ -130,6 +159,18 @@ export default function EvalStageRoster({
           </Tooltip>
         </div>
       )}
+      {confirmRows.length > 0 && (
+        <Group
+          testId="evmon-roster-confirm"
+          title={confirmTitle}
+          tone="pending"
+          list={confirmRows}
+          pageSize={pageSize}
+          moreLabel={moreLabel}
+          emptyLabel={emptyLabel}
+          renderAction={(row) => <DetailToggle detail={row.detail} />}
+        />
+      )}
       <Group
         testId="evmon-roster-pending"
         title={pendingTitle}
@@ -138,7 +179,7 @@ export default function EvalStageRoster({
         pageSize={pageSize}
         moreLabel={moreLabel}
         emptyLabel={emptyLabel}
-        renderAction={(row) => (
+        renderAction={(row) => row.detail ? <DetailToggle detail={row.detail} /> : (
           <>
             {onAdd && row.addCandidates?.length > 0 && (
               <Select
@@ -192,10 +233,13 @@ export default function EvalStageRoster({
         pageSize={pageSize}
         moreLabel={moreLabel}
         emptyLabel={emptyLabel}
-        renderAction={() => (
-          <span className="evmon-roster-done">
-            <CheckCircleIcon size={14} /> {doneLabel}
-          </span>
+        renderAction={(row) => (
+          <>
+            <span className="evmon-roster-done">
+              <CheckCircleIcon size={14} /> {doneLabel}
+            </span>
+            {row.detail && <DetailToggle detail={row.detail} />}
+          </>
         )}
       />
     </div>

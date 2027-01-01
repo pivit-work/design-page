@@ -29,6 +29,8 @@ import Tooltip from '../shared/Tooltip.jsx';
 import Toast from '../shared/Toast.jsx';
 import Stack from '../shared/Stack.jsx';
 import EvalHintTip from './EvalHintTip.jsx';
+import EvalPeerOffRoles from './EvalPeerOffRoles.jsx';
+import EvalPeerOffSummary from './EvalPeerOffSummary.jsx';
 import RosterTable from '../shared/RosterTable.jsx';
 import { joinHintSentences } from './joinHintSentences.js';
 import MemberAiButton from '../oneonone/MemberAiButton.jsx';
@@ -2271,9 +2273,8 @@ const COMMITTEE_LIST_PAGE = 60;
 const UNCOVERED_LABEL_FOLD = 6;
 /** 화면 모양 5단계 — 위원회가 이 수를 넘으면 카드를 세로로 다 쌓지 않고, 왼쪽 목록에서 고른 한 장만 편다(14장이면 11,000px 였다). */
 const COMMITTEE_SOLO_OVER = 5;
-/** PW-2683 — 6단계 «팀이 3명 미만인 대상자 N명» 뒤 이름은 앞 5명까지, 나머지는 «외 N명»(시안 admin_wizard-6). */
-const SMALL_TEAM_NAME_FOLD = 5;
-const UNJOINED_NAME_FOLD = SMALL_TEAM_NAME_FOLD;
+/** 4단계 «아직 가입하지 않은 대상자 N명» 뒤 이름은 앞 5명까지, 나머지는 «외 N명» — 6단계 «팀이 3명 미만» 줄(EvalPeerOffSummary)과 같은 수. */
+const UNJOINED_NAME_FOLD = 5;
 
 function CommitteeCard({
   index,
@@ -3185,6 +3186,11 @@ export default function EvalCycleWizard({
   /** PW-1945 — 위 명단을 못 받았다. 「0명」으로 대신하지 않고 「확인하지 못했습니다 · 다시 시도」를 남긴다. */
   smallTeamMemberIdsError = false,
   /**
+   * pivit-work PW-4482 — 대표로 지정된 사람과 조직장의 id(`{ ceoIds, orgHeadIds }`). 위 명단과 같은 요청이
+   * 함께 받아 온다. 1단계 «지정된 대표가 없습니다»와 6단계 «설정에 따라 …» 줄이 쓴다.
+   */
+  peerOffHolders = null,
+  /**
    * PW-1945 — 명단을 다시 센다. 6단계에 들어설 때마다 부르고(오픈 전 미리 보기라 열 때마다 다시 센다 ·
    * HR 정책 §5.1-C 엣지 ②), 실패 줄의 「다시 시도」도 이것이다.
    */
@@ -3871,6 +3877,10 @@ export default function EvalCycleWizard({
   const [peerFallback, setPeerFallback] = useState(
     () => D?.peerFallback ?? cycle?.peerFallback ?? 'manual',
   );
+  /** pivit-work PW-4482 · HR 정책 §5.1-E — 동료 리뷰를 받지 않는 사람. 기본은 아무도 고르지 않음. */
+  const [peerOffRoles, setPeerOffRoles] = useState(() => [
+    ...((D ? D.peerOffRoles : cycle?.peerOffRoles) ?? []),
+  ]);
   // 단계별 일정(review_sequence) 상태
   const [schedule, setSchedule] = useState(() => ({
     ...(D?.schedule ?? initialSeq?.schedule ?? {}),
@@ -4276,6 +4286,7 @@ export default function EvalCycleWizard({
     setPeerFallbackShown(showPeerFallback);
     if (!showPeerFallback) setPeerFallback('manual');
   }
+  if (!hasPeer && peerOffRoles.length > 0) setPeerOffRoles([]);
   /** PW-1594 — 이 사이클에 하향 리뷰가 있는가와, 실제로 쓰는 차수(하향이 없으면 1). */
   const hasLeader = reviewTypes.includes('leader');
   const roundsInUse = hasLeader ? leaderRounds : 1;
@@ -7352,6 +7363,12 @@ export default function EvalCycleWizard({
   // PW-1945 — 4단계에서 뺀 사람은 «대상»이 아니라 세지 않는다(HR 정책 §5.1-C 엣지 ①).
   const smallTeamIdSet = new Set(smallTeamMemberIds ?? []);
   const smallTeamTargets = targetMembers.filter((c) => smallTeamIdSet.has(c.id));
+  // pivit-work PW-4482 — 3명 미만인 사람은 그 줄에서만 센다(HR 정책 §5.1-E «6단계 안내»).
+  const peerOffIdSet = new Set([
+    ...(peerOffRoles.includes('ceo') ? (peerOffHolders?.ceoIds ?? []) : []),
+    ...(peerOffRoles.includes('org_head') ? (peerOffHolders?.orgHeadIds ?? []) : []),
+  ]);
+  const peerOffTargets = targetMembers.filter((c) => peerOffIdSet.has(c.id) && !smallTeamIdSet.has(c.id));
   /* [PW-1591 J-3 · 정책 §5.5.11] 직급·입사일이 빈 사람 — 직급별 템플릿·입사일 제외 조건이 이 값을
      읽어서, 비면 조용히 빗나간다. 요약은 필터·검색과 무관하게 «대상 전체»로 센다. 막지 않는다. */
   const missingOf = (c) => ({ jobLevel: !c.jobLevel, hireDate: !c.hireDate });
@@ -7494,8 +7511,6 @@ export default function EvalCycleWizard({
   /* PW-1945 — 6단계에 들어설 때마다 «팀이 3명 미만인 대상자»를 다시 센다(HR 정책 §5.1-C 엣지 ②).
      동료 리뷰가 없거나 연 사이클이면 묻지 않는다 — 그 줄을 그리지 않는다. */
   const smallTeamsOn = step === 5 && hasPeer && !openedManage;
-  /* PW-2683 — «팀이 3명 미만인 대상자» 이름 줄을 다 펼쳤는가(앞 5명 + «외 N명»). 보기 상태라 초안에 싣지 않는다. */
-  const [smallTeamNamesOpen, setSmallTeamNamesOpen] = useState(false);
   // 소비자는 콜백을 고정해 넘긴다(조직이 바뀔 때만 새로 만든다) — 들어설 때 한 번 묻는다.
   useEffect(() => {
     if (smallTeamsOn && typeof onReloadSmallTeams === 'function') onReloadSmallTeams();
@@ -7504,6 +7519,20 @@ export default function EvalCycleWizard({
   useEffect(() => {
     if (targetsShown) onReloadUnjoined?.();
   }, [targetsShown, onReloadUnjoined]);
+  /* pivit-work PW-4482 — 1단계에서 «대표»를 켜면 지정된 대표가 있는지 한 번 묻는다. */
+  const asksCeo = step === 0 && !openedManage && peerOffRoles.includes('ceo') && !peerOffHolders;
+  useEffect(() => {
+    if (asksCeo && typeof onReloadSmallTeams === 'function') onReloadSmallTeams();
+  }, [asksCeo, onReloadSmallTeams]);
+  const peerOffRolesField = hasPeer && L.peerOffRolesLabel && (
+    <EvalPeerOffRoles
+      value={peerOffRoles}
+      onChange={setPeerOffRoles}
+      noCeo={peerOffHolders?.ceoIds?.length === 0}
+      disabled={openedManage}
+      labels={L}
+    />
+  );
 
   /* 추천 — 4단계에 들어올 때 · 명단이 바뀔 때 · 차수가 바뀔 때 · 「다시 시도」. 손대지 않은 칸만
      새 추천으로 바뀐다(조정됨·건너뜀은 서버도 위자드도 덮지 않는다). 명단을 연달아 고치는 동안
@@ -8689,6 +8718,7 @@ export default function EvalCycleWizard({
     reviewTypes,
     peerAssignModes,
     peerFallback: peerFallbackValue,
+    ...(peerOffRoles.length > 0 && { peerOffRoles }),
     // 2단계 — 템플릿 빌더 + 유형별 적용 템플릿
     tplType,
     tplName,
@@ -9254,6 +9284,7 @@ export default function EvalCycleWizard({
       peerAssignMode: hasPeer ? peerAssignModes[0] : undefined,
       peerAssignModes: hasPeer ? peerAssignModes : undefined,
       peerFallback: peerFallbackValue,
+      ...((peerOffRoles.length > 0 || cycle?.peerOffRoles?.length > 0) && { peerOffRoles }),
       // v2 SSOT: 단계별 일정/순서/사용여부/리마인더를 review_sequence 로 전달.
       reviewSequence: {
         order: displayPhases.map((p) => p.id),
@@ -9489,6 +9520,7 @@ export default function EvalCycleWizard({
           reviewTypes,
           peerAssignModes,
           peerFallback: peerFallbackValue,
+          ...(peerOffRoles.length > 0 && { peerOffRoles }),
           // 대상자 «조건» 은 이제 조직 선택이다. 프리셋은 사이클 설정의 복제라 함께 담는다.
           orgIds: [...orgSel],
           ...(savedEntityIds ? { legalEntityIds: savedEntityIds } : {}),
@@ -9523,6 +9555,7 @@ export default function EvalCycleWizard({
     if (Array.isArray(cfg.peerAssignModes))
       setPeerAssignModes(cfg.peerAssignModes);
     setPeerFallback(cfg.peerFallback === 'org_chart' ? 'org_chart' : 'manual');
+    setPeerOffRoles(Array.isArray(cfg.peerOffRoles) ? cfg.peerOffRoles : []);
     // A4: 대상자 조건(범위 축·제외 규칙)도 함께 복원한다.
     if (Array.isArray(cfg.orgIds)) setOrgSel(new Set(cfg.orgIds));
     const presetEntityIds = Array.isArray(cfg.legalEntityIds) ? cfg.legalEntityIds : [];
@@ -9988,6 +10021,7 @@ export default function EvalCycleWizard({
                       )}
                     </>
                   )}
+                  {peerOffRolesField}
                   {!openedManage && L.peerSmallTeamNote && (
                     <p className="evc-s1-line" data-testid="evc-wiz-peer-small-team">{L.peerSmallTeamNote}</p>
                   )}
@@ -10484,6 +10518,7 @@ export default function EvalCycleWizard({
                       />
                     </div>
                   )}
+                  {peerOffRolesField && <div className="evc-wiz-field">{peerOffRolesField}</div>}
                   {/* [PW-1945 · HR 정책 §5.1-C K-2 ①] 팀이 3명 미만인 대상자는 동료 리뷰를 받지 않는다 —
                       대상자를 아직 모르므로 인원 없이 일반 안내만. 막지 않는다. 연 사이클에는 두지 않는다(판정이 끝났다).
                       기획서가 정한 글이라 ⓘ 로 숨기지 않고 회색 한 줄로 남긴다 (PW-2646 — 주황 상자는 주의할 일이 아니라서 뺌). */}
@@ -13808,42 +13843,26 @@ export default function EvalCycleWizard({
                     </button>
                   )}
                 </div>
-              ) : hasPeer && !openedManage && smallTeamTargets.length > 0 ? (
-                <div className="evc-wiz-soft-warn evc-wiz-small-team" data-testid="evc-wiz-summary-small-team">
-                  <AlertIcon size={16} />
-                  <span className="evc-wiz-small-team-text">
-                    <strong>{fill(L.summarySmallTeamTitle, { count: smallTeamTargets.length })}</strong>
-                    {/* PW-2646 — 굵은 첫 문장과 이름은 그대로, 뒷문장(오픈은 막지 않는다)만 ⓘ 로. */}
-                    <EvalHintTip text={L.summarySmallTeamSub} testId="evc-wiz-summary-small-team-sub" />
-                    {' '}
-                    {/* PW-2683 — 수십 명이면 이름이 띠를 몇 줄씩 채웠다. 앞 5명 + «외 N명», 누르면 전부. */}
-                    <span data-testid="evc-wiz-summary-small-team-names">
-                      {(smallTeamNamesOpen
-                        ? smallTeamTargets
-                        : smallTeamTargets.slice(0, SMALL_TEAM_NAME_FOLD)
-                      )
-                        .map((c) => c.name)
-                        .join(', ')}
-                    </span>
-                    {smallTeamTargets.length > SMALL_TEAM_NAME_FOLD && (
-                      <>
-                        {' '}
-                        <Button
-                          className="evc-link-btn evc-wiz-names-more"
-                          aria-expanded={smallTeamNamesOpen}
-                          onClick={() => setSmallTeamNamesOpen((v) => !v)}
-                          data-testid="evc-wiz-summary-small-team-more"
-                        >
-                          {smallTeamNamesOpen
-                            ? (L.namesLess ?? '접기')
-                            : fill(L.namesMore ?? '외 {{count}}명', {
-                                count: smallTeamTargets.length - SMALL_TEAM_NAME_FOLD,
-                              })}
-                        </Button>
-                      </>
-                    )}
-                  </span>
-                </div>
+              ) : hasPeer && !openedManage ? (
+                <>
+                  {smallTeamTargets.length > 0 && (
+                    <EvalPeerOffSummary
+                      title={L.summarySmallTeamTitle}
+                      sub={L.summarySmallTeamSub}
+                      members={smallTeamTargets}
+                      labels={L}
+                      testId="evc-wiz-summary-small-team"
+                    />
+                  )}
+                  {peerOffTargets.length > 0 && (
+                    <EvalPeerOffSummary
+                      title={L.summaryPeerOffTitle}
+                      members={peerOffTargets}
+                      labels={L}
+                      testId="evc-wiz-summary-peer-off"
+                    />
+                  )}
+                </>
               ) : null}
               {/* PW-1459 — 6단계가 곧 오픈이면 「준비 중으로 저장 · 목록에서 오픈」 안내는 거짓이다. */}
               {!opensOnSubmit && (
