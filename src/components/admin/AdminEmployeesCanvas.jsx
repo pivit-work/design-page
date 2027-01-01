@@ -10172,6 +10172,11 @@ export default function AdminEmployeesCanvas({
    * (pivit-work PW-4497 · spec-access-control §4 «없음 = 메뉴와 버튼이 보이지 않음»). 기본 참(지금 그대로).
    */
   invitesTab = true,
+  /**
+   * 초대 목록을 못 읽었다 — «초대 관리»의 숫자와 목록을 그리지 않는다(0건 · «아직 보낸 초대가 없습니다»로 읽히지 않게).
+   * 실패 안내와 [다시 시도]는 부르는 쪽이 화면 위에 띄운다(pivit-work PW-4497). 기본 거짓.
+   */
+  invitesFailed = false,
   renderAvatar,
   onAssignOrgUnit,
   /**
@@ -10732,7 +10737,7 @@ export default function AdminEmployeesCanvas({
     { id: 'members', label: labels.tabs.members, count: loadFailed ? null : (listVisibleCount ?? members.filter((m) => isListedMember(m) && statusPasses(listStatus, m)).length) },
     { id: 'unassigned', label: labels.tabs.unassigned, count: loadFailed ? null : unassignedCount, warn: !loadFailed && unassignedCount > 0 },
     ...(invitesTab
-      ? [{ id: 'invites', label: labels.tabs.invites, count: loadFailed ? null : pendingInviteCount }]
+      ? [{ id: 'invites', label: labels.tabs.invites, count: loadFailed || invitesFailed ? null : pendingInviteCount }]
       : []),
     ...(appointmentsTab
       ? [{ id: 'appointments', label: labels.tabs.appointments, count: null }]
@@ -10908,7 +10913,7 @@ export default function AdminEmployeesCanvas({
 
       {loading && !keepList ? (
         <LoadingState>{labels.loading}</LoadingState>
-      ) : loadFailed && tab !== 'appointments' ? null : tab === 'members' ? (
+      ) : (loadFailed && tab !== 'appointments') || (invitesFailed && tab === 'invites') ? null : tab === 'members' ? (
         <div data-testid="employees-view-list">
             <EmployeesListView
             serverList={serverList}
