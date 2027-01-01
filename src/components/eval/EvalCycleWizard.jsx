@@ -3189,9 +3189,9 @@ export default function EvalCycleWizard({
    * HR 정책 §5.1-C 엣지 ②), 실패 줄의 「다시 시도」도 이것이다.
    */
   onReloadSmallTeams,
-  /** pivit-work PW-4414 — 4단계에 들어설 때마다 부른다. 앱이 가입 여부를 다시 읽는다(그 사이 가입한 사람의 표시가 사라지게). */
-  onTargetsShown,
-  /** pivit-work PW-4414 — 가입 여부를 아직 못 받았거나 실패했다. 명단 자리에만 쓴다 — 초안 저장 · 닫기 · [다음]은 기다리지 않는다. */
+  /** pivit-work PW-4414 — 가입 여부를 다시 읽는다. 4단계에 들어설 때마다(그 사이 가입한 사람의 표시가 사라지게)와 실패 줄의 [다시 시도]. */
+  onReloadUnjoined,
+  /** pivit-work PW-4414 — 처음 답을 기다리는 중 / 못 읽었다. 명단 자리에만 쓴다 — 초안 저장 · 닫기 · [다음]은 기다리지 않는다. */
   unjoinedLoading = false,
   unjoinedError = false,
   /**
@@ -7502,8 +7502,8 @@ export default function EvalCycleWizard({
   }, [smallTeamsOn, onReloadSmallTeams]);
   const targetsShown = step === 3;
   useEffect(() => {
-    if (targetsShown) onTargetsShown?.();
-  }, [targetsShown, onTargetsShown]);
+    if (targetsShown) onReloadUnjoined?.();
+  }, [targetsShown, onReloadUnjoined]);
 
   /* 추천 — 4단계에 들어올 때 · 명단이 바뀔 때 · 차수가 바뀔 때 · 「다시 시도」. 손대지 않은 칸만
      새 추천으로 바뀐다(조정됨·건너뜀은 서버도 위자드도 덮지 않는다). 명단을 연달아 고치는 동안
@@ -12820,7 +12820,7 @@ export default function EvalCycleWizard({
                       {/* 규칙 4 (v2.46) — 일괄은 원래 «보이는 것»에만 걸렸는데 버튼이 그
                           사실을 말하지 않았다. 좁혀져 있으면 몇 명에게 걸리는지를 라벨에
                           박는다 — 그래야 「필터로 좁힌 뒤 한 번에 빼기」가 눈에 보인다. */}
-                      {visibleTargets.length > 0 && (
+                      {visibleTargets.length > 0 && !unjoinedLoading && (
                         <button
                           type="button"
                           className="evc-review-pane-action"
@@ -12847,6 +12847,27 @@ export default function EvalCycleWizard({
                         onToggle={() => setMissingOnly(!missingOnlyOn)}
                       />
                     )}
+                    {unjoinedError && !candidatesError && (
+                      <div
+                        className="evc-wiz-soft-warn is-flat evc-tgt-missing"
+                        role="status"
+                        data-testid="evc-wiz-unjoined-error"
+                      >
+                        <span className="evc-tgt-missing-text">
+                          <AlertIcon size={13} />
+                          <span>
+                            {L.targetUnjoinedLoadError}{' '}
+                            <Button
+                              className="evc-link-btn evc-wiz-names-more"
+                              onClick={onReloadUnjoined}
+                              data-testid="evc-wiz-unjoined-retry"
+                            >
+                              {L.summarySmallTeamRetry}
+                            </Button>
+                          </span>
+                        </span>
+                      </div>
+                    )}
                     {unjoinedTargets.length > 0 && L.targetUnjoinedTitle && (
                       <UnjoinedTargetsNote
                         people={unjoinedTargets}
@@ -12871,7 +12892,7 @@ export default function EvalCycleWizard({
                             </div>
                           ))}
                         </div>
-                      ) : candidatesError || unjoinedError ? (
+                      ) : candidatesError ? (
                         /* PW-1459 §5.5.5 — 명단을 못 받았다는 말은 명단 자리에서 한다. */
                         <div
                           className="evc-review-empty"

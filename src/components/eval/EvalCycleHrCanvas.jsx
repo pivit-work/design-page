@@ -1869,7 +1869,7 @@ export default function EvalCycleHrCanvas({
   smallTeamMemberIds = null,
   smallTeamMemberIdsError = false,
   onReloadSmallTeams,
-  onTargetsShown,
+  onReloadUnjoined,
   unjoinedLoading,
   unjoinedError,
   onExclusionRulesChange,
@@ -2938,7 +2938,7 @@ export default function EvalCycleHrCanvas({
           smallTeamMemberIds={smallTeamMemberIds}
           smallTeamMemberIdsError={smallTeamMemberIdsError}
           onReloadSmallTeams={onReloadSmallTeams}
-          onTargetsShown={onTargetsShown}
+          onReloadUnjoined={onReloadUnjoined}
           unjoinedLoading={unjoinedLoading}
           unjoinedError={unjoinedError}
           onExclusionRulesChange={onExclusionRulesChange}
@@ -3051,7 +3051,7 @@ export default function EvalCycleHrCanvas({
           smallTeamMemberIds={smallTeamMemberIds}
           smallTeamMemberIdsError={smallTeamMemberIdsError}
           onReloadSmallTeams={onReloadSmallTeams}
-          onTargetsShown={onTargetsShown}
+          onReloadUnjoined={onReloadUnjoined}
           unjoinedLoading={unjoinedLoading}
           unjoinedError={unjoinedError}
           onExclusionRulesChange={onExclusionRulesChange}
