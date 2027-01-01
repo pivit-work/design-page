@@ -198,7 +198,7 @@ function ResignedFixedLabel({ text }) {
         <LockIcon size={12} />
         {always}
       </span>
-      <StatusBadge tone="neutral" data-testid="evc-wiz-excl-resigned-count">
+      <StatusBadge tone="neutral" className="admin-emp-role-pill" data-testid="evc-wiz-excl-resigned-count">
         {hit}
       </StatusBadge>
     </span>
