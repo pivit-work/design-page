@@ -39,7 +39,7 @@ export default function TeamSnippetSidebar({ members, weekHealth, aiSummary, sel
         >
           <span className="mgr-ts-roster-name">{l.all}</span>
         </div>
-        <ProgressiveItems items={members} render={(member) => (
+        <ProgressiveItems step={1500} items={members} render={(member) => (
           <div
             key={memberKey(member)}
             className={`mgr-ts-roster-row${selectedMember === memberKey(member) ? ' is-selected' : ''}`}
@@ -72,7 +72,7 @@ export default function TeamSnippetSidebar({ members, weekHealth, aiSummary, sel
 
       <div className="mgr-ts-health">
         <div className="mgr-ts-health-head">{l.weekHealth}</div>
-        <ProgressiveItems items={weekHealth} render={(row) => (
+        <ProgressiveItems step={1500} items={weekHealth} render={(row) => (
           <div className="mgr-ts-health-row" key={memberKey(row)}>
             <img src={row.avatar} alt={row.name} draggable={false} />
             <span className="mgr-ts-health-name">{row.name}</span>
