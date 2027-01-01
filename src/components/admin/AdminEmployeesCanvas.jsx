@@ -9838,7 +9838,7 @@ function EmployeesEditPanel({
         {(page ? true : panelTab === 'info') && showAppointment && (
           <div className="admin-emp-panel-appointment" data-testid="employees-panel-appointment">
             <SectionLabel>{labels.panel.appointment.title}</SectionLabel>
-            <div className="admin-emp-hist-values" data-testid="employees-panel-appointment-changes">
+            <div className="admin-emp-hist-values is-change" data-testid="employees-panel-appointment-changes">
               {unitsChanged && (
                 <div>
                   {labels.panel.appointment.orgField}{' '}

@@ -528,7 +528,7 @@ export default function OrgTreePicker({
                       >
                         {entry ? entry.pathLabel : id}
                         {isPrimary && (
-                          <span style={{ fontSize: 9, fontWeight: 800 }}>{labels.primary}</span>
+                          <span style={{ flexShrink: 0, whiteSpace: 'nowrap', fontWeight: 800 }}>{labels.primary}</span>
                         )}
                       </span>
                     );
@@ -731,11 +731,8 @@ export default function OrgTreePicker({
                 primary === e.id ? (
                   <span
                     data-testid={`org-tree-primary-badge-${e.id}`}
-                    style={{
-                      flexShrink: 0, fontSize: 9, fontWeight: 800, lineHeight: 1.5,
-                      padding: '1px 6px', borderRadius: 99, boxSizing: 'border-box',
-                      background: T.accentBg, border: `1px solid ${T.accentBorder}`, color: T.accent,
-                    }}
+                    className="admin-emp-role-pill is-admin"
+                    style={{ flexShrink: 0 }}
                   >
                     {labels.primary}
                   </span>
@@ -745,10 +742,8 @@ export default function OrgTreePicker({
                     type="button"
                     data-testid={`org-tree-make-primary-${e.id}`}
                     onClick={() => setPrimary(e.id)}
-                    style={{
-                      flexShrink: 0, fontSize: 10, color: T.muted, background: 'none',
-                      border: 'none', cursor: 'pointer', fontFamily: T.font, padding: '0 2px',
-                    }}
+                    className="dp-btn dp-btn--ghost dp-btn--sm"
+                    style={{ flexShrink: 0 }}
                   >
                     {labels.makePrimary}
                   </button>
@@ -764,12 +759,8 @@ export default function OrgTreePicker({
                     type="button"
                     data-testid={`org-tree-leader-badge-${e.id}`}
                     onClick={() => onToggleLeader(e.id, false)}
-                    style={{
-                      flexShrink: 0, fontSize: 9, fontWeight: 800, lineHeight: 1.5,
-                      padding: '1px 7px', borderRadius: 99, boxSizing: 'border-box',
-                      background: T.bg, border: `1px solid ${T.border}`, color: T.text,
-                      cursor: 'pointer', fontFamily: T.font,
-                    }}
+                    className="admin-emp-role-pill is-manager"
+                    style={{ flexShrink: 0, border: 'none', cursor: 'pointer' }}
                   >
                     {labels.leaderBadge}
                   </button>
@@ -781,11 +772,8 @@ export default function OrgTreePicker({
                     data-testid={`org-tree-make-leader-${e.id}`}
                     disabled={!canBeLeader}
                     onClick={() => canBeLeader && onToggleLeader(e.id, true)}
-                    style={{
-                      flexShrink: 0, fontSize: 10, color: canBeLeader ? T.muted : T.border,
-                      background: 'none', border: 'none', fontFamily: T.font, padding: '0 2px',
-                      cursor: canBeLeader ? 'pointer' : 'not-allowed',
-                    }}
+                    className="dp-btn dp-btn--ghost dp-btn--sm"
+                    style={{ flexShrink: 0 }}
                   >
                     {labels.makeLeader}
                   </button>

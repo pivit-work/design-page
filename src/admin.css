@@ -2084,6 +2084,10 @@
 }
 .admin-emp-org-current:hover { background: var(--componentColors-alpha-alphaBlack6, rgba(0, 0, 0, 0.06)); }
 /* 미배정(에러) 상태 — 채움은 중립 유지, '미배정' 신호는 빨강 텍스트로만(채움 없음). */
+/* 경로가 길면 이름 쪽이 줄고(앞 경로부터 말줄임 · 전체는 tooltip) [변경]은 늘 칸 안에 남는다 (pivit-work PW-3529). */
+.admin-emp-org-current { gap: var(--spacing-md); min-width: 0; box-sizing: border-box; }
+.admin-emp-org-current-name { display: inline-flex; align-items: baseline; gap: var(--spacing-xs); flex: 0 1 auto; min-width: 0; overflow: hidden; }
+.admin-emp-org-current-arrow { flex-shrink: 0; white-space: nowrap; }
 .admin-emp-org-current-name { font-size: var(--font-size-text-sm, 14px); font-weight: 600; color: var(--text-primary); }
 .admin-emp-org-current.is-empty .admin-emp-org-current-name { color: var(--text-error-primary); }
 .admin-emp-org-current-arrow { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; color: var(--text-secondary); }
@@ -4523,6 +4527,8 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
   margin-top: 2px;
   overflow-wrap: anywhere;
 }
+
+.admin-emp-hist-values.is-change { font-size: var(--font-size-text-sm, 14px); line-height: 20px; }
 
 /* 이전 값에 취소선을 쓰지 않는다 — 「지워진 값」으로 읽힌다. 톤으로만 가른다. */
 .admin-emp-hist-before { color: var(--text-secondary); }
