@@ -303,6 +303,12 @@ const DEFAULT_LABELS = {
     d.setUTCDate(d.getUTCDate() - 1);
     return d.toISOString().slice(0, 10);
   },
+  // 기간말 해지를 예약한 동안의 「다음 청구」 칸 — 금액 · 날짜 대신 두 줄 (pivit-work PW-4451 · overview §2 «다음 청구일·예상 청구액»)
+  noNextBilling: '예정된 청구가 없습니다',
+  noNextBillingUntil: (nextBillingAt) => {
+    const lastDay = DEFAULT_LABELS.contractLastDay(nextBillingAt);
+    return lastDay ? `${lastDay}까지 이용하실 수 있습니다` : '';
+  },
   midtermBannerLine: null,
   midtermBannerAction: '즉시 해지·환불',
   close: '닫기',
@@ -945,6 +951,10 @@ export default function BillingOverviewCanvas({
   const isFree = sub.planCode === 'free';
   const scheduled = sub.status === 'active' ? (planChange?.scheduled ?? null) : null;
   const carriedDiff = sub.status === 'active' && !sub.cancelAtPeriodEnd ? (planChange?.carriedDiff ?? null) : null;
+  // 기간말 해지를 예약했으면 다음 청구가 없다 — 「다음 청구」 칸은 두고 금액 대신 안내 두 줄만 (pivit-work PW-4451 · overview §2).
+  // 즉시 해지·환불 처리 중은 예약이 풀린 상태라 종전 금액과 보류 안내 그대로다.
+  const noNextBilling = sub.status === 'active' && Boolean(sub.cancelAtPeriodEnd) && !refundOpen;
+  const noNextBillingUntil = noNextBilling ? labels.noNextBillingUntil(sub.nextBillingAt) : '';
   const withdrawQuote = quote.upgradeWithdrawal ?? null;
   const [, nextMonth, nextDate] = sub.nextBillingAt
     ? String(sub.nextBillingAt).split('-').map(Number)
@@ -1434,6 +1444,14 @@ export default function BillingOverviewCanvas({
               {suspended ? null : (
                 <div style={COL_LEFT}>
                   <span style={{ ...ROW_KEY }}>{labels.nextBillingLabel}</span>
+                  {noNextBilling ? (<>
+                    {/* 모양은 옆 「기본 결제수단」 칸의 이름 · 설명 두 줄과 같다 */}
+                    <p data-testid="billing-no-next-billing" style={METHOD}>{labels.noNextBilling}</p>
+                    {/* 이용 마지막 날이 지나 환불 마무리만 기다리는 동안은 지난 날짜를 «까지 이용»으로 말하지 않는다 */}
+                    {withdrawal?.holdingRenewal
+                      ? <p style={{ ...TEXT_XS, color: TONE_COLOR.warn }}>{labels.withdrawHoldNote}</p>
+                      : noNextBillingUntil && <p data-testid="billing-no-next-billing-until" style={TEXT_SM}>{noNextBillingUntil}</p>}
+                  </>) : (<>
                   <p style={AMOUNT}>{won(seatPreview ? seatPreview.amount : sub.periodAmount)}</p>
                   <p style={TEXT_SM}>
                     {/* 청구 주기 변경 예약이면 새 주기의 1기간분 — 그날 실제로 결제할 금액 (overview §2 · PW-2475) */}
@@ -1530,6 +1548,7 @@ export default function BillingOverviewCanvas({
                   {nextPeriodSeats?.state === 'issued' && (
                     <p data-testid="billing-expected-seats-issued" style={TEXT_XS}>{labels.expectedSeatsIssued(nextPeriodSeats)}</p>
                   )}
+                  </>)}
                 </div>
               )}
               <div style={suspended ? COL : COL_RIGHT}>
