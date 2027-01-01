@@ -37,6 +37,7 @@ import LoadingState from '../shared/LoadingState.jsx';
  * showSubmittedBar  true 면 평일(submittedNote 없음)에 «done / total명» 옆 같은 줄에 진행 바(done ÷ total)를 둔다.
  *   모양은 같은 탭 «기여 KR» 바(.mgr-ts-kr-track · .mgr-ts-kr-fill.is-good) 그대로. total 0 이면 빈 트랙.
  *   주말(submittedNote)·조회 실패(submittedNotice)에는 바가 없다 (pivit-work PW-3888 · 기획 manager-view §3-3).
+ * feedTab · onFeedTabChange · filterCount · feedFooter — 카드를 나눠 받는 소비자용. 피드(TeamSnippetFeed)로 그대로 내려간다 (pivit-work PW-4079).
  * testIds: { redFlag, submitted, submittedBar, empty } — 소비자 테스트가 잡는 자리.
  */
 const DEFAULT_LABELS = {
@@ -71,6 +72,10 @@ export default function TeamSnippets({
   teamEmpty,
   labels: labelsProp,
   testIds = {},
+  feedTab,
+  onFeedTabChange,
+  filterCount,
+  feedFooter = null,
   /**
    * 필터 줄 오른쪽 끝 버튼 하나 `{ label, onClick, testId }` (pivit-work PW-3857 «# 팀 공통 태그»).
    * 모양은 같은 줄 레드플래그 버튼(.mgr-ts-chip)과 같고 개수 딱지는 없다. 안 주면 줄이 지금 그대로다.
@@ -175,6 +180,10 @@ export default function TeamSnippets({
               teamEmpty={teamEmpty}
               emptyTestId={testIds.empty}
               labels={labels.feed}
+              feedTab={feedTab}
+              onFeedTabChange={onFeedTabChange}
+              filterCount={filterCount}
+              footer={feedFooter}
             />
           </div>
         </div>

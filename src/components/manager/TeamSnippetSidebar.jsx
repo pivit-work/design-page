@@ -1,4 +1,5 @@
 import Icon from '../shared/Icon.jsx';
+import ProgressiveItems from '../shared/ProgressiveItems.jsx';
 
 /**
  * TeamSnippetSidebar — 팀 스니핏 탭 좌측 컬럼.
@@ -19,6 +20,8 @@ import Icon from '../shared/Icon.jsx';
  * 팀원 줄 오른쪽(안 쓴 사람): `statusNote` 가 있으면 그 글(«—»·«휴가»), 없고 `missing` 이 참이면 회색 점 «미제출»
  * (`missingLabel` 이 말풍선·화면 읽기 이름). 못 불러온 사람처럼 모르는 줄은 `missing` 을 안 넘겨 비워 둔다 (pivit-work PW-3318).
  *
+ * 수천 명이면 두 목록을 나눠 그린다(ProgressiveItems) — 다 그려진 모습은 같고, 그동안 옆 카드와 클릭이 막히지 않는다 (pivit-work PW-4079).
+ *
  * labels: { all, weekHealth, aiSummary } — 안 넘기면 한국어 기본값 (pivit-work PW-3926).
  */
 const DEFAULT_LABELS = { all: '전체', weekHealth: '이번 주 헬스', aiSummary: 'AI 팀 요약' };
@@ -36,7 +39,7 @@ export default function TeamSnippetSidebar({ members, weekHealth, aiSummary, sel
         >
           <span className="mgr-ts-roster-name">{l.all}</span>
         </div>
-        {members.map((member) => (
+        <ProgressiveItems items={members} render={(member) => (
           <div
             key={memberKey(member)}
             className={`mgr-ts-roster-row${selectedMember === memberKey(member) ? ' is-selected' : ''}`}
@@ -64,12 +67,12 @@ export default function TeamSnippetSidebar({ members, weekHealth, aiSummary, sel
               )}
             </span>
           </div>
-        ))}
+        )} />
       </div>
 
       <div className="mgr-ts-health">
         <div className="mgr-ts-health-head">{l.weekHealth}</div>
-        {weekHealth.map((row) => (
+        <ProgressiveItems items={weekHealth} render={(row) => (
           <div className="mgr-ts-health-row" key={memberKey(row)}>
             <img src={row.avatar} alt={row.name} draggable={false} />
             <span className="mgr-ts-health-name">{row.name}</span>
@@ -77,7 +80,7 @@ export default function TeamSnippetSidebar({ members, weekHealth, aiSummary, sel
               {row.dots.map((dot, i) => <i key={i} className={`mgr-ts-dot is-${dot}`} />)}
             </span>
           </div>
-        ))}
+        )} />
         <div className="mgr-ts-health-divider" />
         <div className="mgr-ts-health-legend">
           <span><i className="mgr-ts-dot is-good" /> 8+</span>

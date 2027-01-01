@@ -41,6 +41,12 @@ import ManagerTeamEmpty from './ManagerTeamEmpty.jsx';
  * emptyLabel: 걸러진 결과가 0건일 때 피드 안에 띄우는 문구(매니저 시안 「해당하는 스니핏이
  * 없습니다」). 안 넘기면 아무것도 그리지 않는다 — 조회 실패 중에는 「없다」고 말하면 안 된다.
  *
+ * 카드를 나눠 받는 소비자 (pivit-work PW-4079) — 모두 선택, 안 넘기면 종전 그대로:
+ *   feedTab · onFeedTabChange   서브탭('date' | 'kr')을 밖에서 소유한다. 그 탭이 쓸 것만 받을 수 있게
+ *   filterCount                 필터 줄의 건수 — 아직 안 받은 카드까지 센 수. null 이면 수를 비운다(세는 중)
+ *   byKr[].snippetCount         묶음의 건수 — 아직 안 받은 카드까지 센 수
+ *   footer                      목록 맨 아래에 그릴 것(이어 받는 중 · 실패 안내)
+ *
  * labels: { byDate, byKr, filter, redFlag, filterCount(n), contributingKr, suggestOneOnOne, snippetCount(n) } —
  * 수가 든 둘은 수를 받아 글을 돌려주는 함수다(영어는 1건·여러 건의 꼴이 다르다). 안 넘기면 한국어 기본값 (pivit-work PW-3926).
  */
@@ -81,9 +87,11 @@ const openProps = (onOpen, item) =>
 const matchesMember = (item, memberFilter) =>
   !memberFilter || item.memberId === memberFilter || item.member === memberFilter;
 
-export default function TeamSnippetFeed({ teamEmpty, byDate, byKr, memberFilter, memberFilterLabel, redFlagOnly, onClearMember, onClearRedFlag, onOneOnOne, onOpenSnippet, icons, baseUrl = '', emptyLabel, emptyTestId, labels }) {
+export default function TeamSnippetFeed({ teamEmpty, byDate, byKr, memberFilter, memberFilterLabel, redFlagOnly, onClearMember, onClearRedFlag, onOneOnOne, onOpenSnippet, icons, baseUrl = '', emptyLabel, emptyTestId, labels, feedTab, onFeedTabChange, filterCount: filterCountProp, footer = null }) {
   const l = { ...DEFAULT_LABELS, ...labels };
-  const [tab, setTab] = useState('date');
+  const [tabState, setTabState] = useState('date');
+  const tab = feedTab ?? tabState;
+  const setTab = onFeedTabChange ?? setTabState;
 
   const dateGroups = byDate
     .map((group) => ({
@@ -101,9 +109,10 @@ export default function TeamSnippetFeed({ teamEmpty, byDate, byKr, memberFilter,
     }))
     .filter((group) => group.snippets.length > 0);
 
-  const filterCount = tab === 'date'
+  const drawnCount = tab === 'date'
     ? dateGroups.reduce((n, g) => n + g.items.length, 0)
     : krGroups.reduce((n, g) => n + g.snippets.length, 0);
+  const filterCount = filterCountProp === undefined ? drawnCount : filterCountProp;
   const hasFilter = memberFilter || redFlagOnly;
 
   return (
@@ -128,7 +137,7 @@ export default function TeamSnippetFeed({ teamEmpty, byDate, byKr, memberFilter,
           {redFlagOnly && (
             <StatusBadge className="mgr-ts-filter-chip is-flag" onClick={onClearRedFlag}>{l.redFlag} ×</StatusBadge>
           )}
-          <span className="mgr-ts-filterbar-count">{l.filterCount(filterCount)}</span>
+          <span className="mgr-ts-filterbar-count">{filterCount == null ? '' : l.filterCount(filterCount)}</span>
         </div>
       )}
 
@@ -210,7 +219,7 @@ export default function TeamSnippetFeed({ teamEmpty, byDate, byKr, memberFilter,
                   {group.avatars.map((src, i) => <img key={i} src={src} alt="" draggable={false} />)}
                 </span>
                 <span className="mgr-ts-krgroup-members">{group.members}</span>
-                <span>{l.snippetCount(group.snippets.length)}</span>
+                <span>{l.snippetCount(group.snippetCount ?? group.snippets.length)}</span>
               </div>
             </div>
             <div className="mgr-ts-krgroup-list">
@@ -234,6 +243,8 @@ export default function TeamSnippetFeed({ teamEmpty, byDate, byKr, memberFilter,
           </div>
         ))
       )}
+
+      {footer}
     </div>
   );
 }
