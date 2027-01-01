@@ -367,7 +367,7 @@
 .mw-pills { flex: 1; min-width: 0; display: flex; gap: var(--spacing-xs); overflow-x: auto; scrollbar-width: none; }
 .mw-pills.is-wrap { flex-wrap: wrap; padding: 0 var(--spacing-md); }
 /* 할 일 이름 칩 — 공용 Chip(.dp-chip) 그대로, 끌 수 있다는 손 모양과 폭 한도만 얹는다 */
-.mw-pill { flex-shrink: 0; max-width: 200px; height: 28px; font-size: var(--font-size-pds-text-sm); cursor: grab; }
+.mw-pill { flex-shrink: 0; max-width: 200px; cursor: grab; }
 .mw-ai-wait { display: inline-flex; align-items: center; gap: var(--spacing-md); flex-shrink: 0; }
 
 /* ── AI 제안 — 노랑은 아직 확인 안 함, 초록은 방금 확정함 ────────────────── */
@@ -476,7 +476,10 @@
 .mw-field-note { font-weight: 500; color: var(--text-secondary); }
 .mw-field-late { color: var(--text-error-primary); }
 .mw-chips { display: flex; flex-wrap: wrap; gap: var(--spacing-sm); }
-.mw-chips .dp-chip { height: 32px; font-size: var(--font-size-pds-text-sm); }
+/* 고르는 칩 — 디자이너 고르기 버튼(meetings.css .mtg-import-chip)과 같은 값: 32 · 12 · 모서리 8 · 흰 바탕 · 13/600 */
+.mw-chips .dp-chip { height: 32px; padding: 0 var(--spacing-lg); border-color: var(--border-secondary); border-radius: var(--radius-sm); background: var(--bg-quaternary); font-size: var(--font-size-pds-text-sm); font-weight: 600; }
+.mw-chips .dp-chip:hover:not(.is-selected) { background: var(--bg-secondary); }
+.mw-chips .dp-chip.is-selected { border-color: transparent; background: var(--bg-brand-secondary); }
 .mw-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--spacing-md); }
 .mw-source { display: flex; align-items: center; gap: var(--spacing-lg); padding: var(--spacing-lg); border-radius: var(--radius-md); background: var(--bg-secondary); font-size: var(--font-size-pds-text-sm); line-height: var(--line-height-text-sm); color: var(--text-secondary); }
 .mw-source-main { flex: 1; min-width: 0; overflow-wrap: anywhere; }
