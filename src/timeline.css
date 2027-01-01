@@ -1762,10 +1762,10 @@
 .tl-cal-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  /* 줄 높이는 CalendarMonthView 가 「칸 높이 ÷ 6」(최소 122 = CELL_FIXED_H 44 + 2 events × 30 + MORE 18)로
+  /* 줄 높이는 CalendarMonthView 가 「칸 높이 ÷ 6」(최소 127 = CELL_FIXED_H 45 + 2 events × 32 + MORE 18)로
      재서 --tl-cal-row 로 준다 — 처음 화면은 6주, 그 뒤로 같은 높이의 주가 끝없이 이어진다. */
   /* 처음 재기 전 기본값을 여기 둔다 — var() 뒤값으로 두면 앱의 팔레트 가드가 막는다. 인라인 값이 이것을 덮는다. */
-  --tl-cal-row: 122px;
+  --tl-cal-row: 127px;
   grid-auto-rows: var(--tl-cal-row);
   min-height: 0;
   overflow-y: auto;

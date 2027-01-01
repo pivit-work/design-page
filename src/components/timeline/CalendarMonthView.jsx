@@ -18,24 +18,24 @@ const ROW_COUNT = 6;
 // 끝없이 잇는 단위 — 한 번에 붙이는 주 수 · 한 번에 들고 있는 최대 주 수(넘치면 반대쪽을 버린다)
 const WEEK_CHUNK = 6;
 const WEEK_MAX = 60;
-// 줄 하나의 최소 높이 — 122 = CELL_FIXED_H(44) + 2 events × EVENT_STEP(30) + MORE_RESERVED(18)
-const ROW_MIN_H = 122;
+// 줄 하나의 최소 높이 — 127 = CELL_FIXED_H(45) + 2 events × EVENT_STEP(32) + MORE_RESERVED(18)
+const ROW_MIN_H = 127;
 
 // 셀 내부 레이아웃 상수 — ResizeObserver 로 측정된 cell height 에서
 // 몇 개의 이벤트 pill 을 보여줄 수 있을지 역산하는 데 사용.
 //
 // 셀 구조: padding 8/8 + day-head(min 24) + gap 4 + events(flex column gap 4) + more(18)
-//   → 고정 영역 = 8 + 24 + 4 + 8 = 44 (padding 위/아래, day-head, gap)
+//   → 고정 영역 = 8 + 24 + 4 + 8 + 1 = 45 (padding 위/아래, day-head, gap, 칸 아래 테두리)
 //   → more 링크(+gap): 18 + 4 = 22
-//   → 이벤트 하나당 26 + 4(gap) = 30, 단 첫 이벤트는 gap 없음 → 전체 = 30N - 4
-//   → 필요 height = 30N - 4 + 22 = 30N + 18 (more 포함)
-//   → N = floor((cellAvail - 18) / 30)
-const CELL_FIXED_H = 44;
-const EVENT_STEP = 30;
+//   → 이벤트 하나당 28(테두리 포함) + 4(gap) = 32, 단 첫 이벤트는 gap 없음 → 전체 = 32N - 4
+//   → 필요 height = 32N - 4 + 22 = 32N + 18 (more 포함)
+//   → N = floor((cellAvail - 18) / 32)
+const CELL_FIXED_H = 45;
+const EVENT_STEP = 32;
 const MORE_RESERVED = 18;
 // 디자인 요구: 셀마다 최소 이벤트 pill 2개 + "+N more..." 가 항상 보이도록.
 // 이 값을 낮추면 빈 셀처럼 보일 수 있어서 2 로 유지. 대신 grid-template-rows
-// 의 minmax 를 122px 이상으로 설정해 수용 공간을 보장한다 (timeline.css).
+// 의 minmax 를 127px 이상으로 설정해 수용 공간을 보장한다 (timeline.css).
 const MIN_VISIBLE = 2;
 
 const addDays = (date, n) => {
@@ -58,7 +58,7 @@ function buildWeeks(start, weeks) {
 /**
  * CalendarMonthView — 캘린더 탭의 월 그리드. **주 단위로 끝없이 이어진다**(2026-10-25).
  *
- * - 7 column × 주 목록 + sticky 요일 header. 줄 높이는 「칸 높이 ÷ 6」(최소 122)로 못 박아
+ * - 7 column × 주 목록 + sticky 요일 header. 줄 높이는 「칸 높이 ÷ 6」(최소 127)로 못 박아
  *   처음 화면이 종전 6주 달력과 같고, 아래로 밀면 다음 주들이 붙고 위로 밀면 앞 주들이 붙는다
  *   (앞에 붙일 때는 스크롤 위치를 그만큼 내려 화면이 튀지 않는다). 들고 있는 주가 WEEK_MAX 를
  *   넘으면 반대쪽 끝을 버린다. 스크롤바는 그리지 않는다(timeline.css).
@@ -106,7 +106,7 @@ export default function CalendarMonthView({
   }
   const gridRef = useRef(null);
 
-  // 줄 높이 = 칸 높이 ÷ 6 (최소 122). 창이 커지면 줄도 커지고 칸에 들어가는 pill 도 3, 4 … 로 는다.
+  // 줄 높이 = 칸 높이 ÷ 6 (최소 127). 창이 커지면 줄도 커지고 칸에 들어가는 pill 도 3, 4 … 로 는다.
   const [rowH, setRowH] = useState(ROW_MIN_H);
   const maxVisible = Math.max(MIN_VISIBLE, Math.floor((rowH - CELL_FIXED_H - MORE_RESERVED) / EVENT_STEP));
   useLayoutEffect(() => {
