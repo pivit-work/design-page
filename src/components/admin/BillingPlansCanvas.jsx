@@ -2110,7 +2110,7 @@ export default function BillingPlansCanvas({
                   <AmountRow label={labels.vatLabel} value={won(readyQuoteEstimate.vat)} />
                   <Divider />
                   <AmountRow strong
-                    label={readyQuoteEstimate.months > 1 ? labels.annualTotalLabel : labels.monthlyTotalLabel}
+                    label={readyQuoteEstimate.months > 1 ? (labels.quoteTotalLabel ?? labels.annualTotalLabel) : labels.monthlyTotalLabel}
                     value={won(readyQuoteEstimate.total)}
                   />
                 </>
