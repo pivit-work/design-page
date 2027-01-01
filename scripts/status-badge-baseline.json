@@ -1940,6 +1940,14 @@
       "background": "none",
       "line-height": "var(--line-height-text-sm)",
       "border": "0"
+    },
+    "my-work.css|.mw-chips .dp-chip": {
+      "border-radius": "8px",
+      "padding": "0 12px",
+      "font-size": "var(--font-size-pds-text-sm)",
+      "font-weight": "600",
+      "background": "#ffffff / 어두운 화면 #2d2d2f",
+      "height": "32px"
     }
   },
   "variants": {
@@ -2918,6 +2926,20 @@
     },
     "status-badge.css|.dp-badge--look-text.admin-emp-invite-badge.is-scheduled": {
       "color": "#10774d / 어두운 화면 #96f9d2"
+    },
+    "my-work.css|.mw-chips .dp-chip": {
+      "border-radius": "8px",
+      "padding": "0 12px",
+      "font-size": "var(--font-size-pds-text-sm)",
+      "font-weight": "600",
+      "background": "#ffffff / 어두운 화면 #2d2d2f",
+      "height": "32px"
+    },
+    "my-work.css|.mw-chips .dp-chip:hover:not(.is-selected)": {
+      "background": "#f9fafb / 어두운 화면 #343537"
+    },
+    "my-work.css|.mw-chips .dp-chip.is-selected": {
+      "background": "#e1fef2 / 어두운 화면 #0c5739"
     }
   }
 }
