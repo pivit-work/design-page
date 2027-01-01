@@ -661,6 +661,32 @@ export function pillarFitZoom(w, h, vb, barsH = 0, min = PILLAR_ZOOM_MIN) {
 }
 
 /**
+ * 그림 둘레에 붙일 빈 여백(l · t · r · b) — 그 자리가 화면에 남도록 스크롤할 자리를 만든다.
+ * steps = 지나는 자리마다 { sx, sy, W, H }(여백이 없을 때 필요한 스크롤 · 그림 크기), view = { w, h }(막대를 뺀 적 없는 무대 크기),
+ * bar = 막대 두께, top = 위에 떠 있는 줄 높이, below = 창 아래로 내려간 무대 높이.
+ * 여백을 붙이면 세로 막대가 생겨 폭이 bar 만큼 준다 — 막대가 생긴 뒤의 폭으로 채워야 아래에 가로 막대가 따라 생기지 않는다(pivit-work PW-4174).
+ */
+export function pillarSlack(steps, view, bar = 0, top = 0, below = 0) {
+  const l = Math.ceil(Math.max(0, ...steps.map((s) => -s.sx)));
+  const t = Math.ceil(Math.max(top, ...steps.map((s) => -s.sy)));
+  // 모자란 만큼 — 스크롤할 것이 1px 도 안 되면 무대에 꼭 맞춘다(올림 1px 에도 막대가 생긴다)
+  const fill = (lead, scroll, size, room) => (lead + scroll < 1 ? room - lead - size : Math.ceil(scroll + room - size));
+  let barV = false; let barH = false; let r = 0; let b = 0;
+  for (let i = 0; i < 3; i++) {
+    const w = view.w - (barV ? bar : 0); const h = view.h - (barH ? bar : 0);
+    r = Math.max(0, ...steps.map((s) => fill(l, s.sx, s.W, w)));
+    b = Math.max(below, ...steps.map((s) => fill(t, s.sy, s.H, h)));
+    const v = barV || steps.some((s) => t + s.H + b > h); const x = barH || steps.some((s) => l + s.W + r > w);
+    if (v === barV && x === barH) break;
+    barV = v; barH = x;
+  }
+  // 세로 막대가 가져간 폭 때문에만 넘치면 왼쪽 여백에서 그만큼 덜어 낸다 — 그림은 들어가는데 여백이 가로 막대를 만든다
+  const over = Math.max(...steps.map((s) => l + s.W + r)) - (view.w - (barV ? bar : 0));
+  const cut = barV && over > 0 && over <= bar ? Math.min(l, over) : 0;
+  return { l: l - cut, t, r, b: cut === over && cut ? Math.max(below, ...steps.map((s) => fill(t, s.sy, s.H, view.h))) : b };
+}
+
+/**
  * 사람 이름표 상자(바닥 단위 · 배율 1) — 그리는 모양(SquadPillarStage «Tag»)과 같은 자리.
  * top = 기둥 꼭대기에서 상자 위 끝까지(과부하 20 올림 전), h = 상자 높이.
  * 내 이름표는 두 줄 알약(위 끝 42 · 높이 34), 리드·조직장 알약(위 끝 25 · 높이 22), 일반 이름 글자(위 끝 15 · 높이 13).

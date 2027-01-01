@@ -11,6 +11,7 @@
   align-items: flex-end;
   justify-content: space-between;
   padding: 12px 40px 20px 10px;
+  padding-right: calc(var(--spacing-5xl) - var(--scrollbar-room));
   background: var(--bg-primary);
   position: sticky;
   top: 0;
@@ -88,6 +89,7 @@
   display: flex;
   gap: 10px;
   padding: 20px 40px 16px 0px;
+  padding-right: calc(var(--spacing-5xl) - var(--scrollbar-room));
   box-sizing: border-box;
 }
 
@@ -133,7 +135,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(376px, 1fr));
   gap: 10px;
-  padding-right: 40px;
+  padding-right: calc(var(--spacing-5xl) - var(--scrollbar-room));
 }
 
 /* ── Member Card (1on1) ── */
@@ -402,7 +404,7 @@
 .ono-page-header:has(+ .ono-filter-row) { padding-bottom: 16px; }
 
 /* 본문 칸에 직접 놓인 개발 추가 헤더는 오른쪽 거터가 없다. */
-.ono-page-header.is-contained { margin-right: 0; }
+.ono-page-header.is-contained { margin-right: 0; padding-right: calc(var(--spacing-4xl) - var(--scrollbar-room)); }
 
 .ono-title-block {
   display: flex;
@@ -2843,7 +2845,7 @@ button.ono-add-modal-input { cursor: pointer; }
   margin: 0;
 }
 .ono-mem > .ono-past {
-  padding-right: 40px;
+  padding-right: calc(var(--spacing-5xl) - var(--scrollbar-room));
   box-sizing: border-box;
 }
 .ono-mem:has(> .ono-past) > :not(.ono-past) {
@@ -2863,7 +2865,7 @@ button.ono-add-modal-input { cursor: pointer; }
   display: grid;
   /* 위젯이 없으면 자리 0 — 있으면 아래 .ono-my-view.has-widget 규칙이 덮는다 */
   --ono-my-widget-reserve: 0px;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 720px) minmax(var(--ono-my-widget-reserve), 1fr) var(--spacing-5xl);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 720px) minmax(var(--ono-my-widget-reserve), 1fr) calc(var(--spacing-5xl) - var(--scrollbar-room));
   column-gap: 0;
 }
 .ono-mem:has(> .ono-my-view) > .ono-my-view { grid-column: 1 / 4; }

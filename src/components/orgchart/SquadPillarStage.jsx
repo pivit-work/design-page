@@ -70,7 +70,7 @@ import {
   tagAvoidPillars,
   pillarModel,
   pillarPts,
-  pillarFitZoom, pillarFoldShift,
+  pillarFitZoom, pillarFoldShift, pillarSlack,
   pillarViewBox,
   shadeDark,
   squadPeriod,
@@ -101,6 +101,9 @@ const BOARD_PRESS_PX = 6;
 
 /** 무대가 창 아래로 나간 높이 — 둘레 여백의 아래쪽을 이만큼은 둬야 끝까지 끌었을 때 맨 아래 판 이름이 창 안에 들어온다(pivit-work PW-3639) */
 const belowWindow = (el) => Math.max(0, Math.ceil(el.getBoundingClientRect().bottom - window.innerHeight));
+// 막대 두께 — 떠 있는 막대(손가락 기기)는 0. 아직 안 생긴 막대도 알아야 해 공용 값(--scrollbar-room)을 읽는다
+const barSize = (el) => Math.max(el.offsetWidth - el.clientWidth, el.offsetHeight - el.clientHeight, parseFloat(getComputedStyle(el).getPropertyValue('--scrollbar-room')) || 0);
+const slackFor = (el, steps, top) => pillarSlack(steps, { w: el.offsetWidth, h: el.offsetHeight }, barSize(el), top, belowWindow(el));
 /** 무대에서 실제로 보이는 아래 끝(화면 좌표) — 무대가 창 아래로 나갔으면 창 끝 */
 const viewBottom = (rect) => Math.min(rect.bottom, window.innerHeight);
 const prefersReducedMotion = () =>
@@ -906,7 +909,7 @@ export default function SquadPillarStage({
       // 그 자리가 화면 가운데에 남게 — 스크롤이 음수거나 끝을 넘으면 그만큼 둘레에 빈 여백을 붙인다(휠 확대와 같다)
       const sx = wx * zz - px; const sy = wy * zz - py;
       const W = Math.round(vb.width * zz); const H = Math.round(vb.height * zz);
-      const sl = { l: Math.ceil(Math.max(0, -sx)), t: Math.ceil(Math.max(barsHRef.current, -sy)), r: Math.ceil(Math.max(0, sx + el.clientWidth - W)), b: Math.ceil(Math.max(belowWindow(el), sy + el.clientHeight - H)) };
+      const sl = slackFor(el, [{ sx, sy, W, H }], barsHRef.current);
       setSlack(sl.l || sl.t || sl.r || sl.b ? sl : null);
       setBarsClear(false);
       flyScroll.current = { id, z: zz, x: sl.l + sx, y: sl.t + sy, then: null };
@@ -1125,13 +1128,10 @@ export default function SquadPillarStage({
     };
     // 배율이 맞춤 가까이에 머물면 그림이 무대와 거의 같은 크기라 스크롤이 그림 끝에 걸려, 끝에 선 기둥이
     // 오른쪽 위 확대 단추 밑으로 밀렸다(PW-2764 dev 힘펠 이재관). 가는 길 내내 모자란 만큼 빈 여백을 둘레에 붙인다
-    const sl = { l: 0, t: barsHRef.current, r: 0, b: belowWindow(el) };
-    for (let i = 0; i <= 10; i++) {
+    const sl = slackFor(el, Array.from({ length: 11 }, (_, i) => {
       const [sx, sy, zz] = want(i / 10);
-      sl.l = Math.max(sl.l, -sx); sl.t = Math.max(sl.t, -sy);
-      sl.r = Math.max(sl.r, sx + cw - VB.w * zz); sl.b = Math.max(sl.b, sy + ch - VB.h * zz);
-    }
-    Object.keys(sl).forEach((k2) => { sl[k2] = Math.ceil(sl[k2]); });
+      return { sx, sy, W: Math.round(VB.w * zz), H: Math.round(VB.h * zz) };
+    }), barsHRef.current);
     const useSl = sl.l || sl.t || sl.r || sl.b ? sl : null;
     const ox = useSl ? useSl.l : 0; const oy = useSl ? useSl.t : 0;
     // 여백을 지금 바로 붙이고 같은 만큼 스크롤해 첫 그림에서 무대가 튀지 않게 한다(다음 그림은 state 가 같은 값을 그린다)
@@ -1374,7 +1374,7 @@ export default function SquadPillarStage({
     // 여백이 없을 때 그 자리가 마우스 밑에 오려면 필요한 스크롤 — 음수거나 끝을 넘으면 그만큼 여백을 붙인다
     const sx = ((p.mx - a.left) / zDom) * next - px; const sy = ((p.my - a.top) / zDom) * next - py;
     const W = Math.round(vb.width * next); const H = Math.round(vb.height * next);
-    const sl = { l: Math.ceil(Math.max(0, -sx)), t: Math.ceil(Math.max(barsHRef.current, -sy)), r: Math.ceil(Math.max(0, sx + el.clientWidth - W)), b: Math.ceil(Math.max(belowWindow(el), sy + el.clientHeight - H)) };
+    const sl = slackFor(el, [{ sx, sy, W, H }], barsHRef.current);
     wheelFix.current = { x: sl.l + sx, y: sl.t + sy, at: p.at };
     setSlack(sl.l || sl.t || sl.r || sl.b ? sl : null);
     setBarsClear(false);

@@ -22,6 +22,7 @@
 }
 .pj-body {
   padding: 0 32px 60px 0; /* 전 화면 공통 — 왼쪽 0 · 오른쪽 32 */
+  padding-right: calc(var(--spacing-4xl) - var(--scrollbar-room)); /* 본문 칸이 비워 둔 막대 자리까지 합쳐 32 (pivit-work PW-4174) */
 }
 /* 상태 필터 탭 — 공용 Tabs(PW-836). 공용 줄의 위·왼쪽 여백 대신 카드 격자와 사이만 둔다. */
 .tl-tabs-row.pj-tabs-row {
@@ -138,9 +139,9 @@
   z-index: 12;
   background: var(--bg-primary);
   padding: 12px 0 20px;
-  margin: 0 -32px 0 0;
+  margin: 0 calc(var(--scrollbar-room) - var(--spacing-4xl)) 0 0;
   padding-left: 0;
-  padding-right: 32px;
+  padding-right: calc(var(--spacing-4xl) - var(--scrollbar-room));
 }
 .pj-table-title {
   font-size: 20px;
@@ -360,8 +361,9 @@
    시안 O. 프로젝트-원장/project-detail.jsx `ProjectDetail` 머리 · `OverviewTab`.
    메뉴 면은 스쿼드 카드 메뉴(`sq-menu`)를 그대로 쓴다. 딱지 모양(`pd-badge`)은 status-badge.css. */
 .pd-page {
-  max-width: 1080px;
+  max-width: calc(1080px - var(--scrollbar-room));
   padding: 26px 32px 60px;
+  padding-right: calc(var(--spacing-4xl) - var(--scrollbar-room));
 }
 .pd-head { margin-bottom: 18px; }
 .pd-title-row {
