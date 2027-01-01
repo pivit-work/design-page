@@ -9,20 +9,28 @@ import { useCallback, useRef } from 'react';
  *
  * 칸에 `ref` 로 붙인다 — 칸이 늦게 서거나(불러오는 중 · 시작 전) 사라져도 그때마다 걸고 푼다. 높이는 셀프 · 동료 큰 창에서만 잰다
  * (하향 리뷰 칸은 처음부터 붙는 자리에 서서 CSS 값으로 맞는다).
- * 아래는 문항지 아래 여백만큼 비운다 — 그보다 길면 맨 끝까지 굴렸을 때 칸이 위로 밀린다.
+ * 아래는 24 만 비우다가(하향 리뷰 칸과 같다) 문항이 끝나는 자리가 올라오면 거기에 맞춘다 — 문항보다 아래로 내려가면 맨 끝에서 칸이
+ * 위로 밀린다. 문항이 칸보다 짧은 평가지는 문항지 아래 여백까지 — 더 길게 잡으면 칸이 문항지를 늘려 굴릴 자리가 끝없이 생긴다.
  */
+const GAP = 24;
+
 function watchRoom(el) {
   const scroller = el.closest('.evm-sheet-scroll');
   const sheet = scroller && el.closest('.evm-sheet-col');
   if (!sheet) return null;
+  const form = el.nextElementSibling;
   let last = null;
   const fit = () => {
     const box = scroller.getBoundingClientRect();
     const scale = box.height / scroller.offsetHeight || 1; // 창이 커지며 열리는 동안에는 잰 자리가 줄어 있다
-    const start = (el.parentElement.getBoundingClientRect().top - box.top) / scale;
+    const at = (y) => (y - box.top) / scale;
+    const start = at(el.parentElement.getBoundingClientRect().top);
     const stuck = parseFloat(getComputedStyle(el).top) || 0;
     const below = parseFloat(getComputedStyle(sheet).paddingBottom) || 0;
-    const room = Math.max(0, Math.floor(scroller.clientHeight - Math.max(start, stuck) - below));
+    const view = scroller.clientHeight;
+    const formEnd = form ? at(form.getBoundingClientRect().bottom) : 0;
+    const end = Math.min(view - GAP, Math.max(formEnd, view - below));
+    const room = Math.max(0, Math.floor(end - Math.max(start, stuck)));
     if (room === last) return;
     last = room;
     el.style.setProperty('--evm-evidence-room', `${room}px`);
