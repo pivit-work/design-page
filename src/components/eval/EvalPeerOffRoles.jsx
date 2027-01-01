@@ -28,19 +28,16 @@ export default function EvalPeerOffRoles({ value, onChange, noCeo = false, disab
           {ROLES.map((r) => {
             const on = value.includes(r.key);
             return (
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={on}
+              <Checkbox
                 key={r.key}
                 className={`evc-mode-item${on ? ' is-on' : ''}`}
+                inputClassName="dp-check-input"
+                checked={on}
                 disabled={disabled}
-                onClick={() => toggle(r.key)}
+                onChange={() => toggle(r.key)}
                 data-testid={`evc-wiz-peer-off-${r.key}`}
-              >
-                <span className={`evc-member-check${on ? ' is-on' : ''}`} />
-                <span className="evc-mode-name">{L[r.label]}</span>
-              </button>
+                label={<span className="evc-mode-name">{L[r.label]}</span>}
+              />
             );
           })}
         </div>
