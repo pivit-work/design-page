@@ -44,6 +44,8 @@ export default function ManagerCanvas({
   onSelectMember,
   onRetryDetail,
   krLabels,
+  // 팀 KR 이 없을 때 문구 아래에 둘 버튼(슬롯 · pivit-work PW-4079)
+  krEmptyAction,
   // KR 드릴다운 본문 대신 그릴 것(슬롯). 넘어오면 `krDrilldown` 보다 먼저 그린다 — 회사 요금제에
   // OKR 이 없을 때 소비자가 요금제 잠금 카드를 넣는 자리다(pivit-work PW-2487 · 팀 스니핏 슬롯과 같은 모양).
   krDrilldownSlot,
@@ -241,6 +243,7 @@ export default function ManagerCanvas({
           onSelectMember={onSelectMember}
           onRetryDetail={onRetryDetail}
           labels={krLabels}
+          emptyAction={krEmptyAction}
           onMemberOpen={openKrMemberProfile}
         />
       ) : activeTab === 'report' && reportSlot ? (

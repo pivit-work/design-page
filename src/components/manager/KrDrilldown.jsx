@@ -105,6 +105,8 @@ export default function KrDrilldown({
   labels,
   /** 멤버 카드를 누르면 기여 상세 선택과 함께 부른다 — 팀원 상세 창을 연다(기획 §7-4). */
   onMemberOpen,
+  /** KR 이 없을 때 문구 아래에 둘 버튼(기획 §10-2 «OKR 설정 링크» · pivit-work PW-4079). 안 넘기면 문구만. */
+  emptyAction,
 }) {
   const l = { ...DEFAULT_LABELS, ...labels };
   const objectives = data.objectives ?? [];
@@ -145,7 +147,14 @@ export default function KrDrilldown({
   };
 
   if (data.krs.length === 0) {
-    return <div className="mgr-kr"><p className="mgr-kr-empty is-tab">{l.krEmpty}</p></div>;
+    return (
+      <div className="mgr-kr">
+        <div className="mgr-kr-empty is-tab">
+          <p>{l.krEmpty}</p>
+          {emptyAction && <div style={{ marginTop: 'var(--spacing-xl)' }}>{emptyAction}</div>}
+        </div>
+      </div>
+    );
   }
 
   const selectedKr = data.krs.find((kr) => kr.id === krId) ?? data.krs[0];
