@@ -25,13 +25,13 @@ export default function SnippetTab({ profile, icons, baseUrl = '', onMore, label
   }
   return (
     <div className="profile-tab-body">
-      <div className="profile-brief-card">
+      {(profile.snippets.length > 0 || profile.snippetsSummary) && <div className="profile-brief-card">
         <div className="profile-brief-label-row">
           <Icon src={icons?.summarySparkle || '/icons-solid/ai-chat-01.svg'} size={12} color="var(--utility-purple-500)" baseUrl={baseUrl} />
           <span className="profile-brief-label">{L.aiSummaryWeek}</span>
         </div>
         <p className="profile-brief-text">{profile.snippetsSummary || profile.aiBrief}</p>
-      </div>
+      </div>}
 
       {profile.snippets.map((s, i) => (
         <SnippetItem key={i} snippet={s} />
