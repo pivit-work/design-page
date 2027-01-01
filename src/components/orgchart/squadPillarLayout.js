@@ -533,10 +533,15 @@ export function pillarModel({ squads = [], people = [], orgUnits = [], groupLeve
     orgUnits.forEach((u, i) => {
       const key = `u:${u.id}`;
       if (teamMap.has(key) || (u.depth === 0 && wraps.has(u.id))) return;
-      teamMap.set(key, { key, kind: 'unit', unitId: u.id, name: u.name, order: i, headId: null, list: [] });
+      teamMap.set(key, { key, kind: 'unit', unitId: u.id, name: u.name, order: i, headId: u.headUserId || null, list: [] });
     });
   }
   const teams = [...teamMap.values()].sort((a, b) => a.order - b.order);
+  // 팀장 이름은 그 판에 선 사람이 아니라 전체 명단에서 찾는다 — 주 소속이 다른 조직장도 팀장이다(pivit-work PW-4575). 퇴사자는 뺀다
+  teams.forEach((t) => {
+    const head = t.headId ? byId.get(t.headId) : null;
+    t.headName = head && head.employmentStatus !== 'terminated' ? head.name : null;
+  });
   const agentsOf = new Map();
   agents.forEach((g) => { if (g?.unitId) agentsOf.set(g.unitId, [...(agentsOf.get(g.unitId) || []), g]); });
   // 회사 바로 아래 조직(받침) — 조직도 순서에서 depth 0 을 만날 때마다 바뀐다

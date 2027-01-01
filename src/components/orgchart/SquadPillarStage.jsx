@@ -2537,11 +2537,10 @@ function NodeCard({ n, L, nameOf, famName, today, onGo, unitName }) {
     );
   }
   if (n.team) {
-    const head = n.people.find((x) => x.id === n.team.headId);
     return (
       <div data-testid="squad-pillar-node-card">
         <div className="sq-pillar-title">{unitName(n.team)}</div>
-        <div className="sq-pillar-meta"><span>{head ? L('squad.pillar.teamHead', { name: nameOf(head) }) : L('squad.pillar.teamNoHead')}</span><span>{L('squad.iso.count', { count: n.people.length })}</span></div>
+        <div className="sq-pillar-meta"><span>{n.team.headName ? L('squad.pillar.teamHead', { name: n.team.headName }) : L('squad.pillar.teamNoHead')}</span><span>{L('squad.iso.count', { count: n.people.length })}</span></div>
         {famBar(n.people)}
       </div>
     );
