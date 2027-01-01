@@ -1918,7 +1918,7 @@
   width: 10px;
   height: 10px;
   border: 1.5px solid var(--mw-c);
-  border-radius: var(--radius-xxs);
+  border-radius: 2px;
 }
 .tl-cal-cell.is-over,
 .tl-week-cal-allday-col.is-over,
