@@ -832,7 +832,14 @@ export default function OrgTreePicker({
  */
 export function OrgPathLabel({ entry, fallback, muted = '#94A3B8', color = '#0F172A', maxWidth }) {
   if (!entry) {
-    return <span style={{ fontSize: 12, color: fallback ? color : muted }}>{fallback || ''}</span>;
+    return (
+      <span
+        title={fallback || undefined}
+        style={{ fontSize: 12, color: fallback ? color : muted, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}
+      >
+        {fallback || ''}
+      </span>
+    );
   }
   const parents = entry.pathNames.slice(0, -1);
   const leaf = entry.pathNames[entry.pathNames.length - 1];
@@ -859,7 +866,8 @@ export function OrgPathLabel({ entry, fallback, muted = '#94A3B8', color = '#0F1
       <span
         style={{
           fontSize: 12, color, fontWeight: parents.length > 0 ? 600 : 400,
-          whiteSpace: 'nowrap', flex: '0 0 auto',
+          /* 줄지 않되(앞 경로가 먼저 준다) 칸보다 길면 끝에 «…» — 칸 밖으로 나가 반만 잘리지 않게(pivit-work PW-4612) */
+          whiteSpace: 'nowrap', flex: '0 0 auto', maxWidth: '100%', overflow: 'hidden', textOverflow: 'ellipsis',
         }}
       >
         {leaf}

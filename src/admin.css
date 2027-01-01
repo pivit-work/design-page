@@ -674,12 +674,15 @@
   align-items: flex-start;
   gap: 3px;
   min-width: 0;
+  /* 칸 폭을 넘지 않는다 — 이것이 없으면 회사 이름이 길 때 줄어들지 않고 칸 끝에서 조직 이름이 잘린다(pivit-work PW-4612) */
+  max-width: 100%;
 }
 .admin-emp-row-dept {
   display: inline-flex;
   align-items: baseline;
   gap: 4px;
   min-width: 0;
+  max-width: 100%;
 }
 .admin-emp-row-dept-more {
   flex-shrink: 0;
@@ -701,6 +704,7 @@
 /* 그 소속 조직의 조직장 표시(admin-spec §3.1 「👤 조직장 배지」) — 무채색, 대표 왕관(보라)과 갈린다. */
 .admin-emp-row-dept-leader {
   display: inline-flex;
+  flex-shrink: 0;
   align-self: center;
   color: var(--text-secondary);
 }
