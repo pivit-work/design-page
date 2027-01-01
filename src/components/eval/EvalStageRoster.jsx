@@ -48,14 +48,14 @@ function Group({ testId, title, tone, list, emptyLabel, renderAction, pageSize, 
               <span className="evmon-roster-who">
                 <span className="evmon-roster-name">{row.name}</span>
                 {row.detail?.pendingLabel && (
-                  <StatusBadge className="evc-status-badge evp-unsol-pending" data-testid="evmon-roster-volunteers">
+                  <span className="evts-status evts-status--warning" data-testid="evmon-roster-volunteers">
                     {row.detail.pendingLabel}
-                  </StatusBadge>
+                  </span>
                 )}
                 {row.detail?.changedLabel && (
-                  <StatusBadge className="evc-status-badge evp-changed" data-testid="evmon-roster-changed">
+                  <span className="evts-status evts-status--warning" data-testid="evmon-roster-changed">
                     {row.detail.changedLabel}
-                  </StatusBadge>
+                  </span>
                 )}
               </span>
             </span>

@@ -48,7 +48,7 @@ export default function EvalPeerHrConfirmDetail({
         readOnly={readOnly}
       />
       {changed && !group.confirmed && (
-        <p className="evp-changed-hint" role="alert" data-testid="evp-changed-hint">{L.nominationChangedConfirmHint}</p>
+        <p className="evp-row-notice" role="alert" data-testid="evp-changed-hint">{L.nominationChangedConfirmHint}</p>
       )}
       <div className="evmon-roster-detail-foot">
         {group.confirmed ? (
