@@ -12,6 +12,11 @@ import Select from '../shared/Select.jsx';
  * 게이지(%·막대)를 실시간 갱신한다. 상태 전환은 caller(오케스트레이터)가 처리.
  * 모든 데이터/라벨은 caller 주입. 내부 fallback 없음.
  *
+ * stream: 고른 마이크(MediaStream). 주면 게이지가 그 소리를 재고 마이크를 따로 열지 않는다
+ *   (끄는 것도 caller 몫). null 이면 켜는 중이라 0% 로 둔다. 안 주면 기본 마이크를 연다.
+ * deviceError: { text, footnote } — 권한 거부가 아니라 마이크를 못 켰을 때의 글.
+ *   실패 표시 자리에 상태별 글 대신 그린다 (쓰던 마이크로 되돌아와 granted 여도).
+ *
  * 공용 창 틀(ModalShell)로 그린다 (PW-836). Esc·막 클릭·닫기 X 는 틀이 onClose 로 부른다.
  * 푸터에는 [뒤로] 와 상태별 주 버튼(권한 요청 / 시작)을 둔다 — 실패 상태는 [뒤로] 만.
  */
@@ -20,6 +25,8 @@ export default function MicSelectModal({
   selectedDevice,
   status = 'initial',
   volume = 0,
+  stream: givenStream,
+  deviceError,
   baseUrl = '',
   labels,
   onRequestPermission,
@@ -30,18 +37,25 @@ export default function MicSelectModal({
 }) {
   // 실시간 입력 음량 — granted 상태에서 마이크 레벨을 측정해 게이지에 반영.
   // 60fps 리렌더를 피하려고 state 대신 DOM(width·텍스트)을 직접 갱신한다.
+  // stream 을 받으면 숫자는 아래 실측만 쓴다 — volume 으로 다시 그리면 두 값이 번갈아 보인다.
+  const shownVolume = givenStream === undefined ? volume : 0;
   const fillRef = useRef(null);
   const pctRef = useRef(null);
   useEffect(() => {
-    if (status !== 'granted') return undefined;
+    if (status !== 'granted' || givenStream === null) return undefined;
+    const fillEl = fillRef.current;
+    const pctEl = pctRef.current;
     let cancelled = false;
     let raf;
     let audioCtx;
-    let stream;
-    navigator.mediaDevices?.getUserMedia?.({ audio: true })
-      .then((s) => {
-        if (cancelled) { s.getTracks().forEach((t) => t.stop()); return; }
-        stream = s;
+    let ownStream;
+    const opening = givenStream
+      ? Promise.resolve(givenStream)
+      : navigator.mediaDevices?.getUserMedia?.({ audio: true })
+        .then((s) => { ownStream = s; return s; });
+    opening
+      ?.then((s) => {
+        if (cancelled) { ownStream?.getTracks().forEach((t) => t.stop()); return; }
         audioCtx = new (window.AudioContext ?? window.webkitAudioContext)();
         const analyser = audioCtx.createAnalyser();
         analyser.fftSize = 256;
@@ -57,8 +71,8 @@ export default function MicSelectModal({
           const v = sum / (END_BIN - 1) / 255;
           // 볼륨 미터라 게이트 없이 √ 커브로 저음량을 살려 보여준다.
           const pct = Math.min(100, Math.round(Math.sqrt(v) * 140));
-          if (fillRef.current) fillRef.current.style.width = `${pct}%`;
-          if (pctRef.current) pctRef.current.textContent = `${pct}%`;
+          if (fillEl) fillEl.style.width = `${pct}%`;
+          if (pctEl) pctEl.textContent = `${pct}%`;
         };
         tick();
       })
@@ -66,10 +80,13 @@ export default function MicSelectModal({
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);
-      stream?.getTracks().forEach((t) => t.stop());
+      ownStream?.getTracks().forEach((t) => t.stop());
       audioCtx?.close().catch(() => {});
+      // 앞 마이크의 마지막 값이 남아 새 마이크의 음량처럼 보이지 않게 한다.
+      if (fillEl) fillEl.style.width = '0%';
+      if (pctEl) pctEl.textContent = '0%';
     };
-  }, [status]);
+  }, [status, givenStream]);
 
   const footer = (
     <>
@@ -125,10 +142,10 @@ export default function MicSelectModal({
       <div className="mtg-mic-field">
         <div className="mtg-mic-volume-head">
           <span className="mtg-mic-field-label">{labels.volumeLabel}</span>
-          <span className="mtg-mic-volume-pct" ref={pctRef}>{volume}%</span>
+          <span className="mtg-mic-volume-pct" ref={pctRef}>{shownVolume}%</span>
         </div>
         <div className="mtg-mic-volume-track">
-          <div className="mtg-mic-volume-fill" ref={fillRef} style={{ width: `${volume}%` }} />
+          <div className="mtg-mic-volume-fill" ref={fillRef} style={{ width: `${shownVolume}%` }} />
         </div>
       </div>
 
@@ -136,17 +153,17 @@ export default function MicSelectModal({
         <p className="mtg-mic-footnote">{labels.requestFootnote}</p>
       )}
 
-      {status === 'granted' && (
+      {status === 'granted' && !deviceError && (
         <p className="mtg-mic-granted">{labels.grantedText}</p>
       )}
 
-      {status === 'failed' && (
+      {(status === 'failed' || deviceError) && (
         <>
           <div className="mtg-mic-error">
             <Icon src="/icons-solid/alert-triangle.svg" size={18} color="var(--colors-background-bgErrorSolid, #f04438)" baseUrl={baseUrl} />
-            <span>{labels.failedText}</span>
+            <span>{deviceError?.text ?? labels.failedText}</span>
           </div>
-          <p className="mtg-mic-footnote">{labels.failedFootnote}</p>
+          <p className="mtg-mic-footnote">{deviceError?.footnote ?? labels.failedFootnote}</p>
         </>
       )}
     </ModalShell>

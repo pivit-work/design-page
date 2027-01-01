@@ -39,6 +39,7 @@ export default function MeetingInProgressModal({
   memo: memoProp,
   onMemoChange,
   onStopRecording,          // "녹음 종료만 하기" 클릭
+  micStream,                // 녹음에 쓰는 마이크 — 주면 물결이 그 소리를 따르고 마이크를 따로 열지 않는다 (useMicWave stream)
   recordingStopped = false, // 'record' 모드에서 녹음만 종료된 상태 (회색 카드 "녹음만 종료됨.")
   // 진행 phase 메모 칸 위에 caller 가 넣는 노드 — Meet 회의의 머리 안내·[직접 녹음 켜기] 자리 (PW-1716).
   progressExtra,
@@ -88,6 +89,7 @@ export default function MeetingInProgressModal({
     barCount: 6,
     minPx: 3,
     maxPx: 20,
+    stream: micStream,
   });
   const [internalMemo, setInternalMemo] = useState('');
   const memo = memoProp !== undefined ? memoProp : internalMemo;

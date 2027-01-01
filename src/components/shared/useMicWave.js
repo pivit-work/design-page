@@ -17,6 +17,8 @@ import { useEffect, useRef } from 'react';
  *   - barCount : 막대 수 (기본 6)
  *   - minPx    : 무음일 때 막대 최소 높이 (기본 3)
  *   - maxPx    : 트랙 높이 = 최대 막대 높이 (기본 20)
+ *   - stream   : 녹음에 쓰는 마이크(MediaStream). 주면 그 소리를 재고 마이크를 따로 열지 않는다
+ *                (끄는 것도 caller 몫). null 이면 아직 없는 것이라 재지 않는다. 안 주면 기본 마이크를 연다.
  */
 
 // 무음 게이트 — 이 값(0~1) 미만의 밴드 에너지는 배경 소음으로 보고 0 처리해,
@@ -25,20 +27,23 @@ const NOISE_GATE = 0.5;
 // 게이트 위 구간의 √ 커브 게인 — 크면 발화 즉시 전 막대가 최대에 붙는다.
 const GAIN = 1.1;
 
-export default function useMicWave(waveRef, { enabled, paused = false, barCount = 6, minPx = 3, maxPx = 20 }) {
+export default function useMicWave(waveRef, { enabled, paused = false, barCount = 6, minPx = 3, maxPx = 20, stream: givenStream }) {
   const pausedRef = useRef(paused);
   useEffect(() => { pausedRef.current = paused; }, [paused]);
 
   useEffect(() => {
-    if (!enabled) return undefined;
+    if (!enabled || givenStream === null) return undefined;
     let cancelled = false;
     let raf;
     let audioCtx;
-    let stream;
-    navigator.mediaDevices?.getUserMedia?.({ audio: true })
-      .then((s) => {
-        if (cancelled) { s.getTracks().forEach((t) => t.stop()); return; }
-        stream = s;
+    let ownStream;
+    const opening = givenStream
+      ? Promise.resolve(givenStream)
+      : navigator.mediaDevices?.getUserMedia?.({ audio: true })
+        .then((s) => { ownStream = s; return s; });
+    opening
+      ?.then((s) => {
+        if (cancelled) { ownStream?.getTracks().forEach((t) => t.stop()); return; }
         audioCtx = new (window.AudioContext ?? window.webkitAudioContext)();
         const analyser = audioCtx.createAnalyser();
         analyser.fftSize = 256;
@@ -81,8 +86,8 @@ export default function useMicWave(waveRef, { enabled, paused = false, barCount 
       cancelled = true;
       cancelAnimationFrame(raf);
       waveRef.current?.classList.remove('is-live');
-      stream?.getTracks().forEach((t) => t.stop());
+      ownStream?.getTracks().forEach((t) => t.stop());
       audioCtx?.close().catch(() => {});
     };
-  }, [enabled, waveRef, barCount, minPx, maxPx]);
+  }, [enabled, waveRef, barCount, minPx, maxPx, givenStream]);
 }

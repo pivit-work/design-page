@@ -22,12 +22,13 @@ import ChipFold from '../shared/ChipFold.jsx';
  *
  * 원온원도 「앱 안 다른 메뉴로 이동했을 때」 같은 틀을 쓰기로 정해졌다
  * (`screen-oneonone-session.policy.md` §5.7.3 「위치·크기」 · David 2026-09-06).
- * 새 틀을 만들지 않기 위해 이 컴포넌트에 **선택 prop 둘**을 더한다 —
- * 둘 다 안 주면 회의록이 쓰던 화면 그대로다.
+ * 새 틀을 만들지 않기 위해 이 컴포넌트에 **선택 prop** 을 더한다 —
+ * 안 주면 회의록이 쓰던 화면 그대로다.
  *
  * - `recording` — `false` 면 타이머·파형·[종료] 줄 자체를 그리지 않는다. 원온원의
  *   「녹음 없이 진행하는 회차」(policy §5.0 T4)가 그 상태다. 녹음이 없는데 녹음 줄을
  *   그리면 위젯이 사실이 아닌 것을 말한다.
+ * - `micStream` — 녹음에 쓰는 마이크. 주면 파형이 그 소리를 따르고 마이크를 따로 열지 않는다.
  * - `guide` — 위젯 **아래 한 줄**로 붙는 대화 내비게이터(policy §5.7.4 (ㄱ) 「한 몸」).
  *   `{ stageLabel, stageIndex, stageCount, paceText, nextLabel, closeLabel,
  *      onNext, onClose }`. 스크립트 전문은 **여기 넣지 않는다**(N1) — 담는 것은
@@ -42,11 +43,12 @@ export default function MeetingRecordingWidget({
   onStop,
   onExpand,
   recording = true,
+  micStream,
   guide = null,
 }) {
   const waveRef = useRef(null);
   // 녹음 줄이 있는 동안 = 녹음 중 — 그때만 실시간 파형을 돌린다.
-  useMicWave(waveRef, { enabled: recording, barCount: 6, minPx: 3, maxPx: 14 });
+  useMicWave(waveRef, { enabled: recording, barCount: 6, minPx: 3, maxPx: 14, stream: micStream });
 
   const participants = Array.isArray(meeting?.participants)
     ? meeting.participants
