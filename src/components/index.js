@@ -15,6 +15,7 @@ export { default as SidePanelShell } from './shared/SidePanelShell.jsx';
 export { default as ConfirmModal } from './shared/ConfirmModal.jsx';
 export { default as RosterTable } from './shared/RosterTable.jsx';
 export { default as StatusBadge } from './shared/StatusBadge.jsx';
+export { default as UnitPath } from './shared/UnitPath.jsx';
 export { default as DueBadge } from './shared/DueBadge.jsx';
 export { TONES, TONE_NAMES, STATUS_TONE, toneForStatus } from './shared/statusBadgeTones.js';
 export { default as Toast } from './shared/Toast.jsx';

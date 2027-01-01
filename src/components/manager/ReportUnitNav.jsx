@@ -1,8 +1,7 @@
-import { useLayoutEffect, useRef, useState } from 'react';
 import Button from '../shared/Button.jsx';
 import Skeleton from '../shared/Skeleton.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
-import useDismissLayer from '../shared/useDismissLayer.js';
+import UnitPath from '../shared/UnitPath.jsx';
 
 /**
  * 매니저 «리포트» 탭 — 지금 조직까지의 경로와 바로 아래 조직 카드 (pivit-work PW-4171 · 매니저 정책서 §7A-11 ②).
@@ -22,79 +21,9 @@ export default function ReportUnitNav({ path, units }) {
   if (!path && !units) return null;
   return (
     <div className="mgr-unit-nav">
-      {path && <UnitPath key={path.items.map((x) => x.key).join('/')} {...path} />}
+      {path && <UnitPath {...path} />}
       {units && <UnitCards {...units} />}
     </div>
-  );
-}
-
-/** 폭을 넘으면 넘지 않을 때까지 가운데를 앞에서부터 «…» 로 접는다. 다 접어도 넘으면 줄을 바꾼다. */
-function UnitPath({ label, foldedLabel, items }) {
-  const [{ folded, width }, setFit] = useState({ folded: 0, width: 0 });
-  const [open, setOpen] = useState(false);
-  const [menuLeft, setMenuLeft] = useState(0);
-  const boxRef = useRef(null);
-  const listRef = useRef(null);
-  const most = Math.max(items.length - 2, 0);
-  useDismissLayer(() => setOpen(false), boxRef, null, open);
-
-  useLayoutEffect(() => {
-    const list = listRef.current;
-    if (folded < most && list.scrollWidth > list.clientWidth) setFit((f) => ({ ...f, folded: f.folded + 1 }));
-  }, [folded, width, most]);
-
-  useLayoutEffect(() => {
-    if (typeof ResizeObserver === 'undefined') return undefined;
-    const watch = new ResizeObserver(([entry]) => {
-      const next = Math.round(entry.contentRect.width);
-      setFit((f) => (f.width === next ? f : { folded: 0, width: next }));
-      setOpen(false);
-    });
-    watch.observe(boxRef.current);
-    return () => watch.disconnect();
-  }, []);
-
-  const crumb = (item) => (
-    <li key={item.key} className="mgr-unit-path-item">
-      {item.onClick ? (
-        <Button className="mgr-unit-path-link" onClick={item.onClick}>{item.label}</Button>
-      ) : (
-        <span className="mgr-unit-path-current" aria-current="page">{item.label}</span>
-      )}
-    </li>
-  );
-  const hidden = items.slice(1, 1 + folded);
-  return (
-    <nav className="mgr-unit-path" aria-label={label} ref={boxRef}>
-      <ol className={`mgr-unit-path-list${folded === most ? ' is-wrapping' : ''}`} ref={listRef}>
-        {crumb(items[0])}
-        {folded > 0 && (
-          <li className="mgr-unit-path-item">
-            <Button
-              className="mgr-unit-path-link"
-              aria-label={foldedLabel(hidden.length)}
-              aria-expanded={open}
-              onClick={(e) => {
-                setMenuLeft(e.currentTarget.offsetLeft);
-                setOpen((v) => !v);
-              }}
-            >
-              …
-            </Button>
-          </li>
-        )}
-        {items.slice(1 + folded).map(crumb)}
-      </ol>
-      {open && (
-        <div className="tl-filter-menu mgr-unit-path-menu" style={{ left: menuLeft }}>
-          {hidden.map((item) => (
-            <Button key={item.key} className="tl-filter-menu-item" onClick={item.onClick}>
-              <span className="tl-filter-menu-label">{item.label}</span>
-            </Button>
-          ))}
-        </div>
-      )}
-    </nav>
   );
 }
 

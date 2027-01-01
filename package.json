@@ -13,6 +13,7 @@
     "./styles/app-overlays.css": "./src/app-overlays.css",
     "./styles/org-chart.css": "./src/org_chart.css",
     "./styles/load-more.css": "./src/load-more.css",
+    "./styles/unit-path.css": "./src/unit-path.css",
     "./styles/org-project.css": "./src/org_project.css",
     "./styles/org-list.css": "./src/org_list.css",
     "./styles/org-place.css": "./src/org_place.css",

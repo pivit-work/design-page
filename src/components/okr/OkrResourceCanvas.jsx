@@ -13,7 +13,7 @@ import { mergeOkrResourceLabels } from './okrResourceLabels.js';
  *
  * 헤더(타이틀·부문/월/이름 메타·역할 배지) + 서브 세그먼트(내 입력/팀 현황/
  * 조직 현황 + '입력 가능' 라벨) 아래에 뷰별 컴포넌트를 그린다.
- * 조직 현황의 팀 카드 클릭 → 팀 상세 모달.
+ * 조직 현황의 팀 카드 클릭 → 팀 상세 모달. `onOpenUnit` 을 주면 창 대신 그 조직으로 내려간다.
  *
  * 데이터는 전부 props(page wrapper 가 소유). 서브탭·모달은 UI 상태로 여기서 관리.
  *
@@ -78,6 +78,10 @@ export default function OkrResourceCanvas({
   /** `{ team?, org? }` — 그 서브탭 본문 대신 그릴 것(불러오기 실패 안내 등). 탭은 그대로 남는다. */
   viewPlaceholders,
   actionError,
+  /** 조직 현황의 하위 조직 줄을 눌렀을 때 — `(team)`. 주면 팀 창 대신 호스트가 그 조직으로 내려간다 (pivit-work PW-4027). */
+  onOpenUnit,
+  /** 조직 현황 구성원 줄 끝의 호스트 자리([더 보기]). */
+  orgMore,
   /** 조직 현황의 팀 창이 열리고(team) 닫힐 때(null). 구성원을 그때 받아 `teamPeople` 로 준다. */
   onTeamOpenChange,
   /** 열린 팀 창의 구성원 `{ members, notice, more }`. `OkrResourceTeamModal` 의 people 참고. 안 주면 team.members. */
@@ -165,7 +169,7 @@ export default function OkrResourceCanvas({
             <OkrResourceTeam key={data.periodKey} scopeHelp={view === 'team' ? viewHelp : null} data={data.team} icons={icons} baseUrl={baseUrl} onComment={onComment} onOpenProject={onOpenProject ? (id) => onOpenProject(id, { unsaved: false }) : undefined} labels={L} more={teamMore} />
           )}
           {view === 'org' && (
-            <OkrResourceOrg key={data.periodKey} data={data.orgView} icons={icons} baseUrl={baseUrl} onOpenTeam={showTeam} labels={L} />
+            <OkrResourceOrg key={data.periodKey} data={data.orgView} icons={icons} baseUrl={baseUrl} onOpenTeam={showTeam} onOpenUnit={onOpenUnit} more={orgMore} labels={L} />
           )}
         </>
       )}

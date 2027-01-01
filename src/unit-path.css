@@ -1,0 +1,37 @@
+/* 조직 경로 `UnitPath` (pivit-work PW-4171 · PW-4027) — 값은 `.okr-org-path`(okr.css), 구분자만 정책서의 ▸ */
+.mgr-unit-path { position: relative; font-size: 14px; line-height: 20px; }
+.mgr-unit-path-list {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  white-space: nowrap;
+}
+.mgr-unit-path-list.is-wrapping { flex-wrap: wrap; white-space: normal; }
+.mgr-unit-path-item { display: flex; align-items: center; flex: none; max-width: 100%; }
+.mgr-unit-path-item + .mgr-unit-path-item::before {
+  content: "▸";
+  margin: 0 var(--spacing-md);
+  color: var(--text-quaternary);
+}
+.mgr-unit-path-link {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text-brand-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+.mgr-unit-path-link:hover { text-decoration: underline; }
+.mgr-unit-path-current { font-weight: 700; color: var(--text-primary); }
+.tl-filter-menu.mgr-unit-path-menu {
+  position: absolute;
+  top: calc(100% + var(--spacing-xs));
+  left: 0;
+  display: flex;
+  flex-direction: column;
+}

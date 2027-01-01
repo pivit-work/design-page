@@ -1,4 +1,5 @@
 @import './status-badge.css';
+@import './unit-path.css';
 
 /* ── Manager Page ─────────────────────────────────────────────
    매니저 페이지 (오늘 현황 / KR 드릴다운 / 팀 스니핏 탭).
@@ -961,42 +962,6 @@
   margin-bottom: var(--spacing-xl);
 }
 .mgr-unit-nav > .mgr-report-help { margin: 0; }
-.mgr-unit-path { position: relative; font-size: 14px; line-height: 20px; }
-.mgr-unit-path-list {
-  display: flex;
-  align-items: center;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  list-style: none;
-  white-space: nowrap;
-}
-.mgr-unit-path-list.is-wrapping { flex-wrap: wrap; white-space: normal; }
-.mgr-unit-path-item { display: flex; align-items: center; flex: none; max-width: 100%; }
-.mgr-unit-path-item + .mgr-unit-path-item::before {
-  content: "▸";
-  margin: 0 var(--spacing-md);
-  color: var(--text-quaternary);
-}
-.mgr-unit-path-link {
-  padding: 0;
-  border: none;
-  background: none;
-  font: inherit;
-  font-weight: 600;
-  color: var(--text-brand-secondary);
-  text-align: left;
-  cursor: pointer;
-}
-.mgr-unit-path-link:hover { text-decoration: underline; }
-.mgr-unit-path-current { font-weight: 700; color: var(--text-primary); }
-.tl-filter-menu.mgr-unit-path-menu {
-  position: absolute;
-  top: calc(100% + var(--spacing-xs));
-  left: 0;
-  display: flex;
-  flex-direction: column;
-}
 .mgr-unit-cards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

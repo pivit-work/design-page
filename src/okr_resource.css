@@ -1,4 +1,5 @@
 @import './status-badge.css';
+@import './unit-path.css';
 
 /* ══════════════════════════════════════════════════════════════
    OKR '내 리소스' 탭 (리소스 투입)
@@ -204,6 +205,7 @@
 .rsx-comment-input-row input { flex: 1; min-width: 0; box-sizing: border-box; padding: 8px 12px; background: var(--alpha-black-3); border: none; border-radius: 10px; font-family: inherit; font-size: 16px; line-height: 24px; color: var(--text-primary); outline: none; }
 .rsx-comment-input-row input::placeholder { color: var(--text-placeholder); }
 .rsx-member.is-team .rsx-member-name { font-size: 24px; }
+.rsx-member.is-openable { cursor: pointer; }
 .rsx-member.is-slim { padding: 16px 24px; }
 .rsx-directs { display: flex; flex-direction: column; gap: 12px; padding-top: 16px; }
 
