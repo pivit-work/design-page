@@ -228,6 +228,8 @@ button.aapp-row:disabled:not([aria-busy]) { opacity: .5; cursor: not-allowed; }
 .aapp-checks li { display: flex; gap: var(--aapp-gap); margin-bottom: var(--spacing-lg); font-size: 14px; line-height: 21px; word-break: keep-all; }
 .aapp-checks svg { flex: none; color: var(--aapp-brand); }
 .aapp-intro-foot { width: 100%; max-width: 560px; margin: 0 auto; }
+.aapp-intro-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 var(--spacing-3xl); margin-top: var(--spacing-md); }
+.aapp-intro-links .aapp-text-btn { min-height: 44px; }
 .aapp-intro-foot .aapp-btn + .aapp-btn { margin-top: var(--spacing-md); }
 .aapp-intro-error { margin-bottom: var(--spacing-lg) !important; font-size: 14px; line-height: 21px; color: var(--aapp-red-text); text-align: center; }
 

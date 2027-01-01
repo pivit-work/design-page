@@ -1,5 +1,5 @@
 import { CheckGlyph } from '../shared/lineIcons.jsx';
-import { AppButton } from './AppParts.jsx';
+import { AppButton, AppTextButton } from './AppParts.jsx';
 
 /**
  * 아래 탭이 없는 한 장짜리 화면 — 위치 사용 동의 · «항상 허용» 안내 · 강제 업데이트 · 근태를 쓰지 않는 회사 · 불러오기 실패
@@ -9,7 +9,7 @@ import { AppButton } from './AppParts.jsx';
  * checks         체크 줄 글 목록 · children 더 둘 것(회색 칸) · error 버튼 위 실패 글
  * primary · secondary  { label, onClick, pending, disabled, testId }
  */
-export default function AppIntro({ steps = 0, step = 0, kicker, title, body, checks = [], children, error, primary, secondary, testId }) {
+export default function AppIntro({ steps = 0, step = 0, kicker, title, body, checks = [], children, error, primary, secondary, links = [], testId }) {
   const button = (b, kind) => (
     <AppButton kind={kind} pending={b.pending} disabled={b.disabled} onClick={() => { b.onClick?.(); }} data-testid={b.testId}>{b.label}</AppButton>
   );
@@ -36,6 +36,11 @@ export default function AppIntro({ steps = 0, step = 0, kicker, title, body, che
         {error && <p className="aapp-intro-error" role="alert">{error}</p>}
         {primary && button(primary, primary.kind ?? 'primary')}
         {secondary && button(secondary, 'quiet')}
+        {links.length > 0 && (
+          <div className="aapp-intro-links">
+            {links.map((l) => <AppTextButton key={l.label} onClick={() => { l.onClick?.(); }} data-testid={l.testId}>{l.label}</AppTextButton>)}
+          </div>
+        )}
       </div>
     </div>
   );
