@@ -46,6 +46,11 @@ function Group({ testId, title, tone, list, emptyLabel, renderAction, pageSize, 
                 <AvatarPhoto photo={row.avatar} name={row.name} />
               </span>
               <span className="evmon-roster-name">{row.name}</span>
+              {row.detail?.changedLabel && (
+                <StatusBadge className="evc-status-badge evp-changed" data-testid="evmon-roster-changed">
+                  {row.detail.changedLabel}
+                </StatusBadge>
+              )}
             </span>
             <span className="evmon-roster-sub">{row.sub}</span>
             <span className="evmon-roster-action">{renderAction(row)}</span>
@@ -87,7 +92,7 @@ export default function EvalStageRoster({
   /**
    * pivit-work PW-4482 — 리마인더를 보낼 리더가 없어 인사 담당자가 확정하는 행. 지정 단계가 없는 평가의
    * «동료 리뷰» 상세에서 두 명단 위에 선다. 비면 그리지 않는다. 행의 `detail`
-   * (`{ label, open, onToggle, notice?, content? }`)은 pending · done 에도 줄 수 있고,
+   * (`{ label, open, onToggle, notice?, content?, changedLabel? }`)은 pending · done 에도 줄 수 있고,
    * 있으면 리마인더 자리에 그 버튼이 서고 펼치면 `content` 가 행 아래에 놓인다. `onToggle` 이 없으면 눌리지 않는다.
    */
   confirmRows = [],
@@ -168,7 +173,16 @@ export default function EvalStageRoster({
           pageSize={pageSize}
           moreLabel={moreLabel}
           emptyLabel={emptyLabel}
-          renderAction={(row) => <DetailToggle detail={row.detail} />}
+          renderAction={(row) => (
+            <>
+              {row.done && (
+                <span className="evmon-roster-done">
+                  <CheckCircleIcon size={14} /> {doneLabel}
+                </span>
+              )}
+              <DetailToggle detail={row.detail} />
+            </>
+          )}
         />
       )}
       <Group

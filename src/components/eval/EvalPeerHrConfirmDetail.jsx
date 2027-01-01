@@ -20,6 +20,8 @@ export default function EvalPeerHrConfirmDetail({
   onConfirm,
   onRemind,
   confirming = false,
+  /** 본인 지명이 바뀐 뒤 처음 보는 명단이다 — 확인하고 확정하라는 줄을 세운다. */
+  changed = false,
   readOnly = false,
 }) {
   const [adding, setAdding] = useState(false);
@@ -45,6 +47,9 @@ export default function EvalPeerHrConfirmDetail({
         onAddNominee={onAddNominee}
         readOnly={readOnly}
       />
+      {changed && !group.confirmed && (
+        <p className="evp-changed-hint" role="alert" data-testid="evp-changed-hint">{L.nominationChangedConfirmHint}</p>
+      )}
       <div className="evmon-roster-detail-foot">
         {group.confirmed ? (
           <span className="evts-role" data-testid="evmon-roster-detail-progress">
