@@ -1861,6 +1861,8 @@ export default function DoneOneOnOneView({
   agendaRows,
   agendaEdit,
   managerNotesEdit,
+  // 매니저 메모에서 앱이 붙인 제목 `[{ title, list? }]` (PW-4348). 안 넘기면 글을 그대로 그린다.
+  managerNotesHeadings,
   feedbackEdit,
   /**
    * 회의 후 피드백 확정 (PW-1551 · oneonone-spec §8-2) — `{ confirmed: { strengths, sbi, support },
@@ -2054,6 +2056,7 @@ export default function DoneOneOnOneView({
           icons={I}
           baseUrl={baseUrl}
           edit={managerNotesEdit}
+          headings={managerNotesHeadings}
           testid="ono-done-manager-notes"
         />
       )}

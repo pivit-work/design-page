@@ -20,6 +20,7 @@ import {
 } from './doneViewHelpers.js';
 import OneOnOnePastSessionList from './OneOnOnePastSessionList.jsx';
 import MadeRange from './MadeRange.jsx';
+import { splitMemoHeadings } from './memoHeadings.js';
 import { RatingBar } from './StartOneOnOneView.jsx';
 import { isEnterKey } from '../shared/enterKey.js';
 // 매니저 완료 화면과 같은 역량 비교 카드를 열만 줄여 쓴다 (PW-2189). 두 파일이 서로를 import 하지만
@@ -939,9 +940,12 @@ export function ManagerFeedback({ session, evidence, loading, error, onRetry, ma
  * 않는다. 실패 문구는 `edit.error` 로 받는다.
  *
  * `edit.maxLength` 를 주면 그 글자 수까지만 쓸 수 있다 (pivit-work PW-1487 — 기획 메모 정책 «최대 10,000자»).
+ *
+ * `headings`(`[{ title, list? }]`)를 주면 저장된 글의 `## {title}` 줄을 제목으로 그린다 (pivit-work PW-4348).
+ * 읽을 때만 바꾸고 `value` 와 편집 칸의 글은 저장된 그대로다.
  */
 export function EditableNotesCard({
-  title, value, placeholder, emptyText, icon, L, icons, baseUrl, edit, testid = 'ono-notes',
+  title, value, placeholder, emptyText, icon, L, icons, baseUrl, edit, headings, testid = 'ono-notes',
 }) {
   const [editOpen, setEditing] = useState(false);
   const [draft, setDraft] = useState(value ?? '');
@@ -949,6 +953,7 @@ export function EditableNotesCard({
   const saving = !!edit?.saving;
   // 기간이 닫히면(소비처가 edit 을 거둠) 열려 있던 편집도 접힌다.
   const editing = editOpen && canEdit;
+  const sections = splitMemoHeadings(value, headings);
 
   const save = async () => {
     try {
@@ -995,12 +1000,36 @@ export function EditableNotesCard({
           )}
           <EditActions L={L} saving={saving} testid={testid} onCancel={() => setEditing(false)} onSave={save} />
         </>
+      ) : sections ? (
+        <MemoSections sections={sections} testid={testid} />
       ) : (
         <p className="ono-mem-feedback-text" data-testid={`${testid}-text`}>
           {value?.trim() ? value : emptyText}
         </p>
       )}
     </Section>
+  );
+}
+
+/** 제목 붙은 메모 — 같은 화면 피드백 목록(`.ono-done-fb-*`)과 「말한 숫자」 점 목록(`.ood-ai-list`)의 모양 그대로 (pivit-work PW-4348). */
+function MemoSections({ sections, testid }) {
+  return (
+    <div className="ono-done-fb-list" data-testid={`${testid}-text`}>
+      {sections.map(({ title, blocks }, i) => (
+        <div className="ono-done-fb" key={i}>
+          {title && <h4 className="ono-done-fb-title ono-memo-heading">{title}</h4>}
+          {blocks.map((block, j) =>
+            block.items ? (
+              <ul className="ood-ai-list ono-memo-list" key={j}>
+                {block.items.map((item, k) => <li key={k}>{item}</li>)}
+              </ul>
+            ) : (
+              <p className="ono-done-fb-text" key={j}>{block.text}</p>
+            ),
+          )}
+        </div>
+      ))}
+    </div>
   );
 }
 

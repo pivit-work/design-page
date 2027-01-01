@@ -4473,6 +4473,9 @@ button.ono-add-modal-input { cursor: pointer; }
   overflow-wrap: anywhere;
 }
 .ono-done-fb .ono-mem-evidence { margin-top: 0; }
+/* 매니저 메모의 제목·목록 (pivit-work PW-4348) — 글자 모양은 위 피드백 제목 · `.ood-ai-list` 그대로, 태그 기본 여백과 긴 글만 다룬다. */
+.ono-memo-heading { margin: 0; }
+.ono-memo-list li { white-space: pre-wrap; overflow-wrap: anywhere; }
 
 /* ── 공개 컨트롤 (PW-432 · policy §6.4.2) ─────────────────────────────────────
    시안 `1on1-manager-view.jsx` 의 `shareState` 블록: 보라 버튼 → 보라 확인 박스 →
