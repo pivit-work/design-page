@@ -5182,7 +5182,6 @@ button.evm-ai-source {
   flex-shrink: 0;
   max-height: min(760px, calc(100vh - 140px));
   overflow-y: auto;
-  overscroll-behavior: contain; /* 칸 끝에서 더 굴려도 문항지는 움직이지 않는다(member 정책 §4.11 W4 · PW-4070) */
   background: var(--bg-secondary);
   border: 1px solid var(--bg-active);
   border-radius: var(--radius-2xl);

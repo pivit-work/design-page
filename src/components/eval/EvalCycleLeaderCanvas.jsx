@@ -40,6 +40,7 @@ import EvalLeaderObjectionConfirmModal from './EvalLeaderObjectionConfirmModal.j
 import EvalLeaderPeerOriginalModal from './EvalLeaderPeerOriginalModal.jsx';
 import EvalLeaderSubmittedReviewPanel from './EvalLeaderSubmittedReviewPanel.jsx';
 import EvalDeliverablesEvidence from './EvalDeliverablesEvidence.jsx';
+import useEvidenceRoom from './useEvidenceRoom.js';
 import { DELIVERABLES_LABELS } from './evalDeliverablesText.js';
 import { CheckGlyph, ChevronDownGlyph } from '../shared/lineIcons.jsx';
 import { uiText, isKoreanLocale } from '../shared/uiLocale.js';
@@ -931,6 +932,7 @@ export default function EvalCycleLeaderCanvas({
   deliverables = undefined,
 }) {
   const formFirst = layout === 'form-first';
+  const evidenceRef = useEvidenceRoom();
   const L = useMemo(() => mergeLabels(DEFAULT_LABELS, providedLabels), [providedLabels]);
   const formLocked = locked ?? submitted;
   const assessmentLocked = assessmentLockedProp || (locked ?? false) || concurrentSlot;
@@ -1852,7 +1854,7 @@ export default function EvalCycleLeaderCanvas({
       <div className="evc-root evlr-root evlr-form-first">
         {header}
         <div className="evl-2pane" data-layout="objection">
-          <aside className="evl-evidence evlr-evidence" data-testid="evl-submitted-review-pane">
+          <aside ref={evidenceRef} className="evl-evidence evlr-evidence" data-testid="evl-submitted-review-pane">
             <EvalLeaderSubmittedReviewPanel {...submittedReview} />
           </aside>
           <div className="evl-form evlr-obj-col" data-testid="evl-objection-col">
@@ -1868,7 +1870,7 @@ export default function EvalCycleLeaderCanvas({
   const evidencePane = readOnlyView ? null : (
   /* PW-2685 — 시안 manager_leader-review: 근거 칸은 흰 카드 하나(스크롤 따라옴), 안은 선으로 나눈 세 묶음
      (셀프 리뷰·근거 지표 / 동료 피드백 / 과거 평가 추이). 가운데 묶음은 근거 칸 «안»에서만 스크롤한다. */
-  <aside className="evl-evidence evlr-evidence" data-testid="evl-evidence">
+  <aside ref={evidenceRef} className="evl-evidence evlr-evidence" data-testid="evl-evidence">
     {L.evidencePanelTitle && (
       <div className="evlr-panel-head" data-testid="evl-evidence-head">
         <h3 className="evlr-panel-title">{L.evidencePanelTitle}</h3>
