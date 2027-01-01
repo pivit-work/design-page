@@ -1384,14 +1384,14 @@ export default function BillingOverviewCanvas({
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))', gap: 'var(--spacing-lg)' }}>
                 {[
                   [labels.contractSeatsLabel, labels.contractSeatsValue(contract.minSeats, contract.maxSeats), labels.contractMinNote(contract.minSeats)],
-                  [labels.contractPeriodLabel, spanText(contract.contractStart, contract.contractEnd), labels.contractPeriodNote],
+                  [labels.contractPeriodLabel, spanText(contract.contractStart, contract.contractEnd), noNextBilling ? null : labels.contractPeriodNote],
                   [labels.contractBilledSeatsLabel, labels.contractBilledSeatsValue(contract.billedSeats),
                     labels.contractBilledSeatsNote(contract.billedSeats - contractOverSeats, contractOverSeats, contractUnderMin)],
                 ].map(([k, v, note]) => (
                   <div key={k} style={COL}>
                     <span style={TEXT_XS}>{k}</span>
                     <span style={{ ...TEXT_SM, fontWeight: 700, color: 'var(--text-primary)' }}>{v}</span>
-                    <span style={TEXT_XS}>{note}</span>
+                    {note && <span style={TEXT_XS}>{note}</span>}
                   </div>
                 ))}
               </div>
@@ -1409,7 +1409,8 @@ export default function BillingOverviewCanvas({
               <p style={{ ...TEXT_XS, color: TONE_COLOR.warn }}>{labels.contractUnderMinNotice(sub.seats, contract.minSeats)}</p>
             )}
             {/* 계약 만료 임박 — 만료를 「종료」로 읽히게 쓰지 않는다. */}
-            {contractRenewSoon && (
+            {/* 해지를 예약했으면 갱신되지 않는다 — 위 해지 예약 띠만 (overview §2 «재계약 안내 띠» · pivit-work PW-4451) */}
+            {contractRenewSoon && !noNextBilling && (
               <div style={ROW}>
                 <BillingInlineNote icon={<InfoGlyph size={14} />}>
                   {/* 갱신 견적에 동의했으면 새 조건 시작일을 보인다(PW-3852). 카드로 갱신 청구서를 낸 뒤 동의한 회사(PW-3870)는 시작일이 오지 않아 종전 문구 */}
