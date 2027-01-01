@@ -31,6 +31,7 @@ import { failureText } from '../shared/notifiedFailure.js';
  *   labels: 모든 사용자 노출 문자열(호스트가 i18n 으로 해소해 주입)
  *     description / descriptionNote — 머리 아래 안내 두 줄(회색 · 검정). note 가 없으면 한 줄.
  *   canEdit: 편집 권한(어드민). 미지정이면 편집 핸들러 유무로 추정한다(구버전 호환).
+ *     쓰는 중에 false 로 바뀌면 추가 칸에 쓰던 값은 고칠 수 없는 칸으로 남는다(PW-4314).
  *   settingsEditable: «운영 단위» · «목표 체계 이름» 두 칸만 고칠 수 있나. 미지정이면 `canEdit` 과 같다.
  *     어드민이 아닌데 «OKR 운영» 역할을 받은 사람은 `canEdit=false` · `settingsEditable=true` — 지식 소스 ·
  *     AI 분석 · 다음 단계 · [OKR 설정 시작]은 열람자와 같고 두 칸만 고친다(spec-access-control §4-1 v1.7 · PW-3286).
@@ -308,8 +309,12 @@ function FileDropzone({ labels, file, onPick }) {
 /**
  * 소스 추가 — 드롭존이 늘 보이고, 그 아래 [링크 등록]·[텍스트 추가] 회색 버튼(.okr-ghost-btn).
  * 파일을 고르거나 버튼을 누르면 그 종류의 입력 칸이 버튼 자리에 열린다(종류 고르기 단계 없음 · PW-2219).
+ *
+ * readOnly — 추가할 수 없다. 처음부터 읽기 전용이면 아무것도 그리지 않고, 쓰는 중에 권한을 잃었으면 쓰던 값만
+ * 고칠 수 없는 칸으로 남긴다(okr-policy §2D.3 · pivit-work PW-4314). 그래서 부르는 쪽은 권한이 없어도 이 부품을
+ * 계속 그린다 — 빼면 쓰던 값이 함께 사라진다.
  */
-function SourceAdder({ labels, onAddUrl, onAddText, onAddFile, busy, maxFileSize, maxTextLength }) {
+function SourceAdder({ labels, readOnly, onAddUrl, onAddText, onAddFile, busy, maxFileSize, maxTextLength }) {
   const [type, setType] = useState(null);
   const [urlVal, setUrlVal] = useState('');
   const [title, setTitle] = useState('');
@@ -366,6 +371,30 @@ function SourceAdder({ labels, onAddUrl, onAddText, onAddFile, busy, maxFileSize
     }
   };
 
+  const typeTitle = (labels.composerTitle || '{{type}}').replace('{{type}}', labels[TYPE_LABEL_KEY[type]] || '');
+
+  if (readOnly) {
+    const kept = [
+      { key: 'url', label: labels.typeUrl, value: urlVal },
+      { key: 'file', label: labels.typeFile, value: file?.name ?? '' },
+      { key: 'title', label: labels.titleLabel, value: title },
+      { key: 'text', label: labels.typeText, value: body },
+    ].filter((field) => field.value.trim());
+    if (kept.length === 0) return null;
+    return (
+      <div className="okr-ctx-composer" data-testid="okr-context-kept-draft">
+        <p className="okr-wz-question">{typeTitle}</p>
+        {kept.map(({ key, label, value }) =>
+          key === 'text' ? (
+            <textarea key={key} className="okr-textarea" aria-label={label} value={value} readOnly />
+          ) : (
+            <input key={key} className="okr-textarea is-compact" aria-label={label} value={value} readOnly />
+          ),
+        )}
+      </div>
+    );
+  }
+
   return (
     <>
       {onAddFile && (
@@ -404,7 +433,7 @@ function SourceAdder({ labels, onAddUrl, onAddText, onAddFile, busy, maxFileSize
         <div className="okr-ctx-composer" data-testid="okr-context-composer">
           <div className="okr-ctx-composer-head">
             <p className="okr-wz-question" data-testid="okr-context-composer-type">
-              {(labels.composerTitle || '{{type}}').replace('{{type}}', labels[TYPE_LABEL_KEY[type]] || '')}
+              {typeTitle}
             </p>
             <div className="okr-ctx-add-row">
               {type === 'file' && file && (
@@ -1017,17 +1046,16 @@ export default function OkrContextSetupCanvas({
               </div>
             )}
 
-            {!readOnly && (
-              <SourceAdder
-                labels={L}
-                busy={busy}
-                onAddUrl={onAddUrl}
-                onAddText={onAddText}
-                onAddFile={onAddFile}
-                maxFileSize={maxFileSize}
-                maxTextLength={maxTextLength}
-              />
-            )}
+            <SourceAdder
+              labels={L}
+              readOnly={readOnly}
+              busy={busy}
+              onAddUrl={onAddUrl}
+              onAddText={onAddText}
+              onAddFile={onAddFile}
+              maxFileSize={maxFileSize}
+              maxTextLength={maxTextLength}
+            />
           </div>
 
           {analysisShown && !loading && (
