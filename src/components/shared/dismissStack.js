@@ -20,6 +20,11 @@ export function pushLayer(token) {
   };
 }
 
+/** 이 요소가 열린 펼침 메뉴·팝오버 안에 있나 (`useDismissLayer` 가 토큰에 패널을 달아 둔다). */
+export function inOpenLayer(node) {
+  return stack.some((token) => !!token.panelRef?.current?.contains(node));
+}
+
 /** 이 층이 맨 위인가. */
 export function isTopLayer(token) {
   return stack[stack.length - 1] === token;

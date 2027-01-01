@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { datePickerLabels } from './uiLocale.js';
 import useDismissLayer from './useDismissLayer.js';
+import { inOpenLayer } from './dismissStack.js';
 import { ChevronDownGlyph, ChevronLeftGlyph, ChevronRightGlyph } from './lineIcons.jsx';
 import { rangeMark } from './displayDay.js';
 
@@ -105,18 +106,30 @@ function scrollBoxOf(node) {
   return null;
 }
 
+/** 지금 떠 있는 달력의 닫기 — 화면에 뜬 달력은 하나다. */
+let closeOpened = null;
 /** 맨 위 메뉴 줄(.top-nav)의 층 — 이보다 낮은 층에 그린 달력은 메뉴 줄에 가린다. */
 const PAGE_BAR_Z = 90;
 const FLOATING = '.tl-modal-overlay, [role="dialog"], [aria-modal="true"]';
 /** 페이지 본문에서 연 달력인가 — 창 · 옆 패널 · 펼침 목록 같은 떠 있는 층 안이면 false. 그 안에서 body 로 옮기면 층 밑에
  *  깔리거나, 달력을 누른 것을 «층 바깥을 눌렀다»로 읽어 층이 닫힌다. */
 function opensFromPage(anchorEl) {
-  if (!anchorEl?.isConnected || anchorEl.closest(FLOATING)) return false;
+  // 열린 펼침 목록 안의 칸은 목록의 이름표 · 층 번호와 상관없이 여기서 걸린다
+  if (!anchorEl?.isConnected || inOpenLayer(anchorEl) || anchorEl.closest(FLOATING)) return false;
   for (let n = anchorEl.parentElement; n && n !== document.body; n = n.parentElement) {
     const { position, zIndex } = getComputedStyle(n);
     if (position !== 'static' && Number(zIndex) >= PAGE_BAR_Z) return false;
   }
   return true;
+}
+
+/** 칸이 굴러 안 보이게 됐나 — 가로로만 굴리는 표 상자도 overflowY 가 auto 로 읽혀, 가까운 하나가 아니라 모든 스크롤 칸을 본다. */
+function scrolledOut(anchorEl, a) {
+  for (let box = scrollBoxOf(anchorEl); box; box = scrollBoxOf(box)) {
+    const b = box.getBoundingClientRect();
+    if (a.bottom <= b.top || a.top >= b.bottom) return true;
+  }
+  return false;
 }
 
 export default function DatePicker({
@@ -160,8 +173,6 @@ export default function DatePicker({
   );
 
   const scrolledRef = useRef(false);
-  // 연 때의 칸 자리 — 그 뒤 굴린 만큼 달력을 옮긴다
-  const openedRef = useRef(null);
   // placement="below" 의 스크롤 길이 자리 — 칸 바로 아래에 달력 높이만큼 보이지 않는 자리를 두어, 창 본문이 짧아도
   // 칸을 위로 올려 달력이 화면 안에 들어오게 굴릴 수 있다. 달력 자신은 화면에 띄우므로 스크롤 길이를 못 늘린다 (pivit-work PW-2992 3회차).
   const roomRef = useRef(null);
@@ -235,7 +246,6 @@ export default function DatePicker({
     if (!anchorRect) return;
     const gap = 4;
     const MARGIN = 8;
-    const box = scrollBoxOf(anchorEl);
     const place = (a) => {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
@@ -255,28 +265,18 @@ export default function DatePicker({
       el.style.top = `${top}px`;
       el.style.opacity = '1';
     };
-    // 연 뒤 칸이 움직인 만큼 anchorRect 를 옮겨 잰다 — 달을 넘길 때도 옛 자리로 돌아가지 않는다
+    // 늘 지금 칸 자리로 잰다 — anchorRect 는 열 때 잰 값이라 굴린 뒤 달을 넘기거나 날짜를 쳐 넣으면 옛 자리다
     const live = () => {
       const r = anchorEl?.isConnected ? anchorEl.getBoundingClientRect() : null;
       return r && (r.width > 0 || r.height > 0) ? r : null;
     };
-    const moved = (r) => {
-      const from = openedRef.current;
-      if (!r || !from) return anchorRect;
-      const dx = r.left - from.left;
-      const dy = r.top - from.top;
-      return { left: anchorRect.left + dx, top: anchorRect.top + dy, bottom: anchorRect.bottom + dy };
-    };
-    const now = live();
-    openedRef.current ??= now;
-    place(moved(now));
+    place(live() ?? anchorRect);
     const follow = (e) => {
       if (e.target instanceof Node && el.contains(e.target)) return;
-      const r = live();
-      if (!r) return;
-      const b = box?.getBoundingClientRect();
-      if (b && (r.bottom <= b.top || r.top >= b.bottom)) onCloseRef.current?.();
-      else place(moved(r));
+      const a = live();
+      if (!a) return;
+      if (scrolledOut(anchorEl, a)) onCloseRef.current?.();
+      else place(a);
     };
     // capture 로 받아야 안쪽 스크롤 칸의 굴림도 잡힌다
     window.addEventListener('scroll', follow, true);
@@ -290,6 +290,28 @@ export default function DatePicker({
   const [toBody] = useState(() => !inline && placement !== 'below' && typeof document !== 'undefined' && opensFromPage(anchorEl));
   // body 에 그린 달력도 Tab 차례는 칸 바로 다음이다 — DOM 차례대로면 페이지 끝까지 가야 달력에 닿는다.
   // 문서에서 버블로 듣는다: 날짜 입력 칸(DateInput)은 Tab 에 달력을 먼저 닫으므로 그때는 달력이 이미 없다.
+  // 키보드로 다른 칸의 달력을 열면 바깥 누르기가 없어 앞 달력이 남았다 — 새로 뜨는 쪽이 앞 것을 닫는다(평가 사이클 HR 정책서 §6.5).
+  useEffect(() => {
+    if (inline) return undefined;
+    const close = () => onCloseRef.current?.();
+    closeOpened?.();
+    closeOpened = close;
+    return () => {
+      if (closeOpened === close) closeOpened = null;
+    };
+  }, [inline]);
+
+  // 달력 안에 있던 커서는 닫힐 때 칸으로 돌려준다 — 안 돌려주면 다음 Tab 이 페이지 맨 앞으로 간다. 입력 칸은 키보드로 쓰던
+  // 때만 돌려준다(휴대폰에서 날짜를 누를 때마다 자판이 올라오지 않게).
+  useLayoutEffect(() => {
+    const el = popoverRef.current;
+    if (!toBody || !el) return undefined;
+    return () => {
+      const at = document.activeElement;
+      if (!anchorEl?.isConnected || !el.contains(at)) return;
+      if (anchorEl.tagName !== 'INPUT' || at.matches(':focus-visible')) anchorEl.focus({ preventScroll: true });
+    };
+  }, [toBody, anchorEl]);
   useEffect(() => {
     if (!toBody) return undefined;
     const onTab = (e) => {

@@ -47,7 +47,7 @@ export default function useDismissLayer(onClose, panelRef, inside, enabled = tru
 
   useEffect(() => {
     if (!enabled) return undefined;
-    const token = {};
+    const token = { panelRef };
     const popLayer = pushLayer(token);
     const isInside = (t) => {
       if (panelRef?.current && t instanceof Node && panelRef.current.contains(t)) return true;
