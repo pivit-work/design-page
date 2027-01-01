@@ -360,6 +360,11 @@ export default function BillingCheckoutCanvas({
    */
   agree: agreeProp = null,
   onAgreeChange,
+  /**
+   * 약정 동의를 여러 칸으로 받을 때 — `[{ key, checked, onChange(checked), label, note }]` (pivit-work PW-4399 · 2년 계약은 두 칸).
+   * 넘기면 «연간 약정 조건» 한 칸 자리에 같은 줄을 칸마다 그리고, 모두 켜야 결제 버튼이 켜진다. 값은 앱이 든다.
+   */
+  commitmentRows = null,
   canEdit = true,
   labels: providedLabels,
   /**
@@ -458,7 +463,9 @@ export default function BillingCheckoutCanvas({
   const [ownAgreeRefund, setOwnAgreeRefund] = useState(false);
   const [ownAgreeCommitment, setOwnAgreeCommitment] = useState(false);
   const agreeRefund = agreeProp ? Boolean(agreeProp.refund) : ownAgreeRefund;
-  const agreeCommitment = agreeProp ? Boolean(agreeProp.commitment) : ownAgreeCommitment;
+  const agreeCommitment = commitmentRows
+    ? commitmentRows.every((row) => row.checked)
+    : agreeProp ? Boolean(agreeProp.commitment) : ownAgreeCommitment;
   const setAgreeRefund = (v) => (agreeProp
     ? onAgreeChange?.({ refund: v, commitment: agreeCommitment })
     : setOwnAgreeRefund(v));
@@ -508,7 +515,7 @@ export default function BillingCheckoutCanvas({
   // 아직 없을 때의 미리보기일 뿐이며, 협의 단가에서도 그 규약은 같다.
   // 계약에 넣은 Hey, PV — 좌석 수와 상관없이 회사당 하나 · 좌석과 같은 청구주기(연간이면 × 12) (pivit-work PW-3786)
   const heyPvMonthly = quoteOk && quote.heyPvMonthlyPrice > 0 ? quote.heyPvMonthlyPrice : 0;
-  const heyPvMonths = quoteOk && quote.billingInterval === 'annual' ? 12 : 1;
+  const heyPvMonths = quoteOk && quote.billingInterval === 'annual' ? (quote.periodMonths ?? 12) : 1;
   const subtotal = amounts
     ? amounts.subtotal
     : baseSeats * unitPrice + overSeats * overageUnit + heyPvMonthly * heyPvMonths;
@@ -1051,7 +1058,21 @@ export default function BillingCheckoutCanvas({
                 </div>
 
             {/* 연간 협의 계약 — 약정·선결제 동의 (PW-344). 해지·환불 동의와 따로 받는다. */}
-            {needCommitment && (
+            {needCommitment && commitmentRows && commitmentRows.map((row) => (
+                <div key={row.key} style={AGREE_ROW_STYLE}>
+                  <Checkbox id={`${commitmentId}-${row.key}`} checked={row.checked}
+                    data-testid={`checkout-commitment-agree-${row.key}`}
+                    onChange={(e) => row.onChange(e.target.checked)}
+                    style={{ marginTop: 2 }} />
+                  <label htmlFor={`${commitmentId}-${row.key}`} style={{ fontSize: 13, color: T.text, lineHeight: 1.6, cursor: 'pointer' }}>
+                    {row.label}
+                    {row.note && (
+                      <span style={{ display: 'block', fontSize: 'var(--font-size-text-xs)', color: 'var(--text-secondary)' }}>{row.note}</span>
+                    )}
+                  </label>
+                </div>
+            ))}
+            {needCommitment && !commitmentRows && (
                 <div style={AGREE_ROW_STYLE}>
                   <Checkbox id={commitmentId} checked={agreeCommitment}
                     data-testid="checkout-commitment-agree"
