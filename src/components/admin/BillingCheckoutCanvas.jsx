@@ -1063,7 +1063,7 @@ export default function BillingCheckoutCanvas({
                   <Checkbox id={`${commitmentId}-${row.key}`} checked={row.checked}
                     data-testid={`checkout-commitment-agree-${row.key}`}
                     onChange={(e) => row.onChange(e.target.checked)}
-                    style={{ marginTop: 2 }} />
+                    style={{ marginTop: 'var(--spacing-xxs)' }} />
                   <label htmlFor={`${commitmentId}-${row.key}`} style={{ fontSize: 13, color: T.text, lineHeight: 1.6, cursor: 'pointer' }}>
                     {row.label}
                     {row.note && (
