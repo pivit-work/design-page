@@ -148,6 +148,7 @@ export default function OrgNode({ node, depth = 0, showWorkHours, showVacation, 
     >
       <DeptCard
         node={node}
+        unitHead={density === 'count' ? undefined : node.unitHead}
         onMouseDown={onDown}
         onClick={onDeptClick}
         isDragging={isDragging}

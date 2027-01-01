@@ -19,9 +19,11 @@ import { useOrgLabels } from './orgchart-labels.jsx';
  * - `metaExtra` — 둘째 줄(계층 이름 · 인원) 끝에 붙일 것(«리드 미지정» 등).
  * - `cardProps` — 카드 틀에 더 붙일 속성. `className` 은 덧붙고 `style` 은 바탕 위에 덮인다(묶음 색 바탕 등).
  * - `node.countColor` — 인원 글자색을 계층 색 대신 쓸 때(묶음 색).
+ * - `unitHead` `{ name, role }` — 조직장이 이 카드 아래에 서지 않을 때(주 소속이 다른 조직) 이름과 직책 배지 한 줄(pivit-work PW-4575).
+ *   사람 카드의 이름 줄(`.member-row`)과 같은 모양이고 사진이 없다 — 사람 카드는 주 소속에 한 번만 선다.
  * - `node.level` 이 계층 색표에 없으면 바탕을 칠하지 않는다(쓰는 쪽 클래스가 칠한다).
  */
-export default function DeptCard({ node, onMouseDown, onClick, isDragging, isCollapsible, isCollapsed, onToggle, nameSlot, titleExtra, children, toggleCount, toggleLabel, toggleProps, metaExtra, cardProps }) {
+export default function DeptCard({ node, onMouseDown, onClick, isDragging, isCollapsible, isCollapsed, onToggle, nameSlot, titleExtra, children, toggleCount, toggleLabel, toggleProps, metaExtra, cardProps, unitHead }) {
   // 법인 노드(pivit-work PW-3939 · 정책 §3) — 회사 카드와 같은 바탕 + 위 4px 법인 색 띠 · 이름 앞 국기
   const entity = node.level === 'entity' ? node.legalEntity : null;
   const lc = LEVEL_COLORS[entity ? 'company' : node.level] || {};
@@ -58,6 +60,12 @@ export default function DeptCard({ node, onMouseDown, onClick, isDragging, isCol
         {node.count && <span className="dept-count" style={{ color: node.countColor ?? lc.countColor }}>{node.count}</span>}
         {metaExtra}
       </div>
+      {unitHead && (
+        <div className="member-row" data-testid="org-unit-head">
+          <span className="member-name">{unitHead.name}</span>
+          <StatusBadge className={`role-badge role-badge-${unitHead.role.toLowerCase()}`}>{unitHead.role}</StatusBadge>
+        </div>
+      )}
       {/* 어드민 As Of 조직도의 «인건비»(보상 표시가 켜졌을 때만 · pivit-work PW-1998). 다른 화면은 넘기지 않는다.
           compLines 를 주면 이름표 오른쪽에 통화마다 한 줄을 세로로 쌓는다 — 통화가 섞여도 카드 폭이 늘지 않게(정책 E27). */}
       {node.compLines ? (
