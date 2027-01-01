@@ -322,11 +322,13 @@ const fireOnly = (onClick) => (onClick ? (e) => { onClick(e); } : undefined);
 // 위험(danger)은 되돌릴 수 있는 자리라 흰 바탕 빨간 테두리(danger-ghost) — 전과 같은 생김새.
 // `hint` 가 있으면 버튼을 끄고 마우스를 올리면 그 글을 말풍선으로 띄운다 (pivit-work PW-3291 — 가격 확정 전 새 결제 막기).
 // 없으면 두름 없이 전과 같은 버튼이다.
+// 카드 폭을 꽉 채우는 버튼 — 여섯 장이면 글이 버튼 폭에 닿아 옆 여백을 줄이고, 그래도 모자라면 버튼 안에서 줄을 바꾼다 (pivit-work PW-4214)
+const FULL_BTN = { width: '100%', paddingInline: 'var(--spacing-xs)', whiteSpace: 'normal', wordBreak: 'keep-all' };
 function Btn({ children, onClick, kind = 'primary', disabled, fullWidth, hint = null }) {
   const button = (
     <Button variant={kind === 'danger' ? 'danger-ghost' : kind} onClick={fireOnly(onClick)}
       disabled={Boolean(hint) || disabled}
-      style={fullWidth ? { width: '100%' } : undefined}>
+      style={fullWidth ? FULL_BTN : undefined}>
       {children}
     </Button>
   );
@@ -579,7 +581,7 @@ function launchBenefitApplies(plan, interval, launchBenefitUntil) {
     && plan != null && !plan.isCustom && plan.seatPriceAnnual != null;
 }
 
-function PlanCard({ plan, isCurrent, isUpgrade = false, interval, onAction, canEdit, isCustomCta, featureKeys, featureLabelMap, labels, negotiatedPrice, launchBenefitUntil = null, trialNote = null, newPaymentBlockedHint = null, ctaLabel = null, highlight = false }) {
+function PlanCard({ plan, isCurrent, isUpgrade = false, interval, onAction, canEdit, isCustomCta, featureKeys, featureLabelMap, labels, negotiatedPrice, launchBenefitUntil = null, trialNote = null, newPaymentBlockedHint = null, ctaLabel = null, highlight = false, narrow = false }) {
   const isFree = !plan.isCustom && !plan.seatPrice;
   // 베타 출시 혜택(PW-2360) — 기간 안이면 월간도 연간 단가. 연간은 원래 연간 단가라 겹쳐 주지 않고, 커스텀(Pro)은 대상이 아니다.
   const benefit = launchBenefitApplies(plan, interval, launchBenefitUntil);
@@ -629,7 +631,7 @@ function PlanCard({ plan, isCurrent, isUpgrade = false, interval, onAction, canE
       boxShadow: flash ? '0 0 0 4px var(--bg-brand-secondary)' : 'none',
       transition: 'border-color .4s, box-shadow .4s',
       borderRadius: 16,
-      padding: 24,
+      padding: narrow ? 'var(--spacing-3xl) var(--spacing-xl)' : 24,
       position: 'relative',
       flex: 1,
       minWidth: 0,
@@ -1877,6 +1879,7 @@ export default function BillingPlansCanvas({
             <PlanCard
               key={plan.code}
               plan={plan}
+              narrow={plans.length > 5}
               isCurrent={!suspension && !trialPlan && plan.code === subscription.planCode}
               isUpgrade={isUpgradePlan(plan)}
               interval={interval}

@@ -517,7 +517,7 @@ export const INVITE_CSV_DEFAULT_LABELS = {
   csvErrFte: 'FTE 는 1~100 사이 정수로 적어 주세요',
   csvErrBool: '{column} 칸은 예/아니오로 적어 주세요. ‘{value}’은(는) 읽을 수 없습니다',
   csvErrHours: '{column} 칸은 시간(숫자)으로 적어 주세요. ‘{value}’은(는) 읽을 수 없습니다',
-  csvErrSalary: '연봉은 소수점·단위 없는 정수로 적어 주세요',
+  csvErrSalary: '금액은 소수점·단위 없는 정수로 적어 주세요',
   csvErrMoney: '{column} 칸은 소수점·단위 없는 정수로 적어 주세요',
   csvErrUnknownChoice: "{column} '{value}'은(는) 쓸 수 없는 값이에요. {choices} 중에서 적어 주세요",
   csvErrContractNeedsStart: '계약 종료일을 적었으면 계약 시작일도 적어 주세요',
