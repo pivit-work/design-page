@@ -12,6 +12,7 @@ import Radio from '../shared/Radio.jsx';
 import Chip from '../shared/Chip.jsx';
 import { FieldVisibility, FieldAuthorNote } from './evalFieldMeta.jsx';
 import EvalHintTip from './EvalHintTip.jsx';
+import useEvidenceRoom from './useEvidenceRoom.js';
 import EvalNoteBlock, { EvalMarkdownLite } from './EvalNoteBlock.jsx';
 import { isNoteItem, categoryKind, sectionDisplayName, SELF_DISCLOSURE_AUDIENCE_IDS } from './evalTemplateItemModel.js';
 
@@ -966,6 +967,8 @@ export default function EvalCycleMemberCanvas({
     text: pendingDraft[f.key] ?? state[f.key]?.textAnswer,
     confirmed: !pendingDraft[f.key] && !!state[f.key]?.isConfirmed,
   })), { active: active && !readOnly });
+
+  const evidenceRef = useEvidenceRoom();
 
   if (!active) {
     return (
@@ -2421,7 +2424,7 @@ export default function EvalCycleMemberCanvas({
           틀은 하향 리뷰의 .evl-2pane · .evl-evidence 그대로(§4.11 ① «하향 리뷰 실측»). 상향 리뷰 · 근거 없음은 1단 그대로. */}
       {paneLayout ? (
         <div className="evl-2pane evm-2pane" data-testid="evm-2pane">
-          <aside className="evl-evidence evm-evidence" data-testid="evm-evidence">
+          <aside ref={evidenceRef} className="evl-evidence evm-evidence" data-testid="evm-evidence">
             {evidenceHeading}
             {evidenceNode}
           </aside>
