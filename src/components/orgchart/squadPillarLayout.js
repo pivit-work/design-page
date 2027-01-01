@@ -523,7 +523,10 @@ export function pillarModel({ squads = [], people = [], orgUnits = [], groupLeve
     }
     const t = teamMap.get(key);
     t.list.push(x);
-    if (p.unitHeadId) t.headId = p.unitHeadId;
+    if (p.unitHeadId) {
+      t.headId = p.unitHeadId;
+      t.headName = p.unitHeadName;
+    }
   });
   if (emptyUnits) {
     // 하위 조직을 감싸는 회사 바로 아래 조직 — 그 받침(d:)이 놓을 곳이다
@@ -533,14 +536,15 @@ export function pillarModel({ squads = [], people = [], orgUnits = [], groupLeve
     orgUnits.forEach((u, i) => {
       const key = `u:${u.id}`;
       if (teamMap.has(key) || (u.depth === 0 && wraps.has(u.id))) return;
-      teamMap.set(key, { key, kind: 'unit', unitId: u.id, name: u.name, order: i, headId: u.headUserId || null, list: [] });
+      teamMap.set(key, { key, kind: 'unit', unitId: u.id, name: u.name, order: i, headId: null, list: [] });
     });
   }
   const teams = [...teamMap.values()].sort((a, b) => a.order - b.order);
-  // 팀장 이름은 그 판에 선 사람이 아니라 전체 명단에서 찾는다 — 주 소속이 다른 조직장도 팀장이다(pivit-work PW-4575). 퇴사자는 뺀다
+  // 팀장 이름은 그 판에 선 사람이 아니라 앱이 준 이름(unitHeadName)이나 명단에서 찾는다 — 주 소속이 다른 조직장도 팀장이고,
+  // 법인을 고르면 명단이 그 법인 사람뿐이라 이름을 따로 받는다(pivit-work PW-4575). 퇴사자는 뺀다
   teams.forEach((t) => {
     const head = t.headId ? byId.get(t.headId) : null;
-    t.headName = head && head.employmentStatus !== 'terminated' ? head.name : null;
+    t.headName = t.headName || (head && head.employmentStatus !== 'terminated' ? head.name : null);
   });
   const agentsOf = new Map();
   agents.forEach((g) => { if (g?.unitId) agentsOf.set(g.unitId, [...(agentsOf.get(g.unitId) || []), g]); });
