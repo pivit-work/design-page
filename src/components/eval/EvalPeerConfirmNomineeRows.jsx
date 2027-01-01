@@ -1,5 +1,5 @@
 import Button from '../shared/Button.jsx';
-import { MODE_KEY, REMOVED, isKept } from './evalPeerConfirmModel.js';
+import { MODE_KEY, REMOVED, canRemove } from './evalPeerConfirmModel.js';
 import EvalPeerConfirmWho from './EvalPeerConfirmWho.jsx';
 import EvalPeerConfirmSearch from './EvalPeerConfirmSearch.jsx';
 
@@ -72,7 +72,7 @@ export default function EvalPeerConfirmNomineeRows({
                   </Button>
                 </>
               )}
-              {!readOnly && !group.confirmed && isKept(n) && (
+              {!readOnly && !group.confirmed && canRemove(n) && (
                 <Button variant="ghost" size="sm" onClick={() => onRemoveNominee(n.id)} data-testid="evp-remove">
                   {L.remove}
                 </Button>

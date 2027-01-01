@@ -1872,6 +1872,7 @@ export default function EvalCycleHrCanvas({
   onReloadRuleExclusions,
   /** PW-1945 — 6단계 «팀이 3명 미만인 대상자» 안내 재료. 위자드에 그대로 넘긴다(EvalCycleWizard 참고). */
   smallTeamMemberIds = null,
+  peerOffHolders = null,
   smallTeamMemberIdsError = false,
   onReloadSmallTeams,
   onReloadUnjoined,
@@ -2949,6 +2950,7 @@ export default function EvalCycleHrCanvas({
           ruleExclusionsError={ruleExclusionsError}
           onReloadRuleExclusions={onReloadRuleExclusions}
           smallTeamMemberIds={smallTeamMemberIds}
+          peerOffHolders={peerOffHolders}
           smallTeamMemberIdsError={smallTeamMemberIdsError}
           onReloadSmallTeams={onReloadSmallTeams}
           onReloadUnjoined={onReloadUnjoined}
@@ -3062,6 +3064,7 @@ export default function EvalCycleHrCanvas({
           ruleExclusionsError={ruleExclusionsError}
           onReloadRuleExclusions={onReloadRuleExclusions}
           smallTeamMemberIds={smallTeamMemberIds}
+          peerOffHolders={peerOffHolders}
           smallTeamMemberIdsError={smallTeamMemberIdsError}
           onReloadSmallTeams={onReloadSmallTeams}
           onReloadUnjoined={onReloadUnjoined}

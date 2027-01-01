@@ -6,7 +6,7 @@ import { SkeletonList } from '../shared/Skeleton.jsx';
 import { ChevronRightIcon } from './evalIcons.jsx';
 import Button from '../shared/Button.jsx';
 import { FieldInfo } from './evalFieldMeta.jsx';
-import { MODE_KEY, REMOVED, isKept, fill } from './evalPeerConfirmModel.js';
+import { MODE_KEY, REMOVED, isKept, fill, canRemove } from './evalPeerConfirmModel.js';
 import EvalPeerConfirmWho from './EvalPeerConfirmWho.jsx';
 import EvalPeerConfirmSearch from './EvalPeerConfirmSearch.jsx';
 import EvalPeerConfirmPanelGroup from './EvalPeerConfirmPanelGroup.jsx';
@@ -415,7 +415,7 @@ function PeerGroupCard({
                     </button>
                   </>
                 )}
-                {!readOnly && !group.confirmed && isKept(n) && (
+                {!readOnly && !group.confirmed && canRemove(n) && (
                   <button
                     type="button"
                     className="evp-remove"

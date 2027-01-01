@@ -59,7 +59,8 @@ export default function EvalPeerHrConfirmDetail({
               <Button
                 variant="primary"
                 size="sm"
-                disabled={keptCount === 0 || confirming}
+                disabled={keptCount === 0}
+                pending={confirming}
                 onClick={() => onConfirm(group.evaluatee.id)}
                 data-testid="evp-confirm"
               >

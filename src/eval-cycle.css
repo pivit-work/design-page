@@ -14517,6 +14517,9 @@ button.evm-ai-source {
   margin: 0;
   padding: 0 var(--spacing-lg) var(--spacing-md) var(--spacing-5xl);
 }
+.evmon-roster-notice {
+  padding-left: calc(var(--spacing-5xl) + var(--spacing-sm));
+}
 .evmon-roster-notice.evts-role,
 .evp-row-nominee-who > .evts-role {
   color: var(--text-secondary);

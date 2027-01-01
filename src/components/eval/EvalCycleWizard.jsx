@@ -7524,8 +7524,9 @@ export default function EvalCycleWizard({
   useEffect(() => {
     if (asksCeo && typeof onReloadSmallTeams === 'function') onReloadSmallTeams();
   }, [asksCeo, onReloadSmallTeams]);
-  const peerOffRolesField = hasPeer && L.peerOffRolesLabel && (
+  const peerOffRolesField = (boxed) => hasPeer && L.peerOffRolesLabel && (
     <EvalPeerOffRoles
+      boxed={boxed}
       value={peerOffRoles}
       onChange={setPeerOffRoles}
       noCeo={peerOffHolders?.ceoIds?.length === 0}
@@ -10021,7 +10022,7 @@ export default function EvalCycleWizard({
                       )}
                     </>
                   )}
-                  {peerOffRolesField}
+                  {peerOffRolesField(false)}
                   {!openedManage && L.peerSmallTeamNote && (
                     <p className="evc-s1-line" data-testid="evc-wiz-peer-small-team">{L.peerSmallTeamNote}</p>
                   )}
@@ -10518,7 +10519,7 @@ export default function EvalCycleWizard({
                       />
                     </div>
                   )}
-                  {peerOffRolesField && <div className="evc-wiz-field">{peerOffRolesField}</div>}
+                  {peerOffRolesField(true)}
                   {/* [PW-1945 · HR 정책 §5.1-C K-2 ①] 팀이 3명 미만인 대상자는 동료 리뷰를 받지 않는다 —
                       대상자를 아직 모르므로 인원 없이 일반 안내만. 막지 않는다. 연 사이클에는 두지 않는다(판정이 끝났다).
                       기획서가 정한 글이라 ⓘ 로 숨기지 않고 회색 한 줄로 남긴다 (PW-2646 — 주황 상자는 주의할 일이 아니라서 뺌). */}

@@ -35,3 +35,7 @@ export const fill = (s, vars) => {
   for (const k of Object.keys(vars)) out = out.replace(`{{${k}}}`, vars[k]);
   return out;
 };
+
+/** pivit-work PW-4482 — 채택된 자발적 리뷰어는 요청이 나간 뒤에는 뺄 수 없다(서버 `removeNominee`). */
+export const canRemove = (n) =>
+  isKept(n) && !(n.status === 'leader_approved' && n.requestState && n.requestState !== 'pending');
