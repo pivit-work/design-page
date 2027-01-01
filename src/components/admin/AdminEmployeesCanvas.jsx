@@ -10167,6 +10167,11 @@ export default function AdminEmployeesCanvas({
    * 앱이 `true` 를 넘겨 초대 창 입구를 연다(pivit-work PW-3701 · spec-access-control §4-1 p004 «초대하고 추가합니다»).
    */
   canSendInvites,
+  /**
+   * 거짓이면 «초대 관리» 탭이 없다 — 초대 목록을 볼 수 없는 역할에게 늘 0인 탭을 세우지 않는다
+   * (pivit-work PW-4497 · spec-access-control §4 «없음 = 메뉴와 버튼이 보이지 않음»). 기본 참(지금 그대로).
+   */
+  invitesTab = true,
   renderAvatar,
   onAssignOrgUnit,
   /**
@@ -10525,11 +10530,13 @@ export default function AdminEmployeesCanvas({
     contract.activeSeats > contract.maxSeats;
   const contractUnderMin =
     Boolean(contract) && contract.activeSeats < contract.minSeats;
-  const [tab, setTab] = useState(
+  const [pickedTab, setTab] = useState(
     ['members', 'unassigned', 'invites', ...(appointmentsTab ? ['appointments'] : [])].includes(initialTab)
       ? initialTab
       : 'members',
   );
+  // 고른 탭은 그대로 두고 그릴 때만 가린다 — 앱이 권한을 늦게 받아도 주소의 «초대 관리»로 돌아온다(PW-4497).
+  const tab = pickedTab === 'invites' && !invitesTab ? 'members' : pickedTab;
   // 편집 패널이 열린 구성원 id. 패널은 표 **바깥**에 그린다 — 표 안에 두면 탭을
   // 옮길 때 패널까지 함께 묻힌다.
   const [editMemberId, setEditMemberId] = useState(null);
@@ -10724,7 +10731,9 @@ export default function AdminEmployeesCanvas({
     // 보이는 목록과 같은 재직상태로 센다 — 처음 값 «재직 중»이면 퇴사자를 뺀다(PW-3628).
     { id: 'members', label: labels.tabs.members, count: loadFailed ? null : (listVisibleCount ?? members.filter((m) => isListedMember(m) && statusPasses(listStatus, m)).length) },
     { id: 'unassigned', label: labels.tabs.unassigned, count: loadFailed ? null : unassignedCount, warn: !loadFailed && unassignedCount > 0 },
-    { id: 'invites', label: labels.tabs.invites, count: loadFailed ? null : pendingInviteCount },
+    ...(invitesTab
+      ? [{ id: 'invites', label: labels.tabs.invites, count: loadFailed ? null : pendingInviteCount }]
+      : []),
     ...(appointmentsTab
       ? [{ id: 'appointments', label: labels.tabs.appointments, count: null }]
       : []),
