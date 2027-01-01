@@ -10470,6 +10470,10 @@ export default function AdminEmployeesCanvas({
     if (detailEdit) setDetailEditKey((k) => k + 1);
     setDetailEdit(Boolean(detailId && detailRoute.editToken));
   }
+  /* 상세에서 저장해 명단을 다시 불러오는 동안에는 뒤에 숨긴 목록을 떼지 않는다 — 떼면 [목록으로] 때 스크롤이 맨 위로 간다 (pivit-work PW-4385) */
+  const [listKept, setListKept] = useState(false);
+  const keepList = loading && (listKept || (Boolean(detailId) && members.length > 0));
+  if (keepList !== listKept) setListKept(keepList);
   const defaultSeq = useMemo(() => sortListMembers(members, null).map((m) => m.id), [members]);
   const detailOrder = detailId && detailSeq && detailSeq.includes(detailId) ? detailSeq : defaultSeq;
   const detailFound = Boolean(detailId) && members.some((m) => m.id === detailId);
@@ -10809,7 +10813,7 @@ export default function AdminEmployeesCanvas({
         )}
       </div>
 
-      {loading ? (
+      {loading && !keepList ? (
         <LoadingState>{labels.loading}</LoadingState>
       ) : loadFailed && tab !== 'appointments' ? null : tab === 'members' ? (
         <div data-testid="employees-view-list">

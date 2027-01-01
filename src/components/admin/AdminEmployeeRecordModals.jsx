@@ -1845,15 +1845,13 @@ export function HrProfileInline({
   const yesNo = L.hrYesNoOptions || [{ value: 'no', label: '아니오' }, { value: 'yes', label: '예' }];
   const genderOptions = L.hrGenderOptions || [{ value: 'male', label: '남성' }, { value: 'female', label: '여성' }, { value: 'other', label: '기타' }];
 
-  // 읽기로 붙을 때만 방금 불러온 값으로 먼저 그린다 — 칸에 채우는 것(seed)은 새로 불러온 값으로만
+  // 읽기로 붙을 때만 방금 불러온 값으로 먼저 그린다
   const [data, setData] = useState(() => (editable ? null : recentLoad(onLoad, 'profile', memberId)));
   const restricted = restrictedFieldsOf(data);
   const closed = closedFieldsOf(data);
-  const [fresh, setFresh] = useState(false);
   const [loading, setLoading] = useState(() => data === null);
   const [error, setError] = useState(false);
   const [identityDraft, setIdentityDraft] = useState(null);
-  const [seededId, setSeededId] = useState(null);
   const [bankRevealed, setBankRevealed] = useState(null);
   const [bankRevealState, setBankRevealState] = useState('idle');
   const [recPending, setRecPending] = useState({});
@@ -1876,7 +1874,7 @@ export function HrProfileInline({
   useEffect(() => {
     let alive = true;
     Promise.resolve(onLoad(memberId))
-      .then((d) => { rememberLoad(onLoad, 'profile', memberId, d); if (alive) { setData(d); setFresh(true); } })
+      .then((d) => { rememberLoad(onLoad, 'profile', memberId, d); if (alive) { setData(d); } })
       .catch(() => { if (alive) setError(true); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
@@ -1891,24 +1889,20 @@ export function HrProfileInline({
       reloadApplied.current = tag;
       rememberLoad(onLoad, 'profile', memberId, d);
       setData(d);
-      setFresh(true);
       setRecSent((prev) => Object.fromEntries(Object.entries(prev).map(([k, ops]) => [k, dropSent(ops, upTo)])));
     }).catch(() => {});
   };
 
   const identity = data?.identity ?? {};
-  if (data && fresh && seededId !== memberId) {
-    setSeededId(memberId ?? null);
-    setIdentityDraft(flattenIdentity(identity));
-  }
   const flat = flattenIdentity(identity);
-  const idDraft = identityDraft ?? flat;
-  const setIdField = (key) => (v) => setIdentityDraft((p) => ({ ...(p ?? flat), [key]: v }));
+  /* `identityDraft` 에는 손댄 칸만 담는다 — 먼저 그린 값 위에서 친 뒤 새 응답이 와도 친 칸은 남고 나머지 칸만 새 값이 된다 (pivit-work PW-4385) */
+  const idDraft = { ...flat, ...(identityDraft ?? {}) };
+  const setIdField = (key) => (v) => setIdentityDraft((p) => ({ ...(p ?? {}), [key]: v }));
   const setIdDigits = (key) => (v) => setIdField(key)(String(v ?? '').replace(/[^0-9]/g, ''));
 
   const partKeys = INLINE_PARTS[part] || [];
   const identityBase = { ...flat, bankAccount: bankRevealed ?? '' };
-  const identityPatch = editable && identityDraft ? identityPatchOf(identityDraft, identityBase, partKeys, bankRevealed) : null;
+  const identityPatch = editable && identityDraft ? identityPatchOf(idDraft, identityBase, partKeys, bankRevealed) : null;
   /* 퇴사한 사람의 퇴사일을 앞당기면 손대지 않은 마지막 출근일은 서버가 함께 당긴다 — «날짜를 고쳐야 저장할 수 있습니다»는 사실이 아니다 (pivit-work PW-2576 · PW-4209) */
   const lastDayFollows = row?.employmentStatus === 'terminated' && Boolean(row?.terminationDateError)
     && (idDraft.lastWorkingDate ?? '') === (flat.lastWorkingDate ?? '');
@@ -1966,7 +1960,6 @@ export function HrProfileInline({
           identityDone = true;
           setData((d) => ({ ...(d ?? {}), identity: saved || { ...(d?.identity ?? {}), ...identityPatch } }));
           setIdentityDraft(null);
-          setSeededId(null);
           setBankRevealed(null);
         }
         for (const kind of RECORD_KINDS) {
@@ -2123,14 +2116,14 @@ export function HrProfileInline({
       .then((r) => {
         const full = r?.bankAccount ?? '';
         setBankRevealed(full);
-        setIdentityDraft((p) => ({ ...(p ?? flat), bankAccount: full }));
+        setIdentityDraft((p) => ({ ...(p ?? {}), bankAccount: full }));
         setBankRevealState('idle');
       })
       .catch(() => setBankRevealState('error'));
   };
   const hideBankAccount = () => {
     setBankRevealed(null);
-    setIdentityDraft((p) => ({ ...(p ?? flat), bankAccount: '' }));
+    setIdentityDraft((p) => ({ ...(p ?? {}), bankAccount: '' }));
   };
 
   /* 칸 하나 — 수정이면 입력칸, 읽기면 값(빈 값은 «—»). `show` 는 읽기 값 바꾸기, `edit` 은 입력칸에 더 줄 것. */
@@ -3025,6 +3018,9 @@ const benefitDraftOf = (b) => ({
   otherBenefits: Array.isArray(b?.otherBenefits) ? b.otherBenefits.map((o) => ({ name: o.name ?? '', value: o.value ?? '' })) : [],
 });
 
+const keepTouchedBenefits = (draft, was, loaded) => (!draft || !was ? loaded
+  : Object.fromEntries(Object.keys(loaded).map((k) => [k, JSON.stringify(draft[k]) === JSON.stringify(was[k]) ? loaded[k] : draft[k]])));
+
 /** 저장 본문 — 비운 칸은 null, 이름 없는 기타 줄은 뺀다. */
 const benefitBodyOf = (d) => ({
   healthInsuranceProvider: d.healthInsuranceProvider.trim() || null,
@@ -3053,10 +3049,18 @@ function HrBenefitsSection({ memberId, labels, onLoad, onSave, onDraftChange, sa
   const [state, setState] = useState('idle');
   const [failText, setFailText] = useState('');
 
+  /* 먼저 그린 값 위에서 손댄 칸은 새 응답이 와도 남긴다 (pivit-work PW-4385) */
+  const shownFirst = useRef(base);
   useEffect(() => {
     let alive = true;
     Promise.resolve(onLoad(memberId))
-      .then((b) => { rememberLoad(cacheScope, 'benefits', memberId, b); if (alive) { const d = benefitDraftOf(b); setDraft(d); setBase(d); } })
+      .then((b) => {
+        rememberLoad(cacheScope, 'benefits', memberId, b);
+        if (!alive) return;
+        const d = benefitDraftOf(b);
+        setDraft((p) => keepTouchedBenefits(p, shownFirst.current, d));
+        setBase(d);
+      })
       .catch(() => { if (alive) { setDraft(EMPTY_BENEFIT); setBase(EMPTY_BENEFIT); setLoadError(true); } });
     return () => { alive = false; };
   }, [memberId, onLoad]);
