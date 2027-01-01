@@ -1023,9 +1023,12 @@ export default function EvalCycleLeaderCanvas({
     levelRoleExamples: promotionRequest?.levelRoleExamples ?? '',
     additionalNotes: promotionRequest?.additionalNotes ?? '',
   });
-  // PW-3239 — 화면을 열 때의 네 칸. 다시 연 리뷰의 [다시 제출]은 이것과 달라졌을 때만 요청서를 싣는다 — 그 사이
-  // 다른 차수 평가자가 같은 요청서를 고쳤어도 손대지 않은 칸이 옛 글로 덮지 않게(§5.11-A «고치지 않았으면 그대로»).
-  const [promoSeed] = useState(promoForm);
+  // PW-3239 · pivit-work PW-4596 — 서버에 있는 네 칸(열 때 · 마지막으로 저장하거나 낸 글). 이것과 달라졌을 때만
+  // [임시저장] · [제출하기] · [다시 제출]에 싣는다 — 손대지 않은 칸이 그 사이 바뀐 글을 옛 글로 덮지 않게(§5.11-A).
+  const [promoSeed, setPromoSeed] = useState(promoForm);
+  // pivit-work PW-4596 — 저장된 요청서가 있으면 다시 열 때 «대상임»으로 보인다. 그래서 그 뒤 고른 승진 고려도
+  // [임시저장]에 싣는다 — 안 실으면 «저장됨»이 뜨고도 다시 열 때 «대상임»으로 돌아온다.
+  const [promoKept, setPromoKept] = useState(!!promotionRequest);
   const [promoBusy, setPromoBusy] = useState(false);
   // PW-3024 — [제출하기]·[다시 제출] 응답을 기다리는 중(아래 submitNow).
   const submittingRef = useRef(false);
@@ -1072,14 +1075,31 @@ export default function EvalCycleLeaderCanvas({
 
   const snapshot = snapshotOf(itemsOf(fields, state), grade);
   const editable = active && !formLocked && !submitted && !showCompletion;
-  const changed = snapshot !== baseline || (leaderCommentOn && lc !== lcBaseline);
+  const promoReqOn = promotionStatus === 'recommended' && !!onSubmitPromotion;
+  const promoToSend =
+    promoReqOn && !promoReqLocked && JSON.stringify(promoForm) !== JSON.stringify(promoSeed) ? promoForm : null;
+  // 서버에 있는 부가 평가 — [승진 고려, 나머지]. 처음 쓰는 리뷰에서 저장 안 한 부가 평가가 있으면 나갈 때 묻는다(§5.12).
+  const assessRest = JSON.stringify([
+    confidentialComment || null,
+    (promotionStatus && promotionReason) || null,
+    compensationStatus,
+    (compensationStatus && compensationReason) || null,
+  ]);
+  const [savedAssess, setSavedAssess] = useState({ status: promotionStatus, rest: assessRest });
+  const statusToSend =
+    promoKept && !promoToSend && !assessmentLocked && promotionStatus !== savedAssess.status ? promotionStatus : null;
+  const assessUnsaved =
+    !!onSaveAssessment &&
+    !assessmentLocked &&
+    (assessRest !== savedAssess.rest ||
+      (promotionStatus !== savedAssess.status && !promoToSend && !statusToSend));
+  const changed = snapshot !== baseline || (leaderCommentOn && lc !== lcBaseline) || (!submitted && (!!promoToSend || !!statusToSend));
   // 자동 임시저장(§5.9)이 보는 값 — 처음 쓰는 리뷰에만. 다시 연 리뷰엔 임시저장이 없다(§5.11-A · PW-3024).
   const dirty = editable && changed;
   // 호출부에 알리는 값 — 다시 연 리뷰에서 고친 것도 센다(나갈 때 묻게). 다시 연 리뷰는 [다시 제출]이
   // 부가 평가도 함께 저장하므로 부가 평가만 고친 것도 센다([부가 평가 저장]을 누르면 그 값이 기준이 된다).
   const reopenedEditing = active && !formLocked && submitted && !showCompletion;
   // PW-3239 — 다시 연 리뷰의 승진 요청서 네 칸도 [다시 제출]로만 저장되므로 «고친 것»으로 센다(«대상임»일 때만 보이는 칸).
-  const promoReqOn = promotionStatus === 'recommended' && !!onSubmitPromotion;
   const assessSnap = assessmentLocked
     ? ''
     : JSON.stringify([
@@ -1092,12 +1112,12 @@ export default function EvalCycleLeaderCanvas({
       ]);
   const [assessBaseline, setAssessBaseline] = useState(assessSnap);
   const unsaved =
-    (editable && changed) || (reopenedEditing && (changed || assessSnap !== assessBaseline));
+    (editable && (changed || assessUnsaved)) || (reopenedEditing && (changed || assessSnap !== assessBaseline));
 
   // 렌더 밖(타이머·버튼)에서 읽을 최신 값 — 렌더 중에는 ref 를 건드리지 않는다.
   const latest = useRef(null);
   useEffect(() => {
-    latest.current = { fields, state, grade, onSave, snapshot, dirty, lc };
+    latest.current = { fields, state, grade, onSave, snapshot, dirty, lc, promoToSend, statusToSend };
   });
   // 같은 값을 다시 알려도 호출부(상태 setter)에는 아무 일이 없다.
   useEffect(() => {
@@ -1112,13 +1132,25 @@ export default function EvalCycleLeaderCanvas({
     savingRef.current = true;
     const sent = cur.snapshot;
     const sentLc = cur.lc;
+    const sentPromo = cur.promoToSend;
+    const sentStatus = cur.statusToSend;
     try {
       // PW-2591 — 리더 코멘트도 함께 보낸다. 500자를 넘어도 그대로 저장한다(spec R-16).
       await cur.onSave(
         itemsOf(cur.fields, cur.state),
         cur.grade,
-        leaderCommentOn ? { auto, leaderComment: sentLc } : { auto },
+        {
+          auto,
+          ...(leaderCommentOn ? { leaderComment: sentLc } : {}),
+          ...(sentPromo ? { promotionRequest: sentPromo } : {}),
+          ...(sentStatus ? { promotionStatus: sentStatus } : {}),
+        },
       );
+      if (sentPromo) {
+        setPromoSeed(sentPromo);
+        setPromoKept(true);
+      }
+      if (sentPromo || sentStatus) setSavedAssess((prev) => ({ ...prev, status: sentStatus ?? 'recommended' }));
       setBaseline(sent);
       setLcBaseline(sentLc);
       setSaveStatus({ kind: 'saved', at: new Date() });
@@ -1363,6 +1395,19 @@ export default function EvalCycleLeaderCanvas({
     compensationStatus,
     compensationReason: compensationStatus ? compensationReason : null,
   });
+  const saveAssessmentNow = async () => {
+    const sent = { status: promotionStatus, rest: assessRest };
+    const sentSnap = assessSnap;
+    try {
+      if ((await onSaveAssessment?.(assessmentPayload())) === false) return false;
+      setAssessBaseline(sentSnap);
+      setSavedAssess(sent);
+      return true;
+    } catch (e) {
+      if (e?.keepInBand) setSaveStatus({ kind: 'failed' });
+      return false;
+    }
+  };
   // PW-3024 — 응답을 기다리는 동안 [제출하기]·[다시 제출]을 잠근다(늦은 응답에 두 번 눌러 두 번 나가던 것).
   // 호출부가 Promise 를 돌려줄 때만 기다린다.
   const submitNow = async () => {
@@ -1373,15 +1418,13 @@ export default function EvalCycleLeaderCanvas({
       await onSubmit?.(toItems(), grade, {
         ...(assessmentLocked ? {} : { assessment: assessmentPayload() }),
         ...(leaderCommentOn && leaderCommentWritable ? { leaderComment: lc } : {}),
-        // PW-3239 · leader §5.11-A «덧붙임 둘째» — 다시 연 리뷰는 요청서 네 칸을 [다시 제출]에 함께 싣는다(한 트랜잭션).
-        // 화면을 열 때의 네 칸(promoSeed)과 달라졌을 때만 싣는다 — 지우면 손대지 않은 [다시 제출]이 그 사이 다른 평가자가
-        // 고친 요청서를 옛 글로 덮는다. 서버도 이미 낸 요청서와 한 번 더 맞대 본다. 제출 전 리뷰는 종전대로 따로 낸다.
-        ...(submitted && !promoReqLocked && promoReqOn && JSON.stringify(promoForm) !== JSON.stringify(promoSeed)
-          ? { promotionRequest: promoForm }
-          : {}),
+        // leader §5.11-A «덧붙임 둘째» · pivit-work PW-4596 — 요청서 네 칸은 처음 낼 때도 다시 낼 때도 리뷰와 함께
+        // 싣는다(한 트랜잭션). 서버도 이미 낸 요청서와 한 번 더 맞대 본다.
+        ...(promoToSend ? { promotionRequest: promoToSend } : {}),
       });
-    } catch {
-      // 실패 알림은 호출부 몫이다 — 버튼만 다시 연다.
+    } catch (e) {
+      // 실패 알림은 호출부 몫이다 — 버튼만 다시 연다. 화면에 남아야 하는 까닭(취소된 평가)만 저장 실패 띠로 보인다.
+      if (e?.keepInBand) setSaveStatus({ kind: 'failed' });
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -2100,8 +2143,7 @@ export default function EvalCycleLeaderCanvas({
               void runSave(false);
               // form-first 는 [부가 평가 저장]이 없어 [임시저장]이 부가 평가도 함께 저장한다.
               if (formFirst && !assessmentLocked && onSaveAssessment) {
-                setAssessBaseline(assessSnap);
-                onSaveAssessment(assessmentPayload());
+                void saveAssessmentNow();
               }
             }}
             data-testid="evl-save"
@@ -2611,10 +2653,18 @@ export default function EvalCycleLeaderCanvas({
                       className="evc-btn is-ghost"
                       disabled={promoBusy || assessmentLocked}
                       onClick={() => {
+                        const sent = promoForm;
                         setPromoBusy(true);
-                        Promise.resolve(onSubmitPromotion(promoForm))
-                          .then(() => setPromoSaved(true))
-                          .catch(() => {})
+                        Promise.resolve(onSubmitPromotion(sent))
+                          .then(() => {
+                            setPromoSeed(sent);
+                            setPromoKept(true);
+                            setSavedAssess((prev) => ({ ...prev, status: 'recommended' }));
+                            setPromoSaved(true);
+                          })
+                          .catch((e) => {
+                            if (e?.keepInBand) setSaveStatus({ kind: 'failed' });
+                          })
                           .finally(() => setPromoBusy(false));
                       }}
                       data-testid="evl-promo-submit"
@@ -2676,8 +2726,7 @@ export default function EvalCycleLeaderCanvas({
                 variant="secondary"
                 disabled={assessmentLocked}
                 onClick={() => {
-                  setAssessBaseline(assessSnap);
-                  onSaveAssessment?.(assessmentPayload());
+                  void saveAssessmentNow();
                 }}
                 data-testid="evl-save-assessment"
               >
@@ -2765,7 +2814,10 @@ export default function EvalCycleLeaderCanvas({
                 className="tl-group-modal-btn tl-group-modal-btn-primary"
                 onClick={async () => {
                   // 저장이 실패하면 나가지 않는다 — 「임시저장 실패」가 뜬 채 화면에 남는다.
-                  if (await runSave(false)) onLeaveSave?.();
+                  const withAssessment = assessUnsaved;
+                  if (!(await runSave(false))) return;
+                  if (withAssessment && !(await saveAssessmentNow())) return;
+                  onLeaveSave?.();
                 }}
                 data-testid="evl-leave-save"
               >
