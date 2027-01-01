@@ -101,7 +101,10 @@ export default function CalendarWeekView({
     const tasksByCol = byCol.map((list, c) => {
       const all = tasks?.byDate(isos[c]) ?? [];
       const from = list.reduce((m, b) => (b.lane < ALL_DAY_MAX_LANES ? Math.max(m, b.lane + 1) : m), 0);
-      const visible = all.slice(0, Math.max(1, ALL_DAY_MAX_LANES - from));
+      const room = Math.max(1, ALL_DAY_MAX_LANES - from);
+      const barsFit = list.every((b) => b.lane < ALL_DAY_MAX_LANES);
+      // 남는 것이 할 일 하나뿐이면 «+1» 이 차지할 줄에 그 할 일을 보인다
+      const visible = all.slice(0, barsFit && all.length === room + 1 ? all.length : room);
       return { from, visible, hidden: all.length - visible.length };
     });
     const hiddenByCol = byCol.map((list, c) => list.filter((b) => b.lane >= ALL_DAY_MAX_LANES).length + tasksByCol[c].hidden);
