@@ -1,4 +1,5 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { datePickerLabels } from './uiLocale.js';
 import useDismissLayer from './useDismissLayer.js';
 import { ChevronDownGlyph, ChevronLeftGlyph, ChevronRightGlyph } from './lineIcons.jsx';
@@ -13,7 +14,11 @@ import { rangeMark } from './displayDay.js';
  *   칸을 누르면 아래로 내려간다. 연도·월을 고르는 것은 보는 자리만 바꾸고, 값은 일을 눌렀을
  *   때만 바뀐다. 연도 쪽은 20의 배수에서 시작하는 20년(1980–1999). 크기는 세 보기가 같다.
  * - 선택일: bg-brand-solid + white. 오늘: bg-primary_hover. 다른 달: text-disabled.
- * - anchorRect 기준 아래쪽 4px gap, 아래 공간 부족 시 위로 뒤집음.
+ * - anchorRect 기준 아래쪽 4px gap, 아래 공간 부족 시 위로 뒤집음. 연 채로 화면을 굴리면 칸을 따라가고, 칸이 굴러
+ *   안 보이게 되면 닫는다. 창이 달력보다 낮으면 달력 안을 굴린다 (pivit-work PW-4267).
+ * - 페이지 본문에서 연 달력은 body 에 그린다 — 본문 틀(.evc-root · .content-area 는 position:fixed)이 낮은 겹침 층을 만들어,
+ *   위로 뒤집힌 달력의 달 이름과 ‹ › 가 맨 위 메뉴 줄 · 탭 줄에 가렸다(조직도 [기준일]이 PW-2697 에서 푼 방법을 모든 달력으로 ·
+ *   PW-4267). 창 · 옆 패널 · 펼침 목록처럼 떠 있는 층 안에서는 그 층 안에 그대로 그린다.
  * - ESC / 바깥 클릭으로 닫힘 (앵커 버튼 클릭은 제외).
  *
  * Props:
@@ -100,6 +105,20 @@ function scrollBoxOf(node) {
   return null;
 }
 
+/** 맨 위 메뉴 줄(.top-nav)의 층 — 이보다 낮은 층에 그린 달력은 메뉴 줄에 가린다. */
+const PAGE_BAR_Z = 90;
+const FLOATING = '.tl-modal-overlay, [role="dialog"], [aria-modal="true"]';
+/** 페이지 본문에서 연 달력인가 — 창 · 옆 패널 · 펼침 목록 같은 떠 있는 층 안이면 false. 그 안에서 body 로 옮기면 층 밑에
+ *  깔리거나, 달력을 누른 것을 «층 바깥을 눌렀다»로 읽어 층이 닫힌다. */
+function opensFromPage(anchorEl) {
+  if (!anchorEl?.isConnected || anchorEl.closest(FLOATING)) return false;
+  for (let n = anchorEl.parentElement; n && n !== document.body; n = n.parentElement) {
+    const { position, zIndex } = getComputedStyle(n);
+    if (position !== 'static' && Number(zIndex) >= PAGE_BAR_Z) return false;
+  }
+  return true;
+}
+
 export default function DatePicker({
   anchorRect,
   anchorEl,
@@ -141,6 +160,8 @@ export default function DatePicker({
   );
 
   const scrolledRef = useRef(false);
+  // 연 때의 칸 자리 — 그 뒤 굴린 만큼 달력을 옮긴다
+  const openedRef = useRef(null);
   // placement="below" 의 스크롤 길이 자리 — 칸 바로 아래에 달력 높이만큼 보이지 않는 자리를 두어, 창 본문이 짧아도
   // 칸을 위로 올려 달력이 화면 안에 들어오게 굴릴 수 있다. 달력 자신은 화면에 띄우므로 스크롤 길이를 못 늘린다 (pivit-work PW-2992 3회차).
   const roomRef = useRef(null);
@@ -212,23 +233,84 @@ export default function DatePicker({
       };
     }
     if (!anchorRect) return;
-    const m = el.getBoundingClientRect();
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
     const gap = 4;
     const MARGIN = 8;
-    let left = anchorRect.left;
-    if (left + m.width > vw - MARGIN) left = vw - m.width - MARGIN;
-    if (left < MARGIN) left = MARGIN;
-    let top = anchorRect.bottom + gap;
-    if (top + m.height > vh - MARGIN) {
-      const above = anchorRect.top - m.height - gap;
-      top = above >= MARGIN ? above : Math.max(MARGIN, vh - m.height - MARGIN);
-    }
-    el.style.left = `${left}px`;
-    el.style.top = `${top}px`;
-    el.style.opacity = '1';
+    const box = scrollBoxOf(anchorEl);
+    const place = (a) => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      // 창이 달력보다 낮으면 달력 안을 굴린다 — 끝 줄 날짜가 화면 밖에 남으면 누를 수 없다
+      el.style.maxHeight = `${vh - MARGIN * 2}px`;
+      el.style.overflowY = el.scrollHeight > el.clientHeight ? 'auto' : '';
+      const m = el.getBoundingClientRect();
+      let left = a.left;
+      if (left + m.width > vw - MARGIN) left = vw - m.width - MARGIN;
+      if (left < MARGIN) left = MARGIN;
+      let top = a.bottom + gap;
+      if (top + m.height > vh - MARGIN) {
+        const above = a.top - m.height - gap;
+        top = above >= MARGIN ? above : Math.max(MARGIN, vh - m.height - MARGIN);
+      }
+      el.style.left = `${left}px`;
+      el.style.top = `${top}px`;
+      el.style.opacity = '1';
+    };
+    // 연 뒤 칸이 움직인 만큼 anchorRect 를 옮겨 잰다 — 달을 넘길 때도 옛 자리로 돌아가지 않는다
+    const live = () => {
+      const r = anchorEl?.isConnected ? anchorEl.getBoundingClientRect() : null;
+      return r && (r.width > 0 || r.height > 0) ? r : null;
+    };
+    const moved = (r) => {
+      const from = openedRef.current;
+      if (!r || !from) return anchorRect;
+      const dx = r.left - from.left;
+      const dy = r.top - from.top;
+      return { left: anchorRect.left + dx, top: anchorRect.top + dy, bottom: anchorRect.bottom + dy };
+    };
+    const now = live();
+    openedRef.current ??= now;
+    place(moved(now));
+    const follow = (e) => {
+      if (e.target instanceof Node && el.contains(e.target)) return;
+      const r = live();
+      if (!r) return;
+      const b = box?.getBoundingClientRect();
+      if (b && (r.bottom <= b.top || r.top >= b.bottom)) onCloseRef.current?.();
+      else place(moved(r));
+    };
+    // capture 로 받아야 안쪽 스크롤 칸의 굴림도 잡힌다
+    window.addEventListener('scroll', follow, true);
+    window.addEventListener('resize', follow);
+    return () => {
+      window.removeEventListener('scroll', follow, true);
+      window.removeEventListener('resize', follow);
+    };
   }, [anchorRect, anchorEl, placement, inline, viewYear, viewMonth, view]);
+
+  const [toBody] = useState(() => !inline && placement !== 'below' && typeof document !== 'undefined' && opensFromPage(anchorEl));
+  // body 에 그린 달력도 Tab 차례는 칸 바로 다음이다 — DOM 차례대로면 페이지 끝까지 가야 달력에 닿는다.
+  // 문서에서 버블로 듣는다: 날짜 입력 칸(DateInput)은 Tab 에 달력을 먼저 닫으므로 그때는 달력이 이미 없다.
+  useEffect(() => {
+    if (!toBody) return undefined;
+    const onTab = (e) => {
+      const el = popoverRef.current;
+      if (e.key !== 'Tab' || e.defaultPrevented || !el || !anchorEl) return;
+      const stops = [...el.querySelectorAll('button:not(:disabled)')];
+      const at = document.activeElement;
+      if (at === anchorEl && !e.shiftKey && stops.length) {
+        e.preventDefault();
+        stops[0].focus();
+      } else if (at === stops[0] && e.shiftKey) {
+        e.preventDefault();
+        anchorEl.focus();
+      } else if (at === stops[stops.length - 1] && !e.shiftKey) {
+        // 칸으로 돌려놓기만 한다 — 브라우저가 거기서부터 다음 자리를 고른다
+        anchorEl.focus();
+      }
+    };
+    document.addEventListener('keydown', onTab);
+    return () => document.removeEventListener('keydown', onTab);
+  }, [toBody, anchorEl]);
 
   useDismissLayer(() => onClose?.(), popoverRef, anchorEl ? { current: anchorEl } : null, dismissible);
 
@@ -347,7 +429,7 @@ export default function DatePicker({
   const pad2 = (n) => String(n).padStart(2, '0');
 
   const below = !inline && placement === 'below';
-  return (
+  const calendar = (
     <>
       <div
         {...rest}
@@ -490,4 +572,5 @@ export default function DatePicker({
       {below && <span ref={roomRef} className="dp-datepicker-below-room" aria-hidden="true" />}
     </>
   );
+  return toBody ? createPortal(calendar, document.body) : calendar;
 }
