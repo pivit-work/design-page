@@ -45,7 +45,7 @@ export default function TeamSnippetSidebar({ members, weekHealth, aiSummary, sel
             className={`mgr-ts-roster-row${selectedMember === memberKey(member) ? ' is-selected' : ''}`}
             onClick={() => onSelectMember(selectedMember === memberKey(member) ? null : memberKey(member))}
           >
-            <img src={member.avatar} alt={member.name} draggable={false} />
+            <img loading="lazy" src={member.avatar} alt={member.name} draggable={false} />
             <span className="mgr-ts-roster-name">{member.name}</span>
             <span className="mgr-ts-roster-status">
               {member.flagged && (
@@ -74,7 +74,7 @@ export default function TeamSnippetSidebar({ members, weekHealth, aiSummary, sel
         <div className="mgr-ts-health-head">{l.weekHealth}</div>
         <ProgressiveItems step={1500} items={weekHealth} render={(row) => (
           <div className="mgr-ts-health-row" key={memberKey(row)}>
-            <img src={row.avatar} alt={row.name} draggable={false} />
+            <img loading="lazy" src={row.avatar} alt={row.name} draggable={false} />
             <span className="mgr-ts-health-name">{row.name}</span>
             <span className="mgr-ts-dots">
               {row.dots.map((dot, i) => <i key={i} className={`mgr-ts-dot is-${dot}`} />)}
