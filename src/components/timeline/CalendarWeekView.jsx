@@ -16,6 +16,8 @@ import {
   useTimelineLabels,
 } from './timelineLabels.js';
 import { layoutAllDayWeek } from './allDayLayout.js';
+import { CalendarTaskPill } from './CalendarTasks.jsx';
+import { dayZoneOf, useTaskDrop } from './calendarTaskDrag.js';
 
 // 시간 그리드 레이아웃 상수.
 const HOUR_H = 56;            // 1시간 행 높이(px)
@@ -55,10 +57,19 @@ export default function CalendarWeekView({
   onEventHoverEnd,
   // 보이는 주가 바뀔 때마다 { fromDate, toDate }('YYYY-MM-DD') — 호스트가 그 범위의 일정을 받아 오게 한다
   onVisibleRangeChange,
+  // 내 할 일 { byDate(iso), onOpen(id), onDropTask(id, iso) } — «종일» 줄 안, 그 요일 종일 일정 아래 (pivit-work PW-4449 · 기획서 §13.12)
+  tasks,
 }) {
   const { getEventsForDate } = useTimelineData();
   const L = useTimelineLabels();
   const days = useMemo(() => getWeekDates(selectedDate), [selectedDate]);
+  const dayZoneAt = (e) => {
+    const day = dayZoneOf(e);
+    const row = day ? null : e.target.closest?.('.tl-week-cal-allday-days')?.getBoundingClientRect();
+    // 여러 날에 걸친 종일 막대 위 — 가로 자리로 요일을 센다
+    return row?.width ? formatIsoDate(days[Math.min(6, Math.max(0, Math.floor(((e.clientX - row.left) / row.width) * 7)))]) : day;
+  };
+  const { over, dropProps } = useTaskDrop(dayZoneAt, tasks?.onDropTask);
   const weekFrom = formatIsoDate(days[0]);
   const weekTo = formatIsoDate(days[days.length - 1]);
   useEffect(() => {
@@ -86,10 +97,21 @@ export default function CalendarWeekView({
     const isos = days.map(formatIsoDate);
     const { bars, byCol } = layoutAllDayWeek(isos, getEventsForDate);
     const shown = bars.filter((b) => b.lane < ALL_DAY_MAX_LANES);
-    const hiddenByCol = byCol.map((list) => list.filter((b) => b.lane >= ALL_DAY_MAX_LANES).length);
+    // 할 일은 그 요일에 보이는 종일 막대 아래에 놓고, 막대가 줄을 다 써도 한 줄은 남긴다 (pivit-work PW-4449)
+    const tasksByCol = byCol.map((list, c) => {
+      const all = tasks?.byDate(isos[c]) ?? [];
+      const from = list.reduce((m, b) => (b.lane < ALL_DAY_MAX_LANES ? Math.max(m, b.lane + 1) : m), 0);
+      const visible = all.slice(0, Math.max(1, ALL_DAY_MAX_LANES - from));
+      return { from, visible, hidden: all.length - visible.length };
+    });
+    const hiddenByCol = byCol.map((list, c) => list.filter((b) => b.lane >= ALL_DAY_MAX_LANES).length + tasksByCol[c].hidden);
     const hasMore = hiddenByCol.some((n) => n > 0);
     // 빈 주도 줄 하나 높이를 둔다 — 정책서 §13.9 G «주 보기는 «종일» 줄을 비워 둔다»
-    const laneRows = Math.max(1, Math.min(ALL_DAY_MAX_LANES, bars.reduce((m, b) => Math.max(m, b.lane + 1), 0)));
+    const laneRows = Math.max(
+      1,
+      Math.min(ALL_DAY_MAX_LANES, bars.reduce((m, b) => Math.max(m, b.lane + 1), 0)),
+      ...tasksByCol.map((t) => t.from + t.visible.length),
+    );
     const rows = laneRows + (hasMore ? 1 : 0);
     return (
       <div className="tl-week-cal-allday">
@@ -100,11 +122,12 @@ export default function CalendarWeekView({
           {isos.map((iso, c) => (
             <div
               key={`col-${iso}`}
-              className="tl-week-cal-allday-col"
+              className={`tl-week-cal-allday-col${over === iso ? ' is-over' : ''}`}
+              data-task-day={iso}
               style={{ gridColumn: c + 1, gridRow: `1 / span ${rows}` }}
             />
           ))}
-          {shown.length === 0 && (
+          {shown.length === 0 && tasksByCol.every((t) => t.visible.length === 0) && (
             <div className="tl-cal-event tl-cal-allday-spacer" style={{ gridColumn: 1, gridRow: 1 }} aria-hidden="true">
               <span className="tl-cal-event-title">&nbsp;</span>
             </div>
@@ -138,6 +161,17 @@ export default function CalendarWeekView({
               </div>
             );
           })}
+          {tasksByCol.flatMap(({ from, visible }, c) =>
+            visible.map((task, i) => (
+              <CalendarTaskPill
+                key={task.id}
+                task={task}
+                onOpen={tasks.onOpen}
+                data-task-day={isos[c]}
+                style={{ gridColumn: c + 1, gridRow: from + i + 1 }}
+              />
+            )),
+          )}
           {hiddenByCol.map((n, c) =>
             n > 0 ? (
               <button
@@ -160,7 +194,7 @@ export default function CalendarWeekView({
   }
 
   return (
-    <div className="tl-week-cal">
+    <div className="tl-week-cal" {...dropProps}>
       <div className="tl-week-cal-scroll" ref={scrollRef}>
         {/* 머리줄과 «종일» 줄을 함께 위에 붙여 둔다 — 시간 격자를 넘겨도 그 자리에 있다 (PW-2462 · 정책서 §13.9 A) */}
         <div className="tl-week-cal-top">
@@ -211,7 +245,7 @@ export default function CalendarWeekView({
               dayEvents.filter((ev) => !ev.allDay).map(normalizeEvent),
             );
             return (
-              <div key={iso} className="tl-week-cal-day-col">
+              <div key={iso} className={`tl-week-cal-day-col${over === iso ? ' is-over' : ''}`} data-task-day={iso}>
                 {/* 시간 구분선 배경 */}
                 {Array.from({ length: HOURS }, (_, h) => (
                   <div

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CloseGlyph } from '../shared/lineIcons.jsx';
 import DayEventRow from './DayEventRow.jsx';
+import { CalendarTaskPill } from './CalendarTasks.jsx';
 import { useTimelineLabels, formatWeekdayShort, formatMonthDay } from './timelineLabels.js';
 
 const parseIsoDate = (s) => {
@@ -25,6 +26,10 @@ const parseIsoDate = (s) => {
 export default function DayEventsPopover({
   dateIso,
   events = [],
+  // 그날 내 할 일 — 일정 아래에 놓고, 있으면 날짜 아래에 «일정 n개 · 할 일 n개»(countText)를 적는다 (pivit-work PW-4449)
+  tasks = [],
+  countText,
+  onTaskOpen,
   anchorRect,
   onClose,
   onEventClick,
@@ -85,7 +90,7 @@ export default function DayEventsPopover({
           <div className="tl-day-popover-date">
             {/* 회의 창처럼 제목(날짜) 아래에 시각 줄 자리(요일) */}
             <span className="tl-day-popover-daynum">{d.getDate()}</span>
-            <span className="tl-day-popover-weekday">{weekday}</span>
+            <span className="tl-day-popover-weekday">{weekday}{tasks.length > 0 && countText ? ` · ${countText}` : ''}</span>
           </div>
           <button
             type="button"
@@ -107,6 +112,7 @@ export default function DayEventsPopover({
               onMouseLeave={() => onEventHoverEnd?.()}
             />
           ))}
+          {tasks.map((task) => <CalendarTaskPill key={task.id} task={task} onOpen={onTaskOpen} draggable={false} />)}
         </div>
       </div>
     </div>,

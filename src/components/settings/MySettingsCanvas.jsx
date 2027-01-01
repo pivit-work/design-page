@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import { isNotifiedFailure } from '../shared/notifiedFailure.js';
 import GradeBadge from '../shared/GradeBadge.jsx';
@@ -3033,10 +3033,13 @@ export default function MySettingsCanvas({
                   <div className="admin-section-label">{group.title}</div>
                   <div className="msc-notif-items msc-notification-list">
                     {group.items.map((item) => (
-                      <div key={item.key} className="msc-row msc-notification-row" data-testid={`notification-item-${item.key}`}>
+                      <Fragment key={item.key}>
+                      {/* 묶음 안 작은 제목 · 줄 아래 하나 고르는 단추 · 줄 아래 안내 — «내 일» 묶음 (pivit-work PW-4449) */}
+                      {item.heading && <div className="msc-row-title msc-notif-heading">{item.heading}</div>}
+                      <div className="msc-row msc-notification-row" data-testid={`notification-item-${item.key}`}>
                         <div className="msc-notification-copy">
                           <div className="msc-notif-label">{item.label}</div>
-                          <div className="msc-notif-sub">{item.sub}</div>
+                          {item.sub && <div className="msc-notif-sub">{item.sub}</div>}
                           {/* 회사가 필수로 올린 알림 (pivit-work PW-3181) — 스위치를 잠그고 설명 아래 한 줄로 까닭을 알린다.
                               모양은 «개인 연동» 세부 줄의 잠긴 스위치 + 설명 아래 줄과 같다. */}
                           {item.locked && item.lockedNote && (
@@ -3059,6 +3062,20 @@ export default function MySettingsCanvas({
                           label={item.label}
                         />
                       </div>
+                      {item.choice && (
+                        <div data-testid={`notification-choice-${item.key}`}>
+                          <SegmentedControl
+                            items={item.choice.options}
+                            value={item.choice.value}
+                            onChange={item.choice.onChange}
+                            ariaLabel={item.choice.ariaLabel}
+                          />
+                        </div>
+                      )}
+                      {item.noteAfter && (
+                        <div className="msc-notif-sub" data-testid={`notification-note-${item.key}`}>{item.noteAfter}</div>
+                      )}
+                      </Fragment>
                     ))}
                     {/* 묶음 아래 안내 한 줄 — 끌 수 없는 알림이 이 묶음에 행이 없는 까닭 (pivit-work PW-2072).
                         글씨는 행 설명(msc-notif-sub)과 같고, 행 사이 간격을 받아 마지막 행 설명과 붙어 보이지 않는다. */}

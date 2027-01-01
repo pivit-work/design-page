@@ -12,6 +12,8 @@
 // (양쪽 저장소가 동일한 파일명을 쓰고, 항목마다 고유하다).
 export const SIDEBAR_MENU = [
   { id: 'snippet',  icon: '/icons-solid/asterisk-01.svg',         label: '스니핏',   section: 'top' },
+  // «내 일» — 스니핏 바로 아래 (pivit-work PW-4449 · screen-my-work.policy §1)
+  { id: 'my-work',  icon: '/icons-solid/check-circle.svg',        label: '내 일',    section: 'top' },
   { id: 'timeline', icon: '/icons-solid/calendar.svg',            label: '타임라인', section: 'top' },
   { id: 'report',   icon: '/icons-solid/dotpoints-01.svg',        label: '리포트',   section: 'top' },
   { id: 'okr',      icon: '/icons-solid/target-04.svg',           label: 'OKR',      section: 'top' },

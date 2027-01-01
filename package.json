@@ -43,6 +43,7 @@
     "./styles/broadcast.css": "./src/broadcast.css",
     "./styles/snippet.css": "./src/snippet.css",
     "./styles/action-items.css": "./src/action_items.css",
+    "./styles/my-work.css": "./src/my-work.css",
     "./styles/resource.css": "./src/resource.css",
     "./styles/okr.css": "./src/okr.css",
     "./styles/okr-resource.css": "./src/okr_resource.css",

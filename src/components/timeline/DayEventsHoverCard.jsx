@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import DayEventRow from './DayEventRow.jsx';
+import { CalendarTaskPill } from './CalendarTasks.jsx';
 import { useTimelineLabels, formatWeekdayShort, formatMonthDay } from './timelineLabels.js';
 
 const parseIsoDate = (s) => {
@@ -31,6 +32,10 @@ const parseIsoDate = (s) => {
 export default function DayEventsHoverCard({
   dateIso,
   events = [],
+  // 그날 내 할 일 — 일정 아래에 놓고, 있으면 날짜 아래에 «일정 n개 · 할 일 n개»(countText)를 적는다 (pivit-work PW-4449)
+  tasks = [],
+  countText,
+  onTaskOpen,
   anchorRect,
   onEventClick,
   onMouseEnter,
@@ -55,7 +60,7 @@ export default function DayEventsHoverCard({
     let top = (anchorRect.top + anchorRect.bottom) / 2 - m.height / 2;
     top = Math.max(VERT_MARGIN, Math.min(top, vh - m.height - VERT_MARGIN));
     setPos({ left, top, opacity: 1 });
-  }, [anchorRect, events.length]);
+  }, [anchorRect, events.length, tasks.length]);
 
   const d = parseIsoDate(dateIso);
 
@@ -75,13 +80,14 @@ export default function DayEventsHoverCard({
       <div className="tl-day-popover-header">
         <div className="tl-day-popover-date">
           <span className="tl-day-popover-daynum">{d.getDate()}</span>
-          <span className="tl-day-popover-weekday">{formatWeekdayShort(d)}</span>
+          <span className="tl-day-popover-weekday">{formatWeekdayShort(d)}{tasks.length > 0 && countText ? ` · ${countText}` : ''}</span>
         </div>
       </div>
       <div className="tl-day-popover-events">
         {events.map((ev) => (
           <DayEventRow key={ev.id} ev={ev} onClick={onEventClick} />
         ))}
+        {tasks.map((task) => <CalendarTaskPill key={task.id} task={task} onOpen={onTaskOpen} draggable={false} />)}
       </div>
     </div>,
     document.body,

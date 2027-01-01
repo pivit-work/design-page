@@ -9,6 +9,7 @@ import EventHoverCard from './EventHoverCard.jsx';
 import CellPicker from './CellPicker.jsx';
 import DayEventsPopover from './DayEventsPopover.jsx';
 import DayEventsHoverCard from './DayEventsHoverCard.jsx';
+import { CalendarTaskRail, CalendarTaskSwitch } from './CalendarTasks.jsx';
 import DatePickerPopover from './DatePickerPopover.jsx';
 import CustomSelect from './CustomSelect.jsx';
 import DragPreview from './DragPreview.jsx';
@@ -130,6 +131,9 @@ export default function TimelineCanvas({
   //   ariaLabel?, items: [{ id, label, color }], selected: string[], onChange(ids) }
   // 목록 줄은 그 사람 색 점(꺼지면 빈 동그라미). 무엇을 보일지 거르는 것은 호스트 몫(getEventsForDate). 안 주면 버튼이 없다.
   calendarPeople,
+  // 캘린더 탭의 «내 할 일» { toggle, byDate(iso), onOpen(id), onDropTask(id, iso | null), countText(events, tasks), rail? } —
+  // toggle 은 늘 보이고, 나머지는 켰을 때만 준다. 안 주면 지금까지와 같다 (pivit-work PW-4449 · 기획서 §13.12).
+  calendarTasks,
   // 구글 캘린더 연동 상태 — 셀 피커 「Google Calendar」 줄이 쓴다. 기본 true.
   gcalConnected = true,
   // 연결은 됐는데 Google 이 인증을 거절함 — 셀 피커에서 미연동으로 본다 (pivit-work PW-2211).
@@ -703,12 +707,22 @@ export default function TimelineCanvas({
     : hoverEvent.ev
       ? toEventCard(findLiveEvent(hoverEvent.ev))
       : toMeetingCard((meetings ?? []).find((m) => m.id === hoverEvent.meeting.id) ?? hoverEvent.meeting);
+  const shownTasks = calendarTasks?.byDate ? calendarTasks : undefined;
+  const dayTasksProps = (iso, events) => {
+    const tasks = shownTasks?.byDate(iso) ?? [];
+    return { tasks, countText: shownTasks?.countText(events.length, tasks.length) };
+  };
+  const handleDayTaskOpen = (id) => {
+    endCalendarEventHover();
+    setDayPopover(null);
+    shownTasks?.onOpen(id);
+  };
   // 카드가 뜬 사이 그 일정이 지워지거나 화면에서 사라지면 카드도 닫는다 (pivit-work PW-3210 · 기획서 §13.3-A 엣지).
   // 열린 상세 창(위 liveOpenMeeting)은 연 모습 그대로 두지만, 호버 카드는 가리킬 칸이 없어졌다.
   const hoverItemGone = !hoverEvent
     ? false
     : hoverEvent.day
-      ? liveHoverDayEvents.length === 0
+      ? liveHoverDayEvents.length === 0 && !shownTasks?.byDate(hoverEvent.day.dateIso).length
       : hoverEvent.ev
       ? !!getEventsForDate && !(getEventsForDate(hoverEvent.ev.date) ?? []).some((e) => e.id === hoverEvent.ev.id)
       : !!meetings && !meetings.some((m) => m.id === hoverEvent.meeting.id);
@@ -1003,6 +1017,7 @@ export default function TimelineCanvas({
             <span className="tl-people-btn-label">{calendarPeople.label}</span>
           </button>
         )}
+        {!isGantt && calendarTasks && <CalendarTaskSwitch {...calendarTasks.toggle} />}
 
         {titleHelp}
         </div>
@@ -1066,7 +1081,7 @@ export default function TimelineCanvas({
 
       {/* Body — 캘린더 탭이면 monthly grid, 간트 탭이면 기존 name col + grid */}
       {currentTab === 'calendar' ? (
-        <div className={`tl-body tl-body-calendar${bodyPending ? ' is-records-pending' : ''}`}>
+        <div className={`tl-body tl-body-calendar${calendarTasks?.rail ? ' has-task-rail' : ''}${bodyPending ? ' is-records-pending' : ''}`}>
           {bodyPending && pendingLong && (
             <LoadingState size="page" className="tl-body-pending">{recordsPendingLabel}</LoadingState>
           )}
@@ -1081,6 +1096,7 @@ export default function TimelineCanvas({
               onEventHoverEnd={leaveHover}
               onMoreHover={handleMoreHover}
               onMoreHoverEnd={handleMoreHoverEnd}
+              tasks={shownTasks}
             />
           ) : (
             <CalendarWeekView
@@ -1091,8 +1107,10 @@ export default function TimelineCanvas({
               onEventClick={handleCalendarEventClick}
               onEventHover={handleCalendarEventHover}
               onEventHoverEnd={leaveHover}
+              tasks={shownTasks}
             />
           )}
+          {calendarTasks?.rail && <CalendarTaskRail rail={calendarTasks.rail} onOpen={calendarTasks.onOpen} onDropTask={calendarTasks.onDropTask} />}
         </div>
       ) : (
         <div className={`tl-body${bodyPending ? ' is-records-pending' : ''}`}>
@@ -1153,6 +1171,8 @@ export default function TimelineCanvas({
         <DayEventsPopover
           dateIso={dayPopover.dateIso}
           events={dayPopover.events}
+          {...dayTasksProps(dayPopover.dateIso, dayPopover.events)}
+          onTaskOpen={handleDayTaskOpen}
           anchorRect={dayPopover.anchorRect}
           onClose={handleCloseDayPopover}
           onEventClick={handleDayPopoverEventClick}
@@ -1206,6 +1226,8 @@ export default function TimelineCanvas({
         <DayEventsHoverCard
           dateIso={hoverEvent.day.dateIso}
           events={liveHoverDayEvents}
+          {...dayTasksProps(hoverEvent.day.dateIso, liveHoverDayEvents)}
+          onTaskOpen={handleDayTaskOpen}
           anchorRect={hoverEvent.rect}
           onEventClick={handleCalendarEventClick}
           onMouseEnter={enterHoverCard}

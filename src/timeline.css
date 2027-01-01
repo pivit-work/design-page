@@ -1901,6 +1901,66 @@
   text-overflow: ellipsis;
 }
 
+/* 내 할 일 (pivit-work PW-4449 · 기획서 §13.12) — 일정과 가르는 표시는 동그란 점 대신 빈 네모다.
+   자리 색(--mw-c*)은 «내 일» 화면과 같은 my-work.css 의 .mw-place-* 가 준다. */
+.tl-cal-task {
+  border-color: var(--mw-c);
+  background: var(--mw-c-soft);
+}
+.tl-cal-task:hover { background: var(--mw-c-soft); border-color: var(--mw-c-text); }
+.tl-cal-task:focus-visible { outline: 2px solid var(--border-brand); outline-offset: -2px; }
+.tl-cal-task.mw-place-inbox { border-style: dashed; background: none; }
+.tl-cal-task .tl-cal-event-title { color: var(--text-primary); }
+.tl-cal-task.is-late .tl-cal-event-title { color: var(--text-error-primary); }
+.tl-cal-task-box {
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--mw-c);
+  border-radius: var(--radius-xxs);
+}
+.tl-cal-cell.is-over,
+.tl-week-cal-allday-col.is-over,
+.tl-week-cal-day-col.is-over { box-shadow: inset 0 0 0 2px var(--border-brand); }
+
+.tl-task-switch { display: inline-flex; align-items: center; gap: var(--spacing-md); white-space: nowrap; }
+.tl-task-switch-label {
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.tl-task-switch-note { font-size: var(--font-size-text-sm); line-height: var(--line-height-text-sm); color: var(--text-secondary); }
+
+/* 오른쪽 칸 — 보고 있는 달과 상관없이 밀린 일 · 기한 없는 일을 모은다. 길면 이 칸만 굴린다. */
+.tl-body-calendar.has-task-rail { flex-direction: row; }
+.tl-task-rail {
+  flex: 0 0 232px;
+  box-sizing: border-box;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xl);
+  padding: var(--spacing-lg);
+  border-left: 1px solid var(--colors-border-borderSecondary);
+  background: var(--bg-quaternary);
+}
+.tl-task-rail.is-over { box-shadow: inset 0 0 0 2px var(--border-brand); }
+.tl-task-rail-section { display: flex; flex-direction: column; gap: var(--spacing-xs); }
+.tl-task-rail-failure { display: flex; flex-direction: column; align-items: flex-start; gap: var(--spacing-md); }
+.tl-task-legend { display: flex; flex-direction: column; gap: var(--spacing-xs); margin: 0; padding: 0; list-style: none; }
+.tl-task-legend > li {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-md);
+  font-size: var(--font-size-text-sm);
+  line-height: var(--line-height-text-sm);
+  color: var(--text-secondary);
+}
+.tl-task-legend > .mw-place-inbox > .tl-cal-task-box { border-style: dashed; }
+
 /* "+N more" — div 에서 button 으로 바뀜(클릭 시 일별 팝오버 오픈).
    line-height 18px 를 유지해 CalendarMonthView 의 MORE_RESERVED(18) 계산과
    어긋나지 않도록 세로 padding 은 두지 않는다. */

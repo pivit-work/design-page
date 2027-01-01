@@ -8,6 +8,8 @@ import {
 import useTimelineData from './useTimelineData.js';
 import { weekdayShortLabels, formatMonthDay, useTimelineLabels } from './timelineLabels.js';
 import { layoutAllDayWeek } from './allDayLayout.js';
+import { CalendarTaskPill } from './CalendarTasks.jsx';
+import { dayZoneOf, useTaskDrop } from './calendarTaskDrag.js';
 
 // 주말(일/토) 컬럼은 그대로 보여주되 이벤트만 비움.
 const COL_COUNT = 7;
@@ -85,9 +87,12 @@ export default function CalendarMonthView({
   onMoreHoverEnd,
   // 그리는 주가 바뀔 때마다 { fromDate, toDate }('YYYY-MM-DD') — 호스트가 그 범위의 일정을 받아 오게 한다
   onVisibleRangeChange,
+  // 내 할 일 { byDate(iso), onOpen(id), onDropTask(id, iso) } — 안 주면 일정만 그린다 (pivit-work PW-4449 · 기획서 §13.12)
+  tasks,
 }) {
   const { getEventsForDate } = useTimelineData();
   const L = useTimelineLabels();
+  const { over, dropProps } = useTaskDrop(dayZoneOf, tasks?.onDropTask);
   const touchedAtRef = useRef(-Infinity);
 
   // 주 목록의 창 — 선택한 달의 첫 주부터 `weeks` 주. 날짜(달)가 바뀌면 처음으로 돌아간다.
@@ -229,6 +234,7 @@ export default function CalendarMonthView({
       <div
         className="tl-cal-grid" ref={gridRef} onScroll={handleScroll}
         onWheel={handleWheel} onTouchStart={handleTouchStart} onTouchMove={handleTouchMove}
+        {...dropProps}
         style={{ '--tl-cal-row': `${rowH}px` }}>
         {cells.map((d, cellIndex) => {
           const iso = formatIsoDate(d);
@@ -240,18 +246,22 @@ export default function CalendarMonthView({
           const col = cellIndex % COL_COUNT;
           const allDayBars = weekLayouts[Math.floor(cellIndex / COL_COUNT)].byCol[col];
           const laneCount = allDayBars.length ? allDayBars[allDayBars.length - 1].lane + 1 : 0;
-          const shownLanes = Math.min(laneCount, maxVisible);
+          // 칸이 넘쳐도 할 일이 있는 날은 할 일 한 줄을 남긴다 (pivit-work PW-4449)
+          const dayTasks = tasks?.byDate(iso) ?? [];
+          const eventRoom = maxVisible - (dayTasks.length > 0 ? 1 : 0);
+          const shownLanes = Math.min(laneCount, eventRoom);
           const hiddenAllDay = allDayBars.filter((b) => b.lane >= shownLanes).length;
           const timed = events.filter((ev) => !ev.allDay);
-          const visible = timed.slice(0, maxVisible - shownLanes);
-          const moreCount = hiddenAllDay + Math.max(0, timed.length - visible.length);
+          const visible = timed.slice(0, eventRoom - shownLanes);
+          const shownTasks = dayTasks.slice(0, maxVisible - shownLanes - visible.length);
+          const moreCount = hiddenAllDay + (timed.length - visible.length) + (dayTasks.length - shownTasks.length);
           // 1일은 "X월 Y일" 라벨, 나머지는 숫자
           const dayLabel =
             d.getDate() === 1
               ? formatMonthDay(d)
               : String(d.getDate());
           return (
-            <div key={iso} className="tl-cal-cell">
+            <div key={iso} className={`tl-cal-cell${over === iso ? ' is-over' : ''}`} data-task-day={iso}>
               <div className="tl-cal-day-head">
                 <span
                   className={`tl-cal-day-num ${isToday ? 'is-today' : ''}`}
@@ -288,7 +298,7 @@ export default function CalendarMonthView({
                   })}
                 </div>
               )}
-              {(visible.length > 0 || moreCount > 0) && (
+              {(visible.length > 0 || shownTasks.length > 0 || moreCount > 0) && (
                 <div className="tl-cal-events">
                   {visible.map((ev) =>
                     renderPill(ev, '', (look) => (
@@ -310,6 +320,7 @@ export default function CalendarMonthView({
                       </>
                     )),
                   )}
+                  {shownTasks.map((task) => <CalendarTaskPill key={task.id} task={task} onOpen={tasks.onOpen} />)}
                   {moreCount > 0 && (
                     <button
                       type="button"
