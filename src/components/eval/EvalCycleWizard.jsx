@@ -1196,6 +1196,39 @@ function MissingTargetsNote({ count, summary, onlyLabel, on, onToggle }) {
   );
 }
 
+/* pivit-work PW-4414 — 아직 가입하지 않은 대상자 줄(정책 §5.3.1 PW-1090 «물음 3 덧붙임» ②). 앞 5명 + «외 N명»은 6단계
+   «팀이 3명 미만» 줄과 같다. 펼친 줄은 높이를 묶고 안에서 넘긴다 — 명단의 [제외]를 밀어 가리지 않게(PW-2716). */
+function UnjoinedTargetsNote({ people, title, sub, moreLabel, lessLabel }) {
+  const [open, setOpen] = useState(false);
+  const rest = people.length - UNJOINED_NAME_FOLD;
+  const names = (open ? people : people.slice(0, UNJOINED_NAME_FOLD)).map((c) => c.name).join(', ');
+  return (
+    <div className="evc-wiz-soft-warn is-flat evc-tgt-missing" data-testid="evc-wiz-unjoined-summary">
+      <span className={`evc-tgt-missing-text${open && rest > 0 ? ' is-names-open' : ''}`}>
+        <AlertIcon size={13} />
+        <span>
+          <strong>{fill(title, { count: people.length })}</strong>
+          {`: ${names}`}
+          {rest > 0 && (
+            <>
+              {' '}
+              <Button
+                className="evc-link-btn evc-wiz-names-more"
+                aria-expanded={open}
+                onClick={() => setOpen(!open)}
+                data-testid="evc-wiz-unjoined-more"
+              >
+                {open ? lessLabel : fill(moreLabel, { count: rest })}
+              </Button>
+            </>
+          )}
+          {`. ${sub}`}
+        </span>
+      </span>
+    </div>
+  );
+}
+
 /**
  * 조직 트리 — 부서(최상위 단위) → 팀(그 아래 인원을 직접 가진 단위) 2계층.
  *
@@ -2240,6 +2273,7 @@ const UNCOVERED_LABEL_FOLD = 6;
 const COMMITTEE_SOLO_OVER = 5;
 /** PW-2683 — 6단계 «팀이 3명 미만인 대상자 N명» 뒤 이름은 앞 5명까지, 나머지는 «외 N명»(시안 admin_wizard-6). */
 const SMALL_TEAM_NAME_FOLD = 5;
+const UNJOINED_NAME_FOLD = SMALL_TEAM_NAME_FOLD;
 
 function CommitteeCard({
   index,
@@ -3155,6 +3189,8 @@ export default function EvalCycleWizard({
    * HR 정책 §5.1-C 엣지 ②), 실패 줄의 「다시 시도」도 이것이다.
    */
   onReloadSmallTeams,
+  /** pivit-work PW-4414 — 4단계에 들어설 때마다 부른다. 앱이 가입 여부를 다시 읽는다(그 사이 가입한 사람의 표시가 사라지게). */
+  onTargetsShown,
   /**
    * PW-1459 §5.5.2 — 필터 값 목록은 조직 설정(필드 옵션)에서 읽는다. 축 키별 값 배열.
    * `fieldOptions` 는 지금 고를 수 있는 값(설정 순서), `fieldOptionsAll` 은 비활성까지 포함한 전부.
@@ -7317,6 +7353,18 @@ export default function EvalCycleWizard({
      읽어서, 비면 조용히 빗나간다. 요약은 필터·검색과 무관하게 «대상 전체»로 센다. 막지 않는다. */
   const missingOf = (c) => ({ jobLevel: !c.jobLevel, hireDate: !c.hireDate });
   const missingTargets = targetMembers.filter((c) => !c.jobLevel || !c.hireDate);
+  /* pivit-work PW-4414 — 미가입 대상자. J-3 처럼 대상 전체로 센다. 저절로 빼지도, 막지도 않는다. */
+  const unjoinedTargets = targetMembers.filter((c) => c.unjoined);
+  const unjoinedMark = (c) =>
+    c.unjoined &&
+    L.targetUnjoined && (
+      <Tooltip content={L.targetUnjoinedTip}>
+        <span className="evc-roster-missing" data-testid={`evc-wiz-unjoined-${c.id}`}>
+          {' '}
+          {L.targetUnjoined}
+        </span>
+      </Tooltip>
+    );
   const exclusionOf = (id) => exclusions.find((e) => e.memberId === id);
   const exclusionReasonOf = (id) => exclusionOf(id)?.exclusionType ?? 'manual';
   /* 제외 사유 라벨 — 제외 명단의 사유 칸과 «수동 포함» 배지의 말풍선이 같은 말을 쓴다. */
@@ -7449,6 +7497,10 @@ export default function EvalCycleWizard({
   useEffect(() => {
     if (smallTeamsOn && typeof onReloadSmallTeams === 'function') onReloadSmallTeams();
   }, [smallTeamsOn, onReloadSmallTeams]);
+  const targetsShown = step === 3;
+  useEffect(() => {
+    if (targetsShown) onTargetsShown?.();
+  }, [targetsShown, onTargetsShown]);
 
   /* 추천 — 4단계에 들어올 때 · 명단이 바뀔 때 · 차수가 바뀔 때 · 「다시 시도」. 손대지 않은 칸만
      새 추천으로 바뀐다(조정됨·건너뜀은 서버도 위자드도 덮지 않는다). 명단을 연달아 고치는 동안
@@ -8322,6 +8374,7 @@ export default function EvalCycleWizard({
               {L.targetMissingHireDate}
             </span>
           )}
+          {unjoinedMark(c)}
           {targetEntity.on && c.legalEntity && (
             <EntityBadge entity={c.legalEntity} className="evc-roster-entity" />
           )}
@@ -12791,6 +12844,15 @@ export default function EvalCycleWizard({
                         onToggle={() => setMissingOnly(!missingOnlyOn)}
                       />
                     )}
+                    {unjoinedTargets.length > 0 && L.targetUnjoinedTitle && (
+                      <UnjoinedTargetsNote
+                        people={unjoinedTargets}
+                        title={L.targetUnjoinedTitle}
+                        sub={L.targetUnjoinedSub}
+                        moreLabel={L.namesMore ?? '외 {{count}}명'}
+                        lessLabel={L.namesLess ?? '접기'}
+                      />
+                    )}
                     <div
                       className="evc-review-pane-body"
                       onScroll={onRosterScroll}
@@ -13060,6 +13122,7 @@ export default function EvalCycleWizard({
                               {missingOf(c).hireDate && (
                                 <span className="evc-roster-missing">{' '}{L.targetMissingHireDate}</span>
                               )}
+                              {unjoinedMark(c)}
                               {targetEntity.on && c.legalEntity && (
                                 <EntityBadge entity={c.legalEntity} className="evc-roster-entity" />
                               )}

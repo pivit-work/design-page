@@ -1869,6 +1869,7 @@ export default function EvalCycleHrCanvas({
   smallTeamMemberIds = null,
   smallTeamMemberIdsError = false,
   onReloadSmallTeams,
+  onTargetsShown,
   onExclusionRulesChange,
   loading = false,
   labels: providedLabels,
@@ -2935,6 +2936,7 @@ export default function EvalCycleHrCanvas({
           smallTeamMemberIds={smallTeamMemberIds}
           smallTeamMemberIdsError={smallTeamMemberIdsError}
           onReloadSmallTeams={onReloadSmallTeams}
+          onTargetsShown={onTargetsShown}
           onExclusionRulesChange={onExclusionRulesChange}
           onSubmit={handleCreate}
           onSubmitOpen={onOpenCycle ? handleSubmitOpen : undefined}
@@ -3045,6 +3047,7 @@ export default function EvalCycleHrCanvas({
           smallTeamMemberIds={smallTeamMemberIds}
           smallTeamMemberIdsError={smallTeamMemberIdsError}
           onReloadSmallTeams={onReloadSmallTeams}
+          onTargetsShown={onTargetsShown}
           onExclusionRulesChange={onExclusionRulesChange}
           cycle={manageTarget.cycle}
           participants={manageTarget.participants}

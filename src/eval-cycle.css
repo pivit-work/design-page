@@ -20251,6 +20251,8 @@ button.evm-ai-source {
   gap: var(--spacing-sm);
 }
 .evc-tgt-missing-text > svg { flex: 0 0 auto; margin-top: var(--spacing-xxs); }
+/* 미가입 대상자 이름을 펼쳐도 명단을 밀어 내지 않는다 — 여섯 줄까지만 커지고 그 안에서 넘긴다(pivit-work PW-4414) */
+.evc-tgt-missing-text.is-names-open { max-height: calc(6 * 18px); overflow-y: auto; }
 /* PW-2716 — 문장 끝 [N명만 보기]. 켜고 끄는 거르기 단추라 안내 줄과 같은 주황으로 테두리만(꺼짐) / 바탕까지(켜짐).
    안내 줄 높이를 바꾸지 않게 글줄 높이(18px) 안에 든다(시안 eval-wizard-missing-names-demo (다) .only-chip). */
 .evc-tgt-missing-only.dp-btn {
