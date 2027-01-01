@@ -127,7 +127,7 @@ function opensFromPage(anchorEl) {
 function scrolledOut(anchorEl, a) {
   for (let box = scrollBoxOf(anchorEl); box; box = scrollBoxOf(box)) {
     const b = box.getBoundingClientRect();
-    if (a.bottom <= b.top || a.top >= b.bottom) return true;
+    if (a.bottom <= b.top || a.top >= b.bottom || a.right <= b.left || a.left >= b.right) return true;
   }
   return false;
 }
@@ -288,8 +288,6 @@ export default function DatePicker({
   }, [anchorRect, anchorEl, placement, inline, viewYear, viewMonth, view]);
 
   const [toBody] = useState(() => !inline && placement !== 'below' && typeof document !== 'undefined' && opensFromPage(anchorEl));
-  // body 에 그린 달력도 Tab 차례는 칸 바로 다음이다 — DOM 차례대로면 페이지 끝까지 가야 달력에 닿는다.
-  // 문서에서 버블로 듣는다: 날짜 입력 칸(DateInput)은 Tab 에 달력을 먼저 닫으므로 그때는 달력이 이미 없다.
   // 키보드로 다른 칸의 달력을 열면 바깥 누르기가 없어 앞 달력이 남았다 — 새로 뜨는 쪽이 앞 것을 닫는다(평가 사이클 HR 정책서 §6.5).
   useEffect(() => {
     if (inline) return undefined;
@@ -301,17 +299,20 @@ export default function DatePicker({
     };
   }, [inline]);
 
-  // 달력 안에 있던 커서는 닫힐 때 칸으로 돌려준다 — 안 돌려주면 다음 Tab 이 페이지 맨 앞으로 간다. 입력 칸은 키보드로 쓰던
-  // 때만 돌려준다(휴대폰에서 날짜를 누를 때마다 자판이 올라오지 않게).
+  // 달력 안에 있던 커서는 닫힐 때 칸으로 돌려준다 — 안 돌려주면 다음 Tab 이 페이지 맨 앞으로 간다. 손가락으로
+  // 쓰는 기기의 입력 칸은 뺀다 — 날짜를 누를 때마다 자판이 올라온다.
   useLayoutEffect(() => {
     const el = popoverRef.current;
     if (!toBody || !el) return undefined;
     return () => {
       const at = document.activeElement;
       if (!anchorEl?.isConnected || !el.contains(at)) return;
-      if (anchorEl.tagName !== 'INPUT' || at.matches(':focus-visible')) anchorEl.focus({ preventScroll: true });
+      const touch = !!window.matchMedia?.('(pointer: coarse)')?.matches;
+      if (anchorEl.tagName !== 'INPUT' || !touch) anchorEl.focus({ preventScroll: true });
     };
   }, [toBody, anchorEl]);
+  // body 에 그린 달력도 Tab 차례는 칸 바로 다음이다 — DOM 차례대로면 페이지 끝까지 가야 달력에 닿는다.
+  // 문서에서 버블로 듣는다: 날짜 입력 칸(DateInput)은 Tab 에 달력을 먼저 닫으므로 그때는 달력이 이미 없다.
   useEffect(() => {
     if (!toBody) return undefined;
     const onTab = (e) => {
@@ -459,6 +460,8 @@ export default function DatePicker({
         className={['dp-datepicker', inline && 'is-inline', inline && flat && 'is-flat'].filter(Boolean).join(' ')}
         style={{ left: 0, top: 0, opacity: 0 }}
         role="dialog"
+        // <label> 로 감싼 칸에서는 달력 누르기가 칸 누르기로 한 번 더 전해져, 날짜를 골라도 달력이 다시 열렸다
+        onClick={(e) => e.preventDefault()}
         data-view={view}
         data-placement={below ? 'below' : undefined}
       >
