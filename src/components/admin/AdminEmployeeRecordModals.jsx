@@ -3051,7 +3051,11 @@ function HrBenefitsSection({ memberId, labels, onLoad, onSave, onDraftChange, sa
 
   /* 지금 «저장된 값»과 다르게 손댄 칸은 새 응답이 와도 남긴다 (pivit-work PW-4385) */
   const baseNow = useRef(base);
-  useEffect(() => { baseNow.current = base; }, [base]);
+  const touched = useRef(false);
+  useEffect(() => {
+    baseNow.current = base;
+    touched.current = base !== null && JSON.stringify(draft) !== JSON.stringify(base);
+  }, [base, draft]);
   useEffect(() => {
     let alive = true;
     Promise.resolve(onLoad(memberId))
@@ -3063,7 +3067,7 @@ function HrBenefitsSection({ memberId, labels, onLoad, onSave, onDraftChange, sa
         setDraft((p) => keepTouchedBenefits(p, was, d));
         setBase(d);
       })
-      .catch(() => { if (alive) { setDraft(EMPTY_BENEFIT); setBase(EMPTY_BENEFIT); setLoadError(true); } });
+      .catch(() => { if (alive && !touched.current) { setDraft(EMPTY_BENEFIT); setBase(EMPTY_BENEFIT); setLoadError(true); } });
     return () => { alive = false; };
   }, [memberId, onLoad]);
   /* 페이지 [저장하기]가 보낸 값 — 다시 붙이지 않고 그 값을 «저장된 값»으로 삼는다(pivit-work PW-2924 7회차) */
