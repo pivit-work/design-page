@@ -35,6 +35,7 @@ import { pickOrder } from '../shared/hierarchyPickOrder.js';
  * @param {Record<string, string>}   props.labels
  * @param {boolean}  [props.disabled]
  * @param {(rowKey: string, colKey: string, value: string) => void} props.onChangeCell
+ * @param {string}   [props.errorNote] 표 바로 위 빨간 안내 한 줄(개인 메일 · pivit-work PW-4323) — 비면 그리지 않는다
  * @param {string}   [props.summaryNote] 요약 바로 아래 보조 글씨 한 줄(PW-754) — 비면 그리지 않는다
  * @param {string}   [props.testId]
  */
@@ -48,6 +49,7 @@ export default function InviteCsvStagingTable({
   disabled = false,
   onChangeCell,
   summaryNote = '',
+  errorNote = '',
   testId = 'invite-csv-table',
 }) {
   const [errorsOnly, setErrorsOnly] = useState(false);
@@ -108,6 +110,9 @@ export default function InviteCsvStagingTable({
       </div>
       {summaryNote && (
         <p className="admin-inv-csv-note" data-testid="invite-csv-summary-note">{summaryNote}</p>
+      )}
+      {errorNote && (
+        <p className="admin-inv-csv-note is-error" role="status" data-testid="invite-csv-error-note">{errorNote}</p>
       )}
 
       {/* 등록된 값 목록 — 입력칸이 이 목록을 도움말로 띄운다. 목록 밖 값도 적을 수는 있고,

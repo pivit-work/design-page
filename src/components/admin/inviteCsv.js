@@ -486,6 +486,7 @@ export const INVITE_CSV_DEFAULT_LABELS = {
   csvErrMissingColumns: '필수 열이 없어요: {columns}',
   csvErrTooManyRows: '{count}행이라 올릴 수 없어요. 한 번에 최대 {max}행까지 가능합니다. 파일을 나눠 올려주세요.',
   errInvalidEmail: '유효하지 않은 이메일',
+  errPersonalEmail: '회사 이메일로 초대해 주세요. {domain}은(는) 개인 메일입니다.',
   errAlreadyMember: '이미 멤버입니다',
   errTerminatedMember: '퇴사한 구성원에게는 초대를 보낼 수 없어요',
   errPendingInvite: '초대 대기 중',
@@ -1087,6 +1088,8 @@ export function parseInviteCsv(
  * 다른 기준으로 줄을 통과시키면 그 줄이 발송에서야 걸린다. 규칙은 앱·서버 한 곳에서 정하고
  * 이 파일은 넘겨받은 것을 쓰기만 한다. 안 넘기면 예전 판정 그대로다(다른 소비자·시안).
  * @param {(email: string) => boolean} [opts.emailValid] 초대 이메일 칸 판정
+ * @param {((email: string) => string|null)|null} [opts.personalEmailDomainOf] 업무 이메일이 막을 개인 메일이면 그 도메인(V18 · pivit-work PW-4323).
+ *   개인 이메일 · 매니저 칸은 보지 않는다 — 그래서 `emailValid` 에 섞지 않는다
  * @param {number|null} [opts.nameMaxLength] 이름 글자 수 상한
  * @param {Record<string, {maxLength?: number, maxItems?: number, itemMaxLength?: number}>} [opts.fieldLimits]
  *   칸(열 key) → 글자 수·여러 값 칸의 개수·값 하나의 글자 수 상한
@@ -1098,7 +1101,7 @@ export function buildInviteCsvContext(rows, {
   orgTree = [], fieldOptions = {}, laddersByFamily = {}, dutiesByLadder = {},
   jobCategoryEnabled = false, seatFieldsEnabled = true, squadNames = null, memberEmails = [], supervisorEmails = null,
   pendingEmails = [], resendEmails = [], terminatedEmails = [], referrerBlockedEmails = [], rehireEmails = [], headTeamIds = [], teamHeads = {}, labels = {},
-  emailValid = emailOk, nameMaxLength = null, fieldLimits = {}, resolveOrgPath = null,
+  emailValid = emailOk, personalEmailDomainOf = null, nameMaxLength = null, fieldLimits = {}, resolveOrgPath = null,
   blockedEmploymentStatuses = [], employeeCodeOwners = null, valueLabels = null, optionNamesEn = null,
 } = {}) {
   const l = withDefaults(labels);
@@ -1130,6 +1133,7 @@ export function buildInviteCsvContext(rows, {
     teamHeads: new Map(Object.entries(teamHeads || {})),
     reservedLeaderTeamIds: new Set(),
     emailValid: emailValid || emailOk,
+    personalEmailDomainOf,
     nameMaxLength,
     fieldLimits: fieldLimits || {},
     blockedEmploymentStatuses: new Set(blockedEmploymentStatuses || []),
@@ -1213,6 +1217,9 @@ export function inviteCsvIssues(row, ctx) {
   else if (ctx.memberEmails.has(email) || ctx.resendEmails.has(email)) add('email', l.errAlreadyMember);
   else if (ctx.terminatedEmails.has(email) && !ctx.rehireEmails?.has(email)) add('email', l.errTerminatedMember);
   else if (ctx.pendingEmails.has(email)) add('email', l.errPendingInvite);
+  else if (!ctx.rehireEmails?.has(email) && ctx.personalEmailDomainOf?.(v.email)) {
+    issues.push({ key: 'email', message: fmtCsv(l.errPersonalEmail, { domain: ctx.personalEmailDomainOf(v.email) }), personalEmail: true });
+  }
   else if ((ctx.fileEmailCount.get(email) || 0) > 1) add('email', l.errDuplicate);
 
   // 재입사 초대는 새 입사일이 있어야 한다(V17) — 처음 보는 이메일은 비어도 된다

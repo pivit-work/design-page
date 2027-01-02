@@ -32,6 +32,7 @@
   line-height: 1.6;
   color: var(--text-secondary);
 }
+.admin-inv-csv-note.is-error { color: var(--text-error-primary); }
 .admin-inv-csv-toggle {
   display: inline-flex;
   align-items: center;

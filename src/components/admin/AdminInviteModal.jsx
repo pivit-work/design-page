@@ -12,7 +12,7 @@ import {
 } from './employeesIcons.jsx';
 import {
   INVITE_MAX_ROWS, FAIL_LABEL_KEY, emailOk, jobPairIssue, ladderLocked, laddersForFamily,
-  nameHasEmail, normEmail, reconcilePrimary, fmt, seenLeaderIdsOf,
+  nameHasEmail, emailDomainOf, normEmail, reconcilePrimary, fmt, seenLeaderIdsOf,
 } from './inviteRules.js';
 import {
   INVITE_CSV_DEFAULT_LABELS, INVITE_CSV_MAX_ROWS,
@@ -172,6 +172,7 @@ const DEFAULT_LABELS = {
   sendError: '초대를 보내지 못했어요. 잠시 후 다시 시도해주세요.',
   // 검증 문구 V1~V7
   errInvalidEmail: '유효하지 않은 이메일',
+  errPersonalEmail: '회사 이메일로 초대해 주세요. {domain}은(는) 개인 메일입니다.',
   errAlreadyMember: '이미 멤버입니다',
   errTerminatedMember: '퇴사한 구성원에게는 초대를 보낼 수 없어요',
   /* 재입사 모드(PW-1355 · 초대 §9 E8 · 퇴사 처리 §5-G) — 명부의 퇴사자 이메일을 넣은 행 */
@@ -209,6 +210,7 @@ const DEFAULT_LABELS = {
   failTeamNotFound: '고른 소속을 찾을 수 없습니다',
   failNameRequired: '이름을 입력해주세요',
   failInvalidEmail: '유효하지 않은 이메일',
+  failPersonalEmail: '회사 이메일로 초대해 주세요. {domain}은(는) 개인 메일입니다.',
   failDuplicate: '이 발송에 중복된 이메일이에요',
   failSendFailed: '발송에 실패했어요',
   failInvalidJobPair: '직군에 없는 직렬입니다',
@@ -245,11 +247,12 @@ const DEFAULT_LABELS = {
   csvReplaceFile: '다른 파일 올리기',
   csvSummary: '총 {total}건 · 정상 {ok} · 오류 {err}',
   csvErrorsOnly: '오류 행만 보기',
+  csvPersonalEmailNote: '개인 메일 {n}명은 초대할 수 없습니다. 표에서 회사 이메일로 고쳐 주세요. 고치지 않은 행은 빼고 보냅니다.',
   csvNoErrorRows: '오류 행이 없습니다.',
   csvRowOk: '정상',
   csvRowErrors: '오류 {n}',
   csvIgnoredColumns: '건너뛴 열: {columns}',
-  // 정상 줄만 보낸다(기획서 탭 4 「부분 발송을 막지 않는다」) — 빠지는 줄이 있다는 것을 버튼 곁에 적는다.
+  // 온보딩은 정상 줄만 보낸다(기획서 탭 4 「부분 발송을 막지 않는다」) — 빠지는 줄이 있다는 것을 버튼 곁에 적는다.
   csvSummarySkip: '{n}명에게 초대를 보냅니다 · 오류 {m}줄은 보내지 않습니다',
   csvSentKeepErrors: '{n}명에게 초대를 보냈어요. 오류 {m}줄은 고쳐서 다시 보낼 수 있게 남겨 두었어요.',
   // 직종을 끈 조직의 직종 열 — 막지 않고 버린 뒤 알린다(정책 §5 V12)
@@ -893,6 +896,17 @@ export default function AdminInviteModal({
   */
   /** 초대 이메일 칸 판정 — 기본은 모양만 보는 `emailOk`. */
   emailValid = emailOk,
+  /**
+   * 새로 초대하지 못하는 개인 메일이면 그 도메인, 아니면 `null` (V18 · pivit-work PW-4323). 직접 입력과 CSV 의 업무 이메일만 본다 —
+   * 이미 멤버 · 초대 대기 중이면 그 안내가 먼저고, 재입사 초대는 막지 않는다. 안 넘기면 보지 않는다.
+   */
+  personalEmailDomainOf = null,
+  /**
+   * CSV 에 개인 메일 행이 남아도 그 행을 빼고 나머지를 보낸다 — 온보딩 초대 정책 탭 4. 켜면 표 위에 «개인 메일 N명은 …» 줄도 뜬다.
+   * 기본(어드민 창)은 개인 메일 행을 고칠 때까지 막는다 — 어드민 초대 정책 V18 · TC-ADM-1027 (pivit-work PW-4323).
+   * 그 밖의 오류 행은 어느 창이든 빼고 보낸다(PW-902).
+   */
+  csvSkipPersonalEmail = false,
   /** 이름 글자 수 상한 — `null` 이면 보지 않는다. */
   nameMaxLength = null,
   /** CSV 칸(열 key) → `{ maxLength?, maxItems?, itemMaxLength? }`. */
@@ -1164,6 +1178,9 @@ export default function AdminInviteModal({
     else if (existing.has(key) || resend.has(key)) e.push(labels.errAlreadyMember);
     else if (terminated.has(key) && !rehireOfEmail(key)) e.push(labels.errTerminatedMember);
     else if (pending.has(key)) e.push(labels.errPendingInvite);
+    else if (!rehireOfEmail(key) && personalEmailDomainOf?.(r.email)) {
+      e.push(fmt(labels.errPersonalEmail, { domain: personalEmailDomainOf(r.email) }));
+    }
     // V3 — 겹친 이메일은 **뒤** 행에만 붙인다. 앞 행은 그대로 나가고, 어느 행을 남길지는 어드민이 고른다
     else if (rows.findIndex((x) => normEmail(x.email) === key) !== rows.indexOf(r)) {
       e.push(labels.errDuplicate);
@@ -1208,7 +1225,7 @@ export default function AdminInviteModal({
   const csvCtx = buildInviteCsvContext(csvRows, {
     orgTree: tree, fieldOptions: csvFieldOptions, laddersByFamily, dutiesByLadder, jobCategoryEnabled, seatFieldsEnabled,
     squadNames, memberEmails: existingEmails, supervisorEmails, pendingEmails, resendEmails, terminatedEmails, referrerBlockedEmails, rehireEmails: rehireMembers.map((m) => m.email), headTeamIds, teamHeads, labels,
-    emailValid, nameMaxLength, fieldLimits: csvFieldLimits, resolveOrgPath,
+    emailValid, personalEmailDomainOf, nameMaxLength, fieldLimits: csvFieldLimits, resolveOrgPath,
     blockedEmploymentStatuses: csvBlockedEmploymentStatuses, employeeCodeOwners: csvEmployeeCodeOwners, valueLabels, optionNamesEn: csvOptionNamesEn,
   });
   const csvIssuesByKey = {};
@@ -1219,6 +1236,11 @@ export default function AdminInviteModal({
   }
   const csvValidRows = csvRows.filter((r) => csvIssuesByKey[r.key].length === 0 && !r.failReason);
   const csvErrorCount = csvRows.length - csvValidRows.length;
+  const csvPersonalRows = csvRows.filter((r) => csvIssuesByKey[r.key].some((i) => i.personalEmail)).length;
+  const csvPersonalBlocks = !csvSkipPersonalEmail && csvPersonalRows > 0;
+  const csvPersonalCount = csvSkipPersonalEmail
+    ? csvPersonalRows
+    : 0;
 
   /* PW-3661 — 직접 입력은 확인하지 않은 AI 카드를 보내지 않는다(검사·좌석 셈에서도 뺀다) */
   const aiPendingCount = rows.filter((r) => r.ai === 'pending').length;
@@ -1272,13 +1294,13 @@ export default function AdminInviteModal({
   /* 발송 버튼 활성 조건 E1~E7.
      · 직접 입력 — 오류 행이 하나라도 있으면 막는다. 오류 행을 조용히 빼고 보내면 어드민은 그
        사람들도 초대된 줄 안다.
-     · CSV — **정상 줄만 보낸다**(기획서 탭 4 「부분 발송을 막지 않는다」 · PW-902). 빠지는 줄이
-       있다는 것은 버튼 곁 요약(`csvSummarySkip`)이 적고, 보낸 뒤 오류 줄은 표에 남는다. */
+     · CSV — 정상 줄만 보내고, 빠지는 줄은 버튼 곁 요약(`csvSummarySkip`)이 적으며 보낸 뒤 표에 남는다 (PW-902).
+       개인 메일 행만은 고칠 때까지 막는다 — 온보딩(`csvSkipPersonalEmail`)은 이것도 빼고 보낸다 (PW-4323). */
   const seatBlockNode = renderSeatBlock && (seatShort || seatRejected)
     ? renderSeatBlock({ left: seatShort ? seatsLeft : 0, need: seatNeed })
     : null;
   const canSend = !sending && !seatShort && !(renderSeatBlock && seatRejected) && (isCsv
-    ? validCount > 0
+    ? validCount > 0 && !csvPersonalBlocks
     : directRows.length > 0 && validCount === directRows.length);
 
   /* 닫으면 사라지는 사람 수(§6-2 · PW-2678) — **두 탭을 합쳐** 센다. 탭을 옮겨도 반대 탭의
@@ -1455,7 +1477,7 @@ export default function AdminInviteModal({
           return {
             ...r,
             // 사번 사유는 어느 사번인지 함께(admin-spec §3.2.2 employeeNumber ③ · pivit-work PW-3701)
-            failReason: fmt((key && labels[key]) || labels.failUnknown, { value: String(r.values?.employeeCode ?? '').trim() }),
+            failReason: fmt((key && labels[key]) || labels.failUnknown, { value: String(r.values?.employeeCode ?? '').trim(), domain: emailDomainOf(r.values?.email) }),
             failField: CSV_FAIL_FIELD[f.detail] ?? f.detail ?? null,
           };
         });
@@ -1540,7 +1562,7 @@ export default function AdminInviteModal({
             const key = FAIL_LABEL_KEY[f.reason];
             return {
               ...row,
-              failReason: fmt((key && labels[key]) || labels.failUnknown, { value: String(row.employeeCode ?? '').trim() }),
+              failReason: fmt((key && labels[key]) || labels.failUnknown, { value: String(row.employeeCode ?? '').trim(), domain: emailDomainOf(row.email) }),
             };
           })
           .filter(Boolean),
@@ -1700,7 +1722,7 @@ export default function AdminInviteModal({
   );
 
   const summaryText = validCount > 0
-    ? (isCsv && csvErrorCount > 0
+    ? (isCsv && csvErrorCount > 0 && !csvPersonalBlocks
       ? fmt(labels.csvSummarySkip, { n: validCount, m: csvErrorCount })
       : fmt(labels.summary, { n: validCount }))
     : '';
@@ -1996,6 +2018,7 @@ export default function AdminInviteModal({
                     labels={labels}
                     disabled={sending}
                     summaryNote={csvPrepared?.summaryNote ?? ''}
+                    errorNote={csvPersonalCount > 0 ? fmt(labels.csvPersonalEmailNote, { n: csvPersonalCount }) : ''}
                     onChangeCell={patchCsvCell}
                   />
                 </>

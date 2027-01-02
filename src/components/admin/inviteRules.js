@@ -31,6 +31,7 @@ export const FAIL_LABEL_KEY = {
   TEAM_NOT_FOUND: 'failTeamNotFound',
   NAME_REQUIRED: 'failNameRequired',
   INVALID_EMAIL: 'failInvalidEmail',
+  PERSONAL_EMAIL_NOT_ALLOWED: 'failPersonalEmail', // pivit-work PW-4323 — 개인 메일로는 새로 초대하지 못한다(V18)
   DUPLICATE_IN_REQUEST: 'failDuplicate',
   SEND_FAILED: 'failSendFailed',
   INVALID_JOB_PAIR: 'failInvalidJobPair',
@@ -60,6 +61,9 @@ export const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || '').
  * 있는 화면은 전부 같은 자리다.
  */
 export const nameHasEmail = (v) => String(v ?? '').includes('@');
+
+/** 이메일의 `@` 뒤 — 개인 메일 사유(V18)의 `{domain}` 자리 */
+export const emailDomainOf = (v) => String(v || '').trim().toLowerCase().split('@').pop();
 
 export const normEmail = (v) => String(v || '').trim().toLowerCase();
 
