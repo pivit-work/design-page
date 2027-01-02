@@ -939,8 +939,10 @@ body:has(.okr-ctx-banner-flag) .tl-group-modal.okr-wz-modal { height: min(1118px
 .okr-wz-textarea { height: 250px; }
 /* [AI로 구술 초안] (pivit-work PW-3881 · okr-policy §2I.3) — 구술 칸이 AI 초안이면 노랑(미확인) · 초록(확인).
    값은 전략 캔버스 설정 상태(.okr-s-input.is-ai-*)·평가 AI 초안 칸과 같다. */
-.okr-wz-textarea.is-ai-unconfirmed { background: var(--utility-warning-50); border-color: var(--utility-warning-200); }
-.okr-wz-textarea.is-ai-confirmed { background: var(--utility-success-50); border-color: var(--utility-success-200); }
+.okr-wz-textarea.is-ai-unconfirmed,
+.okr-textarea.is-compact.is-ai-unconfirmed { background: var(--utility-warning-50); border-color: var(--utility-warning-200); }
+.okr-wz-textarea.is-ai-confirmed,
+.okr-textarea.is-compact.is-ai-confirmed { background: var(--utility-success-50); border-color: var(--utility-success-200); }
 .okr-wz-narrative-ai { align-items: center; }
 .okr-wz-narrative-ai-actions { display: flex; align-items: center; gap: var(--spacing-md); }
 /* [바꾸기]·[취소] 짝은 기본 정렬(stretch)로 두 버튼 높이를 맞춘다 — 디자이너 .okr-krfb-reply-actions 와 같은 짝 */

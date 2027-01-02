@@ -147,12 +147,13 @@ const DEFAULT_LABELS = {
   draftAi: 'AI 초안 (미확인)',
   // `{{count}}` KR 개수
   draftAiCount: 'AI 초안 (미확인) · {{count}}개',
-  draftManual: '직접 입력',
   confirm: '확인',
   confirmAll: '전체 확인',
   objectiveAria: 'Objective',
   objectivePlaceholder: 'Objective 를 직접 입력하거나 위 버튼으로 AI 생성하세요.',
   narrativeSourceTitle: '근거가 된 미래 구술',
+  // 처음부터 직접 쓴 Objective 면 구술에서 뽑았다고 말하지 않는다 (정책서 §3-2 · pivit-work PW-4420)
+  narrativeSourceTitleManual: '1단계에서 쓴 미래 구술',
   narrativeEmpty: '(구술 미입력)',
   // 3단계
   step3Eyebrow: 'STEP3 - Key Results',
@@ -316,6 +317,10 @@ export default function OkrSetupWizardModal({
   const [aiKrs, setAiKrs] = useState(init.aiKrs ?? null);
   const [aiObjectiveRevision, setAiObjectiveRevision] = useState(init.aiObjectiveRevision ?? 0);
   const [aiKrsRevision, setAiKrsRevision] = useState(init.aiKrsRevision ?? 0);
+  // AI 글이 Objective 칸에 들어온 적이 있나 — 한 번 들어오면 지우고 새로 써도 AI 초안이다. 없으면 처음부터 직접 쓴 글이라
+  // AI 표시도 [확인]도 없다(정책서 §3-2 · pivit-work PW-4420).
+  const objectiveFromAi = aiObjectiveRevision > 0;
+  const objectiveByHand = !objectiveFromAi && !!objective.trim();
   useAiDraftLifecycle('okr_wizard_objective', aiObjective ? [{ key: 'objective', revision: aiObjectiveRevision, original: aiObjective, text: objective, confirmed: objConfirmed }] : []);
   useAiDraftLifecycle('okr_wizard_krs', aiKrs ? [{ key: 'krs', revision: aiKrsRevision, original: aiKrs, text: krs.length ? JSON.stringify(krs.map(({ title, type, target, unit }) => ({ title, type, target, unit }))) : '', confirmed: krsConfirmed }] : []);
   const [objLoading, setObjLoading] = useState(false);
@@ -416,13 +421,17 @@ export default function OkrSetupWizardModal({
       // 이 시점엔 KR 이 없다 — 재료는 구술뿐이다(§6 · PW-734).
       const res = await onDeriveObjective?.(scope, narrative, targetId);
       const now = typedNow();
-      if (now.objective.trim() && (keptSince(now, atClick, 'objConfirmed') || now.objective !== atClick.objective)) {
+      // 직접 쓴 글은 확인 없이 다음 단계로 간다 — 그 사이 단계를 넘어갔으면 이미 정한 글이다(pivit-work PW-4420).
+      if (now.objective.trim() && (now.step > atClick.step || keptSince(now, atClick, 'objConfirmed') || now.objective !== atClick.objective)) {
         if (now.step === atClick.step) setError(L.objectiveStale);
         return;
       }
+      const title = res?.objective?.title ?? '';
+      // 빈 글이 오면 실패로 본다 — 직접 쓴 글을 빈칸으로 지우지 않는다(1단계 구술 초안과 같다).
+      if (!title.trim()) throw new Error('empty objective');
       setAiObjectiveRevision((n) => n + 1);
-      setAiObjective(res?.objective?.title || null);
-      changeObjective(res?.objective?.title ?? '');
+      setAiObjective(title);
+      changeObjective(title);
     } catch (err) {
       // 앱이 이미 알린 실패(이용 정지 등)는 창 안 글을 겹쳐 쓰지 않는다(PW-2907).
       if (!isNotifiedFailure(err) && !onAiError?.('objective', err)) setError(L.objectiveFailed);
@@ -436,7 +445,7 @@ export default function OkrSetupWizardModal({
   const stepDone = (key) =>
     key === 'narrative' ? narrative.trim().length >= 30 && narrativeAi !== 'draft'
       : key === 'krs' ? krs.length > 0 && krs.every((k) => k.title.trim()) && krsConfirmed
-        : key === 'objective' ? !!objective.trim() && objConfirmed
+        : key === 'objective' ? !!objective.trim() && (!objectiveFromAi || objConfirmed)
           : true;
   const canNext = stepDone(stepKey);
   // 위쪽 단계 이름으로는 앞 단계가 모두 채워진 데까지만 간다. 건너뛰면 제목 없는 Objective 가
@@ -482,18 +491,16 @@ export default function OkrSetupWizardModal({
     }
   };
 
-  // 상태 글자 딱지 (PW-2219) — 직접 입력 = 회색 글자(.okr-ctx-optional), AI 초안 = 보라 AI 글자
-  // (.okr-ai-banner-label, OkrDetailModal 과 같은 그림), 확인됨 = 초록 상태 글자(.okr-status-text.is-success).
+  // 상태 글자 딱지 (PW-2219) — AI 초안 = 보라 AI 글자(.okr-ai-banner-label, OkrDetailModal 과 같은 그림),
+  // 확인됨 = 초록 상태 글자(.okr-status-text.is-success).
   const draftLabel = (state, text) =>
     state === 'confirmed' ? (
       <span className="okr-status-text is-success">{text}</span>
-    ) : state === 'ai' ? (
+    ) : (
       <span className="okr-ai-banner-label">
         {icons?.aiChat && <Icon src={icons.aiChat} size={14} color="var(--utility-purple-500)" baseUrl={baseUrl} />}
         <span>{text}</span>
       </span>
-    ) : (
-      <span className="okr-ctx-optional">{text}</span>
     );
 
   const aiBtn = (label, onClick, loading) => (
@@ -754,23 +761,25 @@ export default function OkrSetupWizardModal({
               <p className="okr-wz-step-eyebrow">{L.step2Eyebrow}</p>
               <p className="okr-wz-question">{L.step2Question}</p>
             </div>
-            {aiBtn(objective ? L.objectiveRegenerate : L.objectiveGenerate, genObjective, objLoading)}
+            {aiBtn(objectiveFromAi ? L.objectiveRegenerate : L.objectiveGenerate, genObjective, objLoading)}
           </div>
           {aiNoticeAt('objective')}
           {/* 초안 상자 = 디자이너 작성 창 Objective 카드(.okr-cf-objective) + 머리(.okr-wz-vision-head) + 글자 딱지 (PW-2219). */}
           <div className="okr-cf-objective" data-testid="okr-wz-objective-draft">
-            <div className="okr-wz-vision-head">
-              {draftLabel(
-                objConfirmed ? 'confirmed' : objective ? 'ai' : 'manual',
-                objConfirmed ? `✓ ${L.draftConfirmed}` : objective ? L.draftAi : L.draftManual,
-              )}
-              {!objConfirmed && objective.trim() && (
-                <Button disabled={readOnly} type="button" className="okr-btn is-brand is-sm" onClick={() => setObjConfirmed(true)}>{L.confirm}</Button>
-              )}
-            </div>
+            {objectiveFromAi && (
+              <div className="okr-wz-vision-head">
+                {draftLabel(
+                  objConfirmed ? 'confirmed' : 'ai',
+                  objConfirmed ? `✓ ${L.draftConfirmed}` : L.draftAi,
+                )}
+                {!objConfirmed && objective.trim() && (
+                  <Button disabled={readOnly} type="button" className="okr-btn is-brand is-sm" onClick={() => setObjConfirmed(true)}>{L.confirm}</Button>
+                )}
+              </div>
+            )}
             <textarea
               readOnly={readOnly}
-              className="okr-textarea is-compact"
+              className={`okr-textarea is-compact${!objectiveFromAi ? '' : objConfirmed ? ' is-ai-confirmed' : ' is-ai-unconfirmed'}`}
               value={objective}
               rows={2}
               maxLength={objectiveTitleMaxLength}
@@ -780,13 +789,13 @@ export default function OkrSetupWizardModal({
             />
           </div>
         </div>
-        {/* 근거가 된 미래 구술 — 이 문장에서 Objective 를 뽑았다는 근거(§3-2 · PW-734).
+        {/* 미래 구술 원문 — AI 가 뽑은 글이면 근거로, 직접 쓴 글이면 참고로 보인다(§3-2 · PW-734 · PW-4420).
             디자이너 «제목 + 연회색 카드» 블록(.okr-wz-vision) (PW-2219). */}
         <div className="okr-wz-vision" data-testid="okr-wz-narrative-source">
           <div className="okr-wz-vision-head">
             <div className="okr-wz-section">
-              <p className="okr-wz-vision-title">{L.narrativeSourceTitle}</p>
-              {narrativeSourceDesc && <p className="okr-wz-desc">{narrativeSourceDesc}</p>}
+              <p className="okr-wz-vision-title">{objectiveByHand ? L.narrativeSourceTitleManual : L.narrativeSourceTitle}</p>
+              {narrativeSourceDesc && !objectiveByHand && <p className="okr-wz-desc">{narrativeSourceDesc}</p>}
             </div>
           </div>
           <div className="okr-wz-vision-card">
