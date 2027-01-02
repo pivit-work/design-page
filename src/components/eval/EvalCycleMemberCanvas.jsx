@@ -1357,16 +1357,20 @@ export default function EvalCycleMemberCanvas({
 
   // [PW-1464] §4.2 셀프 리뷰 활동 요약(1:1 · 받은 피드백 · 스니핏 · OKR 과 KR 달성률 입력).
   // [PW-2064] 2단이면 왼쪽 근거 패널에, 아니면 종전처럼 폼 위에 놓인다.
+  // [pivit-work PW-4245] 마감이 지난 셀프 리뷰도 KR 줄은 글자로만 보인다(구성원 정책 §4.2.1 · W5)
+  const krTextOnly = viewOnly || (selfReview && closed && !submitted);
+  const krShown = (kr) => (viewOnly ? kr : krState[kr.id]) ?? {};
+  const hasPct = (v) => v != null && v !== '';
   const krBlock =
     krList.length > 0 ? (
       <div className="evm-activity-block evm-kr" data-testid="evm-kr">
         <div className="evm-kr-head">
           <div className="evm-activity-block-title">
             {!pds && <TargetIcon size={14} />}
-            <span>{viewOnly ? L.actOkrTitle : L.actKrTitle}</span>
+            <span>{krTextOnly ? L.actOkrTitle : L.actKrTitle}</span>
           </div>
           {/* 시안 17978:82968 은 머리 오른쪽 안내가 없고, 안내는 아래 [본인 평가 저장] 줄 왼쪽에 선다(labels.actKrNote) */}
-          {!pds && !viewOnly && <div className="evm-kr-hint">{L.actKrHint}</div>}
+          {!pds && !krTextOnly && <div className="evm-kr-hint">{L.actKrHint}</div>}
         </div>
         <div className="evm-kr-rows">
           {krList.map((kr, idx) => (
@@ -1378,13 +1382,13 @@ export default function EvalCycleMemberCanvas({
                   {L.actKrProgress} {kr.progress}%
                 </span>
               )}
-{viewOnly ? (
+{krTextOnly ? (
                 <>
                   <span className="evm-kr-pct evm-kr-pct-text" data-testid={`evm-kr-pct-${kr.id}`}>
-                    {L.actKrSelf} {kr.percent != null ? `${kr.percent}%` : L.actKrSelfMissing}
+                    {L.actKrSelf} {hasPct(krShown(kr).percent) ? `${krShown(kr).percent}%` : L.actKrSelfMissing}
                   </span>
-                  {kr.note?.trim() && (
-                    <p className="evm-kr-memo-text" data-testid={`evm-kr-memo-${kr.id}`}>{kr.note}</p>
+                  {krShown(kr).note?.trim() && (
+                    <p className="evm-kr-memo-text" data-testid={`evm-kr-memo-${kr.id}`}>{krShown(kr).note}</p>
                   )}
                 </>
               ) : (
@@ -1438,7 +1442,7 @@ export default function EvalCycleMemberCanvas({
             <span>{fill(L.actKrUnfilledWarn, { count: krUnfilledCount })}</span>
           </div>
         )}
-        {!viewOnly && (
+        {!krTextOnly && (
         <div className="evm-kr-actions">
           {pds && L.actKrNote && <span className="evm-kr-note">{L.actKrNote}</span>}
           {krSaved && (
