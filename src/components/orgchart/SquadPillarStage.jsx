@@ -70,7 +70,7 @@ import {
   tagAvoidPillars,
   pillarModel,
   pillarPts,
-  pillarFitZoom, pillarFoldShift, pillarSlack,
+  pillarFitZoom, pillarFoldShift, pillarSlack, pillarSlackRefit,
   pillarViewBox,
   shadeDark,
   squadPeriod,
@@ -102,7 +102,11 @@ const BOARD_PRESS_PX = 6;
 /** 무대가 창 아래로 나간 높이 — 둘레 여백의 아래쪽을 이만큼은 둬야 끝까지 끌었을 때 맨 아래 판 이름이 창 안에 들어온다(pivit-work PW-3639) */
 const belowWindow = (el) => Math.max(0, Math.ceil(el.getBoundingClientRect().bottom - window.innerHeight));
 // 막대 두께 — 떠 있는 막대(손가락 기기)는 0. 아직 안 생긴 막대도 알아야 해 공용 값(--scrollbar-room)을 읽는다
-const barSize = (el) => Math.max(el.offsetWidth - el.clientWidth, el.offsetHeight - el.clientHeight, parseFloat(getComputedStyle(el).getPropertyValue('--scrollbar-room')) || 0);
+// 막대를 일부러 숨긴 무대(법인 지도)도 0 이다
+const barSize = (el) => {
+  const cs = getComputedStyle(el);
+  return cs.scrollbarWidth === 'none' ? 0 : Math.max(el.offsetWidth - el.clientWidth, el.offsetHeight - el.clientHeight, parseFloat(cs.getPropertyValue('--scrollbar-room')) || 0);
+};
 const slackFor = (el, steps, top) => pillarSlack(steps, { w: el.offsetWidth, h: el.offsetHeight }, barSize(el), top, belowWindow(el));
 /** 무대에서 실제로 보이는 아래 끝(화면 좌표) — 무대가 창 아래로 나갔으면 창 끝 */
 const viewBottom = (rect) => Math.min(rect.bottom, window.innerHeight);
@@ -846,6 +850,12 @@ export default function SquadPillarStage({
     settle();
   };
   useLayoutEffect(() => { noteBarScroll(); toCenter(); });
+  // 여백을 붙인 뒤 무대 폭이 줄면(머리 줄이 펴져 세로 막대가 생김 · 창이 좁아짐) 다 들어가 있던 그림 아래에 가로 막대가 생긴다 — 여백을 줄인 폭에 맞춘다
+  const wasW = useRef(box.w);
+  useLayoutEffect(() => {
+    const was = wasW.current; wasW.current = box.w;
+    if (box.w < was) setSlack((s) => pillarSlackRefit(s, Math.round(VB.w * z), was, box.w));
+  }, [box.w, VB, z]);
   const setZoomCentered = (v) => {
     flyRef.current++; recenter.current = true; moved.current = false; foldGive.current = {}; setSlack(null); setBarsClear(true); resetHold(); setZoom(v);
     // 이미 «맞춤» 배율이면 바뀌는 상태가 없어 다시 그리지 않는다 — 막대나 끌기로 옮긴 자리를 여기서 바로 되돌린다(PW-4236)
@@ -1691,7 +1701,7 @@ export default function SquadPillarStage({
       setAngle({ yaw: p[0], pitch: p[1], up: p[2] });
       if (id !== flyRef.current) return; // 도는 중에 끌거나 확대했으면 자리는 그 조작이 쥔다
       const next = pillarProjector(...p);
-      const hold = pillarHoldScroll(pillarViewBox(tree, next.iso), next, pivot, z0, w, h, barsHRef.current, belowWindow(el));
+      const hold = pillarHoldScroll(pillarViewBox(tree, next.iso), next, pivot, z0, w, h, barsHRef.current, belowWindow(el), { w: el.offsetWidth, h: el.offsetHeight }, barSize(el));
       setZoom(z0); setSlack(hold.slack); setBarsClear(false);
       flyScroll.current = { id, z: z0, x: hold.x, y: hold.y, then: null };
     };

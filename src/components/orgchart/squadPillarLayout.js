@@ -120,14 +120,12 @@ export function pillarPivotAt(nodes, proj, sx, sy) {
 /**
  * 축(pivot)이 무대(w×h) 가운데에 오는 스크롤 — 그림이 무대보다 작거나 축이 그림 끝에 가까워 스크롤이 모자라면 둘레에 빈 여백(slack)을 붙인다.
  * 위 여백은 떠 있는 줄(barsH) 높이 이상, 아래 여백은 무대가 창 아래로 나간 만큼(belowH) 이상이다(확대 단추와 같다).
+ * 여백은 pillarSlack 이 센다 — view = 막대를 빼지 않은 무대 크기, bar = 막대 두께.
  */
-export function pillarHoldScroll(vb, proj, pivot, z, w, h, barsH = 0, belowH = 0) {
+export function pillarHoldScroll(vb, proj, pivot, z, w, h, barsH = 0, belowH = 0, view = { w, h }, bar = 0) {
   const [gx, gy] = proj.iso(...pivot);
   const sx = (gx - Math.round(vb.x)) * z - w / 2; const sy = (gy - Math.round(vb.y)) * z - h / 2;
-  const slack = {
-    l: Math.ceil(Math.max(0, -sx)), t: Math.ceil(Math.max(barsH, -sy)),
-    r: Math.ceil(Math.max(0, sx + w - Math.round(vb.w * z))), b: Math.ceil(Math.max(belowH, sy + h - Math.round(vb.h * z))),
-  };
+  const slack = pillarSlack([{ sx, sy, W: Math.round(vb.w * z), H: Math.round(vb.h * z) }], view, bar, barsH, belowH);
   return { slack, x: slack.l + sx, y: slack.t + sy };
 }
 /**
@@ -670,7 +668,7 @@ export function pillarSlack(steps, view, bar = 0, top = 0, below = 0) {
   const l = Math.ceil(Math.max(0, ...steps.map((s) => -s.sx)));
   const t = Math.ceil(Math.max(top, ...steps.map((s) => -s.sy)));
   // 모자란 만큼 — 스크롤할 것이 1px 도 안 되면 무대에 꼭 맞춘다(올림 1px 에도 막대가 생긴다)
-  const fill = (lead, scroll, size, room) => (lead + scroll < 1 ? room - lead - size : Math.ceil(scroll + room - size));
+  const fill = (lead, scroll, size, room) => (bar > 0 && lead + scroll < 1 ? room - lead - size : Math.ceil(scroll + room - size));
   let barV = false; let barH = false; let r = 0; let b = 0;
   for (let i = 0; i < 3; i++) {
     const w = view.w - (barV ? bar : 0); const h = view.h - (barH ? bar : 0);
@@ -684,6 +682,16 @@ export function pillarSlack(steps, view, bar = 0, top = 0, below = 0) {
   const over = Math.max(...steps.map((s) => l + s.W + r)) - (view.w - (barV ? bar : 0));
   const cut = barV && over > 0 && over <= bar ? Math.min(l, over) : 0;
   return { l: l - cut, t, r, b: cut === over && cut ? Math.max(below, ...steps.map((s) => fill(t, s.sy, s.H, view.h))) : b };
+}
+
+/**
+ * 무대 폭이 줄었을 때(창 · 머리 줄 · 새로 생긴 세로 막대) 여백을 줄인 폭에 맞춘다 — 줄기 전에 가로로 다 들어갔던 그림만. 옆으로 밀 것이 있던 그림은 그대로 둔다.
+ */
+export function pillarSlackRefit(slack, W, wasW, nowW) {
+  const over = slack ? slack.l + W + slack.r - nowW : 0;
+  if (over <= 0 || slack.l + W + slack.r > wasW) return slack;
+  const r = Math.min(slack.r, over);
+  return { ...slack, r: slack.r - r, l: slack.l - Math.min(slack.l, over - r) };
 }
 
 /**
