@@ -144,6 +144,8 @@
   border-right: 1px solid var(--colors-border-borderSecondary);
   flex-shrink: 0;
 }
+/* 영어는 "2026-12-15 10:00 AM" 약 153px + 좌우 padding 28px + 선 1px = 182px, 여유 8px (pivit-work PW-3928). */
+.mtg-row-time:lang(en) { width: 190px; }
 /* 시간 — 14/20 semibold text-secondary */
 .mtg-row-time-main {
   font-size: 14px;
