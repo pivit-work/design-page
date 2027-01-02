@@ -1236,6 +1236,10 @@ body:has(.evnav-shell) .tl-modal-overlay {
   cursor: default;
   opacity: 0.6;
 }
+.evc-retry-link {
+  color: var(--text-brand-tertiary);
+  font-weight: 600;
+}
 /* 이탈 확인 다이얼로그의 「무슨 일이 일어나는지」 목록. */
 .evc-wiz-hint-list {
   margin: var(--spacing-sm) 0 0;

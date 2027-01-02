@@ -8,6 +8,7 @@ import EvalCycleWizard from './EvalCycleWizard.jsx';
 import EvalCycleListBoard from './EvalCycleListBoard.jsx';
 // 앱 공용 확인 창·공용 창 틀. 평가 화면은 창을 따로 그리지 않는다(PW-832).
 import AppConfirmModal from '../shared/ConfirmModal.jsx';
+import AdvanceConfirmModal from './AdvanceConfirmModal.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
 import Button from '../shared/Button.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
@@ -362,6 +363,10 @@ const DEFAULT_LABELS = {
   confirmAdvancePendingLead: '아직 마치지 않은 사람이 있습니다. 그래도 넘길 수 있습니다.',
   confirmAdvanceAllDone: '이 단계를 모두 마쳤습니다.',
   confirmAdvancePendingUnknown: '아직 마치지 않은 사람 수를 불러오지 못했습니다.',
+  // pivit-work PW-4416 — 넘기면 시작 알림을 받는 사람
+  confirmAdvanceRecipientsLoading: '알림 받는 사람을 확인하고 있습니다',
+  confirmAdvanceRecipientsFailed: '알림 받는 사람을 불러오지 못했습니다',
+  confirmAdvanceRecipientsRetry: '다시 시도',
   toastCreated: '평가 사이클이 생성되었습니다',
   toastOpened: '평가가 오픈되었습니다',
   toastRevoked: '사이클이 회수되었습니다',
@@ -1908,6 +1913,11 @@ export default function EvalCycleHrCanvas({
    */
   loadAdvancePending,
   /**
+   * pivit-work PW-4416 — 넘기면 시작 알림을 받는 사람 한 줄. `(cycle) => Promise<string | null>`(다 만든 문장 · null 이면 줄 없음).
+   * 세는 중이거나 실패하면 확인 창의 넘기기가 잠긴다. 완료로 넘길 때는 시작 알림이 없어 부르지 않는다.
+   */
+  loadAdvanceRecipients,
+  /**
    * PW-2077 · 정책 §4.5 — 일정 수정 창에서 진행 중 단계의 종료를 당길 때 적을 단계별 미제출 수.
    * `(cycle) => Promise<{ [단계 id]: { count, unit: 'people'|'cases' } }>` — 진행 현황과 같은 서버 집계.
    * 안 넘기면 미제출 줄 없이 종전 창이다.
@@ -2332,6 +2342,9 @@ export default function EvalCycleHrCanvas({
       ),
       confirmLabel: fill(L.advance, { stage }),
       onConfirm: proceed,
+      advance: true,
+      loadRecipients:
+        loadAdvanceRecipients && cycle.nextStatus !== 'done' ? () => loadAdvanceRecipients(cycle) : undefined,
     });
   };
 
@@ -3183,7 +3196,19 @@ export default function EvalCycleHrCanvas({
         />
       )}
 
-      {confirmModal && (
+      {confirmModal?.advance && (
+        <AdvanceConfirmModal
+          title={confirmModal.title}
+          body={confirmModal.body}
+          confirmLabel={confirmModal.confirmLabel}
+          labels={L}
+          loadRecipients={confirmModal.loadRecipients}
+          onConfirm={confirmModal.onConfirm}
+          onCancel={() => setConfirmModal(null)}
+        />
+      )}
+
+      {confirmModal && !confirmModal.advance && (
         <AppConfirmModal
           title={confirmModal.title}
           body={confirmModal.body}
