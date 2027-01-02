@@ -9,7 +9,6 @@ import EvalCycleListBoard from './EvalCycleListBoard.jsx';
 // 앱 공용 확인 창·공용 창 틀. 평가 화면은 창을 따로 그리지 않는다(PW-832).
 import AppConfirmModal from '../shared/ConfirmModal.jsx';
 import AdvanceConfirmModal from './AdvanceConfirmModal.jsx';
-import { EvalUpwardMissingItem } from './EvalUpwardMissing.jsx';
 import ModalShell from '../shared/ModalShell.jsx';
 import Button from '../shared/Button.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
@@ -330,11 +329,6 @@ const DEFAULT_LABELS = {
   openImpactPolicyEdit: '오픈 뒤 대상자 추가·제외와 아직 시작하지 않은 단계의 평가지는 고칠 수 있습니다.',
   openImpactCheck: '대상 {{count}}명 · 위 평가지로 오픈합니다',
   openImpactFailed: '불러오지 못했습니다',
-  // pivit-work PW-4419 — 상향 리뷰 대상이 없는 구성원(6단계 줄과 오픈 확인 창이 함께 쓴다)
-  upwardMissingTitle: '상향 리뷰 대상이 없는 구성원 {{count}}명',
-  upwardMissingFailed: '상향 리뷰 대상을 확인하지 못했습니다',
-  openImpactUpwardWhy: '(직속 리더가 이번 평가 대상에 없습니다)',
-  namesMore: '외 {{count}}명',
   openImpactCheckFailed: '대상 수를 불러오지 못해 지금은 오픈할 수 없습니다',
   submitBlockCommittee: '5단계 캘리브레이션 위원회 구성을 완성하세요',
   wizardStepTargets: '대상자',
@@ -764,7 +758,7 @@ const fill = (s, vars) => {
  *   「아무것도 안 바뀌었다」로 읽히면 거짓이 된다.
  * - [PW-513] 포털로 body 에 건다 — 공용 창 틀(ModalShell)이 한다. 이유는 아래 `openBlock` 주석과 같다.
  */
-function OpenConfirmModal({ cycle, labels: L, onCancel, onConfirm, onLoadImpact, onLoadUpwardMissing }) {
+function OpenConfirmModal({ cycle, labels: L, onCancel, onConfirm, onLoadImpact }) {
   const [checked, setChecked] = useState(false);
   /*
    * [PW-2077 · 정책 §5.7.0] 영향 수치 — 대상 N · 오픈 알림 M(· 리더 요청 L) · 평가지 이름·버전 · 첫 단계 일정.
@@ -923,9 +917,6 @@ function OpenConfirmModal({ cycle, labels: L, onCancel, onConfirm, onLoadImpact,
                       </strong>
                     </li>
                   ))}
-                {onLoadUpwardMissing && (
-                  <EvalUpwardMissingItem labels={L} load={onLoadUpwardMissing} target={cycle} />
-                )}
                 <li>{L.openImpactPolicyHold}</li>
                 <li>{L.openImpactPolicyEdit}</li>
               </ul>
@@ -1904,11 +1895,6 @@ export default function EvalCycleHrCanvas({
    * 실패하면(던지거나 수치가 없으면) 창이 「불러오지 못했습니다」를 적고 오픈을 막는다. 안 넘기면 종전 창.
    */
   onLoadOpenImpact,
-  /**
-   * pivit-work PW-4419 · HR 정책 §5.1-F — 상향 리뷰 대상이 없는 구성원. 위자드 6단계는 `{ memberIds, excludedMemberIds }`,
-   * 오픈 확인 창은 `{ payload } | { cycle }` 를 넘긴다. `Promise<{ id, name }[]>` — 못 세도 오픈을 막지 않는다. 안 넘기면 줄이 없다.
-   */
-  onLoadUpwardMissing,
   /** 오픈된 사이클을 다음 단계로 전진. (id) => Promise */
   onAdvanceCycle,
   /**
@@ -2965,7 +2951,6 @@ export default function EvalCycleHrCanvas({
           smallTeamMemberIds={smallTeamMemberIds}
           smallTeamMemberIdsError={smallTeamMemberIdsError}
           onReloadSmallTeams={onReloadSmallTeams}
-          onLoadUpwardMissing={onLoadUpwardMissing}
           onReloadUnjoined={onReloadUnjoined}
           unjoinedLoading={unjoinedLoading}
           unjoinedError={unjoinedError}
@@ -3079,7 +3064,6 @@ export default function EvalCycleHrCanvas({
           smallTeamMemberIds={smallTeamMemberIds}
           smallTeamMemberIdsError={smallTeamMemberIdsError}
           onReloadSmallTeams={onReloadSmallTeams}
-          onLoadUpwardMissing={onLoadUpwardMissing}
           onReloadUnjoined={onReloadUnjoined}
           unjoinedLoading={unjoinedLoading}
           unjoinedError={unjoinedError}
@@ -3197,9 +3181,6 @@ export default function EvalCycleHrCanvas({
                   })
               : undefined
           }
-          onLoadUpwardMissing={
-            onLoadUpwardMissing ? (payload) => onLoadUpwardMissing({ payload }) : undefined
-          }
           onCancel={() => setOpenAfterSubmit(null)}
           onConfirm={handleConfirmCreateOpen}
         />
@@ -3210,7 +3191,6 @@ export default function EvalCycleHrCanvas({
           cycle={openConfirm}
           labels={L}
           onLoadImpact={onLoadOpenImpact ? (c) => onLoadOpenImpact({ cycle: c }) : undefined}
-          onLoadUpwardMissing={onLoadUpwardMissing ? (c) => onLoadUpwardMissing({ cycle: c }) : undefined}
           onCancel={() => setOpenConfirm(null)}
           onConfirm={handleConfirmOpen}
         />

@@ -29,7 +29,6 @@ import Tooltip from '../shared/Tooltip.jsx';
 import Toast from '../shared/Toast.jsx';
 import Stack from '../shared/Stack.jsx';
 import EvalHintTip from './EvalHintTip.jsx';
-import { EvalUpwardMissingLine } from './EvalUpwardMissing.jsx';
 import RosterTable from '../shared/RosterTable.jsx';
 import { joinHintSentences } from './joinHintSentences.js';
 import MemberAiButton from '../oneonone/MemberAiButton.jsx';
@@ -3190,8 +3189,6 @@ export default function EvalCycleWizard({
    * HR 정책 §5.1-C 엣지 ②), 실패 줄의 「다시 시도」도 이것이다.
    */
   onReloadSmallTeams,
-  /** pivit-work PW-4419 — 상향 리뷰 대상이 없는 구성원. `({ memberIds, excludedMemberIds }) => Promise<{ id, name }[]>`. 안 넘기면 줄이 없다. */
-  onLoadUpwardMissing,
   /** pivit-work PW-4414 — 가입 여부를 다시 읽는다. 4단계에 들어설 때마다(그 사이 가입한 사람의 표시가 사라지게)와 실패 줄의 [다시 시도]. */
   onReloadUnjoined,
   /** pivit-work PW-4414 — 처음 답을 기다리는 중 / 못 읽었다. 명단 자리에만 쓴다 — 초안 저장 · 닫기 · [다음]은 기다리지 않는다. */
@@ -4269,7 +4266,6 @@ export default function EvalCycleWizard({
   ];
 
   const hasPeer = reviewTypes.includes('peer');
-  const upwardReviewOn = reviewTypes.includes('upward') && !disabledPhases.has('upward');
   // PW-1946 L-5 — 동료 리뷰가 있고 AI 추천을 체크했을 때만 칸이 보이고 값이 실린다. 아니면 늘 직접 지명.
   const showPeerFallback = hasPeer && peerAssignModes.includes('ai_recommend');
   const peerFallbackValue = showPeerFallback ? peerFallback : 'manual';
@@ -13849,15 +13845,6 @@ export default function EvalCycleWizard({
                   </span>
                 </div>
               ) : null}
-              {onLoadUpwardMissing && upwardReviewOn && !openedManage && (
-                <EvalUpwardMissingLine
-                  labels={L}
-                  load={onLoadUpwardMissing}
-                  memberIds={targetIds}
-                  excludedMemberIds={[...excludedIds]}
-                  onGoToTargets={() => goStep(3, { exact: true })}
-                />
-              )}
               {/* PW-1459 — 6단계가 곧 오픈이면 「준비 중으로 저장 · 목록에서 오픈」 안내는 거짓이다. */}
               {!opensOnSubmit && (
                 <p className="evc-wiz-hint">
