@@ -694,6 +694,12 @@ export function pillarSlackRefit(slack, W, wasW, nowW, wasPic = W) {
   return { ...slack, r: slack.r - r, l: slack.l - Math.min(slack.l, over - r) };
 }
 
+/** 세로 막대가 폭을 가져가 막대 두께 안쪽으로만 가로로 넘쳤나 — 그림은 무대에 들어가 있다 */
+export function pillarOverByBar({ scrollWidth, clientWidth, scrollHeight, clientHeight }, bar) {
+  const over = scrollWidth - clientWidth;
+  return scrollHeight > clientHeight && over > 0 && over <= bar;
+}
+
 /**
  * 사람 이름표 상자(바닥 단위 · 배율 1) — 그리는 모양(SquadPillarStage «Tag»)과 같은 자리.
  * top = 기둥 꼭대기에서 상자 위 끝까지(과부하 20 올림 전), h = 상자 높이.

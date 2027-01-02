@@ -70,7 +70,7 @@ import {
   tagAvoidPillars,
   pillarModel,
   pillarPts,
-  pillarFitZoom, pillarFoldShift, pillarSlack, pillarSlackRefit,
+  pillarFitZoom, pillarFoldShift, pillarSlack, pillarSlackRefit, pillarOverByBar,
   pillarViewBox,
   shadeDark,
   squadPeriod,
@@ -106,6 +106,11 @@ const belowWindow = (el) => Math.max(0, Math.ceil(el.getBoundingClientRect().bot
 const barSize = (el) => {
   const cs = getComputedStyle(el);
   return cs.scrollbarWidth === 'none' ? 0 : Math.max(el.offsetWidth - el.clientWidth, el.offsetHeight - el.clientHeight, parseFloat(cs.getPropertyValue('--scrollbar-room')) || 0);
+};
+// 그림은 무대에 들어가는데 세로 막대가 폭을 가져가 막대 두께 안쪽으로만 넘치면 가로 막대를 내지 않는다 — 옆으로 더 볼 것이 없다(pivit-work PW-4174)
+const fitBarX = (el) => {
+  const next = pillarOverByBar(el, barSize(el)) ? 'hidden' : '';
+  if (el.style.overflowX !== next) el.style.overflowX = next;
 };
 const slackFor = (el, steps, top) => pillarSlack(steps, { w: el.offsetWidth, h: el.offsetHeight }, barSize(el), top, belowWindow(el));
 /** 무대에서 실제로 보이는 아래 끝(화면 좌표) — 무대가 창 아래로 나갔으면 창 끝 */
@@ -849,7 +854,7 @@ export default function SquadPillarStage({
     if (!holdY.current && !held.current) el.scrollTop = home;
     settle();
   };
-  useLayoutEffect(() => { noteBarScroll(); toCenter(); });
+  useLayoutEffect(() => { if (scrollRef.current) fitBarX(scrollRef.current); noteBarScroll(); toCenter(); });
   // 여백을 붙인 뒤 무대 폭이 줄면(머리 줄이 펴져 세로 막대가 생김 · 창이 좁아짐) 다 들어가 있던 그림 아래에 가로 막대가 생긴다 — 여백을 줄인 폭에 맞춘다
   // 배율 · 여백은 그대로인데 그림 폭만 늘어도([2D] · [3D]) 같다. 배율이나 여백이 함께 바뀐 것은 그 조작이 스스로 맞춘 것이라 건드리지 않는다
   const picW = Math.round(VB.w * z);
