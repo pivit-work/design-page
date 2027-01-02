@@ -222,13 +222,19 @@ export default function OkrObjectiveSection({
                 <div className="okr-p-row okr-p-comment" key={rowKey(comment, ci, 'author')}>
                   <div className="okr-p-col-label">
                     <img className="okr-p-comment-avatar" src={comment.avatar} alt={comment.author} draggable={false} />
-                    <span className="okr-p-comment-name">{comment.author}</span>
-                    {/* 쓴 사람의 자리(매니저·동료·본인) — 같은 KR 피드백의 옛 창(OkrKrFeedbackModal)에 그린 배지 그대로.
-                        소비처가 라벨을 못 정하면 role 을 비워 배지를 그리지 않는다 (PW-1719). */}
-                    {comment.role && (
-                      <StatusBadge className={`okr-role-badge is-${comment.roleTone ?? 'gray'}`}>{comment.role}</StatusBadge>
-                    )}
-                    <span className="okr-p-comment-date">{comment.date}</span>
+                    {/* 이름은 한 줄을 혼자 쓰고 역할·날짜는 그 아랫줄 — 담당자 칸(이름 아래 팀)과 같은 쌓기다.
+                        한 줄에 넷을 두면 줄어드는 것이 이름뿐이라 세 글자 이름도 잘렸다 (pivit-work PW-4582). */}
+                    <span className="okr-p-comment-info">
+                      <Tooltip content={comment.author}><span className="okr-p-comment-name">{comment.author}</span></Tooltip>
+                      <span className="okr-p-comment-meta">
+                        {/* 쓴 사람의 자리(매니저·동료·본인) — 같은 KR 피드백의 옛 창(OkrKrFeedbackModal)에 그린 배지 그대로.
+                            소비처가 라벨을 못 정하면 role 을 비워 배지를 그리지 않는다 (PW-1719). */}
+                        {comment.role && (
+                          <StatusBadge className={`okr-role-badge is-${comment.roleTone ?? 'gray'}`}>{comment.role}</StatusBadge>
+                        )}
+                        <span className="okr-p-comment-date">{comment.date}</span>
+                      </span>
+                    </span>
                   </div>
                   <div className="okr-p-col-main">
                     <p className="okr-p-comment-text">{comment.text}</p>
