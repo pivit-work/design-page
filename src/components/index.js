@@ -561,7 +561,8 @@ export { default as EvalCycleManageCanvas } from './eval/EvalCycleManageCanvas.j
 export { default as EvalCycleReportSettings } from './eval/EvalCycleReportSettings.jsx';
 export { default as EvalCycleTeamCalibrationCanvas } from './eval/EvalCycleTeamCalibrationCanvas.jsx';
 export { default as EvalTeamCommitteeCanvas } from './eval/EvalTeamCommitteeCanvas.jsx';
-export { default as EvalCyclePeerTasksCanvas } from './eval/EvalCyclePeerTasksCanvas.jsx';
+export { default as EvalPastCycleBox, EvalPastCycleList } from './eval/EvalPastCycleBox.jsx';
+export { default as EvalCyclePeerTasksCanvas, EvalReviewTaskList } from './eval/EvalCyclePeerTasksCanvas.jsx';
 // [2026-12-09 원본 peer-review.html] 리뷰 작성 머리의 대상 줄 · 오른쪽 «내가 주는 동료 리뷰» 칸
 export { default as EvalReviewTargetRow } from './eval/EvalReviewTargetRow.jsx';
 export { default as EvalPeerGivingList } from './eval/EvalPeerGivingList.jsx';

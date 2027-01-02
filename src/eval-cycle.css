@@ -7329,6 +7329,20 @@ button.evm-ai-source {
   flex-shrink: 0;
 }
 
+/* [pivit-work PW-4245] KR 줄 바로 아래 본인 메모 — 줄 전체 폭을 쓴다 */
+.evr-okr-kr:has(> .evr-okr-kr-memo) { flex-wrap: wrap; }
+.evr-okr-kr-memo {
+  flex-basis: 100%;
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--font-size-text-xs);
+  line-height: 1.5;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
 /* ── G9: 성장 영역 & 개선 ── */
 .evr-growth-grid {
   display: flex;
@@ -19180,6 +19194,27 @@ button.evm-ai-source {
   min-width: 0;
   width: 100%;
   box-sizing: border-box;
+}
+/* [pivit-work PW-4245] 닫힌 셀프 리뷰를 다시 읽는 창 — 숫자는 «본인 평가 60%» 글자, 메모는 그 KR 줄 바로 아래 글자(입력칸 모양 없음) */
+.evm-kr-pct-text {
+  font-size: var(--font-size-text-xs);
+  font-weight: 600;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.evm-kr-memo-text {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--font-size-text-xs);
+  line-height: 1.5;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.evm-root .evm-sheet .evm-2pane .evl-evidence .evm-kr-memo-text {
+  grid-area: memo;
 }
 /* 줄 높이는 예전(PW-2685) 세기 그대로 둔다 — 팝업이 아닌 셀프 리뷰 화면(PDS 아님)은 1.5, PDS 창은 뒤의 시안 줄 높이가 이긴다. */
 .evm-2pane .evl-evidence .evm-kr-idx {

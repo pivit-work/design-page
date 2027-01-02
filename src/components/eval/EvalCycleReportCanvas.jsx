@@ -347,6 +347,10 @@ function OkrReview({ okrReview, L }) {
                     {kr.selfAchievePct !== undefined &&
                       ` · ${L.okrSelfAchieve} ${kr.selfAchievePct != null ? `${kr.selfAchievePct}%` : L.okrSelfAchieveMissing}`}
                   </span>
+                  {/* [pivit-work PW-4245 · member §7.3] 셀프 리뷰에서 적은 메모 — 그 KR 줄 바로 아래. 숫자를 안 적어도 보인다 */}
+                  {kr.selfNote?.trim() && (
+                    <p className="evr-okr-kr-memo" data-testid={`evr-okr-kr-memo-${kr.id}`}>{kr.selfNote}</p>
+                  )}
                 </div>
               ))}
             </div>

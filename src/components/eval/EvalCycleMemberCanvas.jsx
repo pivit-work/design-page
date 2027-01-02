@@ -82,6 +82,8 @@ const DEFAULT_LABELS = {
   // §4.2.1 KR «본인 평가» — OKR 화면의 진척은 읽기 전용으로 옆에 보인다 (pivit-work PW-4072)
   actKrProgress: '진척',
   actKrSelf: '본인 평가',
+  // [pivit-work PW-4245] 다시 읽는 창(viewOnly)에서 숫자를 안 적은 KR — «본인 평가 미입력»
+  actKrSelfMissing: '미입력',
   actKrTitle: 'OKR 달성 현황: KR마다 본인 평가를 입력하세요',
   actKrHint: 'AI 자동 산출은 제공하지 않습니다',
   // sheetLook='pds' 에서 KR 상자 아래 [본인 평가 저장] 줄 왼쪽 안내 — 비면 없다
@@ -744,6 +746,13 @@ export default function EvalCycleMemberCanvas({
    * `{ name, kind }` — 대상 이름 · 리뷰 종류(«동료 리뷰» 등). `ModalShell` `topTitle` 로 넘긴다. 안 주면 종전 모양.
    */
   sheetTitle = null,
+  /**
+   * [pivit-work PW-4245 · member §3.1.1-A «PW-4245» 상자] 닫힌 셀프 리뷰를 «작성할 때와 같은 2단»으로 다시 읽는 창.
+   * 낸 답 · 근거 칸 · 작성 진행은 보이고 입력은 잠긴다. 저장 · 제출 · AI 초안 · 본인 평가 저장 버튼, 완료 화면,
+   * 마감 안내, 지난 등급 이력은 그리지 않는다. 창 머리에는 저장 상태 대신 사이클 이름이 선다.
+   * KR 의 본인 평가는 입력칸이 아니라 글자이고 메모는 그 줄 바로 아래다(§4.2.1).
+   */
+  viewOnly = false,
   /** rail 모양 머리 왼쪽 ← 단추. */
   onBack,
   /**
@@ -825,15 +834,19 @@ export default function EvalCycleMemberCanvas({
     });
   const submitted = status === 'submitted';
   // [PW-1464] 제출했거나 마감이 지났으면 고칠 수 없다(§4.1). 둘 다 입력을 잠그고 제출 바를 감춘다.
-  const readOnly = submitted || closed || Boolean(cancelledNotice);
+  const readOnly = submitted || closed || viewOnly || Boolean(cancelledNotice);
+  // 제출하면 작성용 칸(근거 · 작성 진행)을 접고 완료 화면만 둔다 — 다시 읽는 창(viewOnly)은 둘 다 보인다
+  const showsWriting = !submitted || viewOnly;
   // [PW-1520] 제출하면 스크롤이 폼 맨 아래에 남아 위에 그린 완료 화면이 안 보였다 — 완료 화면이 «새로»
   // 뜰 때만 그 자리로 올린다(처음부터 제출된 리뷰를 열 때는 이미 맨 위다).
   const doneRef = useRef(null);
   // (pivit-work PW-3954) 달성률 확인 창에서 낸 제출을 기다리는 약속 — 그동안 [제출]이 새 제출을 내지 않게
   const confirmSubmitRef = useRef(null);
+  // (pivit-work PW-4245) 그 제출이 끝날 때까지 작성 화면의 [제출하기]도 잠그고 도는 표시를 띄운다
+  const [confirmSending, setConfirmSending] = useState(false);
   // (pivit-work PW-4205) 떠 있는 [본인 평가 저장] — 제출이 이것을 앞지르면 늦게 닿은 옛 값이 제출한 값을 덮는다
   const krSaveRef = useRef(null);
-  const showsDone = submitted && Boolean(doneSteps);
+  const showsDone = submitted && !viewOnly && Boolean(doneSteps);
   const prevShowsDone = useRef(showsDone);
   useEffect(() => {
     if (showsDone && !prevShowsDone.current) {
@@ -973,6 +986,8 @@ export default function EvalCycleMemberCanvas({
   if (!active) {
     return (
       <div className="evc-root">
+        {/* [pivit-work PW-4245] 아직 안 열린 평가의 이름 — 안내만으로는 어느 평가인지 모른다 */}
+        {cycle?.name && <p className="evc-summary" data-testid="evm-not-active-cycle">{cycle.name}</p>}
         <div className="evc-empty" data-testid="evm-not-active">
           <p className="evc-empty-title">{L.notActive}</p>
           <p className="evc-empty-sub">{L.notActiveSub}</p>
@@ -1348,7 +1363,7 @@ export default function EvalCycleMemberCanvas({
             <span>{L.actKrTitle}</span>
           </div>
           {/* 시안 17978:82968 은 머리 오른쪽 안내가 없고, 안내는 아래 [본인 평가 저장] 줄 왼쪽에 선다(labels.actKrNote) */}
-          {!pds && <div className="evm-kr-hint">{L.actKrHint}</div>}
+          {!pds && !viewOnly && <div className="evm-kr-hint">{L.actKrHint}</div>}
         </div>
         <div className="evm-kr-rows">
           {krList.map((kr, idx) => (
@@ -1360,41 +1375,54 @@ export default function EvalCycleMemberCanvas({
                   {L.actKrProgress} {kr.progress}%
                 </span>
               )}
-              <label className="evm-kr-pct">
-                <span className="evm-kr-pct-sign">{L.actKrSelf}</span>
+{viewOnly ? (
+                <>
+                  <span className="evm-kr-pct evm-kr-pct-text" data-testid={`evm-kr-pct-${kr.id}`}>
+                    {L.actKrSelf} {kr.percent != null ? `${kr.percent}%` : L.actKrSelfMissing}
+                  </span>
+                  {kr.note?.trim() && (
+                    <p className="evm-kr-memo-text" data-testid={`evm-kr-memo-${kr.id}`}>{kr.note}</p>
+                  )}
+                </>
+              ) : (
+                <>
+                <label className="evm-kr-pct">
+                  <span className="evm-kr-pct-sign">{L.actKrSelf}</span>
+                  <input
+                    type="number"
+                    aria-label={`KR${idx + 1} ${L.actKrSelf} (%)`}
+                    min={0}
+                    max={100}
+                    className="evm-kr-input"
+                    value={krState[kr.id]?.percent ?? ''}
+                    disabled={readOnly}
+                    onChange={(e) => {
+                      setKrSaved(false);
+                      setKrField(kr.id, { percent: e.target.value });
+                    }}
+                    onBlur={(e) => {
+                      const v = e.target.value === '' ? '' : String(clampPct(e.target.value));
+                      setKrField(kr.id, { percent: v });
+                    }}
+                    data-testid={`evm-kr-pct-${kr.id}`}
+                  />
+                  <span className="evm-kr-pct-sign">%</span>
+                </label>
                 <input
-                  type="number"
-                  aria-label={`KR${idx + 1} ${L.actKrSelf} (%)`}
-                  min={0}
-                  max={100}
-                  className="evm-kr-input"
-                  value={krState[kr.id]?.percent ?? ''}
+                  type="text"
+                  className="evm-kr-memo"
+                  maxLength={200}
+                  placeholder={L.actKrMemoPlaceholder}
+                  value={krState[kr.id]?.note ?? ''}
                   disabled={readOnly}
                   onChange={(e) => {
                     setKrSaved(false);
-                    setKrField(kr.id, { percent: e.target.value });
+                    setKrField(kr.id, { note: e.target.value });
                   }}
-                  onBlur={(e) => {
-                    const v = e.target.value === '' ? '' : String(clampPct(e.target.value));
-                    setKrField(kr.id, { percent: v });
-                  }}
-                  data-testid={`evm-kr-pct-${kr.id}`}
+                  data-testid={`evm-kr-memo-${kr.id}`}
                 />
-                <span className="evm-kr-pct-sign">%</span>
-              </label>
-              <input
-                type="text"
-                className="evm-kr-memo"
-                maxLength={200}
-                placeholder={L.actKrMemoPlaceholder}
-                value={krState[kr.id]?.note ?? ''}
-                disabled={readOnly}
-                onChange={(e) => {
-                  setKrSaved(false);
-                  setKrField(kr.id, { note: e.target.value });
-                }}
-                data-testid={`evm-kr-memo-${kr.id}`}
-              />
+                </>
+              )}
             </div>
           ))}
         </div>
@@ -1407,6 +1435,7 @@ export default function EvalCycleMemberCanvas({
             <span>{fill(L.actKrUnfilledWarn, { count: krUnfilledCount })}</span>
           </div>
         )}
+        {!viewOnly && (
         <div className="evm-kr-actions">
           {pds && L.actKrNote && <span className="evm-kr-note">{L.actKrNote}</span>}
           {krSaved && (
@@ -1426,10 +1455,11 @@ export default function EvalCycleMemberCanvas({
             {L.actKrSave}
           </button>
         </div>
+        )}
       </div>
     ) : null;
   const activityNode =
-    !submitted &&
+    showsWriting &&
     (selfReview ? activitySummary != null : activitySummary || krList.length > 0)
       ? (() => {
         const failed = activityFailed || {};
@@ -1580,7 +1610,7 @@ export default function EvalCycleMemberCanvas({
         </p>
       )}
       {formTopSlot}
-      {progressChips && !submitted && fields.length > 0 && (
+      {progressChips && showsWriting && fields.length > 0 && (
         <ReviewProgress
           fields={fields}
           isUnanswered={isUnanswered}
@@ -1592,7 +1622,7 @@ export default function EvalCycleMemberCanvas({
       )}
 
         {/* [PW-1464] §4.2.0 참고 영역과 작성 영역의 경계 */}
-        {selfReview && !submitted && L.writeDivider && (
+        {selfReview && !submitted && !viewOnly && L.writeDivider && (
           <div className="evc-list">
             <div className="evm-write-divider" data-testid="evm-write-divider">
               <span>{L.writeDivider}</span>
@@ -2009,7 +2039,7 @@ export default function EvalCycleMemberCanvas({
                   )}
                   {showVisibility && <FieldAuthorNote text={f.authorNote} />}
                   {/* [2026-12-09 원본 self-review.html] KR 달성률 상자가 What 구획 첫 문항 아래에 온다 */}
-                  {krPlacement === 'first-item' && !submitted && f.key === sections[0]?.fields[0]?.key && krBlock}
+                  {krPlacement === 'first-item' && showsWriting && f.key === sections[0]?.fields[0]?.key && krBlock}
                 </div>
                 ),
               )}
@@ -2191,6 +2221,7 @@ export default function EvalCycleMemberCanvas({
               )}
               <Button
                 className="evc-btn is-primary"
+                pending={confirmSending}
                 onClick={handleSubmitClick}
                 data-testid="evm-submit"
               >
@@ -2201,7 +2232,7 @@ export default function EvalCycleMemberCanvas({
   ) : null;
 
   // 원본 self-review.html `.sheet__progress` — 제목 오른쪽 «n/m 항목 작성» + 막대 (셈은 아래 제출 줄과 같다)
-  const headProgress = !progressChips && !submitted && countedFields.length > 0 ? (
+  const headProgress = !progressChips && showsWriting && countedFields.length > 0 ? (
     <div className="evm-head-progress" data-testid="evm-head-progress">
       <span>{fill(L.headProgress, { filled: countedFilled, total: countedFields.length })}</span>
       <span className="evm-head-progress-bar" aria-hidden>
@@ -2242,7 +2273,7 @@ export default function EvalCycleMemberCanvas({
       )}
 
       {/* TC-012 지난 사이클 본인 최종 등급 이력 — 읽기전용 참고(제출 후에도 노출). 이력 있을 때만 */}
-      {Array.isArray(evaluationHistory) && evaluationHistory.length > 0 && (
+      {!viewOnly && Array.isArray(evaluationHistory) && evaluationHistory.length > 0 && (
        <div className="evc-list">
         <section className="evm-history evm-history-card" data-testid="evm-history">
           <div className="evm-history-head">
@@ -2300,7 +2331,7 @@ export default function EvalCycleMemberCanvas({
       )}
 
       {/* [PW-1460] spec §10 — 이 기간 스니핏·OKR 이 비었거나 AI 가 일부 항목을 못 채웠다. */}
-      {!submitted && (dataShortage || draftShort) && (
+      {!submitted && !viewOnly && (dataShortage || draftShort) && (
         <div className="evc-list">
           <p className="evx-notice is-warn evm-band" data-testid="evm-data-shortage">
             <AlertIcon size={18} />
@@ -2309,7 +2340,7 @@ export default function EvalCycleMemberCanvas({
         </div>
       )}
 
-      {submitted && !doneSteps && (
+      {submitted && !viewOnly && !doneSteps && (
         <div className="evc-list">
           <p className="evx-notice is-success" data-testid="evm-submitted">
             <CheckCircleIcon size={16} />
@@ -2320,7 +2351,7 @@ export default function EvalCycleMemberCanvas({
 
       {/* [PW-1464] §4.9 · §6.1 셀프 리뷰 제출 완료 화면 — 제출한 답은 아래에 읽기 전용으로 남는다.
           [PW-1520] §6 — 동료·상향 리뷰도 같은 완료 화면(제목·본문은 화면마다 labels 로). */}
-      {submitted && doneSteps && (() => {
+      {showsDone && (() => {
         const next = doneSteps.find((st) => !st.done);
         return (
           <div className="evc-list">
@@ -2415,7 +2446,7 @@ export default function EvalCycleMemberCanvas({
         </div>
       )}
 
-      {closed && !submitted && !cancelledNotice && (
+      {closed && !submitted && !viewOnly && !cancelledNotice && (
         <div className="evc-list">
           <p className="evx-notice is-error evm-band" data-testid="evm-closed" ref={closedRef}>
             <InfoIcon size={18} />
@@ -2450,10 +2481,12 @@ export default function EvalCycleMemberCanvas({
             setKrAsk(false);
             // (pivit-work PW-3954) 제출이 거절되면 알림은 앱이, 빨강은 submitNow 가 이미 그렸다 — 버튼(Button)이 받아 주는
             // [제출]과 달리 이 확인 창은 약속을 받는 곳이 없어, 여기서 받지 않으면 처리 안 된 오류로 남았다.
+            setConfirmSending(true);
             const pending = Promise.resolve(submitNow())
               .catch(() => {})
               .finally(() => {
                 confirmSubmitRef.current = null;
+                setConfirmSending(false);
               });
             confirmSubmitRef.current = pending;
           }}
@@ -2530,7 +2563,7 @@ export default function EvalCycleMemberCanvas({
                           {L.save}
                         </Button>
                       )}
-                      <Button variant="primary" onClick={handleSubmitClick} data-testid="evm-submit">
+                      <Button variant="primary" pending={confirmSending} onClick={handleSubmitClick} data-testid="evm-submit">
                         {L.submit}
                       </Button>
                     </div>
@@ -2556,7 +2589,7 @@ export default function EvalCycleMemberCanvas({
         footer={submitBar}
         // [pivit-work PW-3749 · member §3.1.1-A «팝업 생김»] 머리 한 줄(닫기 X 와 같은 줄)에 저장 상태
         // 모양은 디자이너 «저장됨» 줄(평가 사이클 만들기 큰 창 .evc-wiz-draft-state — 13px · 체크 원 13)을 따른다
-        topStatus={!readOnly && autoSaveText ? (
+        topStatus={viewOnly ? cycle?.name : !readOnly && autoSaveText ? (
           <span data-testid="evm-autosave">{!autoSaving && <CheckCircleIcon size={13} />}{autoSaveText}</span>
         ) : null}
         topTitle={sheetTitle}
