@@ -1357,10 +1357,9 @@ export default function EvalCycleMemberCanvas({
 
   // [PW-1464] §4.2 셀프 리뷰 활동 요약(1:1 · 받은 피드백 · 스니핏 · OKR 과 KR 달성률 입력).
   // [PW-2064] 2단이면 왼쪽 근거 패널에, 아니면 종전처럼 폼 위에 놓인다.
-  // [pivit-work PW-4245] 마감이 지난 셀프 리뷰도 KR 줄은 글자로만 보인다(구성원 정책 §4.2.1 · W5)
-  const krTextOnly = viewOnly || (selfReview && closed && !submitted);
-  const krShown = (kr) => (viewOnly ? kr : krState[kr.id]) ?? {};
-  const hasPct = (v) => v != null && v !== '';
+  // [pivit-work PW-4245] 마감이 지난 셀프 리뷰도 KR 줄은 저장된 값을 글자로만 보인다(구성원 정책 §4.2.1 · W5).
+  // 쓰던 중에 마감돼 저장 못 한 값이 있으면, 저장된 값으로 읽히지 않게 잠긴 칸에 그대로 둔다.
+  const krTextOnly = viewOnly || (selfReview && closed && !submitted && !krChanged);
   const krBlock =
     krList.length > 0 ? (
       <div className="evm-activity-block evm-kr" data-testid="evm-kr">
@@ -1385,10 +1384,10 @@ export default function EvalCycleMemberCanvas({
 {krTextOnly ? (
                 <>
                   <span className="evm-kr-pct evm-kr-pct-text" data-testid={`evm-kr-pct-${kr.id}`}>
-                    {L.actKrSelf} {hasPct(krShown(kr).percent) ? `${krShown(kr).percent}%` : L.actKrSelfMissing}
+                    {L.actKrSelf} {kr.percent != null ? `${kr.percent}%` : L.actKrSelfMissing}
                   </span>
-                  {krShown(kr).note?.trim() && (
-                    <p className="evm-kr-memo-text" data-testid={`evm-kr-memo-${kr.id}`}>{krShown(kr).note}</p>
+                  {kr.note?.trim() && (
+                    <p className="evm-kr-memo-text" data-testid={`evm-kr-memo-${kr.id}`}>{kr.note}</p>
                   )}
                 </>
               ) : (
