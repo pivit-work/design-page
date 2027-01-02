@@ -7381,6 +7381,11 @@ function EmployeesEditPanel({
   useEffect(() => {
     onGoneRef.current = pageOnGone;
   }, [pageOnGone]);
+  const pageEditing = Boolean(page?.editing);
+  const pageEditingRef = useRef(pageEditing);
+  useEffect(() => {
+    pageEditingRef.current = pageEditing;
+  }, [pageEditing]);
   useEffect(() => {
     if ((identityState !== 'loading' && identityState !== 'refreshing') || !memberId || !onLoadHrProfile) {
       return undefined;
@@ -7414,8 +7419,10 @@ function EmployeesEditPanel({
         if (err?.notFound && onGoneRef.current) { onGoneRef.current(); return; }
         /* 먼저 그린 값이 있어도 실패는 알린다 — 정책서 §6 «불러오기 실패 | 문구 + [다시 시도] · [수정]은 숨는다».
            옛 값을 최신처럼 두고 [수정]을 열면 그 값에서 고치게 된다(pivit-work PW-2924 리뷰).
-           전역 오류 화면으로 튕기지 않는다 — 편집 중이던 다른 칸까지 날아간다. */
-        setIdentityState('error');
+           전역 오류 화면으로 튕기지 않는다 — 편집 중이던 다른 칸까지 날아간다.
+           이미 [수정]을 눌러 칸을 고치는 중이면 그린 칸을 둔다 — 바꾼 값을 버리는 것은 [취소]와 [저장하지 않고 이동]뿐이다
+           (admin-spec §3.2-D «저장 안 한 변경» · pivit-work PW-4628). 안 고친 칸은 저장 때 보내지 않는다. */
+        setIdentityState(refreshing && pageEditingRef.current ? 'ready' : 'error');
       });
     return () => { alive = false; };
   }, [identityState, memberId, onLoadHrProfile]);

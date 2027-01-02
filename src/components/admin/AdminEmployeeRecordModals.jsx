@@ -1899,11 +1899,14 @@ export function HrProfileInline({
   /* 1일 소정근로시간 두 칸에 친 글자 — 손대기 전(null)에는 저장된 분에서 만든다(pivit-work PW-3190) */
   const [dwText, setDwText] = useState(null);
 
+  /* 칸을 그려 놓고 고치는 중이면 다시 불러오기가 실패해도 그 칸을 지우지 않는다 (pivit-work PW-4628) */
+  const editingDrawn = useRef(false);
+  useEffect(() => { editingDrawn.current = editable && data !== null; }, [editable, data]);
   useEffect(() => {
     let alive = true;
     Promise.resolve(onLoad(memberId))
       .then((d) => { rememberLoad(onLoad, 'profile', memberId, d); if (alive) { setData(d); } })
-      .catch(() => { if (alive) setError(true); })
+      .catch(() => { if (alive && !editingDrawn.current) setError(true); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [memberId, onLoad]);
@@ -2607,7 +2610,7 @@ function HrTrainingsSection({ memberId, labels, onLoad, onAdd, onUpdate, onDelet
       <div data-testid="hr-trainings">
         {rows === null ? (
           <LoadingState size="inline">{L.loading || '불러오는 중…'}</LoadingState>
-        ) : loadError ? (
+        ) : loadError && !(deferred && list.length > 0) ? (
           <div style={{ fontSize: 12, color: '#DC2626', padding: '4px 0' }} role="alert">{L.hrTrainingsLoadError || '교육 기록을 불러오지 못했습니다.'}</div>
         ) : list.length === 0 ? (
           <p className="adm-hr-empty">{L.hrTrainingsEmpty || '등록된 교육 과정이 없습니다.'}</p>
@@ -2644,7 +2647,7 @@ function HrTrainingsSection({ memberId, labels, onLoad, onAdd, onUpdate, onDelet
             ))}
           </div>
         )}
-        {canEdit && !loadError && (
+        {canEdit && (!loadError || deferred) && (
           <HrAddCard
             title={editingId ? `${L.hrTrainings || '수료한 교육 과정'} ${L.hrRecordEdit || '고치기'}` : (L.hrTrainingAdd || '교육 과정 추가')}
             error={error || null}
