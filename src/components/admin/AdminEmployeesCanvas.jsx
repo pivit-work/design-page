@@ -7888,17 +7888,16 @@ function EmployeesEditPanel({
   const wantDirty = Boolean(page?.editing) && pageDirty;
   if (wantDirty !== reportedDirty) setReportedDirty(wantDirty);
 
-  /** 구성원 칸보다 먼저 보내야 하는 마지막 출근일 몫(`HrProfileInline` 의 `identityFirst`) — 없으면 null (pivit-work PW-4517) */
-  const identityFirstPart = () => {
+  /** 몫마다 따로 나가는 저장([발령] · 소속 · [수정])의 구성원 칸 — 입사일 · 퇴사일을 옮기면 탭 안 칸에서 고친 마지막 출근일도 함께 싣는다.
+      서버는 요청마다 세 날짜의 앞뒤를 보므로, 따로 보내면 맞는 값도 옛 날짜와 견줘 거절된다(pivit-work PW-4517) */
+  const patchWithLastDay = () => {
+    if (!('hireDate' in patch) && !('terminationDate' in patch)) return patch;
     for (const f of Object.values(inlineFlushes.current)) {
-      const first = typeof f.identityFirst === 'function' ? f.identityFirst() : null;
-      if (first) return first;
+      const sent = typeof f.identityPatch === 'function' ? f.identityPatch() : null;
+      if (sent && 'lastWorkingDate' in sent) return { ...patch, lastWorkingDate: sent.lastWorkingDate ?? null };
     }
-    return null;
+    return patch;
   };
-  const uploadsDocument = () => Object.values(inlineFlushes.current)
-    .some((f) => typeof f.requests === 'function' && f.requests().some((r) => r.kind === 'documents' && r.op === 'add'));
-  const flushFailure = (e) => (isNotifiedFailure(e) ? null : panelErrorOf(e) || { message: appFailureText(e, (labels.detail || {}).saveFailed || '저장하지 못했어요. 다시 시도해 주세요.'), fields: [] });
 
   /** 저장이 끝난 자리 — 페이지는 같은 탭 읽기로 돌아가고(§3.2-D «수정»), 창은 닫힌다(종전). */
   /* 이 [수정]에서 서버에 무엇이든 쓰였나 — 쓰였으면 [취소]가 저장 전 값(HR 칸 · 근태 · 성과 · 보관 기록)을 되살리지 않는다(pivit-work PW-2924).
@@ -7930,7 +7929,7 @@ function EmployeesEditPanel({
         await fn();
       } catch (e) {
         // 앱이 이미 알린 실패(이용 정지 등)는 패널 안 글을 겹쳐 쓰지 않는다(PW-2907).
-        setSaveError(flushFailure(e));
+        setSaveError(isNotifiedFailure(e) ? null : panelErrorOf(e) || { message: appFailureText(e, (labels.detail || {}).saveFailed || '저장하지 못했어요. 다시 시도해 주세요.'), fields: [] });
         return;
       }
     }
@@ -8098,7 +8097,7 @@ function EmployeesEditPanel({
     구성원 칸 · 패널 날짜 칸 · 탭 안 HR 칸 · 기록이 따로 나가므로, 보내기 전에 몫마다 무엇을 보낼지 넘긴다 —
     앱이 첫 사유 창에 나머지 몫이 바꿀 칸까지 보이고, 받은 사유로 나머지를 창 없이 보낸다. 끝나면 onPageSaveEnd.
   */
-  function beginPageSave({ batchable = false } = {}) {
+  function beginPageSave({ batchable = false, memberPatch = patch } = {}) {
     if (!page || !hrRecordHandlers?.onPageSaveStart) return null;
     const parts = Object.values(inlineFlushes.current);
     /*
@@ -8109,7 +8108,7 @@ function EmployeesEditPanel({
     const sp = salaryPendingCount > 0 ? salaryPending : null;
     const requests = [
       ...(identityDirty ? [{ type: 'identity', patch: identityPatch }] : []),
-      ...(Object.keys(patch).length > 1 ? [{ type: 'member', patch }] : []),
+      ...(Object.keys(patch).length > 1 ? [{ type: 'member', patch: memberPatch }] : []),
       ...(sp ? [
         ...Object.entries(sp.updates || {}).map(([id, body]) => ({ type: 'salary', op: 'update', id, body })),
         ...(sp.adds || []).map((a) => ({ type: 'salary', op: 'add', body: a.body })),
@@ -8121,7 +8120,7 @@ function EmployeesEditPanel({
       member.id,
       parts.flatMap((f) => (typeof f.lines === 'function' ? f.lines() : [])),
       {
-        member: Object.keys(patch).length > 1 ? patch : null,
+        member: Object.keys(patch).length > 1 ? memberPatch : null,
         identities: [
           identityDirty ? identityPatch : null,
           ...parts.map((f) => (typeof f.identityPatch === 'function' ? f.identityPatch() : null)),
@@ -8133,10 +8132,11 @@ function EmployeesEditPanel({
   }
 
   async function submitCorrection(reason) {
-    const pageSave = beginPageSave();
+    const memberPatch = patchWithLastDay();
+    const pageSave = beginPageSave({ memberPatch });
     pageSaveRef.current = pageSave;
     try {
-      await submitCorrectionInner(reason);
+      await submitCorrectionInner(reason, memberPatch);
     } finally {
       if (pageSaveRef.current === pageSave) endPageSave();
     }
@@ -8153,14 +8153,12 @@ function EmployeesEditPanel({
     }
   }
 
-  async function submitCorrectionInner(reason) {
+  async function submitCorrectionInner(reason, memberPatch) {
     const payload = { correction: { reason }, changes: sentChanges };
     forgetHrProfile(onLoadHrProfile, member?.id);
     /* 소속 · 직책이 거절되면 먼저 보낸 날짜도 되돌린다 — [발령]과 같다. 소속이 저장된 뒤에는 되돌리지 않는다 (pivit-work PW-4209) */
     let datesOnly = false;
-    const first = identityFirstPart();
     try {
-      await first?.send();
       if (identityDirty && onSaveIdentity) {
         await onSaveIdentity(member.id, identityPatch);
         markWritten();
@@ -8174,13 +8172,12 @@ function EmployeesEditPanel({
         setPendingAffil(null);
       }
       if (Object.keys(patch).length > 1) {
-        await onSave([patch], payload);
+        await onSave([memberPatch], payload);
         markWritten();
         datesOnly = false;
       }
     } catch (e) {
       if (datesOnly) await writeDatesBack();
-      await first?.undo();
       throw e;
     }
     await finishSave();
@@ -8263,7 +8260,9 @@ function EmployeesEditPanel({
     /* 묶음(한 트랜잭션)이 아니면 앞 몫만 저장되고 뒤 몫이 실패할 수 있다 — 무엇이든 «쓰인 뒤»에 지워, 그 뒤 [취소]가 저장 전 값을 되살리지 않게 한다.
        확인 창 [취소]·날짜 조건으로 아무것도 안 쓰인 채 막히면 만료로만 두어 [취소]가 [수정] 전 값으로 바로 그린다(기획서·디자이너 리뷰) */
     const wroteOnce = markWritten;
-    const pageSave = beginPageSave({ batchable });
+    const reverting = member.employmentStatus === 'terminated' && draft.employmentStatus !== 'terminated';
+    const memberPatch = batchable || reverting ? patch : patchWithLastDay();
+    const pageSave = beginPageSave({ batchable, memberPatch });
     pageSaveRef.current = pageSave;
     try {
       /* 날짜를 **먼저** 보낸다. 상태 저장이 성공한 뒤 날짜가 실패하면 「수습으로 바뀌었는데
@@ -8293,19 +8292,9 @@ function EmployeesEditPanel({
       let leaveWritten = false;
       /* [발령]의 날짜(계약 종료일 등)도 같다 — 소속 · 직책이 거절되면 날짜만 바뀐 채 남지 않게 되돌린다. 발령이 저장된 뒤에는 되돌리지 않는다 (pivit-work PW-4209) */
       let apptDatesWritten = false;
-      const first = !datesAfterStatus && (!batchable || uploadsDocument()) ? identityFirstPart() : null;
       const undoDatesWrite = async () => {
         if ((leaveWritten || apptDatesWritten) && onSaveIdentity) await writeDatesBack();
-        await first?.undo();
       };
-      if (first) {
-        try {
-          await first.send();
-        } catch (e) {
-          setSaveError(flushFailure(e));
-          return;
-        }
-      }
       if (!datesAfterStatus && identityDirty && onSaveIdentity) {
         try {
           await onSaveIdentity(member.id, identityPatch);
@@ -8313,7 +8302,6 @@ function EmployeesEditPanel({
           leaveWritten = becomingLeave && LEAVE_FIELDS.some((f) => f in identityPatch);
           apptDatesWritten = Boolean(appointmentPayload);
         } catch (e) {
-          await first?.undo();
           // 앱이 이미 알린 실패(이용 정지 등)는 날짜 옆 글을 겹쳐 쓰지 않는다(PW-2907).
           showDateFailure(e);
           return;
@@ -8342,8 +8330,8 @@ function EmployeesEditPanel({
       if (Object.keys(patch).length > 1) {
         try {
           /* 묶음이 없는 저장은 종전과 같은 한 인자 호출이다 — 시트·목록 저장과 같은 계약. */
-          if (sentChanges.length > 0 && appointmentPayload) await onSave([patch], appointmentPayload);
-          else await onSave([patch]);
+          if (sentChanges.length > 0 && appointmentPayload) await onSave([memberPatch], appointmentPayload);
+          else await onSave([memberPatch]);
           wroteOnce();
         } catch (e) {
           /* appointmentSaved = 발령(예약 · 승인 대기)은 저장됐고 연락처 같은 나머지 칸만 거절됐다 */
