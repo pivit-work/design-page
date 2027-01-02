@@ -21039,6 +21039,19 @@ button.evm-ai-source {
   flex-shrink: 0;
   margin-top: var(--spacing-xxs);
 }
+.evc-wiz-upward-missing > .evc-summary-go {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+/* 휴대폰 폭에서는 오른쪽 버튼이 글 아래 줄로 내려간다 */
+@media (max-width: 640px) {
+  .evc-wiz-review .evc-wiz-upward-missing {
+    flex-wrap: wrap;
+  }
+  .evc-wiz-upward-missing > .evc-wiz-small-team-text {
+    flex-basis: calc(100% - 40px);
+  }
+}
 .evc-wiz-small-team-text {
   flex: 1;
   min-width: 0;
