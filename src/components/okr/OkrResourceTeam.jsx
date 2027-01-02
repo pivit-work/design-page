@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Icon from '../shared/Icon.jsx';
 import { RsStatCard, RsStatusBadge, RsStackBar, RsBullets, RsCommentThread } from './OkrResourcePieces.jsx';
 import rowKey from './rowKey.js';
@@ -19,11 +19,19 @@ import { isEnterKey } from '../shared/enterKey.js';
  */
 /** `onOpenProject(projectId)` — 팀원 칩 가운데 원장이 있는 프로젝트를 눌렀을 때 (PW-1865). 없으면 칩은 글자뿐이다. */
 /** `more` — 팀원 카드 목록 끝에 놓는 호스트 자리([더 보기]). 안 주면 지금과 같다. */
+/** `concealed` — 다른 서브탭을 보는 동안 감춘다. 떼지 않아 쓰던 코멘트와 펼침이 남는다 (PW-4624). */
 /** `scopeHelp` — 탭 본문 첫 제목(조직 이름) 오른쪽 «?» 튜토리얼 도움말 버튼 (pivit-work PW-2567). 안 주면 지금과 같다. */
-export default function OkrResourceTeam({ data, icons, baseUrl = '', onComment, onOpenProject, labels: L = OKR_RESOURCE_DEFAULT_LABELS, scopeHelp, more }) {
+export default function OkrResourceTeam({ data, icons, baseUrl = '', onComment, onOpenProject, labels: L = OKR_RESOURCE_DEFAULT_LABELS, scopeHelp, more, concealed = false, unsavedRef }) {
   const T = L.team;
   const [openIds, setOpenIds] = useState({});
   const [drafts, setDrafts] = useState({});
+  // 쓰던 코멘트가 있는지 캔버스가 읽는 ref — 프로젝트 링크가 이동 방식을 가른다(PW-4624).
+  const unsaved = Object.values(drafts).some((text) => text.trim() !== '');
+  useEffect(() => {
+    if (!unsavedRef) return undefined;
+    unsavedRef.current = unsaved;
+    return () => { unsavedRef.current = false; };
+  }, [unsavedRef, unsaved]);
   const [added, setAdded] = useState({});
   const [sending, setSending] = useState({});
   const toggle = (id) => setOpenIds((p) => ({ ...p, [id]: !p[id] }));
@@ -57,7 +65,7 @@ export default function OkrResourceTeam({ data, icons, baseUrl = '', onComment, 
   };
 
   return (
-    <div className="rsx-team">
+    <div className="rsx-team" style={concealed ? { display: 'none' } : undefined}>
       <p className={`rsx-scope-label${scopeHelp ? ' tvh-title-row' : ''}`}>{data.label}{scopeHelp}</p>
       <div className="rsx-stats">
         <RsStatCard label={T.total} value={data.stats.total} tone="brand" />

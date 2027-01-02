@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Icon from '../shared/Icon.jsx';
 import { RsStatCard, RsAiLabel, RsCommentThread, RsStackBar } from './OkrResourcePieces.jsx';
@@ -90,6 +90,10 @@ export default function OkrResourceMyInput({
   saving = false,
   // 스탯 카드 행 바로 아래에 끼울 호스트 자리 — 「내 스쿼드 캐파」 카드(PW-2623 · 리소스 정책 §5-10). 서버를 부르는 카드라 호스트가 그린다.
   afterStats = null,
+  // 다른 서브탭을 보는 동안 감춘다 — 떼면 저장하지 않은 비율·줄과 쓰던 답글이 사라진다(PW-4624).
+  concealed = false,
+  // 감춰 둔 동안에도 저장하지 않은 값 · 쓰던 답글이 있는지 캔버스가 읽는 ref — 프로젝트 링크가 이동 방식을 가른다(PW-4624).
+  unsavedRef,
 }) {
   const M = L.my;
   const [entries, setEntries] = useState(data.entries);
@@ -102,6 +106,12 @@ export default function OkrResourceMyInput({
   const [customError, setCustomError] = useState(null);
   // 답글 입력 줄은 늘 열려 있다(Figma 17486:22282) — 등록하면 답글(들여쓰기)로 스레드에 달린다.
   const [replyText, setReplyText] = useState('');
+  const unsaved = !sameEntries(entries, data.entries) || replyText.trim() !== '';
+  useEffect(() => {
+    if (!unsavedRef) return undefined;
+    unsavedRef.current = unsaved;
+    return () => { unsavedRef.current = false; };
+  }, [unsavedRef, unsaved]);
   const [extraComments, setExtraComments] = useState([]);
   // 서버 목록이 늘면(저장 뒤 재조회) 방금 단 답글이 그 안에 들어 있다 — 화면에만 들던 것을 비운다.
   // 안 비우면 같은 답글이 두 번 보인다. 개수로 보는 것은 앱이 같은 목록을 새 배열로 다시 만들 때
@@ -225,7 +235,7 @@ export default function OkrResourceMyInput({
   const addAllKrs = () => krsLeft.forEach(addKr);
 
   return (
-    <div className="rsx-my">
+    <div className="rsx-my" style={concealed ? { display: 'none' } : undefined}>
       {readOnly && <p className="rsx-add-note" role="note">{M.readOnlyNotice(monthLabel)}</p>}
       <div className="rsx-stats">
         <RsStatCard label={M.total} value={`${data.stats.total}%`} tone="brand" bar={data.stats.total} barScaled />
@@ -282,7 +292,7 @@ export default function OkrResourceMyInput({
                     data-testid={`rsx-entry-open-${entryProjectId(entry)}`}
                     title={M.openProject}
                     onClick={() => onOpenProject(entryProjectId(entry), {
-                      unsaved: !sameEntries(entries, data.entries),
+                      unsaved,
                     })}
                   >{entry.name}</button>
                 ) : onOpenProject && entryProjectId(entry) ? (

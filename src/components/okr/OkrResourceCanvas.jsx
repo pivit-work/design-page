@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import OkrResourceMyInput from './OkrResourceMyInput.jsx';
@@ -50,6 +50,9 @@ import { mergeOkrResourceLabels } from './okrResourceLabels.js';
  * 그때는 문장에 넣을 달 글자를 `data.monthLabel` 로 따로 준다(끝난 달 안내 문장).
  * `data.periodKey` 가 바뀌면 세 뷰를 새로 그린다 — 뷰가 슬라이더 값 등을 자기 상태로 들고 있어,
  * 달을 옮겨도 앞 달 값이 남는다.
+ *
+ * 내 입력과 팀 현황은 다른 서브탭으로 가도 떼지 않고 감춰 둔다 — 저장하지 않은 비율·줄, 쓰던 답글·코멘트가
+ * 탭을 다녀와도 남는다(PW-4624). 팀 현황은 처음 연 뒤부터 둔다.
  */
 const VIEWS = ['my', 'team', 'org'];
 
@@ -72,7 +75,7 @@ export default function OkrResourceCanvas({
   onComment,
   onApplyEstimates,
   onReply,
-  /** 내 입력의 투입 행 프로젝트 이름 · 팀 현황 팀원 칩(PW-1865, 늘 `unsaved: false`)을 눌렀을 때 — `(projectId, { unsaved })`. `OkrResourceMyInput` 참고. */
+  /** 내 입력의 투입 행 프로젝트 이름 · 팀 현황 팀원 칩(PW-1865)을 눌렀을 때 — `(projectId, { unsaved })`. `unsaved` 는 어느 탭에서 눌러도 저장하지 않은 투입 · 쓰던 답글 · 팀원에게 쓰던 코멘트 중 하나라도 있으면 true (PW-4624). */
   onOpenProject,
   placeholder,
   /** `{ team?, org? }` — 그 서브탭 본문 대신 그릴 것(불러오기 실패 안내 등). 탭은 그대로 남는다. */
@@ -108,6 +111,13 @@ export default function OkrResourceCanvas({
   const view = items.some((item) => item.value === wanted) ? wanted : (items[0]?.value ?? 'my');
   const viewHelp = renderTitleHelp ? renderTitleHelp(view) : null;
   const titleHelp = view === 'team' ? null : viewHelp;
+  const [teamSeen, setTeamSeen] = useState(false);
+  const myUnsavedRef = useRef(false);
+  const teamUnsavedRef = useRef(false);
+  const openProject = onOpenProject
+    ? (id) => onOpenProject(id, { unsaved: myUnsavedRef.current || teamUnsavedRef.current })
+    : undefined;
+  if (placeholder == null && view === 'team' && !teamSeen) setTeamSeen(true);
   const [openTeam, setOpenTeam] = useState(null);
   const showTeam = (team) => {
     setOpenTeam(team);
@@ -145,33 +155,41 @@ export default function OkrResourceCanvas({
         <span className="rsx-views-hint">{readOnly || view === 'org' ? L.readOnlyHint : L.inputHint}</span>
       </div>
 
-      {view === 'my' && (
-        <OkrResourceMyInput
-          key={data.periodKey}
-          data={data.my}
-          monthLabel={data.monthLabel ?? data.month}
-          readOnly={readOnly}
-          afterStats={myAfterStats}
+      <OkrResourceMyInput
+        key={`my-${data.periodKey}`}
+        concealed={view !== 'my'}
+        unsavedRef={myUnsavedRef}
+        data={data.my}
+        monthLabel={data.monthLabel ?? data.month}
+        readOnly={readOnly}
+        afterStats={myAfterStats}
+        icons={icons}
+        baseUrl={baseUrl}
+        onSave={onSave}
+        saving={saving}
+        onApplyEstimates={onApplyEstimates}
+        onReply={onReply}
+        onOpenProject={openProject}
+        maxTotal={maxTotal}
+        labels={L}
+      />
+      {data.team && teamSeen && (
+        <OkrResourceTeam
+          key={`team-${data.periodKey}`}
+          concealed={view !== 'team' || viewPlaceholders?.team != null}
+          scopeHelp={view === 'team' ? viewHelp : null}
+          data={data.team}
           icons={icons}
           baseUrl={baseUrl}
-          onSave={onSave}
-          saving={saving}
-          onApplyEstimates={onApplyEstimates}
-          onReply={onReply}
-          onOpenProject={onOpenProject}
-          maxTotal={maxTotal}
+          onComment={onComment}
+          unsavedRef={teamUnsavedRef}
+          onOpenProject={openProject}
           labels={L}
+          more={teamMore}
         />
       )}
-      {view !== 'my' && viewPlaceholders?.[view] != null ? viewPlaceholders[view] : (
-        <>
-          {view === 'team' && (
-            <OkrResourceTeam key={data.periodKey} scopeHelp={view === 'team' ? viewHelp : null} data={data.team} icons={icons} baseUrl={baseUrl} onComment={onComment} onOpenProject={onOpenProject ? (id) => onOpenProject(id, { unsaved: false }) : undefined} labels={L} more={teamMore} />
-          )}
-          {view === 'org' && (
-            <OkrResourceOrg key={data.periodKey} data={data.orgView} icons={icons} baseUrl={baseUrl} onOpenTeam={showTeam} onOpenUnit={onOpenUnit} more={orgMore} labels={L} />
-          )}
-        </>
+      {view !== 'my' && viewPlaceholders?.[view] != null ? viewPlaceholders[view] : view === 'org' && (
+        <OkrResourceOrg key={data.periodKey} data={data.orgView} icons={icons} baseUrl={baseUrl} onOpenTeam={showTeam} onOpenUnit={onOpenUnit} more={orgMore} labels={L} />
       )}
 
       <OkrResourceTeamModal team={openTeam} people={teamPeople} icons={icons} baseUrl={baseUrl} onClose={() => showTeam(null)} labels={L} />
