@@ -150,7 +150,7 @@ export default function EvalCyclePeerTasksCanvas({
       <div className="evc-list">
         {groups ? (
           groups.map((g) => (
-            <div className="evpt-group" key={g.key} data-testid="evpt-group">
+            <div key={g.key} data-testid="evpt-group">
               <h2 className="evs-section-label">{g.name}</h2>
               <EvalReviewTaskList tasks={g.tasks} labels={L} onSelect={onSelect} closed={g.closed} />
             </div>
