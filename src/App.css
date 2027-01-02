@@ -84,6 +84,16 @@
 .menu-item.has-badge::after { content: ''; flex: 0 9999 var(--spacing-xs); min-width: 0; margin-left: calc(var(--spacing-lg) * -1); }
 .menu-item-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu-item-tag.is-badge { display: flex; align-items: center; height: 0; flex-shrink: 0; letter-spacing: -0.04em; }
+/* 글자 · 요금제 잠금 딱지(tagTone 없음 · pivit-work PW-4206 «평가 사이클 목표 패키지+») — 메뉴 이름을 꺾지 않는다. 이름과의 사이는 4,
+   앱의 스크롤 막대(8px)가 보이면 오른쪽 여백(8 → 0, ::after)을 먼저 내주고, 그래도 모자라면 이름을 말줄임한다.
+   이름이 길어 한 줄에 못 들어가는 메뉴는 `tagBelow` — 이름은 한 줄로 다 보이고 딱지는 아랫줄, 왼쪽은 이름 첫 글자 자리(아이콘 16 + 사이 12). */
+.menu-item.has-tag { padding-right: 0; }
+.menu-item.has-tag::after { content: ''; flex: 0 9999 var(--spacing-md); min-width: 0; margin-left: calc(var(--spacing-lg) * -1); }
+.menu-item.has-tag > .menu-item-label { flex: 1 1 auto; }
+.menu-item.has-tag > .menu-item-tag { flex-shrink: 0; margin-left: calc(var(--spacing-md) * -1); }
+.menu-item.has-tag-below { flex-wrap: wrap; row-gap: var(--spacing-xs); }
+.menu-item.has-tag-below > .menu-item-label { flex: 1 1 0; }
+.menu-item.has-tag-below > .menu-item-tag { display: flex; flex: 0 0 calc(100% - var(--spacing-xl) - var(--spacing-lg)); margin-left: calc(var(--spacing-xl) + var(--spacing-lg)); }
 
 /* ── Top Nav ── */
 /* 머리 줄 — 2026-10-25 시안(타임라인 16621:1627 기준, 전 화면 공통): 왼쪽 여백 0 · 위 20 · 오른쪽 32 → 높이 72 */
