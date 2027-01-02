@@ -2608,7 +2608,7 @@ function HrTrainingsSection({ memberId, labels, onLoad, onAdd, onUpdate, onDelet
   return (
     <HrSection title={L.hrTrainings || '수료한 교육 과정'} count={list.length}>
       <div data-testid="hr-trainings">
-        {loadError && <div style={{ fontSize: 12, color: '#DC2626', padding: '4px 0' }} role="alert">{L.hrTrainingsLoadError || '교육 기록을 불러오지 못했습니다.'}</div>}
+        {loadError && <div className="adm-hr-add-error" style={{ padding: 'var(--spacing-xs) 0' }} role="alert">{L.hrTrainingsLoadError || '교육 기록을 불러오지 못했습니다.'}</div>}
         {rows === null ? (
           <LoadingState size="inline">{L.loading || '불러오는 중…'}</LoadingState>
         ) : loadError && !(deferred && list.length > 0) ? null : list.length === 0 ? (
