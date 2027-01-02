@@ -60,6 +60,10 @@
   overflow-x: clip;
 }
 :root[data-pw-att-app] { -webkit-tap-highlight-color: transparent; }
+/* 웹은 index.css 가 페이지 전체를 잠그고 안쪽 칸만 내린다. 휴대폰 앱은 안쪽 칸 없이 페이지가 통째로 내려가므로 잠금을 푼다.
+   이것이 없으면 한 화면보다 긴 홈 · 근태 · 메뉴가 내려가지 않는다. */
+:root[data-pw-att-app] body { width: auto; height: auto; min-height: 100dvh; overflow: visible; }
+:root[data-pw-att-app] #root { height: auto; min-height: 100dvh; overflow: visible; }
 .aapp *, .aapp *::before, .aapp *::after { box-sizing: border-box; }
 .aapp p, .aapp h1, .aapp h2, .aapp dl, .aapp dd, .aapp ul { margin: 0; padding: 0; }
 .aapp ul { list-style: none; }
