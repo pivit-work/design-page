@@ -47,6 +47,8 @@ import StatusBadge from '../shared/StatusBadge.jsx';
  *                                          줄이 서면 셸의 `--evnav-h` 가 그만큼 늘어 캔버스가 아래로 내려간다
  * @param {string}   [props.activeSubItemId] 3행의 활성 탭 id — 없으면 아무 탭도 켜지 않는다
  * @param {Function} [props.onSubSelect]    (subItemId) => void
+ * @param {boolean}  [props.allowReselect]  이미 켜진 도메인·화면을 다시 눌러도 onDomainChange·onSelect 를 부른다. 기본은 부르지 않는다.
+ *                                          켜진 메뉴 아래에 그 메뉴의 평소 화면이 아닌 것(취소된 평가 안내)이 떠 있을 때 켠다(pivit-work PW-3995)
  * @param {React.ReactNode} [props.domainsHelp] 1행 마지막 탭 바로 뒤 «?» 도움말 — 페이지 제목이 없는 화면의
  *                                          튜토리얼 버튼(앱이 그려 넘긴다 · pivit-work PW-2430). 간격은 탭 사이(20) +
  *                                          «?» 자체 여백 6. 없으면 지금 그대로
@@ -62,6 +64,7 @@ export default function EvalShellNav({
   subItems = [],
   activeSubItemId,
   onSubSelect,
+  allowReselect = false,
   domainsHelp = null,
   who = null,
 }) {
@@ -119,7 +122,7 @@ export default function EvalShellNav({
               aria-selected={on}
               aria-current={on ? 'true' : undefined}
               className={on ? 'tab-active' : 'tab-inactive'}
-              onClick={() => !on && onDomainChange?.(d.id)}
+              onClick={() => (allowReselect || !on) && onDomainChange?.(d.id)}
               data-testid={`evnav-domain-${d.id}`}
             >
               {d.label}
@@ -166,7 +169,7 @@ export default function EvalShellNav({
                   <SegmentedControl
                     items={g.items}
                     value={activeItemId}
-                    onChange={(id) => id !== activeItemId && onSelect?.(id)}
+                    onChange={(id) => (allowReselect || id !== activeItemId) && onSelect?.(id)}
                     ariaLabel={g.label}
                   />
                 </Fragment>
