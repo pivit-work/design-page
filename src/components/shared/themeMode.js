@@ -39,9 +39,23 @@ export function applyThemeMode(mode) {
   else document.documentElement.removeAttribute('data-theme');
 }
 
+/** 이 브라우저에서 모드를 고른 적이 있나 — `readThemeMode` 는 없을 때도 «라이트» 를 돌려줘 이것으로 가른다 (pivit-work PW-4327) */
+export function hasStoredThemeMode() {
+  try {
+    return THEME_MODES.includes(localStorage.getItem(KEY));
+  } catch {
+    return false;
+  }
+}
+
+/** 저장만 하고 칠하지 않는다 — 지금 화면의 밝기는 그대로 두고 다음에 열리는 화면부터 따르게 할 때 (pivit-work PW-4327) */
+export function rememberThemeMode(mode) {
+  try { localStorage.setItem(KEY, normalize(mode)); } catch { /* 저장을 못 하는 브라우저는 처음 값으로 남는다 */ }
+}
+
 export function setThemeMode(mode) {
   const next = normalize(mode);
-  try { localStorage.setItem(KEY, next); } catch { /* 저장 못 해도 이번 화면에는 적용한다 */ }
+  rememberThemeMode(next);
   applyThemeMode(next);
   if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(EVENT, { detail: next }));
 }

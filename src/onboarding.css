@@ -344,6 +344,8 @@
 .onb-notice-error .onb-notice-title { color: var(--onb-error); }
 .onb-notice-warning { background: var(--onb-warn-bg); border-color: var(--onb-warn-border); color: var(--onb-warn); }
 .onb-notice-warning .onb-notice-title { color: var(--onb-warn); }
+/* 어두운 바탕(#4e1d09)에서 기본 주황은 4.0:1 이라 글이 안 읽힌다 — 어두운 화면만 밝은 주황(7.6:1) (pivit-work PW-4327) */
+[data-theme="dark"] .onb-notice-warning { --onb-warn: var(--utility-warning-600); }
 .onb-notice-success { background: var(--onb-success-bg); border-color: var(--onb-success-border); color: var(--onb-text); }
 .onb-notice-neutral { background: var(--onb-surface); border-color: var(--onb-border); color: var(--onb-sub); font-size: 12px; }
 .onb-notice-subtle { background: var(--onb-bg); border-color: var(--onb-border); color: var(--onb-sub); font-size: 13px; }
