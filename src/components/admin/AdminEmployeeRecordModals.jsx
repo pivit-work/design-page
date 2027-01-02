@@ -694,6 +694,20 @@ function lastWorkingDateAfterTermination(lastWorkingDate, row) {
 }
 
 /**
+ * 마지막 출근일이 입사일보다 앞선가 — 같은 날은 된다 (pivit-work PW-4517). 서버 `lastWorkingDateProblem` 과 같은 판정이다.
+ * 이번에 두 날짜 중 하나를 바꿨을 때만 본다 — 이미 어긋나게 저장된 사람의 다른 칸 저장을 막지 않는다.
+ * 재직자에게 남은 앞 재직의 마지막 출근일은 입사일을 바로잡을 때 견주지 않는다.
+ */
+function lastWorkingDateBeforeHire(next, saved, row) {
+  const ymd = (v) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v) ? v.slice(0, 10) : '');
+  const [last, hire, lastWas, hireWas] = [next.lastWorkingDate, next.hireDate, saved.lastWorkingDate, saved.hireDate].map(ymd);
+  if (!last || !hire || last >= hire) return false;
+  if (last !== lastWas) return true;
+  if (hire === hireWas) return false;
+  return row?.employmentStatus === 'terminated' || !hireWas || lastWas >= hireWas;
+}
+
+/**
  * 재입사자의 최초 입사일은 입사일보다 앞이어야 한다 (admin-spec §3.2.2) — 같은 날도 안 된다.
  * 서버 `rehireDateProblem` 과 같은 판정이다. 날짜가 하나라도 비면 판정하지 않는다(아직 다 안 넣었다).
  * 입사일은 이 창이 아니라 구성원 창에서 고치므로 그 창이 넘긴 행의 값과 견준다.
@@ -1335,6 +1349,11 @@ export function HrProfileModal({
   /* 마지막 출근일은 퇴사일보다 늦을 수 없다 (§3.2.1 ④ · PW-943 후속 · David 확정) — 같은 날은 된다.
      퇴사일은 이 창이 아니라 구성원 창에서 고친다. 그래서 그 창이 넘긴 행의 값과 견준다. */
   const lastDayAfterResign = lastWorkingDateAfterTermination(idDraft.lastWorkingDate, row);
+  const lastDayBeforeHire = lastWorkingDateBeforeHire(
+    { lastWorkingDate: idDraft.lastWorkingDate, hireDate: row?.hireDate },
+    { lastWorkingDate: identity.lastWorkingDate, hireDate: row?.hireDate },
+    row,
+  );
   const rehireDateBad = rehireFirstHireNotBefore(idDraft.isRehire, idDraft.firstHireDate, row?.hireDate);
   // 서버(`moneyDigits`)와 같은 판정 — 공백·₩·끝 «원»은 걷고 정수·세 자리 쉼표만 받는다.
   const targetBonusText = String(idDraft.targetBonus ?? '').replace(/[\s₩]|원$/g, '');
@@ -1348,7 +1367,7 @@ export function HrProfileModal({
       (k) => (identityDraft[k] ?? '') !== (identityBase[k] ?? ''),
     );
   const submitIdentity = () => {
-    if (lastDayAfterResign || rehireDateBad || targetBonusBad || mealAllowanceBad) return;
+    if (lastDayAfterResign || lastDayBeforeHire || rehireDateBad || targetBonusBad || mealAllowanceBad) return;
     setIdentityState('saving');
     /* [보기]로 연 번호를 그대로 두었으면 보내지 않는다 — 계좌는 손대지 않은 것이다. */
     const unrevealed =
@@ -1520,10 +1539,11 @@ export function HrProfileModal({
                     <HrEditPair k={L.hrEmploymentTypeStartDate || '현 고용형태 시작일'} date value={idDraft.employmentTypeStartDate} onChange={setIdField('employmentTypeStartDate')} />
                   ))}
                   <HrEditPair k={L.hrLastWorkingDate || '마지막 출근일'} date value={idDraft.lastWorkingDate} onChange={setIdField('lastWorkingDate')} />
+                  {!lastDayAfterResign && lastDayBeforeHire && (
+                    <HrEditPairError><span data-testid="hr-last-working-date-error">{L.hrLastWorkingDateBeforeHire || '마지막 출근일은 입사일보다 앞설 수 없습니다'}</span></HrEditPairError>
+                  )}
                   {lastDayAfterResign && (
-                    <span style={{ display: 'block', fontSize: 11, color: '#DC2626', paddingLeft: 96 }} role="alert" data-testid="hr-last-working-date-error">
-                      {L.hrLastWorkingDateAfterResign || '마지막 출근일은 퇴사일보다 늦을 수 없습니다. 날짜를 고쳐야 저장할 수 있습니다.'}
-                    </span>
+                    <HrEditPairError><span data-testid="hr-last-working-date-error">{L.hrLastWorkingDateAfterResign || '마지막 출근일은 퇴사일보다 늦을 수 없습니다. 날짜를 고쳐야 저장할 수 있습니다.'}</span></HrEditPairError>
                   )}
                   <HrEditPair
                     k={L.hrIsRehire || '재입사 여부'}
@@ -1558,7 +1578,7 @@ export function HrProfileModal({
                     <button
                       type="button"
                       onClick={submitIdentity}
-                      disabled={!identityDirty || identityState === 'saving' || lastDayAfterResign || rehireDateBad || targetBonusBad || mealAllowanceBad}
+                      disabled={!identityDirty || identityState === 'saving' || lastDayAfterResign || lastDayBeforeHire || rehireDateBad || targetBonusBad || mealAllowanceBad}
                       data-testid="hr-identity-save"
                       className="admin-emp-btn is-primary"
                     >
@@ -1817,6 +1837,10 @@ export function HrProfileInline({
   /* 서버에 한 건이라도 쓰일 때마다 — 상세 페이지가 [취소] 때 저장 전 값을 되살리지 않게(pivit-work PW-2924) */
   onWrote,
   row, labels, onLoad, onSaveIdentity, today,
+  /* 저장된 입사일 — `row` 는 고치는 중인 값이라, 입사일을 이번에 바꿨는지 가른다(pivit-work PW-4517) */
+  savedHireDate,
+  /* 저장된 퇴사일 — 같은 까닭(admin-spec §3.2.1 ④) */
+  savedTerminationDate,
   onLoadTrainings, onAddTraining, onUpdateTraining, onDeleteTraining,
   onLoadBenefits, onSaveBenefits, confirmDelete,
   onRevealNationalId, nationalIdEnabled = true, onRevealBankAccount,
@@ -1828,6 +1852,10 @@ export function HrProfileInline({
   archivedPurged = false,
   renderNames, namesTail, phone,
   dailyWork, onInvalidChange,
+  /* 마지막 출근일은 그대로 두고 입사일 · 퇴사일만 바꿔 어긋났을 때 그 칸의 이름(아니면 null) — 두 칸은 상세 페이지가 그린다(pivit-work PW-4517) */
+  onLastDayClash,
+  /* 서버가 마지막 출근일 칸을 짚어 거절한 사유 · 그 칸을 다시 고치면 `onLastWorkingDateEdit`(pivit-work PW-4517) */
+  lastWorkingDateError, onLastWorkingDateEdit,
   /* 저장 값 → 화면 글자 표(`HrProfileModal` 과 같은 꼴) — 읽기 줄의 보이는 글자에만(pivit-work PW-3926). 안 주면 저장 값 그대로 */
   valueLabels,
 }) {
@@ -1904,10 +1932,35 @@ export function HrProfileInline({
   const identityBase = { ...flat, bankAccount: bankRevealed ?? '' };
   const identityPatch = editable && identityDraft ? identityPatchOf(idDraft, identityBase, partKeys, bankRevealed) : null;
   /* 퇴사한 사람의 퇴사일을 앞당기면 손대지 않은 마지막 출근일은 서버가 함께 당긴다 — «날짜를 고쳐야 저장할 수 있습니다»는 사실이 아니다 (pivit-work PW-2576 · PW-4209) */
-  const lastDayFollows = row?.employmentStatus === 'terminated' && Boolean(row?.terminationDateError)
-    && (idDraft.lastWorkingDate ?? '') === (flat.lastWorkingDate ?? '');
+  const lastDayUntouched = (idDraft.lastWorkingDate ?? '') === (flat.lastWorkingDate ?? '');
+  const dayOf = (v) => String(v ?? '').slice(0, 10);
+  const endChanged = savedTerminationDate !== undefined && dayOf(row?.terminationDate) !== dayOf(savedTerminationDate);
+  /* 재직자도(퇴사 예약 중이어도) 저장된 두 날이 같으면 서버가 마지막 출근일을 새 퇴사일로 옮긴다(서버 `followingLastWorkingDate` · PW-4517) */
+  const lastDayFollows = lastDayUntouched && (
+    (row?.employmentStatus === 'terminated' && Boolean(row?.terminationDateError))
+    || (endChanged && Boolean(dayOf(savedTerminationDate)) && dayOf(flat.lastWorkingDate) === dayOf(savedTerminationDate)));
   const lastDayAfterResign = part === 'work' && !lastDayFollows
     && lastWorkingDateAfterTermination(idDraft.lastWorkingDate, row);
+  const lastDayBeforeHire = part === 'work' && editable && lastWorkingDateBeforeHire(
+    { lastWorkingDate: idDraft.lastWorkingDate, hireDate: row?.hireDate },
+    { lastWorkingDate: flat.lastWorkingDate, hireDate: savedHireDate === undefined ? row?.hireDate : savedHireDate },
+    row,
+  );
+  const lastDayBeforeHireText = L.hrLastWorkingDateBeforeHire || '마지막 출근일은 입사일보다 앞설 수 없습니다';
+  /* 두 칸은 한 화면에 안 들어올 만큼 떨어져 있다 — 입사일 · 퇴사일만 고친 사람에게는 고친 칸 아래에도 보인다 */
+  const lastDayClash = !lastDayUntouched ? null : lastDayAfterResign && endChanged ? 'terminationDate' : lastDayBeforeHire ? 'hireDate' : null;
+  const clashRef = useRef(onLastDayClash);
+  useEffect(() => { clashRef.current = onLastDayClash; });
+  useEffect(() => { clashRef.current?.(lastDayClash); }, [lastDayClash]);
+  useEffect(() => () => clashRef.current?.(null), []);
+  const lastDayEditRef = useRef(onLastWorkingDateEdit);
+  useEffect(() => { lastDayEditRef.current = onLastWorkingDateEdit; });
+  const seenLastDayRef = useRef(idDraft.lastWorkingDate);
+  useEffect(() => {
+    if (seenLastDayRef.current === idDraft.lastWorkingDate) return;
+    seenLastDayRef.current = idDraft.lastWorkingDate;
+    lastDayEditRef.current?.();
+  }, [idDraft.lastWorkingDate]);
   const rehireDateBad = part === 'work' && rehireFirstHireNotBefore(idDraft.isRehire, idDraft.firstHireDate, row?.hireDate);
   const targetBonusText = String(idDraft.targetBonus ?? '').replace(/[\s₩]|원$/g, '');
   const targetBonusBad = part === 'comp' && editable && targetBonusText !== '' && !isMoneyCellText(targetBonusText);
@@ -1925,8 +1978,8 @@ export function HrProfileInline({
   /* 부르는 쪽 손잡이는 렌더마다 새 함수라 ref 로 들고, 값이 바뀔 때만 알린다 — 떨어질 때 잠금을 푼다 */
   const invalidRef = useRef(onInvalidChange);
   useEffect(() => { invalidRef.current = onInvalidChange; });
-  /* 마지막 출근일이 퇴사일보다 늦으면 [저장]도 잠근다(admin-spec §3.2.1 ④ · pivit-work PW-4209). 이미 거꾸로 저장된 사람의 다른 칸은 막지 않게 신원 칸을 고쳤을 때만 — 아래 `flush` 와 같은 조건 */
-  const saveLocked = dailyWorkBad || (Boolean(identityPatch) && lastDayAfterResign);
+  /* 마지막 출근일이 퇴사일보다 늦으면 [저장]도 잠근다(admin-spec §3.2.1 ④ · pivit-work PW-4209). 이미 거꾸로 저장된 사람의 다른 칸은 막지 않게 신원 칸이나 퇴사일을 고쳤을 때만 — 아래 `flush` 와 같은 조건 */
+  const saveLocked = dailyWorkBad || lastDayBeforeHire || ((Boolean(identityPatch) || endChanged) && lastDayAfterResign);
   useEffect(() => { invalidRef.current?.(saveLocked); }, [saveLocked]);
   useEffect(() => () => invalidRef.current?.(false), []);
 
@@ -1937,7 +1990,7 @@ export function HrProfileInline({
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
 
   const flush = async () => {
-    if (dailyWorkBad || (identityPatch && (lastDayAfterResign || rehireDateBad || targetBonusBad || mealAllowanceBad))) {
+    if (dailyWorkBad || lastDayBeforeHire || (endChanged && lastDayAfterResign) || (identityPatch && (lastDayAfterResign || rehireDateBad || targetBonusBad || mealAllowanceBad))) {
       throw new Error(L.hrInlineInvalid || '고쳐야 할 칸이 있어 저장하지 못했습니다.');
     }
     if (benefits?.invalid) throw new Error(L.hrPensionContributionInvalid || '금액은 소수점·단위 없는 정수로 적어 주세요.');
@@ -2305,6 +2358,9 @@ export function HrProfileInline({
         )}
         {kept(L.hrEmploymentTypeStartDate || '현 고용형태 시작일', field('employmentTypeStartDate', L.hrEmploymentTypeStartDate || '현 고용형태 시작일', { edit: { date: true } }))}
         {field('lastWorkingDate', L.hrLastWorkingDate || '마지막 출근일', { edit: { date: true } })}
+        {!lastDayAfterResign && (lastDayBeforeHire || (editable && lastWorkingDateError)) && (
+          <HrEditPairError><span data-testid="hr-last-working-date-error">{lastDayBeforeHire ? lastDayBeforeHireText : lastWorkingDateError}</span></HrEditPairError>
+        )}
         {lastDayAfterResign && (
           <HrEditPairError><span data-testid="hr-last-working-date-error">{L.hrLastWorkingDateAfterResign || '마지막 출근일은 퇴사일보다 늦을 수 없습니다. 날짜를 고쳐야 저장할 수 있습니다.'}</span></HrEditPairError>
         )}

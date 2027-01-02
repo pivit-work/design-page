@@ -7196,10 +7196,11 @@ function EmployeesEditPanel({
   useEffect(() => {
     if (!(saveError || dateError) || !panelRef.current) return;
     const target = panelRef.current.querySelector(
-      '[data-testid^="employees-panel-error-"], [data-testid="employees-panel-save-error"], [data-testid^="employees-panel-date-"][data-testid$="-error"]',
+      '[data-testid^="employees-panel-error-"], [data-testid="employees-panel-save-error"], [data-testid^="employees-panel-date-"][data-testid$="-error"], [data-testid="hr-last-working-date-error"]',
     );
     target?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
   }, [saveError, dateError]);
+  const clearLastDayError = useCallback(() => setSaveError((prev) => (prev && prev.fields.includes('lastWorkingDate') ? null : prev)), []);
   /**
    * 패널 안의 탭 — `info`(편집) / `history`(조회). 편집 흐름과 조회 흐름을 섞지 않는다.
    * 이 패널은 이미 섹션이 열 개가 넘어서, 이력을 또 하나의 섹션으로 붙이면 편집 흐름
@@ -7481,6 +7482,8 @@ function EmployeesEditPanel({
   const inlineDirtyOf = useCallback((part) => (v) => setInlineDirtyParts((p) => (Boolean(p[part]) === Boolean(v) ? p : { ...p, [part]: Boolean(v) })), []);
   /* 탭 안 HR 칸에 고쳐야 저장할 수 있는 값이 있나 — 1일 소정근로시간 범위 밖이면 [저장] · [수정]을 잠근다(pivit-work PW-3190) */
   const [inlineInvalidParts, setInlineInvalidParts] = useState({});
+  /* 입사일 · 퇴사일만 바꿔 저장된 마지막 출근일과 어긋난 칸 — 마지막 출근일을 아는 탭 안 HR 칸이 알려 준다(pivit-work PW-4517) */
+  const [lastDayClash, setLastDayClash] = useState(null);
   const inlineInvalidOf = useCallback((part) => (v) => setInlineInvalidParts((p) => (Boolean(p[part]) === Boolean(v) ? p : { ...p, [part]: Boolean(v) })), []);
   /* 보상 이력 창에서 수정 중 더하고 고치고 지운 줄 — 페이지 [저장] 때 보낸다(§3.2-D «보상 탭» · 정책서 §5) */
   const [salaryPending, setSalaryPending] = useState(null);
@@ -7603,6 +7606,9 @@ function EmployeesEditPanel({
   );
   /* 퇴사일 칸은 위 칸 목록 밖(재직 상태 묶음)에 늘 선다 — 서버가 이 칸을 짚은 거절(입사일보다 앞 · pivit-work PW-3311)도 칸 아래에 붙는다 */
   if (inTab('work')) shownFieldKeys.add('terminationDate');
+  /* 마지막 출근일은 탭 안 HR 칸에 선다 — 서버 거절도 그 칸 아래에 붙는다(pivit-work PW-4517) */
+  const lastDayShown = Boolean(page?.editing) && page.tab === 'work' && canEdit && Boolean(onLoadHrProfile);
+  if (lastDayShown) shownFieldKeys.add('lastWorkingDate');
 
   const optionsFor = (f) => {
     if (f.key === 'referrerId') return referrerChoices();
@@ -7743,11 +7749,12 @@ function EmployeesEditPanel({
   );
   const offboardingScheduled = Boolean(member.offboardingScheduled);
   /* 퇴직 처리가 끝난 구성원의 퇴사일을 앞당기면 마지막 출근일은 서버가 함께 옮긴다 — 패널에 없는 칸 때문에 막지 않는다 (pivit-work PW-2576) */
+  /* 마지막 출근일 칸이 함께 선 탭에서는 그 칸의 «지금 값»과 견준 결과(`lastDayClash`)를 쓴다 — 저장된 값과 견주면 둘을 함께 옮기는 저장이 잠긴다 (pivit-work PW-4517) */
   const terminationProblem = terminationDateProblem(
     draft,
-    member.terminationDateError ? null : member.lastWorkingDate,
+    member.terminationDateError || lastDayShown ? null : member.lastWorkingDate,
     offboardingScheduled,
-  );
+  ) ?? (lastDayShown && lastDayClash === 'terminationDate' ? 'beforeLastDay' : null);
   /* 퇴직 처리가 끝난 구성원의 퇴사일 범위 — 규칙은 소비자가 갖는다(pivit-work PW-2576 · 퇴사 정책 §5-L ① · E100). 문구를 돌려주면 칸 오류 + [저장] 비활성 */
   const terminationRuleError = draft.employmentStatus === 'terminated'
     ? member.terminationDateError?.(draft.terminationDate) ?? null
@@ -8703,7 +8710,7 @@ function EmployeesEditPanel({
           label={labels.panel[f.labelKey]}
           /* 서버가 이 칸을 짚어 거절한 사유 (PW-727) — 칸 바로 아래에 뜨고 칸과 이어진다
              (PW-1012). 스크롤은 위 효과가 이 testid 로 찾아간다. */
-          error={fieldIssues?.[f.key] || (saveError && saveError.fields.includes(f.key) ? saveError.message : null)}
+          error={fieldIssues?.[f.key] || (f.key === 'hireDate' && lastDayShown && lastDayClash === 'hireDate' ? labels.records?.hrLastWorkingDateBeforeHire || '마지막 출근일은 입사일보다 앞설 수 없습니다' : null) || (saveError && saveError.fields.includes(f.key) ? saveError.message : null)}
           errorTestId={`employees-panel-error-${f.key}`}
         >
           {axisLevel === 'family' && unregisteredPair && (
@@ -9690,6 +9697,7 @@ function EmployeesEditPanel({
             <HrProfileInline
               key={`${member.id}-${page.tab}-${page.editKey || 0}`}
               part={page.tab}
+              savedHireDate={member.hireDate ?? null}
               onWrote={() => { wroteRef.current = true; }}
               row={draft}
               labels={hrLabels}
@@ -9703,6 +9711,10 @@ function EmployeesEditPanel({
               onDirtyChange={inlineDirtyOf(page.tab)}
               dailyWork={labels.panel.dailyWork}
               onInvalidChange={inlineInvalidOf(page.tab)}
+              savedTerminationDate={member.terminationDate ?? null}
+              onLastDayClash={setLastDayClash}
+              lastWorkingDateError={saveError?.fields.includes('lastWorkingDate') ? saveError.message : null}
+              onLastWorkingDateEdit={clearLastDayError}
               onSaveIdentity={canEdit ? onSaveIdentity : undefined}
               renderNames={inlineNames ? ({ lastName, nicknameEn }) => renderGroup(PAGE_FIELD_GROUPS[0], {
                 nickname: lastName.onChange ? (

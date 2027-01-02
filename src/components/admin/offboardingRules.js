@@ -74,6 +74,7 @@ export const ADMIN_OFFBOARDING_DEFAULT_LABELS = {
   lastDay: '마지막 출근일',
   lastDayHint: '남은 휴가를 쓰면 퇴사일보다 앞설 수 있습니다',
   lastDayAfterResignation: '퇴사일보다 늦을 수 없습니다',
+  lastDayBeforeHire: '마지막 출근일은 입사일보다 앞설 수 없습니다',
   states: {
     fixed: '정해짐',
     choice: '선택 가능',
@@ -177,6 +178,11 @@ export function resignationBeforeHire(resignationDate, hireDate) {
   return resignationDate < String(hireDate).slice(0, 10);
 }
 
+/** 마지막 출근일이 입사일보다 앞선가 — 같은 날은 되고, 어느 쪽이든 비면 견주지 않는다 (pivit-work PW-4517) */
+export function lastDayBeforeHire(lastDay, hireDate) {
+  return resignationBeforeHire(lastDay, hireDate);
+}
+
 /**
  * 저장하면 그날 밤 파기될 퇴사일인가 — 보존 기간(3년)이 이미 끝났거나 내일 끝나면 막는다 (pivit-work PW-4209).
  * 파기는 밤 00:05 에 «내일» 날짜로 돌아서, 오늘이 아니라 내일에서 3년을 뺀 날까지 막는다. 서버(resignationDateTooOld)와 같은 계산이다.
@@ -193,7 +199,7 @@ export function resignationTooOld(resignationDate, today) {
 /**
  * 실행 버튼 활성 조건 — 정책 §5-A 의 단일 정의.
  *
- *   이름 정확 일치(앞뒤 공백 무시 · E4) && 퇴사일 있음(E12) && 퇴사일 ≥ 입사일(입사일 있을 때 · PW-3320) && 그날 밤 파기될 퇴사일이 아님(PW-4209) && 마지막 출근일 ≤ 퇴사일(E13 · 같은 날 허용)
+ *   이름 정확 일치(앞뒤 공백 무시 · E4) && 퇴사일 있음(E12) && 퇴사일 ≥ 입사일(입사일 있을 때 · PW-3320) && 그날 밤 파기될 퇴사일이 아님(PW-4209) && 마지막 출근일 ≤ 퇴사일(E13 · 같은 날 허용) && 마지막 출근일 ≥ 입사일(PW-4517 · 같은 날 허용)
  *   && 기본값을 덮어쓴 항목마다 사유가 비어 있지 않다(§4-A · 공백만이면 미입력)
  *
  * 「재확인 대기」 영역은 실행을 막지 않는다 — 막으면 퇴사 처리 자체가 불가능해진다.
@@ -206,6 +212,7 @@ export function offboardingCanRun({
   if (resignationBeforeHire(resignationDate, hireDate)) return false;
   if (resignationTooOld(resignationDate, today)) return false;
   if (lastDay && lastDay > resignationDate) return false;
+  if (lastDayBeforeHire(lastDay, hireDate)) return false;
   const p = picks || {};
   const d = defaults || {};
   const r = reasons || {};

@@ -19,6 +19,7 @@ import {
   OFFBOARDING_CHOICE_AREAS as CHOICE_AREAS,
   OFFBOARDING_TYPE_IDS,
   offboardingCanRun,
+  lastDayBeforeHire,
   resignationBeforeHire,
   resignationTooOld,
 } from './offboardingRules.js';
@@ -793,7 +794,13 @@ export default function AdminOffboardingCanvas({
           <FormField
             className="dp-field admin-offb-field"
             label={labels.lastDay}
-            error={lastDayAfter ? labels.lastDayAfterResignation : undefined}
+            error={
+              lastDayAfter
+                ? labels.lastDayAfterResignation
+                : !beforeHire && lastDayBeforeHire(lastDay, member.hireDate)
+                  ? labels.lastDayBeforeHire
+                  : undefined
+            }
             hint={labels.lastDayHint}
           >
             <span className="admin-offb-date">
