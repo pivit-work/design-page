@@ -1936,12 +1936,13 @@ export function HrProfileInline({
   const dayOf = (v) => String(v ?? '').slice(0, 10);
   const endChanged = savedTerminationDate !== undefined && dayOf(row?.terminationDate) !== dayOf(savedTerminationDate);
   /* 재직자도(퇴사 예약 중이어도) 저장된 두 날이 같으면 서버가 마지막 출근일을 새 퇴사일로 옮긴다(서버 `followingLastWorkingDate` · PW-4517) */
-  const lastDayFollows = lastDayUntouched && (
-    (row?.employmentStatus === 'terminated' && Boolean(row?.terminationDateError))
-    || (endChanged && Boolean(dayOf(savedTerminationDate)) && dayOf(flat.lastWorkingDate) === dayOf(savedTerminationDate)));
+  const lastDayMovesToEnd = lastDayUntouched && endChanged && Boolean(dayOf(row?.terminationDate))
+    && !(row?.employmentStatus === 'terminated' && row?.terminationDateError)
+    && dayOf(flat.lastWorkingDate) === dayOf(savedTerminationDate);
+  const lastDayFollows = lastDayMovesToEnd || (lastDayUntouched && row?.employmentStatus === 'terminated' && Boolean(row?.terminationDateError));
   const lastDayAfterResign = part === 'work' && !lastDayFollows
     && lastWorkingDateAfterTermination(idDraft.lastWorkingDate, row);
-  const lastDayBeforeHire = part === 'work' && editable && lastWorkingDateBeforeHire(
+  const lastDayBeforeHire = part === 'work' && editable && !lastDayMovesToEnd && lastWorkingDateBeforeHire(
     { lastWorkingDate: idDraft.lastWorkingDate, hireDate: row?.hireDate },
     { lastWorkingDate: flat.lastWorkingDate, hireDate: savedHireDate === undefined ? row?.hireDate : savedHireDate },
     row,
@@ -1989,6 +1990,29 @@ export function HrProfileInline({
     || Boolean(benefits);
   useEffect(() => { onDirtyChange?.(dirty); }, [dirty, onDirtyChange]);
 
+  /* 저장된 마지막 출근일이 이번에 고친 입사일 · 퇴사일과 어긋나는데 새 마지막 출근일은 맞다 — 몫마다 따로 나가는 저장(발령 · 소속 · 파일)에서는
+     서버가 날짜마다 저장된 값과 견주므로 이 몫이 먼저 가야 한다(pivit-work PW-4517) */
+  const sentFirst = useRef(null);
+  const savedLastDay = dayOf(flat.lastWorkingDate);
+  const lastDayGoesFirst = Boolean(identityPatch) && 'lastWorkingDate' in identityPatch && Boolean(savedLastDay) && (
+    (dayOf(row?.hireDate) !== dayOf(savedHireDate) && savedLastDay < dayOf(row?.hireDate))
+    || (endChanged && Boolean(dayOf(row?.terminationDate)) && savedLastDay > dayOf(row?.terminationDate)));
+  const sendIdentityFirst = async () => {
+    const saved = await onSaveIdentity(memberId, identityPatch);
+    forgetLoad(onLoad, memberId, { hard: true });
+    onWrote?.();
+    sentFirst.current = { saved };
+  };
+  const undoIdentityFirst = async () => {
+    if (!sentFirst.current) return;
+    sentFirst.current = null;
+    try {
+      await onSaveIdentity(memberId, identityPatchOf(identityBase, idDraft, partKeys, bankRevealed));
+    } catch {
+      /* 친 값은 칸에 남아 있어 다시 저장할 수 있다 — 앞 실패의 이유를 덮지 않는다 */
+    }
+  };
+
   const flush = async () => {
     if (dailyWorkBad || lastDayBeforeHire || (endChanged && lastDayAfterResign) || (identityPatch && (lastDayAfterResign || rehireDateBad || targetBonusBad || mealAllowanceBad))) {
       throw new Error(L.hrInlineInvalid || '고쳐야 할 칸이 있어 저장하지 못했습니다.');
@@ -2008,7 +2032,8 @@ export function HrProfileInline({
       forgetLoad(onLoad, memberId);
       try {
         if (!identityDone) {
-          const saved = await onSaveIdentity(memberId, identityPatch);
+          const saved = sentFirst.current ? sentFirst.current.saved : await onSaveIdentity(memberId, identityPatch);
+          sentFirst.current = null;
           wrote();
           identityDone = true;
           setData((d) => ({ ...(d ?? {}), identity: saved || { ...(d?.identity ?? {}), ...identityPatch } }));
@@ -2149,7 +2174,10 @@ export function HrProfileInline({
   const pendingRef = useRef({ lines: () => [], identityPatch: null, requests: () => [] });
   useEffect(() => {
     flushRef.current = flush;
-    pendingRef.current = { lines: pendingRecordLines, identityPatch, requests: pendingRequests };
+    pendingRef.current = {
+      lines: pendingRecordLines, identityPatch, requests: pendingRequests,
+      identityFirst: lastDayGoesFirst ? { send: sendIdentityFirst, undo: undoIdentityFirst } : null,
+    };
   });
   useEffect(() => {
     if (!editable || !registerFlush) return undefined;
@@ -2159,6 +2187,7 @@ export function HrProfileInline({
     fn.lines = () => pendingRef.current.lines();
     fn.identityPatch = () => pendingRef.current.identityPatch;
     fn.requests = () => pendingRef.current.requests();
+    fn.identityFirst = () => pendingRef.current.identityFirst;
     registerFlush(fn);
     return () => registerFlush(null);
   }, [editable, registerFlush]);

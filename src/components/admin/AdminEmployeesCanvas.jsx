@@ -7749,10 +7749,11 @@ function EmployeesEditPanel({
   );
   const offboardingScheduled = Boolean(member.offboardingScheduled);
   /* 퇴직 처리가 끝난 구성원의 퇴사일을 앞당기면 마지막 출근일은 서버가 함께 옮긴다 — 패널에 없는 칸 때문에 막지 않는다 (pivit-work PW-2576) */
-  /* 마지막 출근일 칸이 함께 선 탭에서는 그 칸의 «지금 값»과 견준 결과(`lastDayClash`)를 쓴다 — 저장된 값과 견주면 둘을 함께 옮기는 저장이 잠긴다 (pivit-work PW-4517) */
+  /* 퇴사일을 안 바꿨으면 견주지 않는다 — 이미 어긋나게 저장된 사람의 다른 칸 저장이 이유 글 없이 잠겼다.
+     마지막 출근일 칸이 함께 선 탭에서는 그 칸의 «지금 값»과 견준 결과(`lastDayClash`)를 쓴다 — 저장된 값과 견주면 둘을 함께 옮기는 저장이 잠긴다 (pivit-work PW-4517) */
   const terminationProblem = terminationDateProblem(
     draft,
-    member.terminationDateError || lastDayShown ? null : member.lastWorkingDate,
+    member.terminationDateError || lastDayShown || ymdOf(draft.terminationDate) === ymdOf(member.terminationDate) ? null : member.lastWorkingDate,
     offboardingScheduled,
   ) ?? (lastDayShown && lastDayClash === 'terminationDate' ? 'beforeLastDay' : null);
   /* 퇴직 처리가 끝난 구성원의 퇴사일 범위 — 규칙은 소비자가 갖는다(pivit-work PW-2576 · 퇴사 정책 §5-L ① · E100). 문구를 돌려주면 칸 오류 + [저장] 비활성 */
@@ -7887,6 +7888,18 @@ function EmployeesEditPanel({
   const wantDirty = Boolean(page?.editing) && pageDirty;
   if (wantDirty !== reportedDirty) setReportedDirty(wantDirty);
 
+  /** 구성원 칸보다 먼저 보내야 하는 마지막 출근일 몫(`HrProfileInline` 의 `identityFirst`) — 없으면 null (pivit-work PW-4517) */
+  const identityFirstPart = () => {
+    for (const f of Object.values(inlineFlushes.current)) {
+      const first = typeof f.identityFirst === 'function' ? f.identityFirst() : null;
+      if (first) return first;
+    }
+    return null;
+  };
+  const uploadsDocument = () => Object.values(inlineFlushes.current)
+    .some((f) => typeof f.requests === 'function' && f.requests().some((r) => r.kind === 'documents' && r.op === 'add'));
+  const flushFailure = (e) => (isNotifiedFailure(e) ? null : panelErrorOf(e) || { message: appFailureText(e, (labels.detail || {}).saveFailed || '저장하지 못했어요. 다시 시도해 주세요.'), fields: [] });
+
   /** 저장이 끝난 자리 — 페이지는 같은 탭 읽기로 돌아가고(§3.2-D «수정»), 창은 닫힌다(종전). */
   /* 이 [수정]에서 서버에 무엇이든 쓰였나 — 쓰였으면 [취소]가 저장 전 값(HR 칸 · 근태 · 성과 · 보관 기록)을 되살리지 않는다(pivit-work PW-2924).
      묶음 저장은 첫 요청이 성공할 때 묶음 전체가 이미 쓰인 것이라 묶음이든 아니든 성공하면 쓰인 것으로 센다. */
@@ -7917,7 +7930,7 @@ function EmployeesEditPanel({
         await fn();
       } catch (e) {
         // 앱이 이미 알린 실패(이용 정지 등)는 패널 안 글을 겹쳐 쓰지 않는다(PW-2907).
-        setSaveError(isNotifiedFailure(e) ? null : panelErrorOf(e) || { message: appFailureText(e, (labels.detail || {}).saveFailed || '저장하지 못했어요. 다시 시도해 주세요.'), fields: [] });
+        setSaveError(flushFailure(e));
         return;
       }
     }
@@ -8145,7 +8158,9 @@ function EmployeesEditPanel({
     forgetHrProfile(onLoadHrProfile, member?.id);
     /* 소속 · 직책이 거절되면 먼저 보낸 날짜도 되돌린다 — [발령]과 같다. 소속이 저장된 뒤에는 되돌리지 않는다 (pivit-work PW-4209) */
     let datesOnly = false;
+    const first = identityFirstPart();
     try {
+      await first?.send();
       if (identityDirty && onSaveIdentity) {
         await onSaveIdentity(member.id, identityPatch);
         markWritten();
@@ -8165,6 +8180,7 @@ function EmployeesEditPanel({
       }
     } catch (e) {
       if (datesOnly) await writeDatesBack();
+      await first?.undo();
       throw e;
     }
     await finishSave();
@@ -8277,9 +8293,19 @@ function EmployeesEditPanel({
       let leaveWritten = false;
       /* [발령]의 날짜(계약 종료일 등)도 같다 — 소속 · 직책이 거절되면 날짜만 바뀐 채 남지 않게 되돌린다. 발령이 저장된 뒤에는 되돌리지 않는다 (pivit-work PW-4209) */
       let apptDatesWritten = false;
+      const first = !datesAfterStatus && (!batchable || uploadsDocument()) ? identityFirstPart() : null;
       const undoDatesWrite = async () => {
         if ((leaveWritten || apptDatesWritten) && onSaveIdentity) await writeDatesBack();
+        await first?.undo();
       };
+      if (first) {
+        try {
+          await first.send();
+        } catch (e) {
+          setSaveError(flushFailure(e));
+          return;
+        }
+      }
       if (!datesAfterStatus && identityDirty && onSaveIdentity) {
         try {
           await onSaveIdentity(member.id, identityPatch);
@@ -8287,6 +8313,7 @@ function EmployeesEditPanel({
           leaveWritten = becomingLeave && LEAVE_FIELDS.some((f) => f in identityPatch);
           apptDatesWritten = Boolean(appointmentPayload);
         } catch (e) {
+          await first?.undo();
           // 앱이 이미 알린 실패(이용 정지 등)는 날짜 옆 글을 겹쳐 쓰지 않는다(PW-2907).
           showDateFailure(e);
           return;
