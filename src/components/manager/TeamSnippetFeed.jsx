@@ -16,6 +16,7 @@ import ManagerTeamEmpty from './ManagerTeamEmpty.jsx';
  *   [{ id?, member, avatar, date, score, tone, text, flagged? }] }]
  *   `percent` 도 선택 — KR 이 아닌 묶음(예: 'KR 미연결' 버킷)에는 진척률이 없다.
  *   `percentHidden: true`(카드 `kr`·KR별 묶음 둘 다) — 요금제로 OKR 이 잠겨 달성률을 가린다. 숫자 자리는 빈칸, 막대 없음 (PW-2487 · pivit-work PW-3481).
+ *   `tone`(카드 `kr`·KR별 묶음) — good(80% 이상) · warn(50~79%) · bad(49% 이하) · neutral(시작 전 분기) · blue(진척과 무관: KR 미연결·요금제 잠김) (pivit-work PW-4478).
  *   `score` 는 `null` 일 수 있다 — 헬스를 고르지 않고 낸 스니핏이다. 그때는 빈칸을 색 없이
  *   그린다(`tone` 도 비운다). 0 으로 그리면 빨간 칩이 붙어 위험한 사람으로 읽힌다 (PW-1213).
  *
@@ -181,7 +182,7 @@ export default function TeamSnippetFeed({ teamEmpty, byDate, byKr, memberFilter,
                     <div className="mgr-ts-kr-row">
                       <span className="mgr-ts-kr-name">{item.kr.name}</span>
                       {/* percentHidden: 요금제로 OKR 이 잠겨 달성률을 가린다 — 숫자 자리는 빈칸, 막대 없음 (PW-2487 · pivit-work PW-3481). */}
-                      <span className="mgr-ts-kr-okr">{item.kr.okr} <b>{item.kr.percentHidden ? '' : `${item.kr.percent}%`}</b></span>
+                      <span className="mgr-ts-kr-okr">{item.kr.okr} <b className={`is-${item.kr.tone}`}>{item.kr.percentHidden ? '' : `${item.kr.percent}%`}</b></span>
                     </div>
                     {!item.kr.percentHidden && (
                       <div className="mgr-ts-kr-track">
@@ -218,8 +219,10 @@ export default function TeamSnippetFeed({ teamEmpty, byDate, byKr, memberFilter,
                 <span className="mgr-ts-krgroup-avatars">
                   {group.avatars.map((src, i) => <img key={i} src={src} alt="" draggable={false} />)}
                 </span>
-                <span className="mgr-ts-krgroup-members">{group.members}</span>
-                <span>{l.snippetCount(group.snippetCount ?? group.snippets.length)}</span>
+                <span className="mgr-ts-krgroup-who">
+                  <span className="mgr-ts-krgroup-members">{group.members}</span>
+                  <span>{l.snippetCount(group.snippetCount ?? group.snippets.length)}</span>
+                </span>
               </div>
             </div>
             <div className="mgr-ts-krgroup-list">
