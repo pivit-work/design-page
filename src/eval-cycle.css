@@ -28832,6 +28832,10 @@ button.evmon-p-stage.is-active .evmon-p-stage-name {
   flex-direction: column;
   gap: var(--spacing-lg);
 }
+/* [pivit-work PW-4245] 안내나 줄 카드 아래에 바로 서는 «지난 사이클» — 리더 화면과 같은 24px */
+.evc-root > .evs-cbx-list {
+  margin-top: var(--spacing-3xl);
+}
 .evs-cbx-list-title {
   margin: 0;
 }

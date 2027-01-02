@@ -1,3 +1,4 @@
+import Stack from '../shared/Stack.jsx';
 import { useMemo } from 'react';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Button from '../shared/Button.jsx';
@@ -150,10 +151,10 @@ export default function EvalCyclePeerTasksCanvas({
       <div className="evc-list">
         {groups ? (
           groups.map((g) => (
-            <div key={g.key} data-testid="evpt-group">
+            <Stack gap="lg" key={g.key} testId="evpt-group">
               <h2 className="evs-section-label">{g.name}</h2>
               <EvalReviewTaskList tasks={g.tasks} labels={L} onSelect={onSelect} closed={g.closed} />
-            </div>
+            </Stack>
           ))
         ) : waitsForSelf ? (
           <div className="evc-empty" data-testid="evpt-waits-self">

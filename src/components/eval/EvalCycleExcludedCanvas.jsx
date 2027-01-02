@@ -199,6 +199,8 @@ export default function EvalCycleExcludedCanvas({
   others = [],
   /** PW-4270 — 다른 평가 화면(`.evc-root`) 안에 놓인다. 화면 틀은 고정 자리 · 바탕을 가져 겹치면 위의 띠를 덮으므로 틀 없이 그린다. */
   embedded = false,
+  /** PW-4245 — 사유 카드 아래에 서는 것(«지난 사이클»). 'cards' 전용. */
+  children = null,
   labels: providedLabels,
   onHome,
   onContactManager,
@@ -455,6 +457,7 @@ export default function EvalCycleExcludedCanvas({
           </Fragment>
         ))}
       </div>
+      {children}
     </div>
   );
 }

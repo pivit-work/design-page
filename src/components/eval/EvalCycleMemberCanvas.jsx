@@ -753,6 +753,8 @@ export default function EvalCycleMemberCanvas({
    * KR 의 본인 평가는 입력칸이 아니라 글자이고 메모는 그 줄 바로 아래다(§4.2.1).
    */
   viewOnly = false,
+  // [pivit-work PW-4245] 기간이 아닐 때 안내 아래에 서는 것(«지난 사이클»). 화면 틀(.evc-root)은 고정 자리라 밖에 따로 세우면 안내를 덮는다
+  children = null,
   /** rail 모양 머리 왼쪽 ← 단추. */
   onBack,
   /**
@@ -992,6 +994,7 @@ export default function EvalCycleMemberCanvas({
           <p className="evc-empty-title">{L.notActive}</p>
           <p className="evc-empty-sub">{L.notActiveSub}</p>
         </div>
+        {children}
       </div>
     );
   }
@@ -1360,7 +1363,7 @@ export default function EvalCycleMemberCanvas({
         <div className="evm-kr-head">
           <div className="evm-activity-block-title">
             {!pds && <TargetIcon size={14} />}
-            <span>{L.actKrTitle}</span>
+            <span>{viewOnly ? L.actOkrTitle : L.actKrTitle}</span>
           </div>
           {/* 시안 17978:82968 은 머리 오른쪽 안내가 없고, 안내는 아래 [본인 평가 저장] 줄 왼쪽에 선다(labels.actKrNote) */}
           {!pds && !viewOnly && <div className="evm-kr-hint">{L.actKrHint}</div>}
