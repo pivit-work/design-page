@@ -140,11 +140,20 @@ export function AppWeek({ days, testId }) {
   // 글자를 크게 키우면 일곱 칸에는 두 글자도 안 든다 — 넘칠 때만, 옆 요일 글과 띄어쓰기 한 칸이 떨어지게 다 같이 줄인다
   // (offsetWidth 는 반올림한 값이라 1px 은 넘친 것으로 보지 않는다)
   useLayoutEffect(() => {
-    const subs = [...week.current.querySelectorAll('small')];
-    const widest = Math.max(0, ...subs.map((el) => el.offsetWidth));
-    const cell = week.current.clientWidth / subs.length;
-    const scale = widest > cell - WEEK_GAP / 2 + 1 ? (cell - WEEK_GAP) / widest : 1;
-    subs.forEach((el) => { el.style.transform = scale < 1 ? `scale(${scale.toFixed(3)})` : ''; });
+    const el = week.current;
+    const subs = [...el.querySelectorAll('small')];
+    const fit = () => {
+      const widest = Math.max(0, ...subs.map((sub) => sub.offsetWidth));
+      const cell = el.clientWidth / subs.length;
+      const scale = widest > cell - WEEK_GAP / 2 + 1 ? (cell - WEEK_GAP) / widest : 1;
+      subs.forEach((sub) => { sub.style.transform = scale < 1 ? `scale(${scale.toFixed(3)})` : ''; });
+    };
+    fit();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    // 휴대폰을 돌리거나 글꼴이 늦게 오면 다시 맞춘다
+    const watch = new ResizeObserver(fit);
+    [el, ...subs].forEach((node) => watch.observe(node));
+    return () => watch.disconnect();
   });
   return (
     <div className="aapp-week" ref={week} data-testid={testId}>
