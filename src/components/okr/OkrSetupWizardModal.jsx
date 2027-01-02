@@ -13,6 +13,9 @@ import { appFailureText, isNotifiedFailure } from '../shared/notifiedFailure.js'
 import TextInput from '../shared/TextInput.jsx';
 import SegmentedControl from '../shared/SegmentedControl.jsx';
 import OkrMemberPicker from './OkrMemberPicker.jsx';
+import { SkeletonList } from '../shared/Skeleton.jsx';
+import OkrParentKrLinks from './OkrParentKrLinks.jsx';
+import { parentKrCandidates } from './parentKrCandidates.js';
 import { uiText } from '../shared/uiLocale.js';
 
 /**
@@ -33,7 +36,9 @@ import { uiText } from '../shared/uiLocale.js';
  * AI/저장은 소비자 콜백으로 배선한다 — 전부 고른 대상 조직(targetId)을 함께 받는다:
  *  - onDeriveObjective(scope, narrative, targetId) → Promise<{ objective: { title } }>
  *  - onExtractKrs(scope, narrative, objective, targetId) → Promise<{ keyResults: [{title,type,targetValue,unit}] }>
- *  - onFetchAlignment(scope, targetId) → Promise<{ members, emptyMessage? }>
+ *  - alignmentPath — 4단계 위쪽 계층 한 줄의 마디(정책서 §3-4 · 예: ['전사', '본부(프로덕트본부)', '팀', '개인']). 없으면 그리지 않는다.
+ *      조회가 오면 마지막 마디를 그 결과의 peopleLabel(«개인 (25명)»)로 바꾼다 (pivit-work PW-4429).
+ *  - onFetchAlignment(scope, targetId) → Promise<{ members, emptyMessage?, peopleLabel? }>
  *      members[].note — 미정렬 사유 문구(소비자가 번역·조합해 넘긴다. 예: 「상위 OKR 미연결 · 플랫폼팀」)
  *      members[].canBookOneOnOne — false 면 그 사람에게 [1:1 예약] 을 두지 않는다. 조치할 사람이
  *        본인이 아닌 사유(「상위 OKR 미연결」)가 그렇다 (pivit-specs 마법사 정책서 §3-4 · PW-729).
@@ -78,6 +83,11 @@ import { uiText } from '../shared/uiLocale.js';
  *  - onDraftNarrative(scope, targetId) → Promise<{ narrative }>. 주면 1단계 구술 칸 위에 [AI로 구술 초안]을 그린다.
  *      결과는 구술 칸에 노란 초안(미확인) + [확인]으로 들어가고, 확인 전에는 [다음]이 막힌다. 고쳐도 확인 전까지 초안이다.
  *      칸에 이미 글이 있으면 바로 덮지 않고 «바꾸기 / 취소»를 먼저 묻는다. AI 안내·실패는 위 onAiClick·onAiError(at = 'narrative').
+ * 상위 KR 연결 (선택 · 마법사 정책서 §3-3 «상위 KR 연결 칸» — pivit-work PW-4426):
+ *  - parentKrs — { status: 'loading' | 'failed' | 'ready', groups, addLabel, emptyLabel, failedLabel, onRetry } | null.
+ *      주면 3단계 KR 줄마다 «상위 KR 연결 (선택)» 칸을 그린다. 전사 마법사는 null. groups 는 고른 대상 조직의 바로 위
+ *      단위 KR 이고 모양은 작성 창 미니맵과 같다. 고른 값은 KR 의 parentKrIds 로 onSubmit 에 실린다.
+ *      대상 조직이 바뀌거나 이어서 열어 후보에 없는 연결이 생기면 그 연결만 뺀다(§8).
  *  - narrativeAiDisabledReason — 문자열이면 버튼을 끄고 그 글을 툴팁으로(재료가 없을 때).
  */
 const DEFAULT_SCOPE_CARD = {
@@ -102,10 +112,11 @@ const DEFAULT_LABELS = {
   narrativePlaceholderTeam: '12월 31일, 우리 팀은 고객 …개사·매출 …억을 달성했고, NRR …%를 유지한다.',
   narrativePlaceholderCompany: '12월 31일, 우리 회사는 ARR …억·고객 …개사를 확보하고 시리즈 A 를 마무리했다.',
   // 실패
-  krsFailed: 'KR 추출에 실패했습니다. 잠시 후 다시 시도해주세요.',
+  krsFailed: 'AI 생성 실패. 다시 시도해주세요.',
   objectiveStale: 'Objective 를 고치거나 확인해 AI 초안을 넣지 않았습니다. 다시 눌러 주세요.',
   krsStale: 'KR 을 고치거나 확인해 AI 추출 결과를 넣지 않았습니다. 다시 눌러 주세요.',
-  objectiveFailed: 'Objective 작성에 실패했습니다. 잠시 후 다시 시도해주세요.',
+  objectiveFailed: 'AI 생성 실패. 다시 시도해주세요.',
+  krsEmptyResult: '예시를 더 구체적으로 작성해보세요',
   saveFailed: '저장에 실패했습니다. 잠시 후 다시 시도해주세요.',
   visionFailed: '비전 이미지 생성에 실패했습니다. 잠시 후 다시 시도해주세요.',
   // 발 줄 — `{{remaining}}` 남은 글자 수, `{{check}}` 확인 표시(✓), `{{step}}`·`{{total}}` 단계
@@ -181,12 +192,16 @@ const DEFAULT_LABELS = {
   ownerSearchAriaLabel: '',
   ownerNoResult: '검색 결과 없음',
   ownerNone: '선택 안 함',
+  parentKr: '상위 KR 연결 (선택)',
+  parentKrLoading: '불러오는 중…',
+  parentKrRemove: '연결 해제',
+  parentKrUnknown: '연결된 상위 KR',
   // 4단계
   step4Eyebrow: 'STEP4 - Alignment',
   step4Question: '팀원들의 OKR 정렬도를 확인합니다',
   step4Desc: '미정렬 팀원에게는 1on1을 예약할 수 있습니다. (정렬 = 팀 OKR 을 상위로 연결한 개인 OKR)',
   alignmentLoading: '정합성 조회 중…',
-  alignmentFailed: '정합성 조회에 실패했습니다.',
+  alignmentFailed: '정합성 현황을 불러오지 못했습니다.',
   retry: '다시 시도',
   alignmentEmpty: '팀원이 없습니다.',
   alignedOk: '정합성 정상',
@@ -212,6 +227,9 @@ const BASE_STEPS = [
   { key: 'krs', label: 'stepKrs', desc: 'stepKrsDesc' },
 ];
 const ALIGNMENT_STEP = { key: 'alignment', label: 'stepAlignment', desc: 'stepAlignmentDesc' };
+
+/** 실패 글은 본문 맨 끝이라 긴 단계에서는 화면 밖에 뜬다 — 뜨는 순간 보이는 데까지 내린다(pivit-work PW-4426). */
+const scrollToError = (el) => { el?.scrollIntoView?.({ block: 'nearest' }); };
 
 let seq = 0;
 const nextId = () => { seq += 1; return `wz-${seq}`; };
@@ -252,6 +270,7 @@ export default function OkrSetupWizardModal({
   onExtractKrs,
   onDeriveObjective,
   onSubmit,
+  alignmentPath,
   onFetchAlignment,
   onBookOneOnOne,
   // 비전 이미지 생성 (선택): (scope, narrative) → Promise<{ imageUrl }>.
@@ -279,6 +298,9 @@ export default function OkrSetupWizardModal({
   // ({ onQueryChange, results, loading, loadError, onRetry, hasMore, onLoadMore, loadingLabel, loadErrorLabel, retryLabel }).
   // 안 주면 지금과 같다(members 를 이 창이 거른다).
   memberSearch,
+  parentKrs = null,
+  // 후보를 불러오는 중이거나 불러오지 못했을 때 이미 건 상위 KR 의 이름 — 모양은 작성 창 parentKrNames 와 같다.
+  parentKrNames,
   selfId = '',
   // 3단계 KR 0건 안내 — 앱이 화면 언어로 넘긴다(pivit-work PW-1510).
   krsEmptyHint = '위 버튼을 눌러 AI 추천 KR을 받아보세요. Objective가 구체적일수록 더 정확한 KR이 추출됩니다.',
@@ -312,11 +334,15 @@ export default function OkrSetupWizardModal({
   const [objective, setObjective] = useState(init.objective ?? '');
   const [objConfirmed, setObjConfirmed] = useState(init.objConfirmed ?? false);
   // AI 를 기다리는 동안 직접 고친 Objective·KR 은 덮지 않는다 — 도착한 때의 값과 누른 때의 값을 대 본다(pivit-work PW-4443).
-  const typedNow = useLatestGetter({ step, objective, krs, objConfirmed, krsConfirmed });
+  // 사람이 상위 KR 연결을 더하거나 뗀 횟수 — 지워진 연결이 저절로 빠진 것과 가른다(pivit-work PW-4426).
+  const [linkEdits, setLinkEdits] = useState(0);
+  const typedNow = useLatestGetter({ step, objective, krs, objConfirmed, krsConfirmed, linkEdits });
   const [aiObjective, setAiObjective] = useState(init.aiObjective ?? null);
   const [aiKrs, setAiKrs] = useState(init.aiKrs ?? null);
   const [aiObjectiveRevision, setAiObjectiveRevision] = useState(init.aiObjectiveRevision ?? 0);
   const [aiKrsRevision, setAiKrsRevision] = useState(init.aiKrsRevision ?? 0);
+  const [parentKrsDropped, setParentKrsDropped] = useState(init.parentKrsDropped ?? false);
+  const [targetMoved, setTargetMoved] = useState(false);
   // AI 글이 Objective 칸에 들어온 적이 있나 — 한 번 들어오면 지우고 새로 써도 AI 초안이다. 없으면 처음부터 직접 쓴 글이라
   // AI 표시도 [확인]도 없다(정책서 §3-2 · pivit-work PW-4420).
   const objectiveFromAi = aiObjectiveRevision > 0;
@@ -325,7 +351,10 @@ export default function OkrSetupWizardModal({
   useAiDraftLifecycle('okr_wizard_krs', aiKrs ? [{ key: 'krs', revision: aiKrsRevision, original: aiKrs, text: krs.length ? JSON.stringify(krs.map(({ title, type, target, unit }) => ({ title, type, target, unit }))) : '', confirmed: krsConfirmed }] : []);
   const [objLoading, setObjLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(null);
+  // retry — 실패 글 옆 [다시 시도]가 다시 부를 AI 단계('objective' | 'krs'). 그 단계를 떠났으면 버튼을 안 그린다(정책서 §3-2 · §3-3).
+  const [failure, setFailure] = useState({ text: null, retry: null });
+  const error = failure.text;
+  const setError = (text, retry = null) => setFailure({ text, retry });
   const [alignment, setAlignment] = useState(null);
   // 정합성 조회 실패 — 4단계 안에서 말하고 [다시 시도]로 다시 묻는다(pivit-work PW-1792).
   // 앞 단계 초안은 그대로다.
@@ -345,8 +374,23 @@ export default function OkrSetupWizardModal({
   const onStateChangeRef = useRef(onStateChange);
   useEffect(() => { onStateChangeRef.current = onStateChange; }, [onStateChange]);
   useEffect(() => {
-    onStateChangeRef.current?.({ step, narrative, narrativeAi, objective, objConfirmed, krs, krsConfirmed, krsContextApplied, visionImage, aiObjective, aiKrs, aiObjectiveRevision, aiKrsRevision });
-  }, [step, narrative, narrativeAi, objective, objConfirmed, krs, krsConfirmed, krsContextApplied, visionImage, aiObjective, aiKrs, aiObjectiveRevision, aiKrsRevision]);
+    onStateChangeRef.current?.({ step, narrative, narrativeAi, objective, objConfirmed, krs, krsConfirmed, krsContextApplied, visionImage, aiObjective, aiKrs, aiObjectiveRevision, aiKrsRevision, parentKrsDropped });
+  }, [step, narrative, narrativeAi, objective, objConfirmed, krs, krsConfirmed, krsContextApplied, visionImage, aiObjective, aiKrs, aiObjectiveRevision, aiKrsRevision, parentKrsDropped]);
+
+  // 후보에 없는 상위 KR 연결은 뺀다 — 대상 조직을 바꿨거나(§8) 이어서 여는 사이 그 KR 이 지워졌다(pivit-work PW-4426).
+  // 그리는 중에 맞춘다: 빼고 나면 남는 것이 없어 한 번에 멈추고, 빠질 연결이 한 번도 화면에 안 나온다.
+  // 대상을 바꿔 빠진 것이 아니면 지워진 것이다 — 저장할 때 앱이 알리도록 기억한다(§8 «연결한 상위 KR 이 지워짐»).
+  // 대상을 바꾼 뒤 후보를 불러오지 못하면 새 조직의 KR 인지 가릴 수 없어 모두 뺀다.
+  const pickableKrs = parentKrs?.status === 'ready' ? new Set(parentKrCandidates(parentKrs.groups).map((c) => c.krId))
+    : parentKrs?.status === 'failed' && targetMoved ? new Set()
+      : null;
+  if (pickableKrs) {
+    if (krs.some((k) => k.parentKrIds?.some((id) => !pickableKrs.has(id)))) {
+      setKrs(krs.map((k) => (k.parentKrIds ? { ...k, parentKrIds: k.parentKrIds.filter((id) => pickableKrs.has(id)) } : k)));
+      if (!targetMoved) setParentKrsDropped(true);
+    }
+    if (targetMoved && parentKrs.status === 'ready') setTargetMoved(false);
+  }
 
   // 정합성 단계 진입 시 팀 정렬도 조회 (동기 setState 회피 — 콜백에서만 갱신).
   useEffect(() => {
@@ -369,6 +413,7 @@ export default function OkrSetupWizardModal({
     setKrsConfirmed(false);
     setObjConfirmed(false);
     setAlignment(null);
+    setTargetMoved(true);
     onTargetChange?.(id);
   };
   // 콜백이 없으면(데모) '조회 중' 에 갇히지 않게 빈 목록을 파생값으로 쓴다 —
@@ -387,7 +432,7 @@ export default function OkrSetupWizardModal({
       // KR 은 확정 Objective 를 재는 것이다 — 구술과 함께 싣는다(§6 · PW-734).
       const res = await onExtractKrs?.(scope, narrative, objective.trim(), targetId);
       const now = typedNow();
-      if (keptSince(now, atClick, 'krsConfirmed') || now.krs.some((k) => typedKr(k, atClick.krs.find((o) => o.id === k.id)))) {
+      if (keptSince(now, atClick, 'krsConfirmed') || now.linkEdits !== atClick.linkEdits || now.krs.some((k) => typedKr(k, atClick.krs.find((o) => o.id === k.id)))) {
         if (now.step === atClick.step) setError(L.krsStale);
         return;
       }
@@ -396,12 +441,13 @@ export default function OkrSetupWizardModal({
         target: k.targetValue ?? 0, current: 0, unit: k.unit ?? '', ownerId: selfId,
       }));
       setAiKrsRevision((n) => n + 1);
+      setParentKrsDropped(false);
       setAiKrs(list.length ? JSON.stringify(list.map(({ title, type, target, unit }) => ({ title, type, target, unit }))) : null);
       setKrs(list); setKrsConfirmed(false);
       setKrsContextApplied(res?.contextApplied === true);
     } catch (err) {
       // 앱이 이미 알린 실패(이용 정지 등)는 창 안 글을 겹쳐 쓰지 않는다(PW-2907).
-      if (!isNotifiedFailure(err) && !onAiError?.('krs', err)) setError(L.krsFailed);
+      if (!isNotifiedFailure(err) && !onAiError?.('krs', err)) setError(L.krsFailed, 'krs');
     } finally { setKrsLoading(false); }
   };
 
@@ -434,11 +480,16 @@ export default function OkrSetupWizardModal({
       changeObjective(title);
     } catch (err) {
       // 앱이 이미 알린 실패(이용 정지 등)는 창 안 글을 겹쳐 쓰지 않는다(PW-2907).
-      if (!isNotifiedFailure(err) && !onAiError?.('objective', err)) setError(L.objectiveFailed);
+      if (!isNotifiedFailure(err) && !onAiError?.('objective', err)) setError(L.objectiveFailed, 'objective');
     } finally { setObjLoading(false); }
   };
 
   const patchKr = (id, patch) => { setKrs((p) => p.map((k) => (k.id === id ? { ...k, ...patch } : k))); setKrsConfirmed(false); };
+  // 연결은 AI 글이 아니라 사람이 고른 값이라 KR 의 확인 상태를 건드리지 않는다(§3-3 «확인 상태»).
+  const linkKr = (id, change) => {
+    setLinkEdits((n) => n + 1);
+    setKrs((p) => p.map((k) => (k.id === id ? { ...k, parentKrIds: change(k.parentKrIds ?? []) } : k)));
+  };
   const removeKr = (id) => { setKrs((p) => p.filter((k) => k.id !== id)); setKrsConfirmed(false); };
   const addKr = () => { setKrs((p) => [...p, { id: nextId(), title: '', type: 'number', target: 0, current: 0, unit: '', ownerId: selfId }]); setKrsConfirmed(false); };
 
@@ -460,6 +511,7 @@ export default function OkrSetupWizardModal({
           : (krs.length === 0 ? L.hintKrsGenerate : fill(L.hintKrsConfirm, { check: '✓' }));
 
   const isLast = step === steps.length;
+  const parentKrOptions = parentKrs?.status === 'ready' ? parentKrCandidates(parentKrs.groups).length : 0;
 
   const handleNext = async () => {
     if (!canNext) return;
@@ -480,7 +532,10 @@ export default function OkrSetupWizardModal({
           current: k.type === 'boolean' ? (Number(k.current) >= 1 ? 1 : 0) : Number(k.current) || 0,
           unit: k.unit,
           ownerId: k.ownerId ?? '',
+          // 새 조직의 후보를 아직 못 받았으면 이전 조직의 KR 이 섞일 수 있어 싣지 않는다.
+          ...(parentKrs ? { parentKrIds: (!targetMoved && k.parentKrIds) || [] } : {}),
         })),
+        ...(parentKrsDropped ? { parentKrsDropped } : {}),
       });
       onClose();
     } catch (error) {
@@ -795,7 +850,7 @@ export default function OkrSetupWizardModal({
           <div className="okr-wz-vision-head">
             <div className="okr-wz-section">
               <p className="okr-wz-vision-title">{objectiveByHand ? L.narrativeSourceTitleManual : L.narrativeSourceTitle}</p>
-              {narrativeSourceDesc && !objectiveByHand && <p className="okr-wz-desc">{narrativeSourceDesc}</p>}
+              {narrativeSourceDesc && objectiveFromAi && <p className="okr-wz-desc">{narrativeSourceDesc}</p>}
             </div>
           </div>
           <div className="okr-wz-vision-card">
@@ -827,6 +882,12 @@ export default function OkrSetupWizardModal({
               {aiKrsRevision === 0 && (
                 <div className="okr-s-placeholder">
                   <p className="okr-wz-desc">{krsEmptyHint}</p>
+                </div>
+              )}
+              {/* AI 가 KR 을 하나도 못 뽑음(§8 «빈 배열») — 뽑아 준 KR 을 사람이 다 지운 것과는 다르다. */}
+              {aiKrsRevision > 0 && !aiKrs && (
+                <div className="okr-s-placeholder">
+                  <p className="okr-wz-desc">{L.krsEmptyResult}</p>
                 </div>
               )}
               <Button disabled={readOnly} type="button" className="okr-cf-kr-add-btn" onClick={addKr}>+ {L.krAdd}</Button>
@@ -896,6 +957,39 @@ export default function OkrSetupWizardModal({
                         onChange={(id) => patchKr(k.id, { ownerId: id })} />
                     )}
                   </div>
+                  {parentKrs && (
+                    // 모양은 작성 창 KR 카드의 상위 KR 칸(.okr-cf-kr-meta > .okr-cf-kr-parents)과 같은 부품이다(PW-4426).
+                    <div className="okr-cf-kr-meta" role="group" aria-label={L.parentKr} data-testid="okr-wz-kr-parents">
+                      <span className="okr-cf-unit">{L.parentKr}</span>
+                      {(parentKrs.status === 'loading' || parentKrOptions > 0 || (k.parentKrIds ?? []).length > 0) && (
+                        <div className="okr-cf-kr-parents">
+                          <OkrParentKrLinks
+                            ids={k.parentKrIds ?? []}
+                            groups={parentKrs.groups}
+                            known={parentKrNames}
+                            icon={icons?.xClose}
+                            baseUrl={baseUrl}
+                            readOnly={readOnly}
+                            addLabel={parentKrs.status === 'loading' ? L.parentKrLoading : parentKrs.addLabel}
+                            addDisabled={parentKrs.status === 'loading'}
+                            removeLabel={L.parentKrRemove}
+                            unknownLabel={L.parentKrUnknown}
+                            onAdd={(id) => linkKr(k.id, (ids) => (ids.includes(id) ? ids : [...ids, id]))}
+                            onRemove={(id) => linkKr(k.id, (ids) => ids.filter((x) => x !== id))}
+                          />
+                        </div>
+                      )}
+                      {parentKrs.status === 'ready' && parentKrOptions === 0 && (
+                        <span className="okr-cf-unit">{parentKrs.emptyLabel}</span>
+                      )}
+                      {parentKrs.status === 'failed' && (
+                        <>
+                          <span className="okr-status-text is-error" role="alert">{parentKrs.failedLabel}</span>
+                          <Button type="button" className="okr-btn is-outline is-sm" onClick={parentKrs.onRetry}>{L.retry}</Button>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
               ))}
               <Button disabled={readOnly} type="button" className="okr-cf-kr-add-btn" onClick={addKr}>+ {L.krAdd}</Button>
@@ -911,8 +1005,15 @@ export default function OkrSetupWizardModal({
             <p className="okr-wz-question">{L.step4Question}</p>
             <p className="okr-wz-desc">{L.step4Desc}</p>
           </div>
+          {alignmentPath?.length > 0 && (
+            <div className="okr-cf-objective" data-testid="okr-wz-align-path">
+              <span className="okr-cf-obj-label okr-wz-reference-title">
+                {[...alignmentPath.slice(0, -1), alignmentView?.peopleLabel ?? alignmentPath.at(-1)].join(' → ')}
+              </span>
+            </div>
+          )}
           {!alignmentView && !error && !alignmentFailed && (
-            <div className="okr-s-placeholder"><p className="okr-wz-desc">{L.alignmentLoading}</p></div>
+            <SkeletonList count={3} height={64} role="status" aria-label={L.alignmentLoading} data-testid="okr-wz-align-loading" />
           )}
           {!alignmentView && alignmentFailed && (
             <div className="okr-wz-align">
@@ -955,7 +1056,14 @@ export default function OkrSetupWizardModal({
         </div>
       )}
 
-      {error && <p className="okr-wz-error" role="alert">{error}</p>}
+      {error && (
+        <div ref={scrollToError} className="okr-wz-align">
+          <p className="okr-wz-error" role="alert">{error}</p>
+          {failure.retry === stepKey && (
+            <Button disabled={readOnly || objLoading || krsLoading} type="button" className="okr-btn is-outline is-sm" onClick={failure.retry === 'krs' ? genKrs : genObjective}>{L.retry}</Button>
+          )}
+        </div>
+      )}
       </>)}
     </ModalShell>
   );
