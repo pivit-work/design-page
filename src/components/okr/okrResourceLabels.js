@@ -5,14 +5,17 @@
  * 값에 숫자·이름이 끼는 문구는 함수다 — 어순이 언어마다 달라 호스트가 통째로 만든다.
  *
  * 🔴 `status` 는 **표시 문구만** 바꾼다. 배지 색은 여전히 데이터의 한국어 상태값
- * (`여유`·`적정`·`쏠림`·`과부하`)으로 고른다 — 번역한 문자열로 색을 고르면 폴백으로 떨어진다.
+ * (`여유`·`적정`·`쏠림`·`과부하`·`미입력`)으로 고른다 — 번역한 문자열로 색을 고르면 폴백으로 떨어진다.
+ * 그 달 투입을 안 넣은 사람은 호스트가 `status: null` 로 준다 — 여기서 «미입력»으로 그린다(PW-4027).
  */
+export const NOT_ENTERED = '미입력';
+
 export const OKR_RESOURCE_DEFAULT_LABELS = {
   viewsAria: '리소스 투입 뷰',
   views: { my: '내 입력', team: '팀 현황', org: '조직 현황' },
   inputHint: '입력 가능',
   readOnlyHint: '조회 전용',
-  status: { 여유: '여유', 적정: '적정', 쏠림: '쏠림', 과부하: '과부하' },
+  status: { 여유: '여유', 적정: '적정', 쏠림: '쏠림', 과부하: '과부하', 미입력: '미입력' },
   managerComments: '매니저 코멘트',
   people: (n) => `${n}명`,
   my: {
@@ -129,5 +132,6 @@ export function mergeOkrResourceLabels(provided, base = OKR_RESOURCE_DEFAULT_LAB
 
 /** 상태값 → 보이는 글자. 모르는 값은 그대로 둔다. */
 export function statusLabel(status, labels = OKR_RESOURCE_DEFAULT_LABELS) {
-  return labels.status?.[status] ?? status;
+  const key = status ?? NOT_ENTERED;
+  return labels.status?.[key] ?? key;
 }

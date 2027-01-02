@@ -2,7 +2,7 @@ import { AiSparkleIcon } from '../resource/resourceIcons.jsx';
 import StatusBadge from '../shared/StatusBadge.jsx';
 import Tooltip from '../shared/Tooltip.jsx';
 import rowKey from './rowKey.js';
-import { OKR_RESOURCE_DEFAULT_LABELS, statusLabel } from './okrResourceLabels.js';
+import { NOT_ENTERED, OKR_RESOURCE_DEFAULT_LABELS, statusLabel } from './okrResourceLabels.js';
 import { RS_BAR_CAP, RS_OVER_HATCH, RS_OVER_STRIPES, rsBarPct, rsBarScale, rsBarSegs, rsFillWidth, rsSegLeft, rsSegWidth } from './okrResourceBar.js';
 
 /**
@@ -14,17 +14,18 @@ import { RS_BAR_CAP, RS_OVER_HATCH, RS_OVER_STRIPES, rsBarPct, rsBarScale, rsBar
  * (예: 'var(--utility-success-200)'). 그 외 색은 CSS 토큰으로 처리.
  */
 
-/* 상태 배지 — 여유(blue)/적정(indigo)/쏠림(warning)/과부하(error).
+/* 상태 배지 — 여유(blue)/적정(indigo)/쏠림(warning)/과부하(error)/미입력(warning — 그 달 투입을 안 넣은 사람 · 정책서 §4-3 · pivit-work PW-4027).
    색은 데이터의 한국어 상태값으로 고르고, 보이는 글자만 labels.status 로 바꾼다. */
 const STATUS_TONES = {
   여유: 'blue',
   적정: 'indigo',
   쏠림: 'warn',
   과부하: 'bad',
+  미입력: 'warn',
 };
 
 export function RsStatusBadge({ status, labels = OKR_RESOURCE_DEFAULT_LABELS }) {
-  const tone = STATUS_TONES[status] ?? 'indigo';
+  const tone = STATUS_TONES[status ?? NOT_ENTERED] ?? 'indigo';
   return <StatusBadge className={`rsx-badge is-${tone}`}>{statusLabel(status, labels)}</StatusBadge>;
 }
 

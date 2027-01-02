@@ -19,6 +19,8 @@ import { OKR_RESOURCE_DEFAULT_LABELS } from './okrResourceLabels.js';
  * 화살표가 `onOpenTeam` 을 부른다. `data.leaf` 는 하위 조직이 없는 조직 — 구성원 제목이 «구성원»이다. `team.tag` 는 조직
  * 단계 이름(없으면 `null` — 딱지를 안 그린다), `more` 는 구성원 줄 끝의 [더 보기] 자리.
  *
+ * `member.pct` 가 `null` 이면 % 숫자를 그리지 않는다 — 그 달 투입을 안 넣은 사람(상태 «미입력»)이 «0%»로 읽히지 않게(PW-4027).
+ *
  * 하위 조직도 직속 구성원도 없으면 빈 '직속 구성원' 제목 대신 안내 한 줄(정책서 §9 「하위 유닛·
  * 직속 구성원 모두 없는 유닛 → 빈 상태 안내」 · PW-1499). 모양은 같은 캔버스의 안내 줄(rsx-add-note).
  */
@@ -86,10 +88,10 @@ export default function OkrResourceOrg({ data, icons, baseUrl = '', onOpenTeam, 
                     <span className="rsx-member-role">{member.role}</span>
                     <RsStatusBadge status={member.status} labels={L} />
                   </div>
-                  <span className="rsx-member-pct">{member.pct}%</span>
+                  {member.pct != null && <span className="rsx-member-pct">{member.pct}%</span>}
                 </div>
                 <div className="rsx-member-bar-row">
-                  <RsStackBar segments={member.segments} total={member.pct} />
+                  <RsStackBar segments={member.segments} total={member.pct ?? 0} />
                 </div>
               </div>
             </div>

@@ -58,10 +58,10 @@ export default function OkrResourceTeamModal({ team, people = null, onClose, lab
                     <span className="rsx-member-role">{member.role}</span>
                     <RsStatusBadge status={member.status} labels={L} />
                   </div>
-                  <span className="rsx-member-pct">{member.pct}%</span>
+                  {member.pct != null && <span className="rsx-member-pct">{member.pct}%</span>}
                 </div>
                 <div className="rsx-member-bar-row">
-                  <RsStackBar segments={member.segments} total={member.pct} />
+                  <RsStackBar segments={member.segments} total={member.pct ?? 0} />
                 </div>
               </div>
             </div>
