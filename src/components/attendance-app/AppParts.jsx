@@ -125,17 +125,36 @@ export function AppNote({ children, center = false, as: Tag = 'p', ...rest }) {
   return <Tag className={`aapp-note${center ? ' is-center' : ''}`} {...rest}>{children}</Tag>;
 }
 
+/** «8시간»이 한 줄에 안 들 때 «8» · «시간»으로만 갈리게 숫자 뒤에 끊을 자리를 둔다 */
+function breakBeforeUnit(text) {
+  const [, n, unit] = /^(\d+)(\D+)$/.exec(text) ?? [];
+  return n ? <>{n}<wbr />{unit}</> : text;
+}
+
+/** 줄인 요일 글 사이(px) — 줄이지 않을 때의 가장 좁은 사이는 이 절반(--aapp-week-pad 양쪽) */
+const WEEK_GAP = 6;
+
 /** 이번 주 요일 막대. days: [{ key, label, sub, ratio(0~1|null), today, onClick, name }] */
 export function AppWeek({ days, testId }) {
+  const week = useRef(null);
+  // 글자를 크게 키우면 일곱 칸에는 두 글자도 안 든다 — 넘칠 때만, 옆 요일 글과 띄어쓰기 한 칸이 떨어지게 다 같이 줄인다
+  // (offsetWidth 는 반올림한 값이라 1px 은 넘친 것으로 보지 않는다)
+  useLayoutEffect(() => {
+    const subs = [...week.current.querySelectorAll('small')];
+    const widest = Math.max(0, ...subs.map((el) => el.offsetWidth));
+    const cell = week.current.clientWidth / subs.length;
+    const scale = widest > cell - WEEK_GAP / 2 + 1 ? (cell - WEEK_GAP) / widest : 1;
+    subs.forEach((el) => { el.style.transform = scale < 1 ? `scale(${scale.toFixed(3)})` : ''; });
+  });
   return (
-    <div className="aapp-week" data-testid={testId}>
+    <div className="aapp-week" ref={week} data-testid={testId}>
       {days.map((d) => (
         <Button key={d.key} className={`aapp-week-day${d.today ? ' is-today' : ''}`} disabled={!d.onClick} onClick={() => { d.onClick?.(); }} aria-label={d.name} data-testid={`${testId}-${d.key}`}>
           <span className={`aapp-week-bar${d.ratio === null ? ' is-empty' : ''}`}>
             {d.ratio !== null && <i style={{ height: `${Math.max(0, Math.min(1, d.ratio)) * 100}%` }} />}
           </span>
           <b>{d.label}</b>
-          <small>{d.sub}</small>
+          <small>{breakBeforeUnit(d.sub)}</small>
         </Button>
       ))}
     </div>

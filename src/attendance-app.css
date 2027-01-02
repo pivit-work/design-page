@@ -41,6 +41,7 @@
   --aapp-gap: 10px;
   --aapp-foot: 120px;
   --aapp-switch-pad: 3px;
+  --aapp-week-pad: 1.5px; /* 옆 요일 글과 3px. 더 넓히면 폭 360 여섯 칸에서 보통 크기의 «기록 없음»이 두 줄이 된다 */
   --aapp-white: #fff;
   --aapp-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --aapp-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
@@ -158,14 +159,14 @@
 .aapp-week { display: flex; align-items: flex-start; justify-content: space-between; margin-top: var(--aapp-gap); }
 .aapp-week-day { flex: 1 1 0; min-width: 0; padding: 0; border: 0; background: none; font-family: inherit; color: var(--aapp-text); cursor: pointer; }
 .aapp-week-day:disabled { cursor: default; }
-.aapp-week-day > .dp-btn__label { display: flex; flex-direction: column; gap: var(--spacing-xxs); }
+.aapp-week-day > .dp-btn__label { display: flex; flex-direction: column; gap: var(--spacing-xxs); padding: 0 var(--aapp-week-pad); }
 .aapp-week-bar { position: relative; width: 30px; height: 64px; margin-bottom: var(--spacing-sm); border-radius: var(--radius-md); background: var(--aapp-track); overflow: hidden; }
 .aapp-week-bar.is-empty { border: 1.5px dashed var(--aapp-empty); background: none; }
 .aapp-week-bar i { position: absolute; left: 0; right: 0; bottom: 0; border-radius: var(--radius-md); background: var(--aapp-bar); }
 .is-today .aapp-week-bar i { background: var(--aapp-bar-today); }
 .aapp-week-day b { font-size: 12px; font-weight: 500; line-height: 18px; color: var(--aapp-sub); }
 .aapp-week-day.is-today b { font-weight: 700; color: var(--aapp-ink); }
-.aapp-week-day small { min-height: 18px; font-size: 12px; line-height: 18px; word-break: keep-all; }
+.aapp-week-day small { min-height: 18px; font-size: 12px; line-height: 18px; word-break: keep-all; transform-origin: top; }
 
 /* ── 달력 ── */
 .aapp-month { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--spacing-md); }
