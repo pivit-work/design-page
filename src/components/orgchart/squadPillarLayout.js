@@ -685,11 +685,11 @@ export function pillarSlack(steps, view, bar = 0, top = 0, below = 0) {
 }
 
 /**
- * 무대 폭이 줄었을 때(창 · 머리 줄 · 새로 생긴 세로 막대) 여백을 줄인 폭에 맞춘다 — 줄기 전에 가로로 다 들어갔던 그림만. 옆으로 밀 것이 있던 그림은 그대로 둔다.
+ * 무대 폭이 줄거나(창 · 머리 줄 · 새로 생긴 세로 막대) 그림 폭이 늘었을 때([2D] · [3D]) 여백을 줄여 맞춘다 — 그전에(그림 wasPic · 무대 wasW) 가로로 다 들어갔던 그림만. 옆으로 밀 것이 있던 그림은 그대로 둔다.
  */
-export function pillarSlackRefit(slack, W, wasW, nowW) {
+export function pillarSlackRefit(slack, W, wasW, nowW, wasPic = W) {
   const over = slack ? slack.l + W + slack.r - nowW : 0;
-  if (over <= 0 || slack.l + W + slack.r > wasW) return slack;
+  if (over <= 0 || slack.l + wasPic + slack.r > wasW + 1) return slack; // 1 = 막대가 없는 기기의 올림 몫
   const r = Math.min(slack.r, over);
   return { ...slack, r: slack.r - r, l: slack.l - Math.min(slack.l, over - r) };
 }

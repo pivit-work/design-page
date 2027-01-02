@@ -851,11 +851,14 @@ export default function SquadPillarStage({
   };
   useLayoutEffect(() => { noteBarScroll(); toCenter(); });
   // 여백을 붙인 뒤 무대 폭이 줄면(머리 줄이 펴져 세로 막대가 생김 · 창이 좁아짐) 다 들어가 있던 그림 아래에 가로 막대가 생긴다 — 여백을 줄인 폭에 맞춘다
-  const wasW = useRef(box.w);
+  // 배율 · 여백은 그대로인데 그림 폭만 늘어도([2D] · [3D]) 같다. 배율이나 여백이 함께 바뀐 것은 그 조작이 스스로 맞춘 것이라 건드리지 않는다
+  const picW = Math.round(VB.w * z);
+  const wasFit = useRef({ box: box.w, pic: picW, z, slack });
   useLayoutEffect(() => {
-    const was = wasW.current; wasW.current = box.w;
-    if (box.w < was) setSlack((s) => pillarSlackRefit(s, Math.round(VB.w * z), was, box.w));
-  }, [box.w, VB, z]);
+    const was = wasFit.current; wasFit.current = { box: box.w, pic: picW, z, slack };
+    const turned = picW > was.pic && z === was.z && slack === was.slack;
+    if (slack && (box.w < was.box || turned)) setSlack((v) => pillarSlackRefit(v, picW, was.box, box.w, turned ? was.pic : picW));
+  }, [box.w, picW, z, slack]);
   const setZoomCentered = (v) => {
     flyRef.current++; recenter.current = true; moved.current = false; foldGive.current = {}; setSlack(null); setBarsClear(true); resetHold(); setZoom(v);
     // 이미 «맞춤» 배율이면 바뀌는 상태가 없어 다시 그리지 않는다 — 막대나 끌기로 옮긴 자리를 여기서 바로 되돌린다(PW-4236)

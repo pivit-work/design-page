@@ -5387,7 +5387,7 @@ p.dp-field-error.admin-snap-error { margin: var(--spacing-md) 0; }
 
 /* ══ 어드민 «AI 프롬프트 설정» (pivit-work PW-3127 · 커트 11-19 통과 시안) ══════════════════════════════
    판 · 판 안 구역 · 안내 줄 · 이력 표 · 페이지 머리는 공용 틀(frames) — 여기는 틀이 못 담는 것만 둔다. */
-.aip-page { flex: 1; overflow-y: auto; padding: var(--spacing-4xl) var(--spacing-4xl) var(--spacing-4xl) var(--spacing-4xl); display: flex; flex-direction: column; gap: var(--spacing-3xl); }
+.aip-page { flex: 1; overflow-y: auto; scrollbar-gutter: stable; padding: var(--spacing-4xl) calc(var(--spacing-4xl) - var(--scrollbar-room)) var(--spacing-4xl) var(--spacing-4xl); display: flex; flex-direction: column; gap: var(--spacing-3xl); }
 /* 목록 240(spec §2 «좌 240px») · 두 판 사이 16 */
 .aip-split { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--spacing-xl); align-items: start; }
 
